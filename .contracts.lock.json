@@ -46,7 +46,7 @@
         "repo": "crawler",
         "path": "py/generated/server-categories.json",
         "ref": "main",
-        "commit": "64d1efb239ad1d33f2735c07a67514074c250222",
+        "commit": "8201e156e4822e992ce617a44d1ece1022f5b85c",
         "sha256": "36e26285167b79517800f6136a1fc729445e6a2795747c4bac7fcb92b7513ce2"
       },
       "syncedAt": "2026-08-04T10:48:30Z"
@@ -58,10 +58,22 @@
         "repo": "crawler",
         "path": "py/generated/server-exclude-reasons.json",
         "ref": "main",
-        "commit": "64d1efb239ad1d33f2735c07a67514074c250222",
+        "commit": "8201e156e4822e992ce617a44d1ece1022f5b85c",
         "sha256": "33d092f8c2f0d13f585a6f24660f2fd0bde38893e3a35e6c72ef277f6ec14f8c"
       },
       "syncedAt": "2026-08-04T10:48:30Z"
+    },
+    "notices.link-preview": {
+      "path": "contracts/consumed/link-preview.schema.json",
+      "sha256": "88ec4b757afa1c19c5af181ddbef2261b22e0d8f5eb1c18f17b4f8993154bf54",
+      "producer": {
+        "repo": "crawler",
+        "path": "docs/link-previews/link-preview.schema.json",
+        "ref": "main",
+        "commit": "8201e156e4822e992ce617a44d1ece1022f5b85c",
+        "sha256": "88ec4b757afa1c19c5af181ddbef2261b22e0d8f5eb1c18f17b4f8993154bf54"
+      },
+      "syncedAt": "2026-11-29T03:28:05Z"
     },
     "notices.schedule": {
       "path": "contracts/consumed/notice-schedule.schema.json",
@@ -70,7 +82,7 @@
         "repo": "crawler",
         "path": "docs/notice-schedule/notice-schedule.schema.json",
         "ref": "main",
-        "commit": "64d1efb239ad1d33f2735c07a67514074c250222",
+        "commit": "8201e156e4822e992ce617a44d1ece1022f5b85c",
         "sha256": "200017f5656f59d4e5f8e0a9be3b10a05318d06e88b2c5465368c68050848267"
       },
       "syncedAt": "2026-11-27T07:38:02Z"
@@ -82,7 +94,7 @@
         "repo": "crawler",
         "path": "py/generated/server-sources.json",
         "ref": "main",
-        "commit": "64d1efb239ad1d33f2735c07a67514074c250222",
+        "commit": "8201e156e4822e992ce617a44d1ece1022f5b85c",
         "sha256": "c18defa82ae4615ce66e15bc80c2833c9804d1d7bed37a9afa5bbbcd7b49100d"
       },
       "syncedAt": "2026-10-16T05:00:32Z"
