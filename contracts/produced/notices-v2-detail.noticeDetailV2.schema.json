@@ -851,11 +851,37 @@
                   },
                   "domain": {
                     "type": "string"
+                  },
+                  "preview": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "siteName"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "url",
-                  "domain"
+                  "domain",
+                  "preview"
                 ]
               }
             },

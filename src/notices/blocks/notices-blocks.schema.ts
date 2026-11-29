@@ -13,6 +13,7 @@ export const storedBrief = z.object({
 const citedLevels = z.array(z.object({ value: z.enum(AUDIENCE_LEVELS) }));
 const citedStatuses = z.array(z.object({ value: z.enum(AUDIENCE_STATUSES) }));
 
+// WHY: an `audience-2` block also stores `level.exclude`, which no client reads, so the parse strips it like the quotes.
 export const storedAudience = z.object({
   level: z.object({ include: citedLevels }),
   status: z.object({ include: citedStatuses, exclude: citedStatuses }),

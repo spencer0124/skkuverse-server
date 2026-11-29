@@ -3,6 +3,11 @@ import { noticeAudience, noticeBrief, noticeRefs, noticeScheduleItem } from "../
 
 const attachment = z.object({ name: z.string(), url: z.string() });
 
+// WHY: only a link the crawler read a title of has a preview; the app shows the link alone when it is null.
+const linkPreview = z.object({ title: z.string(), siteName: z.string().nullable() });
+
+const noticeRefsV2 = noticeRefs.extend({ links: z.array(z.object({ url: z.string(), domain: z.string(), preview: linkPreview.nullable() })) });
+
 export const noticeDetailV2 = z.object({
   sourceId: z.string(),
   articleNo: z.number(),
@@ -25,7 +30,7 @@ export const noticeDetailV2 = z.object({
   // WHY: each block is null when the notice stores none, an empty one or one the schema refuses, so the app tests one thing.
   brief: noticeBrief.nullable(),
   audience: noticeAudience.nullable(),
-  refs: noticeRefs.nullable(),
+  refs: noticeRefsV2.nullable(),
 });
 
 export type NoticeDetailV2 = z.input<typeof noticeDetailV2>;

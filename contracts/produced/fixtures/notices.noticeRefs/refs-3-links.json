@@ -1,0 +1,26 @@
+{
+  "_about": "Synthetic: the refs the detail serves for the hand-written `refs3` block in __tests__/nest/notices/fixtures/notice-blocks.stored.json (notices-v2.routes.test.ts), whose links carry their scheme; no crawler run has stored refs yet",
+  "data": {
+    "links": [
+      {
+        "url": "https://www.example-department.skku.edu/apply",
+        "domain": "example-department.skku.edu"
+      },
+      {
+        "url": "https://forms.gle/MPL67yBXabiokje77",
+        "domain": "forms.gle"
+      }
+    ],
+    "phones": [
+      {
+        "value": "02-740-1722"
+      }
+    ],
+    "emails": [
+      {
+        "value": "grad@example.skku.edu"
+      }
+    ],
+    "version": "refs-3"
+  }
+}

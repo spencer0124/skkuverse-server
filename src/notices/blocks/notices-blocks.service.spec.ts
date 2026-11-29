@@ -21,7 +21,7 @@ import { NOTICES_BLOCKS_LOG_INTERVAL_MS } from "./notices-blocks.constants";
 import { NoticesBlocksService } from "./notices-blocks.service";
 
 type Stored = Record<string, unknown>;
-const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/notices/fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; refs: Stored; retiredBrief: Stored };
+const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/notices/fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; audience2: Stored; refs: Stored; refs3: Stored; retiredBrief: Stored };
 
 const NOTICE_ID = new ObjectId("6a5ed9e520097db8672d2097");
 const START = new Date("2026-11-28T03:00:00.000Z");
@@ -51,6 +51,25 @@ describe("NoticesBlocksService.describeBlocks", () => {
       emails: [{ value: "grad@example.skku.edu" }],
       version: "refs-2",
     });
+    expect(mockLogger.warn).not.toHaveBeenCalled();
+  });
+
+  it("serves an audience-2 block without the levels it excludes, and refs-3 as refs-2", () => {
+    // Act
+    const second = service.describeBlocks(notice({ audience: FIXTURE.audience2, refs: FIXTURE.refs3 }));
+
+    // Assert
+    expect(second.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
+    expect(second.refs?.links.map((link) => link.url)).toEqual(["https://www.example-department.skku.edu/apply", "https://forms.gle/MPL67yBXabiokje77"]);
+    expect(mockLogger.warn).not.toHaveBeenCalled();
+  });
+
+  it("serves null for an audience-2 block that names only an excluded level, as for any empty audience", () => {
+    // Act
+    const { audience } = service.describeBlocks(notice({ audience: { level: { include: [], exclude: [{ value: "undergrad" }] }, status: { include: [], exclude: [] }, version: "audience-2" } }));
+
+    // Assert
+    expect(audience).toBeNull();
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 

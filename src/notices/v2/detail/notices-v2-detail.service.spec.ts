@@ -1,7 +1,8 @@
 /**
  * NoticesV2DetailService over the detail service, FakeNoticesDetailRepository and the real schedule and blocks
- * services: a stored notice comes back as its v2 detail with its blocks and schedule, a missing or soft-deleted one as
- * null, which the controller answers with 404.
+ * services and a fake link preview read: a stored notice comes back as its v2 detail with its blocks and schedule, each
+ * link of its refs with its preview from one batched read or null, a missing or soft-deleted one as null, which the
+ * controller answers with 404.
  *
  * src/infra/logger.ts is mocked: a refused block or schedule logs.
  */
@@ -13,12 +14,15 @@ jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), er
 import { FakeBuildingPlaceRepository } from "../../../../__tests__/helpers/fakes/building/building-place.repository.fake";
 import { FakeBuildingRepository } from "../../../../__tests__/helpers/fakes/building/building.repository.fake";
 import { FakeNoticesDetailRepository } from "../../../../__tests__/helpers/fakes/notices/notices-detail.repository.fake";
+import { FakeNoticesLinkPreviewsRepository } from "../../../../__tests__/helpers/fakes/notices/notices-link-previews.repository.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
 import { BuildingPlaceService } from "../../../building/place/building-place.service";
 import { BuildingPlaceDisplayService } from "../../../building/place/display/building-place-display.service";
 import { NoticesBlocksService } from "../../blocks/notices-blocks.service";
 import type { NoticesDetailRepository } from "../../detail/notices-detail.repository";
 import { NoticesDetailService } from "../../detail/notices-detail.service";
+import type { NoticesLinkPreviewsRepository } from "../../link-previews/notices-link-previews.repository";
+import { NoticesLinkPreviewsService } from "../../link-previews/notices-link-previews.service";
 import type { NoticeDoc } from "../../notices.document";
 import { NoticesScheduleService } from "../../schedule/notices-schedule.service";
 import { NoticesV2DetailService } from "./notices-v2-detail.service";
@@ -36,6 +40,7 @@ const doc = (extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
 
 const clock: Clock = { now: () => new Date("2026-10-22T03:00:00Z") };
 let repository: FakeNoticesDetailRepository;
+let previewRepository: FakeNoticesLinkPreviewsRepository;
 let service: NoticesV2DetailService;
 
 beforeEach(() => {
@@ -46,7 +51,8 @@ beforeEach(() => {
   );
   const schedules = new NoticesScheduleService(clock, new BuildingPlaceDisplayService(placeService));
   const details = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), clock);
-  service = new NoticesV2DetailService(details);
+  previewRepository = new FakeNoticesLinkPreviewsRepository();
+  service = new NoticesV2DetailService(details, new NoticesLinkPreviewsService(asReal<NoticesLinkPreviewsRepository>(previewRepository)));
 });
 
 describe("NoticesV2DetailService.findNotice", () => {
@@ -72,5 +78,48 @@ describe("NoticesV2DetailService.findNotice", () => {
     // Assert
     expect(stored).toMatchObject({ brief, isEdited: true, schedule: null });
     expect(refused).toMatchObject({ brief: null, isEdited: false, schedule: null });
+  });
+});
+
+describe("NoticesV2DetailService.findNotice, the previews of the links", () => {
+  const refs = { links: [{ url: "https://forms.gle/a", domain: "forms.gle" }, { url: "https://example.com/b", domain: "example.com" }], phones: [], emails: [], version: "refs-3" };
+
+  it("reads the previews of the refs' links once and serves each link with its preview or null", async () => {
+    // Arrange
+    repository.docs = [doc({ refs })];
+    previewRepository.docs = [{ _id: "https://forms.gle/a", status: "ok", title: "신청", siteName: "Forms" }, { _id: "https://example.com/b", status: "generic", title: "Example" }];
+
+    // Act
+    const detail = await service.findNotice("skku-notice02", 1);
+
+    // Assert
+    expect(previewRepository.reads).toEqual([["https://forms.gle/a", "https://example.com/b"]]);
+    expect(detail?.refs?.links).toEqual([
+      { url: "https://forms.gle/a", domain: "forms.gle", preview: { title: "신청", siteName: "Forms" } },
+      { url: "https://example.com/b", domain: "example.com", preview: null },
+    ]);
+  });
+
+  it("makes no preview read for a notice with no refs or no link, and none for a missing notice", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1 }), doc({ articleNo: 2, refs: { links: [], phones: [{ value: "02-740-1722" }], emails: [], version: "refs-3" } })];
+
+    // Act
+    await Promise.all([service.findNotice("skku-notice02", 1), service.findNotice("skku-notice02", 2), service.findNotice("skku-notice02", 3)]);
+
+    // Assert
+    expect(previewRepository.reads).toEqual([]);
+  });
+
+  it("serves the detail with null previews when the preview read fails", async () => {
+    // Arrange
+    repository.docs = [doc({ refs })];
+    previewRepository.failure = new Error("mongo down");
+
+    // Act
+    const detail = await service.findNotice("skku-notice02", 1);
+
+    // Assert
+    expect(detail?.refs?.links.map((link) => link.preview)).toEqual([null, null]);
   });
 });

@@ -2,9 +2,8 @@
  * The repository is public, so a workflow runs for people who are not its
  * maintainers, and its logs are public too:
  *
- *   - only owner-gate.yml uses `pull_request_target`, which runs a fork's PR
- *     with the base repository's secrets and a write token; owner-gate.yml
- *     checks out nothing (owner-gate.test.ts);
+ *   - no workflow uses `pull_request_target`, which runs a fork's PR with the
+ *     base repository's secrets and a write token;
  *   - every workflow sets `permissions:` at the top, read-only or empty, so a
  *     job gets write access only where it names it, and none names
  *     `contents: write`;
@@ -400,13 +399,13 @@ describe("the public-workflow rules apply as specified", () => {
 });
 
 describe(".github/workflows on a public repository", () => {
-  it("use pull_request_target only in owner-gate.yml", () => {
+  it("do not use pull_request_target", () => {
     // Act
     const users = files.filter((f) => /pull_request_target/.test(workflow(f)));
 
     // Assert
     expect(files.length).toBeGreaterThan(0);
-    expect(users).toEqual(["owner-gate.yml"]);
+    expect(users).toEqual([]);
   });
 
   it("set a read-only or empty default for the token at the top of each workflow", () => {

@@ -13,7 +13,7 @@ import path from "path";
 import { storedAudience, storedBrief, storedRefs } from "./notices-blocks.schema";
 
 type Stored = Record<string, unknown>;
-const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/notices/fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; refs: Stored; retiredBrief: Stored };
+const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/notices/fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; audience2: Stored; refs: Stored; refs3: Stored; retiredBrief: Stored };
 
 const without = (stored: Stored, key: string): Stored => Object.fromEntries(Object.entries(stored).filter(([name]) => name !== key));
 
@@ -113,6 +113,28 @@ describe("storedAudience", () => {
   });
 });
 
+describe("storedAudience, audience-2", () => {
+  it("parses an audience-2 block, ignoring the levels it excludes with the rest of the evidence", () => {
+    // Act
+    const parsed = storedAudience.parse(FIXTURE.audience2);
+
+    // Assert
+    expect(parsed).toEqual({
+      level: { include: [{ value: "grad" }] },
+      status: { include: [{ value: "enrolled" }], exclude: [{ value: "leave" }] },
+      version: "audience-2",
+    });
+  });
+
+  it.each([
+    ["an excluded level outside the vocabulary", { include: [{ value: "grad", quote: "q" }], exclude: [{ value: "postdoc", quote: "q" }] }],
+    ["an excluded level list that is null", { include: [], exclude: null }],
+  ])("parses a block with %s, since an excluded level is never read", (_case, level) => {
+    // Act & Assert
+    expect(storedAudience.safeParse({ ...FIXTURE.audience2, level }).success).toBe(true);
+  });
+});
+
 describe("storedRefs", () => {
   it("parses the stored refs to links with their domain and the bare values of the contacts", () => {
     // Act
@@ -125,6 +147,18 @@ describe("storedRefs", () => {
       emails: [{ value: "grad@example.skku.edu" }],
       version: "refs-2",
     });
+  });
+
+  it.each([
+    ["refs-2", () => FIXTURE.refs, "www.example-department.skku.edu/apply"],
+    ["refs-3", () => FIXTURE.refs3, "https://www.example-department.skku.edu/apply"],
+  ])("parses a %s block alike, a link as stored", (version, stored, firstUrl) => {
+    // Act
+    const parsed = storedRefs.parse(stored());
+
+    // Assert
+    expect(parsed.version).toBe(version);
+    expect(parsed.links[0]).toEqual({ url: firstUrl, domain: "example-department.skku.edu" });
   });
 
   it("strips a purpose, an owner, a source line and any field a later study adds", () => {

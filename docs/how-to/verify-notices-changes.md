@@ -3,13 +3,13 @@ title: Verify Notices Changes
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-11-29
 audience: internal
 ---
 
 # Verify Notices Changes
 
-> The checks to run after changing `/notices/*` code, before merging and deploying it. The contract is [reference/notices-api.md](../reference/notices-api.md).
+> The checks to run after changing `/notices/*` or `/v2/notices/*` code, before merging and deploying it. The contract is [reference/notices-api.md](../reference/notices-api.md).
 
 ## Before you start
 

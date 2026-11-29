@@ -179,13 +179,13 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
     "audience": {
       "level": { "include": ["grad"] },
       "status": { "include": ["enrolled"], "exclude": ["completed", "leave"] },
-      "version": "audience-1"
+      "version": "audience-2"
     },
     "refs": {
-      "links": [{ "url": "www.example.skku.edu/apply", "domain": "example.skku.edu" }],
+      "links": [{ "url": "https://www.example.skku.edu/apply", "domain": "example.skku.edu" }],
       "phones": [{ "value": "02-740-1722" }],
       "emails": [{ "value": "office@example.skku.edu" }],
-      "version": "refs-2"
+      "version": "refs-3"
     }
   }
 }
@@ -198,8 +198,8 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
   | Block | Served | Null when |
   | --- | --- | --- |
   | `brief` | `{ language, bullets: [{ text }], version }`: one to three bullets in display order, `language` (`ko` or `en`) the language the notice is written in, not the request's | No bullet. A `version` that is not a `brief-2` one, four or more bullets or an unknown `language` fails the schema, so the brief of the earlier pipeline that old notices still carry is `null` |
-  | `audience` | `{ level: { include }, status: { include, exclude }, version }`: `level` values `undergrad` and `grad`; `status` values `enrolled`, `leave`, `expected_graduate`, `completed`, `research_registered` and `alumni`; each value once, in stored order | The three lists are all empty. A value outside the two vocabularies fails the schema |
-  | `refs` | `{ links: [{ url, domain }], phones: [{ value }], emails: [{ value }], version }`, in stored order, a `url` as found (it can lack a scheme) | No link, phone or email. A link with no `domain` or a contact with no `value` fails the schema |
+  | `audience` | `{ level: { include }, status: { include, exclude }, version }`: `level` values `undergrad` and `grad`; `status` values `enrolled`, `leave`, `expected_graduate`, `completed`, `research_registered` and `alumni`; each value once, in stored order. An `audience-2` block also stores the levels it excludes (`level.exclude`); they are read and not served, since no client shows them | The three served lists are all empty. A value outside the two vocabularies fails the schema |
+  | `refs` | `{ links: [{ url, domain }], phones: [{ value }], emails: [{ value }], version }`, in stored order, a `url` as stored: a `refs-2` link can lack a scheme and a `refs-3` link carries one, and both versions parse alike | No link, phone or email. A link with no `domain` or a contact with no `value` fails the schema |
 
   `version` is informational. The blocks are served on the detail only, never on a list item.
 - **`schedule` (the timeline).** The items of the `schedule` the crawler stores on the notice, in its v2 shape (`contracts/consumed/notice-schedule.schema.json`), or `null` when the notice has none, its list is empty or it fails the stored schema, as a schedule stored in the v1 shape does. Items come in timeline order, on the end of the item as a whole. A plain item sorts on its `end`, else its `start`; an item with more than one occurrence, a series with an `until` or an item with an `rdate`, on the latest end among its occurrences, the last of `rrule + rdate - exdate - gaps`, served or not, so a long series or a lecture series sorts at its last day, not its first; a series with no `until` has no last occurrence and sorts on the end of its first, or of a later `rdate`. A point sorts on its `latest` day, else its `date`, then its `time`, `24:00` after `23:59`, and a point with no time at the end of its day. Each item is served as stored less its `evidence`, optional keys left out when absent, with its `place` named and its occurrences added:
@@ -329,8 +329,13 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
     "attachments": [{ "name": "....Zip", "url": "https://www.skku.edu/...&attachNo=118217" }],
     "schedule": null,
     "brief": { "language": "ko", "bullets": [{ "text": "..." }], "version": "brief-2" },
-    "audience": { "level": { "include": ["grad"] }, "status": { "include": ["enrolled"], "exclude": [] }, "version": "audience-1" },
-    "refs": { "links": [{ "url": "...", "domain": "..." }], "phones": [{ "value": "02-740-1722" }], "emails": [], "version": "refs-2" }
+    "audience": { "level": { "include": ["grad"] }, "status": { "include": ["enrolled"], "exclude": [] }, "version": "audience-2" },
+    "refs": {
+      "links": [{ "url": "https://forms.gle/...", "domain": "forms.gle", "preview": { "title": "...", "siteName": "Google Forms" } }, { "url": "https://www.example.skku.edu/apply", "domain": "example.skku.edu", "preview": null }],
+      "phones": [{ "value": "02-740-1722" }],
+      "emails": [],
+      "version": "refs-3"
+    }
   }
 }
 ```
@@ -342,7 +347,9 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `isEdited` | `true` once the crawler has seen the notice's content change after its first save. The edit count and history are not served |
 | `contentMarkdown` | The body as Markdown, `null` when the crawler could not fetch it (the app then opens `sourceUrl`) |
 | `attachments` | `{ name, url }` in page order, `[]` when there are none. The proxy's referer is the notice's `sourceUrl` |
-| `schedule`, `brief`, `audience`, `refs` | The timeline and the three blocks exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema |
+| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema |
+| `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
+| `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 
 ## What goes when the released routes go
 
@@ -365,6 +372,8 @@ Edits in files that stay:
 | `list/notices-list.query.ts`, `.types.ts`, `.document.ts`, `.constants.ts` | The `type` clause and `NoticeListQuery.type`, `summaryOneLiner` in `SEARCH_FIELDS`, the `summary*` fields of the row and of `LIST_PROJECTION`, `BriefDate`, `BriefEnd`, `BriefDates`, `TYPE_MESSAGE`, `OPEN_ENDED_DAYS` |
 | `detail/notices-detail.service.ts`, `.query.ts`, `.document.ts` | `findNotice`; the `summary*`, `category`, `author`, `lastModified`, `crawledAt` and `editHistory` fields of the row and of `DETAIL_PROJECTION` |
 | `notices.constants.ts`, `notices.rules.ts`, `notices.types.ts`, `notices.document.ts` | `SUMMARY_TYPES`, `LEGACY_FIELD_META`, `isSummaryType`, `normalizeSummaryType`, `SummaryType` and the stored summary types |
+
+`link-previews/` stays: `v2/detail/` reads it.
 
 `GET /notices/:sourceId/:articleNo/schedule.ics` (`detail/notices-detail.controller.ts`, `exportCalendar` and `notices-detail.rules.ts`) has no `v2` counterpart, because the app does not call it. Decide before the drop: delete it with the released routes, or add `GET /v2/notices/:sourceId/:articleNo/schedule.ics` first and keep `exportCalendar`, `dupOf` in the detail projection and the rules.
 
@@ -407,6 +416,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
 | `GET /v2/notices/:sourceId/:articleNo`: the detail, read through `NoticesDetailService` | `v2/detail/` |
 | The `/v2/notices` authentication and limiter binding | `v2/notices-v2.module.ts` |
+| The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |
 | The cursor, limit and search text both list generations parse | `notices.rules.ts` (`decodeCursor`), `notices.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |
 | The detail's `schedule`: the stored schedule parsed, its occurrences expanded and its places named | `schedule/`, and the published shape in `notices.wire.ts` |
 | `GET /notices/overview`: the stub answer and its query check | `overview/` |
