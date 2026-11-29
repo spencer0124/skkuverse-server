@@ -95,7 +95,7 @@ describe("NoticesDetailService.findNotice", () => {
     // Assert
     expect(stored).toMatchObject({
       brief: { language: "ko", bullets: [{ text: "신청해요." }], version: "brief-2" },
-      audience: { level: { include: ["grad"], exclude: [] }, status: { include: [], exclude: [] } },
+      audience: { level: { include: ["grad"] }, status: { include: [], exclude: [] } },
       refs: { phones: [{ value: "02-740-1722" }] },
     });
     expect([none?.brief, none?.audience, none?.refs]).toEqual([null, null, null]);

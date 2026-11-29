@@ -44,7 +44,7 @@ describe("NoticesBlocksService.describeBlocks", () => {
 
     // Assert
     expect(blocks.brief?.bullets).toHaveLength(3);
-    expect(blocks.audience).toEqual({ level: { include: ["grad"], exclude: [] }, status: { include: ["enrolled"], exclude: ["completed", "leave"] }, version: "audience-1" });
+    expect(blocks.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["completed", "leave"] }, version: "audience-1" });
     expect(blocks.refs).toEqual({
       links: [{ url: "www.example-department.skku.edu/apply", domain: "example-department.skku.edu" }],
       phones: [{ value: "02-740-1722" }, { value: "02-740-1729" }],
@@ -54,24 +54,23 @@ describe("NoticesBlocksService.describeBlocks", () => {
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
-  it("serves the excluded levels of an audience-2 block, none for an audience-1 block, and refs-3 as refs-2", () => {
+  it("serves an audience-2 block without the levels it excludes, and refs-3 as refs-2", () => {
     // Act
     const second = service.describeBlocks(notice({ audience: FIXTURE.audience2, refs: FIXTURE.refs3 }));
-    const first = service.describeBlocks(notice({ audience: FIXTURE.audience, refs: FIXTURE.refs }));
 
     // Assert
-    expect(second.audience).toEqual({ level: { include: ["grad"], exclude: ["undergrad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
+    expect(second.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
     expect(second.refs?.links.map((link) => link.url)).toEqual(["https://www.example-department.skku.edu/apply", "https://forms.gle/MPL67yBXabiokje77"]);
-    expect(first.audience?.level).toEqual({ include: ["grad"], exclude: [] });
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
-  it("serves an audience that names only an excluded level", () => {
+  it("serves null for an audience-2 block that names only an excluded level, as for any empty audience", () => {
     // Act
     const { audience } = service.describeBlocks(notice({ audience: { level: { include: [], exclude: [{ value: "undergrad" }] }, status: { include: [], exclude: [] }, version: "audience-2" } }));
 
     // Assert
-    expect(audience).toEqual({ level: { include: [], exclude: ["undergrad"] }, status: { include: [], exclude: [] }, version: "audience-2" });
+    expect(audience).toBeNull();
+    expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
   it.each([

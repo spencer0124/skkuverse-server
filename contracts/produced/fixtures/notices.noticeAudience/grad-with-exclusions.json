@@ -4,8 +4,7 @@
     "level": {
       "include": [
         "grad"
-      ],
-      "exclude": []
+      ]
     },
     "status": {
       "include": [

@@ -47,7 +47,7 @@ The crawler owns the `notices` collection: it writes every document, and skkuver
 | timeline minute | The wall minute an item sorts on: its end, else its start (for an item with more than one occurrence, the latest end among them; a series with no `until` has no last occurrence and sorts on the end of its first occurrence or of a later `rdate`), a point's `latest` day, else its date, and the end of a day with no time | `toTimelineMinute` | — |
 | block (`NoticeBlocks`) | A notice's brief, audience and refs as the detail serves them, each `null` when the notice stores none, an empty one or one its schema refuses | `describeBlocks` | — |
 | brief (`NoticeBrief`) | At most three bullets in the notice's own language, the stage's evidence left out | `storedBrief` | — |
-| audience (`NoticeAudience`) | The programmes the notice names and excludes and the enrolment statuses it names and excludes, each value once; it filters nothing | `toAudience` | — |
+| audience (`NoticeAudience`) | The programmes and enrolment statuses the notice names and the statuses it excludes, each value once; it filters nothing, and the levels an `audience-2` block excludes are read and not served | `toAudience` | — |
 | refs (`NoticeRefs`) | The links with their domain and the phone numbers and email addresses the crawler's regex stage found | `storedRefs` | — |
 | link preview (`LinkPreview`) | The title and site name of a refs link's page, which the crawler fetched ahead of the request, served only when it read the page and found a title | `toLinkPreviews` | — |
 | notice schedule item (`NoticeScheduleItem`) | A schedule item as the detail serves it: as stored less its evidence, its place named by building, with its occurrences, in timeline order | `toScheduleItems` | — |

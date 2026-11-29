@@ -292,24 +292,23 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(EVIDENCE_KEYS.filter((key) => keysDeep(res.body.data).includes(key))).toEqual([]);
   });
 
-  it("serves the excluded levels of an audience-2 block and none for an audience-1 block, on this route and the released one", async () => {
+  it("serves an audience-2 block without the levels it excludes, on this route and the released one, and null when only a level is excluded", async () => {
     // Arrange
-    detailRepository.docs = [notice(1, { audience: BLOCKS.audience2 }), notice(2, { audience: BLOCKS.audience })];
+    const onlyExcluded = { level: { include: [], exclude: [{ value: "undergrad", quote: "q" }] }, status: { include: [], exclude: [] }, version: "audience-2" };
+    detailRepository.docs = [notice(1, { audience: BLOCKS.audience2 }), notice(2, { audience: onlyExcluded })];
 
     // Act
-    const [second, first, releasedSecond, releasedFirst] = await Promise.all([
+    const [second, empty, releasedSecond] = await Promise.all([
       request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001"),
       request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002"),
       request(app.getHttpServer()).get("/notices/skku-notice02/1001"),
-      request(app.getHttpServer()).get("/notices/skku-notice02/1002"),
     ]);
 
     // Assert
     expectWire(noticeDetailV2, second.body.data);
-    expect(second.body.data.audience).toEqual({ level: { include: ["grad"], exclude: ["undergrad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
-    expect(first.body.data.audience.level).toEqual({ include: ["grad"], exclude: [] });
+    expect(second.body.data.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
     expect(releasedSecond.body.data.audience).toEqual(second.body.data.audience);
-    expect(releasedFirst.body.data.audience).toEqual(first.body.data.audience);
+    expect(empty.body.data.audience).toBeNull();
   });
 
   it("serves a refs-2 and a refs-3 block alike, each link as stored", async () => {

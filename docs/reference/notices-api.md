@@ -177,7 +177,7 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
       "version": "brief-2"
     },
     "audience": {
-      "level": { "include": ["grad"], "exclude": ["undergrad"] },
+      "level": { "include": ["grad"] },
       "status": { "include": ["enrolled"], "exclude": ["completed", "leave"] },
       "version": "audience-2"
     },
@@ -198,7 +198,7 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
   | Block | Served | Null when |
   | --- | --- | --- |
   | `brief` | `{ language, bullets: [{ text }], version }`: one to three bullets in display order, `language` (`ko` or `en`) the language the notice is written in, not the request's | No bullet. A `version` that is not a `brief-2` one, four or more bullets or an unknown `language` fails the schema, so the brief of the earlier pipeline that old notices still carry is `null` |
-  | `audience` | `{ level: { include, exclude }, status: { include, exclude }, version }`: `level` values `undergrad` and `grad`; `status` values `enrolled`, `leave`, `expected_graduate`, `completed`, `research_registered` and `alumni`; each value once, in stored order. An `audience-1` block stores no excluded level and serves `level.exclude` as `[]`; an `audience-2` block stores one | The four lists are all empty. A value outside the two vocabularies fails the schema |
+  | `audience` | `{ level: { include }, status: { include, exclude }, version }`: `level` values `undergrad` and `grad`; `status` values `enrolled`, `leave`, `expected_graduate`, `completed`, `research_registered` and `alumni`; each value once, in stored order. An `audience-2` block also stores the levels it excludes (`level.exclude`); they are read and not served, since no client shows them | The three served lists are all empty. A value outside the two vocabularies fails the schema |
   | `refs` | `{ links: [{ url, domain }], phones: [{ value }], emails: [{ value }], version }`, in stored order, a `url` as stored: a `refs-2` link can lack a scheme and a `refs-3` link carries one, and both versions parse alike | No link, phone or email. A link with no `domain` or a contact with no `value` fails the schema |
 
   `version` is informational. The blocks are served on the detail only, never on a list item.
@@ -329,7 +329,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
     "attachments": [{ "name": "....Zip", "url": "https://www.skku.edu/...&attachNo=118217" }],
     "schedule": null,
     "brief": { "language": "ko", "bullets": [{ "text": "..." }], "version": "brief-2" },
-    "audience": { "level": { "include": ["grad"], "exclude": ["undergrad"] }, "status": { "include": ["enrolled"], "exclude": [] }, "version": "audience-2" },
+    "audience": { "level": { "include": ["grad"] }, "status": { "include": ["enrolled"], "exclude": [] }, "version": "audience-2" },
     "refs": {
       "links": [{ "url": "https://forms.gle/...", "domain": "forms.gle", "preview": { "title": "...", "siteName": "Google Forms" } }, { "url": "https://www.example.skku.edu/apply", "domain": "example.skku.edu", "preview": null }],
       "phones": [{ "value": "02-740-1722" }],
@@ -347,7 +347,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `isEdited` | `true` once the crawler has seen the notice's content change after its first save. The edit count and history are not served |
 | `contentMarkdown` | The body as Markdown, `null` when the crawler could not fetch it (the app then opens `sourceUrl`) |
 | `attachments` | `{ name, url }` in page order, `[]` when there are none. The proxy's referer is the notice's `sourceUrl` |
-| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience (with its `level.exclude`) exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema |
+| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema |
 | `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 

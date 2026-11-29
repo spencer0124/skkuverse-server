@@ -18,11 +18,10 @@ describe("isEmptyBrief", () => {
 
 describe("isEmptyAudience", () => {
   it.each([
-    ["no level and no status", { level: { include: [], exclude: [] }, status: { include: [], exclude: [] } }, true],
-    ["a level only", { level: { include: ["grad" as const], exclude: [] }, status: { include: [], exclude: [] } }, false],
-    ["a status to include only", { level: { include: [], exclude: [] }, status: { include: ["enrolled" as const], exclude: [] } }, false],
-    ["a status to exclude only", { level: { include: [], exclude: [] }, status: { include: [], exclude: ["leave" as const] } }, false],
-    ["a level to exclude only", { level: { include: [], exclude: ["undergrad" as const] }, status: { include: [], exclude: [] } }, false],
+    ["no level and no status", { level: { include: [] }, status: { include: [], exclude: [] } }, true],
+    ["a level only", { level: { include: ["grad" as const] }, status: { include: [], exclude: [] } }, false],
+    ["a status to include only", { level: { include: [] }, status: { include: ["enrolled" as const], exclude: [] } }, false],
+    ["a status to exclude only", { level: { include: [] }, status: { include: [], exclude: ["leave" as const] } }, false],
   ])("for %s is %j", (_case, audience, expected) => {
     // Act & Assert
     expect(isEmptyAudience(audience)).toBe(expected);

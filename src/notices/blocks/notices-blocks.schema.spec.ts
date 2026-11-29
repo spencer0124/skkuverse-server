@@ -80,7 +80,7 @@ describe("storedAudience", () => {
 
     // Assert
     expect(parsed).toEqual({
-      level: { include: [{ value: "grad" }], exclude: [] },
+      level: { include: [{ value: "grad" }] },
       status: { include: [{ value: "enrolled" }, { value: "enrolled" }], exclude: [{ value: "completed" }, { value: "leave" }] },
       version: "audience-1",
     });
@@ -114,33 +114,24 @@ describe("storedAudience", () => {
 });
 
 describe("storedAudience, audience-2", () => {
-  it("parses the levels the notice excludes beside those it includes, and strips each quote", () => {
+  it("parses an audience-2 block, ignoring the levels it excludes with the rest of the evidence", () => {
     // Act
     const parsed = storedAudience.parse(FIXTURE.audience2);
 
     // Assert
     expect(parsed).toEqual({
-      level: { include: [{ value: "grad" }], exclude: [{ value: "undergrad" }, { value: "undergrad" }] },
+      level: { include: [{ value: "grad" }] },
       status: { include: [{ value: "enrolled" }], exclude: [{ value: "leave" }] },
       version: "audience-2",
     });
   });
 
-  it("reads an audience-1 block, which stores no excluded level, as excluding none", () => {
-    // Act
-    const parsed = storedAudience.parse(FIXTURE.audience);
-
-    // Assert
-    expect(parsed.level).toEqual({ include: [{ value: "grad" }], exclude: [] });
-  });
-
   it.each([
-    ["an excluded level outside the vocabulary", { include: [], exclude: [{ value: "postdoc", quote: "q" }] }],
-    ["an excluded level that is a bare string", { include: [], exclude: ["undergrad"] }],
+    ["an excluded level outside the vocabulary", { include: [{ value: "grad", quote: "q" }], exclude: [{ value: "postdoc", quote: "q" }] }],
     ["an excluded level list that is null", { include: [], exclude: null }],
-  ])("refuses %s", (_case, level) => {
+  ])("parses a block with %s, since an excluded level is never read", (_case, level) => {
     // Act & Assert
-    expect(storedAudience.safeParse({ ...FIXTURE.audience2, level }).success).toBe(false);
+    expect(storedAudience.safeParse({ ...FIXTURE.audience2, level }).success).toBe(true);
   });
 });
 
