@@ -492,6 +492,58 @@ describe("GET /v2/notices/:sourceId/:articleNo, the previews of the refs' links"
   });
 });
 
+describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
+  it("serves the exportable items as text/calendar, outside the JSON envelope, byte for byte what the released path serves", async () => {
+    // Arrange
+    detailRepository.docs = [notice(1, { schedule: SCHEDULE, dupOf: new ObjectId("6a5ed9e520097db8672d2097") })];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/schedule.ics");
+    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001/schedule.ics");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toBe("text/calendar; charset=utf-8");
+    expect(res.text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
+    expect(res.text.endsWith("END:VCALENDAR\r\n")).toBe(true);
+    expect(res.text.match(/^UID:.*$/gm)).toEqual([
+      "UID:6a5ed9e520097db8672d2097-1a2b3c4d@skkuverse",
+      "UID:6a5ed9e520097db8672d2097-6f708192@skkuverse",
+      "UID:6a5ed9e520097db8672d2097-2b3c4d5e@skkuverse",
+      "UID:6a5ed9e520097db8672d2097-5e6f7081@skkuverse",
+    ]);
+    expect(res.text).toContain("DTSTAMP:20261128T030000Z\r\n");
+    expect(res.text).toBe(released.text);
+  });
+
+  it.each([
+    ["no schedule", [notice(1)]],
+    ["only an item dated by a range of days", [notice(1, { schedule: { ...SCHEDULE, items: [(SCHEDULE as { items: Stored[] }).items[4]] } })]],
+    ["no notice", []],
+  ])("answers 404 NOT_FOUND for %s", async (_case, docs) => {
+    // Arrange
+    detailRepository.docs = docs;
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/schedule.ics");
+
+    // Assert
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: { code: "NOT_FOUND", message: "notice has no calendar events" } });
+    expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
+  });
+
+  it("answers 400 INVALID_SOURCE_ID for an unknown source", async () => {
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/nope/1001/schedule.ics");
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: { code: "INVALID_SOURCE_ID", message: "unknown sourceId: nope" } });
+    expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
+  });
+});
+
 describe("the released routes beside the v2 ones", () => {
   it("still serve the summary, the views and the edit info on the detail and the list item", async () => {
     // Arrange
@@ -507,19 +559,15 @@ describe("the released routes beside the v2 ones", () => {
     expect(detail.body.data).toMatchObject({ id: idOf(1).toHexString(), views: 41, summary: { oneLiner: "한 줄 요약" }, editInfo: { count: 1 } });
   });
 
-  it("keep the tabs, the overview and the calendar export to themselves: none answers under the v2 prefix", async () => {
-    // Arrange
-    detailRepository.docs = [notice(1, { schedule: SCHEDULE })];
-
+  it("keep the tabs and the overview to themselves: neither answers under the v2 prefix", async () => {
     // Act
-    const [tabs, overview, calendar] = await Promise.all([
+    const [tabs, overview] = await Promise.all([
       request(app.getHttpServer()).get("/v2/notices/tabs"),
       request(app.getHttpServer()).get("/v2/notices/overview?q=x&sourceIds=skku-notice02"),
-      request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/schedule.ics"),
     ]);
 
     // Assert
-    expect([tabs.status, overview.status, calendar.status]).toEqual([404, 404, 404]);
+    expect([tabs.status, overview.status]).toEqual([404, 404]);
   });
 });
 

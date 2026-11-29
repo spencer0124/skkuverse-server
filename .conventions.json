@@ -5,7 +5,7 @@
   "productCopy": [
     "src/infra/i18n.ts",
     "src/journey/routes/journey-routes.constants.ts",
-    "src/notices/detail/notices-detail.constants.ts",
+    "src/notices/calendar/notices-calendar.constants.ts",
     "src/notices/notices.constants.ts",
     "src/notices/sources.json",
     "src/notices/categories.json",

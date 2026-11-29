@@ -3,7 +3,7 @@ import { toEscapedText, toICalendarText, toUtcStamp } from "../../shared/icalend
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
 import type { NoticeScheduleItem } from "../notices.wire";
-import { CALENDAR_SKIP_LABEL } from "./notices-detail.constants";
+import { CALENDAR_SKIP_LABEL } from "./notices-calendar.constants";
 
 type Entry = Omit<NoticeScheduleItem, "parts">;
 type Point = NonNullable<Entry["start"]>;

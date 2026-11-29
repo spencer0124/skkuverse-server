@@ -4,6 +4,8 @@
  * link of its refs with its preview from one batched read or null, a missing or soft-deleted one as null, which the
  * controller answers with 404.
  *
+ * The calendar export is built from the same schedule items.
+ *
  * src/infra/logger.ts is mocked: a refused block or schedule logs.
  */
 import { ObjectId } from "mongodb";
@@ -19,6 +21,7 @@ import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
 import { BuildingPlaceService } from "../../../building/place/building-place.service";
 import { BuildingPlaceDisplayService } from "../../../building/place/display/building-place-display.service";
 import { NoticesBlocksService } from "../../blocks/notices-blocks.service";
+import { NoticesCalendarService } from "../../calendar/notices-calendar.service";
 import type { NoticesDetailRepository } from "../../detail/notices-detail.repository";
 import { NoticesDetailService } from "../../detail/notices-detail.service";
 import type { NoticesLinkPreviewsRepository } from "../../link-previews/notices-link-previews.repository";
@@ -50,9 +53,10 @@ beforeEach(() => {
     asReal<ConstructorParameters<typeof BuildingPlaceService>[1]>(new FakeBuildingPlaceRepository()),
   );
   const schedules = new NoticesScheduleService(clock, new BuildingPlaceDisplayService(placeService));
-  const details = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), clock);
+  const calendars = new NoticesCalendarService(clock);
+  const details = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), calendars);
   previewRepository = new FakeNoticesLinkPreviewsRepository();
-  service = new NoticesV2DetailService(details, new NoticesLinkPreviewsService(asReal<NoticesLinkPreviewsRepository>(previewRepository)));
+  service = new NoticesV2DetailService(details, new NoticesLinkPreviewsService(asReal<NoticesLinkPreviewsRepository>(previewRepository)), calendars);
 });
 
 describe("NoticesV2DetailService.findNotice", () => {
@@ -121,5 +125,24 @@ describe("NoticesV2DetailService.findNotice, the previews of the links", () => {
 
     // Assert
     expect(detail?.refs?.links.map((link) => link.preview)).toEqual([null, null]);
+  });
+});
+
+describe("NoticesV2DetailService.exportCalendar", () => {
+  it("exports a stored notice's schedule, and null for a notice with no exportable item or none at all", async () => {
+    // Arrange
+    const run = { usd: 0, ms: 0, model: "m", prompt: "p", repaired: false, warnings: [], unplaced: [], missed: [], decided: {}, missing: [], failures: 0, nextTry: null };
+    const talk = { id: "D1", title: "설명회", status: "scheduled", start: { date: "2026-11-03" }, evidence: [] };
+    repository.docs = [
+      doc({ articleNo: 1, schedule: { version: "v", items: [talk], run } }),
+      doc({ articleNo: 2 }),
+      doc({ articleNo: 3, schedule: { version: "v", items: [{ ...talk, start: { date: "2026-12-01", latest: "2026-12-10" } }], run } }),
+    ];
+
+    // Act
+    const exported = await Promise.all([1, 2, 3, 4].map((articleNo) => service.exportCalendar("skku-notice02", articleNo)));
+
+    // Assert
+    expect(exported.map((calendar) => calendar?.match(/^SUMMARY:.*$/m)?.[0] ?? null)).toEqual(["SUMMARY:설명회", null, null, null]);
   });
 });

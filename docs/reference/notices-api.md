@@ -12,7 +12,7 @@ audience: internal
 > The request and response contracts of the read-only `/notices/*` and `/v2/notices/*` routes and the `/internal/notices/*` dispatch trigger. The design is in [explanation/notices-architecture.md](../explanation/notices-architecture.md), the FCM dispatch decision in [decisions/0003](../decisions/0003-fcm-dispatch-cloud-function-claim-lease.md).
 
 > [!NOTE]
-> Every route except `GET /notices/proxy/attachment` and `GET /notices/:sourceId/:articleNo/schedule.ics` answers in the server's common `{ meta, data }` envelope (`src/http/response.interceptor.ts`). The attachment proxy streams the file body itself, and the calendar export is an iCalendar file.
+> Every route except `GET /notices/proxy/attachment` and the two `schedule.ics` paths answers in the server's common `{ meta, data }` envelope (`src/http/response.interceptor.ts`). The attachment proxy streams the file body itself, and the calendar export is an iCalendar file.
 
 ## Summary
 
@@ -28,6 +28,7 @@ audience: internal
 | GET | `/v2/notices/source/:sourceId` | optional | One source's notices, cursor-paged, as the next app version reads them |
 | GET | `/v2/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`), in the same shape |
 | GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the next app version reads it |
+| GET | `/v2/notices/:sourceId/:articleNo/schedule.ics` | optional | The same iCalendar file under the `v2` prefix |
 | POST | `/internal/notices/dispatch-pending` | internal | The crawler's ping that starts an FCM dispatch sweep |
 
 The controllers are the source of truth for the routes: one per flow under `src/notices/` (`tabs/`, `list/`, `detail/`, `overview/`, `attachment/`, `dispatch/`, `v2/list/`, `v2/detail/`), each `notices-<flow>.controller.ts`; the dispatch one is `@Controller("internal/notices")` and the two `v2` ones `@Controller("v2/notices")`.
@@ -225,6 +226,8 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
 
 ## GET /notices/:sourceId/:articleNo/schedule.ics
 
+`GET /v2/notices/:sourceId/:articleNo/schedule.ics` serves the same file from the same stored items: one route each on the released and the `v2` prefix, with the same parameters, answers and body, so the export survives the released routes' drop. Everything below holds for both.
+
 The notice's schedule as an iCalendar file (RFC 5545), `Content-Type: text/calendar; charset=utf-8`, outside the JSON envelope. The parameters and their 400 answers are the detail route's. It answers 404 `NOT_FOUND` (`notice has no calendar events`) for a missing or deleted notice and for one with no exportable item. Errors keep the JSON error body. The stored rules are written as they are, with no cap on occurrences.
 
 | Item | iCalendar |
@@ -270,7 +273,7 @@ Deprecated: kept for released app versions; removed at the forced update. A stub
 
 ## v2 routes: `/v2/notices`
 
-The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the rate limit, CORS and caching are those of `/notices`: a request without a bearer token passes, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither route sets `Cache-Control`. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`. There is no overview and no `schedule.ics` under `/v2/notices`.
+The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the rate limit, CORS and caching are those of `/notices`: a request without a bearer token passes, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither route sets `Cache-Control`. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`, and there is no overview under `/v2/notices`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
 
 **List** (`GET /v2/notices/source/:sourceId` for one source, `GET /v2/notices?sourceIds=a,b` for several, one to twenty ids in one comma-joined `sourceIds`):
 
@@ -375,7 +378,7 @@ Edits in files that stay:
 
 `link-previews/` stays: `v2/detail/` reads it.
 
-`GET /notices/:sourceId/:articleNo/schedule.ics` (`detail/notices-detail.controller.ts`, `exportCalendar` and `notices-detail.rules.ts`) has no `v2` counterpart, because the app does not call it. Decide before the drop: delete it with the released routes, or add `GET /v2/notices/:sourceId/:articleNo/schedule.ics` first and keep `exportCalendar`, `dupOf` in the detail projection and the rules.
+`calendar/` stays: it builds the iCalendar text both `schedule.ics` routes serve, and `v2/detail/` reads it. `detail/notices-detail.controller.ts` takes the released `schedule.ics` route with it; `NoticesDetailService.exportCalendar` goes with that route, and `dupOf` stays in the detail projection, which the `v2` detail reads through.
 
 ## POST /internal/notices/dispatch-pending
 
@@ -413,8 +416,9 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | `GET /notices/tabs` | `tabs/` |
 | `GET /notices/source/:sourceId`, `GET /notices`: reads, index, projection, cursor, list item, badge | `list/` |
 | `GET /notices/:sourceId/:articleNo` and its `schedule.ics` | `detail/` |
+| The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
-| `GET /v2/notices/:sourceId/:articleNo`: the detail, read through `NoticesDetailService` | `v2/detail/` |
+| `GET /v2/notices/:sourceId/:articleNo` and its `schedule.ics`: the detail and the export, read through `NoticesDetailService` | `v2/detail/` |
 | The `/v2/notices` authentication and limiter binding | `v2/notices-v2.module.ts` |
 | The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |
 | The cursor, limit and search text both list generations parse | `notices.rules.ts` (`decodeCursor`), `notices.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |

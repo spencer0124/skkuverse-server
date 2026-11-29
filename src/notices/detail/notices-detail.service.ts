@@ -1,9 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { NoticesBlocksService } from "../blocks/notices-blocks.service";
-import { Clock } from "../../infra/clock";
+import { NoticesCalendarService } from "../calendar/notices-calendar.service";
 import { NoticesScheduleService } from "../schedule/notices-schedule.service";
 import { toDetailItem } from "./notices-detail.mapper";
-import { isExportable, toCalendar } from "./notices-detail.rules";
 import { NoticesDetailRepository } from "./notices-detail.repository";
 import type { NoticeParts } from "./notices-detail.types";
 import type { NoticeDetail } from "./notices-detail.wire";
@@ -14,7 +13,7 @@ export class NoticesDetailService {
     private readonly repository: NoticesDetailRepository,
     private readonly schedules: NoticesScheduleService,
     private readonly blocks: NoticesBlocksService,
-    private readonly clock: Clock,
+    private readonly calendar: NoticesCalendarService,
   ) {}
 
   async findNotice(sourceId: string, articleNo: number): Promise<NoticeDetail | null> {
@@ -31,7 +30,6 @@ export class NoticesDetailService {
   async exportCalendar(sourceId: string, articleNo: number): Promise<string | null> {
     const doc = await this.repository.findNotice(sourceId, articleNo);
     if (!doc) return null;
-    const events = (await this.schedules.describeSchedule(doc))?.filter(isExportable) ?? [];
-    return events.length > 0 ? toCalendar(doc, events, this.clock.now()) : null;
+    return this.calendar.exportCalendar(doc, await this.schedules.describeSchedule(doc));
   }
 }
