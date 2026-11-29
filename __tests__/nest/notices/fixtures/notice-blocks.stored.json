@@ -1,5 +1,5 @@
 {
-  "_about": "Hand-written 2026-11-28 in the shapes skkuverse-ai's stages return and umbrella ADR 0012 D7 has the crawler store on a notice: `brief` (app/bullets/model.py `Written.to_json`, plus `version` and `run`), `audience` (app/audience/model.py, plus `version` and `run`) and `refs` (the regex-only stage: links with their domain, bare phones and emails, plus `version`), each with its evidence as stored where the stage keeps one: the bullets' quotes, the title's question, the scored candidates and the audience quotes. `retiredBrief` is the earlier pipeline's brief as the removed server mirror read it. Synthetic because the crawler stores none yet; replace it with a captured one when it does.",
+  "_about": "Hand-written 2026-11-28 in the shapes skkuverse-ai's stages return and umbrella ADR 0012 D7 has the crawler store on a notice: `brief` (app/bullets/model.py `Written.to_json`, plus `version` and `run`), `audience` (app/audience/model.py, plus `version` and `run`) and `refs` (the regex-only stage: links with their domain, bare phones and emails, plus `version`), each with its evidence as stored where the stage keeps one: the bullets' quotes, the title's question, the scored candidates and the audience quotes. `retiredBrief` is the earlier pipeline's brief as the removed server mirror read it. `audience2` is an `audience-2` block, which adds the levels the notice excludes (`level.exclude`), and `refs3` a `refs-3` block, whose links the ai normalizes with a scheme. Synthetic because the crawler stores none yet; replace it with a captured one when it does.",
   "brief": {
     "language": "ko",
     "title_question": "무엇을 해야 할까?",
@@ -35,6 +35,30 @@
     "phones": [{ "value": "02-740-1722" }, { "value": "02-740-1729" }],
     "emails": [{ "value": "grad@example.skku.edu" }],
     "version": "refs-2"
+  },
+  "audience2": {
+    "level": {
+      "include": [{ "value": "grad", "quote": "일반대학원 석사과정 재학생" }],
+      "exclude": [
+        { "value": "undergrad", "quote": "학부생은 신청할 수 없음" },
+        { "value": "undergrad", "quote": "학부 재학생 제외" }
+      ]
+    },
+    "status": {
+      "include": [{ "value": "enrolled", "quote": "재학 중인 자" }],
+      "exclude": [{ "value": "leave", "quote": "휴학생 불가" }]
+    },
+    "version": "audience-2",
+    "run": { "usd": 0.0, "ms": 6402, "model": "claude-sonnet-5-5", "prompt": "2026-11-29.audience-v5a" }
+  },
+  "refs3": {
+    "links": [
+      { "url": "https://www.example-department.skku.edu/apply", "domain": "example-department.skku.edu" },
+      { "url": "https://forms.gle/MPL67yBXabiokje77", "domain": "forms.gle" }
+    ],
+    "phones": [{ "value": "02-740-1722" }],
+    "emails": [{ "value": "grad@example.skku.edu" }],
+    "version": "refs-3"
   },
   "retiredBrief": {
     "questionKey": "scholarship",

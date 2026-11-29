@@ -13,7 +13,7 @@ import path from "path";
 import { storedAudience, storedBrief, storedRefs } from "./notices-blocks.schema";
 
 type Stored = Record<string, unknown>;
-const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/notices/fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; refs: Stored; retiredBrief: Stored };
+const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/notices/fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; audience2: Stored; refs: Stored; refs3: Stored; retiredBrief: Stored };
 
 const without = (stored: Stored, key: string): Stored => Object.fromEntries(Object.entries(stored).filter(([name]) => name !== key));
 
@@ -80,7 +80,7 @@ describe("storedAudience", () => {
 
     // Assert
     expect(parsed).toEqual({
-      level: { include: [{ value: "grad" }] },
+      level: { include: [{ value: "grad" }], exclude: [] },
       status: { include: [{ value: "enrolled" }, { value: "enrolled" }], exclude: [{ value: "completed" }, { value: "leave" }] },
       version: "audience-1",
     });
@@ -113,6 +113,37 @@ describe("storedAudience", () => {
   });
 });
 
+describe("storedAudience, audience-2", () => {
+  it("parses the levels the notice excludes beside those it includes, and strips each quote", () => {
+    // Act
+    const parsed = storedAudience.parse(FIXTURE.audience2);
+
+    // Assert
+    expect(parsed).toEqual({
+      level: { include: [{ value: "grad" }], exclude: [{ value: "undergrad" }, { value: "undergrad" }] },
+      status: { include: [{ value: "enrolled" }], exclude: [{ value: "leave" }] },
+      version: "audience-2",
+    });
+  });
+
+  it("reads an audience-1 block, which stores no excluded level, as excluding none", () => {
+    // Act
+    const parsed = storedAudience.parse(FIXTURE.audience);
+
+    // Assert
+    expect(parsed.level).toEqual({ include: [{ value: "grad" }], exclude: [] });
+  });
+
+  it.each([
+    ["an excluded level outside the vocabulary", { include: [], exclude: [{ value: "postdoc", quote: "q" }] }],
+    ["an excluded level that is a bare string", { include: [], exclude: ["undergrad"] }],
+    ["an excluded level list that is null", { include: [], exclude: null }],
+  ])("refuses %s", (_case, level) => {
+    // Act & Assert
+    expect(storedAudience.safeParse({ ...FIXTURE.audience2, level }).success).toBe(false);
+  });
+});
+
 describe("storedRefs", () => {
   it("parses the stored refs to links with their domain and the bare values of the contacts", () => {
     // Act
@@ -125,6 +156,18 @@ describe("storedRefs", () => {
       emails: [{ value: "grad@example.skku.edu" }],
       version: "refs-2",
     });
+  });
+
+  it.each([
+    ["refs-2", () => FIXTURE.refs, "www.example-department.skku.edu/apply"],
+    ["refs-3", () => FIXTURE.refs3, "https://www.example-department.skku.edu/apply"],
+  ])("parses a %s block alike, a link as stored", (version, stored, firstUrl) => {
+    // Act
+    const parsed = storedRefs.parse(stored());
+
+    // Assert
+    expect(parsed.version).toBe(version);
+    expect(parsed.links[0]).toEqual({ url: firstUrl, domain: "example-department.skku.edu" });
   });
 
   it("strips a purpose, an owner, a source line and any field a later study adds", () => {

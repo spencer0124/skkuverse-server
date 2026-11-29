@@ -1,8 +1,9 @@
 import type { NoticeParts } from "../../detail/notices-detail.types";
+import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
 import { textOrNull } from "../../notices.mapper";
 import type { NoticeDetailV2 } from "./notices-v2-detail.wire";
 
-export function toDetailV2({ doc, schedule, blocks }: NoticeParts): NoticeDetailV2 {
+export function toDetailV2({ doc, schedule, blocks }: NoticeParts, previews: ReadonlyMap<string, LinkPreview>): NoticeDetailV2 {
   return {
     sourceId: doc.sourceId,
     articleNo: doc.articleNo,
@@ -15,6 +16,8 @@ export function toDetailV2({ doc, schedule, blocks }: NoticeParts): NoticeDetail
     contentMarkdown: doc.cleanMarkdown ?? null,
     attachments: (doc.attachments || []).map(({ name, url }) => ({ name, url })),
     schedule,
-    ...blocks,
+    brief: blocks.brief,
+    audience: blocks.audience,
+    refs: blocks.refs && { ...blocks.refs, links: blocks.refs.links.map((link) => ({ ...link, preview: previews.get(link.url) ?? null })) },
   };
 }

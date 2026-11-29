@@ -100,7 +100,7 @@ describe("GET /notices/:sourceId/:articleNo, the brief, audience and refs", () =
       version: "brief-2",
     });
     expect(res.body.data.audience).toEqual({
-      level: { include: ["grad"] },
+      level: { include: ["grad"], exclude: [] },
       status: { include: ["enrolled"], exclude: ["completed", "leave"] },
       version: "audience-1",
     });
@@ -152,7 +152,7 @@ describe("GET /notices/:sourceId/:articleNo, the brief, audience and refs", () =
     expect(res.status).toBe(200);
     expectWire(noticeDetail, res.body.data);
     expect(res.body.data.brief).toBeNull();
-    expect(res.body.data.audience.level).toEqual({ include: ["grad"] });
+    expect(res.body.data.audience.level).toEqual({ include: ["grad"], exclude: [] });
     expect(res.body.data.refs.version).toBe("refs-2");
   });
 
@@ -211,7 +211,7 @@ describe("GET /notices/:sourceId/:articleNo, the brief, audience and refs", () =
     // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetail, res.body.data);
-    expect(res.body.data.audience).toEqual({ level: { include: [] }, status: { include: [], exclude: ["leave"] }, version: "audience-1" });
+    expect(res.body.data.audience).toEqual({ level: { include: [], exclude: [] }, status: { include: [], exclude: ["leave"] }, version: "audience-1" });
     expect(res.body.data.refs).toEqual({ links: [{ url: "https://skku.edu", domain: "skku.edu" }], phones: [], emails: [], version: "refs-2" });
   });
 

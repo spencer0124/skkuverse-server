@@ -778,10 +778,21 @@
                       "grad"
                     ]
                   }
+                },
+                "exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "undergrad",
+                      "grad"
+                    ]
+                  }
                 }
               },
               "required": [
-                "include"
+                "include",
+                "exclude"
               ]
             },
             "status": {
@@ -851,11 +862,37 @@
                   },
                   "domain": {
                     "type": "string"
+                  },
+                  "preview": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "siteName"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "url",
-                  "domain"
+                  "domain",
+                  "preview"
                 ]
               }
             },

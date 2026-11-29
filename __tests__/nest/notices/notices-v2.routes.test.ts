@@ -19,6 +19,7 @@ import { Clock } from "../../../src/infra/clock";
 import { NoticesDetailModule } from "../../../src/notices/detail/notices-detail.module";
 import { NoticesDetailRepository } from "../../../src/notices/detail/notices-detail.repository";
 import { encodeCursor } from "../../../src/notices/list/notices-list.mapper";
+import { NoticesLinkPreviewsRepository } from "../../../src/notices/link-previews/notices-link-previews.repository";
 import { NoticesListModule } from "../../../src/notices/list/notices-list.module";
 import { NoticesListRepository } from "../../../src/notices/list/notices-list.repository";
 import type { NoticeDoc } from "../../../src/notices/notices.document";
@@ -33,6 +34,7 @@ import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBuildingPlaceRepository } from "../../helpers/fakes/building/building-place.repository.fake";
 import { FakeBuildingRepository } from "../../helpers/fakes/building/building.repository.fake";
 import { FakeNoticesDetailRepository } from "../../helpers/fakes/notices/notices-detail.repository.fake";
+import { FakeNoticesLinkPreviewsRepository } from "../../helpers/fakes/notices/notices-link-previews.repository.fake";
 import { FakeNoticesListRepository } from "../../helpers/fakes/notices/notices-list.repository.fake";
 import { FakeOriginTrust } from "../../helpers/fakes/perimeter/origin-trust.fake";
 import { FakeRateLimitPolicy } from "../../helpers/fakes/perimeter/rate-limit-policy.fake";
@@ -40,7 +42,7 @@ import { FakeRequestAuthenticator, answerByBearer } from "../../helpers/fakes/pe
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 type Stored = Record<string, unknown>;
-const BLOCKS = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; refs: Stored };
+const BLOCKS = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/notice-blocks.stored.json"), "utf8")) as { brief: Stored; audience: Stored; audience2: Stored; refs: Stored; refs3: Stored };
 const SCHEDULE = (JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/notice-schedule.stored.json"), "utf8")) as { schedule: Stored }).schedule;
 const NOW = new Date("2026-11-28T03:00:00.000Z");
 const fakeClock: Clock = { now: () => NOW };
@@ -49,6 +51,7 @@ const ALLOWED_ORIGIN = "https://app.example.test";
 
 const listRepository = new FakeNoticesListRepository();
 const detailRepository = new FakeNoticesDetailRepository();
+const previewRepository = new FakeNoticesLinkPreviewsRepository();
 const authenticator = new FakeRequestAuthenticator();
 const rateLimits = new FakeRateLimitPolicy();
 const originTrust = new FakeOriginTrust();
@@ -90,6 +93,7 @@ beforeAll(async () => {
       { provide: OriginTrust, useValue: originTrust },
       { provide: NoticesListRepository, useValue: listRepository },
       { provide: NoticesDetailRepository, useValue: detailRepository },
+      { provide: NoticesLinkPreviewsRepository, useValue: previewRepository },
       { provide: BuildingRepository, useValue: new FakeBuildingRepository() },
       { provide: BuildingPlaceRepository, useValue: new FakeBuildingPlaceRepository() },
       { provide: Clock, useValue: fakeClock },
@@ -105,6 +109,9 @@ afterAll(async () => {
 beforeEach(() => {
   listRepository.docs = [];
   detailRepository.docs = [];
+  previewRepository.docs = [];
+  previewRepository.failure = undefined;
+  previewRepository.reads.length = 0;
   authenticator.answer = () => ({ kind: "anonymous" });
   rateLimits.refused.clear();
   for (const limitClass of rateLimits.counts.keys()) rateLimits.counts.set(limitClass, 0);
@@ -240,7 +247,7 @@ describe("GET /v2/notices?sourceIds=", () => {
 });
 
 describe("GET /v2/notices/:sourceId/:articleNo", () => {
-  it("serves exactly the fields the detail screen reads, the blocks and the schedule as the released detail serves them", async () => {
+  it("serves exactly the fields the detail screen reads, the blocks and the schedule as the released detail serves them, each link with a preview slot", async () => {
     // Arrange
     detailRepository.docs = [
       notice(1, {
@@ -277,11 +284,47 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
       contentMarkdown: "본문",
       attachments: [{ name: "안내.pdf", url: "https://www.skku.edu/a.pdf" }],
     });
-    for (const block of ["brief", "audience", "refs", "schedule"]) {
+    for (const block of ["brief", "audience", "schedule"]) {
       expect(res.body.data[block]).not.toBeNull();
       expect(res.body.data[block]).toEqual(released.body.data[block]);
     }
+    expect(res.body.data.refs).toEqual({ ...released.body.data.refs, links: released.body.data.refs.links.map((link: object) => ({ ...link, preview: null })) });
     expect(EVIDENCE_KEYS.filter((key) => keysDeep(res.body.data).includes(key))).toEqual([]);
+  });
+
+  it("serves the excluded levels of an audience-2 block and none for an audience-1 block, on this route and the released one", async () => {
+    // Arrange
+    detailRepository.docs = [notice(1, { audience: BLOCKS.audience2 }), notice(2, { audience: BLOCKS.audience })];
+
+    // Act
+    const [second, first, releasedSecond, releasedFirst] = await Promise.all([
+      request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001"),
+      request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002"),
+      request(app.getHttpServer()).get("/notices/skku-notice02/1001"),
+      request(app.getHttpServer()).get("/notices/skku-notice02/1002"),
+    ]);
+
+    // Assert
+    expectWire(noticeDetailV2, second.body.data);
+    expect(second.body.data.audience).toEqual({ level: { include: ["grad"], exclude: ["undergrad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
+    expect(first.body.data.audience.level).toEqual({ include: ["grad"], exclude: [] });
+    expect(releasedSecond.body.data.audience).toEqual(second.body.data.audience);
+    expect(releasedFirst.body.data.audience).toEqual(first.body.data.audience);
+  });
+
+  it("serves a refs-2 and a refs-3 block alike, each link as stored", async () => {
+    // Arrange
+    detailRepository.docs = [notice(1, { refs: BLOCKS.refs }), notice(2, { refs: BLOCKS.refs3 })];
+
+    // Act
+    const [two, three] = await Promise.all([request(app.getHttpServer()).get("/notices/skku-notice02/1001"), request(app.getHttpServer()).get("/notices/skku-notice02/1002")]);
+    const [v2Two, v2Three] = await Promise.all([request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001"), request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002")]);
+
+    // Assert
+    expect(two.body.data.refs).toMatchObject({ version: "refs-2", links: [{ url: "www.example-department.skku.edu/apply", domain: "example-department.skku.edu" }] });
+    expect(three.body.data.refs).toMatchObject({ version: "refs-3", links: [{ url: "https://www.example-department.skku.edu/apply" }, { url: "https://forms.gle/MPL67yBXabiokje77" }] });
+    expect(v2Two.body.data.refs.links.map((link: { url: string }) => link.url)).toEqual(two.body.data.refs.links.map((link: { url: string }) => link.url));
+    expect(v2Three.body.data.refs.links.map((link: { url: string }) => link.url)).toEqual(three.body.data.refs.links.map((link: { url: string }) => link.url));
   });
 
   it("serves a notice that stores nothing extra with null blocks, no body, no attachments and isEdited false", async () => {
@@ -363,6 +406,90 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(first.headers["cache-control"]).toBeUndefined();
     expect(first.headers.etag).toMatch(/^W\//);
     expect(again.status).toBe(304);
+  });
+});
+
+describe("GET /v2/notices/:sourceId/:articleNo, the previews of the refs' links", () => {
+  const FORMS = "https://forms.gle/MPL67yBXabiokje77";
+  const SITE = "https://www.example-department.skku.edu/apply";
+
+  beforeEach(() => {
+    detailRepository.docs = [notice(1, { refs: BLOCKS.refs3 })];
+  });
+
+  it("serves each link with its preview only when the crawler read the page, and null for a generic, failed or unknown link", async () => {
+    // Arrange
+    previewRepository.docs = [
+      { _id: FORMS, status: "ok", title: "오키나와 비교 인문 기행 참가 신청", siteName: "Google Forms" },
+      { _id: SITE, status: "generic", title: "성균관대학교" },
+      { _id: "https://other.example/x", status: "ok", title: "not on this notice" },
+    ];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expectWire(noticeDetailV2, res.body.data);
+    expect(res.body.data.refs.links).toEqual([
+      { url: SITE, domain: "example-department.skku.edu", preview: null },
+      { url: FORMS, domain: "forms.gle", preview: { title: "오키나와 비교 인문 기행 참가 신청", siteName: "Google Forms" } },
+    ]);
+    expect(res.body.data.refs).toMatchObject({ phones: [{ value: "02-740-1722" }], emails: [{ value: "grad@example.skku.edu" }], version: "refs-3" });
+  });
+
+  it("serves a failed link as null too, and a preview with no site name as null for it", async () => {
+    // Arrange
+    previewRepository.docs = [
+      { _id: SITE, status: "failed", title: null, siteName: null },
+      { _id: FORMS, status: "ok", title: "신청" },
+    ];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+
+    // Assert
+    expect(res.body.data.refs.links.map((link: { preview: unknown }) => link.preview)).toEqual([null, { title: "신청", siteName: null }]);
+  });
+
+  it("reads the previews once per request, by the links' URLs, and not at all for a notice with no refs", async () => {
+    // Arrange
+    detailRepository.docs = [notice(1, { refs: BLOCKS.refs3 }), notice(2)];
+
+    // Act
+    await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+    const withoutRefs = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002");
+
+    // Assert
+    expect(previewRepository.reads).toEqual([[SITE, FORMS]]);
+    expect(withoutRefs.body.data.refs).toBeNull();
+  });
+
+  it("still answers the detail, with a null preview on every link, when the preview read fails", async () => {
+    // Arrange
+    previewRepository.failure = new Error("mongo down");
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(res.body.data.refs.links.map((link: { preview: unknown }) => link.preview)).toEqual([null, null]);
+  });
+
+  it("is a v2 field only: the released detail's links carry no preview and read none", async () => {
+    // Arrange
+    previewRepository.docs = [{ _id: FORMS, status: "ok", title: "신청", siteName: "Forms" }];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
+
+    // Assert
+    expect(res.body.data.refs.links).toEqual([
+      { url: SITE, domain: "example-department.skku.edu" },
+      { url: FORMS, domain: "forms.gle" },
+    ]);
+    expect(previewRepository.reads).toEqual([]);
   });
 });
 

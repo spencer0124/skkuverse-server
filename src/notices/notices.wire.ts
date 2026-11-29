@@ -23,7 +23,7 @@ export const noticeBrief = z.object({ language: z.enum(BRIEF_LANGUAGES), bullets
 
 /** CONTRACT(skkuverse-crawler): the `audience` of skkuverse/docs/decisions/0012-notice-brief-and-add-ons.md ("D7"), each value once, no quotes; it filters nothing. */
 export const noticeAudience = z.object({
-  level: z.object({ include: z.array(z.enum(AUDIENCE_LEVELS)) }),
+  level: z.object({ include: z.array(z.enum(AUDIENCE_LEVELS)), exclude: z.array(z.enum(AUDIENCE_LEVELS)) }),
   status: z.object({ include: z.array(z.enum(AUDIENCE_STATUSES)), exclude: z.array(z.enum(AUDIENCE_STATUSES)) }),
   version: z.string(),
 });

@@ -13,8 +13,9 @@ export const storedBrief = z.object({
 const citedLevels = z.array(z.object({ value: z.enum(AUDIENCE_LEVELS) }));
 const citedStatuses = z.array(z.object({ value: z.enum(AUDIENCE_STATUSES) }));
 
+// WHY: an `audience-1` block stores no excluded level, which reads as excluding none.
 export const storedAudience = z.object({
-  level: z.object({ include: citedLevels }),
+  level: z.object({ include: citedLevels, exclude: citedLevels.default([]) }),
   status: z.object({ include: citedStatuses, exclude: citedStatuses }),
   version: z.string().min(1),
 });

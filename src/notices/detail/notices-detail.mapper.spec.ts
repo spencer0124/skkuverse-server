@@ -103,7 +103,7 @@ describe("toDetailItem, the blocks", () => {
     // Arrange
     const blocks: NoticeBlocks = {
       brief: { language: "ko", bullets: [{ text: "신청해요." }], version: "brief-2" },
-      audience: { level: { include: ["grad"] }, status: { include: [], exclude: ["leave"] }, version: "audience-1" },
+      audience: { level: { include: ["grad"], exclude: [] }, status: { include: [], exclude: ["leave"] }, version: "audience-1" },
       refs: { links: [], phones: [{ value: "02-740-1722" }], emails: [], version: "refs-2" },
     };
 

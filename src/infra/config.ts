@@ -83,6 +83,7 @@ const config = {
     dbName: dbNameFor(process.env.MONGO_NOTICES_DB_NAME),
     collections: {
       notices: process.env.MONGO_NOTICES_COLLECTION || "notices",
+      linkPreviews: "link_previews",
     },
     // WHY: no default: a filter boundary that reverted to an old date would expose hidden notices.
     get serviceStartDate(): string {
