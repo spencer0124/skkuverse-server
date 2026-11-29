@@ -1,6 +1,6 @@
 /**
  * NoticesLinkPreviewsRepository: the `link_previews` documents the crawler writes, read by their URL keys. What it
- * guards: one `find` on `_id` in the asked URLs, only the key, the status and the two texts, within the hot-read bound,
+ * guards: one `find` on `_id` in the asked URLs with status `ok`, only the key, the status and the two texts, within the hot-read bound,
  * which FakeNoticesLinkPreviewsRepository follows; a document that does not parse is left out and logged by its key.
  */
 const toArray = jest.fn();
@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("NoticesLinkPreviewsRepository.listLinkPreviews", () => {
-  it("reads the previews of the asked URLs in one find, with only the fields the detail uses", async () => {
+  it("reads the ok previews of the asked URLs in one find, with only the fields the detail uses", async () => {
     // Act
     const previews = await repository.listLinkPreviews(["https://a.example/x", "https://b.example/x"]);
 
@@ -40,7 +40,7 @@ describe("NoticesLinkPreviewsRepository.listLinkPreviews", () => {
     expect(previews).toEqual([PREVIEW]);
     expect(find).toHaveBeenCalledTimes(1);
     expect(find.mock.calls[0]).toEqual([
-      { _id: { $in: ["https://a.example/x", "https://b.example/x"] } },
+      { _id: { $in: ["https://a.example/x", "https://b.example/x"] }, status: "ok" },
       { projection: { _id: 1, status: 1, title: 1, siteName: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
     ]);
   });
