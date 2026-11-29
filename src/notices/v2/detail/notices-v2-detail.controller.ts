@@ -1,4 +1,4 @@
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get, StreamableFile } from "@nestjs/common";
 import { AppError } from "../../../http/app.error";
 import { RouteInput } from "../../../http/route-input.decorator";
 import { ZodValidationPipe } from "../../../http/zod-validation.pipe";
@@ -6,14 +6,25 @@ import { noticeDetailRequestV2, type NoticeDetailRequestV2 } from "./notices-v2-
 import { NoticesV2DetailService } from "./notices-v2-detail.service";
 import type { NoticeDetailV2 } from "./notices-v2-detail.wire";
 
+const noticeRequestPipe = new ZodValidationPipe(noticeDetailRequestV2, "INVALID_PARAMS", { fieldCodes: { sourceId: "INVALID_SOURCE_ID" } });
+const CALENDAR_CONTENT_TYPE = "text/calendar; charset=utf-8";
+
 @Controller("v2/notices")
 export class NoticesV2DetailController {
   constructor(private readonly notices: NoticesV2DetailService) {}
 
   @Get(":sourceId/:articleNo")
-  async detail(@RouteInput(new ZodValidationPipe(noticeDetailRequestV2, "INVALID_PARAMS", { fieldCodes: { sourceId: "INVALID_SOURCE_ID" } })) { sourceId, articleNo }: NoticeDetailRequestV2): Promise<NoticeDetailV2> {
+  async detail(@RouteInput(noticeRequestPipe) { sourceId, articleNo }: NoticeDetailRequestV2): Promise<NoticeDetailV2> {
     const notice = await this.notices.findNotice(sourceId, articleNo);
     if (!notice) throw new AppError("NOT_FOUND", "notice not found", 404);
     return notice;
+  }
+
+  // SEE: docs/reference/notices-api.md ("GET /notices/:sourceId/:articleNo/schedule.ics"): a file, outside the JSON envelope.
+  @Get(":sourceId/:articleNo/schedule.ics")
+  async calendar(@RouteInput(noticeRequestPipe) { sourceId, articleNo }: NoticeDetailRequestV2): Promise<StreamableFile> {
+    const calendar = await this.notices.exportCalendar(sourceId, articleNo);
+    if (!calendar) throw new AppError("NOT_FOUND", "notice has no calendar events", 404);
+    return new StreamableFile(Buffer.from(calendar, "utf8"), { type: CALENDAR_CONTENT_TYPE });
   }
 }

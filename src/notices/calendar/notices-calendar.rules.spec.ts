@@ -13,7 +13,7 @@
  */
 import { ObjectId } from "mongodb";
 import type { NoticeScheduleItem } from "../notices.wire";
-import { isExportable, toCalendar } from "./notices-detail.rules";
+import { isExportable, toCalendar } from "./notices-calendar.rules";
 
 const NOW = new Date("2026-11-22T03:00:00.000Z");
 const NOTICE = { _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"), dupOf: new ObjectId("6a5ed9e520097db8672d2097"), sourceUrl: "https://www.skku.edu/x?a=1,2" };

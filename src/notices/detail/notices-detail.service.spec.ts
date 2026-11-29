@@ -20,6 +20,7 @@ import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { BuildingPlaceService } from "../../building/place/building-place.service";
 import { BuildingPlaceDisplayService } from "../../building/place/display/building-place-display.service";
 import { NoticesBlocksService } from "../blocks/notices-blocks.service";
+import { NoticesCalendarService } from "../calendar/notices-calendar.service";
 import type { NoticeDoc } from "../notices.document";
 import { NoticesScheduleService } from "../schedule/notices-schedule.service";
 import type { NoticesDetailRepository } from "./notices-detail.repository";
@@ -50,7 +51,7 @@ beforeEach(() => {
     asReal<ConstructorParameters<typeof BuildingPlaceService>[1]>(new FakeBuildingPlaceRepository()),
   );
   const schedules = new NoticesScheduleService(clock, new BuildingPlaceDisplayService(placeService));
-  service = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), clock);
+  service = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), new NoticesCalendarService(clock));
 });
 
 describe("NoticesDetailService.findNotice", () => {

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skkuverse.com/schemas/link-preview/1.json",
+  "title": "linkPreview",
+  "description": "One document of the `link_previews` collection, in the notices database: the text preview of one link a notice carries (docs/link-previews/README.md). `_id` and `url` are `refs.links[].url` exactly as stored, so a reader joins by equality. Serve `title` and `siteName` only when `status` is `ok`. `fetchedAt` is a BSON date; this schema validates its JSON form, an ISO 8601 string.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_id", "url", "finalUrl", "title", "siteName", "status", "reason", "fetchedAt", "attempts"],
+  "properties": {
+    "_id": { "type": "string", "minLength": 1 },
+    "url": { "type": "string", "minLength": 1, "description": "The same string as `_id`." },
+    "finalUrl": { "type": ["string", "null"], "description": "Where the redirects ended. Null when the fetch failed." },
+    "title": { "type": ["string", "null"], "maxLength": 200, "description": "og:title, else twitter:title, else the title tag, cleaned. Null when the fetch failed; kept on a generic preview for audit." },
+    "siteName": { "type": ["string", "null"], "maxLength": 100, "description": "og:site_name, cleaned." },
+    "status": { "enum": ["ok", "generic", "failed"] },
+    "reason": { "type": ["string", "null"], "description": "Null for ok. generic: empty, site_name or known_generic. failed: http_<status>, timeout, refused, non_html, too_many_redirects, error or parse_error." },
+    "fetchedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$" },
+    "attempts": { "type": "integer", "minimum": 1, "description": "How many times the URL has been fetched, whatever the outcome." }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "ok" } } },
+      "then": {
+        "properties": { "title": { "type": "string", "minLength": 1 }, "finalUrl": { "type": "string" }, "reason": { "type": "null" } }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "generic" } } },
+      "then": {
+        "properties": { "finalUrl": { "type": "string" }, "reason": { "enum": ["empty", "site_name", "known_generic"] } }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": {
+        "properties": {
+          "finalUrl": { "type": "null" }, "title": { "type": "null" }, "siteName": { "type": "null" },
+          "reason": { "type": "string", "pattern": "^(http_[0-9]{3}|timeout|refused|non_html|too_many_redirects|error|parse_error)$" }
+        }
+      }
+    }
+  ]
+}

@@ -82,6 +82,22 @@
       ]
     },
     {
+      "id": "notices.link-preview",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "crawler",
+        "path": "docs/link-previews/link-preview.schema.json"
+      },
+      "consumers": [
+        {
+          "repo": "server",
+          "path": "contracts/consumed/link-preview.schema.json",
+          "mode": "copy"
+        }
+      ]
+    },
+    {
       "id": "conventions.markdownlint",
       "kind": "file",
       "status": "active",
