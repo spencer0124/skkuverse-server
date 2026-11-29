@@ -44,6 +44,17 @@ describe("NoticesLinkPreviewsService.describeLinkPreviews", () => {
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
+  it("leaves out a stored document that does not parse, as the read does", async () => {
+    // Arrange
+    repository.docs = [{ _id: "https://a.example/x", status: "ok", title: 7 as unknown as string }, { _id: "https://b.example/x", status: "ok", title: "B" }];
+
+    // Act
+    const previews = await service.describeLinkPreviews(["https://a.example/x", "https://b.example/x"]);
+
+    // Assert
+    expect([...previews.keys()]).toEqual(["https://b.example/x"]);
+  });
+
   it("makes no read for a notice with no link", async () => {
     // Act
     const previews = await service.describeLinkPreviews([]);
