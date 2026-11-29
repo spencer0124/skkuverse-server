@@ -42,7 +42,7 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 
 | Document | Summary |
 | --- | --- |
-| [verify-notices-changes.md](how-to/verify-notices-changes.md) | How to verify a `/notices/*` change before merging and deploying it |
+| [verify-notices-changes.md](how-to/verify-notices-changes.md) | How to verify a `/notices/*` or `/v2/notices/*` change before merging and deploying it |
 | [test-the-app-against-a-local-server.md](how-to/test-the-app-against-a-local-server.md) | Pointing a simulator or phone at `npm run dev` — the `PUSH_DELIVERY`/`CACHE` switches a local run defaults to off, the base URL per device, and what still reaches production |
 | [configure-home.md](how-to/configure-home.md) | What `GET /ui/home` serves — the banner carousel (images, rotation, the app default's place, time windows) and the tile grids (mini apps, bundled games and links, mixed); uploading a banner and why released apps still read `hidden` |
 | [edit-runtime-data.md](how-to/edit-runtime-data.md) | Editing a dataset in the content database with `npm run data` — pull, edit, push, history, rollback, copying production into `_dev`, the `_dev` default and the production confirmation, and `check --prod` before a schema change or removing a referenced identity |
@@ -60,7 +60,7 @@ Production configuration and data are kept outside this repository.
 
 | Document | Summary |
 | --- | --- |
-| [notices-api.md](reference/notices-api.md) | The `/notices/*` and `/internal/notices/*` request and response contracts, error codes and file map |
+| [notices-api.md](reference/notices-api.md) | The `/notices/*`, `/v2/notices/*` and `/internal/notices/*` request and response contracts, error codes and file map |
 | [event-places.md](reference/event-places.md) | How festival places are stored, written and run: the `places` and `activations` collections, their indexes, the sheet importer, a place's `detail` (the sheet's body) and the media-origin photo rule, and the runbook for the window kill switch |
 | [map-code-map.md](reference/map-code-map.md) | Where each part of `src/map/` lives, boot-time vs request-time work, which test pins what, and a change map |
 | [map-overlays-api.md](reference/map-overlays-api.md) | The one overlay schema every map layer draws — pins, zones and route lines tagged by `kind` — the `defaultVisibleWhen`/`userConfigurable` layer flags, and `GET /map/config` + `/map/overlays/{campus,transit,event}` + `/map/overlays/event/details` |
@@ -76,7 +76,7 @@ Production configuration and data are kept outside this repository.
 
 | Document | Summary |
 | --- | --- |
-| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices` and its routes serve, the crawler documents and tab files they read, the push dispatch, and which app screen reads which field |
+| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices`, `/v2/notices` and their routes serve, the crawler documents, link previews and tab files they read, the push dispatch, and which app screen reads which field |
 | [map-architecture.md](explanation/map-architecture.md) | What `/map/config` and the three overlay routes serve, the `map-layer-sets` dataset and the collections they read, the glossary, and which app screen reads which field |
 | [web-origins.md](explanation/web-origins.md) | Why every first-party host is a constant in `src/infra/origins.ts`, bridge vs CORS, the first-party mini-app table, and why the web view and media URL checks are strict |
 | [bus-architecture.md](explanation/bus-architecture.md) | What `/bus` and its routes serve, the pollers, timetables and estimates behind them, and which app screen reads which field |
