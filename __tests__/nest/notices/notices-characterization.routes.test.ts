@@ -31,6 +31,7 @@ import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import { CLAIM_SORT, toClaimFilter } from "../../../src/notices/dispatch/notices-dispatch.query";
 import { CLUSTER_INDEX, CLUSTER_MEMBER_PROJECTION, toClusterMemberFilter, toNoticeListFilter } from "../../../src/notices/list/notices-list.query";
+import { PLACED_NOTICE_PROJECTION, toPlacedNoticeFilter } from "../../../src/notices/v2/places/notices-v2-places.query";
 import { InternalAuthorizer, RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { FakeRequestAuthenticator } from "../../helpers/fakes/perimeter/request-authenticator.fake";
 import { FakeInternalAuthorizer } from "../../helpers/fakes/perimeter/internal-authorizer.fake";
@@ -50,6 +51,7 @@ const FIXTURE = JSON.parse(
   fs.readFileSync(path.join(__dirname, "fixtures/notice-document.json"), "utf8"),
 ) as { document: Record<string, unknown> };
 const DATE_FIELDS = ["crawledAt", "aiSummaryAt", "summaryAt", "pushedAt"] as const;
+const PLACE_ID_INDEXES = ["schedule.items.parts.places.id_1", "schedule.items.places.id_1"];
 const EPOCH = new Date(0);
 
 /** A production-shaped notice; `undefined` in `overrides` removes the field. */
@@ -843,6 +845,29 @@ describe("the poller boot's list indexes over a real mongod", () => {
 
     // Assert
     expect(index?.key).toEqual({ dupOf: 1, sourceId: 1, _id: 1 });
+  });
+});
+
+describe("the poller boot's places indexes over a real mongod", () => {
+  it("plans the placed-notices read on an index per place-id path with no hint, so it examines only the notices that store a place id", async () => {
+    // Arrange
+    const place = { text: "경영관", id: "skku:hssc:building:12", campus: "hssc" };
+    await notices.insertMany([
+      notice({ articleNo: 1, schedule: { version: "schedule-2", items: [{ id: "i1", places: [place] }] } }),
+      notice({ articleNo: 2, schedule: { version: "schedule-2", items: [{ id: "i1", places: [], parts: [{ id: "p1", places: [place] }] }] } }),
+      notice({ articleNo: 3, schedule: { version: "schedule-2", items: [{ id: "i1", places: [{ text: "온라인" }] }] } }),
+      notice({ articleNo: 4 }),
+    ]);
+    await Promise.all(PLACE_ID_INDEXES.map(indexNamed));
+
+    // Act
+    const explained = await notices.find(toPlacedNoticeFilter(config.notices.serviceStartDate), { projection: PLACED_NOTICE_PROJECTION }).explain("executionStats");
+
+    // Assert
+    const scanned = planStages(explained.queryPlanner.winningPlan).filter((stage) => stage.stage === "IXSCAN").map((stage) => stage.indexName);
+    expect(scanned.sort()).toEqual(PLACE_ID_INDEXES);
+    expect(explained.executionStats.nReturned).toBe(2);
+    expect(explained.executionStats.totalDocsExamined).toBe(2);
   });
 });
 

@@ -33,6 +33,8 @@ export class FakeNoticesV2PlacesRepository implements PublicOf<NoticesV2PlacesRe
   failWith: Error | null = null;
   private read: { from: NoticeDoc[]; rows: PlacedNoticeRow[] } | null = null;
 
+  async onModuleInit(): Promise<void> {}
+
   async listPlacedNotices(): Promise<readonly PlacedNoticeRow[]> {
     if (this.failWith) throw this.failWith;
     if (this.read?.from !== this.docs) this.read = { from: this.docs, rows: parseEach(this.docs.filter(isPlaced).map(project), placedNoticeRow, (_doc, index) => `#${index}`).valid };

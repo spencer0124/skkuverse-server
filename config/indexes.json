@@ -238,6 +238,20 @@
         }
       },
       {
+        "name": "schedule.items.parts.places.id_1",
+        "key": {
+          "schedule.items.parts.places.id": 1
+        },
+        "sparse": true
+      },
+      {
+        "name": "schedule.items.places.id_1",
+        "key": {
+          "schedule.items.places.id": 1
+        },
+        "sparse": true
+      },
+      {
         "name": "sourceId_1_date_-1__id_-1",
         "key": {
           "sourceId": 1,
