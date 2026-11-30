@@ -174,7 +174,15 @@
           "items": { "$ref": "#/$defs/item" },
           "description": "Agenda entries, each on one of the item's occurrence days and in time order; a part may carry its own `rrule` (several times a day across a span, as a shuttle timetable)."
         },
-        "place": { "$ref": "#/$defs/place" },
+        "places": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/place" },
+          "description": "The item's offline places, each equal, in the notice's order: somewhere a person goes. A video call, a website, a form, a link, an email address or a contact is no place; links are the notice's `refs.links`. Readers take `places` when present, else `[place]`, else none (skkuverse-ai docs/schedule-fixes.md, F11)."
+        },
+        "place": {
+          "$ref": "#/$defs/place",
+          "description": "Deprecated: the item's single place before `places`. Readers take `[place]` only when `places` is absent; it leaves the contract once stored schedules are migrated."
+        },
         "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
       }
     },

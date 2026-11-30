@@ -115,6 +115,16 @@
             "spaceCd": "33B101"
           }
         },
+        "places": [
+          {
+            "text": "경영관 33B101호",
+            "name": "경영관 33B101",
+            "mapTarget": {
+              "skkuId": 12,
+              "spaceCd": "33B101"
+            }
+          }
+        ],
         "occurrences": [
           {
             "start": {
@@ -185,6 +195,16 @@
                 "spaceCd": null
               }
             },
+            "places": [
+              {
+                "text": "경영관",
+                "name": "경영관 33",
+                "mapTarget": {
+                  "skkuId": 12,
+                  "spaceCd": null
+                }
+              }
+            ],
             "occurrences": [
               {
                 "start": {
@@ -246,6 +266,13 @@
           "name": null,
           "mapTarget": null
         },
+        "places": [
+          {
+            "text": "온라인 (Zoom)",
+            "name": null,
+            "mapTarget": null
+          }
+        ],
         "occurrences": [
           {
             "start": {

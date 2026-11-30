@@ -2,12 +2,13 @@
  * The detail response: the Markdown body as contentMarkdown (null when the crawler has none), attachments with a
  * referer only when stored, an edit history only once edited, the full summary only once summarized, and every
  * stored time as the ISO string JSON writes, and the schedule and the brief, audience and refs it is given beside them,
- * null when there is none. Its summary comes from the stored fields alone.
+ * null when there is none. Its summary comes from the stored fields alone. The released schedule keeps its single place
+ * and leaves out `places`, which only the v2 detail serves.
  */
 import { ObjectId } from "mongodb";
 import type { NoticeBlocks } from "../blocks/notices-blocks.types";
 import type { NoticeDoc } from "../notices.document";
-import { toSummaryFull, toDetailItem } from "./notices-detail.mapper";
+import { toSummaryFull, toDetailItem, toReleasedSchedule } from "./notices-detail.mapper";
 
 const ID = new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1");
 const BASE: NoticeDoc = {
@@ -95,6 +96,33 @@ describe("toDetailItem, the schedule", () => {
     // Assert
     expect(withSchedule.schedule).toEqual(schedule);
     expect({ ...withSchedule, schedule: null }).toEqual(toDetailItem(BASE, null, NO_BLOCKS));
+  });
+});
+
+describe("toReleasedSchedule", () => {
+  it("leaves out places on every item and part and keeps the rest, the single place included", () => {
+    // Arrange
+    const hall = { text: "경영관", name: "경영관 33", mapTarget: { skkuId: 12, spaceCd: null } };
+    const library = { text: "국회도서관", name: null, mapTarget: null };
+    const base = { title: "설명회", status: "scheduled" as const, start: { date: "2026-11-10" }, occurrences: [{ start: { date: "2026-11-10" } }], omittedCount: 0 };
+    const schedule = [
+      { ...base, id: "D1", place: hall, places: [hall, library], parts: [{ ...base, id: "P1", place: library, places: [library] }] },
+      { ...base, id: "D2", places: [] },
+    ];
+
+    // Act
+    const released = toReleasedSchedule(schedule);
+
+    // Assert
+    expect(released).toEqual([
+      { ...base, id: "D1", place: hall, parts: [{ ...base, id: "P1", place: library }] },
+      { ...base, id: "D2" },
+    ]);
+  });
+
+  it("keeps a missing schedule null", () => {
+    // Act & Assert
+    expect(toReleasedSchedule(null)).toBeNull();
   });
 });
 

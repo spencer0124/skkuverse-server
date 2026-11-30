@@ -417,6 +417,11 @@
     "export": "noticeScheduleItem",
     "routes": []
   },
+  "notices.noticeScheduleItemV2": {
+    "source": "src/notices/notices.wire.ts",
+    "export": "noticeScheduleItemV2",
+    "routes": []
+  },
   "place.place": {
     "source": "src/shared/place.wire.ts",
     "export": "place",

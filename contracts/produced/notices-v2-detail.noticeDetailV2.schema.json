@@ -374,6 +374,54 @@
                   }
                 ]
               },
+              "places": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "mapTarget": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "skkuId": {
+                              "type": "number"
+                            },
+                            "spaceCd": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "skkuId",
+                            "spaceCd"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "name",
+                    "mapTarget"
+                  ]
+                }
+              },
               "parts": {
                 "type": "array",
                 "items": {
@@ -692,6 +740,54 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "places": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mapTarget": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "skkuId": {
+                                    "type": "number"
+                                  },
+                                  "spaceCd": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "skkuId",
+                                  "spaceCd"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "name",
+                          "mapTarget"
+                        ]
+                      }
                     }
                   },
                   "required": [

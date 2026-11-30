@@ -12,15 +12,15 @@
  * day an `exdate` removes, which the served occurrences leave out.
  */
 import { ObjectId } from "mongodb";
-import type { NoticeScheduleItem } from "../notices.wire";
+import type { NoticeScheduleItemV2 } from "../notices.wire";
 import { isExportable, toCalendar } from "./notices-calendar.rules";
 
 const NOW = new Date("2026-11-22T03:00:00.000Z");
 const NOTICE = { _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"), dupOf: new ObjectId("6a5ed9e520097db8672d2097"), sourceUrl: "https://www.skku.edu/x?a=1,2" };
 
-type Entry = Omit<NoticeScheduleItem, "parts">;
+type Entry = Omit<NoticeScheduleItemV2, "parts">;
 const entry = (extra: Partial<Entry>): Entry => ({ id: "D1", title: "신청", status: "scheduled", start: { date: "2026-11-02" }, occurrences: [], omittedCount: 0, ...extra });
-const item = (extra: Partial<NoticeScheduleItem>): NoticeScheduleItem => ({ ...entry({}), ...extra });
+const item = (extra: Partial<NoticeScheduleItemV2>): NoticeScheduleItemV2 => ({ ...entry({}), ...extra });
 
 const TALK = item({
   id: "D2",
@@ -30,6 +30,7 @@ const TALK = item({
   parts: [entry({ id: "P1", title: "1부, 학과 소개; 질의응답", start: { date: "2026-11-03", time: "10:00" }, end: { date: "2026-11-03", time: "11:00" } })],
   status: "tentative",
   place: { text: "경영관 33101호", name: "경영관 33101", mapTarget: { skkuId: 12, spaceCd: "33101" } },
+  places: [{ text: "경영관 33101호", name: "경영관 33101", mapTarget: { skkuId: 12, spaceCd: "33101" } }],
 });
 
 /** The property lines of each VEVENT, unfolded. */
@@ -48,7 +49,7 @@ function eventsOf(calendar: string): string[][] {
 
 const propertyOf = (event: string[], name: string): string | undefined => event.find((line) => line.startsWith(`${name}:`) || line.startsWith(`${name};`));
 const propertiesOf = (event: string[], name: string): string[] => event.filter((line) => line.startsWith(`${name}:`) || line.startsWith(`${name};`));
-const boundsOf = (schedule: NoticeScheduleItem): Array<string | undefined> => {
+const boundsOf = (schedule: NoticeScheduleItemV2): Array<string | undefined> => {
   const [event] = eventsOf(toCalendar(NOTICE, [schedule], NOW));
   return [propertyOf(event!, "DTSTART"), propertyOf(event!, "DTEND")];
 };
@@ -236,6 +237,22 @@ describe("toCalendar", () => {
 
     // Assert
     expect([propertyOf(event!, "DESCRIPTION"), propertyOf(event!, "LOCATION")]).toEqual([undefined, undefined]);
+  });
+
+  it("writes every place's words in one LOCATION, joined by a slash and escaped", () => {
+    // Arrange
+    const twoPlaces = item({
+      places: [
+        { text: "경영관 1층 로비, 정문", name: null, mapTarget: null },
+        { text: "삼성학술정보관; 1층", name: "삼성학술정보관", mapTarget: { skkuId: 40, spaceCd: null } },
+      ],
+    });
+
+    // Act
+    const [event] = eventsOf(toCalendar(NOTICE, [twoPlaces], NOW));
+
+    // Assert
+    expect(propertyOf(event!, "LOCATION")).toBe("LOCATION:경영관 1층 로비\\, 정문 / 삼성학술정보관\\; 1층");
   });
 
   it("encodes an item id that would break the UID's content line, and keeps a hex id as stored", () => {

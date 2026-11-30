@@ -33,6 +33,7 @@ const itemShape = {
   exdate: z.array(day).optional(),
   gaps: z.array(z.object({ start: startPoint, end: endPoint })).optional(),
   rdate: z.array(z.object({ start: startPoint, end: endPoint.optional() })).optional(),
+  places: z.array(place).optional(),
   place: place.optional(),
   evidence: z.array(evidence),
 };
