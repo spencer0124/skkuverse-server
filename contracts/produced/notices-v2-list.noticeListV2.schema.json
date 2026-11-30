@@ -27,6 +27,28 @@
           },
           "views": {
             "type": "number"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "referer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url",
+                  "referer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -35,7 +57,8 @@
           "title",
           "department",
           "date",
-          "views"
+          "views",
+          "image"
         ]
       }
     },

@@ -20,7 +20,12 @@ const SEARCH_FIELDS = ["title", "summaryOneLiner"] as const;
 
 export const LIST_SORT = { date: -1, _id: -1 } as const;
 
-// WHY: an inclusion list, so a field the crawler adds later is never served by accident; no body field.
+// QUIRK(skkuverse-crawler): an image's alt starts with a size hint, `{WxH}`, `{wN}` or `{hN}`; an image hinted under 200
+// wide is an icon, as the app reads it, so this skips `{WxH}` and `{wN}` below 200 and takes the first other http(s) image.
+export const FIRST_IMAGE_PATTERN = String.raw`!\[(?!\{(?:[0-9]{1,2}|1[0-9]{2})x[0-9]+\}|\{w(?:[0-9]{1,2}|1[0-9]{2})\})[^\]]*\]\((https?://[^)\s]+)`;
+
+// WHY: an inclusion list, so a field the crawler adds later is never served by accident; no body field. The one
+// computed field returns the first image's match, so the body itself never leaves the database.
 export const LIST_PROJECTION = {
   _id: 1,
   sourceId: 1,
@@ -45,7 +50,8 @@ export const LIST_PROJECTION = {
   summaryApplication: 1,
   summaryDates: 1,
   dupOf: 1,
-} as const satisfies Record<keyof NoticeListRow, 1>;
+  firstImage: { $regexFind: { input: "$cleanMarkdown", regex: FIRST_IMAGE_PATTERN } },
+} as const satisfies Record<keyof NoticeListRow, 1 | Document>;
 
 export const CLUSTER_MEMBER_PROJECTION = { _id: 1, dupOf: 1 } as const satisfies Record<keyof ClusterMember, 1>;
 

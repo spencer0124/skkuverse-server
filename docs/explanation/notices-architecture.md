@@ -3,7 +3,7 @@ title: Notices Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-28
+last-updated: 2026-11-30
 audience: internal
 ---
 
@@ -37,7 +37,8 @@ The crawler owns the `notices` collection: it writes every document, and skkuver
 | summary brief (`NoticeSummaryBrief`) | The list cell's one-liner and badge dates | `toSummaryBrief` | — |
 | cursor (`CursorPayload`) | The last served row's date and id, the next page's start | `encodeCursor`, `decodeCursor` | — |
 | page (`NoticePage`) | The served rows of a read of one more than the limit | `toNoticePage` | `FindResult` |
-| next-version list item | A notice as the `v2` list cell shows it: source, article, title, department, date and views, and no summary, flag or stored id | `toListItemV2` | — |
+| next-version list item | A notice as the `v2` list cell shows it: source, article, title, department, date, views and first image, and no summary, flag or stored id | `toListItemV2` | — |
+| first image (`firstImage`) | A notice's first body image that is no icon: the `$regexFind` of `LIST_PROJECTION` over the stored `cleanMarkdown`, so a list read returns the match and never the body; the `v2` item serves its address as `image.url` with the notice's `sourceUrl` as `image.referer` | `FIRST_IMAGE_PATTERN` | — |
 | next-version detail | One notice as the `v2` detail screen reads it: the list item's fields, the source URL, whether it was edited, the Markdown body, attachments as name and URL, the schedule and the three blocks | `toDetailV2` | — |
 | detail row (`NoticeDetailRow`) | The fields of a notice the detail read loads | `DETAIL_PROJECTION` | — |
 | detail (`NoticeDetail`) | One notice with its Markdown body, attachments, full summary and schedule | `toDetailItem` | — |
@@ -105,6 +106,7 @@ What the app reads, from `skkuverse-app/packages/shared/src/notices/parser.ts` a
 | detail `brief`, `audience`, `refs` | The next app version's bullets, audience table and contact rows |
 | detail `author`, `views` | The header line |
 | `v2` list `sourceId`, `articleNo`, `title`, `department`, `date`, `views` | The row, its link to the detail and its board name; `views` is the board's own count |
+| `v2` list `image` | The next app version's row image: the first body image's address and the page to send as its Referer; the row keeps its tab emoji when `null` |
 | `v2` detail `contentMarkdown`, `attachments`, `sourceUrl`, `isEdited` | The body, the attachment list through the proxy, the link to the original page and the edited mark |
 | `v2` detail `schedule`, `brief`, `audience`, `refs` | The timeline, the bullets, the audience table and the contact rows, as the released detail serves them |
 | `v2` detail `refs.links[].preview` | The link's title and site name, or the link alone when it is `null` |
@@ -112,7 +114,7 @@ What the app reads, from `skkuverse-app/packages/shared/src/notices/parser.ts` a
 
 ## Invariants
 
-- Every notice read takes an inclusion projection (`LIST_PROJECTION`, `DETAIL_PROJECTION`, `CANDIDATE_PROJECTION`), so a field the crawler adds is never served by accident, and no list read loads a body.
+- Every notice read takes an inclusion projection (`LIST_PROJECTION`, `DETAIL_PROJECTION`, `CANDIDATE_PROJECTION`), so a field the crawler adds is never served by accident, and no list read returns a body: the first image's `$regexFind` reads it inside the database and returns only its match.
 - The list reads sort on date then `_id`, never `crawledAt`, which the crawler rewrites ([ADR 0007](../decisions/0007-notice-ordering-key.md)), are hinted to `FORCE_INDEX` and bounded by `HOT_READ_MAX_TIME_MS`; `NoticesListRepository` creates that index at boot.
 - A list of two or more sources serves each article once, as its shown copy at that copy's place in the list (umbrella ADR `0001`). The order, the cursor and `hasMore` follow the served rows, so a page never repeats an article an earlier page served. A list of one source serves every copy.
 - The released list routes check their input in one schema, in the order they answer: the source, then the type, then the cursor. A search text that is empty, too long or holds a control character is dropped, never an error.

@@ -10,6 +10,8 @@ const noticeListItemV2 = z.object({
   date: z.string(),
   /** WHY: the board's own view count as of the last crawl. */
   views: z.number(),
+  /** WHY: the notice's first body image that is no icon, and the page to send as its Referer, which the image's host may require; the two come together, or null for a notice with none. */
+  image: z.object({ url: z.string(), referer: z.string() }).nullable(),
 });
 
 export const noticeListV2 = z.object({
