@@ -28,6 +28,7 @@ const REPOSITORIES: Readonly<Record<string, string>> = {
   "src/miniapps/notifications/miniapps-notifications.repository.ts": "MiniappsNotificationsRepository",
   "src/notices/dispatch/notices-dispatch.repository.ts": "NoticesDispatchRepository",
   "src/notices/list/notices-list.repository.ts": "NoticesListRepository",
+  "src/notices/v2/places/notices-v2-places.repository.ts": "NoticesV2PlacesRepository",
   "src/perimeter/perimeter-counters.repository.ts": "PerimeterCountersRepository",
   "src/subway/history/subway-history.repository.ts": "SubwayHistoryRepository",
 };
