@@ -1,6 +1,8 @@
+import { toCalendarDate, toDayNumber } from "../../../shared/calendar-date.util";
 import type { NoticeDoc } from "../../notices.document";
 import { clusterKeyOf } from "../../notices.rules";
-import type { DayBuilding, DayItem } from "./notices-v2-places.types";
+import { MAX_WINDOW_DAYS } from "./notices-v2-places.constants";
+import type { PlacesBuilding, PlacesItem, PlacesWindow } from "./notices-v2-places.types";
 
 const DAY_MINUTES = 1440;
 const toMinuteOfDay = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -16,19 +18,23 @@ export function selectEarliestCopies<T extends Pick<NoticeDoc, "_id" | "dupOf">>
   return [...earliest.values()];
 }
 
-// WHY: an entry that began before the day, or on it with no time, fills the day and leads; a deadline alone sits at its end.
-function toDayMinute({ start, end }: Pick<DayItem, "start" | "end">, date: string): number {
-  if (start) return start.date === date && start.time ? toMinuteOfDay(start.time) : 0;
-  return end?.date === date && end.time ? toMinuteOfDay(end.time) : DAY_MINUTES;
+export const toDefaultWindow = (today: string): PlacesWindow => ({ from: today, to: toCalendarDate(toDayNumber(today) + MAX_WINDOW_DAYS - 1) });
+
+// WHY: an item sorts on its first occurrence's start, a day with no time at its first minute; a deadline alone on its end, a day with no time at its last.
+function toStartMinute({ occurrences: [first] }: PlacesItem): number {
+  const point = first?.start ?? first?.end;
+  if (!point) return Number.POSITIVE_INFINITY;
+  const untimedMinute = first?.start ? 0 : DAY_MINUTES - 1;
+  return toDayNumber(point.date) * DAY_MINUTES + (point.time ? toMinuteOfDay(point.time) : untimedMinute);
 }
 
-export function orderDayItems(items: readonly DayItem[], date: string): DayItem[] {
+export function orderItems(items: readonly PlacesItem[]): PlacesItem[] {
   return items
-    .map((item) => ({ item, minute: toDayMinute(item, date) }))
+    .map((item) => ({ item, minute: toStartMinute(item) }))
     .sort((a, b) => a.minute - b.minute || byText(a.item.notice.sourceId, b.item.notice.sourceId) || a.item.notice.articleNo - b.item.notice.articleNo || byText(a.item.itemId, b.item.itemId))
     .map(({ item }) => item);
 }
 
-export function orderBuildings(buildings: readonly DayBuilding[]): DayBuilding[] {
+export function orderBuildings(buildings: readonly PlacesBuilding[]): PlacesBuilding[] {
   return [...buildings].sort((a, b) => b.items.length - a.items.length || byText(a.building.name, b.building.name) || a.building.skkuId - b.building.skkuId);
 }

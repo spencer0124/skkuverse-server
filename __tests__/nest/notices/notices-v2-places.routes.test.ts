@@ -1,11 +1,12 @@
 /**
- * `GET /v2/notices/places`: a day's notice schedule entries grouped by the campus building their places stand in, for the
- * app's map tab. An entry is any stored item or part that touches the date, with the whole occurrence that touches it;
- * it is listed once under each building one of its places opens on the campus map, with only its places there, in the
- * notice's order. A place with no stored id, off campus or with an id building names no sheet for is left out, and an
- * entry left with none is too. A notice posted on several boards shows once, as its earliest copy. Buildings come by
- * item count, then name; items by where they sit in the day. The date defaults to today in Asia/Seoul, a bad one is a
- * 400, and the answer is `private` for five minutes and names the request's language.
+ * `GET /v2/notices/places`: a window of up to seven days' notice schedule entries grouped by the campus building their
+ * places stand in, for the app's map tab. An entry is any stored item or part with an occurrence in the window, listed
+ * with every such occurrence, each whole, once under each building one of its places opens on the campus map, with only
+ * its places there, in the notice's order. A place with no stored id, off campus or with an id building names no sheet
+ * for is left out, and an entry left with none is too. A notice posted on several boards shows once, as its earliest
+ * copy. Buildings come by item count, then name; items by their first occurrence. The window defaults to today in
+ * Asia/Seoul and the six days after it; a bad date is a 400 INVALID_DATE, and one bound alone, `to` before `from` or more
+ * than seven days a 400 INVALID_PARAMS. The answer is `private` for five minutes and names the request's language.
  *
  * The app boots the v2 notices modules through the production pipeline (buildTestApp). The placed-notices repository
  * and building's two place repositories are typed fakes; the clock is fixed at 01:30 KST on 2026-12-01, which is still
@@ -22,7 +23,7 @@ import type { NoticeDoc } from "../../../src/notices/notices.document";
 import { NoticesV2Module } from "../../../src/notices/v2/notices-v2.module";
 import { NoticesV2PlacesModule } from "../../../src/notices/v2/places/notices-v2-places.module";
 import { NoticesV2PlacesRepository } from "../../../src/notices/v2/places/notices-v2-places.repository";
-import { noticePlacesDay } from "../../../src/notices/v2/places/notices-v2-places.wire";
+import { noticePlacesWindow } from "../../../src/notices/v2/places/notices-v2-places.wire";
 import { RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { storedBuilding } from "../../helpers/building/buildings";
 import { expectWire } from "../../helpers/contracts/expect-wire";
@@ -67,13 +68,13 @@ const SQUARE = { skkuId: 64, name: "금잔디광장", code: null, campus: "hssc"
 
 const place = (text: string, name: string, skkuId: number, spaceCd: string | null) => ({ text, name, mapTarget: { skkuId, spaceCd } });
 
-// WHY: one notice per behavior, all touching 2026-12-01: a room in each of two buildings, two rooms in one, a deadline,
+// WHY: one notice per behavior, all in the week from 2026-12-01: a room in each of two buildings, two rooms in one, a deadline,
 // a span of days on a facility, a weekly series, the single `place` stored before `places`, places with no sheet, and a copy.
 const FAIR = notice(1, [entry("i1", "채용설명회", { status: "rescheduled", start: at("2026-12-01", "14:00"), end: at("2026-12-01", "16:00"), places: [pinned("경영관 33B101호", "space:hssc:33B101"), pinned("자과캠 오디토리움", "space:nsc:48B108")] })], { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" });
 const CAMP = notice(2, [entry("i2", "겨울 진로 캠프", { start: at("2026-12-01", "10:00"), end: at("2026-12-01", "17:00"), places: [pinned("경영관 33101호", "space:hssc:33101"), pinned("경영관 33102호", "space:hssc:33102")] })]);
 const REPORT = notice(3, [entry("i1", "심사결과 보고서 제출 마감", { end: at("2026-12-01", "17:00"), places: [pinned("법학관 1층 행정실", "building:hssc:102")] })], { department: "" });
 const EXHIBITION = notice(4, [entry("i1", "졸업작품전", { start: at("2026-11-28"), end: at("2026-12-04"), places: [pinned("금잔디광장", "facility:hssc:geumjandi-square")] })]);
-const LAB = notice(5, [entry("i1", "실습", { start: at("2026-11-03", "09:00"), end: at("2026-11-03", "10:00"), rrule: { freq: "weekly", byDay: ["TU"], until: "2026-12-15" }, places: [pinned("경영관", "building:hssc:133")] })]);
+const LAB = notice(5, [entry("i1", "실습", { start: at("2026-11-03", "09:00"), end: at("2026-11-03", "10:00"), rrule: { freq: "weekly", byDay: ["TU", "TH"], until: "2026-12-15" }, places: [pinned("경영관", "building:hssc:133")] })]);
 const LECTURE = notice(6, [entry("i1", "LLM 특강", { status: "tentative", start: at("2026-12-01", "18:30"), end: at("2026-12-01", "20:30"), place: pinned("삼성학술정보관 세미나실", "building:nsc:248") })]);
 const NOWHERE = notice(7, [
   entry("i1", "국회 견학", { start: at("2026-12-01", "13:00"), places: [{ text: "국회도서관", reason: "offcampus" }, pinned("없는 건물", "building:hssc:999")] }),
@@ -81,42 +82,42 @@ const NOWHERE = notice(7, [
 ]);
 const FAIR_COPY = notice(8, FAIR.schedule ? (FAIR.schedule as { items: Stored[] }).items : [], { sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)", dupOf: FAIR._id });
 
-const DAY = {
-  date: "2026-12-01",
+const notified = (n: number, department: string | null = "학생지원팀") => ({ sourceId: "skku-notice02", articleNo: 1000 + n, title: `공지 ${n}`, department });
+const FAIR_NOTICE = { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" };
+const timed = (date: string, start: string, end: string) => ({ start: at(date, start), end: at(date, end) });
+
+const WEEK = {
+  from: "2026-12-01",
+  to: "2026-12-07",
   buildings: [
     {
       building: BUSINESS,
       items: [
-        { notice: { sourceId: "skku-notice02", articleNo: 1005, title: "공지 5", department: "학생지원팀" }, itemId: "i1", title: "실습", status: "scheduled", start: at("2026-12-01", "09:00"), end: at("2026-12-01", "10:00"), places: [place("경영관", "경영관 33", 12, null)] },
-        {
-          notice: { sourceId: "skku-notice02", articleNo: 1002, title: "공지 2", department: "학생지원팀" },
-          itemId: "i2",
-          title: "겨울 진로 캠프",
-          status: "scheduled",
-          start: at("2026-12-01", "10:00"),
-          end: at("2026-12-01", "17:00"),
-          places: [place("경영관 33101호", "경영관 33101", 12, "33101"), place("경영관 33102호", "경영관 33102", 12, "33102")],
-        },
-        { notice: { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" }, itemId: "i1", title: "채용설명회", status: "rescheduled", start: at("2026-12-01", "14:00"), end: at("2026-12-01", "16:00"), places: [place("경영관 33B101호", "경영관 33B101", 12, "33B101")] },
+        { notice: notified(5), itemId: "i1", title: "실습", status: "scheduled", places: [place("경영관", "경영관 33", 12, null)], occurrences: [timed("2026-12-01", "09:00", "10:00"), timed("2026-12-03", "09:00", "10:00")] },
+        { notice: notified(2), itemId: "i2", title: "겨울 진로 캠프", status: "scheduled", places: [place("경영관 33101호", "경영관 33101", 12, "33101"), place("경영관 33102호", "경영관 33102", 12, "33102")], occurrences: [timed("2026-12-01", "10:00", "17:00")] },
+        { notice: FAIR_NOTICE, itemId: "i1", title: "채용설명회", status: "rescheduled", places: [place("경영관 33B101호", "경영관 33B101", 12, "33B101")], occurrences: [timed("2026-12-01", "14:00", "16:00")] },
       ],
     },
     {
       building: LIBRARY,
       items: [
-        { notice: { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" }, itemId: "i1", title: "채용설명회", status: "rescheduled", start: at("2026-12-01", "14:00"), end: at("2026-12-01", "16:00"), places: [place("자과캠 오디토리움", "삼성학술정보관 48B108", 27, "48B108")] },
-        { notice: { sourceId: "skku-notice02", articleNo: 1006, title: "공지 6", department: "학생지원팀" }, itemId: "i1", title: "LLM 특강", status: "tentative", start: at("2026-12-01", "18:30"), end: at("2026-12-01", "20:30"), places: [place("삼성학술정보관 세미나실", "삼성학술정보관 48", 27, null)] },
+        { notice: FAIR_NOTICE, itemId: "i1", title: "채용설명회", status: "rescheduled", places: [place("자과캠 오디토리움", "삼성학술정보관 48B108", 27, "48B108")], occurrences: [timed("2026-12-01", "14:00", "16:00")] },
+        { notice: notified(6), itemId: "i1", title: "LLM 특강", status: "tentative", places: [place("삼성학술정보관 세미나실", "삼성학술정보관 48", 27, null)], occurrences: [timed("2026-12-01", "18:30", "20:30")] },
       ],
     },
     {
       building: SQUARE,
-      items: [{ notice: { sourceId: "skku-notice02", articleNo: 1004, title: "공지 4", department: "학생지원팀" }, itemId: "i1", title: "졸업작품전", status: "scheduled", start: at("2026-11-28"), end: at("2026-12-04"), places: [{ text: "금잔디광장", name: "금잔디광장", mapTarget: { skkuId: 64, spaceCd: null } }] }],
+      items: [{ notice: notified(4), itemId: "i1", title: "졸업작품전", status: "scheduled", places: [{ text: "금잔디광장", name: "금잔디광장", mapTarget: { skkuId: 64, spaceCd: null } }], occurrences: [{ start: at("2026-11-28"), end: at("2026-12-04") }] }],
     },
     {
       building: LAW,
-      items: [{ notice: { sourceId: "skku-notice02", articleNo: 1003, title: "공지 3", department: null }, itemId: "i1", title: "심사결과 보고서 제출 마감", status: "scheduled", end: at("2026-12-01", "17:00"), places: [place("법학관 1층 행정실", "법학관 2", 3, null)] }],
+      items: [{ notice: notified(3, null), itemId: "i1", title: "심사결과 보고서 제출 마감", status: "scheduled", places: [place("법학관 1층 행정실", "법학관 2", 3, null)], occurrences: [{ end: at("2026-12-01", "17:00") }] }],
     },
   ],
 };
+
+const summary = (body: { data: { buildings: Array<{ building: Stored; items: Array<Stored & { occurrences: Stored[] }> }> } }) =>
+  body.data.buildings.map(({ building, items }) => [building.name, items.map((item) => [item.title, item.occurrences])]);
 
 beforeAll(async () => {
   buildingRepository.buildings = [
@@ -150,19 +151,19 @@ beforeEach(() => {
 });
 
 describe("GET /v2/notices/places", () => {
-  it("groups the day's entries by building, an entry in two buildings under both, by item count then name, items by where they sit in the day", async () => {
+  it("groups the week's entries by building, an entry in two buildings under both, by item count then name, items by their first occurrence", async () => {
     // Act
-    const res = await request(app.getHttpServer()).get("/v2/notices/places?date=2026-12-01");
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07");
 
     // Assert
     expect(res.status).toBe(200);
-    expectWire(noticePlacesDay, res.body.data);
-    expect(res.body.data).toEqual(DAY);
+    expectWire(noticePlacesWindow, res.body.data);
+    expect(res.body.data).toEqual(WEEK);
   });
 
   it("is private for five minutes and names the request's language", async () => {
     // Act
-    const res = await request(app.getHttpServer()).get("/v2/notices/places?date=2026-12-01").set("Accept-Language", "en");
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07").set("Accept-Language", "en");
 
     // Assert
     expect(res.status).toBe(200);
@@ -170,39 +171,35 @@ describe("GET /v2/notices/places", () => {
     expect(res.body.meta).toEqual({ lang: "en" });
   });
 
-  it("answers today in Asia/Seoul when no date is given, not the UTC date", async () => {
+  it("answers today in Asia/Seoul and the six days after it when no window is given, not from the UTC date", async () => {
     // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places");
 
     // Assert
     expect(res.status).toBe(200);
-    expect(res.body.data.date).toBe("2026-12-01");
-    expect(res.body.data.date).not.toBe("2026-11-30");
-    expect(res.body.data).toEqual(DAY);
+    expect([res.body.data.from, res.body.data.to]).toEqual(["2026-12-01", "2026-12-07"]);
+    expect(res.body.data.from).not.toBe("2026-11-30");
+    expect(res.body.data).toEqual(WEEK);
   });
 
-  it("shows a series on its rule days only, and a span of days through its last day with its whole range", async () => {
+  it("lists each session of a series inside the window, and a span of days once, whole, on any of its days", async () => {
     // Act
-    const tuesday = await request(app.getHttpServer()).get("/v2/notices/places?date=2026-12-08");
-    const wednesday = await request(app.getHttpServer()).get("/v2/notices/places?date=2026-12-02");
+    const nextWeek = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-08&to=2026-12-14");
+    const oneDay = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-02&to=2026-12-02");
 
     // Assert
-    expect(tuesday.body.data.buildings.map(({ building, items }: Stored & { items: Stored[] }) => [(building as Stored).name, items.map((item) => [item.title, item.start, item.end])])).toEqual([
-      ["경영관", [["실습", at("2026-12-08", "09:00"), at("2026-12-08", "10:00")]]],
-    ]);
-    expect(wednesday.body.data.buildings.map(({ building, items }: Stored & { items: Stored[] }) => [(building as Stored).name, items.map((item) => [item.title, item.start, item.end])])).toEqual([
-      ["금잔디광장", [["졸업작품전", at("2026-11-28"), at("2026-12-04")]]],
-    ]);
+    expect(summary(nextWeek.body)).toEqual([["경영관", [["실습", [timed("2026-12-08", "09:00", "10:00"), timed("2026-12-10", "09:00", "10:00")]]]]]);
+    expect(summary(oneDay.body)).toEqual([["금잔디광장", [["졸업작품전", [{ start: at("2026-11-28"), end: at("2026-12-04") }]]]]]);
   });
 
-  it("answers no building for a day with no entry", async () => {
+  it("answers no building for a window with no entry", async () => {
     // Act
-    const res = await request(app.getHttpServer()).get("/v2/notices/places?date=2027-06-01");
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2027-06-01&to=2027-06-07");
 
     // Assert
     expect(res.status).toBe(200);
-    expectWire(noticePlacesDay, res.body.data);
-    expect(res.body.data).toEqual({ date: "2027-06-01", buildings: [] });
+    expectWire(noticePlacesWindow, res.body.data);
+    expect(res.body.data).toEqual({ from: "2027-06-01", to: "2027-06-07", buildings: [] });
   });
 
   it("shows a notice posted on several boards once, as its earliest copy, and its later copy when that one is gone", async () => {
@@ -210,7 +207,7 @@ describe("GET /v2/notices/places", () => {
     placesRepository.docs = [FAIR_COPY, { ...FAIR, isDeleted: true }];
 
     // Act
-    const res = await request(app.getHttpServer()).get("/v2/notices/places?date=2026-12-01");
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07");
 
     // Assert
     expect(res.body.data.buildings.map(({ items }: { items: Array<{ notice: Stored }> }) => items.map((item) => item.notice))).toEqual([
@@ -219,24 +216,44 @@ describe("GET /v2/notices/places", () => {
     ]);
   });
 
-  it.each(["2026-13-01", "2026-02-30", "20261201", "tomorrow"])("answers 400 INVALID_DATE for date=%s, with no cache header", async (date) => {
+  it("leaves out a notice whose stored schedule the schema refuses, and serves the rest", async () => {
+    // Arrange
+    const refused = notice(9, [entry("i1", "설명회", { start: at("2026-12-02", "10:00"), places: [pinned("경영관", "building:hssc:133")] }), null as unknown as Stored]);
+    placesRepository.docs = [refused, EXHIBITION];
+
     // Act
-    const res = await request(app.getHttpServer()).get(`/v2/notices/places?date=${date}`);
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(summary(res.body)).toEqual([["금잔디광장", [["졸업작품전", [{ start: at("2026-11-28"), end: at("2026-12-04") }]]]]]);
+  });
+
+  it.each([
+    ["from=2026-13-01&to=2026-12-07", "INVALID_DATE"],
+    ["from=2026-12-01&to=2026-02-30", "INVALID_DATE"],
+    ["from=20261201&to=2026-12-07", "INVALID_DATE"],
+    ["from=2026-12-01", "INVALID_PARAMS"],
+    ["to=2026-12-07", "INVALID_PARAMS"],
+    ["from=2026-12-07&to=2026-12-01", "INVALID_PARAMS"],
+    ["from=2026-12-01&to=2026-12-08", "INVALID_PARAMS"],
+  ])("answers 400 for %s with %s, and no cache header", async (query, code) => {
+    // Act
+    const res = await request(app.getHttpServer()).get(`/v2/notices/places?${query}`);
 
     // Assert
     expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("INVALID_DATE");
-    expect(res.body.error.message).toContain("date");
+    expect(res.body.error.code).toBe(code);
+    expect(res.body.error.message).toMatch(/from|to/);
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
-  it("answers 500 when building cannot be read, never an empty day", async () => {
+  it("answers 500 when building cannot be read, never an empty window", async () => {
     // Arrange
     buildingRepository.failWith = new Error("mongo down");
-    buildingRepository.buildings = [...buildingRepository.buildings];
 
     // Act
-    const res = await request(app.getHttpServer()).get("/v2/notices/places?date=2026-12-03");
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-03&to=2026-12-03");
 
     // Assert
     expect(res.status).toBe(500);

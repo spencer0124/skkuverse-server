@@ -11,5 +11,8 @@ export const INVALID_NOTICES_LOG_INTERVAL_MS = 60 * 60_000;
 
 export const MAX_LOGGED_INVALID_NOTICES = 10;
 
-// WHY: a month of days browsed within one read; the oldest answer goes first.
-export const MAX_ANSWERED_DAYS = 31;
+// WHY: the map shows a week; a longer window is refused, so one answer stays small.
+export const MAX_WINDOW_DAYS = 7;
+
+// WHY: a month of windows browsed within one read; the oldest answer goes first.
+export const MAX_ANSWERED_WINDOWS = 31;

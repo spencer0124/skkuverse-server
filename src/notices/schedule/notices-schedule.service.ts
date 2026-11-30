@@ -9,9 +9,9 @@ import { issuePaths } from "../../shared/zod-list.util";
 import type { NoticeScheduleItemV2 } from "../notices.wire";
 import type { NoticeDoc } from "../notices.document";
 import { NOTICES_SCHEDULE_LOG_INTERVAL_MS } from "./notices-schedule.constants";
-import { toDayEntry, toEntriesOn, toEntryPlaceIds, toPlaceIds, toScheduleItems } from "./notices-schedule.mapper";
+import { toEntriesIn, toEntryPlaceIds, toPlaceIds, toScheduleItems, toWindowEntry } from "./notices-schedule.mapper";
 import { storedSchedule, type ScheduleItem } from "./notices-schedule.schema";
-import type { ScheduleDayEntry } from "./notices-schedule.types";
+import type { ScheduleWindowEntry } from "./notices-schedule.types";
 
 @Injectable()
 export class NoticesScheduleService {
@@ -30,12 +30,12 @@ export class NoticesScheduleService {
     return toScheduleItems(items, placeIds, displays);
   }
 
-  // WHY: unlike the detail, a day grouped by building shows nothing without building, so a failed read rejects.
-  async describeDay(schedules: ReadonlyArray<readonly ScheduleItem[]>, date: string): Promise<ScheduleDayEntry[][]> {
-    const days = schedules.map((items) => toEntriesOn(items, date));
-    const placeIds = toEntryPlaceIds(days.flat());
+  // WHY: unlike the detail, a window grouped by building shows nothing without building, so a failed read rejects.
+  async describeWindow(schedules: ReadonlyArray<readonly ScheduleItem[]>, from: string, to: string): Promise<ScheduleWindowEntry[][]> {
+    const windows = schedules.map((items) => toEntriesIn(items, from, to));
+    const placeIds = toEntryPlaceIds(windows.flat());
     const [displays, sheets] = placeIds.length > 0 ? await Promise.all([this.places.describePlaces(placeIds), this.places.describePlaceSheets(placeIds)]) : [[], []];
-    return days.map((entries) => entries.map((entry) => toDayEntry(entry, { placeIds, displays, sheets })));
+    return windows.map((entries) => entries.map((entry) => toWindowEntry(entry, { placeIds, displays, sheets })));
   }
 
   parseSchedule({ _id, schedule }: Pick<NoticeDoc, "_id" | "schedule">): ScheduleItem[] {

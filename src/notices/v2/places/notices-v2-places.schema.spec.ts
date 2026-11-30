@@ -1,7 +1,8 @@
 /**
  * What the day map reads and takes. A notice as the read projects it parses with its schedule passed through unread, and
  * one missing its id, source, article number or title is refused, while a department, a `dupOf` or a schedule may be
- * absent. The route's `date` is a calendar day `YYYY-MM-DD` or absent.
+ * absent. The route takes a window, `from` and `to` (calendar days `YYYY-MM-DD`), both or neither, `to` no earlier than
+ * `from` and at most six days after it.
  */
 import { ObjectId } from "mongodb";
 import { noticePlacesRequest, placedNoticeRow } from "./notices-v2-places.schema";
@@ -43,16 +44,35 @@ describe("placedNoticeRow", () => {
 });
 
 describe("noticePlacesRequest", () => {
-  it.each([[{ date: "2026-12-01" }, { date: "2026-12-01" }], [{ date: "2028-02-29" }, { date: "2028-02-29" }], [{}, {}]])("takes %j", (query, parsed) => {
+  it.each([
+    [{ from: "2026-12-01", to: "2026-12-07" }],
+    [{ from: "2026-12-01", to: "2026-12-01" }],
+    [{ from: "2028-02-26", to: "2028-03-03" }],
+    [{}],
+  ])("takes %j", (query) => {
     // Act & Assert
-    expect(noticePlacesRequest.parse(query)).toEqual(parsed);
+    expect(noticePlacesRequest.parse(query)).toEqual(query);
   });
 
-  it.each(["2026-13-01", "2027-02-29", "2026-12-1", "20261201", "tomorrow", ""])("refuses date=%j", (date) => {
+  it.each(["2026-13-01", "2027-02-29", "2026-12-1", "20261201", "tomorrow", ""])("refuses from=%j at its field", (from) => {
     // Act
-    const issue = noticePlacesRequest.safeParse({ date }).error?.issues[0];
+    const issue = noticePlacesRequest.safeParse({ from, to: "2026-12-07" }).error?.issues[0];
 
     // Assert
-    expect([issue?.path.join("."), issue?.message]).toEqual(["date", "date must be a calendar date, YYYY-MM-DD"]);
+    expect([issue?.path.join("."), issue?.message]).toEqual(["from", "from and to must be calendar dates, YYYY-MM-DD"]);
+  });
+
+  it.each([
+    ["from alone", { from: "2026-12-01" }, "from and to come together, or neither"],
+    ["to alone", { to: "2026-12-07" }, "from and to come together, or neither"],
+    ["to before from", { from: "2026-12-07", to: "2026-12-06" }, "to must be from or one of the 6 days after it"],
+    ["eight days", { from: "2026-12-01", to: "2026-12-08" }, "to must be from or one of the 6 days after it"],
+    ["seven days across a year", { from: "2026-12-28", to: "2027-01-04" }, "to must be from or one of the 6 days after it"],
+  ])("refuses %s as a whole", (_case, query, message) => {
+    // Act
+    const issue = noticePlacesRequest.safeParse(query).error?.issues[0];
+
+    // Assert
+    expect([issue?.path.join("."), issue?.message]).toEqual(["", message]);
   });
 });

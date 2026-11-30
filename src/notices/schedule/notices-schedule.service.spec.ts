@@ -10,10 +10,11 @@
  * parseSchedule hands a flow the stored items as the schema parses them, and none for a refused schedule, logged as
  * describeSchedule logs it.
  *
- * describeDay finds, for each notice's parsed items, every item and part that touches a day, in stored order, each with
- * the first of its occurrences on that day and each of its places (`places`, else the single `place`) named by building
- * with the place sheet it opens, null for a place building names none for. A day grouped by building has nothing to
- * show without building, so a failed building read rejects, unless no entry of the day has a stored place id.
+ * describeWindow finds, for each notice's parsed items, every item and part that touches a window of days, in stored
+ * order, each with every occurrence that touches the window, in time order, and each of its places (`places`, else the
+ * single `place`) named by building with the place sheet it opens, null for a place building names none for. A window
+ * grouped by building has nothing to show without building, so a failed building read rejects, unless no entry of the
+ * window has a stored place id.
  *
  * src/infra/logger.ts is mocked.
  */
@@ -147,46 +148,53 @@ describe("NoticesScheduleService.parseSchedule", () => {
   });
 });
 
-describe("NoticesScheduleService.describeDay", () => {
+describe("NoticesScheduleService.describeWindow", () => {
   const SHEET = { skkuId: 12, name: "경영관", code: "33", campus: "hssc" };
 
-  it("finds every item and part on the day in stored order, each with its first occurrence there and its places on their sheets", async () => {
+  it("finds every item and part in the window in stored order, each with its occurrences there and its places on their sheets", async () => {
     // Arrange
     const items = service.parseSchedule(notice(SCHEDULE));
 
     // Act
-    const [entries] = await service.describeDay([items], "2026-11-10");
+    const [entries] = await service.describeWindow([items], "2026-11-10", "2026-11-10");
 
     // Assert
     expect(entries).toEqual([
-      { id: "6f708192", title: "수강신청 시스템 운영", status: "scheduled", occurrence: { start: { date: "2026-11-09", time: "09:00" }, end: { date: "2026-11-11", time: "12:00" } }, places: [] },
+      { id: "6f708192", title: "수강신청 시스템 운영", status: "scheduled", occurrences: [{ start: { date: "2026-11-09", time: "09:00" }, end: { date: "2026-11-11", time: "12:00" } }], places: [] },
       {
         id: "2b3c4d5e",
         title: "진로 설명회",
         status: "tentative",
-        occurrence: { start: { date: "2026-11-10", time: "14:00" }, end: { date: "2026-11-10", time: "16:00" } },
+        occurrences: [{ start: { date: "2026-11-10", time: "14:00" }, end: { date: "2026-11-10", time: "16:00" } }],
         places: [{ place: { text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } }, sheet: SHEET }],
       },
-      { id: "3c4d5e6f", title: "1부 학과 소개", status: "tentative", occurrence: { start: { date: "2026-11-10", time: "14:00" }, end: { date: "2026-11-10", time: "15:00" } }, places: [] },
+      { id: "3c4d5e6f", title: "1부 학과 소개", status: "tentative", occurrences: [{ start: { date: "2026-11-10", time: "14:00" }, end: { date: "2026-11-10", time: "15:00" } }], places: [] },
       {
         id: "4d5e6f70",
         title: "2부 질의응답",
         status: "tentative",
-        occurrence: { start: { date: "2026-11-10", time: "15:00" }, end: { date: "2026-11-10", time: "16:00" } },
+        occurrences: [{ start: { date: "2026-11-10", time: "15:00" }, end: { date: "2026-11-10", time: "16:00" } }],
         places: [{ place: { text: "경영관", name: "경영관 33", mapTarget: { skkuId: 12, spaceCd: null } }, sheet: SHEET }],
       },
     ]);
   });
 
-  it("answers each notice apart, an extra occurrence on its day, and nothing for a notice with none there", async () => {
+  it("lists every occurrence in a week, an extra one and a weekly session included, and answers each notice apart", async () => {
     // Arrange
     const items = service.parseSchedule(notice(SCHEDULE));
 
     // Act
-    const days = await service.describeDay([items, []], "2026-11-17");
+    const windows = await service.describeWindow([items, []], "2026-11-12", "2026-11-18");
 
     // Assert
-    expect(days.map((entries) => entries.map((entry) => [entry.id, entry.occurrence.start?.date]))).toEqual([[["2b3c4d5e", "2026-11-17"]], []]);
+    expect(windows.map((entries) => entries.map((entry) => [entry.id, entry.occurrences.map((occurrence) => occurrence.start?.date)]))).toEqual([
+      [
+        ["5e6f7081", ["2026-11-18"]],
+        ["6f708192", ["2026-11-11"]],
+        ["2b3c4d5e", ["2026-11-17"]],
+      ],
+      [],
+    ]);
   });
 
   it("reads every place of places, and gives no sheet to a place without an id or with one building names nothing for", async () => {
@@ -195,7 +203,7 @@ describe("NoticesScheduleService.describeDay", () => {
     const items = service.parseSchedule(notice({ ...SCHEDULE, items: [{ id: "a1", title: "설명회", status: "scheduled", start: { date: "2026-11-10" }, places, evidence: [] }] }));
 
     // Act
-    const [entries] = await service.describeDay([items], "2026-11-10");
+    const [entries] = await service.describeWindow([items], "2026-11-10", "2026-11-16");
 
     // Assert
     expect(entries?.[0]?.places).toEqual([
@@ -205,24 +213,27 @@ describe("NoticesScheduleService.describeDay", () => {
     ]);
   });
 
-  it("rejects when building cannot be read, and answers a day whose entries store no place id without it", async () => {
+  it("rejects when building cannot be read, and answers a window whose entries store no place id without it", async () => {
     // Arrange
     const items = service.parseSchedule(notice(SCHEDULE));
     buildings.failWith = new Error("mongo down");
 
     // Act & Assert
-    await expect(service.describeDay([items], "2026-11-10")).rejects.toThrow("mongo down");
-    await expect(service.describeDay([items], "2026-11-11")).resolves.toEqual([[expect.objectContaining({ id: "5e6f7081" }), expect.objectContaining({ id: "6f708192" })]]);
+    await expect(service.describeWindow([items], "2026-11-10", "2026-11-10")).rejects.toThrow("mongo down");
+    await expect(service.describeWindow([items], "2026-11-11", "2026-11-11")).resolves.toEqual([[expect.objectContaining({ id: "5e6f7081" }), expect.objectContaining({ id: "6f708192" })]]);
   });
 
-  it("shows the first of the occurrences that touch the day when a gap cuts the entry there", async () => {
+  it("lists both pieces of an occurrence a gap cuts, in time order", async () => {
     // Arrange
     const items = service.parseSchedule(notice(SCHEDULE));
 
     // Act
-    const [entries] = await service.describeDay([items], "2026-11-11");
+    const [entries] = await service.describeWindow([items], "2026-11-11", "2026-11-11");
 
     // Assert
-    expect(entries?.find((entry) => entry.id === "6f708192")?.occurrence).toEqual({ start: { date: "2026-11-09", time: "09:00" }, end: { date: "2026-11-11", time: "12:00" } });
+    expect(entries?.find((entry) => entry.id === "6f708192")?.occurrences).toEqual([
+      { start: { date: "2026-11-09", time: "09:00" }, end: { date: "2026-11-11", time: "12:00" } },
+      { start: { date: "2026-11-11", time: "13:00" }, end: { date: "2026-11-13", time: "18:00" } },
+    ]);
   });
 });

@@ -73,7 +73,7 @@
   },
   "src/notices/schedule/notices-schedule.rules.ts": {
     "max": 135,
-    "reason": "ADR 0010 D9, no domain seam: `toOccurrences`, `toOccurrencesOn` and `toTimelineMinute` read one expansion of a stored item, `rrule + rdate - exdate - gaps` in wall minutes, whose head is expanded day by day and whose tail past the first occurrences is counted from day numbers, so a far `until` costs no more than a near one; the gap cuts, the rule days and the three readers share the instance shape and its edges, and a sibling sub-module reaches a rules file only through a service, which would put a Nest provider between pure steps of one computation."
+    "reason": "ADR 0010 D9, no domain seam: `toOccurrences`, `toOccurrencesIn` and `toTimelineMinute` read one expansion of a stored item, `rrule + rdate - exdate - gaps` in wall minutes, whose head is expanded day by day and whose tail past the first occurrences is counted from day numbers, so a far `until` costs no more than a near one; the gap cuts, the rule days and the three readers share the instance shape and its edges, and a sibling sub-module reaches a rules file only through a service, which would put a Nest provider between pure steps of one computation."
   },
   "src/subway/estimate/subway-estimate.rules.ts": {
     "max": 160,

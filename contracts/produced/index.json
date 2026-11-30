@@ -397,9 +397,9 @@
       "GET v2/notices/source/:sourceId"
     ]
   },
-  "notices-v2-places.noticePlacesDay": {
+  "notices-v2-places.noticePlacesWindow": {
     "source": "src/notices/v2/places/notices-v2-places.wire.ts",
-    "export": "noticePlacesDay",
+    "export": "noticePlacesWindow",
     "routes": [
       "GET v2/notices/places"
     ]

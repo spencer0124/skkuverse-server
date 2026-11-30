@@ -128,18 +128,18 @@ export function toOccurrences(entry: Entry): Pick<NoticeScheduleItem, "occurrenc
   return { occurrences: instances.slice(0, MAX_SCHEDULE_OCCURRENCES).map(toOccurrence), omittedCount: entry.rrule !== undefined && entry.rrule.until === undefined ? null : Math.max(0, instances.length + unlistedCount - MAX_SCHEDULE_OCCURRENCES) };
 }
 
-const isTouching = (day: number) => ({ start, end }: Occurrence): boolean => {
+const isTouching = (window: Stretch) => ({ start, end }: Occurrence): boolean => {
   const [first, last] = [start ?? end, end ?? start];
-  return first !== undefined && last !== undefined && toDayNumber(first.date) <= day && day <= toDayNumber(last.latest ?? last.date);
+  return first !== undefined && last !== undefined && toDayNumber(first.date) <= window.to && window.from <= toDayNumber(last.latest ?? last.date);
 };
 
-// SEE: docs/explanation/notices-architecture.md ("Invariants"): a series is cut at the day and expanded on each day an occurrence reaching it starts.
-export function toOccurrencesOn(entry: Entry, date: string): Occurrence[] {
-  const day = toDayNumber(date);
+// SEE: docs/explanation/notices-architecture.md ("Invariants"): a series is cut at `to` and expanded on each day an occurrence reaching the window starts.
+export function toOccurrencesIn(entry: Entry, from: string, to: string): Occurrence[] {
+  const window = { from: toDayNumber(from), to: toDayNumber(to) };
   const reach = entry.start && entry.end ? Math.max(0, toDayNumber(entry.end.date) - toDayNumber(entry.start.date)) : 0;
-  const rrule = entry.rrule && { ...entry.rrule, until: entry.rrule.until !== undefined && entry.rrule.until < date ? entry.rrule.until : date };
-  const reachDays = Array.from({ length: reach + 1 }, (_unused, index) => day - index);
-  return toInstances({ ...entry, rrule }, reachDays).instances.map(toOccurrence).filter(isTouching(day));
+  const rrule = entry.rrule && { ...entry.rrule, until: entry.rrule.until !== undefined && entry.rrule.until < to ? entry.rrule.until : to };
+  const reachDays = toDays({ from: window.from - reach, to: window.to });
+  return toInstances({ ...entry, rrule }, reachDays).instances.map(toOccurrence).filter(isTouching(window));
 }
 
 const toPointMinute = ({ start, end }: Pick<Entry, "start" | "end">): number => {

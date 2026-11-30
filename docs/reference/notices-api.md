@@ -29,7 +29,7 @@ audience: internal
 | GET | `/v2/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`), in the same shape |
 | GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the next app version reads it |
 | GET | `/v2/notices/:sourceId/:articleNo/schedule.ics` | optional | The same iCalendar file under the `v2` prefix |
-| GET | `/v2/notices/places` | optional | One day's schedule entries grouped by the campus building their places stand in (`?date=`), for the map tab |
+| GET | `/v2/notices/places` | optional | Up to seven days' schedule entries grouped by the campus building their places stand in (`?from=&to=`), for the map tab |
 | POST | `/internal/notices/dispatch-pending` | internal | The crawler's ping that starts an FCM dispatch sweep |
 
 The controllers are the source of truth for the routes: one per flow under `src/notices/` (`tabs/`, `list/`, `detail/`, `overview/`, `attachment/`, `dispatch/`, `v2/list/`, `v2/places/`, `v2/detail/`), each `notices-<flow>.controller.ts`; the dispatch one is `@Controller("internal/notices")` and the three `v2` ones `@Controller("v2/notices")`.
@@ -360,11 +360,11 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 
 ## GET /v2/notices/places
 
-One day's notice schedule entries, grouped by the campus building their places stand in, for the next app version's map tab: a marker per building and a sheet that lists its entries. Authentication and the rate limit are those of `/v2/notices`.
+A window of up to seven days' notice schedule entries, grouped by the campus building their places stand in, for the next app version's map tab: a marker per building and a sheet that lists its entries. Authentication and the rate limit are those of `/v2/notices`.
 
 | Query | Rule |
 | --- | --- |
-| `date` | Optional, a calendar day `YYYY-MM-DD`; today in Asia/Seoul when absent. Anything else is `400 INVALID_DATE` |
+| `from`, `to` | The window's first and last day, both included, calendar days `YYYY-MM-DD` in Asia/Seoul. Both or neither: with neither, the window is today and the six days after it. A malformed or impossible day is `400 INVALID_DATE`; one bound alone, `to` before `from`, or `to` more than six days after `from` is `400 INVALID_PARAMS` |
 
 The response is `Cache-Control: private, max-age=300`. The names are Korean whatever the language, but the envelope's `meta.lang` follows `Accept-Language`, so no shared cache may store it. An error carries no `Cache-Control`.
 
@@ -372,19 +372,22 @@ The response is `Cache-Control: private, max-age=300`. The names are Korean what
 {
   "meta": { "lang": "ko" },
   "data": {
-    "date": "2026-12-01",
+    "from": "2026-12-01",
+    "to": "2026-12-07",
     "buildings": [
       {
         "building": { "skkuId": 12, "name": "경영관", "code": "33", "campus": "hssc" },
         "items": [
           {
-            "notice": { "sourceId": "skku-notice05", "articleNo": 142201, "title": "채용설명회 안내", "department": "경력개발팀" },
+            "notice": { "sourceId": "skku-notice02", "articleNo": 1005, "title": "회계원리 보충 실습 안내", "department": "경영대학" },
             "itemId": "i1",
-            "title": "채용설명회",
-            "status": "rescheduled",
-            "start": { "date": "2026-12-01", "time": "14:00" },
-            "end": { "date": "2026-12-01", "time": "16:00" },
-            "places": [{ "text": "경영관 33B101호", "name": "경영관 33B101", "mapTarget": { "skkuId": 12, "spaceCd": "33B101" } }]
+            "title": "실습",
+            "status": "scheduled",
+            "places": [{ "text": "경영관", "name": "경영관 33", "mapTarget": { "skkuId": 12, "spaceCd": null } }],
+            "occurrences": [
+              { "start": { "date": "2026-12-01", "time": "09:00" }, "end": { "date": "2026-12-01", "time": "10:00" } },
+              { "start": { "date": "2026-12-03", "time": "09:00" }, "end": { "date": "2026-12-03", "time": "10:00" } }
+            ]
           }
         ]
       }
@@ -395,23 +398,23 @@ The response is `Cache-Control: private, max-age=300`. The names are Korean what
 
 | Field | Meaning |
 | --- | --- |
-| `date` | The day answered: the `date` asked, or today in Asia/Seoul |
+| `from`, `to` | The window answered: the one asked, or today in Asia/Seoul and the six days after it |
 | `buildings[].building` | The building, or a facility with no number, whose campus-map sheet the places open: its `skkuId`, its name, its `displayNo` as `code` (`null` for a facility) and its campus |
 | `items[].notice` | The notice: `sourceId` and `articleNo` open its detail, `title`, and `department` as the v2 list row serves it |
 | `items[].itemId` | The id of the schedule item or part within the notice, as the v2 detail's schedule serves it |
 | `items[].title`, `items[].status` | The entry's title and status, as on the detail |
-| `items[].start`, `items[].end` | The whole occurrence that touches `date`, in the detail's point shape (`date`, `time`, `latest`): it may start before the day or end after it. One of them may be absent, as on the detail: a deadline has only `end` |
 | `items[].places` | The entry's places in this building, at least one, in the notice's order, each `{ text, name, mapTarget }` as on the detail |
+| `items[].occurrences` | Every occurrence that touches the window, at least one, in time order, in the detail's point shape (`date`, `time`, `latest`). Each is whole: one may start before the window or end after it, and a span of days is one occurrence. A deadline has only `end` |
 
 What the route answers:
 
-- **An entry** is any stored schedule item or part, its places read from `places`, else the single `place`. A part does not take its item's places.
-- **An entry touches a day** when one of its occurrences does, from the detail's expansion (`rrule + rdate - exdate - gaps`, with no cap): from the day it starts, or a deadline's day, through the day it ends, or the `latest` day of a point dated by a range of days. When several of its occurrences touch the day (an overnight series, an occurrence a gap cuts), the first is served.
-- **Buildings.** A place counts when its stored id names a place that building opens a sheet for: a room by its building, a building, or a facility that skkumap lists. A place with no id, off campus or online, or whose id building does not know, is left out. An entry is listed once under each building one of its places opens, with only its places there, and an entry left with no place is left out. A day with no entry answers `buildings: []`.
+- **An entry** is any stored schedule item or part, its places read from `places`, else the single `place`. A part does not take its item's places. There is one item per notice, entry and building for the whole window.
+- **An occurrence touches the window** when one of its days is in it, from the detail's expansion (`rrule + rdate - exdate - gaps`) with no cap: from the day it starts, or a deadline's day, through the day it ends, or the `latest` day of a point dated by a range of days. A series is listed session by session, and the detail's cap of `MAX_SCHEDULE_OCCURRENCES` never cuts the window: its days are always expanded.
+- **Buildings.** A place counts when its stored id names a place that building opens a sheet for: a room by its building, a building, or a facility that skkumap lists. A place with no id, off campus or online, or whose id building does not know, is left out. An entry is listed once under each building one of its places opens, with only its places there, and an entry left with no place is left out. A window with no entry answers `buildings: []`.
 - **A notice posted on several boards** shows once, as its earliest copy: the one with the smallest `_id`, which every copy's `dupOf` names. A soft-deleted copy is not read, so a later copy shows in its place. The start-date floor of the lists applies.
-- **Order.** Buildings come by item count, most first, then by name, then by `skkuId`. A building's items come in the order they sit in the day: an entry that began before the day, or begins on it with no time, first; then each by its start time on the day; then a deadline-only entry at its end time, one with no time at the end of the day. Ties go by `sourceId`, `articleNo` and `itemId`.
-- **Freshness.** One cached read of every notice that stores a place id serves every date for five minutes, and a failed reload serves the last read for an hour. Each schedule is parsed, and each day answered, once per read. A schedule the crawler stores reaches the route within five minutes.
-- **Building.** A day whose entries store a place id needs building to name their sheets, so a failed building read answers 500, never an empty day.
+- **Order.** Buildings come by item count, most first, then by name, then by `skkuId`. A building's items come by their first occurrence's start, a day with no time at its first minute; a deadline alone by its end, a day with no time at its last minute. Ties go by `sourceId`, `articleNo` and `itemId`.
+- **Freshness.** One cached read of every notice that stores a place id serves every window for five minutes, and a failed reload serves the last read for an hour. Each schedule is parsed, and each window answered, once per read. A schedule the crawler stores reaches the route within five minutes.
+- **Building.** A window whose entries store a place id needs building to name their sheets, so a failed building read answers 500, never an empty window.
 
 ## What goes when the released routes go
 
@@ -456,8 +459,8 @@ The internal route the crawler calls after a crawl cycle that stored a new notic
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | `INVALID_SOURCE_ID` | A `sourceId` that `sources.json` does not hold |
-| 400 | `INVALID_PARAMS` | A non-numeric `articleNo`, an unknown `type` on a released list route, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
-| 400 | `INVALID_DATE` | A `date` on `GET /v2/notices/places` that is not a calendar day `YYYY-MM-DD` |
+| 400 | `INVALID_PARAMS` | A window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, an unknown `type` on a released list route, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
+| 400 | `INVALID_DATE` | A `from` or `to` on `GET /v2/notices/places` that is not a calendar day `YYYY-MM-DD` |
 | 400 | `INVALID_CURSOR` | A cursor that fails base64url decoding, JSON parsing or its shape check |
 | 401 | `AUTH_INVALID` | A bearer token that fails verification (no token is not a 401) |
 | 403 | `FORBIDDEN` | An attachment `url` or redirect hop the outbound policy refuses |
@@ -479,7 +482,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
 | `GET /v2/notices/:sourceId/:articleNo` and its `schedule.ics`: the detail and the export, read through `NoticesDetailService` | `v2/detail/` |
-| `GET /v2/notices/places`: the cached read of the placed notices, the earliest copy of each, the grouping by building and the order | `v2/places/`, the day's entries from `NoticesScheduleService.describeDay` |
+| `GET /v2/notices/places`: the window, the cached read of the placed notices, the earliest copy of each, the grouping by building and the order | `v2/places/`, the window's entries from `NoticesScheduleService.describeWindow` |
 | The `/v2/notices` authentication and limiter binding | `v2/notices-v2.module.ts` |
 | The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |
 | The cursor, limit and search text both list generations parse | `notices.rules.ts` (`decodeCursor`), `notices.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |
@@ -505,7 +508,7 @@ The choices behind the routes above, kept out of the module doc.
 - **`sources.json` is the server's copy.** It adds the UX metadata (campus, category, availability) the crawler's selector config lacks, so editing it needs no app release.
 - **The calendar export is a file, not the envelope.** The handler returns a `StreamableFile`, which `ResponseInterceptor` passes through, so no handler takes `@Res()`; the iCalendar text is written by hand (`detail/notices-detail.rules.ts`, from the items the detail serves, its content lines by `src/shared/icalendar.util.ts`), since the subset is small and no library is a dependency.
 - **The occurrences are expanded by hand.** `schedule/notices-schedule.rules.ts` repeats a stored rule, which is only `daily` or `weekly` with `byDay` and a day `until`, with no interval, count or time zone. Rejected: rrule.js, whose README says it leaves out a `DTSTART` that its rule does not fall on, against RFC 5545, and any iCalendar library, since `exdate` on a plain span, `gaps` and `24:00` have no iCalendar meaning and stay custom either way.
-- **One read serves every date.** No index answers which notices touch a day: the dates that bound an entry sit on its start, end, `latest`, `until`, extra occurrences and parts, and a series with no `until` has no last day. So `GET /v2/notices/places` reads every notice that stores a place id once per cache period, keeps each schedule parsed and each day it answered until the next read, and computes a day in memory. Rejected: a partial index on the place-id paths, which the planner uses only under a hint (tried on MongoDB 8.0), so the read would depend on it and wait a release; and a window on the posting date, which would drop a long series posted long before the day.
+- **One read serves every window.** No index answers which notices touch a window: the dates that bound an entry sit on its start, end, `latest`, `until`, extra occurrences and parts, and a series with no `until` has no last day. So `GET /v2/notices/places` reads every notice that stores a place id once per cache period, keeps each schedule parsed and each window it answered until the next read, and computes a window in memory. Rejected: a partial index on the place-id paths, which the planner uses only under a hint (tried on MongoDB 8.0), so the read would depend on it and wait a release; and a bound on the posting date, which would drop a long series posted long before the window.
 - **A deleted notice is a 404.** The crawler soft-deletes; lists hide it and the detail answers 404, which clears the app's cache entry.
 - **One row per article by scanning past the page.** A read of several sources scans `CLUSTER_SCAN_FACTOR × (limit + 1)` rows after the cursor, reading only `_id`, `dupOf`, `date` and `crawledAt` (`SCAN_PROJECTION`), and keeps a scanned row only when no copy of its article sorts before it. Copies before it in the batch are in hand; for the others it looks up the copies of the scanned articles in the same scope at or before the cursor, which an earlier page served. Page 1 has no cursor and needs no lookup. It scans again after the last row scanned until it holds `limit + 1` rows or the list ends, at most `MAX_SCANS_PER_PAGE` times. A page that runs out of scans is served short, with `hasMore` true and a cursor after its last scanned row, so the next page resumes there. It then reads the `limit` rows it serves in full with one `_id: { $in }` read. Rejected: a `$group` of the whole scope by `dupOf`, which reads every notice of the scope before it can serve page 1.
 - **The read indexes are the server's.** The crawler owns the unique `articleNo_1_sourceId_1`; the poller creates `sourceId_1_date_-1__id_-1` and `dupOf_1_sourceId_1__id_1` at boot (three attempts, an error-level log on failure). Every list read and scan is hinted to `sourceId_1_date_-1__id_-1`, and the lookup of a scanned batch's earlier copies to `dupOf_1_sourceId_1__id_1`; the read of the served rows by `_id` takes the `_id` index.

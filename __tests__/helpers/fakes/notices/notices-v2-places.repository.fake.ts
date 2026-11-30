@@ -18,12 +18,13 @@ type Stored = Record<string, unknown>;
 
 const project = (doc: NoticeDoc): unknown => Object.fromEntries(Object.keys(PLACED_NOTICE_PROJECTION).filter((field) => Object.hasOwn(doc, field)).map((field) => [field, doc[field as keyof NoticeDoc]]));
 
-const entriesOf = (schedule: unknown): Stored[] => {
-  const items = (schedule as { items?: unknown } | null | undefined)?.items;
-  return Array.isArray(items) ? (items as Stored[]).flatMap((item) => [item, ...(Array.isArray(item.parts) ? (item.parts as Stored[]) : [])]) : [];
-};
+const isStored = (value: unknown): value is Stored => typeof value === "object" && value !== null && !Array.isArray(value);
+const storedIn = (value: unknown): Stored[] => (Array.isArray(value) ? value.filter(isStored) : []);
 
-const hasPlaceId = (entry: Stored): boolean => [...(Array.isArray(entry.places) ? (entry.places as Stored[]) : []), entry.place as Stored | undefined].some((place) => place?.id !== undefined);
+// WHY: `$exists` on a path skips a null or malformed element, so a pinned sibling still selects the notice.
+const entriesOf = (schedule: unknown): Stored[] => storedIn(isStored(schedule) ? schedule.items : undefined).flatMap((item) => [item, ...storedIn(item.parts)]);
+
+const hasPlaceId = (entry: Stored): boolean => [...storedIn(entry.places), ...storedIn([entry.place])].some((place) => place.id !== undefined);
 
 const isPlaced = (doc: NoticeDoc): boolean => doc.isDeleted !== true && doc.date >= config.notices.serviceStartDate && entriesOf(doc.schedule).some(hasPlaceId);
 

@@ -1,28 +1,28 @@
 /**
- * The choices of the day map: a notice posted on several boards shows as its earliest copy, the one every copy's `dupOf`
- * names, whichever copies the read returned; a building's items run through the day (an entry that began before the day,
- * or on it with no time, leads; a timed start sits at its minute; a deadline alone at its end, a day's end when it has no
- * time; ties by notice and item id); and buildings come by item count, then name, then skkuId.
+ * The choices of the places map: a notice posted on several boards shows as its earliest copy, the one every copy's
+ * `dupOf` names, whichever copies the read returned; the window asked for none is today and the six days after it; a
+ * building's items come by their first occurrence's start (a day with no time at its first minute), a deadline alone by
+ * its end (a day with no time at its last minute), ties by notice and item id; and buildings come by item count, then
+ * name, then skkuId.
  */
 import { ObjectId } from "mongodb";
-import type { DayBuilding, DayItem } from "./notices-v2-places.types";
-import { orderBuildings, orderDayItems, selectEarliestCopies } from "./notices-v2-places.rules";
+import type { PlacesBuilding, PlacesItem } from "./notices-v2-places.types";
+import { orderBuildings, orderItems, selectEarliestCopies, toDefaultWindow } from "./notices-v2-places.rules";
 
 const idOf = (n: number): ObjectId => new ObjectId(n.toString(16).padStart(24, "0"));
-const DATE = "2026-12-01";
 
-const item = (itemId: string, times: Pick<DayItem, "start" | "end">, sourceId = "skku-notice02", articleNo = 1): DayItem => ({
+const item = (itemId: string, occurrences: PlacesItem["occurrences"], sourceId = "skku-notice02", articleNo = 1): PlacesItem => ({
   notice: { sourceId, articleNo, title: "공지", department: null },
   itemId,
   title: itemId,
   status: "scheduled",
-  ...times,
   places: [{ text: "경영관", name: "경영관 33", mapTarget: { skkuId: 12, spaceCd: null } }],
+  occurrences,
 });
 
-const building = (skkuId: number, name: string, count: number): DayBuilding => ({
+const building = (skkuId: number, name: string, count: number): PlacesBuilding => ({
   building: { skkuId, name, code: null, campus: "hssc" },
-  items: Array.from({ length: count }, (_unused, index) => item(`i${index}`, { start: { date: DATE } })),
+  items: Array.from({ length: count }, (_unused, index) => item(`i${index}`, [{ start: { date: "2026-12-01" } }])),
 });
 
 describe("selectEarliestCopies", () => {
@@ -52,32 +52,45 @@ describe("selectEarliestCopies", () => {
   });
 });
 
-describe("orderDayItems", () => {
-  it("leads with what fills the day, then each timed start at its minute, then a deadline at its end, a day's end with no time last", () => {
+describe("toDefaultWindow", () => {
+  it.each([
+    ["2026-12-01", { from: "2026-12-01", to: "2026-12-07" }],
+    ["2026-12-28", { from: "2026-12-28", to: "2027-01-03" }],
+    ["2028-02-26", { from: "2028-02-26", to: "2028-03-03" }],
+  ])("is %s and the six days after it", (today, window) => {
+    // Act & Assert
+    expect(toDefaultWindow(today)).toEqual(window);
+  });
+});
+
+describe("orderItems", () => {
+  it("orders by the first occurrence's start, a deadline alone by its end, days with no time at their first or last minute", () => {
     // Arrange
     const items = [
-      item("deadline-day", { end: { date: DATE } }),
-      item("deadline-17", { end: { date: DATE, time: "17:00" } }),
-      item("start-14", { start: { date: DATE, time: "14:00" }, end: { date: DATE, time: "16:00" } }),
-      item("all-day", { start: { date: DATE } }),
-      item("from-yesterday", { start: { date: "2026-11-30", time: "22:00" }, end: { date: DATE, time: "02:00" } }),
-      item("start-09", { start: { date: DATE, time: "09:00" } }),
-      item("deadline-range", { end: { date: "2026-11-28", latest: "2026-12-03" } }),
+      item("deadline-day", [{ end: { date: "2026-12-01" } }]),
+      item("deadline-17", [{ end: { date: "2026-12-01", time: "17:00" } }]),
+      item("start-14", [{ start: { date: "2026-12-01", time: "14:00" }, end: { date: "2026-12-01", time: "16:00" } }]),
+      item("all-day", [{ start: { date: "2026-12-01" } }]),
+      item("from-november", [{ start: { date: "2026-11-28" }, end: { date: "2026-12-04" } }]),
+      item("next-day-09", [{ start: { date: "2026-12-02", time: "09:00" } }]),
+      item("weekly", [{ start: { date: "2026-12-01", time: "09:00" } }, { start: { date: "2026-12-08", time: "09:00" } }]),
+      item("deadline-range", [{ end: { date: "2026-11-30", latest: "2026-12-03" } }]),
     ];
 
     // Act
-    const ordered = orderDayItems(items, DATE);
+    const ordered = orderItems(items);
 
     // Assert
-    expect(ordered.map(({ itemId }) => itemId)).toEqual(["all-day", "from-yesterday", "start-09", "start-14", "deadline-17", "deadline-day", "deadline-range"]);
+    expect(ordered.map(({ itemId }) => itemId)).toEqual(["from-november", "deadline-range", "all-day", "weekly", "start-14", "deadline-17", "deadline-day", "next-day-09"]);
   });
 
-  it("orders items at the same minute by source, article and item id", () => {
+  it("orders items that start at the same minute by source, article and item id", () => {
     // Arrange
-    const items = [item("i2", { start: { date: DATE } }, "skku-notice02", 7), item("i1", { start: { date: DATE } }, "skku-notice02", 7), item("i1", { start: { date: DATE } }, "skku-notice02", 3), item("i1", { start: { date: DATE } }, "cse-undergrad", 9)];
+    const at = [{ start: { date: "2026-12-01" } }];
+    const items = [item("i2", at, "skku-notice02", 7), item("i1", at, "skku-notice02", 7), item("i1", at, "skku-notice02", 3), item("i1", at, "cse-undergrad", 9)];
 
     // Act
-    const ordered = orderDayItems(items, DATE);
+    const ordered = orderItems(items);
 
     // Assert
     expect(ordered.map(({ notice, itemId }) => `${notice.sourceId}/${notice.articleNo}/${itemId}`)).toEqual(["cse-undergrad/9/i1", "skku-notice02/3/i1", "skku-notice02/7/i1", "skku-notice02/7/i2"]);
