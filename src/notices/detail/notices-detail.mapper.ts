@@ -1,6 +1,6 @@
 import type { NoticeBlocks } from "../blocks/notices-blocks.types";
 import type { NoticeEdit } from "../notices.document";
-import type { NoticeScheduleItem } from "../notices.wire";
+import type { NoticeScheduleItem, NoticeScheduleItemV2 } from "../notices.wire";
 import { textOrNull } from "../notices.mapper";
 import type { NoticeDetailRow } from "./notices-detail.document";
 import { normalizeSummaryType } from "../notices.rules";
@@ -33,6 +33,11 @@ function toJsonEdit(edit: NoticeEdit): NonNullable<NoticeDetail["editInfo"]>["hi
 
 function toEditInfo(doc: NoticeDetailRow): NoticeDetail["editInfo"] {
   return (doc.editCount || 0) > 0 ? { count: doc.editCount, history: (doc.editHistory || []).map(toJsonEdit) } : null;
+}
+
+// WHY: the released detail keeps the single place it has always served; `places` is served under /v2/notices only.
+export function toReleasedSchedule(schedule: readonly NoticeScheduleItemV2[] | null): NoticeScheduleItem[] | null {
+  return schedule && schedule.map(({ places: _places, parts, ...item }) => ({ ...item, ...(parts && { parts: parts.map(({ places: _partPlaces, ...part }) => part) }) }));
 }
 
 export function toDetailItem(doc: NoticeDetailRow, schedule: NoticeScheduleItem[] | null, blocks: NoticeBlocks): NoticeDetail {

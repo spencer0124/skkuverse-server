@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { NoticesBlocksService } from "../blocks/notices-blocks.service";
 import { NoticesCalendarService } from "../calendar/notices-calendar.service";
 import { NoticesScheduleService } from "../schedule/notices-schedule.service";
-import { toDetailItem } from "./notices-detail.mapper";
+import { toDetailItem, toReleasedSchedule } from "./notices-detail.mapper";
 import { NoticesDetailRepository } from "./notices-detail.repository";
 import type { NoticeParts } from "./notices-detail.types";
 import type { NoticeDetail } from "./notices-detail.wire";
@@ -18,7 +18,7 @@ export class NoticesDetailService {
 
   async findNotice(sourceId: string, articleNo: number): Promise<NoticeDetail | null> {
     const parts = await this.findNoticeParts(sourceId, articleNo);
-    return parts && toDetailItem(parts.doc, parts.schedule, parts.blocks);
+    return parts && toDetailItem(parts.doc, toReleasedSchedule(parts.schedule), parts.blocks);
   }
 
   async findNoticeParts(sourceId: string, articleNo: number): Promise<NoticeParts | null> {

@@ -2,42 +2,44 @@ import { toCalendarDate, toDayNumber } from "../../shared/calendar-date.util";
 import { toEscapedText, toICalendarText, toUtcStamp } from "../../shared/icalendar.util";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
-import type { NoticeScheduleItem } from "../notices.wire";
+import type { NoticeScheduleItemV2 } from "../notices.wire";
 import { CALENDAR_SKIP_LABEL } from "./notices-calendar.constants";
 
-type Entry = Omit<NoticeScheduleItem, "parts">;
+type Entry = Omit<NoticeScheduleItemV2, "parts">;
 type Point = NonNullable<Entry["start"]>;
 interface Stretch { start?: Point; end?: Point }
 
 const KST_TZID = "Asia/Seoul";
+const LOCATION_SEPARATOR = " / ";
 // WHY: Korea has kept +09:00 all year since 1988, so one STANDARD rule is the whole zone.
 const KST_TIMEZONE = ["BEGIN:VTIMEZONE", `TZID:${KST_TZID}`, "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"];
 // WHY: RFC 5545 has no suspended status; a suspended item will not happen at its stored time, so it exports as cancelled.
-const EVENT_STATUS: Readonly<Record<NoticeScheduleItem["status"], string>> = { scheduled: "CONFIRMED", rescheduled: "CONFIRMED", tentative: "TENTATIVE", cancelled: "CANCELLED", suspended: "CANCELLED" };
+const EVENT_STATUS: Readonly<Record<NoticeScheduleItemV2["status"], string>> = { scheduled: "CONFIRMED", rescheduled: "CONFIRMED", tentative: "TENTATIVE", cancelled: "CANCELLED", suspended: "CANCELLED" };
 
 // WHY: any one day of a range of days (`latest`) would be invented.
 export const isExportable = ({ start, end }: Stretch): boolean => start?.latest === undefined && end?.latest === undefined;
 const hasTime = ({ start, end }: Stretch): boolean => start?.time !== undefined || end?.time !== undefined;
 
-export function toCalendar(notice: Pick<NoticeDoc, "_id" | "dupOf" | "sourceUrl">, items: readonly NoticeScheduleItem[], now: Date): string {
+export function toCalendar(notice: Pick<NoticeDoc, "_id" | "dupOf" | "sourceUrl">, items: readonly NoticeScheduleItemV2[], now: Date): string {
   const stamp = { url: notice.sourceUrl, stampedAt: now };
   const events = items.flatMap((item) => toEvent(item, `${clusterKeyOf(notice)}-${encodeURIComponent(item.id)}@skkuverse`, stamp));
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//skkuverse//Notice Schedule//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...KST_TIMEZONE, ...events, "END:VCALENDAR"];
   return toICalendarText(lines);
 }
 
-function toEvent(item: NoticeScheduleItem, uid: string, { url, stampedAt }: { url: string; stampedAt: Date }): string[] {
+function toEvent(item: NoticeScheduleItemV2, uid: string, { url, stampedAt }: { url: string; stampedAt: Date }): string[] {
   const first = item.start ?? item.end;
   if (!first) return [];
   const isTimed = hasTime(item);
   const [dtstart, dtend] = isTimed ? toTimedBounds(item, first) : toAllDayBounds(item, first);
   const description = toDescription(item, first.date);
+  const location = (item.places ?? []).map((place) => place.text).join(LOCATION_SEPARATOR);
   return [
     ...["BEGIN:VEVENT", `UID:${uid}`, `DTSTAMP:${toUtcStamp(stampedAt)}`, `DTSTART${toDateParam(isTimed)}:${dtstart}`],
     ...(dtend ? [`DTEND${toDateParam(isTimed)}:${dtend}`] : []),
     ...toRecurrence(item, isTimed),
     `SUMMARY:${toEscapedText(item.title)}`,
-    ...(item.place ? [`LOCATION:${toEscapedText(item.place.text)}`] : []),
+    ...(location ? [`LOCATION:${toEscapedText(location)}`] : []),
     ...(description.length > 0 ? [`DESCRIPTION:${toEscapedText(description.join("\n"))}`] : []),
     ...[`STATUS:${EVENT_STATUS[item.status]}`, `URL:${url}`, "END:VEVENT"],
   ];
@@ -71,7 +73,7 @@ const toTimedExtra = ({ start, end }: { start: Point; end?: Point }): string =>
   end ? `RDATE;TZID=${KST_TZID};VALUE=PERIOD:${toDateTimeValue(start, "start")}/${toDateTimeValue(end, "end")}` : `RDATE;TZID=${KST_TZID}:${toDateTimeValue(start, "start")}`;
 
 // WHY: EXDATE removes only occurrences of a recurrence (RFC 5545 section 3.8.5.1), so a plain span's skipped days are listed here.
-function toDescription({ rrule, exdate = [], gaps = [], parts = [] }: NoticeScheduleItem, firstDate: string): string[] {
+function toDescription({ rrule, exdate = [], gaps = [], parts = [] }: NoticeScheduleItemV2, firstDate: string): string[] {
   const agenda = parts.map((part) => [toStretchText(part, firstDate), part.title].filter(Boolean).join(" "));
   const skipped = [...gaps.map((gap) => toStretchText(gap, "")), ...(rrule ? [] : exdate)];
   return [...agenda, ...skipped.map((stretch) => `${CALENDAR_SKIP_LABEL} ${stretch}`)];

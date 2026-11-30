@@ -18,6 +18,14 @@ export const noticeScheduleItem = z.object({ ...scheduleEntry, parts: z.array(z.
 
 export type NoticeScheduleItem = z.input<typeof noticeScheduleItem>;
 
+// WHY: `place` stays the first of `places` for app versions that read a single place; both are absent when the entry has none.
+const scheduleEntryV2 = { ...scheduleEntry, places: z.array(schedulePlace).min(1).optional() };
+
+/** CONTRACT(skkuverse-crawler): an item of the `schedule` in skkuverse-crawler/docs/notice-schedule/notice-schedule.schema.json as `noticeScheduleItem` serves it, with every stored place in `places`. */
+export const noticeScheduleItemV2 = z.object({ ...scheduleEntryV2, parts: z.array(z.object(scheduleEntryV2)).optional() });
+
+export type NoticeScheduleItemV2 = z.input<typeof noticeScheduleItemV2>;
+
 /** CONTRACT(skkuverse-crawler): the `brief` of skkuverse/docs/decisions/0012-notice-brief-and-add-ons.md ("D7"): one to three bullets in the notice's language, no evidence. */
 export const noticeBrief = z.object({ language: z.enum(BRIEF_LANGUAGES), bullets: z.array(z.object({ text: z.string() })).min(1).max(3), version: z.string() });
 

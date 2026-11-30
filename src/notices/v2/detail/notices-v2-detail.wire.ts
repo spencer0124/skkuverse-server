@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { noticeAudience, noticeBrief, noticeRefs, noticeScheduleItem } from "../../notices.wire";
+import { noticeAudience, noticeBrief, noticeRefs, noticeScheduleItemV2 } from "../../notices.wire";
 
 const attachment = z.object({ name: z.string(), url: z.string() });
 
@@ -26,7 +26,7 @@ export const noticeDetailV2 = z.object({
   contentMarkdown: z.string().nullable(),
   attachments: z.array(attachment),
   // WHY: null when the notice has no schedule, an empty one or one the schema refuses: the app then shows no timeline.
-  schedule: z.array(noticeScheduleItem).nullable(),
+  schedule: z.array(noticeScheduleItemV2).nullable(),
   // WHY: each block is null when the notice stores none, an empty one or one the schema refuses, so the app tests one thing.
   brief: noticeBrief.nullable(),
   audience: noticeAudience.nullable(),

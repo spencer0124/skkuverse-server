@@ -1,8 +1,8 @@
 /**
  * The v2 notice routes (`/v2/notices/...`): a list item and a detail carry exactly the fields the app reads and
  * nothing the released routes keep for released app versions (no summary, no type filter, no stored evidence, no
- * hashes or edit history), the blocks and the schedule are those of the detail the released route serves, and the
- * perimeter treats the prefix as it treats `/notices`: optional authentication, the `notices` limiter, CORS and no
+ * hashes or edit history), the blocks and the schedule are those of the detail the released route serves, the schedule
+ * adding every stored place of an entry in `places`, and the perimeter treats the prefix as it treats `/notices`: optional authentication, the `notices` limiter, CORS and no
  * Cache-Control. The released routes keep answering as before.
  *
  * The app boots the notices modules through the production pipeline (buildTestApp). The list and detail
@@ -79,6 +79,10 @@ const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc =
   summaryType: "event",
   ...extra,
 });
+
+// WHY: the released detail serves the single place only; `places` is the one key this route adds to its schedule.
+const withoutPlaces = (value: unknown): unknown =>
+  Array.isArray(value) ? value.map(withoutPlaces) : value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "places").map(([key, inner]) => [key, withoutPlaces(inner)])) : value;
 
 const keysDeep = (value: unknown): string[] =>
   Array.isArray(value) ? value.flatMap(keysDeep) : value !== null && typeof value === "object" ? Object.entries(value).flatMap(([key, inner]) => [key, ...keysDeep(inner)]) : [];
@@ -247,7 +251,7 @@ describe("GET /v2/notices?sourceIds=", () => {
 });
 
 describe("GET /v2/notices/:sourceId/:articleNo", () => {
-  it("serves exactly the fields the detail screen reads, the blocks and the schedule as the released detail serves them, each link with a preview slot", async () => {
+  it("serves exactly the fields the detail screen reads, the blocks and the schedule as the released detail serves them, the schedule with places too, each link with a preview slot", async () => {
     // Arrange
     detailRepository.docs = [
       notice(1, {
@@ -286,10 +290,33 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     });
     for (const block of ["brief", "audience", "schedule"]) {
       expect(res.body.data[block]).not.toBeNull();
-      expect(res.body.data[block]).toEqual(released.body.data[block]);
+      expect(block === "schedule" ? withoutPlaces(res.body.data.schedule) : res.body.data[block]).toEqual(released.body.data[block]);
     }
     expect(res.body.data.refs).toEqual({ ...released.body.data.refs, links: released.body.data.refs.links.map((link: object) => ({ ...link, preview: null })) });
     expect(EVIDENCE_KEYS.filter((key) => keysDeep(res.body.data).includes(key))).toEqual([]);
+  });
+
+  it("serves every place of a schedule item in places and the first as place, where the released route serves place alone", async () => {
+    // Arrange
+    const places = [{ text: "경영관 1층 로비", id: "building:hssc:133", campus: "hssc" }, { text: "국회도서관 대강당", reason: "offcampus" }];
+    const items = [
+      { id: "0a1b2c3d", title: "설명회", status: "scheduled", start: { date: "2026-11-10", time: "14:00" }, places, evidence: [] },
+      { id: "1b2c3d4e", title: "마감", status: "scheduled", end: { date: "2026-11-12" }, evidence: [] },
+    ];
+    detailRepository.docs = [notice(1, { schedule: { ...SCHEDULE, items } })];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expectWire(noticeDetailV2, res.body.data);
+    expect(res.body.data.schedule.map((item: Stored) => [item.place, item.places])).toEqual([
+      [{ text: "경영관 1층 로비", name: null, mapTarget: null }, [{ text: "경영관 1층 로비", name: null, mapTarget: null }, { text: "국회도서관 대강당", name: null, mapTarget: null }]],
+      [undefined, undefined],
+    ]);
+    expect(released.body.data.schedule.map((item: Stored) => [item.place, "places" in item])).toEqual([[{ text: "경영관 1층 로비", name: null, mapTarget: null }, false], [undefined, false]]);
   });
 
   it("serves an audience-2 block without the levels it excludes, on this route and the released one, and null when only a level is excluded", async () => {

@@ -92,6 +92,48 @@ describe("toScheduleItems", () => {
       { text: "경영관", name: "경영관", mapTarget: null },
     ]);
   });
+
+  it("serves every stored place in places, each named as place is, and the first of them as place", () => {
+    // Arrange
+    const items = [
+      item({ id: "D1", places: [{ text: "국회도서관 대강당", reason: "offcampus" }, { text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" }] }),
+      item({ id: "D2", end: { date: "2026-11-11" }, parts: [part({ places: [{ text: "경영관", id: "building:hssc:133", campus: "hssc" }] })] }),
+    ];
+
+    // Act
+    const served = toScheduleItems(items, ["space:hssc:33B101", "building:hssc:133"], [HALL, { name: "경영관", mapTarget: null }]);
+
+    // Assert
+    expect(served[0]?.places).toEqual([
+      { text: "국회도서관 대강당", name: null, mapTarget: null },
+      { text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } },
+    ]);
+    expect(served[0]?.place).toEqual({ text: "국회도서관 대강당", name: null, mapTarget: null });
+    expect(served[1]?.parts?.[0]).toMatchObject({ place: { text: "경영관", name: "경영관", mapTarget: null }, places: [{ text: "경영관", name: "경영관", mapTarget: null }] });
+  });
+
+  it("serves a stored single place as the one entry of places, and an entry with no place, or an empty places, with neither key", () => {
+    // Arrange
+    const items = [item({ id: "D1", place: { text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" } }), item({ id: "D2", end: { date: "2026-11-11" } }), item({ id: "D3", end: { date: "2026-11-12" }, places: [] })];
+
+    // Act
+    const served = toScheduleItems(items, ["space:hssc:33B101"], [HALL]);
+
+    // Assert
+    expect(served[0]?.places).toEqual([{ text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } }]);
+    expect(served.map((scheduleItem) => ["place" in scheduleItem, "places" in scheduleItem])).toEqual([[true, true], [false, false], [false, false]]);
+  });
+
+  it("serves places over the deprecated place when an entry stores both", () => {
+    // Arrange
+    const both = item({ place: { text: "옛 장소", reason: "unknown_place" }, places: [{ text: "새 장소", reason: "offcampus" }] });
+
+    // Act
+    const [served] = toScheduleItems([both], [], []);
+
+    // Assert
+    expect([served?.place, served?.places]).toEqual([{ text: "새 장소", name: null, mapTarget: null }, [{ text: "새 장소", name: null, mapTarget: null }]]);
+  });
 });
 
 describe("toPlaceIds", () => {
@@ -103,6 +145,18 @@ describe("toPlaceIds", () => {
       item({}),
       item({ place: { text: "c", id: "building:hssc:133", campus: "hssc" } }),
       item({ place: { text: "d", id: "space:hssc:1", campus: "hssc" } }),
+    ];
+
+    // Act & Assert
+    expect(toPlaceIds(items)).toEqual(["building:hssc:133", "space:hssc:2", "space:hssc:1"]);
+  });
+
+  it("lists the ids of every place in places, and of the deprecated place only for an entry with no places", () => {
+    // Arrange
+    const items = [
+      item({ places: [{ text: "a", id: "building:hssc:133", campus: "hssc" }, { text: "b", id: "space:hssc:2", campus: "hssc" }] }),
+      item({ place: { text: "c", id: "space:hssc:9", campus: "hssc" }, places: [{ text: "d", reason: "offcampus" }] }),
+      item({ parts: [part({ places: [{ text: "e", id: "space:hssc:1", campus: "hssc" }] })] }),
     ];
 
     // Act & Assert

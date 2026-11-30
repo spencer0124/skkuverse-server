@@ -1,0 +1,52 @@
+{
+  "_about": "Synthetic: an item stored with two equal places, one whose id building names and one it does not; `place` is the first of `places`. No crawler run has stored `places` yet",
+  "data": {
+    "id": "7a8b9c0d",
+    "title": "서류 제출",
+    "status": "scheduled",
+    "start": {
+      "date": "2026-12-01",
+      "time": "09:00"
+    },
+    "end": {
+      "date": "2026-12-03",
+      "time": "18:00"
+    },
+    "place": {
+      "text": "경영관 1층 로비",
+      "name": "경영관",
+      "mapTarget": {
+        "skkuId": 12,
+        "spaceCd": null
+      }
+    },
+    "places": [
+      {
+        "text": "경영관 1층 로비",
+        "name": "경영관",
+        "mapTarget": {
+          "skkuId": 12,
+          "spaceCd": null
+        }
+      },
+      {
+        "text": "삼성학술정보관 1층 입구",
+        "name": null,
+        "mapTarget": null
+      }
+    ],
+    "occurrences": [
+      {
+        "start": {
+          "date": "2026-12-01",
+          "time": "09:00"
+        },
+        "end": {
+          "date": "2026-12-03",
+          "time": "18:00"
+        }
+      }
+    ],
+    "omittedCount": 0
+  }
+}

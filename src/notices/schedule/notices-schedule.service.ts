@@ -6,7 +6,7 @@ import { Clock } from "../../infra/clock";
 import logger from "../../infra/logger";
 import { createLogThrottle } from "../../shared/log-throttle.util";
 import { issuePaths } from "../../shared/zod-list.util";
-import type { NoticeScheduleItem } from "../notices.wire";
+import type { NoticeScheduleItemV2 } from "../notices.wire";
 import type { NoticeDoc } from "../notices.document";
 import { NOTICES_SCHEDULE_LOG_INTERVAL_MS } from "./notices-schedule.constants";
 import { toPlaceIds, toScheduleItems } from "./notices-schedule.mapper";
@@ -21,7 +21,7 @@ export class NoticesScheduleService {
     private readonly places: BuildingPlaceDisplayService,
   ) {}
 
-  async describeSchedule(notice: Pick<NoticeDoc, "_id" | "schedule">): Promise<NoticeScheduleItem[] | null> {
+  async describeSchedule(notice: Pick<NoticeDoc, "_id" | "schedule">): Promise<NoticeScheduleItemV2[] | null> {
     const items = this.parseItems(notice);
     if (items.length === 0) return null;
     const placeIds = toPlaceIds(items);

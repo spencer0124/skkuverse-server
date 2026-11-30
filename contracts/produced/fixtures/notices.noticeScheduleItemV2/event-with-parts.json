@@ -1,0 +1,141 @@
+{
+  "_about": "Synthetic: the item of notices.noticeScheduleItem/event-with-parts.json as the v2 detail serves it, each place also in `places`; no crawler run has stored `places` yet",
+  "data": {
+    "id": "2b3c4d5e",
+    "title": "진로 설명회",
+    "status": "tentative",
+    "start": {
+      "date": "2026-11-10",
+      "time": "14:00"
+    },
+    "end": {
+      "date": "2026-11-10",
+      "time": "16:00"
+    },
+    "rdate": [
+      {
+        "start": {
+          "date": "2026-11-17",
+          "time": "14:00"
+        },
+        "end": {
+          "date": "2026-11-17",
+          "time": "16:00"
+        }
+      }
+    ],
+    "place": {
+      "text": "경영관 33B101호",
+      "name": "경영관 33B101",
+      "mapTarget": {
+        "skkuId": 12,
+        "spaceCd": "33B101"
+      }
+    },
+    "places": [
+      {
+        "text": "경영관 33B101호",
+        "name": "경영관 33B101",
+        "mapTarget": {
+          "skkuId": 12,
+          "spaceCd": "33B101"
+        }
+      }
+    ],
+    "occurrences": [
+      {
+        "start": {
+          "date": "2026-11-10",
+          "time": "14:00"
+        },
+        "end": {
+          "date": "2026-11-10",
+          "time": "16:00"
+        }
+      },
+      {
+        "start": {
+          "date": "2026-11-17",
+          "time": "14:00"
+        },
+        "end": {
+          "date": "2026-11-17",
+          "time": "16:00"
+        }
+      }
+    ],
+    "omittedCount": 0,
+    "parts": [
+      {
+        "id": "3c4d5e6f",
+        "title": "1부 학과 소개",
+        "status": "tentative",
+        "start": {
+          "date": "2026-11-10",
+          "time": "14:00"
+        },
+        "end": {
+          "date": "2026-11-10",
+          "time": "15:00"
+        },
+        "occurrences": [
+          {
+            "start": {
+              "date": "2026-11-10",
+              "time": "14:00"
+            },
+            "end": {
+              "date": "2026-11-10",
+              "time": "15:00"
+            }
+          }
+        ],
+        "omittedCount": 0
+      },
+      {
+        "id": "4d5e6f70",
+        "title": "2부 질의응답",
+        "status": "tentative",
+        "start": {
+          "date": "2026-11-10",
+          "time": "15:00"
+        },
+        "end": {
+          "date": "2026-11-10",
+          "time": "16:00"
+        },
+        "place": {
+          "text": "경영관",
+          "name": "경영관 33",
+          "mapTarget": {
+            "skkuId": 12,
+            "spaceCd": null
+          }
+        },
+        "places": [
+          {
+            "text": "경영관",
+            "name": "경영관 33",
+            "mapTarget": {
+              "skkuId": 12,
+              "spaceCd": null
+            }
+          }
+        ],
+        "occurrences": [
+          {
+            "start": {
+              "date": "2026-11-10",
+              "time": "15:00"
+            },
+            "end": {
+              "date": "2026-11-10",
+              "time": "16:00"
+            }
+          }
+        ],
+        "omittedCount": 0
+      }
+    ]
+  }
+}

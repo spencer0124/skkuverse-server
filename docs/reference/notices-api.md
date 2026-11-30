@@ -217,7 +217,7 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
   | `occurrences` | `{ start?, end? }` in time order: `rrule + rdate - exdate - gaps`, the first 31. A series' `start` is its first occurrence before removals, on its `byDay` days or not (RFC 5545), so an `exdate` on that day or a gap over it still removes it. A cut at midnight ends the day before at `24:00`, or on that day for an item with no time. An extra equal to an occurrence counts once. An item with a `latest` point is its one occurrence as stored |
   | `omittedCount` | How many occurrences past the first 31 are left out; `null` for a series with no `until` |
   | `parts` | Agenda entries in stored order, each in the item's shape with its own `occurrences` and `omittedCount` and no `parts` of its own. A part with an `rrule` repeats its time across the item's days, as a shuttle timetable does |
-  | `place` | `{ text, name, mapTarget }`: `text` the notice's words, always shown; `name` the place's name and code and `mapTarget` `{ skkuId, spaceCd }` (the building sheet) when the crawler stored an id building names, else `null` |
+  | `place` | `{ text, name, mapTarget }`: `text` the notice's words, always shown; `name` the place's name and code and `mapTarget` `{ skkuId, spaceCd }` (the building sheet) when the crawler stored an id building names, else `null`. An entry the crawler stored with several places (`places`) serves the first of them here |
 
   Every date and time is Asia/Seoul wall time, computed on the strings, so the answer does not depend on the server's time zone. The app computes "passed" itself: an item is passed once the instant it sorts on is past, which for a series with an `until` or an item with an `rdate` is its last occurrence. A series with no `until` has no last occurrence and is never passed, though it sorts on the end of its first occurrence or of a later `rdate`.
 
@@ -240,7 +240,7 @@ The notice's schedule as an iCalendar file (RFC 5545), `Content-Type: text/calen
 | `rdate` | One `RDATE` each, of the event's type: a timed extra with an `end` is a `PERIOD`, an all-day one its day. An extra with a `latest` day is left out, and so is one on a day an `exdate` removes, as the served occurrences leave it out |
 | `gaps` | `제외 <start>~<end>` lines in the `DESCRIPTION`, since iCalendar cannot remove part of an occurrence |
 | `parts` | The `DESCRIPTION`'s agenda, before any `제외` line: one `<start>~<end> <title>` line each, with a date only where it differs from the item's first day |
-| `place` | Its `text` in `LOCATION` |
+| `places` | Every place's `text` in one `LOCATION`, joined by ` / `; an entry stored with a single `place` writes its `text` alone |
 | `status` | `STATUS:CONFIRMED` for `scheduled` and `rescheduled`, `TENTATIVE` for `tentative`, `CANCELLED` for `cancelled` and for `suspended`, which will not happen at its stored time |
 
 Each event also carries `DTSTAMP` (the request's time), `SUMMARY` (the title) and `URL` (the notice's `sourceUrl`). Lines end in CRLF and fold at 75 octets.
@@ -350,7 +350,8 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `isEdited` | `true` once the crawler has seen the notice's content change after its first save. The edit count and history are not served |
 | `contentMarkdown` | The body as Markdown, `null` when the crawler could not fetch it (the app then opens `sourceUrl`) |
 | `attachments` | `{ name, url }` in page order, `[]` when there are none. The proxy's referer is the notice's `sourceUrl` |
-| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema |
+| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema. Each schedule item and part also carries `places` |
+| `schedule[].places`, `schedule[].parts[].places` | Every place the crawler stored for the entry, in its order, each `{ text, name, mapTarget }` as `place` is. The crawler's `places` when stored, else its single `place`; left out, like `place`, when the entry has none. `place` is the first of them, kept for app versions that read one place |
 | `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 
