@@ -5,15 +5,17 @@
  * id of its building or facility, and its room), the session's primary place (a room over a building over a
  * facility, ties by list order, never an unpinned one), one primary per
  * campus with the count of the campus's other pinned places, the building
- * a place stands in, by which a building's notices are found, and the stored
- * id read back into the place it names (nothing for an id that is no place).
+ * a place stands in, by which a building's notices are found, the place sheet
+ * a pinned place opens (its building's or facility's skkumap id, name,
+ * displayNo and campus, nothing when skkumap lists no sheet for it), and the
+ * stored id read back into the place it names (nothing for an id that is no place).
  */
 import { skkumapPlaces } from "../../../../__tests__/helpers/building/places";
 import type { BuildNo, Campus, SpaceCd } from "../../building.types";
 import { placeLexicon } from "../building-place.config";
 import { toPlaceIndex } from "../building-place.rules";
 import type { PinnedPlace, PlaceIndex, ResolvedPlace } from "../building-place.types";
-import { buildingOf, pickPrimaryPlace, pickPrimaryPlacesByCampus, toPlaceDisplay, toPlaceId, toStoredPlace } from "./building-place-display.rules";
+import { buildingOf, pickPrimaryPlace, pickPrimaryPlacesByCampus, toPlaceDisplay, toPlaceId, toPlaceSheet, toStoredPlace } from "./building-place-display.rules";
 
 const space = (campus: Campus, spaceCd: string, buildNo: string): PinnedPlace => ({ kind: "space", campus, spaceCd: spaceCd as SpaceCd, buildNo: buildNo as BuildNo });
 const building = (campus: Campus, buildNo: string): PinnedPlace => ({ kind: "building", campus, buildNo: buildNo as BuildNo });
@@ -115,6 +117,38 @@ describe("toPlaceDisplay", () => {
   ])("shows nothing for %j, which skkumap no longer holds on that campus", (place) => {
     // Act & Assert
     expect(toPlaceDisplay(place, index)).toBeNull();
+  });
+});
+
+describe("toPlaceSheet", () => {
+  it.each([
+    [space("hssc", "33B101", "133"), { skkuId: 12, name: "경영관", code: "33", campus: "hssc" }],
+    [space("nsc", "33B101", "233"), { skkuId: 25, name: "화학관", code: "33", campus: "nsc" }],
+    [building("hssc", "133"), { skkuId: 12, name: "경영관", code: "33", campus: "hssc" }],
+    [building("nsc", "286"), { skkuId: 33, name: "N센터", code: "86", campus: "nsc" }],
+    [facility("nsc", "confucius-road"), { skkuId: 83, name: "공자로", code: null, campus: "nsc" }],
+  ])("opens %j on the sheet of %j", (place, sheet) => {
+    // Act & Assert
+    expect(toPlaceSheet(place, index)).toEqual(sheet);
+  });
+
+  it("opens a stored space on its building's sheet, found from the room code on the campus the id states", () => {
+    // Arrange
+    const stored = toStoredPlace("space:nsc:33B101");
+
+    // Act & Assert
+    expect(stored && toPlaceSheet(stored, index)).toEqual({ skkuId: 25, name: "화학관", code: "33", campus: "nsc" });
+  });
+
+  it.each([
+    [facility("nsc", "ui-ye-kwan-yard")],
+    [space("hssc", "740101", "174")],
+    [space("hssc", "99999", "199")],
+    [building("hssc", "286")],
+    [facility("hssc", "confucius-road")],
+  ])("opens %j on no sheet: skkumap lists none for it on that campus", (place) => {
+    // Act & Assert
+    expect(toPlaceSheet(place, index)).toBeNull();
   });
 });
 

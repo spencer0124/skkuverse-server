@@ -1,7 +1,7 @@
 import { isBuildNo, isCampus, isSpaceCd, toDisplayNo } from "../../building.rules";
-import type { Campus, SpaceCd } from "../../building.types";
+import type { BuildNo, Campus, SpaceCd } from "../../building.types";
 import type { IndexedPlace, PinnedPlace, PlaceId, PlaceIndex, ResolvedPlace } from "../building-place.types";
-import type { CampusBuilding, CampusPrimaryPlace, PlaceDisplay, PlaceMapTarget, StoredPlace } from "./building-place-display.types";
+import type { CampusBuilding, CampusPrimaryPlace, PlaceDisplay, PlaceMapTarget, PlaceSheet, StoredPlace } from "./building-place-display.types";
 
 // WHY: a room says the most about where a session is, then a building, then a facility.
 const SPECIFICITY: Readonly<Record<PinnedPlace["kind"], number>> = { space: 0, building: 1, facility: 2 };
@@ -33,15 +33,28 @@ function toBuildingDisplay(buildNo: string | undefined, campus: Campus, index: P
 
 const toMapTarget = ({ skkuId }: IndexedPlace, spaceCd: SpaceCd | null): PlaceMapTarget | null => (skkuId === null ? null : { skkuId, spaceCd });
 
+const toSpaceBuildNo = ({ spaceCd, campus }: { spaceCd: SpaceCd; campus: Campus }, index: PlaceIndex): BuildNo | undefined => index.spacesByCd.get(spaceCd.toUpperCase())?.find((s) => s.campus === campus)?.buildNo;
+
 export function toPlaceDisplay(place: StoredPlace, index: PlaceIndex): PlaceDisplay | null {
   if (place.kind === "building") return toBuildingDisplay(place.buildNo, place.campus, index);
   if (place.kind === "facility") {
     const facility = index.placeByKey.get(`${place.campus}:${place.slug}`);
     return facility ? { name: facility.name, mapTarget: toMapTarget(facility, null) } : null;
   }
-  const space = index.spacesByCd.get(place.spaceCd.toUpperCase())?.find((s) => s.campus === place.campus);
-  const building = toBuildingDisplay(space?.buildNo, place.campus, index);
+  const building = toBuildingDisplay(toSpaceBuildNo(place, index), place.campus, index);
   return building ? { name: building.name, code: place.spaceCd, mapTarget: building.mapTarget && { ...building.mapTarget, spaceCd: place.spaceCd } } : null;
+}
+
+function toListedKey(place: StoredPlace, index: PlaceIndex): string | undefined {
+  if (place.kind === "facility") return `${place.campus}:${place.slug}`;
+  return place.kind === "building" ? place.buildNo : toSpaceBuildNo(place, index);
+}
+
+export function toPlaceSheet(place: StoredPlace, index: PlaceIndex): PlaceSheet | null {
+  const key = toListedKey(place, index);
+  const listed = key === undefined ? undefined : index.placeByKey.get(key);
+  if (!listed || listed.campus !== place.campus || listed.skkuId === null) return null;
+  return { skkuId: listed.skkuId, name: listed.name, code: toDisplayNo(listed.buildNo, listed.campus), campus: listed.campus };
 }
 
 export function buildingOf(place: ResolvedPlace): CampusBuilding | null {

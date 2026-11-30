@@ -69,6 +69,7 @@ import { NoticesDetailModule } from "./notices/detail/notices-detail.module";
 import { NoticesDispatchModule } from "./notices/dispatch/notices-dispatch.module";
 import { NoticesV2Module } from "./notices/v2/notices-v2.module";
 import { NoticesV2ListModule } from "./notices/v2/list/notices-v2-list.module";
+import { NoticesV2PlacesModule } from "./notices/v2/places/notices-v2-places.module";
 import { NoticesV2DetailModule } from "./notices/v2/detail/notices-v2-detail.module";
 import { MiniappsModule } from "./miniapps/miniapps.module";
 import { MiniappsSenderModule } from "./miniapps/sender/miniapps-sender.module";
@@ -180,6 +181,7 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     // WHY: after the released /notices routes, whose modules these import, and the list before the detail: /v2/notices/:sourceId/:articleNo would catch /v2/notices/source/:sourceId.
     NoticesV2Module,
     NoticesV2ListModule,
+    NoticesV2PlacesModule,
     NoticesV2DetailModule,
     MiniappsModule,
     MiniappsSenderModule,

@@ -1,6 +1,6 @@
 {
   "src/app.module.ts": {
-    "max": 217,
+    "max": 218,
     "reason": "ADR 0010 D9, no domain seam: the root module lists every feature module and sub-module in the order Nest registers their routes (route-order.test.ts replays it), and a parent module never imports its sub-modules (D3), so no feature module can hold a share of the list. Its max rises with each module added: that commit carries the Architecture-Debt trailer for this file and needs no other reason."
   },
   "src/bus/bus.rules.ts": {
@@ -72,8 +72,8 @@
     "reason": "ADR 0010 D9, no domain seam: the list badge is one priority chain a list item is cut from, the v1 period pick and the v2 role badge feeding one brief, with `selectShownRows`, which keeps a scanned row of several boards only as its cluster's shown copy over the list's own scan and filter; none is a flow of its own, so a sub-module would hold rules and nothing else, and the badge alone exceeds the rules cap."
   },
   "src/notices/schedule/notices-schedule.rules.ts": {
-    "max": 123,
-    "reason": "ADR 0010 D9, no domain seam: `toOccurrences` and `toTimelineMinute` read one expansion of a stored item, `rrule + rdate - exdate - gaps` in wall minutes, whose head is expanded day by day and whose tail past the first occurrences is counted from day numbers, so a far `until` costs no more than a near one; the gap cuts, the rule days and both readers share the instance shape and its edges, and a sibling sub-module reaches a rules file only through a service, which would put a Nest provider between pure steps of one computation."
+    "max": 135,
+    "reason": "ADR 0010 D9, no domain seam: `toOccurrences`, `toOccurrencesIn` and `toTimelineMinute` read one expansion of a stored item, `rrule + rdate - exdate - gaps` in wall minutes, whose head is expanded day by day and whose tail past the first occurrences is counted from day numbers, so a far `until` costs no more than a near one; the gap cuts, the rule days and the three readers share the instance shape and its edges, and a sibling sub-module reaches a rules file only through a service, which would put a Nest provider between pure steps of one computation."
   },
   "src/subway/estimate/subway-estimate.rules.ts": {
     "max": 160,

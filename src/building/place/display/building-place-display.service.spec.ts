@@ -4,7 +4,8 @@
  * id gets its `장소명 장소코드` pair (a name and a code) and the building sheet
  * the campus map opens it on from the current index,
  * in the order given, nothing for an id that is unresolved, malformed or that
- * skkumap no longer holds, and a failed read rejects.
+ * skkumap no longer holds, and a failed read rejects; and each id's place sheet, the building or facility that
+ * sheet names, in the same order and with nothing where skkumap lists none.
  */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
@@ -80,5 +81,26 @@ describe("BuildingPlaceDisplayService.describePlaces", () => {
 
     // Act & Assert
     await expect(service.describePlaces([])).rejects.toThrow("mongo down");
+  });
+});
+
+describe("BuildingPlaceDisplayService.describePlaceSheets", () => {
+  it("opens each stored place on its building's sheet, in the order given, and nothing for an id skkumap lists no sheet for", async () => {
+    // Arrange
+    const placeIds = ["space:hssc:33B101", "unresolved", "building:hssc:133", "building:nsc:286", "facility:nsc:engineering-2-courtyard"];
+
+    // Act
+    const sheets = await service.describePlaceSheets(placeIds);
+
+    // Assert
+    expect(sheets).toEqual([{ skkuId: 12, name: "경영관", code: "33", campus: "hssc" }, null, { skkuId: 12, name: "경영관", code: "33", campus: "hssc" }, null, null]);
+  });
+
+  it("rejects when the index cannot be read", async () => {
+    // Arrange
+    buildings.failWith = new Error("mongo down");
+
+    // Act & Assert
+    await expect(service.describePlaceSheets([])).rejects.toThrow("mongo down");
   });
 });
