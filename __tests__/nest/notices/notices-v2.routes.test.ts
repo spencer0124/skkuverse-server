@@ -1,7 +1,8 @@
 /**
  * The v2 notice routes (`/v2/notices/...`): a list item and a detail carry exactly the fields the app reads and
  * nothing the released routes keep for released app versions (no summary, no type filter, no stored evidence, no
- * hashes or edit history), the blocks and the schedule are those of the detail the released route serves, the schedule
+ * hashes or edit history), a list item carries the notice's first body image with the page to send as its Referer, the
+ * blocks and the schedule are those of the detail the released route serves, the schedule
  * adding every stored place of an entry in `places`, and the perimeter treats the prefix as it treats `/notices`: optional authentication, the `notices` limiter, CORS and no
  * Cache-Control. The released routes keep answering as before.
  *
@@ -122,7 +123,7 @@ beforeEach(() => {
 });
 
 describe("GET /v2/notices/source/:sourceId", () => {
-  it("serves each notice as exactly its source, article, title, department, date and views, and the page's cursor", async () => {
+  it("serves each notice as exactly its source, article, title, department, date, views and first body image, and the page's cursor", async () => {
     // Arrange
     listRepository.docs = [notice(1), notice(2, { department: "", views: undefined })];
 
@@ -134,8 +135,8 @@ describe("GET /v2/notices/source/:sourceId", () => {
     expectWire(noticeListV2, res.body.data);
     expect(res.body.data).toEqual({
       notices: [
-        { sourceId: "skku-notice02", articleNo: 1002, title: "공지 2", department: null, date: "2026-11-12", views: 0 },
-        { sourceId: "skku-notice02", articleNo: 1001, title: "공지 1", department: "학부통합(학사)", date: "2026-11-11", views: 41 },
+        { sourceId: "skku-notice02", articleNo: 1002, title: "공지 2", department: null, date: "2026-11-12", views: 0, image: null },
+        { sourceId: "skku-notice02", articleNo: 1001, title: "공지 1", department: "학부통합(학사)", date: "2026-11-11", views: 41, image: null },
       ],
       nextCursor: null,
       hasMore: false,
@@ -151,7 +152,7 @@ describe("GET /v2/notices/source/:sourceId", () => {
     const res = await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
 
     // Assert
-    expect(Object.keys(res.body.data.notices[0] as object).sort()).toEqual(["articleNo", "date", "department", "sourceId", "title", "views"]);
+    expect(Object.keys(res.body.data.notices[0] as object).sort()).toEqual(["articleNo", "date", "department", "image", "sourceId", "title", "views"]);
   });
 
   it("pages by the cursor it hands back, newest first, and says when the list ends", async () => {
@@ -212,6 +213,78 @@ describe("GET /v2/notices/source/:sourceId", () => {
 
     // Assert
     expect(res.body.data).toHaveProperty("notices");
+  });
+});
+
+describe("GET /v2/notices/source/:sourceId, the first body image", () => {
+  const SITE = "https://www.skku.edu/_attach/image";
+  const REFERER = "https://www.skku.edu/x/1";
+
+  const imageOf = async (cleanMarkdown: string | null | undefined): Promise<unknown> => {
+    listRepository.docs = [notice(1, cleanMarkdown === undefined ? {} : { cleanMarkdown })];
+    const res = await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
+    expectWire(noticeListV2, res.body.data);
+    return res.body.data.notices[0].image;
+  };
+
+  it.each([
+    ["a sized image first", `본문\n\n![{600x850}포스터](${SITE}/poster.png)\n끝`, `${SITE}/poster.png`],
+    ["an icon, then a real image", `![{w16}](${SITE}/icon.png) 안내 ![{800x600}](${SITE}/real.jpg)`, `${SITE}/real.jpg`],
+    ["a height hint alone", `![{h40}배너](${SITE}/banner.png)`, `${SITE}/banner.png`],
+    ["no hint", `![](${SITE}/plain.png)`, `${SITE}/plain.png`],
+    ["a linked image", `[![](${SITE}/linked.png)](https://www.skku.edu/page)`, `${SITE}/linked.png`],
+    ["a data URI, then a real image", `![](data:image/png;base64,iVBORw0KGgo=)\n![](${SITE}/after.png)`, `${SITE}/after.png`],
+    ["a plain http URL", "![a](http://www.skku.edu/_attach/image/old.png)", "http://www.skku.edu/_attach/image/old.png"],
+    ["a title after the URL", `![a](${SITE}/titled.png "제목")`, `${SITE}/titled.png`],
+    // WHY: the pattern reads Markdown text, not blocks, so a fenced example counts; the app's lexer would draw none of it.
+    ["an image inside a code fence", `\`\`\`\n![x](${SITE}/fenced.png)\n\`\`\``, `${SITE}/fenced.png`],
+  ])("serves %s as the image, with the notice's page as its referer", async (_case, markdown, url) => {
+    // Act & Assert
+    expect(await imageOf(markdown)).toEqual({ url, referer: REFERER });
+  });
+
+  it.each([
+    ["a hinted width of 199", `![{199x500}](${SITE}/a.png)\n![](${SITE}/b.png)`, `${SITE}/b.png`],
+    ["a hinted width of 200", `![{200x10}](${SITE}/a.png)\n![](${SITE}/b.png)`, `${SITE}/a.png`],
+    ["a one-digit width", `![{5x5}](${SITE}/a.png)\n![](${SITE}/b.png)`, `${SITE}/b.png`],
+    ["a width-only hint of 199", `![{w199}](${SITE}/a.png)\n![](${SITE}/b.png)`, `${SITE}/b.png`],
+    ["a width-only hint of 200", `![{w200}](${SITE}/a.png)\n![](${SITE}/b.png)`, `${SITE}/a.png`],
+  ])("takes the icon line at a width of 200, not below: %s", async (_case, markdown, url) => {
+    // Act & Assert
+    expect(await imageOf(markdown)).toEqual({ url, referer: REFERER });
+  });
+
+  it.each([
+    ["no image", "공지 본문입니다.\n\n[첨부](https://www.skku.edu/a.png)"],
+    ["a data URI only", "![](data:image/png;base64,iVBORw0KGgo=)"],
+    ["a relative URL only", "![](/_attach/image/a.png)"],
+    ["an icon only", `![{w16}](${SITE}/icon.png)`],
+    ["an empty body", ""],
+    ["no body stored", null],
+    ["no body field", undefined],
+  ])("serves null for %s", async (_case, markdown) => {
+    // Act & Assert
+    expect(await imageOf(markdown)).toBeNull();
+  });
+
+  it("serves each notice its own image and its own page, on a list of several sources too", async () => {
+    // Arrange
+    listRepository.docs = [
+      notice(1, { sourceId: "skku-notice06", cleanMarkdown: `![](${SITE}/one.png)` }),
+      notice(2, { cleanMarkdown: `![](${SITE}/two.png)` }),
+      notice(3, { cleanMarkdown: "본문" }),
+    ];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices?sourceIds=skku-notice02,skku-notice06");
+
+    // Assert
+    expectWire(noticeListV2, res.body.data);
+    expect(res.body.data.notices.map((n: { articleNo: number; image: unknown }) => [n.articleNo, n.image])).toEqual([
+      [1003, null],
+      [1002, { url: `${SITE}/two.png`, referer: "https://www.skku.edu/x/2" }],
+      [1001, { url: `${SITE}/one.png`, referer: "https://www.skku.edu/x/1" }],
+    ]);
   });
 });
 
@@ -584,6 +657,18 @@ describe("the released routes beside the v2 ones", () => {
     // Assert
     expect(list.body.data.notices[0]).toMatchObject({ id: idOf(1).toHexString(), views: 41, hasContent: true, isEdited: true, summary: { oneLiner: "한 줄 요약" } });
     expect(detail.body.data).toMatchObject({ id: idOf(1).toHexString(), views: 41, summary: { oneLiner: "한 줄 요약" }, editInfo: { count: 1 } });
+  });
+
+  it("serve no image on the list item, whatever the body holds", async () => {
+    // Arrange
+    listRepository.docs = [notice(1, { cleanMarkdown: "![](https://www.skku.edu/_attach/image/a.png)" })];
+
+    // Act
+    const list = await request(app.getHttpServer()).get("/notices/source/skku-notice02");
+
+    // Assert
+    expect(Object.keys(list.body.data.notices[0] as object)).not.toEqual(expect.arrayContaining(["image"]));
+    expect(JSON.stringify(list.body.data)).not.toContain("a.png");
   });
 
   it("keep the tabs and the overview to themselves: neither answers under the v2 prefix", async () => {

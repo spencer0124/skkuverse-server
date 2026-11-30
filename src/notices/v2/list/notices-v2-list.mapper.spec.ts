@@ -1,6 +1,7 @@
 /**
  * The v2 list item and page: a row is cut to the fields the app reads, a missing view count reads as 0 and a department
- * the crawler stored as "" or left out reads as null; the page keeps its cursor and `hasMore`. Nothing of the summary,
+ * the crawler stored as "" or left out reads as null; the first body image is the read's first capture with the notice's
+ * source URL as its referer, and null with no match; the page keeps its cursor and `hasMore`. Nothing of the summary,
  * the flags or the stored id reaches the item.
  */
 import { ObjectId } from "mongodb";
@@ -26,9 +27,22 @@ const ROW: NoticeListRow = {
 };
 
 describe("toListItemV2", () => {
-  it("keeps the source, article, title, department, date and views, and nothing else of the row", () => {
+  it("keeps the source, article, title, department, date, views and image, and nothing else of the row", () => {
     // Act & Assert
-    expect(toListItemV2(ROW)).toEqual({ sourceId: "skku-notice02", articleNo: 140482, title: "제목", department: "학부통합(학사)", date: "2026-10-14", views: 41 });
+    expect(toListItemV2(ROW)).toEqual({ sourceId: "skku-notice02", articleNo: 140482, title: "제목", department: "학부통합(학사)", date: "2026-10-14", views: 41, image: null });
+  });
+
+  it("serves the first capture of the image match with the row's source URL as its referer", () => {
+    // Arrange
+    const firstImage = { match: "![](https://www.skku.edu/a.png", idx: 12, captures: ["https://www.skku.edu/a.png"] };
+
+    // Act & Assert
+    expect(toListItemV2({ ...ROW, firstImage }).image).toEqual({ url: "https://www.skku.edu/a.png", referer: "https://www.skku.edu/x" });
+  });
+
+  it.each([[undefined], [null]])("serves a first image of %j as null", (firstImage) => {
+    // Act & Assert
+    expect(toListItemV2({ ...ROW, firstImage }).image).toBeNull();
   });
 
   it.each([[undefined], [null], [""]])("reads a department of %j as null", (department) => {

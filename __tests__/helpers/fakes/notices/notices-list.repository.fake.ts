@@ -3,7 +3,8 @@
  * notices-list.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): the
  * scope's sources, not deleted, on or after the service start date, the type and the search text. The list read adds
  * the cursor, sorts newest first by (date, _id), reads one more than the limit and keeps only the fields of
- * LIST_PROJECTION. The scan of several sources reads `size` rows the same way with SCAN_PROJECTION, and the read by
+ * LIST_PROJECTION, its `$regexFind` run over the body as a JavaScript regular expression (the real one is pinned over a
+ * real mongod in notices-characterization.routes.test.ts). The scan of several sources reads `size` rows the same way with SCAN_PROJECTION, and the read by
  * ids serves those notices newest first with LIST_PROJECTION. The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
  * keys, and keeps only the fields of CLUSTER_MEMBER_PROJECTION.
  */
@@ -22,9 +23,22 @@ const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0
 const newestFirst = (a: NoticeDoc, b: NoticeDoc): number =>
   byCodeUnit(b.date, a.date) || byCodeUnit(b._id.toHexString(), a._id.toHexString());
 
-/** An inclusion projection: only the listed fields that the document has. */
-const project = <T>(doc: NoticeDoc, projection: Record<string, 1>): T =>
-  Object.fromEntries(Object.keys(projection).filter((f) => Object.hasOwn(doc, f)).map((f) => [f, doc[f as keyof NoticeDoc]])) as unknown as T;
+type RegexFind = { $regexFind: { input: string; regex: string } };
+
+/** What Mongo answers: null for an input that is no string, else the first match with its index and capture groups. */
+const regexFind = (doc: NoticeDoc, { input, regex }: RegexFind["$regexFind"]): { match: string; idx: number; captures: string[] } | null => {
+  const text = doc[input.slice(1) as keyof NoticeDoc];
+  const found = typeof text === "string" ? new RegExp(regex).exec(text) : null;
+  return found && { match: found[0], idx: found.index, captures: found.slice(1) };
+};
+
+/** An inclusion projection, plus its `$regexFind` fields: only the listed fields that the document has. */
+const project = <T>(doc: NoticeDoc, projection: Record<string, 1 | RegexFind>): T =>
+  Object.fromEntries(
+    Object.entries(projection)
+      .filter(([field, spec]) => spec !== 1 || Object.hasOwn(doc, field))
+      .map(([field, spec]) => [field, spec === 1 ? doc[field as keyof NoticeDoc] : regexFind(doc, spec.$regexFind)]),
+  ) as unknown as T;
 
 export class FakeNoticesListRepository implements PublicOf<NoticesListRepository> {
   docs: NoticeDoc[] = [];

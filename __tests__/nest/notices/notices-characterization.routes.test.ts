@@ -355,6 +355,42 @@ describe("GET /notices/source/:sourceId over real documents", () => {
   });
 });
 
+describe("GET /v2/notices/source/:sourceId over real documents", () => {
+  const SITE = "https://www.skku.edu/_attach/image";
+
+  it("serves the first body image the list read's `$regexFind` finds, with the notice's page as its referer, and null where it finds none", async () => {
+    // Arrange
+    const bodies: Array<[string, string | undefined]> = [
+      ["sized", `![{600x850}포스터](${SITE}/sized.png)`],
+      ["icon, then real", `![{w16}](${SITE}/icon.png) 안내 ![{800x600}](${SITE}/real.png)`],
+      ["height hint alone", `![{h40}배너](${SITE}/height.png)`],
+      ["none", "공지 본문입니다."],
+      ["data URI only", "![](data:image/png;base64,iVBORw0KGgo=)"],
+      ["linked", `[![](${SITE}/linked.png)](https://www.skku.edu/page)`],
+      ["no body field", undefined],
+      ["code fence", `\`\`\`\n![x](${SITE}/fenced.png)\n\`\`\``],
+    ];
+    await notices.insertMany(bodies.map(([, cleanMarkdown], index) => notice({ articleNo: index + 1, date: `2026-10-0${index + 1}`, cleanMarkdown })));
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/source/bio-undergrad");
+
+    // Assert
+    const referer = "http://bio.skku.edu/bbs/board.php?bo_table=N4&wr_id=352&page=3";
+    const served = (res.body.data.notices as Array<{ articleNo: number; image: unknown }>).map((n): [number, unknown] => [n.articleNo, n.image]).sort(([a], [b]) => a - b);
+    expect(served).toEqual([
+      [1, { url: `${SITE}/sized.png`, referer }],
+      [2, { url: `${SITE}/real.png`, referer }],
+      [3, { url: `${SITE}/height.png`, referer }],
+      [4, null],
+      [5, null],
+      [6, { url: `${SITE}/linked.png`, referer }],
+      [7, null],
+      [8, { url: `${SITE}/fenced.png`, referer }],
+    ]);
+  });
+});
+
 describe("GET /notices list without its hinted index", () => {
   it("answers 500 for every list read once sourceId_1_date_-1__id_-1 is gone, not a slower full scan", async () => {
     // Arrange

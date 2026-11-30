@@ -3,7 +3,7 @@ title: Notices API Contract
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-28
+last-updated: 2026-11-30
 audience: internal
 ---
 
@@ -296,7 +296,8 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
         "title": "2027년도 두산연강재단 장학생 선발 안내",
         "department": "성균관대_통합(장학)",
         "date": "2026-10-14",
-        "views": 2723
+        "views": 2723,
+        "image": { "url": "https://www.skku.edu/_attach/image/example-poster.png", "referer": "https://www.skku.edu/x/140562" }
       }
     ],
     "nextCursor": "eyJkIjoi...",
@@ -312,6 +313,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `department` | The board's own name for the department that posted it; `null` when the crawler stored none. The app names a board by its tab, and falls back to this |
 | `date` | The posting day, `YYYY-MM-DD`; a board crawled before 2026-08-06 may append a space and `HH:mm`, so read the first ten characters |
 | `views` | The board's own view count as of the last crawl, `0` when the crawler stored none |
+| `image` | The notice's first body image that is no icon and the page to send as its Referer, `{ url, referer }`, or `null` for a notice with none; the two never come apart. `url` is the first Markdown image of the body with an `http` or `https` address whose alt does not open with a size hint of a width under 200 (`{WxH}` or `{wN}`; `{hN}` alone and no hint count as no icon). `referer` is the notice's `sourceUrl`. A read finds it in the stored body and returns the match, never the body, and an image inside a fenced code block counts |
 | `nextCursor`, `hasMore` | The next page's cursor, `null` on the last page, and whether there is a next page |
 
 **Detail** (`GET /v2/notices/:sourceId/:articleNo`): `404 NOT_FOUND` for a missing notice or one the crawler marked `isDeleted`, `400 INVALID_SOURCE_ID` for a source `sources.json` does not hold, `400 INVALID_PARAMS` for a non-numeric `articleNo`. The response carries Express's default weak `ETag`, and a matching `If-None-Match` answers 304.
