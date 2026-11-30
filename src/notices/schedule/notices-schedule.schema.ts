@@ -15,7 +15,7 @@ const place = z
     text: z.string().min(1),
     id: z.string().regex(/^(?:space|building|facility):(?:hssc|nsc):[^:]+$/).optional(),
     campus: z.enum(["hssc", "nsc"]).optional(),
-    reason: z.enum(["campus_only", "ambiguous", "offcampus", "online", "not_a_place", "unknown_place"]).optional(),
+    reason: z.enum(["campus_only", "ambiguous", "offcampus", "unknown_place"]).optional(),
   })
   .refine(({ id, campus, reason }) => (reason === undefined ? id !== undefined && campus !== undefined : id === undefined), { error: "a place is pinned (id and campus) or says why not (reason)", path: [] });
 
@@ -34,7 +34,6 @@ const itemShape = {
   gaps: z.array(z.object({ start: startPoint, end: endPoint })).optional(),
   rdate: z.array(z.object({ start: startPoint, end: endPoint.optional() })).optional(),
   places: z.array(place).optional(),
-  place: place.optional(),
   evidence: z.array(evidence),
 };
 const withItemChecks = <T extends z.ZodType<{ start?: { latest?: string }; end?: { latest?: string }; rrule?: unknown }>>(item: T) =>
@@ -46,10 +45,15 @@ const withItemChecks = <T extends z.ZodType<{ start?: { latest?: string }; end?:
 const partItem = withItemChecks(z.object({ ...itemShape, parts: z.never().optional() }));
 const scheduleItem = withItemChecks(z.object({ ...itemShape, parts: z.array(partItem).optional() }));
 
+const runPlace = z
+  .object({ item: z.string().min(1), text: z.string().min(1), venue: z.string().min(1).optional(), reason: z.literal("offcampus").optional(), resolved: z.enum(["lookup", "pick", "none", "pick_error"]).optional() })
+  .refine(({ reason, resolved }) => (reason === undefined) !== (resolved === undefined), { error: "a traced place has the stage's reason or how it resolved, not both", path: [] });
+
 const run = z.object({
   usd: z.number().min(0), ms: z.int().min(0), model: z.string(), prompt: z.string(), repaired: z.boolean(), warnings: z.array(z.string()), unplaced: z.array(z.string()),
   missed: z.array(z.object({ text: z.string(), where: z.string() })), decided: z.record(z.string(), z.record(z.string(), z.string())),
   missing: z.array(z.string().min(1)).refine((names) => new Set(names).size === names.length), failures: z.int().min(0), nextTry: z.string().nullable(),
+  places: z.array(runPlace).optional(),
 });
 
 // CONTRACT(skkuverse-crawler): skkuverse-crawler/docs/notice-schedule/notice-schedule.schema.json, vendored as

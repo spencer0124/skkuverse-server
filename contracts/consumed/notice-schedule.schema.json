@@ -105,8 +105,8 @@
           "description": "The campus of `id`, or the campus a `campus_only` place names."
         },
         "reason": {
-          "enum": ["campus_only", "ambiguous", "offcampus", "online", "not_a_place", "unknown_place"],
-          "description": "Why no place id was pinned. `offcampus` and `online` are the schedule stage's reading of the place; the others are the resolver's answer for an SKKU place: `campus_only` names only a campus, `ambiguous` fits more than one place, `not_a_place` is not a place, `unknown_place` is an SKKU place the index lacks."
+          "enum": ["campus_only", "ambiguous", "offcampus", "unknown_place"],
+          "description": "Why no place id was pinned. `offcampus` is the schedule stage's reading of the place; the others are the resolver's answer for an SKKU place: `campus_only` names only a campus, `ambiguous` fits more than one place, `unknown_place` is an SKKU place the index lacks."
         }
       },
       "oneOf": [
@@ -177,11 +177,7 @@
         "places": {
           "type": "array",
           "items": { "$ref": "#/$defs/place" },
-          "description": "The item's offline places, each equal, in the notice's order: somewhere a person goes. A video call, a website, a form, a link, an email address or a contact is no place; links are the notice's `refs.links`. Readers take `places` when present, else `[place]`, else none (skkuverse-ai docs/schedule-fixes.md, F11)."
-        },
-        "place": {
-          "$ref": "#/$defs/place",
-          "description": "Deprecated: the item's single place before `places`. Readers take `[place]` only when `places` is absent; it leaves the contract once stored schedules are migrated."
+          "description": "The item's offline places, each equal, in the notice's order: somewhere a person goes. A video call, a website, a form, a link, an email address or a contact is no place; links are the notice's `refs.links`. Absent when the item names none (skkuverse-ai docs/schedule-fixes.md, F11)."
         },
         "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
       }
@@ -229,6 +225,26 @@
           "type": ["string", "null"],
           "format": "date-time",
           "description": "When the crawler planned, as these items were stored, to try again with the missing parts; null when nothing is missing."
+        },
+        "places": {
+          "type": "array",
+          "description": "Each place the stage gave, items' and parts' in order, as the stage gave it and how the crawler stored it (skkuverse-ai docs/schedule-fixes.md, F11).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["item", "text"],
+            "properties": {
+              "item": {"type": "string", "minLength": 1, "description": "The id of the item or part the place belongs to."},
+              "text": {"type": "string", "minLength": 1, "description": "The place as the stage wrote it."},
+              "venue": {"type": "string", "minLength": 1, "description": "The part of `text` the stage marked as the venue itself, looked up instead of `text`."},
+              "reason": {"const": "offcampus", "description": "The stage's reading: an `offcampus` place is stored as it is."},
+              "resolved": {"enum": ["lookup", "pick", "none", "pick_error"], "description": "A campus place: settled by the index alone, by the pick call naming a candidate, by the pick naming none, or stored as if it had named none because the call failed."}
+            },
+            "oneOf": [
+              {"required": ["reason"], "not": {"required": ["resolved"]}},
+              {"required": ["resolved"], "not": {"required": ["reason"]}}
+            ]
+          }
         }
       }
     }

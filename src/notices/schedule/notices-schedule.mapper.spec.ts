@@ -75,9 +75,9 @@ describe("toScheduleItems", () => {
   it("names a place building knows, on an item or a part, and keeps the words and nulls for one with no id or an id building does not name", () => {
     // Arrange
     const items = [
-      item({ id: "D1", place: { text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" } }),
-      item({ id: "D2", place: { text: "온라인", reason: "online" } }),
-      item({ id: "D3", place: { text: "어딘가", id: "building:nsc:999", campus: "nsc" }, parts: [part({ id: "D4", place: { text: "경영관", id: "building:hssc:133", campus: "hssc" } })] }),
+      item({ id: "D1", places: [{ text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" }] }),
+      item({ id: "D2", places: [{ text: "국회도서관", reason: "offcampus" }] }),
+      item({ id: "D3", places: [{ text: "어딘가", id: "building:nsc:999", campus: "nsc" }], parts: [part({ id: "D4", places: [{ text: "경영관", id: "building:hssc:133", campus: "hssc" }] })] }),
     ];
     const placeIds = ["space:hssc:33B101", "building:nsc:999", "building:hssc:133"];
 
@@ -87,7 +87,7 @@ describe("toScheduleItems", () => {
     // Assert
     expect([...served.map((scheduleItem) => scheduleItem.place), served[2]?.parts?.[0]?.place]).toEqual([
       { text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } },
-      { text: "온라인", name: null, mapTarget: null },
+      { text: "국회도서관", name: null, mapTarget: null },
       { text: "어딘가", name: null, mapTarget: null },
       { text: "경영관", name: "경영관", mapTarget: null },
     ]);
@@ -112,9 +112,9 @@ describe("toScheduleItems", () => {
     expect(served[1]?.parts?.[0]).toMatchObject({ place: { text: "경영관", name: "경영관", mapTarget: null }, places: [{ text: "경영관", name: "경영관", mapTarget: null }] });
   });
 
-  it("serves a stored single place as the one entry of places, and an entry with no place, or an empty places, with neither key", () => {
+  it("serves a one-place entry as places of one, and an entry with no place, or an empty places, with neither key", () => {
     // Arrange
-    const items = [item({ id: "D1", place: { text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" } }), item({ id: "D2", end: { date: "2026-11-11" } }), item({ id: "D3", end: { date: "2026-11-12" }, places: [] })];
+    const items = [item({ id: "D1", places: [{ text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" }] }), item({ id: "D2", end: { date: "2026-11-11" } }), item({ id: "D3", end: { date: "2026-11-12" }, places: [] })];
 
     // Act
     const served = toScheduleItems(items, ["space:hssc:33B101"], [HALL]);
@@ -123,39 +123,28 @@ describe("toScheduleItems", () => {
     expect(served[0]?.places).toEqual([{ text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } }]);
     expect(served.map((scheduleItem) => ["place" in scheduleItem, "places" in scheduleItem])).toEqual([[true, true], [false, false], [false, false]]);
   });
-
-  it("serves places over the deprecated place when an entry stores both", () => {
-    // Arrange
-    const both = item({ place: { text: "옛 장소", reason: "unknown_place" }, places: [{ text: "새 장소", reason: "offcampus" }] });
-
-    // Act
-    const [served] = toScheduleItems([both], [], []);
-
-    // Assert
-    expect([served?.place, served?.places]).toEqual([{ text: "새 장소", name: null, mapTarget: null }, [{ text: "새 장소", name: null, mapTarget: null }]]);
-  });
 });
 
 describe("toPlaceIds", () => {
   it("lists each stored place id of the items and their parts once, in order, and none for a place with no id", () => {
     // Arrange
     const items = [
-      item({ place: { text: "a", id: "building:hssc:133", campus: "hssc" } }),
-      item({ place: { text: "b", reason: "online" }, parts: [part({ place: { text: "e", id: "space:hssc:2", campus: "hssc" } })] }),
+      item({ places: [{ text: "a", id: "building:hssc:133", campus: "hssc" }] }),
+      item({ places: [{ text: "b", reason: "offcampus" }], parts: [part({ places: [{ text: "e", id: "space:hssc:2", campus: "hssc" }] })] }),
       item({}),
-      item({ place: { text: "c", id: "building:hssc:133", campus: "hssc" } }),
-      item({ place: { text: "d", id: "space:hssc:1", campus: "hssc" } }),
+      item({ places: [{ text: "c", id: "building:hssc:133", campus: "hssc" }] }),
+      item({ places: [{ text: "d", id: "space:hssc:1", campus: "hssc" }] }),
     ];
 
     // Act & Assert
     expect(toPlaceIds(items)).toEqual(["building:hssc:133", "space:hssc:2", "space:hssc:1"]);
   });
 
-  it("lists the ids of every place in places, and of the deprecated place only for an entry with no places", () => {
+  it("lists the ids of every place in places, an entry holding several, and skips one with no id", () => {
     // Arrange
     const items = [
       item({ places: [{ text: "a", id: "building:hssc:133", campus: "hssc" }, { text: "b", id: "space:hssc:2", campus: "hssc" }] }),
-      item({ place: { text: "c", id: "space:hssc:9", campus: "hssc" }, places: [{ text: "d", reason: "offcampus" }] }),
+      item({ places: [{ text: "d", reason: "offcampus" }] }),
       item({ parts: [part({ places: [{ text: "e", id: "space:hssc:1", campus: "hssc" }] })] }),
     ];
 

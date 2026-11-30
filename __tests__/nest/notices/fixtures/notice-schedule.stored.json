@@ -1,5 +1,5 @@
 {
-  "_about": "Hand-written 2026-11-27: a notice `schedule` in the v2 stored shape of the crawler's schema (contracts/consumed/notice-schedule.schema.json), items as skkuverse-ai's schedule stage assembles them (app/schedule/assemble.py) plus the crawler's ids and place fields, in the crawler's order (by start, else end). Synthetic because no crawler run has stored a v2 schedule yet: a weekly series with a skipped day, an end-only deadline at 24:00, a span with a partial-day gap, an event with an extra occurrence and two parts, and a month-part date.",
+  "_about": "Hand-written 2026-11-27: a notice `schedule` in the v2 stored shape of the crawler's schema (contracts/consumed/notice-schedule.schema.json), items as skkuverse-ai's schedule stage assembles them (app/schedule/assemble.py) plus the crawler's ids and `places`, in the crawler's order (by start, else end). Synthetic because no crawler run has stored a v2 schedule yet: a weekly series with a skipped day, an end-only deadline at 24:00, a span with a partial-day gap, an event with an extra occurrence and two parts, and a month-part date.",
   "schedule": {
     "version": "schedule-v4.2",
     "key": "9f1c2a7be03d44a1c6e2",
@@ -13,7 +13,7 @@
         "end": { "date": "2026-11-04", "time": "21:00" },
         "rrule": { "freq": "weekly", "byDay": ["WE"], "until": "2026-12-16" },
         "exdate": ["2026-11-25"],
-        "place": { "text": "온라인 (Zoom)", "reason": "online" },
+        "places": [{ "text": "롯데인재개발원 오산캠퍼스", "reason": "offcampus" }],
         "evidence": [{ "text": "매주 수요일 19:00~21:00 (11/25 휴강)", "from": "body", "for": "when", "begin": 88, "end": 112 }]
       },
       {
@@ -54,11 +54,11 @@
             "status": "tentative",
             "start": { "date": "2026-11-10", "time": "15:00" },
             "end": { "date": "2026-11-10", "time": "16:00" },
-            "place": { "text": "경영관", "id": "building:hssc:133", "campus": "hssc" },
+            "places": [{ "text": "경영관", "id": "building:hssc:133", "campus": "hssc" }],
             "evidence": [{ "text": "15:00 2부 질의응답", "from": "body", "for": "when", "begin": 155, "end": 168 }]
           }
         ],
-        "place": { "text": "경영관 33B101호", "id": "space:hssc:33B101", "campus": "hssc" },
+        "places": [{ "text": "경영관 33B101호", "id": "space:hssc:33B101", "campus": "hssc" }],
         "evidence": [
           { "text": "11/10(화) 14:00~16:00", "from": "body", "for": "when", "begin": 120, "end": 138 },
           { "text": "일정은 변동될 수 있음", "from": "body", "for": "status", "begin": 170, "end": 182 }

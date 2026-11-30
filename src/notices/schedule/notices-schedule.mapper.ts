@@ -5,17 +5,14 @@ import type { ScheduleItem } from "./notices-schedule.schema";
 import type { ScheduleWindowEntry } from "./notices-schedule.types";
 
 type StoredEntry = ScheduleItem | NonNullable<ScheduleItem["parts"]>[number];
-type StoredPlace = NonNullable<ScheduleItem["place"]>;
+type StoredPlace = NonNullable<ScheduleItem["places"]>[number];
 type ServedEntry = Omit<NoticeScheduleItemV2, "parts">;
 type ServedPlace = NonNullable<ServedEntry["places"]>[number];
 interface PlaceNames { placeIds: readonly string[]; displays: ReadonlyArray<PlaceDisplay | null> }
 interface SheetedPlaceNames extends PlaceNames { sheets: ReadonlyArray<PlaceSheet | null> }
 interface EntryInWindow { entry: StoredEntry; occurrences: NoticeScheduleItem["occurrences"] }
 
-// CONTRACT(skkuverse-crawler): skkuverse-crawler/docs/notice-schedule/notice-schedule.schema.json deprecates `place`; an entry stored before `places` holds it alone.
-const toStoredPlaces = ({ places, place }: Pick<StoredEntry, "places" | "place">): StoredPlace[] => places ?? (place ? [place] : []);
-
-export const toPlaceIds = (items: readonly ScheduleItem[]): string[] => [...new Set(items.flatMap((item) => [item, ...(item.parts ?? [])]).flatMap((entry) => toStoredPlaces(entry).flatMap((place) => place.id ?? [])))];
+export const toPlaceIds = (items: readonly ScheduleItem[]): string[] => [...new Set(items.flatMap((item) => [item, ...(item.parts ?? [])]).flatMap((entry) => (entry.places ?? []).flatMap((place) => place.id ?? [])))];
 
 function toServedPlace(place: StoredPlace, { placeIds, displays }: PlaceNames): ServedPlace {
   const display = place.id === undefined ? null : displays[placeIds.indexOf(place.id)];
@@ -24,8 +21,8 @@ function toServedPlace(place: StoredPlace, { placeIds, displays }: PlaceNames): 
 }
 
 // WHY: `evidence` stays in storage until the app shows it; the detail serves the rest with its occurrences.
-function toServedEntry({ place, places, evidence: _evidence, parts: _parts, ...entry }: StoredEntry, names: PlaceNames): ServedEntry {
-  const served = toStoredPlaces({ place, places }).map((stored) => toServedPlace(stored, names));
+function toServedEntry({ places, evidence: _evidence, parts: _parts, ...entry }: StoredEntry, names: PlaceNames): ServedEntry {
+  const served = (places ?? []).map((stored) => toServedPlace(stored, names));
   return { ...entry, ...(served[0] && { place: served[0], places: served }), ...toOccurrences(entry) };
 }
 
@@ -45,10 +42,10 @@ export function toEntriesIn(items: readonly ScheduleItem[], from: string, to: st
   });
 }
 
-export const toEntryPlaceIds = (entries: readonly EntryInWindow[]): string[] => [...new Set(entries.flatMap(({ entry }) => toStoredPlaces(entry).flatMap((place) => place.id ?? [])))];
+export const toEntryPlaceIds = (entries: readonly EntryInWindow[]): string[] => [...new Set(entries.flatMap(({ entry }) => (entry.places ?? []).flatMap((place) => place.id ?? [])))];
 
 export function toWindowEntry({ entry, occurrences }: EntryInWindow, names: SheetedPlaceNames): ScheduleWindowEntry {
   const toSheet = (placeId: string | undefined): PlaceSheet | null => (placeId === undefined ? null : (names.sheets[names.placeIds.indexOf(placeId)] ?? null));
-  const places = toStoredPlaces(entry).map((stored) => ({ place: toServedPlace(stored, names), sheet: toSheet(stored.id) }));
+  const places = (entry.places ?? []).map((stored) => ({ place: toServedPlace(stored, names), sheet: toSheet(stored.id) }));
   return { id: entry.id, title: entry.title, status: entry.status, occurrences, places };
 }

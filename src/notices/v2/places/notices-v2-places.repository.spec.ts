@@ -56,9 +56,7 @@ describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
         date: { $gte: config.notices.serviceStartDate },
         $or: [
           { "schedule.items.places.id": { $exists: true } },
-          { "schedule.items.place.id": { $exists: true } },
           { "schedule.items.parts.places.id": { $exists: true } },
-          { "schedule.items.parts.place.id": { $exists: true } },
         ],
       },
       { projection: { _id: 1, sourceId: 1, articleNo: 1, title: 1, department: 1, dupOf: 1, schedule: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
