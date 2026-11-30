@@ -1,13 +1,16 @@
-import type { PlaceDisplay } from "../../building/place/display/building-place-display.types";
-import type { NoticeScheduleItemV2 } from "../notices.wire";
-import { toOccurrences, toTimelineMinute } from "./notices-schedule.rules";
+import type { PlaceDisplay, PlaceSheet } from "../../building/place/display/building-place-display.types";
+import type { NoticeScheduleItem, NoticeScheduleItemV2 } from "../notices.wire";
+import { toOccurrences, toOccurrencesOn, toTimelineMinute } from "./notices-schedule.rules";
 import type { ScheduleItem } from "./notices-schedule.schema";
+import type { ScheduleDayEntry } from "./notices-schedule.types";
 
 type StoredEntry = ScheduleItem | NonNullable<ScheduleItem["parts"]>[number];
 type StoredPlace = NonNullable<ScheduleItem["place"]>;
 type ServedEntry = Omit<NoticeScheduleItemV2, "parts">;
 type ServedPlace = NonNullable<ServedEntry["places"]>[number];
 interface PlaceNames { placeIds: readonly string[]; displays: ReadonlyArray<PlaceDisplay | null> }
+interface DayPlaceNames extends PlaceNames { sheets: ReadonlyArray<PlaceSheet | null> }
+interface EntryOnDay { entry: StoredEntry; occurrence: NoticeScheduleItem["occurrences"][number] }
 
 // CONTRACT(skkuverse-crawler): skkuverse-crawler/docs/notice-schedule/notice-schedule.schema.json deprecates `place`; an entry stored before `places` holds it alone.
 const toStoredPlaces = ({ places, place }: Pick<StoredEntry, "places" | "place">): StoredPlace[] => places ?? (place ? [place] : []);
@@ -33,4 +36,20 @@ export function toScheduleItems(items: readonly ScheduleItem[], placeIds: readon
     .map((item) => ({ item, minute: toTimelineMinute(item) }))
     .sort((a, b) => a.minute - b.minute)
     .map(({ item }) => ({ ...toServedEntry(item, names), ...(item.parts && { parts: item.parts.map((part) => toServedEntry(part, names)) }) }));
+}
+
+// WHY: an entry touched by several occurrences on the day (an overnight one, a cut one) shows the first of them.
+export function toEntriesOn(items: readonly ScheduleItem[], date: string): EntryOnDay[] {
+  return items.flatMap((item) => [item, ...(item.parts ?? [])]).flatMap((entry) => {
+    const [occurrence] = toOccurrencesOn(entry, date);
+    return occurrence ? [{ entry, occurrence }] : [];
+  });
+}
+
+export const toEntryPlaceIds = (entries: readonly EntryOnDay[]): string[] => [...new Set(entries.flatMap(({ entry }) => toStoredPlaces(entry).flatMap((place) => place.id ?? [])))];
+
+export function toDayEntry({ entry, occurrence }: EntryOnDay, names: DayPlaceNames): ScheduleDayEntry {
+  const toSheet = (placeId: string | undefined): PlaceSheet | null => (placeId === undefined ? null : (names.sheets[names.placeIds.indexOf(placeId)] ?? null));
+  const places = toStoredPlaces(entry).map((stored) => ({ place: toServedPlace(stored, names), sheet: toSheet(stored.id) }));
+  return { id: entry.id, title: entry.title, status: entry.status, occurrence, places };
 }

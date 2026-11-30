@@ -3,7 +3,7 @@ title: Building Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-11-30
 audience: internal
 ---
 
@@ -23,7 +23,7 @@ Building serves SKKU's campus map, which skkuverse-crawler copies into MongoDB, 
 | `scripts/seed-connections.js` | — | Hand-written walkways between two floors | `connections`, read by `BuildingCatalogRepository` |
 | `scripts/import-campus-shapes.js` | — | Authored footprints, boundaries and paths | `campus_shapes`, parsed by `campusShapeDoc` in `BuildingRepository` |
 | `src/building/place/place-lexicon.json` | — | Facility slugs and the places skkumap lacks, reviewed as code | `placeLexicon`, parsed at import by `placeLexiconFile` |
-| skkuverse-crawler, a notice's stored place ids | — | The pinned places the crawler resolved itself, as `space:<campus>:<spaceCd>`, `building:<campus>:<buildNo>` or `facility:<campus>:<slug>`, or `unresolved` | `BuildingPlaceDisplayService.describePlaces`, which takes the id strings and reads each through `toStoredPlace` |
+| skkuverse-crawler, a notice's stored place ids | — | The pinned places the crawler resolved itself, as `space:<campus>:<spaceCd>`, `building:<campus>:<buildNo>` or `facility:<campus>:<slug>`, or `unresolved` | `BuildingPlaceDisplayService.describePlaces` and `describePlaceSheets`, which take the id strings and read each through `toStoredPlace` |
 
 buildInfo returns rooms that spaceList lacks, and the other way round, so the crawler merges both into `spaces`, and `sources` records which listed a room.
 
@@ -57,6 +57,7 @@ The brands live in `src/building/building.types.ts`; each is minted only by its 
 | place id (`PlaceId`) | `space:<campus>:<spaceCd>`, `building:<campus>:<buildNo>` or `facility:<campus>:<slug>`: the only form a pinned place is stored in; its name and code are derived at display | `toPlaceId` | — |
 | stored place (`StoredPlace`) | What a stored place id names, read back by building: a room by its code and campus alone, a building by its number, a facility by its slug. It is a pinned place without the `buildNo` a room's id never carries | `toStoredPlace` | — |
 | map target (`PlaceMapTarget`) | The building sheet the campus map opens a pinned place on: the `skkuId` of its building or facility, and the room's `spaceCd` for a space. Null for a place no `buildings` document lists (a building only its spaces name, an `extraFacilities` place) | `toPlaceDisplay` | — |
+| place sheet (`PlaceSheet`) | The building or facility whose sheet a pinned place's map target opens: its `skkuId`, name, `displayNo` (null for a facility) and campus, by which a notice's places are grouped per building. Null wherever the map target is | `toPlaceSheet` | — |
 | facility slug | The pinned id of a numberless place: a skkumap facility's by its `skkuId`, or a place skkumap lacks (`extraFacilities`), never derived from a name | `place-lexicon.json` | — |
 | place lexicon (`placeLexicon`) | The committed facility slugs and the places skkumap lacks, which the place index is built with | `place-lexicon.json` | — |
 | place index (`PlaceIndex`) | The places by key and the spaces by room code, built from `buildings`, `spaces` and the lexicon | `toPlaceIndex` | — |
@@ -78,7 +79,7 @@ flowchart LR
   fac -->|BuildingCafeteriaListService, cached| meals["meals: GET /meals/cafeterias"]
   lex["place-lexicon.json"] -->|placeLexicon| index["BuildingPlaceService<br/>toPlaceIndex"]
   bld & spc -->|BuildingRepository, BuildingPlaceRepository, cached| index
-  index -->|toPlaceDisplay| display["BuildingPlaceDisplayService"]
+  index -->|toPlaceDisplay, toPlaceSheet| display["BuildingPlaceDisplayService"]
   detail -->|building, floors, connections, cafeterias| sheet["app: BuildingDetailSheet"]
   search -->|buildings, spaces, counts| sscreen["app: SearchScreen"]
   map -->|pins, footprints| cscreen["app: map tab"]
@@ -115,7 +116,7 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/map/building/bu
 - `GET /building/:skkuId` answers `400` `INVALID_ID` for an id `isSkkuId` rejects, before any read, and `404` `NOT_FOUND` for a valid id with no building.
 - A `campus_shapes` document that fails `campusShapeDoc` is left out and logged (`building.campus_shapes.invalid`), and a failed reload serves the last good shapes for `CAMPUS_SHAPES_STALE_WINDOW_MS`. The buildings cache has no stale window, so a failed read reaches `map`.
 - The search ranks by the tier tables, in one `$facet` per collection so the counts describe the same predicate as the rows ([ADR 0006](../decisions/0006-building-search-relevance-ranking.md)).
-- A pinned place's name, code and map target are derived from skkumap when shown (`toPlaceDisplay`), never stored, and show nothing once skkumap no longer holds it. Resolving a notice's place strings to pinned places is skkuverse-crawler's, not this server's.
+- A pinned place's name, code, map target and place sheet are derived from skkumap when shown (`toPlaceDisplay`, `toPlaceSheet`), never stored, and show nothing once skkumap no longer holds it. Resolving a notice's place strings to pinned places is skkuverse-crawler's, not this server's.
 - The lexicon is code, not a dataset ([ADR 0013, D2](../decisions/0013-runtime-data-in-mongodb.md)): a facility slug is an identity stored notices name. A synced facility with no pinned slug is left out of the index and logged (`building.place.lexicon_gaps`).
 - The place index is rebuilt only when a cached read returns new data, so it is at most `BUILDING_CACHE_TTL_MS` late, and a failed read rejects rather than serving an empty index.
 - `BuildingService`, `BuildingCafeteriaListService` and `BuildingPlaceDisplayService` are the doors other modules use; building's own flows inject the repositories ([ADR 0010, D1](../decisions/0010-server-architecture.md)).

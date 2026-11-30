@@ -397,6 +397,13 @@
       "GET v2/notices/source/:sourceId"
     ]
   },
+  "notices-v2-places.noticePlacesDay": {
+    "source": "src/notices/v2/places/notices-v2-places.wire.ts",
+    "export": "noticePlacesDay",
+    "routes": [
+      "GET v2/notices/places"
+    ]
+  },
   "notices.noticeAudience": {
     "source": "src/notices/notices.wire.ts",
     "export": "noticeAudience",

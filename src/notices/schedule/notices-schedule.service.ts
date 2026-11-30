@@ -9,8 +9,9 @@ import { issuePaths } from "../../shared/zod-list.util";
 import type { NoticeScheduleItemV2 } from "../notices.wire";
 import type { NoticeDoc } from "../notices.document";
 import { NOTICES_SCHEDULE_LOG_INTERVAL_MS } from "./notices-schedule.constants";
-import { toPlaceIds, toScheduleItems } from "./notices-schedule.mapper";
+import { toDayEntry, toEntriesOn, toEntryPlaceIds, toPlaceIds, toScheduleItems } from "./notices-schedule.mapper";
 import { storedSchedule, type ScheduleItem } from "./notices-schedule.schema";
+import type { ScheduleDayEntry } from "./notices-schedule.types";
 
 @Injectable()
 export class NoticesScheduleService {
@@ -22,14 +23,22 @@ export class NoticesScheduleService {
   ) {}
 
   async describeSchedule(notice: Pick<NoticeDoc, "_id" | "schedule">): Promise<NoticeScheduleItemV2[] | null> {
-    const items = this.parseItems(notice);
+    const items = this.parseSchedule(notice);
     if (items.length === 0) return null;
     const placeIds = toPlaceIds(items);
     const displays = placeIds.length > 0 ? await this.describePlaces(notice._id, placeIds) : [];
     return toScheduleItems(items, placeIds, displays);
   }
 
-  private parseItems({ _id, schedule }: Pick<NoticeDoc, "_id" | "schedule">): ScheduleItem[] {
+  // WHY: unlike the detail, a day grouped by building shows nothing without building, so a failed read rejects.
+  async describeDay(schedules: ReadonlyArray<readonly ScheduleItem[]>, date: string): Promise<ScheduleDayEntry[][]> {
+    const days = schedules.map((items) => toEntriesOn(items, date));
+    const placeIds = toEntryPlaceIds(days.flat());
+    const [displays, sheets] = placeIds.length > 0 ? await Promise.all([this.places.describePlaces(placeIds), this.places.describePlaceSheets(placeIds)]) : [[], []];
+    return days.map((entries) => entries.map((entry) => toDayEntry(entry, { placeIds, displays, sheets })));
+  }
+
+  parseSchedule({ _id, schedule }: Pick<NoticeDoc, "_id" | "schedule">): ScheduleItem[] {
     if (schedule === undefined || schedule === null) return [];
     const parsed = storedSchedule.safeParse(schedule);
     if (parsed.success) return parsed.data.items;
