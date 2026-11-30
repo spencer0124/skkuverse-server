@@ -37,7 +37,7 @@ const RUN = { usd: 0.01, ms: 900, model: "claude-sonnet-4-5", prompt: "schedule-
 const ITEM = { id: "0a1b2c3d", title: "Info session", status: "scheduled", start: { date: "2026-11-10", time: "14:00" }, evidence: [] };
 const scheduleOf = (...items: Json[]): Json => ({ version: "schedule-v4.2", key: "5b173dd8abacf46cbcec", groupId: "50c7684082ba97e1", items, run: RUN });
 const withItem = (patch: Json): Json => scheduleOf({ ...ITEM, ...patch });
-const withPlace = (place: Json): Json => withItem({ place });
+const withPlace = (place: Json): Json => withItem({ places: [place] });
 const withEvidence = (evidence: Json): Json => withItem({ evidence: [evidence] });
 const withRun = (patch: Json): Json => ({ ...scheduleOf(ITEM), run: { ...RUN, ...patch } });
 const without = (record: Json, key: string): Json => Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
@@ -51,11 +51,10 @@ const WRITTEN: Array<[string, Json]> = [
   ["the stored schedule the route tests serve", STORED],
   ["a pinned place", withPlace({ text: "Business Hall 33B101", id: "space:hssc:33B101", campus: "hssc" })],
   ["a building pinned on the other campus", withPlace({ text: "Engineering Hall 1", id: "building:nsc:21", campus: "nsc" })],
-  ["an unpinned place with its reason", withPlace({ text: "Zoom", reason: "online" })],
+  ["an unpinned place with its reason", withPlace({ text: "Lotte Training Center", reason: "offcampus" })],
   ["a campus-only place with its campus", withPlace({ text: "Natural Sciences Campus", reason: "campus_only", campus: "nsc" })],
   ["several places, one pinned and one off campus", withItem({ places: [{ text: "Business Hall 33B101", id: "space:hssc:33B101", campus: "hssc" }, { text: "National Assembly Library", reason: "offcampus" }] })],
   ["an empty list of places", withItem({ places: [] })],
-  ["the deprecated single place beside places", withItem({ place: { text: "Business Hall", id: "building:hssc:33", campus: "hssc" }, places: [{ text: "Business Hall", id: "building:hssc:33", campus: "hssc" }] })],
   ["a part with places", withItem({ end: { date: "2026-11-10", time: "16:00" }, parts: [{ ...PART, places: [{ text: "Engineering Hall 1", id: "building:nsc:21", campus: "nsc" }] }] })],
   ["a weekly series with an until and an exdate", withItem({ end: { date: "2026-11-10", time: "16:00" }, rrule: { freq: "weekly", byDay: ["TU", "TH"], until: "2026-12-15" }, exdate: ["2026-11-24"] })],
   ["an open daily series", withItem({ rrule: { freq: "daily" } })],
@@ -68,6 +67,7 @@ const WRITTEN: Array<[string, Json]> = [
   ["evidence with and without offsets", withItem({ evidence: [{ text: "Nov 10", from: "body", for: "when", begin: 0, end: 6 }, { text: "Postponed", from: "poster:2", for: "status" }] })],
   ["a run with every list filled", withRun({ warnings: ["dropped D3"], unplaced: ["row 4"], missed: [{ text: "11/31", where: "body" }], decided: { D1: { end: "order" } }, missing: ["poster:2"], failures: 3, nextTry: "2026-11-27T10:00:00+09:00" })],
   ["no dated item", scheduleOf()],
+  ["a run tracing a looked-up, a pinned-by-pick and an off-campus place", withRun({ places: [{ item: "0a1b2c3d", text: "Business Hall", venue: "Hall", resolved: "lookup" }, { item: "0a1b2c3d", text: "Library", resolved: "pick_error" }, { item: "0a1b2c3d", text: "National Assembly Library", reason: "offcampus" }] })],
 ];
 
 const EVERY_VALUE: Array<[string, Json]> = [
@@ -88,13 +88,13 @@ const REQUIRED_KEYS: Array<[string, Json]> = [
   ["a series with no freq", withItem({ rrule: { byDay: ["MO"] } })],
   ["a gap with no end", withItem({ gaps: [{ start: { date: "2026-11-10", time: "15:00" } }] })],
   ["an extra occurrence with no start", withItem({ rdate: [{ end: { date: "2026-11-17", time: "16:00" } }] })],
-  ["a place with no text", withPlace({ reason: "online" })],
+  ["a place with no text", withPlace({ reason: "offcampus" })],
   ["evidence with no source", withEvidence({ text: "x", for: "when" })],
   ["a missed date with no place", withRun({ missed: [{ text: "11/31" }] })],
 ];
 
 const BROKEN_RULES: Array<[string, Json]> = [
-  ...["end", "rrule", "exdate", "gaps", "rdate", "parts", "place"].map((key): [string, Json] => [`an item's ${key} stored as null`, withItem({ [key]: null })]),
+  ...["end", "rrule", "exdate", "gaps", "rdate", "parts"].map((key): [string, Json] => [`an item's ${key} stored as null`, withItem({ [key]: null })]),
   ["a time stored as null", withItem({ start: { date: "2026-11-10", time: null } })],
   ["a series with no start", scheduleOf({ ...without(ITEM, "start"), end: { date: "2026-11-10" }, rrule: { freq: "weekly" } })],
   ["an unknown status", withItem({ status: "postponed" })],
@@ -111,7 +111,13 @@ const BROKEN_RULES: Array<[string, Json]> = [
   ["a time beside a latest day", withItem({ start: { date: "2026-11-10", time: "14:00", latest: "2026-11-12" } })],
   ["an empty title", withItem({ title: "" })],
   ["an empty version", { ...scheduleOf(ITEM), version: "" }],
-  ["an empty place text", withPlace({ text: "", reason: "online" })],
+  ["an empty place text", withPlace({ text: "", reason: "offcampus" })],
+  ["a place the stage read as online", withPlace({ text: "Zoom", reason: "online" })],
+  ["a place that is not a place", withPlace({ text: "Department office", reason: "not_a_place" })],
+  ["a run trace with no item", withRun({ places: [{ text: "Business Hall", resolved: "lookup" }] })],
+  ["a run trace of an online place", withRun({ places: [{ item: "0a1b2c3d", text: "Zoom", reason: "online" }] })],
+  ["a run trace with both a reason and how it resolved", withRun({ places: [{ item: "0a1b2c3d", text: "Hall", reason: "offcampus", resolved: "lookup" }] })],
+  ["a run trace with neither", withRun({ places: [{ item: "0a1b2c3d", text: "Hall" }] })],
   ["an item's places stored as null", withItem({ places: null })],
   ["places stored as one place, not a list", withItem({ places: { text: "Business Hall", reason: "ambiguous" } })],
   ["a place in places with neither an id nor a reason", withItem({ places: [{ text: "Business Hall" }] })],
@@ -188,6 +194,18 @@ describe("the notice schedule mirror departs from the vendored schema only where
 
     // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, true]);
+  });
+
+  it("strips the single `place` of a v1 item, which the schema refuses and no reader falls back to", () => {
+    // Arrange
+    const schedule = withItem({ place: { text: "Business Hall", id: "building:hssc:33", campus: "hssc" } });
+
+    // Act
+    const parsed = storedSchedule.parse(schedule);
+
+    // Assert
+    expect(schemaAccepts(schedule)).toBe(false);
+    expect(parsed.items[0]).not.toHaveProperty("place");
   });
 
   it("reads an item id that is not eight hex digits", () => {

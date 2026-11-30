@@ -69,16 +69,16 @@ const SQUARE = { skkuId: 64, name: "금잔디광장", code: null, campus: "hssc"
 const place = (text: string, name: string, skkuId: number, spaceCd: string | null) => ({ text, name, mapTarget: { skkuId, spaceCd } });
 
 // WHY: one notice per behavior, all in the week from 2026-12-01: a room in each of two buildings, two rooms in one, a deadline,
-// a span of days on a facility, a weekly series, the single `place` stored before `places`, places with no sheet, and a copy.
+// a span of days on a facility, a weekly series, places with no sheet, and a copy.
 const FAIR = notice(1, [entry("i1", "채용설명회", { status: "rescheduled", start: at("2026-12-01", "14:00"), end: at("2026-12-01", "16:00"), places: [pinned("경영관 33B101호", "space:hssc:33B101"), pinned("자과캠 오디토리움", "space:nsc:48B108")] })], { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" });
 const CAMP = notice(2, [entry("i2", "겨울 진로 캠프", { start: at("2026-12-01", "10:00"), end: at("2026-12-01", "17:00"), places: [pinned("경영관 33101호", "space:hssc:33101"), pinned("경영관 33102호", "space:hssc:33102")] })]);
 const REPORT = notice(3, [entry("i1", "심사결과 보고서 제출 마감", { end: at("2026-12-01", "17:00"), places: [pinned("법학관 1층 행정실", "building:hssc:102")] })], { department: "" });
 const EXHIBITION = notice(4, [entry("i1", "졸업작품전", { start: at("2026-11-28"), end: at("2026-12-04"), places: [pinned("금잔디광장", "facility:hssc:geumjandi-square")] })]);
 const LAB = notice(5, [entry("i1", "실습", { start: at("2026-11-03", "09:00"), end: at("2026-11-03", "10:00"), rrule: { freq: "weekly", byDay: ["TU", "TH"], until: "2026-12-15" }, places: [pinned("경영관", "building:hssc:133")] })]);
-const LECTURE = notice(6, [entry("i1", "LLM 특강", { status: "tentative", start: at("2026-12-01", "18:30"), end: at("2026-12-01", "20:30"), place: pinned("삼성학술정보관 세미나실", "building:nsc:248") })]);
+const LECTURE = notice(6, [entry("i1", "LLM 특강", { status: "tentative", start: at("2026-12-01", "18:30"), end: at("2026-12-01", "20:30"), places: [pinned("삼성학술정보관 세미나실", "building:nsc:248")] })]);
 const NOWHERE = notice(7, [
   entry("i1", "국회 견학", { start: at("2026-12-01", "13:00"), places: [{ text: "국회도서관", reason: "offcampus" }, pinned("없는 건물", "building:hssc:999")] }),
-  entry("i2", "온라인 설명회", { start: at("2026-12-01", "15:00"), places: [{ text: "Zoom", reason: "online" }] }),
+  entry("i2", "외부 설명회", { start: at("2026-12-01", "15:00"), places: [{ text: "롯데인재개발원 오산캠퍼스", reason: "offcampus" }] }),
 ]);
 const FAIR_COPY = notice(8, FAIR.schedule ? (FAIR.schedule as { items: Stored[] }).items : [], { sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)", dupOf: FAIR._id });
 

@@ -241,7 +241,7 @@ The notice's schedule as an iCalendar file (RFC 5545), `Content-Type: text/calen
 | `rdate` | One `RDATE` each, of the event's type: a timed extra with an `end` is a `PERIOD`, an all-day one its day. An extra with a `latest` day is left out, and so is one on a day an `exdate` removes, as the served occurrences leave it out |
 | `gaps` | `제외 <start>~<end>` lines in the `DESCRIPTION`, since iCalendar cannot remove part of an occurrence |
 | `parts` | The `DESCRIPTION`'s agenda, before any `제외` line: one `<start>~<end> <title>` line each, with a date only where it differs from the item's first day |
-| `places` | Every place's `text` in one `LOCATION`, joined by ` / `; an entry stored with a single `place` writes its `text` alone |
+| `places` | Every place's `text` in one `LOCATION`, joined by ` / ` |
 | `status` | `STATUS:CONFIRMED` for `scheduled` and `rescheduled`, `TENTATIVE` for `tentative`, `CANCELLED` for `cancelled` and for `suspended`, which will not happen at its stored time |
 
 Each event also carries `DTSTAMP` (the request's time), `SUMMARY` (the title) and `URL` (the notice's `sourceUrl`). Lines end in CRLF and fold at 75 octets.
@@ -354,7 +354,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `contentMarkdown` | The body as Markdown, `null` when the crawler could not fetch it (the app then opens `sourceUrl`) |
 | `attachments` | `{ name, url }` in page order, `[]` when there are none. The proxy's referer is the notice's `sourceUrl` |
 | `schedule`, `brief`, `audience` | The timeline, the bullets and the audience exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema. Each schedule item and part also carries `places` |
-| `schedule[].places`, `schedule[].parts[].places` | Every place the crawler stored for the entry, in its order, each `{ text, name, mapTarget }` as `place` is. The crawler's `places` when stored, else its single `place`; left out, like `place`, when the entry has none. `place` is the first of them, kept for app versions that read one place |
+| `schedule[].places`, `schedule[].parts[].places` | Every place the crawler stored for the entry, in its order, each `{ text, name, mapTarget }` as `place` is. Left out, like `place`, when the entry has none. `place` is the first of them, kept for app versions that read one place |
 | `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 
@@ -408,9 +408,9 @@ The response is `Cache-Control: private, max-age=300`. The names are Korean what
 
 What the route answers:
 
-- **An entry** is any stored schedule item or part, its places read from `places`, else the single `place`. A part does not take its item's places. There is one item per notice, entry and building for the whole window.
+- **An entry** is any stored schedule item or part, its places read from `places`. A part does not take its item's places. There is one item per notice, entry and building for the whole window.
 - **An occurrence touches the window** when one of its days is in it, from the detail's expansion (`rrule + rdate - exdate - gaps`) with no cap: from the day it starts, or a deadline's day, through the day it ends, or the `latest` day of a point dated by a range of days. A series is listed session by session, and the detail's cap of `MAX_SCHEDULE_OCCURRENCES` never cuts the window: its days are always expanded.
-- **Buildings.** A place counts when its stored id names a place that building opens a sheet for: a room by its building, a building, or a facility that skkumap lists. A place with no id, off campus or online, or whose id building does not know, is left out. An entry is listed once under each building one of its places opens, with only its places there, and an entry left with no place is left out. A window with no entry answers `buildings: []`.
+- **Buildings.** A place counts when its stored id names a place that building opens a sheet for: a room by its building, a building, or a facility that skkumap lists. A place with no id, or off campus, or whose id building does not know, is left out. An entry is listed once under each building one of its places opens, with only its places there, and an entry left with no place is left out. A window with no entry answers `buildings: []`.
 - **A notice posted on several boards** shows once, as its earliest copy: the one with the smallest `_id`, which every copy's `dupOf` names. A soft-deleted copy is not read, so a later copy shows in its place. The start-date floor of the lists applies.
 - **Order.** Buildings come by item count, most first, then by name, then by `skkuId`. A building's items come by their first occurrence's start, a day with no time at its first minute; a deadline alone by its end, a day with no time at its last minute. Ties go by `sourceId`, `articleNo` and `itemId`.
 - **Freshness.** One cached read of every notice that stores a place id serves every window for five minutes, and a failed reload serves the last read for an hour. Each schedule is parsed, and each window answered, once per read. A schedule the crawler stores reaches the route within five minutes.

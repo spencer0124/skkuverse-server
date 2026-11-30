@@ -46,7 +46,7 @@
         "repo": "crawler",
         "path": "py/generated/server-categories.json",
         "ref": "main",
-        "commit": "a2942f5f33759ea12be2d75ef610506ff157b528",
+        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
         "sha256": "36e26285167b79517800f6136a1fc729445e6a2795747c4bac7fcb92b7513ce2"
       },
       "syncedAt": "2026-08-04T10:48:30Z"
@@ -58,7 +58,7 @@
         "repo": "crawler",
         "path": "py/generated/server-exclude-reasons.json",
         "ref": "main",
-        "commit": "a2942f5f33759ea12be2d75ef610506ff157b528",
+        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
         "sha256": "33d092f8c2f0d13f585a6f24660f2fd0bde38893e3a35e6c72ef277f6ec14f8c"
       },
       "syncedAt": "2026-08-04T10:48:30Z"
@@ -70,22 +70,22 @@
         "repo": "crawler",
         "path": "docs/link-previews/link-preview.schema.json",
         "ref": "main",
-        "commit": "a2942f5f33759ea12be2d75ef610506ff157b528",
+        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
         "sha256": "88ec4b757afa1c19c5af181ddbef2261b22e0d8f5eb1c18f17b4f8993154bf54"
       },
       "syncedAt": "2026-11-29T03:28:05Z"
     },
     "notices.schedule": {
       "path": "contracts/consumed/notice-schedule.schema.json",
-      "sha256": "586d04c3752a9ca8dabaa5544c5916774c14e0c499890d93e9b446b1288de78a",
+      "sha256": "3da7d10a126e9fb3c88d4aff7cf9acdfb56cf8726c2dda56ffa77f9397f899b1",
       "producer": {
         "repo": "crawler",
         "path": "docs/notice-schedule/notice-schedule.schema.json",
         "ref": "main",
-        "commit": "a2942f5f33759ea12be2d75ef610506ff157b528",
-        "sha256": "586d04c3752a9ca8dabaa5544c5916774c14e0c499890d93e9b446b1288de78a"
+        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
+        "sha256": "3da7d10a126e9fb3c88d4aff7cf9acdfb56cf8726c2dda56ffa77f9397f899b1"
       },
-      "syncedAt": "2026-11-30T13:11:27Z"
+      "syncedAt": "2026-11-30T16:56:43Z"
     },
     "notices.sources": {
       "path": "src/notices/sources.json",
@@ -94,7 +94,7 @@
         "repo": "crawler",
         "path": "py/generated/server-sources.json",
         "ref": "main",
-        "commit": "a2942f5f33759ea12be2d75ef610506ff157b528",
+        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
         "sha256": "c18defa82ae4615ce66e15bc80c2833c9804d1d7bed37a9afa5bbbcd7b49100d"
       },
       "syncedAt": "2026-10-16T05:00:32Z"

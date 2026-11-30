@@ -71,7 +71,7 @@ describe("NoticesScheduleService.describeSchedule", () => {
       null,
       { text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } },
       null,
-      { text: "온라인 (Zoom)", name: null, mapTarget: null },
+      { text: "롯데인재개발원 오산캠퍼스", name: null, mapTarget: null },
     ]);
     expect(items?.[2]?.parts?.map((part) => part.place ?? null)).toEqual([null, { text: "경영관", name: "경영관 33", mapTarget: { skkuId: 12, spaceCd: null } }]);
     expect(items?.[4]?.occurrences.map((occurrence) => occurrence.start?.date)).toEqual(["2026-11-04", "2026-11-11", "2026-11-18", "2026-12-02", "2026-12-09", "2026-12-16"]);
@@ -142,7 +142,7 @@ describe("NoticesScheduleService.parseSchedule", () => {
 
     // Assert
     expect(items.map((item) => item.id)).toEqual(["5e6f7081", "1a2b3c4d", "6f708192", "2b3c4d5e", "708192a3"]);
-    expect(items[3]?.place).toEqual({ text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" });
+    expect(items[3]?.places).toEqual([{ text: "경영관 33B101호", id: "space:hssc:33B101", campus: "hssc" }]);
     expect(none).toEqual([]);
     expect(logText(mockLogger.warn.mock.calls[0])).toContain("notices.schedule.unparsed");
   });
