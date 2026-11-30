@@ -13,13 +13,18 @@
  * exactly, every exception included, in well under a second. Occurrences merge only when their served points are
  * equal. An item dated by a range of days (`latest`) is its one occurrence as stored.
  *
+ * toOccurrencesOn finds the occurrences that touch one day, from the same expansion: an occurrence touches each day
+ * from its start's day (a deadline's day when it has no start) through its end's day, or through the `latest` day of a
+ * point dated by a range of days. A series is found on any day through its `until`, past the served cap and with no
+ * `until` at all, an occurrence that runs past midnight on the day after it starts as well, and none on a removed day.
+ *
  * toTimelineMinute orders items on their end, else their start: a point on its `latest` day, else its date, then its
  * time, 24:00 after 23:59, and a point with no time at the end of its day. An item with more than one occurrence (a
  * series with an `until`, extras, or both) sorts on the latest end among them; a series with no `until` on the end of
  * its first occurrence, or of a later extra.
  */
 import { MAX_SCHEDULE_OCCURRENCES } from "./notices-schedule.constants";
-import { toOccurrences, toTimelineMinute } from "./notices-schedule.rules";
+import { toOccurrences, toOccurrencesOn, toTimelineMinute } from "./notices-schedule.rules";
 import type { ScheduleItem } from "./notices-schedule.schema";
 
 const item = (extra: Partial<ScheduleItem>): ScheduleItem => ({ id: "0a1b2c3d", title: "스터디", status: "scheduled", evidence: [], ...extra });
@@ -341,6 +346,121 @@ describe("toOccurrences, the host's time zone", () => {
       span(at("2026-11-11", "22:00"), at("2026-11-11", "23:00")),
       span(at("2026-11-18", "22:00"), at("2026-11-18", "24:00")),
     ]);
+  });
+});
+
+describe("toOccurrencesOn, an item with no rule", () => {
+  it.each([
+    ["a timed span on its day", item({ start: at("2026-11-10", "14:00"), end: at("2026-11-10", "16:00") }), "2026-11-10", [span(at("2026-11-10", "14:00"), at("2026-11-10", "16:00"))]],
+    ["a moment on its day", item({ start: at("2026-11-10", "14:00") }), "2026-11-10", [span(at("2026-11-10", "14:00"))]],
+    ["a span of days on a day inside it, as its whole range", item({ start: at("2026-11-28"), end: at("2026-12-04") }), "2026-12-01", [span(at("2026-11-28"), at("2026-12-04"))]],
+    ["a span of days on its first day", item({ start: at("2026-11-28"), end: at("2026-12-04") }), "2026-11-28", [span(at("2026-11-28"), at("2026-12-04"))]],
+    ["a span of days on its last day", item({ start: at("2026-11-28"), end: at("2026-12-04") }), "2026-12-04", [span(at("2026-11-28"), at("2026-12-04"))]],
+    ["a deadline on its day", item({ end: at("2026-11-06", "17:00") }), "2026-11-06", [{ end: at("2026-11-06", "17:00") }]],
+    ["a deadline at 24:00 on its day", item({ end: at("2026-11-06", "24:00") }), "2026-11-06", [{ end: at("2026-11-06", "24:00") }]],
+  ])("finds %s", (_case, schedule, date, occurrences) => {
+    // Act & Assert
+    expect(toOccurrencesOn(schedule, date)).toEqual(occurrences);
+  });
+
+  it.each([
+    ["a timed span the day before", item({ start: at("2026-11-10", "14:00"), end: at("2026-11-10", "16:00") }), "2026-11-11"],
+    ["a span of days the day after its end", item({ start: at("2026-11-28"), end: at("2026-12-04") }), "2026-12-05"],
+    ["a span of days the day before its start", item({ start: at("2026-11-28"), end: at("2026-12-04") }), "2026-11-27"],
+    ["a deadline the day before it", item({ end: at("2026-11-06", "17:00") }), "2026-11-05"],
+    ["a span that ends at 24:00 the night before", item({ start: at("2026-11-05", "20:00"), end: at("2026-11-05", "24:00") }), "2026-11-06"],
+  ])("finds nothing for %s", (_case, schedule, date) => {
+    // Act & Assert
+    expect(toOccurrencesOn(schedule, date)).toEqual([]);
+  });
+
+  it("finds an item dated by a range of days, as stored, on each day of its range and on none past it", () => {
+    // Arrange
+    const coarse = item({ start: { date: "2026-11-21", latest: "2026-11-30" }, end: { date: "2026-12-21", latest: "2026-12-31" } });
+    const deadline = item({ end: { date: "2026-11-21", latest: "2026-11-30" } });
+
+    // Act & Assert
+    expect(toOccurrencesOn(coarse, "2026-12-31")).toEqual([{ start: { date: "2026-11-21", latest: "2026-11-30" }, end: { date: "2026-12-21", latest: "2026-12-31" } }]);
+    expect(toOccurrencesOn(coarse, "2027-01-01")).toEqual([]);
+    expect(toOccurrencesOn(deadline, "2026-11-25")).toEqual([{ end: { date: "2026-11-21", latest: "2026-11-30" } }]);
+    expect(toOccurrencesOn(deadline, "2026-11-20")).toEqual([]);
+  });
+
+  it("finds the piece of a span that a removed day or a gap leaves on the day, and nothing on the removed day", () => {
+    // Arrange
+    const week = item({ start: at("2026-11-02"), end: at("2026-11-06"), exdate: ["2026-11-04"] });
+    const day = item({ start: at("2026-11-10", "09:00"), end: at("2026-11-10", "17:00"), gaps: [{ start: at("2026-11-10", "12:00"), end: at("2026-11-10", "13:00") }] });
+
+    // Act & Assert
+    expect(toOccurrencesOn(week, "2026-11-04")).toEqual([]);
+    expect(toOccurrencesOn(week, "2026-11-03")).toEqual([span(at("2026-11-02"), at("2026-11-03"))]);
+    expect(toOccurrencesOn(day, "2026-11-10")).toEqual([span(at("2026-11-10", "09:00"), at("2026-11-10", "12:00")), span(at("2026-11-10", "13:00"), at("2026-11-10", "17:00"))]);
+  });
+
+  it("finds an extra occurrence on its day", () => {
+    // Arrange
+    const talk = item({ start: at("2026-11-10", "14:00"), end: at("2026-11-10", "16:00"), rdate: [{ start: at("2026-11-17", "14:00"), end: at("2026-11-17", "16:00") }] });
+
+    // Act & Assert
+    expect(toOccurrencesOn(talk, "2026-11-17")).toEqual([span(at("2026-11-17", "14:00"), at("2026-11-17", "16:00"))]);
+    expect(toOccurrencesOn(talk, "2026-11-16")).toEqual([]);
+  });
+});
+
+describe("toOccurrencesOn, a series", () => {
+  const lab = item({ start: at("2026-11-04", "10:00"), end: at("2026-11-04", "12:00"), rrule: { freq: "weekly", byDay: ["WE", "FR"], until: "2026-11-13" } });
+
+  it("finds the occurrence on a rule day through until, and none on another day or past until", () => {
+    // Act & Assert
+    expect(toOccurrencesOn(lab, "2026-11-11")).toEqual([span(at("2026-11-11", "10:00"), at("2026-11-11", "12:00"))]);
+    expect(toOccurrencesOn(lab, "2026-11-12")).toEqual([]);
+    expect(toOccurrencesOn(lab, "2026-11-18")).toEqual([]);
+  });
+
+  it("finds the start on its own day when it falls on none of the rule's days", () => {
+    // Arrange
+    const offRule = item({ start: at("2026-11-02", "10:00"), rrule: { freq: "weekly", byDay: ["WE"], until: "2026-11-30" } });
+
+    // Act & Assert
+    expect(toOccurrencesOn(offRule, "2026-11-02")).toEqual([span(at("2026-11-02", "10:00"))]);
+    expect(toOccurrencesOn(offRule, "2026-11-09")).toEqual([]);
+  });
+
+  it(`finds a day past the first ${MAX_SCHEDULE_OCCURRENCES} occurrences, and nothing on a removed day there`, () => {
+    // Arrange
+    const term = item({ start: at("2026-03-02", "09:00"), end: at("2026-03-02", "10:00"), rrule: { freq: "daily", until: "2026-06-30" }, exdate: ["2026-06-16"] });
+
+    // Act & Assert
+    expect(toOccurrencesOn(term, "2026-06-15")).toEqual([span(at("2026-06-15", "09:00"), at("2026-06-15", "10:00"))]);
+    expect(toOccurrencesOn(term, "2026-06-16")).toEqual([]);
+    expect(toOccurrencesOn(term, "2026-07-01")).toEqual([]);
+  });
+
+  it("finds a series with no until on any later rule day", () => {
+    // Arrange
+    const weekly = item({ start: at("2026-03-02", "18:00"), end: at("2026-03-02", "20:00"), rrule: { freq: "weekly", byDay: ["MO"] } });
+
+    // Act & Assert
+    expect(toOccurrencesOn(weekly, "2027-03-01")).toEqual([span(at("2027-03-01", "18:00"), at("2027-03-01", "20:00"))]);
+    expect(toOccurrencesOn(weekly, "2027-03-02")).toEqual([]);
+    expect(toOccurrencesOn(weekly, "2026-03-01")).toEqual([]);
+  });
+
+  it("finds an occurrence past midnight on the day after it starts too, in time order", () => {
+    // Arrange
+    const night = item({ start: at("2026-11-02", "22:00"), end: at("2026-11-03", "02:00"), rrule: { freq: "daily", until: "2026-11-30" } });
+
+    // Act & Assert
+    expect(toOccurrencesOn(night, "2026-11-10")).toEqual([span(at("2026-11-09", "22:00"), at("2026-11-10", "02:00")), span(at("2026-11-10", "22:00"), at("2026-11-11", "02:00"))]);
+    expect(toOccurrencesOn(night, "2026-12-01")).toEqual([span(at("2026-11-30", "22:00"), at("2026-12-01", "02:00"))]);
+  });
+
+  it(`finds both occurrences that reach a day past the first ${MAX_SCHEDULE_OCCURRENCES}, the one from the night before included`, () => {
+    // Arrange
+    const night = item({ start: at("2026-03-02", "22:00"), end: at("2026-03-03", "02:00"), rrule: { freq: "daily", until: "2026-06-30" } });
+
+    // Act & Assert
+    expect(toOccurrencesOn(night, "2026-06-15")).toEqual([span(at("2026-06-14", "22:00"), at("2026-06-15", "02:00")), span(at("2026-06-15", "22:00"), at("2026-06-16", "02:00"))]);
   });
 });
 

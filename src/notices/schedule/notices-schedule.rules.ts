@@ -111,13 +111,13 @@ function toSeries(first: Instance, rule: Rule, cuts: { gaps: readonly Stretch[];
   return { instances: [...head.instances, ...tail.instances], unlistedCount: tail.unlistedCount };
 }
 
-function toInstances(entry: Entry): Listing {
+function toInstances(entry: Entry, reachDays: readonly number[] = []): Listing {
   const exdays = new Set((entry.exdate ?? []).map(toDayNumber));
   const gaps = (entry.gaps ?? []).map(({ start, end }): Stretch => ({ from: toEdge(start, "start").minute, to: toEdge(end, "end").minute }));
   const isOnExdate = (instance: Instance): boolean => exdays.has(toDayOf(instance.from));
   const extras = (entry.rdate ?? []).map(toInstance).filter((instance) => !isOnExdate(instance)).flatMap((instance) => toPieces(instance, gaps));
   const listing = entry.rrule
-    ? toSeries(toInstance(entry), entry.rrule, { gaps, markedDays: [...exdays, ...extras.map(({ from }) => toDayOf(from))], toKept: (instance) => (isOnExdate(instance) ? [] : toPieces(instance, gaps)) })
+    ? toSeries(toInstance(entry), entry.rrule, { gaps, markedDays: [...exdays, ...extras.map(({ from }) => toDayOf(from)), ...reachDays], toKept: (instance) => (isOnExdate(instance) ? [] : toPieces(instance, gaps)) })
     : { instances: toPieces(toInstance(entry), [...[...exdays].map((day) => ({ from: day * DAY_MINUTES, to: (day + 1) * DAY_MINUTES })), ...gaps]), unlistedCount: 0 };
   const instances = [...new Map([...listing.instances, ...extras].map((instance) => [toKey(instance), instance])).values()];
   return { instances: instances.sort((a, b) => a.from - b.from || a.to - b.to), unlistedCount: listing.unlistedCount };
@@ -126,6 +126,20 @@ function toInstances(entry: Entry): Listing {
 export function toOccurrences(entry: Entry): Pick<NoticeScheduleItem, "occurrences" | "omittedCount"> {
   const { instances, unlistedCount } = toInstances(entry);
   return { occurrences: instances.slice(0, MAX_SCHEDULE_OCCURRENCES).map(toOccurrence), omittedCount: entry.rrule !== undefined && entry.rrule.until === undefined ? null : Math.max(0, instances.length + unlistedCount - MAX_SCHEDULE_OCCURRENCES) };
+}
+
+const isTouching = (day: number) => ({ start, end }: Occurrence): boolean => {
+  const [first, last] = [start ?? end, end ?? start];
+  return first !== undefined && last !== undefined && toDayNumber(first.date) <= day && day <= toDayNumber(last.latest ?? last.date);
+};
+
+// SEE: docs/explanation/notices-architecture.md ("Invariants"): a series is cut at the day and expanded on each day an occurrence reaching it starts.
+export function toOccurrencesOn(entry: Entry, date: string): Occurrence[] {
+  const day = toDayNumber(date);
+  const reach = entry.start && entry.end ? Math.max(0, toDayNumber(entry.end.date) - toDayNumber(entry.start.date)) : 0;
+  const rrule = entry.rrule && { ...entry.rrule, until: entry.rrule.until !== undefined && entry.rrule.until < date ? entry.rrule.until : date };
+  const reachDays = Array.from({ length: reach + 1 }, (_unused, index) => day - index);
+  return toInstances({ ...entry, rrule }, reachDays).instances.map(toOccurrence).filter(isTouching(day));
 }
 
 const toPointMinute = ({ start, end }: Pick<Entry, "start" | "end">): number => {
