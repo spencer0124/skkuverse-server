@@ -7,6 +7,8 @@ export const noticePushPayload = z.object({
   noticeId: z.string(),
   /** WHY: one send for a notice cross-posted to several boards: the union of their topics. */
   topics: z.array(z.string()),
+  /** WHY: the topics an earlier copy of the notice already reached: the push function leaves out every device subscribed to one; left out when none. */
+  excludeTopics: z.array(z.string()).optional(),
   title_ko: z.string(),
   body_ko: z.string(),
   title_en: z.string().nullable(),

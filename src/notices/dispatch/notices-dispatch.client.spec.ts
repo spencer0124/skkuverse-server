@@ -94,3 +94,28 @@ describe("NoticesDispatchClient.sendPush text", () => {
     expect(((postToFcmFunction as jest.Mock).mock.lastCall?.[0] as { title_ko: string }).title_ko).toBe("📢 생명과학과(학부)");
   });
 });
+
+describe("NoticesDispatchClient.sendPush, the covered topics", () => {
+  it("sends excludeTopics after the other fields when some are given, and still parses as the published payload", async () => {
+    // Act
+    await dispatchClient().sendPush(notice(), ["category:academic"], ["category:scholarship"]);
+
+    // Assert
+    const payload = (postToFcmFunction as jest.Mock).mock.lastCall[0];
+    expect(Object.keys(payload).slice(-2)).toEqual(["category", "excludeTopics"]);
+    expect(payload).toMatchObject({ topics: ["category:academic"], excludeTopics: ["category:scholarship"] });
+    expect(noticePushPayload.safeParse(payload).success).toBe(true);
+  });
+
+  it("leaves excludeTopics out when none are given or the list is empty, which the function reads as none", async () => {
+    // Act
+    await dispatchClient().sendPush(notice(), ["category:academic"]);
+    const alone = (postToFcmFunction as jest.Mock).mock.lastCall[0];
+    await dispatchClient().sendPush(notice(), ["category:academic"], []);
+    const empty = (postToFcmFunction as jest.Mock).mock.lastCall[0];
+
+    // Assert
+    expect(alone).not.toHaveProperty("excludeTopics");
+    expect(empty).not.toHaveProperty("excludeTopics");
+  });
+});

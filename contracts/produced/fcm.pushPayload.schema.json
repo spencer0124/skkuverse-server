@@ -17,6 +17,12 @@
             "type": "string"
           }
         },
+        "excludeTopics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "title_ko": {
           "type": "string"
         },

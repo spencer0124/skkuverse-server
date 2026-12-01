@@ -1,4 +1,5 @@
 import type { FcmResponse } from "../../infra/fcm";
+import type { NoticeDoc } from "../notices.document";
 import type { CategoryConfig, SourceConfig } from "../notices.types";
 
 export interface DispatchPolicy {
@@ -20,10 +21,12 @@ export interface PushedFields {
   pushError: null;
 }
 
+export type SkipReason = NonNullable<NoticeDoc["pushSkippedReason"]>;
+
 // WHY: `pushedAt` set too, so the claim's `pushedAt: null` and the partial index leave a skipped notice out.
 export interface SkippedFields {
   pushedAt: Date;
-  pushSkippedReason: "no-topic";
+  pushSkippedReason: SkipReason;
   dispatchClaimedAt: null;
   pushError: null;
 }
@@ -34,7 +37,7 @@ export interface ReleasedFields {
 }
 
 export interface DispatchOutcome {
-  result: "sent" | "failed" | "skippedNoTopics";
+  result: "sent" | "failed" | "skippedNoTopics" | "skippedDuplicate";
   fnResponse?: FcmResponse;
   error?: unknown;
 }
@@ -53,4 +56,11 @@ export interface PushTabs {
 export interface PushText {
   title: string;
   body: string;
+}
+
+export type PushedCopy = Pick<NoticeDoc, "_id" | "sourceId" | "dupOf">;
+
+export interface PushPlan {
+  topics: string[];
+  excludeTopics: string[];
 }

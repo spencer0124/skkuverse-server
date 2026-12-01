@@ -7,13 +7,13 @@ import { toPushText } from "./notices-dispatch.rules";
 
 @Injectable()
 export class NoticesDispatchClient {
-  async sendPush(notice: NoticeDoc, topics: string[]): Promise<FcmResponse> {
-    return postToFcmFunction(this.toPushPayload(notice, topics));
+  async sendPush(notice: NoticeDoc, topics: string[], excludeTopics: readonly string[] = []): Promise<FcmResponse> {
+    return postToFcmFunction(this.toPushPayload(notice, topics, excludeTopics));
   }
 
   // WHY: the Cloud Function relays these fields to the device, as its notice request shape names them;
   // an empty category is left out, which it reads as the general channel (umbrella issue 78).
-  private toPushPayload(notice: NoticeDoc, topics: string[]): NoticePushPayload {
+  private toPushPayload(notice: NoticeDoc, topics: string[], excludeTopics: readonly string[]): NoticePushPayload {
     const { title, body } = toPushText(notice, noticesConfig);
     return {
       type: "notice",
@@ -26,6 +26,7 @@ export class NoticesDispatchClient {
       ...(notice.sourceId ? { sourceId: notice.sourceId } : {}),
       ...(notice.articleNo != null ? { articleNo: String(notice.articleNo) } : {}),
       ...(notice.category ? { category: notice.category } : {}),
+      ...(excludeTopics.length > 0 ? { excludeTopics: [...excludeTopics] } : {}),
     };
   }
 }

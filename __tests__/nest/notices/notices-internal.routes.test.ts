@@ -233,6 +233,31 @@ describe("POST /internal/notices/dispatch-pending", () => {
     expect(repository.notices[0]?.pushAttempts).toBeUndefined();
   });
 
+  it("pushes a later copy to the boards its cluster has not reached only, and records a copy on a reached board as a duplicate", async () => {
+    // Arrange
+    const anchor = new ObjectId();
+    const ping = () =>
+      request(httpServer).post("/internal/notices/dispatch-pending").set("X-Internal-Token", config.notices.dispatch.internalToken as string).send({});
+    const pushedEarlier = unpushed({ _id: anchor, dupOf: anchor, pushedAt: new Date("2026-10-17T00:00:00Z"), pushAttempts: 1 });
+    const newBoard = unpushed({ dupOf: anchor, sourceId: "skku-notice06", articleNo: 2 });
+    const reachedBoard = unpushed({ dupOf: anchor, articleNo: 3 });
+    repository.notices = [pushedEarlier, newBoard];
+
+    // Act
+    const sent = await ping();
+    repository.notices = [pushedEarlier, reachedBoard];
+    const skipped = await ping();
+
+    // Assert
+    expect(sent.body.data).toMatchObject({ processed: 1, sent: 1, cfCalls: 1 });
+    expect(client.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([
+      { topics: ["category:scholarship"], excludeTopics: ["category:academic"] },
+    ]);
+    expect(skipped.body.data).toMatchObject({ processed: 1, sent: 0, failed: 0, cfCalls: 0 });
+    expect(repository.notices[1]).toMatchObject({ pushSkippedReason: "duplicate", pushedAt: new Date("2026-10-19T16:30:00Z") });
+    for (const res of [sent, skipped]) expectWire(sweepSummary, res.body.data);
+  });
+
   it("defaults triggerSource to 'internal' when body.source is absent", async () => {
     // Act
     const res = await request(httpServer)

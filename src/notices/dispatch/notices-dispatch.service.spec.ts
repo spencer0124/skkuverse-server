@@ -41,6 +41,7 @@ const DO_NOT_FAKE: Array<
 ];
 
 const mockCollection = {
+  find: jest.fn(() => ({ toArray: jest.fn().mockResolvedValue([]) })),
   findOneAndUpdate: jest.fn(),
   updateOne: jest.fn().mockResolvedValue({ acknowledged: true }),
 };
@@ -55,6 +56,7 @@ jest.mock("../../infra/db", () => ({
 // stubbed src/infra/db.ts.
 import type { Clock } from "../../infra/clock";
 import config from "../../infra/config";
+import logger from "../../infra/logger";
 import type { NoticeDoc } from "../notices.document";
 import { NoticesDispatchClient } from "./notices-dispatch.client";
 import { NoticesDispatchRepository } from "./notices-dispatch.repository";
@@ -904,5 +906,204 @@ describe("NoticesDispatchService.sweepPending over copies the crawler linked", (
       { id: id(7).toHexString(), topics: ["category:recruitment"] },
     ]);
     expect(repository.notices.every((stored) => stored.pushedAt instanceof Date)).toBe(true);
+  });
+});
+
+describe("NoticesDispatchService.sweepPending over a cluster that pushed in an earlier sweep", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
+  const ago = (ms: number) => new Date(FIXED_NOW.getTime() - ms);
+  const anchor = id(1);
+  // A copy of the cluster anchored at id(1); `extra` sets its push state.
+  const copy = (n: number, sourceId: string, extra: Partial<NoticeDoc> = {}) =>
+    makeNotice({ _id: id(n), sourceId, articleNo: 700 + n, date: "2026-05-24", title: "수강신청 안내", contentHash: "hash-a", dupOf: anchor, ...extra });
+  const earlier = (sourceId: string, pushedAgo: number, extra: Partial<NoticeDoc> = {}) =>
+    copy(1, sourceId, { pushedAt: ago(pushedAgo), pushAttempts: 1, ...extra });
+
+  let repository: FakeNoticesDispatchRepository;
+  let pushClient: FakeNoticesDispatchClient;
+  let sweeper: NoticesDispatchService;
+
+  beforeEach(() => {
+    repository = new FakeNoticesDispatchRepository();
+    pushClient = new FakeNoticesDispatchClient();
+    sweeper = new NoticesDispatchService(asReal<NoticesDispatchRepository>(repository), asReal<NoticesDispatchClient>(pushClient), clock);
+  });
+
+  it("pushes a copy on a new board to that board's topics only, and excludes the topics the cluster already reached", async () => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", 3 * DAY), copy(2, "skku-notice06")];
+
+    // Act
+    const summary = await sweeper.sweepPending("test");
+
+    // Assert
+    expect(summary).toMatchObject({ processed: 1, sent: 1, failed: 0, skippedNoTopics: 0, cfCalls: 1 });
+    expect(pushClient.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([
+      { topics: ["category:scholarship"], excludeTopics: ["category:academic"] },
+    ]);
+    expect(repository.notices.find((stored) => stored._id.equals(id(2)))).toMatchObject({ pushedAt: FIXED_NOW, pushAttempts: 1 });
+  });
+
+  it("skips a copy whose boards the cluster already reached as a duplicate: no push, no attempt, the lease released", async () => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", 3 * DAY), copy(2, "skku-notice02")];
+
+    // Act
+    const summary = await sweeper.sweepPending("test");
+
+    // Assert
+    expect(summary).toMatchObject({ processed: 1, sent: 0, failed: 0, skippedNoTopics: 0, cfCalls: 0 });
+    expect(pushClient.pushes).toEqual([]);
+    expect(repository.notices.find((stored) => stored._id.equals(id(2)))).toMatchObject({
+      pushedAt: FIXED_NOW,
+      pushSkippedReason: "duplicate",
+      dispatchClaimedAt: null,
+      pushError: null,
+    });
+    expect(repository.notices.find((stored) => stored._id.equals(id(2)))?.pushAttempts).toBe(0);
+  });
+
+  it.each([
+    ["one millisecond inside the window", 7 * DAY - 1, "duplicate"],
+    ["exactly 7 days ago", 7 * DAY, "full"],
+    ["one millisecond past 7 days", 7 * DAY + 1, "full"],
+  ])("treats an earlier push %s as %s", async (_case, pushedAgo, expected) => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", pushedAgo), copy(2, "skku-notice02")];
+
+    // Act
+    await sweeper.sweepPending("test");
+
+    // Assert
+    expect(pushClient.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual(
+      expected === "full" ? [{ topics: ["category:academic"], excludeTopics: [] }] : [],
+    );
+  });
+
+  it("counts the backlog stamp, an epoch pushedAt, as covering nothing", async () => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", FIXED_NOW.getTime()), copy(2, "skku-notice02")];
+
+    // Act
+    await sweeper.sweepPending("test");
+
+    // Assert
+    expect(pushClient.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([{ topics: ["category:academic"], excludeTopics: [] }]);
+  });
+
+  it("counts a skipped copy as no push: it covers no board and does not move the window", async () => {
+    // Arrange
+    repository.notices = [
+      earlier("skku-notice02", 8 * DAY),
+      copy(3, "skku-notice02", { pushedAt: ago(DAY), pushSkippedReason: "duplicate" }),
+      copy(4, "skku-main", { pushedAt: ago(DAY), pushSkippedReason: "no-topic" }),
+      copy(2, "skku-notice02"),
+    ];
+
+    // Act
+    await sweeper.sweepPending("test");
+
+    // Assert
+    expect(pushClient.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([{ topics: ["category:academic"], excludeTopics: [] }]);
+  });
+
+  it("does not count another cluster's push, nor an unlinked notice's", async () => {
+    // Arrange
+    repository.notices = [
+      makeNotice({ _id: id(5), sourceId: "skku-notice02", date: "2026-05-24", pushedAt: ago(DAY), dupOf: id(5) }),
+      makeNotice({ _id: id(6), sourceId: "skku-notice02", date: "2026-05-24", pushedAt: ago(DAY) }),
+      copy(2, "skku-notice02"),
+    ];
+
+    // Act
+    await sweeper.sweepPending("test");
+
+    // Assert
+    expect(pushClient.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([{ topics: ["category:academic"], excludeTopics: [] }]);
+  });
+
+  it("merges the copies claimed in one sweep into one push, minus the topics an earlier sweep's copy reached", async () => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", 2 * DAY), copy(2, "skku-notice06"), copy(3, "skku-notice07"), copy(4, "skku-notice02")];
+
+    // Act
+    const summary = await sweeper.sweepPending("test");
+
+    // Assert
+    expect(summary).toMatchObject({ processed: 3, sent: 3, cfCalls: 1 });
+    expect(pushClient.pushes).toHaveLength(1);
+    expect(pushClient.pushes[0]).toMatchObject({ excludeTopics: ["category:academic"] });
+    expect([...(pushClient.pushes[0]?.topics ?? [])].sort()).toEqual(["category:event", "category:scholarship"]);
+  });
+
+  it("reads the earlier copies once per sweep, and not at all when nothing is claimed", async () => {
+    // Arrange
+    const reads = jest.spyOn(repository, "listPushedCopies");
+    repository.notices = [earlier("skku-notice02", 2 * DAY), copy(2, "skku-notice06"), copy(3, "skku-notice07")];
+
+    // Act
+    await sweeper.sweepPending("test");
+    await sweeper.sweepPending("test");
+
+    // Assert
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(reads.mock.calls[0]?.[0]).toEqual([anchor]);
+    expect(reads.mock.calls[0]?.[1]).toEqual(ago(7 * DAY));
+    expect(reads.mock.calls[0]?.[2]).toEqual(expect.arrayContaining([id(2), id(3)]));
+  });
+
+  it("pushes nothing and rejects when the read of the earlier copies fails, leaving the claims to expire", async () => {
+    // Arrange
+    jest.spyOn(repository, "listPushedCopies").mockRejectedValueOnce(new Error("mongo down"));
+    repository.notices = [copy(2, "skku-notice06")];
+
+    // Act & Assert
+    await expect(sweeper.sweepPending("test")).rejects.toThrow("mongo down");
+    expect(pushClient.pushes).toEqual([]);
+    expect(repository.notices[0]?.pushedAt).toBeNull();
+  });
+
+  it("logs the topics sent, the topics excluded and the function's excluded count with the push", async () => {
+    // Arrange
+    const info = jest.spyOn(logger, "info").mockImplementation(() => undefined);
+    pushClient.response = { sent: 4, failed: 0, cleanedUp: 0, excluded: 9 };
+    repository.notices = [earlier("skku-notice02", 3 * DAY), copy(2, "skku-notice06")];
+
+    try {
+      // Act
+      await sweeper.sweepPending("test");
+
+      // Assert
+      const sent = info.mock.calls.map(([fields]) => fields as Record<string, unknown>).find((fields) => fields.event === "notices.dispatch.sent");
+      expect(sent).toMatchObject({ sentTopics: ["category:scholarship"], excludeTopics: ["category:academic"], excluded: 9, sent: 4 });
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it("warns when a send with excluded topics is answered with no excluded count, and not when it is answered or excludes nothing", async () => {
+    // Arrange
+    const warn = jest.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const unconfirmed = () => warn.mock.calls.filter(([fields]) => (fields as { event?: string }).event === "notices.dispatch.exclusion_unconfirmed");
+
+    try {
+      // Act
+      repository.notices = [earlier("skku-notice02", 3 * DAY), copy(2, "skku-notice06")];
+      await sweeper.sweepPending("test");
+      const withoutCount = unconfirmed().length;
+      pushClient.response = { sent: 1, failed: 0, cleanedUp: 0, excluded: 0 };
+      repository.notices = [earlier("skku-notice02", 3 * DAY), copy(3, "skku-notice06")];
+      await sweeper.sweepPending("test");
+      pushClient.response = { sent: 1, failed: 0, cleanedUp: 0 };
+      repository.notices = [copy(4, "skku-notice07", { dupOf: id(4) })];
+      await sweeper.sweepPending("test");
+
+      // Assert
+      expect(withoutCount).toBe(1);
+      expect(unconfirmed()).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

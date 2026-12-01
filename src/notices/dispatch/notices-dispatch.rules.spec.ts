@@ -1,13 +1,25 @@
 /**
  * Dispatch decisions over the push fields: the claim window (a KST day floor, the lease cutoff, the attempt
  * cap), the field values of a push, a skip and a release, the groups of copies one push serves, the group's
- * representative and the text a push shows.
+ * representative and the text a push shows, and what a cluster's earlier pushes cover: the window they count in,
+ * the topics they reached per cluster and the topics a later copy still has to reach.
  * Its Mongo form is notices-dispatch.query.ts, pinned by the repository spec.
  */
 import { ObjectId } from "mongodb";
 import { noticesConfig } from "../notices.config";
 import type { CategoryConfig, SourceConfig } from "../notices.types";
-import { groupByClusterKey, selectRepresentative, toClaimWindow, toPushedFields, toPushText, toReleasedFields, toSkippedFields } from "./notices-dispatch.rules";
+import {
+  groupByClusterKey,
+  selectRepresentative,
+  toClaimWindow,
+  toCoverageStart,
+  toCoveredTopicsByCluster,
+  toPushedFields,
+  toPushPlan,
+  toPushText,
+  toReleasedFields,
+  toSkippedFields,
+} from "./notices-dispatch.rules";
 import type { PushTabs } from "./notices-dispatch.types";
 
 const POLICY = { maxAgeDays: 14, claimLeaseMs: 10 * 60_000, maxAttempts: 5 };
@@ -158,5 +170,65 @@ describe("groupByClusterKey", () => {
   it("forms no group from no notices", () => {
     // Act & Assert
     expect(groupByClusterKey([])).toEqual([]);
+  });
+});
+
+describe("toSkippedFields, the duplicate reason", () => {
+  it("resolves the notice with the duplicate reason when the cluster already reached every board", () => {
+    // Act & Assert
+    expect(toSkippedFields(new Date("2026-10-19T16:30:00Z"), "duplicate")).toEqual({
+      pushedAt: new Date("2026-10-19T16:30:00Z"),
+      pushSkippedReason: "duplicate",
+      dispatchClaimedAt: null,
+      pushError: null,
+    });
+  });
+});
+
+describe("toCoverageStart", () => {
+  it("is exactly REPOST_PUSH_AFTER_DAYS (7) days before now, to the millisecond", () => {
+    // Act & Assert
+    expect(toCoverageStart(new Date("2026-10-19T16:30:00.000Z"))).toEqual(new Date("2026-10-12T16:30:00.000Z"));
+  });
+});
+
+describe("toCoveredTopicsByCluster", () => {
+  const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
+
+  it("unions the topics of each cluster's pushed copies, sorted, and keys a cluster by its dupOf", () => {
+    // Arrange
+    const copies = [
+      { _id: id(2), sourceId: "skku-notice06", dupOf: id(1) },
+      { _id: id(1), sourceId: "skku-notice02", dupOf: id(1) },
+      { _id: id(3), sourceId: "skku-notice03", dupOf: id(9) },
+      { _id: id(4), sourceId: "skku-main", dupOf: id(1) },
+    ];
+
+    // Act
+    const covered = toCoveredTopicsByCluster(copies);
+
+    // Assert
+    expect([...covered]).toEqual([
+      [id(1).toHexString(), ["category:academic", "category:scholarship"]],
+      [id(9).toHexString(), ["general:skku-notice03"]],
+    ]);
+  });
+
+  it("keys a copy the crawler has not linked by its own id, and covers nothing for no copy", () => {
+    // Act & Assert
+    expect([...toCoveredTopicsByCluster([{ _id: id(5), sourceId: "skku-notice07" }])]).toEqual([[id(5).toHexString(), ["category:event"]]]);
+    expect(toCoveredTopicsByCluster([]).size).toBe(0);
+  });
+});
+
+describe("toPushPlan", () => {
+  it.each([
+    ["nothing covered: every topic, nothing excluded", ["a", "b"], [], { topics: ["a", "b"], excludeTopics: [] }],
+    ["one covered: the others only, the covered excluded", ["a", "b"], ["a"], { topics: ["b"], excludeTopics: ["a"] }],
+    ["a covered topic the group does not hold is still excluded", ["b"], ["a"], { topics: ["b"], excludeTopics: ["a"] }],
+    ["all covered: nothing left to send", ["a", "b"], ["a", "b", "c"], { topics: [], excludeTopics: ["a", "b", "c"] }],
+  ])("%s", (_case, topics, covered, expected) => {
+    // Act & Assert
+    expect(toPushPlan(topics, covered)).toEqual(expected);
   });
 });

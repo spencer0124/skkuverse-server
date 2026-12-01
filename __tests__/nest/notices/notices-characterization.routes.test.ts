@@ -29,7 +29,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ObjectId, type Collection, type Document } from "mongodb";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
-import { CLAIM_SORT, toClaimFilter } from "../../../src/notices/dispatch/notices-dispatch.query";
+import { CLAIM_SORT, PUSHED_COPY_PROJECTION, toClaimFilter, toPushedCopiesFilter } from "../../../src/notices/dispatch/notices-dispatch.query";
 import { CLUSTER_INDEX, CLUSTER_MEMBER_PROJECTION, toClusterMemberFilter, toNoticeListFilter } from "../../../src/notices/list/notices-list.query";
 import { PLACED_NOTICE_PROJECTION, toPlacedNoticeFilter } from "../../../src/notices/v2/places/notices-v2-places.query";
 import { InternalAuthorizer, RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
@@ -807,6 +807,81 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
       await replica.close();
     }
   }, APP_BOOT_TIMEOUT_MS);
+});
+
+describe("POST /internal/notices/dispatch-pending over copies that pushed in an earlier sweep", () => {
+  const DAY = 86_400_000;
+  const anchor = oid(900);
+  const copy = (n: number, sourceId: string, overrides: Record<string, unknown> = {}): Document =>
+    unpushed({ _id: oid(n), articleNo: n, sourceId, dupOf: anchor, contentHash: "hash-dup", ...overrides });
+  const earlier = (pushedAgo: number): Document =>
+    copy(900, "skku-notice02", { pushedAt: new Date(NOW.getTime() - pushedAgo), pushAttempts: 1, pushError: null, dispatchClaimedAt: null });
+
+  it("sends a copy on a new board to that board only, with the boards already reached excluded", async () => {
+    // Arrange
+    await notices.insertMany([earlier(3 * DAY), copy(901, "skku-notice06")]);
+    cf.body = { sent: 2, failed: 0, cleanedUp: 0, excluded: 5 };
+
+    // Act
+    const res = await ping();
+
+    // Assert
+    expect(res.body.data).toMatchObject({ processed: 1, sent: 1, cfCalls: 1 });
+    expect(cf.calls.map((call) => call.payload)).toEqual([
+      expect.objectContaining({ noticeId: oid(901).toHexString(), topics: ["category:scholarship"], excludeTopics: ["category:academic"] }),
+    ]);
+    expect(await notices.findOne({ _id: oid(901) })).toMatchObject({ pushedAt: NOW, pushAttempts: 1 });
+  });
+
+  it("records a copy on a board already reached as a duplicate, sends nothing and never claims it again", async () => {
+    // Arrange
+    await notices.insertMany([earlier(3 * DAY), copy(902, "skku-notice02")]);
+
+    // Act
+    const first = await ping();
+    const second = await ping();
+
+    // Assert
+    expect(first.body.data).toMatchObject({ processed: 1, sent: 0, failed: 0, cfCalls: 0 });
+    expect(second.body.data).toMatchObject({ processed: 0 });
+    expect(cf.calls).toEqual([]);
+    expect(await notices.findOne({ _id: oid(902) })).toMatchObject({ pushedAt: NOW, pushSkippedReason: "duplicate", dispatchClaimedAt: null });
+    expect(await notices.findOne({ _id: oid(902) })).not.toHaveProperty("pushAttempts");
+  });
+
+  it.each([
+    ["7 days ago, a repost", 7 * DAY, true],
+    ["a millisecond inside 7 days, still covered", 7 * DAY - 1, false],
+  ])("treats an earlier push %s", async (_case, pushedAgo, pushesInFull) => {
+    // Arrange
+    await notices.insertMany([earlier(pushedAgo), copy(903, "skku-notice02")]);
+
+    // Act
+    await ping();
+
+    // Assert
+    expect(cf.calls.map((call) => call.payload)).toEqual(
+      pushesInFull ? [expect.objectContaining({ noticeId: oid(903).toHexString(), topics: ["category:academic"] })] : [],
+    );
+    if (pushesInFull) expect(cf.calls[0]?.payload).not.toHaveProperty("excludeTopics");
+  });
+
+  it("plans the read of the earlier copies on the cluster index with no hint, examining only the cluster's documents", async () => {
+    // Arrange
+    await notices.insertMany([earlier(3 * DAY), copy(904, "skku-notice06"), ...Array.from({ length: 20 }, (_, i) => notice({ articleNo: 2000 + i, contentHash: `other-${i}` }))]);
+    await indexNamed("dupOf_1_sourceId_1__id_1");
+
+    // Act
+    const explained = await notices
+      .find(toPushedCopiesFilter([anchor], new Date(NOW.getTime() - 7 * DAY), [oid(904)]), { projection: PUSHED_COPY_PROJECTION })
+      .explain("executionStats");
+
+    // Assert
+    const scanned = planStages(explained.queryPlanner.winningPlan).filter((stage) => stage.stage === "IXSCAN").map((stage) => stage.indexName);
+    expect(scanned).toEqual(["dupOf_1_sourceId_1__id_1"]);
+    expect(explained.executionStats.nReturned).toBe(1);
+    expect(explained.executionStats.totalDocsExamined).toBeLessThanOrEqual(2);
+  });
 });
 
 describe("the poller boot's dispatch index over a real mongod", () => {
