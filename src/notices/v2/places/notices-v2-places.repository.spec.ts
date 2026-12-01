@@ -1,7 +1,6 @@
 /**
  * NoticesV2PlacesRepository: every notice the day map can show, which the crawler writes. What it guards: one `find` of
- * the notices not soft-deleted, posted on or after the service start date, that store a place id on an item or a part in
- * `places` or the single `place` before it, with only the fields the map names a notice by and the stored schedule,
+ * the notices not soft-deleted, posted on or after the service start date, that store a place id in `places` on an item or a part, with only the fields the map names a notice by and the stored schedule,
  * within the hot-read bound, which FakeNoticesV2PlacesRepository follows; the read runs at most once every five minutes
  * and serves its last rows for an hour when a reload fails; a document that does not parse is left out and logged by its
  * id, a set of them once an hour.
