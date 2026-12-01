@@ -112,6 +112,9 @@ export interface NoticeDoc {
   brief?: unknown;
   audience?: unknown;
   refs?: unknown;
+  // CONTRACT(skkuverse-crawler): the `listTitle` of skkuverse/docs/decisions/0012-notice-brief-and-add-ons.md ("D7", "D12"), as stored:
+  // the list read projects its `text` and `version` only, and `toListTitle` reads them. Absent on a notice crawled before the stage existed.
+  listTitle?: unknown;
   // CONTRACT(skkuverse-crawler): the `_id` of the earliest copy of this notice, so copies are exactly the notices with
   // equal `dupOf`: the two exact keys are in skkuverse-crawler/docs/notice-schema.md and skkuverse/docs/decisions/0014-exact-duplicate-notices.md.
   // A notice the crawler has not linked yet lacks it.

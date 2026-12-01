@@ -30,7 +30,7 @@ import { ObjectId, type Collection, type Document } from "mongodb";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import { CLAIM_SORT, PUSHED_COPY_PROJECTION, toClaimFilter, toPushedCopiesFilter } from "../../../src/notices/dispatch/notices-dispatch.query";
-import { CLUSTER_INDEX, CLUSTER_MEMBER_PROJECTION, toClusterMemberFilter, toNoticeListFilter } from "../../../src/notices/list/notices-list.query";
+import { CLUSTER_INDEX, CLUSTER_MEMBER_PROJECTION, LIST_PROJECTION, toClusterMemberFilter, toNoticeListFilter } from "../../../src/notices/list/notices-list.query";
 import { PLACED_NOTICE_PROJECTION, toPlacedNoticeFilter } from "../../../src/notices/v2/places/notices-v2-places.query";
 import { InternalAuthorizer, RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { FakeRequestAuthenticator } from "../../helpers/fakes/perimeter/request-authenticator.fake";
@@ -390,6 +390,47 @@ describe("GET /v2/notices/source/:sourceId over real documents", () => {
       [7, null],
       [8, { url: `${SITE}/fenced.png`, referer }],
     ]);
+  });
+});
+
+describe("GET /v2/notices/source/:sourceId list title over real documents", () => {
+  const STORED = {
+    text: "장학생 선발 안내",
+    reason: null,
+    segments: [{ text: "2027년도 두산연강재단 ", role: "drop" }, { text: "장학생 선발 안내", role: "keep" }],
+    version: "listTitle-1",
+    run: { model: "claude-test" },
+  };
+
+  it("serves the text of a stored list title of the current version, null where it is absent, null, empty or of another version", async () => {
+    // Arrange
+    const stored: Array<[string, unknown]> = [
+      ["current", STORED],
+      ["absent", undefined],
+      ["null text", { ...STORED, text: null, reason: "no_hangul" }],
+      ["empty text", { ...STORED, text: "" }],
+      ["another version", { ...STORED, version: "listTitle-2" }],
+      ["no object", "장학생 선발 안내"],
+    ];
+    await notices.insertMany(stored.map(([, listTitle], index) => notice({ articleNo: index + 1, date: `2026-10-0${index + 1}`, listTitle })));
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/source/bio-undergrad");
+
+    // Assert
+    const served = (res.body.data.notices as Array<{ articleNo: number; listTitle: unknown }>).map((n): [number, unknown] => [n.articleNo, n.listTitle]).sort(([a], [b]) => a - b);
+    expect(served).toEqual([[1, "장학생 선발 안내"], [2, null], [3, null], [4, null], [5, null], [6, null]]);
+  });
+
+  it("reads only the text and the version of the stored list title from the database, never its segments or run", async () => {
+    // Arrange
+    await notices.insertMany([notice({ articleNo: 1, listTitle: STORED }), notice({ articleNo: 2, listTitle: undefined })]);
+
+    // Act
+    const rows = await notices.find({}, { projection: LIST_PROJECTION }).sort({ articleNo: 1 }).toArray();
+
+    // Assert
+    expect(rows.map((row) => row.listTitle)).toEqual([{ text: "장학생 선발 안내", version: "listTitle-1" }, undefined]);
   });
 });
 
