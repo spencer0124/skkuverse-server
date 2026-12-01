@@ -75,7 +75,7 @@ export class NoticesDispatchService {
 
   /**
    * SEE: docs/decisions/0005-notice-dispatch-content-group.md — one Cloud Function call for a group of copies, to the
-   * boards the cluster's pushes of the last REPOST_PUSH_AFTER_DAYS days (`coveredTopics`) did not reach.
+   * boards the cluster's pushes (`coveredTopics`) did not reach.
    */
   async dispatchGroup(members: NoticeDoc[], coveredTopics: readonly string[] = []): Promise<DispatchOutcome> {
     const union = this.unionTopics(members);
@@ -105,8 +105,8 @@ export class NoticesDispatchService {
   private async listCoveredTopics(claimed: NoticeDoc[]): Promise<Map<string, string[]>> {
     if (claimed.length === 0) return new Map();
     const clusterIds = [...new Map(claimed.map((notice) => [clusterKeyOf(notice), notice.dupOf ?? notice._id])).values()];
-    const copies = await this.repository.listPushedCopies(clusterIds, toCoverageStart(this.clock.now()), claimed.map((notice) => notice._id));
-    return toCoveredTopicsByCluster(copies);
+    const copies = await this.repository.listPushedCopies(clusterIds, claimed.map((notice) => notice._id));
+    return toCoveredTopicsByCluster(copies, toCoverageStart(this.clock.now()));
   }
 
   // WHY: claim the whole batch before sending any of it: cross-posted copies are crawled 5-15 s apart, so one sweep

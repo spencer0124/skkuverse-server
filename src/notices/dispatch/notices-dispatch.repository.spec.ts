@@ -99,22 +99,21 @@ describe("NoticesDispatchRepository.onModuleInit", () => {
 });
 
 describe("NoticesDispatchRepository.listPushedCopies", () => {
-  it("reads the copies of the given clusters that pushed after the window's start, leaving out skips and the batch itself, with the fields a topic needs", async () => {
+  it("reads every copy of the given clusters that pushed after the epoch, leaving out skips and the batch itself, with the fields a topic and the window need", async () => {
     // Arrange
     const clusters = [new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"), new ObjectId("66a1b2c3d4e5f6a7b8c9d0e2")];
     const batch = [new ObjectId("66a1b2c3d4e5f6a7b8c9d0e3")];
-    const since = new Date("2026-10-12T16:30:00Z");
     const copies = [{ _id: clusters[0], sourceId: "skku-notice02", dupOf: clusters[0] }];
     toArray.mockResolvedValueOnce(copies);
 
     // Act
-    const found = await new NoticesDispatchRepository().listPushedCopies(clusters, since, batch);
+    const found = await new NoticesDispatchRepository().listPushedCopies(clusters, batch);
 
     // Assert
     expect(found).toEqual(copies);
     expect(find.mock.calls[0]).toEqual([
-      { dupOf: { $in: clusters }, pushedAt: { $gt: since }, pushSkippedReason: null, _id: { $nin: batch } },
-      { projection: { _id: 1, sourceId: 1, dupOf: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
+      { dupOf: { $in: clusters }, pushedAt: { $gt: new Date(0) }, pushSkippedReason: null, _id: { $nin: batch } },
+      { projection: { _id: 1, sourceId: 1, dupOf: 1, pushedAt: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
     ]);
   });
 });

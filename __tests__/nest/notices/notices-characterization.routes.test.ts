@@ -873,7 +873,7 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
 
     // Act
     const explained = await notices
-      .find(toPushedCopiesFilter([anchor], new Date(NOW.getTime() - 7 * DAY), [oid(904)]), { projection: PUSHED_COPY_PROJECTION })
+      .find(toPushedCopiesFilter([anchor], [oid(904)]), { projection: PUSHED_COPY_PROJECTION })
       .explain("executionStats");
 
     // Assert

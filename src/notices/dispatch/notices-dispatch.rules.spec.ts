@@ -194,18 +194,37 @@ describe("toCoverageStart", () => {
 
 describe("toCoveredTopicsByCluster", () => {
   const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
+  const SINCE = new Date("2026-10-12T00:00:00Z");
+  const NEW = new Date("2026-10-15T00:00:00Z");
+  const OLD = new Date("2026-10-01T00:00:00Z");
+
+  it("covers a cluster's every pushed board only while its latest push is after the window's start", () => {
+    // Arrange
+    const copies = [
+      { _id: id(1), sourceId: "skku-notice02", dupOf: id(1), pushedAt: OLD },
+      { _id: id(2), sourceId: "skku-notice06", dupOf: id(1), pushedAt: NEW },
+      { _id: id(3), sourceId: "skku-notice03", dupOf: id(9), pushedAt: OLD },
+      { _id: id(4), sourceId: "skku-notice04", dupOf: id(8), pushedAt: SINCE },
+    ];
+
+    // Act
+    const covered = toCoveredTopicsByCluster(copies, SINCE);
+
+    // Assert
+    expect([...covered]).toEqual([[id(1).toHexString(), ["category:academic", "category:scholarship"]]]);
+  });
 
   it("unions the topics of each cluster's pushed copies, sorted, and keys a cluster by its dupOf", () => {
     // Arrange
     const copies = [
-      { _id: id(2), sourceId: "skku-notice06", dupOf: id(1) },
-      { _id: id(1), sourceId: "skku-notice02", dupOf: id(1) },
-      { _id: id(3), sourceId: "skku-notice03", dupOf: id(9) },
-      { _id: id(4), sourceId: "skku-main", dupOf: id(1) },
+      { _id: id(2), sourceId: "skku-notice06", dupOf: id(1), pushedAt: NEW },
+      { _id: id(1), sourceId: "skku-notice02", dupOf: id(1), pushedAt: OLD },
+      { _id: id(3), sourceId: "skku-notice03", dupOf: id(9), pushedAt: NEW },
+      { _id: id(4), sourceId: "skku-main", dupOf: id(1), pushedAt: NEW },
     ];
 
     // Act
-    const covered = toCoveredTopicsByCluster(copies);
+    const covered = toCoveredTopicsByCluster(copies, SINCE);
 
     // Assert
     expect([...covered]).toEqual([
@@ -216,8 +235,8 @@ describe("toCoveredTopicsByCluster", () => {
 
   it("keys a copy the crawler has not linked by its own id, and covers nothing for no copy", () => {
     // Act & Assert
-    expect([...toCoveredTopicsByCluster([{ _id: id(5), sourceId: "skku-notice07" }])]).toEqual([[id(5).toHexString(), ["category:event"]]]);
-    expect(toCoveredTopicsByCluster([]).size).toBe(0);
+    expect([...toCoveredTopicsByCluster([{ _id: id(5), sourceId: "skku-notice07", pushedAt: NEW }], SINCE)]).toEqual([[id(5).toHexString(), ["category:event"]]]);
+    expect(toCoveredTopicsByCluster([], SINCE).size).toBe(0);
   });
 });
 

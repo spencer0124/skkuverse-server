@@ -981,6 +981,30 @@ describe("NoticesDispatchService.sweepPending over a cluster that pushed in an e
     );
   });
 
+  it("covers every board the cluster ever pushed while its latest push is inside the window: an older push on the claimed board still counts", async () => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", 8 * DAY), copy(3, "skku-notice06", { pushedAt: ago(3 * DAY), pushAttempts: 1 }), copy(2, "skku-notice02")];
+
+    // Act
+    const summary = await sweeper.sweepPending("test");
+
+    // Assert
+    expect(pushClient.pushes).toEqual([]);
+    expect(summary).toMatchObject({ processed: 1, sent: 0, cfCalls: 0 });
+    expect(repository.notices.find((stored) => stored._id.equals(id(2)))).toMatchObject({ pushSkippedReason: "duplicate" });
+  });
+
+  it("pushes in full when the cluster's only push is 8 days old", async () => {
+    // Arrange
+    repository.notices = [earlier("skku-notice02", 8 * DAY), copy(2, "skku-notice02")];
+
+    // Act
+    await sweeper.sweepPending("test");
+
+    // Assert
+    expect(pushClient.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([{ topics: ["category:academic"], excludeTopics: [] }]);
+  });
+
   it("counts the backlog stamp, an epoch pushedAt, as covering nothing", async () => {
     // Arrange
     repository.notices = [earlier("skku-notice02", FIXED_NOW.getTime()), copy(2, "skku-notice02")];
@@ -1049,8 +1073,7 @@ describe("NoticesDispatchService.sweepPending over a cluster that pushed in an e
     // Assert
     expect(reads).toHaveBeenCalledTimes(1);
     expect(reads.mock.calls[0]?.[0]).toEqual([anchor]);
-    expect(reads.mock.calls[0]?.[1]).toEqual(ago(7 * DAY));
-    expect(reads.mock.calls[0]?.[2]).toEqual(expect.arrayContaining([id(2), id(3)]));
+    expect(reads.mock.calls[0]?.[1]).toEqual(expect.arrayContaining([id(2), id(3)]));
   });
 
   it("pushes nothing and rejects when the read of the earlier copies fails, leaving the claims to expire", async () => {

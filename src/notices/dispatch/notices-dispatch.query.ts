@@ -29,13 +29,13 @@ export function toClaimUpdate(claimedAt: Date): Document {
   return { $set: { dispatchClaimedAt: claimedAt } };
 }
 
-export const PUSHED_COPY_PROJECTION = { _id: 1, sourceId: 1, dupOf: 1 } as const satisfies Record<keyof PushedCopy, 1>;
+export const PUSHED_COPY_PROJECTION = { _id: 1, sourceId: 1, dupOf: 1, pushedAt: 1 } as const satisfies Record<keyof PushedCopy, 1>;
 
-// WHY: `pushSkippedReason: null` leaves out every skip, which sent nothing: a skip's `pushedAt` is only its resolution,
-// and counting it would move the window of a push that happened earlier. `$gt`, not `$gte`: a push exactly
-// REPOST_PUSH_AFTER_DAYS days old is a repost's, which pushes in full.
-export function toPushedCopiesFilter(clusterIds: readonly ObjectId[], since: Date, excludeIds: readonly ObjectId[]): Document {
-  return { dupOf: { $in: [...clusterIds] }, pushedAt: { $gt: since }, pushSkippedReason: null, _id: { $nin: [...excludeIds] } };
+// WHY: no floor but the epoch: the window is the cluster's latest push, so an older push still names a covered board.
+// The crawler stamps a backlog notice with the epoch, which no push happened at. `pushSkippedReason: null` leaves out
+// every skip, whose `pushedAt` is only its resolution.
+export function toPushedCopiesFilter(clusterIds: readonly ObjectId[], excludeIds: readonly ObjectId[]): Document {
+  return { dupOf: { $in: [...clusterIds] }, pushedAt: { $gt: new Date(0) }, pushSkippedReason: null, _id: { $nin: [...excludeIds] } };
 }
 
 export function toPushedUpdate(fields: PushedFields): Document {

@@ -58,7 +58,7 @@ export interface PushText {
   body: string;
 }
 
-export type PushedCopy = Pick<NoticeDoc, "_id" | "sourceId" | "dupOf">;
+export type PushedCopy = Pick<NoticeDoc, "_id" | "sourceId" | "dupOf" | "pushedAt">;
 
 export interface PushPlan {
   topics: string[];

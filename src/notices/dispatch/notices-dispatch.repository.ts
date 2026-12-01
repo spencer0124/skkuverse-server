@@ -21,8 +21,8 @@ export class NoticesDispatchRepository implements OnModuleInit {
   }
 
   // QUIRK(skkuverse-crawler): served by `dupOf_1_sourceId_1__id_1`, which the notices list module creates at boot.
-  listPushedCopies(clusterIds: readonly ObjectId[], since: Date, excludeIds: readonly ObjectId[]): Promise<PushedCopy[]> {
-    return this.notices().find<PushedCopy>(toPushedCopiesFilter(clusterIds, since, excludeIds), { projection: PUSHED_COPY_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS }).toArray();
+  listPushedCopies(clusterIds: readonly ObjectId[], excludeIds: readonly ObjectId[]): Promise<PushedCopy[]> {
+    return this.notices().find<PushedCopy>(toPushedCopiesFilter(clusterIds, excludeIds), { projection: PUSHED_COPY_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS }).toArray();
   }
 
   async recordPushed(id: ObjectId, fields: PushedFields): Promise<void> {

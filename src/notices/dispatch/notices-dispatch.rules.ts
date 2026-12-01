@@ -82,15 +82,18 @@ export function toCoverageStart(now: Date): Date {
   return new Date(now.getTime() - REPOST_PUSH_AFTER_DAYS * 86_400_000);
 }
 
-// WHY: keyed like the in-sweep groups, so a claimed group finds its cluster's covered topics by its own key.
-export function toCoveredTopicsByCluster(copies: readonly PushedCopy[]): Map<string, string[]> {
-  const covered = new Map<string, Set<string>>();
+// WHY: keyed like the in-sweep groups, so a claimed group finds its cluster's covered topics by its own key. The window
+// is the cluster's: while its latest push is after `since`, every board it ever pushed is covered; else none is.
+export function toCoveredTopicsByCluster(copies: readonly PushedCopy[], since: Date): Map<string, string[]> {
+  const clusters = new Map<string, { topics: Set<string>; latest: number }>();
   for (const copy of copies) {
-    const topics = covered.get(clusterKeyOf(copy)) ?? new Set<string>();
-    for (const topic of buildTopics(copy)) topics.add(topic);
-    covered.set(clusterKeyOf(copy), topics);
+    const cluster = clusters.get(clusterKeyOf(copy)) ?? { topics: new Set<string>(), latest: 0 };
+    for (const topic of buildTopics(copy)) cluster.topics.add(topic);
+    cluster.latest = Math.max(cluster.latest, copy.pushedAt?.getTime() ?? 0);
+    clusters.set(clusterKeyOf(copy), cluster);
   }
-  return new Map([...covered].map(([key, topics]) => [key, [...topics].sort()]));
+  const inWindow = [...clusters].filter(([, { latest }]) => latest > since.getTime());
+  return new Map(inWindow.map(([key, { topics }]) => [key, [...topics].sort()]));
 }
 
 // WHY: the push function drops every device on an excluded topic, also one that is on a new topic too: it already

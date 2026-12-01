@@ -3,7 +3,7 @@
  * notices-dispatch.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): not
  * pushed, on or after the window's date floor, under the attempt cap, not deleted, and a lease that is free or
  * expired, newest first by (date, _id). A claim stamps `dispatchClaimedAt` on the stored notice, as
- * the real `$set` does, `listPushedCopies` keeps the notices of the given clusters that pushed after the window's start
+ * the real `$set` does, `listPushedCopies` keeps the notices of the given clusters that pushed after the epoch
  * and were not skipped, apart from the batch, as their id, board and cluster, and every record write is kept in `records` as the fields it would `$set` and applied to
  * the stored notice, with one attempt counted for a push or a release, none for a skip.
  */
@@ -31,18 +31,18 @@ export class FakeNoticesDispatchRepository implements PublicOf<NoticesDispatchRe
     return { ...next };
   }
 
-  async listPushedCopies(clusterIds: readonly ObjectId[], since: Date, excludeIds: readonly ObjectId[]): Promise<PushedCopy[]> {
+  async listPushedCopies(clusterIds: readonly ObjectId[], excludeIds: readonly ObjectId[]): Promise<PushedCopy[]> {
     return this.notices
       .filter(
         (notice) =>
           notice.dupOf != null &&
           clusterIds.some((cluster) => cluster.equals(notice.dupOf as ObjectId)) &&
           notice.pushedAt instanceof Date &&
-          notice.pushedAt > since &&
+          notice.pushedAt > new Date(0) &&
           notice.pushSkippedReason == null &&
           !excludeIds.some((excluded) => excluded.equals(notice._id)),
       )
-      .map(({ _id, sourceId, dupOf }) => ({ _id, sourceId, dupOf }));
+      .map(({ _id, sourceId, dupOf, pushedAt }) => ({ _id, sourceId, dupOf, pushedAt }));
   }
 
   async recordPushed(id: ObjectId, fields: PushedFields): Promise<void> {
