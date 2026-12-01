@@ -3,6 +3,7 @@ import { NoticesBlocksService } from "../blocks/notices-blocks.service";
 import { NoticesCalendarService } from "../calendar/notices-calendar.service";
 import { NoticesScheduleService } from "../schedule/notices-schedule.service";
 import { toDetailItem, toReleasedSchedule } from "./notices-detail.mapper";
+import type { NoticeCopyRef, NoticeDetailRow } from "./notices-detail.document";
 import { NoticesDetailRepository } from "./notices-detail.repository";
 import type { NoticeParts } from "./notices-detail.types";
 import type { NoticeDetail } from "./notices-detail.wire";
@@ -25,6 +26,10 @@ export class NoticesDetailService {
     const doc = await this.repository.findNotice(sourceId, articleNo);
     if (!doc) return null;
     return { doc, schedule: await this.schedules.describeSchedule(doc), blocks: this.blocks.describeBlocks(doc) };
+  }
+
+  async listCopies(notice: Pick<NoticeDetailRow, "_id" | "dupOf">): Promise<NoticeCopyRef[]> {
+    return notice.dupOf ? this.repository.listCopies(notice.dupOf, notice._id) : [];
   }
 
   async exportCalendar(sourceId: string, articleNo: number): Promise<string | null> {

@@ -347,7 +347,7 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(Object.keys(res.body.data as object).sort()).toEqual([
-      "articleNo", "attachments", "audience", "brief", "contentMarkdown", "date", "department", "isEdited", "refs", "schedule", "sourceId", "sourceUrl", "title", "views",
+      "alsoPostedOn", "articleNo", "attachments", "audience", "brief", "contentMarkdown", "date", "department", "isEdited", "refs", "schedule", "sourceId", "sourceUrl", "title", "views",
     ]);
     expect(res.body.data).toMatchObject({
       sourceId: "skku-notice02",
@@ -451,7 +451,42 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
       brief: null,
       audience: null,
       refs: null,
+      alsoPostedOn: [],
     });
+  });
+
+  it("names the other undeleted copies of the notice's cluster by source and article, and an empty list for a notice alone", async () => {
+    // Arrange
+    const dupOf = idOf(1);
+    detailRepository.docs = [
+      notice(1, { dupOf, sourceId: "skku-notice02" }),
+      notice(2, { dupOf, sourceId: "skku-main" }),
+      notice(3, { dupOf, sourceId: "skku-notice03" }),
+      notice(4, { dupOf, sourceId: "skku-notice04", isDeleted: true }),
+      notice(5, { sourceId: "skku-notice05" }),
+    ];
+
+    // Act
+    const first = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+    const second = await request(app.getHttpServer()).get("/v2/notices/skku-main/1002");
+    const alone = await request(app.getHttpServer()).get("/v2/notices/skku-notice05/1005");
+
+    // Assert
+    expectWire(noticeDetailV2, first.body.data);
+    expect(first.body.data.alsoPostedOn).toEqual([{ sourceId: "skku-main", articleNo: 1002 }, { sourceId: "skku-notice03", articleNo: 1003 }]);
+    expect(second.body.data.alsoPostedOn).toEqual([{ sourceId: "skku-notice02", articleNo: 1001 }, { sourceId: "skku-notice03", articleNo: 1003 }]);
+    expect(alone.body.data.alsoPostedOn).toEqual([]);
+  });
+
+  it("leaves the released detail as it was: it names no other copy", async () => {
+    // Arrange
+    detailRepository.docs = [notice(1, { dupOf: idOf(1) }), notice(2, { dupOf: idOf(1), sourceId: "skku-main" })];
+
+    // Act
+    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
+
+    // Assert
+    expect(released.body.data).not.toHaveProperty("alsoPostedOn");
   });
 
   it("serves null for a block that fails its schema, never the stored evidence", async () => {

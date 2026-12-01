@@ -16,7 +16,11 @@ export class NoticesV2DetailService {
   async findNotice(sourceId: string, articleNo: number): Promise<NoticeDetailV2 | null> {
     const parts = await this.details.findNoticeParts(sourceId, articleNo);
     if (!parts) return null;
-    return toDetailV2(parts, await this.linkPreviews.describeLinkPreviews(parts.blocks.refs?.links.map((link) => link.url) ?? []));
+    const [previews, copies] = await Promise.all([
+      this.linkPreviews.describeLinkPreviews(parts.blocks.refs?.links.map((link) => link.url) ?? []),
+      this.details.listCopies(parts.doc),
+    ]);
+    return toDetailV2(parts, previews, copies);
   }
 
   async exportCalendar(sourceId: string, articleNo: number): Promise<string | null> {

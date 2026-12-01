@@ -1,14 +1,19 @@
 /**
- * NoticesDetailRepository's driver call: one source's notice by article number, unless soft-deleted, with the
- * detail projection and the hot-read bound (which FakeNoticesDetailRepository follows).
+ * NoticesDetailRepository's driver calls: one source's notice by article number, unless soft-deleted, with the
+ * detail projection and the hot-read bound, and the other copies of a cluster, by `dupOf` in the cluster index's
+ * order (both of which FakeNoticesDetailRepository follows).
  */
 const findOne = jest.fn((..._args: unknown[]) => Promise.resolve(null));
+const toArray = jest.fn().mockResolvedValue([]);
+const sort = jest.fn(() => ({ toArray }));
+const find = jest.fn((..._args: unknown[]) => ({ sort }));
 
 jest.mock("../../infra/db", () => ({
   HOT_READ_MAX_TIME_MS: jest.requireActual("../../infra/db").HOT_READ_MAX_TIME_MS,
-  getClient: () => ({ db: () => ({ collection: () => ({ findOne }) }) }),
+  getClient: () => ({ db: () => ({ collection: () => ({ findOne, find }) }) }),
 }));
 
+import { ObjectId } from "mongodb";
 import { HOT_READ_MAX_TIME_MS } from "../../infra/db";
 import { DETAIL_PROJECTION } from "./notices-detail.query";
 import { NoticesDetailRepository } from "./notices-detail.repository";
@@ -30,5 +35,25 @@ describe("NoticesDetailRepository.findNotice", () => {
     // Assert
     expect(Object.keys(DETAIL_PROJECTION)).toContain("cleanMarkdown");
     expect(Object.keys(DETAIL_PROJECTION).filter((key) => ["content", "cleanHtml", "contentText", "contentHash", "isDeleted"].includes(key))).toEqual([]);
+  });
+});
+
+describe("NoticesDetailRepository.listCopies", () => {
+  it("reads the undeleted notices that share the cluster's dupOf, leaving the notice itself out, by source and id", async () => {
+    // Arrange
+    const dupOf = new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1");
+    const self = new ObjectId("66a1b2c3d4e5f6a7b8c9d0e2");
+    toArray.mockResolvedValueOnce([{ sourceId: "skku-notice03", articleNo: 7 }]);
+
+    // Act
+    const copies = await new NoticesDetailRepository().listCopies(dupOf, self);
+
+    // Assert
+    expect(copies).toEqual([{ sourceId: "skku-notice03", articleNo: 7 }]);
+    expect(find.mock.calls[0]).toEqual([
+      { dupOf, _id: { $ne: self }, isDeleted: { $ne: true } },
+      { projection: { _id: 0, sourceId: 1, articleNo: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
+    ]);
+    expect(sort).toHaveBeenCalledWith({ sourceId: 1, _id: 1 });
   });
 });

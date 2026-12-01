@@ -19,6 +19,7 @@
     "schedule": null,
     "brief": null,
     "audience": null,
-    "refs": null
+    "refs": null,
+    "alsoPostedOn": []
   }
 }

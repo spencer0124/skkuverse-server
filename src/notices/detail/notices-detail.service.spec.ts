@@ -145,3 +145,30 @@ describe("NoticesDetailService.findNoticeParts", () => {
     expect([deleted, missing]).toEqual([null, null]);
   });
 });
+
+describe("NoticesDetailService.listCopies", () => {
+  it("lists the other undeleted copies of the notice's cluster by source, and none for a notice alone in it", async () => {
+    // Arrange
+    const dupOf = new ObjectId();
+    const alone = doc({ articleNo: 9, sourceId: "skku-notice04" });
+    repository.docs = [
+      doc({ articleNo: 1, sourceId: "skku-notice03", dupOf }),
+      doc({ articleNo: 2, sourceId: "skku-notice06", dupOf }),
+      doc({ articleNo: 3, sourceId: "skku-notice02", dupOf }),
+      doc({ articleNo: 4, sourceId: "skku-notice05", dupOf, isDeleted: true }),
+      doc({ articleNo: 5, sourceId: "skku-notice07", dupOf: new ObjectId() }),
+      alone,
+    ];
+    const self = repository.docs[0]!;
+
+    const reads = jest.spyOn(repository, "listCopies");
+
+    // Act
+    const [others, none] = await Promise.all([service.listCopies({ _id: self._id, dupOf }), service.listCopies(alone)]);
+
+    // Assert
+    expect(others).toEqual([{ sourceId: "skku-notice02", articleNo: 3 }, { sourceId: "skku-notice06", articleNo: 2 }]);
+    expect(none).toEqual([]);
+    expect(reads).toHaveBeenCalledTimes(1);
+  });
+});

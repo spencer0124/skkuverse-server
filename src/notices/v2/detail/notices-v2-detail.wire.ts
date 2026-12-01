@@ -8,6 +8,8 @@ const linkPreview = z.object({ title: z.string(), siteName: z.string().nullable(
 
 const noticeRefsV2 = noticeRefs.extend({ links: z.array(z.object({ url: z.string(), domain: z.string(), preview: linkPreview.nullable() })) });
 
+const copyRef = z.object({ sourceId: z.string(), articleNo: z.number() });
+
 export const noticeDetailV2 = z.object({
   sourceId: z.string(),
   articleNo: z.number(),
@@ -31,6 +33,8 @@ export const noticeDetailV2 = z.object({
   brief: noticeBrief.nullable(),
   audience: noticeAudience.nullable(),
   refs: noticeRefsV2.nullable(),
+  /** WHY: the cluster's other undeleted copies, by source id then id; empty when the notice is alone. The app opens each at its own detail. */
+  alsoPostedOn: z.array(copyRef),
 });
 
 export type NoticeDetailV2 = z.input<typeof noticeDetailV2>;

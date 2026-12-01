@@ -1,9 +1,10 @@
+import type { NoticeCopyRef } from "../../detail/notices-detail.document";
 import type { NoticeParts } from "../../detail/notices-detail.types";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
 import { textOrNull } from "../../notices.mapper";
 import type { NoticeDetailV2 } from "./notices-v2-detail.wire";
 
-export function toDetailV2({ doc, schedule, blocks }: NoticeParts, previews: ReadonlyMap<string, LinkPreview>): NoticeDetailV2 {
+export function toDetailV2({ doc, schedule, blocks }: NoticeParts, previews: ReadonlyMap<string, LinkPreview>, copies: readonly NoticeCopyRef[]): NoticeDetailV2 {
   return {
     sourceId: doc.sourceId,
     articleNo: doc.articleNo,
@@ -19,5 +20,6 @@ export function toDetailV2({ doc, schedule, blocks }: NoticeParts, previews: Rea
     brief: blocks.brief,
     audience: blocks.audience,
     refs: blocks.refs && { ...blocks.refs, links: blocks.refs.links.map((link) => ({ ...link, preview: previews.get(link.url) ?? null })) },
+    alsoPostedOn: copies.map(({ sourceId, articleNo }) => ({ sourceId, articleNo })),
   };
 }
