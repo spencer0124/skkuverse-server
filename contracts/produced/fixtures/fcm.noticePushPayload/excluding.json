@@ -1,0 +1,20 @@
+{
+  "_about": "Synthetic, never captured (a push payload has no capture): a later copy of a notice whose cluster an earlier push already reached on one board; it names the other board's topic and excludes the covered one",
+  "data": {
+    "type": "notice",
+    "noticeId": "6704f0c2a1b2c3d4e5f60719",
+    "topics": [
+      "category:scholarship"
+    ],
+    "title_ko": "📢 장학",
+    "body_ko": "수강신청 일정과 유의사항을 확인하세요.",
+    "title_en": null,
+    "body_en": null,
+    "sourceId": "skku-notice06",
+    "articleNo": "123457",
+    "category": "학사",
+    "excludeTopics": [
+      "category:academic"
+    ]
+  }
+}

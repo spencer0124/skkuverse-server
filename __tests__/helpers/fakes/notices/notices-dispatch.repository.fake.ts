@@ -3,12 +3,13 @@
  * notices-dispatch.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): not
  * pushed, on or after the window's date floor, under the attempt cap, not deleted, and a lease that is free or
  * expired, newest first by (date, _id). A claim stamps `dispatchClaimedAt` on the stored notice, as
- * the real `$set` does, and every record write is kept in `records` as the fields it would `$set` and applied to
+ * the real `$set` does, `listPushedCopies` keeps the notices of the given clusters that pushed after the epoch
+ * and were not skipped, apart from the batch, as their id, board and cluster, and every record write is kept in `records` as the fields it would `$set` and applied to
  * the stored notice, with one attempt counted for a push or a release, none for a skip.
  */
 import type { ObjectId } from "mongodb";
 import type { NoticesDispatchRepository } from "../../../../src/notices/dispatch/notices-dispatch.repository";
-import type { ClaimWindow, PushedFields, ReleasedFields, SkippedFields } from "../../../../src/notices/dispatch/notices-dispatch.types";
+import type { ClaimWindow, PushedCopy, PushedFields, ReleasedFields, SkippedFields } from "../../../../src/notices/dispatch/notices-dispatch.types";
 import type { NoticeDoc } from "../../../../src/notices/notices.document";
 import type { PublicOf } from "../public-of";
 
@@ -28,6 +29,20 @@ export class FakeNoticesDispatchRepository implements PublicOf<NoticesDispatchRe
     if (!next) return null;
     next.dispatchClaimedAt = claimedAt;
     return { ...next };
+  }
+
+  async listPushedCopies(clusterIds: readonly ObjectId[], excludeIds: readonly ObjectId[]): Promise<PushedCopy[]> {
+    return this.notices
+      .filter(
+        (notice) =>
+          notice.dupOf != null &&
+          clusterIds.some((cluster) => cluster.equals(notice.dupOf as ObjectId)) &&
+          notice.pushedAt instanceof Date &&
+          notice.pushedAt > new Date(0) &&
+          notice.pushSkippedReason == null &&
+          !excludeIds.some((excluded) => excluded.equals(notice._id)),
+      )
+      .map(({ _id, sourceId, dupOf, pushedAt }) => ({ _id, sourceId, dupOf, pushedAt }));
   }
 
   async recordPushed(id: ObjectId, fields: PushedFields): Promise<void> {

@@ -85,6 +85,34 @@ describe("NoticesV2DetailService.findNotice", () => {
   });
 });
 
+describe("NoticesV2DetailService.findNotice, the other copies", () => {
+  it("lists each copy of a cluster beside the others, leaves out a deleted copy, and gives an empty list to a notice alone", async () => {
+    // Arrange
+    const dupOf = new ObjectId();
+    repository.docs = [
+      doc({ articleNo: 1, sourceId: "skku-notice02", dupOf }),
+      doc({ articleNo: 2, sourceId: "skku-notice03", dupOf }),
+      doc({ articleNo: 3, sourceId: "skku-notice04", dupOf }),
+      doc({ articleNo: 4, sourceId: "skku-notice05", dupOf, isDeleted: true }),
+      doc({ articleNo: 5, sourceId: "skku-notice06" }),
+    ];
+
+    // Act
+    const [first, second, third, alone] = await Promise.all([
+      service.findNotice("skku-notice02", 1),
+      service.findNotice("skku-notice03", 2),
+      service.findNotice("skku-notice04", 3),
+      service.findNotice("skku-notice06", 5),
+    ]);
+
+    // Assert
+    expect(first?.alsoPostedOn).toEqual([{ sourceId: "skku-notice03", articleNo: 2 }, { sourceId: "skku-notice04", articleNo: 3 }]);
+    expect(second?.alsoPostedOn).toEqual([{ sourceId: "skku-notice02", articleNo: 1 }, { sourceId: "skku-notice04", articleNo: 3 }]);
+    expect(third?.alsoPostedOn).toEqual([{ sourceId: "skku-notice02", articleNo: 1 }, { sourceId: "skku-notice03", articleNo: 2 }]);
+    expect(alone?.alsoPostedOn).toEqual([]);
+  });
+});
+
 describe("NoticesV2DetailService.findNotice, the previews of the links", () => {
   const refs = { links: [{ url: "https://forms.gle/a", domain: "forms.gle" }, { url: "https://example.com/b", domain: "example.com" }], phones: [], emails: [], version: "refs-3" };
 

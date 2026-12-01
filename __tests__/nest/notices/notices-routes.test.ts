@@ -47,7 +47,6 @@ const listRepository = new FakeNoticesListRepository();
 const detailRepository = new FakeNoticesDetailRepository();
 const buildingRepository = new FakeBuildingRepository();
 const placeRepository = new FakeBuildingPlaceRepository();
-let listNotices: jest.SpyInstance;
 let listScannedRows: jest.SpyInstance;
 
 function rawDoc(overrides: Record<string, unknown> = {}): NoticeDoc {
@@ -94,7 +93,6 @@ beforeEach(() => {
   jest.restoreAllMocks();
   listRepository.docs = [];
   detailRepository.docs = [];
-  listNotices = jest.spyOn(listRepository, "listNotices");
   listScannedRows = jest.spyOn(listRepository, "listScannedRows");
 });
 
@@ -362,7 +360,7 @@ describe("GET /notices/source/:sourceId", () => {
     // Assert
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("INVALID_SOURCE_ID");
-    expect(listNotices).not.toHaveBeenCalled();
+    expect(listScannedRows).not.toHaveBeenCalled();
   });
 
   it("returns 400 INVALID_PARAMS for unknown type", async () => {
@@ -465,16 +463,18 @@ describe("GET /notices/source/:sourceId", () => {
     await request(httpServer).get("/notices/source/skku-main?limit=999");
 
     // Assert
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({ limit: 50 }),
+      expect.any(Number),
     );
 
-    listNotices.mockClear();
+    listScannedRows.mockClear();
     await request(httpServer).get("/notices/source/skku-main?limit=0");
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({ limit: 1 }),
+      expect.any(Number),
     );
   });
 
@@ -483,9 +483,10 @@ describe("GET /notices/source/:sourceId", () => {
     await request(httpServer).get("/notices/source/skku-main");
 
     // Assert
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({ limit: 20 }),
+      expect.any(Number),
     );
   });
 
@@ -499,7 +500,7 @@ describe("GET /notices/source/:sourceId", () => {
     await request(httpServer).get(`/notices/source/skku-main?cursor=${cursor}`);
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.cursor).toEqual({
@@ -516,9 +517,10 @@ describe("GET /notices/source/:sourceId", () => {
     );
 
     // Assert
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({ type: "action_required" }),
+      expect.any(Number),
     );
   });
 });
@@ -641,7 +643,7 @@ describe("GET /notices — one row per article on several boards", () => {
     expectWire(noticeList, first.body.data);
   });
 
-  it("serves every copy on the list of one board", async () => {
+  it("serves a board's own reposts once on the list of one board, as the newest copy", async () => {
     // Arrange
     listRepository.docs = copies();
 
@@ -650,7 +652,7 @@ describe("GET /notices — one row per article on several boards", () => {
 
     // Assert
     expect(res.status).toBe(200);
-    expect(res.body.data.notices.map((n: { articleNo: number }) => n.articleNo)).toEqual([305, 302, 301]);
+    expect(res.body.data.notices.map((n: { articleNo: number }) => n.articleNo)).toEqual([305, 302]);
   });
 });
 
@@ -748,9 +750,10 @@ describe("GET /notices/source/:sourceId — search query", () => {
     await request(httpServer).get("/notices/source/skku-main?q=.%2A%2B%3F");
 
     // Assert
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({ q: ".*+?" }),
+      expect.any(Number),
     );
   });
 
@@ -759,7 +762,7 @@ describe("GET /notices/source/:sourceId — search query", () => {
     await request(httpServer).get("/notices/source/skku-main?q=");
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.q).toBeUndefined();
@@ -770,7 +773,7 @@ describe("GET /notices/source/:sourceId — search query", () => {
     await request(httpServer).get("/notices/source/skku-main?q=%20%20%20");
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.q).toBeUndefined();
@@ -781,7 +784,7 @@ describe("GET /notices/source/:sourceId — search query", () => {
     await request(httpServer).get("/notices/source/skku-main");
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.q).toBeUndefined();
@@ -799,7 +802,7 @@ describe("GET /notices/source/:sourceId — search query", () => {
     );
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.q).toBe("공지");
@@ -817,12 +820,13 @@ describe("GET /notices/source/:sourceId — search query", () => {
     );
 
     // Assert
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({
         q: "장학금",
         type: "action_required",
       }),
+      expect.any(Number),
     );
   });
 
@@ -833,9 +837,10 @@ describe("GET /notices/source/:sourceId — search query", () => {
     );
 
     // Assert
-    expect(listNotices).toHaveBeenCalledWith(
+    expect(listScannedRows).toHaveBeenCalledWith(
       "skku-main",
       expect.objectContaining({ q: "hello" }),
+      expect.any(Number),
     );
   });
 
@@ -845,7 +850,7 @@ describe("GET /notices/source/:sourceId — search query", () => {
     await request(httpServer).get(`/notices/source/skku-main?q=${tooLong}`);
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.q).toBeUndefined();
@@ -856,7 +861,7 @@ describe("GET /notices/source/:sourceId — search query", () => {
     await request(httpServer).get("/notices/source/skku-main?q=abc%00def");
 
     // Act
-    const callArgs = listNotices.mock.calls[0]![1];
+    const callArgs = listScannedRows.mock.calls[0]![1];
 
     // Assert
     expect(callArgs.q).toBeUndefined();

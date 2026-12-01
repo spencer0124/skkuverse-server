@@ -8,7 +8,7 @@
  * On a read of two or more sources, each article is one row across all its pages (umbrella ADR 0001): the
  * service scans past the page and keeps a row only as its cluster's shown copy, the first in list order, and the
  * fake's member lookup finds the copies an earlier page served. A crawl that moves `crawledAt` between two page
- * reads changes no row. A read of one source serves every copy.
+ * reads changes no row. A read of one source collapses a board's own reposts the same way.
  */
 import { ObjectId } from "mongodb";
 import type { Clock } from "../../infra/clock";
@@ -256,20 +256,70 @@ describe("NoticesListService.listNotices on several boards", () => {
     expect(second).toMatchObject({ hasMore: false, nextCursor: null });
   });
 
-  it("serves every copy on a read of one source, named once or twice", async () => {
+  it("serves each article once on a read of one source, named once or twice, as its newest copy on that board", async () => {
     // Arrange
     const repository = new FakeNoticesListRepository();
     repository.docs = copies();
     const service = serviceAt(repository);
-    const boardCopies = [25, 23, 21, 20, 17, 16, 14, 13, 11, 9, 8, 7];
+    // K: 25 of 25, 23 and 21; A: 20; B: 16; C: 17; D: 13; E: 14; F: 11; H: 9; I: 8 of 8 and 7 (a board's own repost).
+    const boardArticles = [25, 20, 17, 16, 14, 13, 11, 9, 8];
 
     // Act
     const byPath = await service.listNotices("skku-notice03", { limit: 20, cursor: null });
     const namedTwice = await service.listNotices(["skku-notice03", "skku-notice03"], { limit: 20, cursor: null });
 
     // Assert
-    expect(byPath.notices.map((notice) => notice.articleNo)).toEqual(boardCopies);
-    expect(namedTwice.notices.map((notice) => notice.articleNo)).toEqual(boardCopies);
+    expect(byPath.notices.map((notice) => notice.articleNo)).toEqual(boardArticles);
+    expect(namedTwice.notices.map((notice) => notice.articleNo)).toEqual(boardArticles);
+  });
+});
+
+describe("NoticesListService.listNotices on one board with reposts", () => {
+  const original = new ObjectId("0000000000000000000000a1");
+  const other = new ObjectId("0000000000000000000000b2");
+  // Article 10 was posted first; 30 and 20 repost it on the same board on later days, 25 reposts article 12, and 9
+  // is a copy on another board, which a read of this one never counts.
+  const board = (): NoticeDoc[] => [
+    doc(30, "2026-10-30", { dupOf: original }),
+    doc(29, "2026-10-29"),
+    doc(25, "2026-10-25", { dupOf: other }),
+    doc(20, "2026-10-20", { dupOf: original }),
+    doc(15, "2026-10-15"),
+    doc(12, "2026-10-12", { dupOf: other }),
+    doc(10, "2026-10-10", { dupOf: original }),
+    doc(9, "2026-10-09", { sourceId: "skku-notice03", dupOf: original }),
+  ];
+
+  it.each([1, 2, 3])("serves a reposted notice once at limit %i, at its newest copy, page by page with no row lost or repeated", async (limit) => {
+    // Arrange
+    const repository = new FakeNoticesListRepository();
+    repository.docs = board();
+    const service = serviceAt(repository);
+    const pages: NoticeList[] = [];
+
+    // Act
+    for (let cursor: CursorPayload | null = null; pages.length === 0 || cursor !== null; ) {
+      const page: NoticeList = await service.listNotices("skku-notice02", { limit, cursor });
+      pages.push(page);
+      cursor = page.nextCursor === null || pages.length > 20 ? null : decodeCursor(page.nextCursor);
+    }
+
+    // Assert
+    expect(pages.flatMap((page) => page.notices.map((notice) => notice.articleNo))).toEqual([30, 29, 25, 15]);
+    expect(pages.map((page) => page.hasMore)).toEqual([...Array(pages.length - 1).fill(true), false]);
+  });
+
+  it("serves a notice that no copy repeats as it is stored, whether or not the crawler has linked it", async () => {
+    // Arrange
+    const repository = new FakeNoticesListRepository();
+    repository.docs = [doc(3, "2026-10-14"), doc(2, "2026-10-13", { dupOf: new ObjectId("0000000000000000000000c3") }), doc(1, "2026-10-12")];
+    const service = serviceAt(repository);
+
+    // Act
+    const page = await service.listNotices("skku-notice02", { limit: 10, cursor: null });
+
+    // Assert
+    expect(page.notices.map((notice) => notice.articleNo)).toEqual([3, 2, 1]);
   });
 });
 

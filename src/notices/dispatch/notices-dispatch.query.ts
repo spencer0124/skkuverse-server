@@ -1,5 +1,5 @@
-import type { Document } from "mongodb";
-import type { ClaimWindow, PushedFields, ReleasedFields, SkippedFields } from "./notices-dispatch.types";
+import type { Document, ObjectId } from "mongodb";
+import type { ClaimWindow, PushedCopy, PushedFields, ReleasedFields, SkippedFields } from "./notices-dispatch.types";
 
 // QUIRK(atlas): the claim filter and DISPATCH_PENDING_INDEX's partial filter share this, so the planner can use the
 // index; an equality on null, not `$ne: null`, because a partial filter takes no `$ne`.
@@ -27,6 +27,15 @@ export const CLAIM_SORT = { date: -1, _id: -1 } as const;
 
 export function toClaimUpdate(claimedAt: Date): Document {
   return { $set: { dispatchClaimedAt: claimedAt } };
+}
+
+export const PUSHED_COPY_PROJECTION = { _id: 1, sourceId: 1, dupOf: 1, pushedAt: 1 } as const satisfies Record<keyof PushedCopy, 1>;
+
+// WHY: no floor but the epoch: the window is the cluster's latest push, so an older push still names a covered board.
+// The crawler stamps a backlog notice with the epoch, which no push happened at. `pushSkippedReason: null` leaves out
+// every skip, whose `pushedAt` is only its resolution.
+export function toPushedCopiesFilter(clusterIds: readonly ObjectId[], excludeIds: readonly ObjectId[]): Document {
+  return { dupOf: { $in: [...clusterIds] }, pushedAt: { $gt: new Date(0) }, pushSkippedReason: null, _id: { $nin: [...excludeIds] } };
 }
 
 export function toPushedUpdate(fields: PushedFields): Document {

@@ -3,8 +3,9 @@ import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
 import type { CategoryConfig } from "../notices.types";
-import { DEPARTMENT_CATEGORY_ID, PUSH_TITLE_MARK } from "./notices-dispatch.constants";
-import type { ClaimWindow, DispatchPolicy, PushedFields, PushTabs, PushText, ReleasedFields, SkippedFields } from "./notices-dispatch.types";
+import { buildTopics } from "../notices.topics";
+import { DEPARTMENT_CATEGORY_ID, PUSH_TITLE_MARK, REPOST_PUSH_AFTER_DAYS } from "./notices-dispatch.constants";
+import type { ClaimWindow, DispatchPolicy, PushedCopy, PushedFields, PushPlan, PushTabs, PushText, ReleasedFields, SkippedFields, SkipReason } from "./notices-dispatch.types";
 
 // WHY: a push error is kept for a person to read: 500 characters hold the Cloud Function's status and message.
 const MAX_PUSH_ERROR_LENGTH = 500;
@@ -25,9 +26,10 @@ export function toPushedFields(at: Date): PushedFields {
   return { pushedAt: at, dispatchClaimedAt: null, pushError: null };
 }
 
-// WHY: no board of the group has a topic, so nobody can be sent it: resolved as a skip, which no attempt counts.
-export function toSkippedFields(at: Date): SkippedFields {
-  return { pushedAt: at, pushSkippedReason: "no-topic", dispatchClaimedAt: null, pushError: null };
+// WHY: a skip is resolved, so no claim takes it again, and counts no attempt. "no-topic": no board of the group has a
+// topic, so nobody can be sent it. "duplicate": every board of the group is one the cluster's earlier push reached.
+export function toSkippedFields(at: Date, reason: SkipReason = "no-topic"): SkippedFields {
+  return { pushedAt: at, pushSkippedReason: reason, dispatchClaimedAt: null, pushError: null };
 }
 
 // WHY: a failed send releases the lease, so the next sweep retries it while attempts remain.
@@ -73,4 +75,29 @@ export function groupByClusterKey<T extends Pick<NoticeDoc, "_id" | "dupOf">>(no
   const groups = new Map<string, T[]>();
   for (const notice of notices) groups.set(clusterKeyOf(notice), [...(groups.get(clusterKeyOf(notice)) ?? []), notice]);
   return [...groups.values()];
+}
+
+/** SEE: docs/decisions/0005-notice-dispatch-content-group.md — only a push this recent covers a board. */
+export function toCoverageStart(now: Date): Date {
+  return new Date(now.getTime() - REPOST_PUSH_AFTER_DAYS * 86_400_000);
+}
+
+// WHY: keyed like the in-sweep groups, so a claimed group finds its cluster's covered topics by its own key. The window
+// is the cluster's: while its latest push is after `since`, every board it ever pushed is covered; else none is.
+export function toCoveredTopicsByCluster(copies: readonly PushedCopy[], since: Date): Map<string, string[]> {
+  const clusters = new Map<string, { topics: Set<string>; latest: number }>();
+  for (const copy of copies) {
+    const cluster = clusters.get(clusterKeyOf(copy)) ?? { topics: new Set<string>(), latest: 0 };
+    for (const topic of buildTopics(copy)) cluster.topics.add(topic);
+    cluster.latest = Math.max(cluster.latest, copy.pushedAt?.getTime() ?? 0);
+    clusters.set(clusterKeyOf(copy), cluster);
+  }
+  const inWindow = [...clusters].filter(([, { latest }]) => latest > since.getTime());
+  return new Map(inWindow.map(([key, { topics }]) => [key, [...topics].sort()]));
+}
+
+// WHY: the push function drops every device on an excluded topic, also one that is on a new topic too: it already
+// had the notice. The covered topics are sent whole, which is what excludes those devices.
+export function toPushPlan(topics: readonly string[], coveredTopics: readonly string[]): PushPlan {
+  return { topics: topics.filter((topic) => !coveredTopics.includes(topic)), excludeTopics: [...coveredTopics] };
 }

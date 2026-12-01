@@ -11,6 +11,8 @@ export interface FcmResponse {
   sent?: number;
   failed?: number;
   cleanedUp?: number;
+  /** QUIRK(push-function): the count of devices dropped for `excludeTopics`; a function that predates it does not answer it. */
+  excluded?: number;
   [k: string]: unknown;
 }
 
@@ -35,6 +37,7 @@ function logSuppressed(payload: PushPayload): void {
       miniAppId: miniapp?.miniAppId,
       notificationId: miniapp?.notificationId,
       topics: notice?.topics,
+      excludeTopics: notice?.excludeTopics,
       title_ko: payload.title_ko,
     },
     "Push suppressed (PUSH_DELIVERY=suppressed); the Cloud Function was not called",

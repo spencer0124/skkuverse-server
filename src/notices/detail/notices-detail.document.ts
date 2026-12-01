@@ -1,5 +1,8 @@
 import type { NoticeDoc } from "../notices.document";
 
+/** SEE: docs/decisions/0005-notice-dispatch-content-group.md: a copy of the same article on another board. */
+export type NoticeCopyRef = Pick<NoticeDoc, "sourceId" | "articleNo">;
+
 export type NoticeDetailRow = Pick<
   NoticeDoc,
   | "_id" | "sourceId" | "articleNo" | "title" | "category" | "author" | "department" | "date" | "views" | "cleanMarkdown"

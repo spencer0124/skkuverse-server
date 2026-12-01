@@ -15,18 +15,6 @@ export class NoticesListRepository implements OnModuleInit {
     return ensureIndexesAtBoot("notices", () => this.ensureIndexes(), { attempts: 3, backoffMs: 1_000, failLevel: "error" });
   }
 
-  listNotices(scope: NoticeScope, query: NoticeListQuery): Promise<NoticeListRow[]> {
-    return this.notices()
-      .find<NoticeListRow>(toNoticeListFilter(scope, query, config.notices.serviceStartDate), {
-        projection: LIST_PROJECTION,
-        maxTimeMS: HOT_READ_MAX_TIME_MS,
-      })
-      .sort(LIST_SORT)
-      .hint(FORCE_INDEX)
-      .limit(query.limit + 1)
-      .toArray();
-  }
-
   // QUIRK(atlas): a find's first batch holds 101 documents unless `batchSize` says more; past that each batch is a round trip.
   listScannedRows(scope: NoticeScope, query: NoticeListQuery, size: number): Promise<ScannedRow[]> {
     return this.notices()

@@ -100,7 +100,7 @@ export interface NoticeDoc {
   aiSummaryAt?: Date | null;
   // WHY: NoticesDispatchRepository is the only writer of the five push fields (dispatch/).
   pushedAt?: Date | null;
-  pushSkippedReason?: "no-topic" | null;
+  pushSkippedReason?: "no-topic" | "duplicate" | null;
   pushAttempts?: number;
   dispatchClaimedAt?: Date | null;
   pushError?: string | null;
@@ -112,8 +112,8 @@ export interface NoticeDoc {
   brief?: unknown;
   audience?: unknown;
   refs?: unknown;
-  // CONTRACT(skkuverse-crawler): the `_id` of the earliest copy sharing this notice's trimmed title and contentHash, so
-  // copies are exactly the notices with equal `dupOf` (skkuverse/docs/decisions/0001-notice-data-ownership.md).
+  // CONTRACT(skkuverse-crawler): the `_id` of the earliest copy of this notice, so copies are exactly the notices with
+  // equal `dupOf`: the two exact keys are in skkuverse-crawler/docs/notice-schema.md and skkuverse/docs/decisions/0014-exact-duplicate-notices.md.
   // A notice the crawler has not linked yet lacks it.
   dupOf?: ObjectId | null;
 }

@@ -1024,6 +1024,24 @@
           "type": "null"
         }
       ]
+    },
+    "alsoPostedOn": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "articleNo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sourceId",
+          "articleNo"
+        ]
+      }
     }
   },
   "required": [
@@ -1040,6 +1058,7 @@
     "schedule",
     "brief",
     "audience",
-    "refs"
+    "refs",
+    "alsoPostedOn"
   ]
 }
