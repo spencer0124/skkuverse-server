@@ -8,6 +8,7 @@ import { ObjectId } from "mongodb";
 import type { NoticeBlocks } from "../../blocks/notices-blocks.types";
 import type { NoticeDetailRow } from "../../detail/notices-detail.document";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
+import { noticesConfig } from "../../notices.config";
 import { toDetailV2 } from "./notices-v2-detail.mapper";
 
 const ROW: NoticeDetailRow = {
@@ -20,12 +21,13 @@ const ROW: NoticeDetailRow = {
   crawledAt: new Date("2026-10-14T05:30:10.676Z"),
 };
 const NO_BLOCKS: NoticeBlocks = { brief: null, audience: null, refs: null };
+const { sourceById } = noticesConfig;
 const NO_PREVIEWS: ReadonlyMap<string, LinkPreview> = new Map();
 
 describe("toDetailV2", () => {
   it("serves defaults for every optional field the crawler may leave out", () => {
     // Act & Assert
-    expect(toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, NO_PREVIEWS, [])).toEqual({
+    expect(toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies: [], sourceById })).toEqual({
       sourceId: "skku-notice02",
       articleNo: 140482,
       title: "제목",
@@ -44,15 +46,29 @@ describe("toDetailV2", () => {
     });
   });
 
-  it("serves the copies it is given as source and article number alone", () => {
+  it("serves each copy with its board's name from the source config, its posting date and its page", () => {
     // Arrange
-    const copies = [{ sourceId: "skku-notice03", articleNo: 7 }, { sourceId: "skku-main", articleNo: 142349 }];
+    const copies = [
+      { sourceId: "skku-notice03", articleNo: 7, date: "2026-10-15", sourceUrl: "https://www.skku.edu/y", title: "not served" },
+      { sourceId: "skku-main", articleNo: 142349, date: "2026-10-14 09:30", sourceUrl: "https://www.skku.edu/z" },
+    ];
 
     // Act
-    const detail = toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, NO_PREVIEWS, copies);
+    const detail = toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies, sourceById });
 
     // Assert
-    expect(detail.alsoPostedOn).toEqual(copies);
+    expect(detail.alsoPostedOn).toEqual([
+      { sourceId: "skku-notice03", articleNo: 7, sourceName: "성균관대_통합(입학)", date: "2026-10-15", sourceUrl: "https://www.skku.edu/y" },
+      { sourceId: "skku-main", articleNo: 142349, sourceName: "학부통합(학사)", date: "2026-10-14 09:30", sourceUrl: "https://www.skku.edu/z" },
+    ]);
+  });
+
+  it("refuses a copy whose source the config does not know instead of naming it with a guess", () => {
+    // Arrange
+    const copies = [{ sourceId: "no-such-board", articleNo: 1, date: "2026-10-15", sourceUrl: "https://www.skku.edu/y" }];
+
+    // Act & Assert
+    expect(() => toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies, sourceById })).toThrow("no-such-board");
   });
 
   it("serves the stored body, department and views, and attachments as name and url alone", () => {
@@ -66,7 +82,7 @@ describe("toDetailV2", () => {
     };
 
     // Act
-    const detail = toDetailV2({ doc, schedule: null, blocks: NO_BLOCKS }, NO_PREVIEWS, []);
+    const detail = toDetailV2({ doc, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies: [], sourceById });
 
     // Assert
     expect(detail).toMatchObject({ department: "학부통합(학사)", views: 77, contentMarkdown: "본문", attachments: [{ name: "a.pdf", url: "https://www.skku.edu/a.pdf" }] });
@@ -80,7 +96,7 @@ describe("toDetailV2", () => {
     [5, true],
   ])("reads an edit count of %j as isEdited %j, and serves no count", (editCount, isEdited) => {
     // Act
-    const detail = toDetailV2({ doc: { ...ROW, editCount }, schedule: null, blocks: NO_BLOCKS }, NO_PREVIEWS, []);
+    const detail = toDetailV2({ doc: { ...ROW, editCount }, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies: [], sourceById });
 
     // Assert
     expect(detail.isEdited).toBe(isEdited);
@@ -97,7 +113,7 @@ describe("toDetailV2", () => {
     };
 
     // Act
-    const detail = toDetailV2({ doc: ROW, schedule: [], blocks }, NO_PREVIEWS, []);
+    const detail = toDetailV2({ doc: ROW, schedule: [], blocks }, { previews: NO_PREVIEWS, copies: [], sourceById });
 
     // Assert
     expect([detail.brief, detail.audience, detail.refs, detail.schedule]).toEqual([blocks.brief, null, blocks.refs, []]);
@@ -120,7 +136,7 @@ describe("toDetailV2, the links of the refs", () => {
     const previews = new Map([["https://forms.gle/MPL67yBXabiokje77", { title: "참가 신청", siteName: "Google Forms" }]]);
 
     // Act
-    const detail = toDetailV2({ doc: ROW, schedule: null, blocks: { ...NO_BLOCKS, refs } }, previews, []);
+    const detail = toDetailV2({ doc: ROW, schedule: null, blocks: { ...NO_BLOCKS, refs } }, { previews, copies: [], sourceById });
 
     // Assert
     expect(detail.refs).toEqual({
@@ -136,6 +152,6 @@ describe("toDetailV2, the links of the refs", () => {
 
   it("serves null refs as null, whatever previews it is given", () => {
     // Act & Assert
-    expect(toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, new Map([["https://forms.gle/x", { title: "t", siteName: null }]]), []).refs).toBeNull();
+    expect(toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, { previews: new Map([["https://forms.gle/x", { title: "t", siteName: null }]]), copies: [], sourceById }).refs).toBeNull();
   });
 });

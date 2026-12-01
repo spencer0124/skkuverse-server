@@ -34,4 +34,4 @@ export const DETAIL_PROJECTION = {
   dupOf: 1,
 } as const satisfies Record<keyof NoticeDetailRow, 1>;
 
-export const COPY_PROJECTION = { _id: 0, sourceId: 1, articleNo: 1 } as const;
+export const COPY_PROJECTION = { _id: 0, sourceId: 1, articleNo: 1, date: 1, sourceUrl: 1 } as const;
