@@ -1,8 +1,8 @@
 /**
  * The v2 list item and page: a row is cut to the fields the app reads, a missing view count reads as 0 and a department
  * the crawler stored as "" or left out reads as null; the first body image is the read's first capture with the notice's
- * source URL as its referer, and null with no match; the page keeps its cursor and `hasMore`. Nothing of the summary,
- * the flags or the stored id reaches the item.
+ * source URL as its referer, and null with no match; the list title is the stored one's text, or null; the page keeps
+ * its cursor and `hasMore`. Nothing of the summary, the flags or the stored id reaches the item.
  */
 import { ObjectId } from "mongodb";
 import type { NoticeListRow } from "../../list/notices-list.document";
@@ -29,7 +29,19 @@ const ROW: NoticeListRow = {
 describe("toListItemV2", () => {
   it("keeps the source, article, title, department, date, views and image, and nothing else of the row", () => {
     // Act & Assert
-    expect(toListItemV2(ROW)).toEqual({ sourceId: "skku-notice02", articleNo: 140482, title: "제목", department: "학부통합(학사)", date: "2026-10-14", views: 41, image: null });
+    expect(toListItemV2(ROW)).toEqual({ sourceId: "skku-notice02", articleNo: 140482, title: "제목", listTitle: null, department: "학부통합(학사)", date: "2026-10-14", views: 41, image: null });
+  });
+
+  it("serves the text of the stored list title as listTitle, and null for a row with none or one of another version", () => {
+    // Arrange
+    const current = { text: "장학생 선발", version: "listTitle-1" };
+
+    // Act & Assert
+    expect([
+      toListItemV2({ ...ROW, listTitle: current }).listTitle,
+      toListItemV2({ ...ROW, listTitle: { ...current, version: "listTitle-2" } }).listTitle,
+      toListItemV2(ROW).listTitle,
+    ]).toEqual(["장학생 선발", null, null]);
   });
 
   it("serves the first capture of the image match with the row's source URL as its referer", () => {

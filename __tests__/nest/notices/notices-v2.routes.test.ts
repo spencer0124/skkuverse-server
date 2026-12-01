@@ -123,7 +123,7 @@ beforeEach(() => {
 });
 
 describe("GET /v2/notices/source/:sourceId", () => {
-  it("serves each notice as exactly its source, article, title, department, date, views and first body image, and the page's cursor", async () => {
+  it("serves each notice as exactly its source, article, title, list title, department, date, views and first body image, and the page's cursor", async () => {
     // Arrange
     listRepository.docs = [notice(1), notice(2, { department: "", views: undefined })];
 
@@ -135,8 +135,8 @@ describe("GET /v2/notices/source/:sourceId", () => {
     expectWire(noticeListV2, res.body.data);
     expect(res.body.data).toEqual({
       notices: [
-        { sourceId: "skku-notice02", articleNo: 1002, title: "공지 2", department: null, date: "2026-11-12", views: 0, image: null },
-        { sourceId: "skku-notice02", articleNo: 1001, title: "공지 1", department: "학부통합(학사)", date: "2026-11-11", views: 41, image: null },
+        { sourceId: "skku-notice02", articleNo: 1002, title: "공지 2", listTitle: null, department: null, date: "2026-11-12", views: 0, image: null },
+        { sourceId: "skku-notice02", articleNo: 1001, title: "공지 1", listTitle: null, department: "학부통합(학사)", date: "2026-11-11", views: 41, image: null },
       ],
       nextCursor: null,
       hasMore: false,
@@ -152,7 +152,7 @@ describe("GET /v2/notices/source/:sourceId", () => {
     const res = await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
 
     // Assert
-    expect(Object.keys(res.body.data.notices[0] as object).sort()).toEqual(["articleNo", "date", "department", "image", "sourceId", "title", "views"]);
+    expect(Object.keys(res.body.data.notices[0] as object).sort()).toEqual(["articleNo", "date", "department", "image", "listTitle", "sourceId", "title", "views"]);
   });
 
   it("pages by the cursor it hands back, newest first, and says when the list ends", async () => {
@@ -285,6 +285,85 @@ describe("GET /v2/notices/source/:sourceId, the first body image", () => {
       [1002, { url: `${SITE}/two.png`, referer: "https://www.skku.edu/x/2" }],
       [1001, { url: `${SITE}/one.png`, referer: "https://www.skku.edu/x/1" }],
     ]);
+  });
+});
+
+describe("GET /v2/notices, the list title", () => {
+  const STORED = {
+    text: "장학생 선발 안내",
+    reason: null,
+    segments: [{ text: "2027년도 두산연강재단 ", role: "drop" }, { text: "장학생 선발 안내", role: "keep" }],
+    version: "listTitle-1",
+    run: { model: "claude-test" },
+  };
+
+  const listTitleOf = async (extra: Stored): Promise<unknown> => {
+    listRepository.docs = [notice(1, extra)];
+    const res = await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
+    expectWire(noticeListV2, res.body.data);
+    return res.body.data.notices[0].listTitle;
+  };
+
+  it("serves the text of a stored list title of the current version, and none of its segments, reason or run", async () => {
+    // Arrange
+    listRepository.docs = [notice(1, { listTitle: STORED })];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
+
+    // Assert
+    expectWire(noticeListV2, res.body.data);
+    expect(res.body.data.notices[0].listTitle).toBe("장학생 선발 안내");
+    expect(JSON.stringify(res.body.data)).not.toContain("segments");
+  });
+
+  it.each([
+    ["none stored", {}],
+    ["a null text", { listTitle: { ...STORED, text: null, reason: "no_hangul" } }],
+    ["an empty text", { listTitle: { ...STORED, text: "" } }],
+    ["another version", { listTitle: { ...STORED, version: "listTitle-2" } }],
+    ["a stored value that is no list title", { listTitle: "장학생 선발 안내" }],
+  ])("serves null for %s, so the app shows the title", async (_case, extra) => {
+    // Act & Assert
+    expect(await listTitleOf(extra)).toBeNull();
+  });
+
+  it("serves each notice its own list title on a list of several sources, and on a search", async () => {
+    // Arrange
+    listRepository.docs = [
+      notice(1, { sourceId: "skku-notice06", title: "장학 일정", listTitle: { ...STORED, text: "장학 일정 첫째" } }),
+      notice(2, { title: "장학 신청", listTitle: { ...STORED, text: "장학 신청 둘째" } }),
+      notice(3, { title: "수강 안내" }),
+    ];
+
+    // Act
+    const merged = await request(app.getHttpServer()).get("/v2/notices?sourceIds=skku-notice02,skku-notice06");
+    const searched = await request(app.getHttpServer()).get(`/v2/notices/source/skku-notice02?q=${encodeURIComponent("장학")}`);
+
+    // Assert
+    expectWire(noticeListV2, merged.body.data);
+    expect(merged.body.data.notices.map((n: { articleNo: number; listTitle: unknown }) => [n.articleNo, n.listTitle])).toEqual([
+      [1003, null],
+      [1002, "장학 신청 둘째"],
+      [1001, "장학 일정 첫째"],
+    ]);
+    expect(searched.body.data.notices.map((n: { articleNo: number; listTitle: unknown }) => [n.articleNo, n.listTitle])).toEqual([[1002, "장학 신청 둘째"]]);
+  });
+
+  it("serves the list title of the copy a board's list shows, when the board posted the notice twice", async () => {
+    // Arrange
+    const dupOf = idOf(1);
+    listRepository.docs = [
+      notice(1, { dupOf, listTitle: { ...STORED, text: "첫 게시" } }),
+      notice(2, { dupOf, listTitle: { ...STORED, text: "다시 게시" } }),
+    ];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
+
+    // Assert
+    expectWire(noticeListV2, res.body.data);
+    expect(res.body.data.notices.map((n: { articleNo: number; listTitle: unknown }) => [n.articleNo, n.listTitle])).toEqual([[1002, "다시 게시"]]);
   });
 });
 

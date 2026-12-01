@@ -16,6 +16,12 @@
           "title": {
             "type": "string"
           },
+          "listTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "department": {
             "type": [
               "string",
@@ -55,6 +61,7 @@
           "sourceId",
           "articleNo",
           "title",
+          "listTitle",
           "department",
           "date",
           "views",

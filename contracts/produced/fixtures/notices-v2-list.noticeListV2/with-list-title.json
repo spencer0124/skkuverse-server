@@ -1,0 +1,29 @@
+{
+  "_about": "Hand-written 2026-12-01, never captured: the field `listTitle` was added after the production capture, so this holds one item with the list title the crawler stored and one with none. The notices are those of production.json, the list title an invented shortening of the first title",
+  "data": {
+    "notices": [
+      {
+        "sourceId": "skku-notice06",
+        "articleNo": 140562,
+        "title": "2027년도 두산연강재단 장학생 선발 안내",
+        "listTitle": "2027년도 두산연강재단 장학생 선발",
+        "department": "성균관대_통합(장학)",
+        "date": "2026-10-14",
+        "views": 2723,
+        "image": null
+      },
+      {
+        "sourceId": "skku-notice06",
+        "articleNo": 140575,
+        "title": "(대학원)2026년도 동진장학연구재단 동진장학금 선발 안내",
+        "listTitle": null,
+        "department": "성균관대_통합(장학)",
+        "date": "2026-10-14",
+        "views": 1630,
+        "image": null
+      }
+    ],
+    "nextCursor": null,
+    "hasMore": false
+  }
+}

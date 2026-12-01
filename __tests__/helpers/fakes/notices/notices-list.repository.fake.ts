@@ -4,7 +4,8 @@
  * scope's sources, not deleted, on or after the service start date, the type and the search text. The scan adds the
  * cursor, sorts newest first by (date, _id) and reads `size` rows with SCAN_PROJECTION, and the read by ids serves
  * those notices newest first with LIST_PROJECTION, its `$regexFind` run over the body as a JavaScript regular
- * expression (the real one is pinned over a real mongod in notices-characterization.routes.test.ts). The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
+ * expression and its nested list title inclusion keeping the fields it names (the real ones are pinned over a real
+ * mongod in notices-characterization.routes.test.ts). The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
  * keys, and keeps only the fields of CLUSTER_MEMBER_PROJECTION.
  */
 import config from "../../../../src/infra/config";
@@ -23,6 +24,8 @@ const newestFirst = (a: NoticeDoc, b: NoticeDoc): number =>
   byCodeUnit(b.date, a.date) || byCodeUnit(b._id.toHexString(), a._id.toHexString());
 
 type RegexFind = { $regexFind: { input: string; regex: string } };
+type NestedInclusion = Readonly<Record<string, 1>>;
+type FieldSpec = 1 | RegexFind | NestedInclusion;
 
 /** What Mongo answers: null for an input that is no string, else the first match with its index and capture groups. */
 const regexFind = (doc: NoticeDoc, { input, regex }: RegexFind["$regexFind"]): { match: string; idx: number; captures: string[] } | null => {
@@ -31,12 +34,29 @@ const regexFind = (doc: NoticeDoc, { input, regex }: RegexFind["$regexFind"]): {
   return found && { match: found[0], idx: found.index, captures: found.slice(1) };
 };
 
-/** An inclusion projection, plus its `$regexFind` fields: only the listed fields that the document has. */
-const project = <T>(doc: NoticeDoc, projection: Record<string, 1 | RegexFind>): T =>
+const isEmbeddedDocument = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** `{ field: { a: 1, b: 1 } }` keeps the listed fields of an embedded document, and leaves out a stored value that is no document. */
+const includeNested = (stored: Record<string, unknown>, fields: NestedInclusion): Record<string, unknown> =>
+  Object.fromEntries(Object.keys(fields).filter((key) => Object.hasOwn(stored, key)).map((key) => [key, stored[key]]));
+
+const isRegexFind = (spec: Exclude<FieldSpec, 1>): spec is RegexFind => "$regexFind" in spec;
+
+const isProjected = (doc: NoticeDoc, field: string, spec: FieldSpec): boolean =>
+  spec === 1 ? Object.hasOwn(doc, field) : isRegexFind(spec) || isEmbeddedDocument(doc[field as keyof NoticeDoc]);
+
+const projectField = (doc: NoticeDoc, field: string, spec: FieldSpec): unknown => {
+  const stored = doc[field as keyof NoticeDoc];
+  if (spec === 1) return stored;
+  return isRegexFind(spec) ? regexFind(doc, spec.$regexFind) : includeNested(stored as Record<string, unknown>, spec);
+};
+
+/** An inclusion projection, plus its `$regexFind` fields and nested inclusions: only the listed fields that the document has. */
+const project = <T>(doc: NoticeDoc, projection: Record<string, FieldSpec>): T =>
   Object.fromEntries(
     Object.entries(projection)
-      .filter(([field, spec]) => spec !== 1 || Object.hasOwn(doc, field))
-      .map(([field, spec]) => [field, spec === 1 ? doc[field as keyof NoticeDoc] : regexFind(doc, spec.$regexFind)]),
+      .filter(([field, spec]) => isProjected(doc, field, spec))
+      .map(([field, spec]) => [field, projectField(doc, field, spec)]),
   ) as unknown as T;
 
 export class FakeNoticesListRepository implements PublicOf<NoticesListRepository> {

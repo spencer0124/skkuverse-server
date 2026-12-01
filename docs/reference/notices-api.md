@@ -295,6 +295,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
         "sourceId": "skku-notice06",
         "articleNo": 140562,
         "title": "2027년도 두산연강재단 장학생 선발 안내",
+        "listTitle": "2027년도 두산연강재단 장학생 선발",
         "department": "성균관대_통합(장학)",
         "date": "2026-10-14",
         "views": 2723,
@@ -311,6 +312,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | --- | --- |
 | `sourceId`, `articleNo` | The notice's identity: its board and its number there. Key a row on both, and open the detail with them |
 | `title` | The notice's title |
+| `listTitle` | The title the crawler shortened for the list row, as it stored it, or `null`: the notice has none stored (crawled before the stage existed), the stored one has no text (the stage made none, as for a title with no Hangul), or its version is not `listTitle-1`. The app shows `title` then. The server computes nothing: it reads the stored `listTitle.text` and sends it as it is; the segments, the reason and the run stay in storage. The detail and the push keep `title` |
 | `department` | The board's own name for the department that posted it; `null` when the crawler stored none. The app names a board by its tab, and falls back to this |
 | `date` | The posting day, `YYYY-MM-DD`; a board crawled before 2026-08-06 may append a space and `HH:mm`, so read the first ten characters |
 | `views` | The board's own view count as of the last crawl, `0` when the crawler stored none |

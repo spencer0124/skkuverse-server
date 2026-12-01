@@ -50,6 +50,8 @@ export const LIST_PROJECTION = {
   summaryApplication: 1,
   summaryDates: 1,
   dupOf: 1,
+  // WHY: the list item reads the list title's text and version alone; its segments and run stay in the database.
+  listTitle: { text: 1, version: 1 },
   firstImage: { $regexFind: { input: "$cleanMarkdown", regex: FIRST_IMAGE_PATTERN } },
 } as const satisfies Record<keyof NoticeListRow, 1 | Document>;
 

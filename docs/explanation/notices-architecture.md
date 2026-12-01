@@ -37,7 +37,8 @@ The crawler owns the `notices` collection: it writes every document, and skkuver
 | summary brief (`NoticeSummaryBrief`) | The list cell's one-liner and badge dates | `toSummaryBrief` | — |
 | cursor (`CursorPayload`) | The last served row's date and id, the next page's start | `encodeCursor`, `decodeCursor` | — |
 | page (`NoticePage`) | The served rows of a scan, at most the limit, one per article | `toNextPage` | `FindResult` |
-| next-version list item | A notice as the `v2` list cell shows it: source, article, title, department, date, views and first image, and no summary, flag or stored id | `toListItemV2` | — |
+| next-version list item | A notice as the `v2` list cell shows it: source, article, title, list title, department, date, views and first image, and no summary, flag or stored id | `toListItemV2` | — |
+| list title (`listTitle`) | The title the crawler shortened for the list row: the `text` of the stored `listTitle`, which the list read projects with its `version` and no more, and the `v2` item serves as it is when the version is `listTitle-1` and the text is a non-empty string, else null; the server derives nothing from the title | `toListTitle` | — |
 | first image (`firstImage`) | A notice's first body image that is no icon: the `$regexFind` of `LIST_PROJECTION` over the stored `cleanMarkdown`, so a list read returns the match and never the body; the `v2` item serves its address as `image.url` with the notice's `sourceUrl` as `image.referer` | `FIRST_IMAGE_PATTERN` | — |
 | next-version detail | One notice as the `v2` detail screen reads it: the list item's fields, the source URL, whether it was edited, the Markdown body, attachments as name and URL, the schedule and the three blocks | `toDetailV2` | — |
 | detail row (`NoticeDetailRow`) | The fields of a notice the detail read loads | `DETAIL_PROJECTION` | — |

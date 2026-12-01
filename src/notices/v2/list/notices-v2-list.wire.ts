@@ -4,6 +4,8 @@ const noticeListItemV2 = z.object({
   sourceId: z.string(),
   articleNo: z.number(),
   title: z.string(),
+  /** WHY: the title shortened for the list row, as the crawler stored it; null when none is stored, and the app shows `title` then. */
+  listTitle: z.string().nullable(),
   /** WHY: the board's own name for the department that posted the notice; null when the crawler stored none. */
   department: z.string().nullable(),
   /** WHY: the posting day, `YYYY-MM-DD`; a board crawled before 2026-08-06 may append a space and `HH:mm`, so read its first ten characters. */

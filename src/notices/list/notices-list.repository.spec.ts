@@ -90,6 +90,17 @@ describe("NoticesListRepository.listNoticesByIds projection", () => {
   });
 });
 
+describe("NoticesListRepository.listNoticesByIds list title projection", () => {
+  it("loads the stored list title's text and version, and none of its segments, reason or run", async () => {
+    // Act
+    await new NoticesListRepository().listNoticesByIds([new ObjectId("66a1b2c3d4e5f6a7b8c9d001")]);
+
+    // Assert
+    const options = find.mock.calls[0]?.[1] as { projection: Record<string, unknown> };
+    expect(options.projection.listTitle).toEqual({ text: 1, version: 1 });
+  });
+});
+
 describe("NoticesListRepository.listScannedRows", () => {
   it("reads the list's filter, sort and hint for `size` rows in one batch, with only the fields that order a row, key its cluster and fill the cursor", async () => {
     // Arrange
