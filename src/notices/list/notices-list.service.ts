@@ -3,9 +3,9 @@ import { Clock } from "../../infra/clock";
 import { clusterKeyOf } from "../notices.rules";
 import { CLUSTER_SCAN_FACTOR, MAX_SCANS_PER_PAGE } from "./notices-list.constants";
 import type { ScannedRow } from "./notices-list.document";
-import { toListItem, toNextPage, toNoticePage } from "./notices-list.mapper";
+import { toListItem, toNextPage } from "./notices-list.mapper";
 import { NoticesListRepository } from "./notices-list.repository";
-import { hasSeveralSources, selectShownRows } from "./notices-list.rules";
+import { selectShownRows } from "./notices-list.rules";
 import type { NoticeListQuery, NoticePage, NoticeScope, ShownScan } from "./notices-list.types";
 import type { NoticeList } from "./notices-list.wire";
 
@@ -23,11 +23,7 @@ export class NoticesListService {
   }
 
   listNoticePage(scope: NoticeScope, query: NoticeListQuery): Promise<NoticePage> {
-    return hasSeveralSources(scope) ? this.listShownPage(scope, query) : this.listOneSourcePage(scope, query);
-  }
-
-  private async listOneSourcePage(scope: NoticeScope, query: NoticeListQuery): Promise<NoticePage> {
-    return toNoticePage(await this.repository.listNotices(scope, query), query.limit);
+    return this.listShownPage(scope, query);
   }
 
   private async listShownPage(scope: NoticeScope, query: NoticeListQuery): Promise<NoticePage> {

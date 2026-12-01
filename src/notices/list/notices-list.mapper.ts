@@ -16,13 +16,6 @@ export function toNextPage(after: Pick<NoticeListRow, "_id" | "date" | "crawledA
   return { nextCursor: encodeCursor({ d: after.date, c: new Date(after.crawledAt).toISOString(), i: after._id.toHexString() }), hasMore: true };
 }
 
-// WHY: a read of `limit + 1`: the extra document only says a next page exists, and the cursor is the last served row.
-export function toNoticePage(docs: NoticeListRow[], limit: number): NoticePage {
-  const hasMore = docs.length > limit;
-  const items = hasMore ? docs.slice(0, limit) : docs;
-  return { items, ...toNextPage(hasMore ? items.at(-1) : undefined) };
-}
-
 function toPeriodBrief(period: SummaryPeriod | null): Pick<NoticeSummaryBrief, "startAt" | "endAt"> {
   if (!period) return { startAt: null, endAt: null };
   const hasStart = !!(period.startDate || period.startTime);

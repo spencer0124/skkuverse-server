@@ -5,7 +5,7 @@ import { clusterKeyOf } from "../notices.rules";
 import type { SummaryType } from "../notices.types";
 import { OPEN_ENDED_DAYS } from "./notices-list.constants";
 import type { ClusterMember } from "./notices-list.document";
-import type { BriefDate, BriefDates, BriefEnd, NoticeScope } from "./notices-list.types";
+import type { BriefDate, BriefDates, BriefEnd } from "./notices-list.types";
 
 interface Span {
   start: moment.Moment | null;
@@ -184,11 +184,6 @@ export function selectRoleBadge(application: unknown, dates: unknown, now: Date)
   if (pending) return pending;
   if (windows.length > 0 || dues.length > 0) return closedBadge([...windows, ...dues]);
   return rangeBadge(spans, nowMs) ?? { type: "informational", startAt: null, endAt: null };
-}
-
-// WHY: umbrella ADR 0001 lists each article once only in a tab of several boards.
-export function hasSeveralSources(scope: NoticeScope): boolean {
-  return typeof scope !== "string" && new Set(scope).size > 1;
 }
 
 // WHY: the shown copy is the first in list order, whose (date, _id) a crawl never moves; `crawledAt` moves on a views

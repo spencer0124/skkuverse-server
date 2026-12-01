@@ -7,7 +7,7 @@
  */
 import type { SummaryDate } from "../notices.document";
 import { ObjectId } from "mongodb";
-import { hasSeveralSources, isV2Summary, selectEffectivePeriod, selectRoleBadge, selectShownRows } from "./notices-list.rules";
+import { isV2Summary, selectEffectivePeriod, selectRoleBadge, selectShownRows } from "./notices-list.rules";
 
 const NOW = new Date("2026-10-09T12:00:00+09:00");
 
@@ -416,18 +416,6 @@ describe("isV2Summary", () => {
   ])("%j → %j", (doc, expected) => {
     // Act & Assert
     expect(isV2Summary(doc)).toBe(expected);
-  });
-});
-
-describe("hasSeveralSources", () => {
-  it.each([
-    ["one source by path", "skku-notice03", false],
-    ["one source in a list", ["skku-notice03"], false],
-    ["one source named twice", ["skku-notice03", "skku-notice03"], false],
-    ["two sources", ["skku-notice03", "skku-notice08"], true],
-  ])("is %s: %s", (_case, scope, expected) => {
-    // Act & Assert
-    expect(hasSeveralSources(scope)).toBe(expected);
   });
 });
 

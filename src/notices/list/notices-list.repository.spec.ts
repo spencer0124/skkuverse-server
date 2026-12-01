@@ -1,7 +1,7 @@
 /**
- * NoticesListRepository's driver calls: the list read's filter, projection, sort, index hint and limit, and the
- * lookup of a scanned batch's other copies (both of which FakeNoticesListRepository follows), and the boot indexes the
- * hints name. These pin the query objects; what they match against real documents is
+ * NoticesListRepository's driver calls: the list scan's filter, projection, sort, index hint and size, the read of
+ * the served rows, and the lookup of a scanned batch's other copies (all of which FakeNoticesListRepository follows),
+ * and the boot indexes the hints name. These pin the query objects; what they match against real documents is
  * notices-characterization.routes.test.ts over a real mongod.
  */
 const toArray = jest.fn().mockResolvedValue([]);
@@ -21,7 +21,7 @@ jest.mock("../../infra/db", () => ({
 
 import { ObjectId } from "mongodb";
 import { HOT_READ_MAX_TIME_MS } from "../../infra/db";
-import { FORCE_INDEX, LIST_PROJECTION } from "./notices-list.query";
+import { FORCE_INDEX, LIST_PROJECTION, SCAN_PROJECTION } from "./notices-list.query";
 import { NoticesListRepository } from "./notices-list.repository";
 
 const START = "2026-03-09";
@@ -30,19 +30,19 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("NoticesListRepository.listNotices", () => {
-  it("reads one source's undeleted notices from the start date, newest first, hinted, one past the limit", async () => {
+describe("NoticesListRepository.listScannedRows, the read's scope", () => {
+  it("reads one source's undeleted notices from the start date, newest first, hinted, `size` rows", async () => {
     // Act
-    await new NoticesListRepository().listNotices("skku-notice02", { limit: 20, cursor: null });
+    await new NoticesListRepository().listScannedRows("skku-notice02", { limit: 20, cursor: null }, 105);
 
     // Assert
     expect(find.mock.calls[0]).toEqual([
       { sourceId: "skku-notice02", isDeleted: { $ne: true }, $and: [{ date: { $gte: START } }] },
-      { projection: LIST_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS },
+      { projection: SCAN_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS, batchSize: 105 },
     ]);
     expect(sort).toHaveBeenCalledWith({ date: -1, _id: -1 });
     expect(hint).toHaveBeenCalledWith({ sourceId: 1, date: -1, _id: -1 });
-    expect(limit).toHaveBeenCalledWith(21);
+    expect(limit).toHaveBeenCalledWith(105);
   });
 
   it("reads several sources with $in, and adds the type, the cursor and an escaped case-insensitive search", async () => {
@@ -50,7 +50,7 @@ describe("NoticesListRepository.listNotices", () => {
     const cursor = { d: "2026-04-01", i: "66a1b2c3d4e5f6a7b8c9d0e1" };
 
     // Act
-    await new NoticesListRepository().listNotices(["a", "b"], { limit: 5, type: "event", cursor, q: "a.b" });
+    await new NoticesListRepository().listScannedRows(["a", "b"], { limit: 5, type: "event", cursor, q: "a.b" }, 30);
 
     // Assert
     expect(find.mock.calls[0]?.[0]).toEqual({
@@ -68,7 +68,7 @@ describe("NoticesListRepository.listNotices", () => {
         },
       ],
     });
-    expect(limit).toHaveBeenCalledWith(6);
+    expect(limit).toHaveBeenCalledWith(30);
   });
 
   it("projects no body field and never the crawler's bookkeeping", () => {
@@ -78,10 +78,10 @@ describe("NoticesListRepository.listNotices", () => {
   });
 });
 
-describe("NoticesListRepository.listNotices projection", () => {
+describe("NoticesListRepository.listNoticesByIds projection", () => {
   it("loads the stored summary fields and none of the crawler's later stages: no facts, no first-seen instant", async () => {
     // Act
-    await new NoticesListRepository().listNotices("skku-notice02", { limit: 20, cursor: null });
+    await new NoticesListRepository().listNoticesByIds([new ObjectId("66a1b2c3d4e5f6a7b8c9d001")]);
 
     // Assert
     const options = find.mock.calls[0]?.[1] as { projection: Record<string, number> };

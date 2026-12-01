@@ -7,7 +7,7 @@
 import { ObjectId } from "mongodb";
 import type { NoticeDoc, SummaryDate } from "../notices.document";
 import { decodeCursor } from "../notices.rules";
-import { toSummaryBrief, encodeCursor, toListItem, toNextPage, toNoticePage } from "./notices-list.mapper";
+import { toSummaryBrief, encodeCursor, toListItem, toNextPage } from "./notices-list.mapper";
 
 const NOW = new Date("2026-10-09T12:00:00+09:00");
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
@@ -160,33 +160,6 @@ describe("toListItem", () => {
 
     // Assert
     expect(item).toMatchObject({ category: null, author: "작성자", views: 7, hasContent: true, hasAttachments: true, isEdited: true });
-  });
-});
-
-describe("toNoticePage", () => {
-  const doc = (n: number): NoticeDoc => ({
-    _id: new ObjectId(n.toString(16).padStart(24, "0")),
-    sourceId: "s",
-    articleNo: n,
-    title: "t",
-    date: "2026-10-1" + n,
-    crawledAt: new Date(ISO),
-    sourceUrl: "u",
-  });
-
-  it("keeps `limit` documents and seeds the cursor from the last one kept when one more was read", () => {
-    // Act
-    const page = toNoticePage([doc(3), doc(2), doc(1)], 2);
-
-    // Assert
-    expect(page.items.map((d) => d.articleNo)).toEqual([3, 2]);
-    expect(page.hasMore).toBe(true);
-    expect(decodeCursor(page.nextCursor)).toEqual({ d: "2026-10-12", c: ISO, i: doc(2)._id.toHexString() });
-  });
-
-  it("has no cursor when the read held `limit` documents or fewer", () => {
-    // Act & Assert
-    expect(toNoticePage([doc(2), doc(1)], 2)).toEqual({ items: [doc(2), doc(1)], nextCursor: null, hasMore: false });
   });
 });
 

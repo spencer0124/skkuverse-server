@@ -34,7 +34,7 @@ const detailRepository = new FakeNoticesDetailRepository();
 const rateLimitPolicy = new FakeRateLimitPolicy();
 const fakeClock: Clock = { now: () => new Date("2026-10-06T08:00:00.000Z") };
 let findNotice: jest.SpyInstance;
-let listNotices: jest.SpyInstance;
+let listScannedRows: jest.SpyInstance;
 let fetchSpy: jest.SpyInstance;
 let logCalls: jest.SpyInstance[];
 
@@ -65,7 +65,7 @@ afterAll(async () => {
 beforeEach(() => {
   jest.restoreAllMocks();
   findNotice = jest.spyOn(detailRepository, "findNotice");
-  listNotices = jest.spyOn(listRepository, "listNotices");
+  listScannedRows = jest.spyOn(listRepository, "listScannedRows");
   fetchSpy = jest.spyOn(global, "fetch");
   logCalls = (["info", "warn", "error"] as const).map((level) => jest.spyOn(logger, level));
 });
@@ -102,7 +102,7 @@ describe("GET /notices/overview", () => {
     // Assert
     const overviewLogs = logCalls.flatMap((spy) => spy.mock.calls).filter(([fields]) => String((fields as { event?: string } | undefined)?.event).startsWith("notices.overview"));
     expect(res.status).toBe(200);
-    expect(listNotices).not.toHaveBeenCalled();
+    expect(listScannedRows).not.toHaveBeenCalled();
     expect(findNotice).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(overviewLogs).toEqual([]);

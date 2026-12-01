@@ -1,11 +1,10 @@
 /**
  * In-memory NoticesListRepository over `docs`, with the real reads' filters, sort and limit (pinned in
  * notices-list.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): the
- * scope's sources, not deleted, on or after the service start date, the type and the search text. The list read adds
- * the cursor, sorts newest first by (date, _id), reads one more than the limit and keeps only the fields of
- * LIST_PROJECTION, its `$regexFind` run over the body as a JavaScript regular expression (the real one is pinned over a
- * real mongod in notices-characterization.routes.test.ts). The scan of several sources reads `size` rows the same way with SCAN_PROJECTION, and the read by
- * ids serves those notices newest first with LIST_PROJECTION. The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
+ * scope's sources, not deleted, on or after the service start date, the type and the search text. The scan adds the
+ * cursor, sorts newest first by (date, _id) and reads `size` rows with SCAN_PROJECTION, and the read by ids serves
+ * those notices newest first with LIST_PROJECTION, its `$regexFind` run over the body as a JavaScript regular
+ * expression (the real one is pinned over a real mongod in notices-characterization.routes.test.ts). The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
  * keys, and keeps only the fields of CLUSTER_MEMBER_PROJECTION.
  */
 import config from "../../../../src/infra/config";
@@ -44,14 +43,6 @@ export class FakeNoticesListRepository implements PublicOf<NoticesListRepository
   docs: NoticeDoc[] = [];
 
   async onModuleInit(): Promise<void> {}
-
-  async listNotices(scope: NoticeScope, query: NoticeListQuery): Promise<NoticeListRow[]> {
-    return this.inReadScope(scope, query)
-      .filter((doc) => !query.cursor || this.isAfterCursor(doc, query.cursor.d, query.cursor.i))
-      .sort(newestFirst)
-      .slice(0, query.limit + 1)
-      .map((doc) => project<NoticeListRow>(doc, LIST_PROJECTION));
-  }
 
   async listScannedRows(scope: NoticeScope, query: NoticeListQuery, size: number): Promise<ScannedRow[]> {
     return this.inReadScope(scope, query)
