@@ -2,9 +2,16 @@ import type { NoticeCopyRef } from "../../detail/notices-detail.document";
 import type { NoticeParts } from "../../detail/notices-detail.types";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
 import { textOrNull } from "../../notices.mapper";
+import type { SourceConfig } from "../../notices.types";
 import type { NoticeDetailV2 } from "./notices-v2-detail.wire";
 
-export function toDetailV2({ doc, schedule, blocks }: NoticeParts, previews: ReadonlyMap<string, LinkPreview>, copies: readonly NoticeCopyRef[]): NoticeDetailV2 {
+interface DetailV2Context {
+  previews: ReadonlyMap<string, LinkPreview>;
+  copies: readonly NoticeCopyRef[];
+  sourceById: ReadonlyMap<string, SourceConfig>;
+}
+
+export function toDetailV2({ doc, schedule, blocks }: NoticeParts, { previews, copies, sourceById }: DetailV2Context): NoticeDetailV2 {
   return {
     sourceId: doc.sourceId,
     articleNo: doc.articleNo,
@@ -20,6 +27,13 @@ export function toDetailV2({ doc, schedule, blocks }: NoticeParts, previews: Rea
     brief: blocks.brief,
     audience: blocks.audience,
     refs: blocks.refs && { ...blocks.refs, links: blocks.refs.links.map((link) => ({ ...link, preview: previews.get(link.url) ?? null })) },
-    alsoPostedOn: copies.map(({ sourceId, articleNo }) => ({ sourceId, articleNo })),
+    alsoPostedOn: copies.map(({ sourceId, articleNo, date, sourceUrl }) => ({ sourceId, articleNo, sourceName: sourceNameOf(sourceById, sourceId), date, sourceUrl })),
   };
+}
+
+// WHY: a source the config lacks means the crawler's config shipped ahead of this server; a guessed name would reach the sheet unnoticed.
+function sourceNameOf(sourceById: ReadonlyMap<string, SourceConfig>, sourceId: string): string {
+  const source = sourceById.get(sourceId);
+  if (source === undefined) throw new Error(`copy of the notice: unknown source ${sourceId}`);
+  return source.name;
 }

@@ -37,7 +37,7 @@ const doc = (extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
   title: "t",
   date: "2026-10-14",
   crawledAt: new Date("2026-10-14T00:00:00Z"),
-  sourceUrl: "u",
+  sourceUrl: `https://www.skku.edu/x/${extra.articleNo ?? 1}`,
   ...extra,
 });
 
@@ -106,9 +106,11 @@ describe("NoticesV2DetailService.findNotice, the other copies", () => {
     ]);
 
     // Assert
-    expect(first?.alsoPostedOn).toEqual([{ sourceId: "skku-notice03", articleNo: 2 }, { sourceId: "skku-notice04", articleNo: 3 }]);
-    expect(second?.alsoPostedOn).toEqual([{ sourceId: "skku-notice02", articleNo: 1 }, { sourceId: "skku-notice04", articleNo: 3 }]);
-    expect(third?.alsoPostedOn).toEqual([{ sourceId: "skku-notice02", articleNo: 1 }, { sourceId: "skku-notice03", articleNo: 2 }]);
+    const ref = (sourceId: string, articleNo: number, sourceName: string) => ({ sourceId, articleNo, sourceName, date: "2026-10-14", sourceUrl: `https://www.skku.edu/x/${articleNo}` });
+    const [main, admission, jobs] = [ref("skku-notice02", 1, "성균관대_통합(학사)"), ref("skku-notice03", 2, "성균관대_통합(입학)"), ref("skku-notice04", 3, "성균관대_통합(취업)")];
+    expect(first?.alsoPostedOn).toEqual([admission, jobs]);
+    expect(second?.alsoPostedOn).toEqual([main, jobs]);
+    expect(third?.alsoPostedOn).toEqual([main, admission]);
     expect(alone?.alsoPostedOn).toEqual([]);
   });
 });

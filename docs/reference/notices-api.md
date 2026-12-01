@@ -342,7 +342,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
       "emails": [],
       "version": "refs-3"
     },
-    "alsoPostedOn": [{ "sourceId": "skku-main", "articleNo": 142349 }, { "sourceId": "history-undergrad", "articleNo": 229079 }]
+    "alsoPostedOn": [{ "sourceId": "skku-main", "articleNo": 142349, "sourceName": "학부통합(학사)", "date": "2026-10-14", "sourceUrl": "https://www.skku.edu/..." }]
   }
 }
 ```
@@ -358,7 +358,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `schedule[].places`, `schedule[].parts[].places` | Every place the crawler stored for the entry, in its order, each `{ text, name, mapTarget }` as `place` is. Left out, like `place`, when the entry has none. `place` is the first of them, kept for app versions that read one place |
 | `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
-| `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; the app opens each at its own detail. The released detail does not serve it |
+| `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo, sourceName, date, sourceUrl }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; `sourceName` is the board's name in `sources.json`, so it names `skku-main` too, which `/notices/tabs` does not list; a copy whose source `sources.json` lacks fails the request. `date` and `sourceUrl` are the copy's own, in the same format as the notice's. The app opens each at its own detail. The released detail does not serve it |
 
 ## GET /v2/notices/places
 

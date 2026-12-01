@@ -8,7 +8,16 @@ const linkPreview = z.object({ title: z.string(), siteName: z.string().nullable(
 
 const noticeRefsV2 = noticeRefs.extend({ links: z.array(z.object({ url: z.string(), domain: z.string(), preview: linkPreview.nullable() })) });
 
-const copyRef = z.object({ sourceId: z.string(), articleNo: z.number() });
+const copyRef = z.object({
+  sourceId: z.string(),
+  articleNo: z.number(),
+  /** WHY: the copy's board name from the notice source config, as the app's source sheet lists it; the tabs config omits boards such as `skku-main`. */
+  sourceName: z.string(),
+  /** WHY: the copy's own posting day, in the notice's `date` format. */
+  date: z.string(),
+  /** WHY: the copy's page on its board, which the app opens from the source sheet. */
+  sourceUrl: z.string(),
+});
 
 export const noticeDetailV2 = z.object({
   sourceId: z.string(),
@@ -33,7 +42,7 @@ export const noticeDetailV2 = z.object({
   brief: noticeBrief.nullable(),
   audience: noticeAudience.nullable(),
   refs: noticeRefsV2.nullable(),
-  /** WHY: the cluster's other undeleted copies, by source id then id; empty when the notice is alone. The app opens each at its own detail. */
+  /** WHY: the cluster's other undeleted copies, by source id then id; empty when the notice is alone. The app opens each at its own detail or lists it in the source sheet. */
   alsoPostedOn: z.array(copyRef),
 });
 

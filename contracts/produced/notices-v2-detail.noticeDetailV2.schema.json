@@ -1035,11 +1035,23 @@
           },
           "articleNo": {
             "type": "number"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
           }
         },
         "required": [
           "sourceId",
-          "articleNo"
+          "articleNo",
+          "sourceName",
+          "date",
+          "sourceUrl"
         ]
       }
     }

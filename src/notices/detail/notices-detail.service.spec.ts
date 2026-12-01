@@ -167,7 +167,10 @@ describe("NoticesDetailService.listCopies", () => {
     const [others, none] = await Promise.all([service.listCopies({ _id: self._id, dupOf }), service.listCopies(alone)]);
 
     // Assert
-    expect(others).toEqual([{ sourceId: "skku-notice02", articleNo: 3 }, { sourceId: "skku-notice06", articleNo: 2 }]);
+    expect(others).toEqual([
+      { sourceId: "skku-notice02", articleNo: 3, date: "2026-10-14", sourceUrl: "u" },
+      { sourceId: "skku-notice06", articleNo: 2, date: "2026-10-14", sourceUrl: "u" },
+    ]);
     expect(none).toEqual([]);
     expect(reads).toHaveBeenCalledTimes(1);
   });

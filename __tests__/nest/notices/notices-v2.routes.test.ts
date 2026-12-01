@@ -473,8 +473,14 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
 
     // Assert
     expectWire(noticeDetailV2, first.body.data);
-    expect(first.body.data.alsoPostedOn).toEqual([{ sourceId: "skku-main", articleNo: 1002 }, { sourceId: "skku-notice03", articleNo: 1003 }]);
-    expect(second.body.data.alsoPostedOn).toEqual([{ sourceId: "skku-notice02", articleNo: 1001 }, { sourceId: "skku-notice03", articleNo: 1003 }]);
+    expect(first.body.data.alsoPostedOn).toEqual([
+      { sourceId: "skku-main", articleNo: 1002, sourceName: "학부통합(학사)", date: "2026-11-12", sourceUrl: "https://www.skku.edu/x/2" },
+      { sourceId: "skku-notice03", articleNo: 1003, sourceName: "성균관대_통합(입학)", date: "2026-11-13", sourceUrl: "https://www.skku.edu/x/3" },
+    ]);
+    expect(second.body.data.alsoPostedOn).toEqual([
+      { sourceId: "skku-notice02", articleNo: 1001, sourceName: "성균관대_통합(학사)", date: "2026-11-11", sourceUrl: "https://www.skku.edu/x/1" },
+      { sourceId: "skku-notice03", articleNo: 1003, sourceName: "성균관대_통합(입학)", date: "2026-11-13", sourceUrl: "https://www.skku.edu/x/3" },
+    ]);
     expect(alone.body.data.alsoPostedOn).toEqual([]);
   });
 

@@ -43,16 +43,16 @@ describe("NoticesDetailRepository.listCopies", () => {
     // Arrange
     const dupOf = new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1");
     const self = new ObjectId("66a1b2c3d4e5f6a7b8c9d0e2");
-    toArray.mockResolvedValueOnce([{ sourceId: "skku-notice03", articleNo: 7 }]);
+    toArray.mockResolvedValueOnce([{ sourceId: "skku-notice03", articleNo: 7, date: "2026-10-15", sourceUrl: "https://www.skku.edu/y" }]);
 
     // Act
     const copies = await new NoticesDetailRepository().listCopies(dupOf, self);
 
     // Assert
-    expect(copies).toEqual([{ sourceId: "skku-notice03", articleNo: 7 }]);
+    expect(copies).toEqual([{ sourceId: "skku-notice03", articleNo: 7, date: "2026-10-15", sourceUrl: "https://www.skku.edu/y" }]);
     expect(find.mock.calls[0]).toEqual([
       { dupOf, _id: { $ne: self }, isDeleted: { $ne: true } },
-      { projection: { _id: 0, sourceId: 1, articleNo: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
+      { projection: { _id: 0, sourceId: 1, articleNo: 1, date: 1, sourceUrl: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
     ]);
     expect(sort).toHaveBeenCalledWith({ sourceId: 1, _id: 1 });
   });
