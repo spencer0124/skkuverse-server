@@ -161,6 +161,21 @@ describe("NoticesListService.listNotices on several boards", () => {
     copy(1, "skku-notice08", "H", 7),
   ];
 
+  it("serves a page in list order when the read of its rows returns them in another order", async () => {
+    // Arrange
+    const repository = new FakeNoticesListRepository();
+    // The fake's read by ids returns stored order, as Mongo returns an unsorted `_id` read; this stores no list order.
+    repository.docs = [copy(17, "skku-notice03", null, 1), copy(25, "skku-notice08", null, 1), copy(9, "skku-notice08", null, 1), copy(20, "skku-notice03", null, 1)];
+    const service = serviceAt(repository);
+
+    // Act
+    const page = await service.listNotices(SCOPE, { limit: 3, cursor: null });
+
+    // Assert
+    expect(page.notices.map((notice) => notice.articleNo)).toEqual([25, 20, 17]);
+    expect(decodeCursor(page.nextCursor).i).toBe(doc(17, "")._id.toHexString());
+  });
+
   it.each([1, 2, 3])("serves each article once at limit %i, as its first copy in list order, page by page", async (limit) => {
     // Arrange
     const repository = new FakeNoticesListRepository();

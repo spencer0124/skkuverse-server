@@ -1,7 +1,7 @@
 import type { SummaryPeriod } from "../notices.document";
 import type { CursorPayload } from "../notices.types";
 import { textOrNull } from "../notices.mapper";
-import type { NoticeListRow } from "./notices-list.document";
+import type { NoticeListRow, ScannedRow } from "./notices-list.document";
 import { normalizeSummaryType } from "../notices.rules";
 import { isV2Summary, selectEffectivePeriod, selectRoleBadge } from "./notices-list.rules";
 import type { NoticePage } from "./notices-list.types";
@@ -9,6 +9,11 @@ import type { NoticeListItem, NoticeSummaryBrief } from "./notices-list.wire";
 
 export function encodeCursor(cursor: CursorPayload): string {
   return Buffer.from(JSON.stringify({ d: cursor.d, c: cursor.c, i: cursor.i }), "utf8").toString("base64url");
+}
+
+export function toListOrder(listRows: readonly NoticeListRow[], servedRows: readonly Pick<ScannedRow, "_id">[]): NoticeListRow[] {
+  const listRowById = new Map(listRows.map((listRow) => [listRow._id.toHexString(), listRow]));
+  return servedRows.flatMap((servedRow) => listRowById.get(servedRow._id.toHexString()) ?? []);
 }
 
 export function toNextPage(after: Pick<NoticeListRow, "_id" | "date" | "crawledAt"> | undefined): Omit<NoticePage, "items"> {

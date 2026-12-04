@@ -3,11 +3,13 @@
  * read of limit + 1, and the cursor encoding (ADR 0007: `c` is still emitted, so a rollback can decode it).
  *
  * The item carries the stored summary and no row: nothing the crawler writes after the first save reaches it.
+ *
+ * The rows read by id come back in the served rows' order, whatever order the read returned them in.
  */
 import { ObjectId } from "mongodb";
 import type { NoticeDoc, SummaryDate } from "../notices.document";
 import { decodeCursor } from "../notices.rules";
-import { toSummaryBrief, encodeCursor, toListItem, toNextPage } from "./notices-list.mapper";
+import { toSummaryBrief, encodeCursor, toListItem, toListOrder, toNextPage } from "./notices-list.mapper";
 
 const NOW = new Date("2026-10-09T12:00:00+09:00");
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
@@ -178,5 +180,31 @@ describe("toNextPage", () => {
   it("has no cursor and no next page without such a row", () => {
     // Act & Assert
     expect(toNextPage(undefined)).toEqual({ nextCursor: null, hasMore: false });
+  });
+});
+
+describe("toListOrder", () => {
+  const row = (n: number) => ({ _id: new ObjectId(n.toString(16).padStart(24, "0")), sourceId: "skku-main", articleNo: n, title: `t${n}`, date: "2026-10-01", crawledAt: new Date(ISO), sourceUrl: "u" });
+
+  it("puts the rows read in the order of the served rows", () => {
+    // Arrange
+    const servedRows = [row(3), row(1), row(2)].map(({ _id }) => ({ _id }));
+
+    // Act
+    const ordered = toListOrder([row(1), row(2), row(3)], servedRows);
+
+    // Assert
+    expect(ordered.map((listRow) => listRow.articleNo)).toEqual([3, 1, 2]);
+  });
+
+  it("leaves out a served row the read did not return", () => {
+    // Arrange
+    const servedRows = [row(3), row(2), row(1)].map(({ _id }) => ({ _id }));
+
+    // Act
+    const ordered = toListOrder([row(1), row(3)], servedRows);
+
+    // Assert
+    expect(ordered.map((listRow) => listRow.articleNo)).toEqual([3, 1]);
   });
 });

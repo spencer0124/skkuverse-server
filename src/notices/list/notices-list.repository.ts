@@ -29,10 +29,11 @@ export class NoticesListRepository implements OnModuleInit {
       .toArray();
   }
 
+  // QUIRK(atlas): no index serves a sort on this read, and a blocking sort holds whole fetched documents, past its
+  // 32 MB limit on notices with inline images; the service orders the rows.
   listNoticesByIds(ids: readonly ObjectId[]): Promise<NoticeListRow[]> {
     return this.notices()
       .find<NoticeListRow>({ _id: { $in: [...ids] } }, { projection: LIST_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS })
-      .sort(LIST_SORT)
       .toArray();
   }
 
