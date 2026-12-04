@@ -3,7 +3,7 @@ import { Clock } from "../../infra/clock";
 import { clusterKeyOf } from "../notices.rules";
 import { CLUSTER_SCAN_FACTOR, MAX_SCANS_PER_PAGE } from "./notices-list.constants";
 import type { ScannedRow } from "./notices-list.document";
-import { toListItem, toNextPage } from "./notices-list.mapper";
+import { toListItem, toListOrder, toNextPage } from "./notices-list.mapper";
 import { NoticesListRepository } from "./notices-list.repository";
 import { selectShownRows } from "./notices-list.rules";
 import type { NoticeListQuery, NoticePage, NoticeScope, ShownScan } from "./notices-list.types";
@@ -29,8 +29,8 @@ export class NoticesListService {
   private async listShownPage(scope: NoticeScope, query: NoticeListQuery): Promise<NoticePage> {
     const { shownRows, resumeAfter } = await this.scanShownRows(scope, query);
     const servedRows = shownRows.slice(0, query.limit);
-    const items = await this.repository.listNoticesByIds(servedRows.map((row) => row._id));
-    return { items, ...toNextPage(shownRows.length > query.limit ? servedRows.at(-1) : resumeAfter) };
+    const listRows = await this.repository.listNoticesByIds(servedRows.map((row) => row._id));
+    return { items: toListOrder(listRows, servedRows), ...toNextPage(shownRows.length > query.limit ? servedRows.at(-1) : resumeAfter) };
   }
 
   // WHY: copies drop out of a scan, so it reads past the page until `limit + 1` rows are shown; the next scan starts

@@ -8,7 +8,7 @@ const toArray = jest.fn().mockResolvedValue([]);
 const limit = jest.fn(() => ({ toArray }));
 const hint = jest.fn(() => ({ limit, toArray }));
 const sort = jest.fn(() => ({ hint, toArray }));
-const find = jest.fn((..._args: unknown[]) => ({ sort, hint }));
+const find = jest.fn((..._args: unknown[]) => ({ sort, hint, toArray }));
 const createIndex = jest.fn((..._args: unknown[]) => Promise.resolve("ok"));
 
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
@@ -125,7 +125,7 @@ describe("NoticesListRepository.listScannedRows", () => {
 });
 
 describe("NoticesListRepository.listNoticesByIds", () => {
-  it("reads the given notices in list order with the list's projection", async () => {
+  it("reads the given notices with the list's projection and asks Mongo for no order, which the caller sets", async () => {
     // Arrange
     const ids = [new ObjectId("66a1b2c3d4e5f6a7b8c9d002"), new ObjectId("66a1b2c3d4e5f6a7b8c9d001")];
 
@@ -134,7 +134,8 @@ describe("NoticesListRepository.listNoticesByIds", () => {
 
     // Assert
     expect(find.mock.calls[0]).toEqual([{ _id: { $in: ids } }, { projection: LIST_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS }]);
-    expect(sort).toHaveBeenCalledWith({ date: -1, _id: -1 });
+    // WHY: no index serves a sort on an `_id` read, so Mongo would sort whole documents in memory and fail past 32 MB.
+    expect(sort).not.toHaveBeenCalled();
     expect(hint).not.toHaveBeenCalled();
     expect(limit).not.toHaveBeenCalled();
   });

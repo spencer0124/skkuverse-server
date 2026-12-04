@@ -3,9 +3,9 @@
  * notices-list.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): the
  * scope's sources, not deleted, on or after the service start date, the type and the search text. The scan adds the
  * cursor, sorts newest first by (date, _id) and reads `size` rows with SCAN_PROJECTION, and the read by ids serves
- * those notices newest first with LIST_PROJECTION, its `$regexFind` run over the body as a JavaScript regular
- * expression and its nested list title inclusion keeping the fields it names (the real ones are pinned over a real
- * mongod in notices-characterization.routes.test.ts). The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
+ * those notices in stored order, unsorted as the real read is, with LIST_PROJECTION, its `$regexFind` run over the
+ * body as a JavaScript regular expression and its nested list title inclusion keeping the fields it names (the real
+ * ones are pinned over a real mongod in notices-characterization.routes.test.ts). The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
  * keys, and keeps only the fields of CLUSTER_MEMBER_PROJECTION.
  */
 import config from "../../../../src/infra/config";
@@ -76,7 +76,6 @@ export class FakeNoticesListRepository implements PublicOf<NoticesListRepository
     const wanted = new Set(ids.map((id) => id.toHexString()));
     return this.docs
       .filter((doc) => wanted.has(doc._id.toHexString()))
-      .sort(newestFirst)
       .map((doc) => project<NoticeListRow>(doc, LIST_PROJECTION));
   }
 
