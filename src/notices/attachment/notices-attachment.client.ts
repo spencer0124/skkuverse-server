@@ -45,7 +45,15 @@ export class NoticesAttachmentClient implements OnModuleDestroy {
 
   async fetchAttachment(url: string, headers: Record<string, string>): Promise<AttachmentUpstream> {
     try {
-      const resp = await axios.get<Readable>(url, { ...this.outbound.requestConfig("notice-attachment"), headers, responseType: "stream", timeout: UPSTREAM_TIMEOUT_MS });
+      const resp = await axios.get<Readable>(url, {
+        ...this.outbound.requestConfig("notice-attachment"),
+        headers,
+        responseType: "stream",
+        timeout: UPSTREAM_TIMEOUT_MS,
+        // QUIRK(skku): a school file server folds a header line onto the next (obs-fold), which browsers accept and
+        // Node's strict parser refuses with HPE_INVALID_HEADER_TOKEN.
+        insecureHTTPParser: true,
+      });
       return this.toUpstream(resp.headers, resp.data);
     } catch (err: unknown) {
       throw this.toUpstreamError(err, url);
