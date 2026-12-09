@@ -41,15 +41,15 @@
     },
     "notices.categories": {
       "path": "src/notices/categories.json",
-      "sha256": "36e26285167b79517800f6136a1fc729445e6a2795747c4bac7fcb92b7513ce2",
+      "sha256": "09c847eb1f28c1c4b22eb682ebdfd9726363644e63dda3610cb93fa626fcf935",
       "producer": {
         "repo": "crawler",
         "path": "py/generated/server-categories.json",
         "ref": "main",
-        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
-        "sha256": "36e26285167b79517800f6136a1fc729445e6a2795747c4bac7fcb92b7513ce2"
+        "commit": "c603e783966cc50f65da16f814ae03870fd0841c",
+        "sha256": "09c847eb1f28c1c4b22eb682ebdfd9726363644e63dda3610cb93fa626fcf935"
       },
-      "syncedAt": "2026-08-04T10:48:30Z"
+      "syncedAt": "2026-12-09T14:00:49Z"
     },
     "notices.exclude-reasons": {
       "path": "src/notices/exclude-reasons.json",
@@ -58,7 +58,7 @@
         "repo": "crawler",
         "path": "py/generated/server-exclude-reasons.json",
         "ref": "main",
-        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
+        "commit": "c603e783966cc50f65da16f814ae03870fd0841c",
         "sha256": "33d092f8c2f0d13f585a6f24660f2fd0bde38893e3a35e6c72ef277f6ec14f8c"
       },
       "syncedAt": "2026-08-04T10:48:30Z"
@@ -70,7 +70,7 @@
         "repo": "crawler",
         "path": "docs/link-previews/link-preview.schema.json",
         "ref": "main",
-        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
+        "commit": "c603e783966cc50f65da16f814ae03870fd0841c",
         "sha256": "88ec4b757afa1c19c5af181ddbef2261b22e0d8f5eb1c18f17b4f8993154bf54"
       },
       "syncedAt": "2026-11-29T03:28:05Z"
@@ -82,22 +82,22 @@
         "repo": "crawler",
         "path": "docs/notice-schedule/notice-schedule.schema.json",
         "ref": "main",
-        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
+        "commit": "c603e783966cc50f65da16f814ae03870fd0841c",
         "sha256": "3da7d10a126e9fb3c88d4aff7cf9acdfb56cf8726c2dda56ffa77f9397f899b1"
       },
       "syncedAt": "2026-11-30T16:56:43Z"
     },
     "notices.sources": {
       "path": "src/notices/sources.json",
-      "sha256": "c18defa82ae4615ce66e15bc80c2833c9804d1d7bed37a9afa5bbbcd7b49100d",
+      "sha256": "5d33542d9ed74670e07d16e3933e72198211ed2f9cfe4371b7d51f611c17c23b",
       "producer": {
         "repo": "crawler",
         "path": "py/generated/server-sources.json",
         "ref": "main",
-        "commit": "b34be0fbcb6c95e8d9fd068936025c63a92d1cc8",
-        "sha256": "c18defa82ae4615ce66e15bc80c2833c9804d1d7bed37a9afa5bbbcd7b49100d"
+        "commit": "c603e783966cc50f65da16f814ae03870fd0841c",
+        "sha256": "5d33542d9ed74670e07d16e3933e72198211ed2f9cfe4371b7d51f611c17c23b"
       },
-      "syncedAt": "2026-10-16T05:00:32Z"
+      "syncedAt": "2026-12-09T14:00:47Z"
     },
     "tooling.lint-conventions": {
       "path": ".github/contract-tools/exported/lint_conventions.py",
