@@ -1560,5 +1560,16 @@
     "excludeReason": null,
     "hasCategory": true,
     "hasAuthor": true
+  },
+  {
+    "id": "oiss",
+    "name": "외국인유학생지원팀",
+    "campus": "both",
+    "college": null,
+    "appCategory": "general",
+    "crawlAvailable": true,
+    "excludeReason": null,
+    "hasCategory": true,
+    "hasAuthor": true
   }
 ]
