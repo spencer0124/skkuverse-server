@@ -8,7 +8,9 @@ import { ObjectId } from "mongodb";
 import type { NoticeListRow } from "../../list/notices-list.document";
 import { toListItemV2, toListV2 } from "./notices-v2-list.mapper";
 
-const ROW: NoticeListRow = {
+const STORED_SUMMARY = { summaryAt: new Date("2026-10-14T06:00:00Z"), summaryOneLiner: "한 줄" };
+
+const ROW: NoticeListRow = Object.assign({
   _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"),
   sourceId: "skku-notice02",
   articleNo: 140482,
@@ -22,9 +24,7 @@ const ROW: NoticeListRow = {
   views: 41,
   contentHash: "h",
   editCount: 3,
-  summaryAt: new Date("2026-10-14T06:00:00Z"),
-  summaryOneLiner: "한 줄",
-};
+}, STORED_SUMMARY);
 
 describe("toListItemV2", () => {
   it("keeps the source, article, title, department, date, views and image, and nothing else of the row", () => {

@@ -6,8 +6,3 @@ export const CLUSTER_SCAN_FACTOR = 5;
 // WHY: bounds a page at 15 x (limit + 1) scanned rows, three times the deepest page measured; a page that runs out is
 // served short, with `hasMore` and a cursor after its last scanned row, so the next page resumes there.
 export const MAX_SCANS_PER_PAGE = 3;
-
-export const TYPE_MESSAGE = "type must be one of: action_required, event, informational";
-
-// WHY: an open-ended application window keeps its badge-less slot this long after it opens.
-export const OPEN_ENDED_DAYS = 30;

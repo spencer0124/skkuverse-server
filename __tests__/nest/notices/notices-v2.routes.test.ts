@@ -60,7 +60,10 @@ let app: NestExpressApplication;
 
 const idOf = (n: number): ObjectId => new ObjectId(n.toString(16).padStart(24, "0"));
 
-const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc => ({
+// WHY: production documents still hold the summary fields the types no longer name, so every notice carries them, and no route serves them.
+const STORED_SUMMARY = { summaryAt: new Date("2026-11-02T03:00:00.000Z"), summaryOneLiner: "한 줄 요약", summaryType: "event" };
+
+const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc => Object.assign({
   _id: idOf(n),
   sourceId: "skku-notice02",
   articleNo: 1000 + n,
@@ -75,11 +78,7 @@ const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc =
   contentHash: "hash",
   editCount: 0,
   crawledAt: new Date("2026-11-01T03:00:00.000Z"),
-  summaryAt: new Date("2026-11-02T03:00:00.000Z"),
-  summaryOneLiner: "한 줄 요약",
-  summaryType: "event",
-  ...extra,
-});
+}, STORED_SUMMARY, extra);
 
 // WHY: the released detail serves the single place only; `places` is the one key this route adds to its schedule.
 const withoutPlaces = (value: unknown): unknown =>
@@ -765,7 +764,7 @@ describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
 });
 
 describe("the released routes beside the v2 ones", () => {
-  it("still serve the summary, the views and the edit info on the detail and the list item", async () => {
+  it("still serve the views and the edit info on the detail and the list item, with a null summary", async () => {
     // Arrange
     listRepository.docs = [notice(1, { editCount: 1 })];
     detailRepository.docs = [notice(1, { editCount: 1, editHistory: [] })];
@@ -775,8 +774,8 @@ describe("the released routes beside the v2 ones", () => {
     const detail = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
 
     // Assert
-    expect(list.body.data.notices[0]).toMatchObject({ id: idOf(1).toHexString(), views: 41, hasContent: true, isEdited: true, summary: { oneLiner: "한 줄 요약" } });
-    expect(detail.body.data).toMatchObject({ id: idOf(1).toHexString(), views: 41, summary: { oneLiner: "한 줄 요약" }, editInfo: { count: 1 } });
+    expect(list.body.data.notices[0]).toMatchObject({ id: idOf(1).toHexString(), views: 41, hasContent: true, isEdited: true, summary: null });
+    expect(detail.body.data).toMatchObject({ id: idOf(1).toHexString(), views: 41, summary: null, editInfo: { count: 1 } });
   });
 
   it("serve no image on the list item, whatever the body holds", async () => {

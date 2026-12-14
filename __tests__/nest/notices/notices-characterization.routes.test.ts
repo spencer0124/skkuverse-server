@@ -281,12 +281,7 @@ describe("GET /notices/source/:sourceId over real documents", () => {
         hasContent: true,
         hasAttachments: true,
         isEdited: true,
-        summary: {
-          oneLiner: "자연과학대학 2명씩 선발, 학과 사무실 이메일로 서류 제출",
-          type: "action_required",
-          startAt: null,
-          endAt: { date: "2026-11-16", time: null, label: "제출기한" },
-        },
+        summary: null,
       },
     ]);
   });
@@ -321,7 +316,7 @@ describe("GET /notices/source/:sourceId over real documents", () => {
     expect(articleNos(res)).toEqual([1]);
   });
 
-  it("narrows to one summaryType with `type`", async () => {
+  it.each(["event", "bogus"])("ignores `type=%s`, which a released app version may still send, and lists every notice", async (type) => {
     // Arrange
     await notices.insertMany([
       notice({ articleNo: 1, date: "2026-10-12", summaryType: "event" }),
@@ -330,10 +325,11 @@ describe("GET /notices/source/:sourceId over real documents", () => {
     ]);
 
     // Act
-    const res = await list("/source/bio-undergrad?type=event");
+    const res = await list(`/source/bio-undergrad?type=${type}`);
 
     // Assert
-    expect(articleNos(res)).toEqual([1, 3]);
+    expect(res.status).toBe(200);
+    expect(articleNos(res)).toEqual([1, 2, 3]);
   });
 
   it("clamps limit to 1..50 and defaults it to 20", async () => {
@@ -518,13 +514,15 @@ describe("GET /notices?sourceIds= over copies the crawler linked", () => {
 });
 
 describe("GET /notices q search over real documents", () => {
+  const storedBrief = (text: string): Record<string, unknown> => ({ language: "ko", version: "brief-2", bullets: [{ q: 1, text, quotes: ["본문"] }] });
+
   beforeEach(async () => {
     await notices.insertMany([
-      notice({ articleNo: 1, date: "2026-10-12", title: "GPA 1.5 이상 장학 안내", summaryOneLiner: "성적 기준 안내" }),
-      notice({ articleNo: 2, date: "2026-10-11", title: "105호 강의실 변경", summaryOneLiner: "강의실 이동" }),
-      notice({ articleNo: 3, date: "2026-10-10", title: "특강 안내", summaryOneLiner: "AI 특강 접수" }),
-      notice({ articleNo: 4, date: "2026-10-09", title: "[모집] (1차) 서포터즈", summaryOneLiner: "모집" }),
-      notice({ articleNo: 5, date: "2026-10-08", title: "1차 합격자 발표", summaryOneLiner: "발표" }),
+      notice({ articleNo: 1, date: "2026-10-12", title: "GPA 1.5 이상 장학 안내", brief: storedBrief("성적 기준 안내") }),
+      notice({ articleNo: 2, date: "2026-10-11", title: "105호 강의실 변경", brief: storedBrief("강의실 이동") }),
+      notice({ articleNo: 3, date: "2026-10-10", title: "특강 안내", brief: storedBrief("AI 특강 접수") }),
+      notice({ articleNo: 4, date: "2026-10-09", title: "[모집] (1차) 서포터즈", brief: storedBrief("모집") }),
+      notice({ articleNo: 5, date: "2026-10-08", title: "1차 합격자 발표", brief: storedBrief("발표") }),
     ]);
   });
 
@@ -533,7 +531,7 @@ describe("GET /notices q search over real documents", () => {
     ["(1차)", [4]],
     ["ai", [3]],
     ["  안내  ", [1, 3]],
-  ])("q=%j matches title or one-liner, literally and case-insensitively: %j", async (q, expected) => {
+  ])("q=%j matches the title or a brief bullet, literally and case-insensitively: %j", async (q, expected) => {
     // Act
     const res = await list(`/source/bio-undergrad?q=${encodeURIComponent(q)}`);
 
@@ -547,6 +545,36 @@ describe("GET /notices q search over real documents", () => {
 
     // Assert
     expect(articleNos(res)).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("GET /v2/notices q search over real documents", () => {
+  const storedBrief = (...texts: string[]): Record<string, unknown> => ({
+    language: "ko",
+    version: "brief-2",
+    bullets: texts.map((text, index) => ({ q: index + 1, text, quotes: ["본문"] })),
+  });
+
+  beforeEach(async () => {
+    await notices.insertMany([
+      notice({ articleNo: 1, date: "2026-10-12", title: "장학금 안내", summaryOneLiner: "기숙사 이전", brief: storedBrief("학자금 대출 이자를 지원해요.", "신청은 포털에서 해요.") }),
+      notice({ articleNo: 2, date: "2026-10-11", title: "셔틀 변경", summaryOneLiner: "학자금 안내", brief: storedBrief("도서관이 휴관해요.") }),
+      notice({ articleNo: 3, date: "2026-10-10", title: "도서관 안내", summaryOneLiner: undefined, brief: undefined }),
+    ]);
+  });
+
+  it.each([
+    ["학자금", [1], "a word only a brief bullet holds, not the one-liner of another notice"],
+    ["포털", [1], "a word in the second bullet"],
+    ["도서관", [2, 3], "a bullet of one notice and the title of another"],
+    ["장학", [1], "a word of the title"],
+    ["기숙사", [], "a word only the retired one-liner holds"],
+  ])("q=%j finds %j: %s", async (q, expected) => {
+    // Act
+    const res = await request(app.getHttpServer()).get(`/v2/notices?sourceIds=bio-undergrad&q=${encodeURIComponent(q)}`);
+
+    // Assert
+    expect(articleNos(res)).toEqual(expected);
   });
 });
 
@@ -586,31 +614,7 @@ describe("GET /notices/:sourceId/:articleNo over real documents", () => {
       lastModified: null,
       crawledAt: "2026-10-02T13:00:19.467Z",
       editInfo: null,
-      summary: {
-        text: "2025학년도 2학기 학생성공 창의장학생과 정용지 창의장학생을 자연과학대학에서 각각 최종 2명씩 선발해요. 신청서·추천서·개인정보활용동의서를 11월 16일(일)까지 이메일로 제출하면 돼요.",
-        oneLiner: "자연과학대학 2명씩 선발, 학과 사무실 이메일로 서류 제출",
-        type: "action_required",
-        periods: [
-          {
-            label: "제출기한",
-            kind: "application",
-            startDate: null,
-            startTime: null,
-            endDate: "2026-11-16",
-            endTime: null,
-            openEnded: false,
-          },
-        ],
-        locations: [],
-        details: {
-          target: "직전학기 12학점(마지막학기 9학점) 이상 이수, 평점평균 2.0 이상인 자연과학대학 재학생",
-          action: "신청서류를 작성해 학과 사무실로 이메일 제출",
-          host: "생명과학과 사무실",
-          impact: "선발 시 등록금 전액 지원 (다른 장학금 수혜 시 250만원 범위 내 학업생활지원비 지급)",
-        },
-        model: "claude-sonnet-5-5",
-        generatedAt: "2026-10-09T03:59:37.024Z",
-      },
+      summary: null,
       schedule: null,
       brief: null,
       audience: null,

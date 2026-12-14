@@ -16,7 +16,9 @@ export const FORCE_INDEX = { sourceId: 1, date: -1, _id: -1 } as const;
 // (2.3 MB), mostly copies on skku-main and skku-notice02 to 07, which the read leaves out.
 export const CLUSTER_INDEX = { dupOf: 1, sourceId: 1, _id: 1 } as const;
 
-const SEARCH_FIELDS = ["title", "summaryOneLiner"] as const;
+// CONTRACT(skkuverse-crawler): the `brief.bullets` of skkuverse/docs/decisions/0012-notice-brief-and-add-ons.md ("D7") is an array,
+// so the dotted path matches when the text of any bullet does.
+const SEARCH_FIELDS = ["title", "brief.bullets.text"] as const;
 
 export const LIST_SORT = { date: -1, _id: -1 } as const;
 
@@ -41,14 +43,6 @@ export const LIST_PROJECTION = {
   contentHash: 1,
   editCount: 1,
   crawledAt: 1,
-  summary: 1,
-  summaryOneLiner: 1,
-  summaryType: 1,
-  summaryPeriods: 1,
-  summaryAt: 1,
-  summaryVersion: 1,
-  summaryApplication: 1,
-  summaryDates: 1,
   dupOf: 1,
   // WHY: the list item reads the list title's text and version alone; its segments and run stay in the database.
   listTitle: { text: 1, version: 1 },
@@ -76,7 +70,6 @@ export function toNoticeListFilter(scope: NoticeScope, query: NoticeListQuery, s
     isDeleted: { $ne: true },
   };
   const clauses: Document[] = [{ date: { $gte: serviceStartDate } }];
-  if (query.type) clauses.push({ summaryType: query.type });
   if (query.cursor) clauses.push(toCursorFilter(query.cursor));
   if (query.q) {
     const pattern = escapeRegex(query.q);

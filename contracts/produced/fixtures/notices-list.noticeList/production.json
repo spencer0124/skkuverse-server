@@ -1,5 +1,5 @@
 {
-  "_about": "GET /notices/source/skku-notice06?limit=50&type=action_required and GET /notices?sourceIds=… captured from production 2026-10-14 (stage 11 shape snapshot); public notices, trimmed to an action_required badge with a time, an informational range and, where the capture had one, an unsummarized notice",
+  "_about": "GET /notices/source/skku-notice06?limit=50&type=action_required and GET /notices?sourceIds=… captured from production 2026-10-14 (stage 11 shape snapshot); public notices, trimmed to two items; each item's `summary`, a badge when captured, set to null by hand 2026-12-15: the server no longer serves one",
   "data": {
     "notices": [
       {
@@ -16,19 +16,7 @@
         "hasContent": true,
         "hasAttachments": true,
         "isEdited": false,
-        "summary": {
-          "oneLiner": "국내 4년제 학부생 대상, 홈페이지에서 신청서·서류 업로드",
-          "type": "action_required",
-          "startAt": {
-            "date": "2026-10-14",
-            "time": null
-          },
-          "endAt": {
-            "date": "2026-11-13",
-            "time": "18:00",
-            "label": "공고 및 서류 접수"
-          }
-        }
+        "summary": null
       },
       {
         "id": "6acf2f809cb01d9a98eb3c7b",
@@ -44,19 +32,7 @@
         "hasContent": true,
         "hasAttachments": true,
         "isEdited": false,
-        "summary": {
-          "oneLiner": "화학 계열 대학원생 대상, 이메일로 지원서 접수",
-          "type": "informational",
-          "startAt": {
-            "date": "2026-10-15",
-            "time": null
-          },
-          "endAt": {
-            "date": "2026-10-30",
-            "time": null,
-            "label": "신청기간"
-          }
-        }
+        "summary": null
       }
     ],
     "nextCursor": "eyJkIjoiMjAyNi0wOS0zMCIsImMiOiIyMDI2LTEwLTEyVDA1OjEwOjE2LjIwOFoiLCJpIjoiNmFiY2MxOGFiMGMyN2QzOTkwYmI4M2NiIn0",

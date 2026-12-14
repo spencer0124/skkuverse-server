@@ -12,8 +12,6 @@ import {
   clusterKeyOf,
   decodeCursor,
   excludeReasonProblems,
-  isSummaryType,
-  normalizeSummaryType,
   toSearchQuery,
   toSourceIds,
 } from "./notices.rules";
@@ -22,31 +20,6 @@ import type { CategoryConfig, CursorPayload, SourceConfig } from "./notices.type
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
 const mint = (payload: CursorPayload): string => Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-
-describe("isSummaryType", () => {
-  it.each([
-    ["action_required", true],
-    ["event", true],
-    ["informational", true],
-    ["bogus", false],
-    ["", false],
-    [undefined, false],
-  ])("%j → %j", (value, expected) => {
-    // Act & Assert
-    expect(isSummaryType(value)).toBe(expected);
-  });
-});
-
-describe("normalizeSummaryType", () => {
-  it("keeps a known type and turns anything else into informational", () => {
-    // Act & Assert
-    expect([normalizeSummaryType("event"), normalizeSummaryType("bogus"), normalizeSummaryType(null)]).toEqual([
-      "event",
-      "informational",
-      "informational",
-    ]);
-  });
-});
 
 describe("toSearchQuery", () => {
   it.each([

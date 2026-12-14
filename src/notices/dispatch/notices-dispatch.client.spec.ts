@@ -27,7 +27,6 @@ function notice(extra: Partial<NoticeDoc> = {}): NoticeDoc {
     date: "2026-10-14",
     crawledAt: new Date("2026-10-14T00:00:00Z"),
     sourceUrl: "https://www.skku.edu/x",
-    summaryOneLiner: "한 줄",
     category: "academic",
     ...extra,
   };
@@ -79,7 +78,7 @@ describe("NoticesDispatchClient.sendPush text", () => {
     ["no summary", { summary: undefined, summaryOneLiner: null }],
   ] as const)("shows the tab name and the original title, never model text, for a notice with %s", async (_case, extra) => {
     // Act
-    await dispatchClient().sendPush(notice(extra), []);
+    await dispatchClient().sendPush(Object.assign(notice(), extra), []);
 
     // Assert
     const payload = (postToFcmFunction as jest.Mock).mock.lastCall?.[0] as { title_ko: string; body_ko: string };

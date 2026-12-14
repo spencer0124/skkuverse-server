@@ -1,16 +1,8 @@
 import { AppError } from "../http/app.error";
-import { MAX_QUERY_CODEPOINTS, MAX_SOURCE_IDS, SUMMARY_TYPES } from "./notices.constants";
+import { MAX_QUERY_CODEPOINTS, MAX_SOURCE_IDS } from "./notices.constants";
 import type { NoticeDoc } from "./notices.document";
 import { NoticesCursorError } from "./notices.error";
-import type { CategoryConfig, CategoryPicker, CursorPayload, ExcludeReasonMap, SourceConfig, SummaryType } from "./notices.types";
-
-export function isSummaryType(value: unknown): value is SummaryType {
-  return (SUMMARY_TYPES as readonly unknown[]).includes(value);
-}
-
-export function normalizeSummaryType(value: unknown): SummaryType {
-  return isSummaryType(value) ? value : "informational";
-}
+import type { CategoryConfig, CategoryPicker, CursorPayload, ExcludeReasonMap, SourceConfig } from "./notices.types";
 
 /** SEE: docs/decisions/0005-notice-dispatch-content-group.md — the copies of one article share the crawler's `dupOf`. */
 export function clusterKeyOf(notice: Pick<NoticeDoc, "_id" | "dupOf">): string {

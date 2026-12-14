@@ -1,102 +1,17 @@
 /**
- * The list's reshaping: the v1/v2 brief dispatch (toSummaryBrief), the list item and the page cut from a
- * read of limit + 1, and the cursor encoding (ADR 0007: `c` is still emitted, so a rollback can decode it).
+ * The list's reshaping: the list item and the page cut from a read of limit + 1, and the cursor encoding
+ * (ADR 0007: `c` is still emitted, so a rollback can decode it).
  *
- * The item carries the stored summary and no row: nothing the crawler writes after the first save reaches it.
+ * The item carries a null summary and no row: nothing the crawler writes after the first save reaches it.
  *
  * The rows read by id come back in the served rows' order, whatever order the read returned them in.
  */
 import { ObjectId } from "mongodb";
-import type { NoticeDoc, SummaryDate } from "../notices.document";
 import { decodeCursor } from "../notices.rules";
-import { toSummaryBrief, encodeCursor, toListItem, toListOrder, toNextPage } from "./notices-list.mapper";
+import { encodeCursor, toListItem, toListOrder, toNextPage } from "./notices-list.mapper";
 
-const NOW = new Date("2026-10-09T12:00:00+09:00");
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
-
-function date(
-  role: string,
-  startAt: string | null,
-  endAt: string | null,
-  subject = role,
-): SummaryDate {
-  return { evidence: "", subject, role, endType: "range", startAt, endAt };
-}
-
-function app(...windows: { startAt: string | null; endAt: string | null; openEnded?: boolean }[]) {
-  return {
-    status: windows.length > 0 ? "dated" : "none",
-    windows: windows.map((w) => ({ openEnded: false, ...w })),
-  };
-}
-
-describe("toSummaryBrief — v1 / v2 dispatch", () => {
-  function doc(extra: Partial<NoticeDoc>): NoticeDoc {
-    return {
-      _id: new ObjectId(),
-      sourceId: "skku-main",
-      articleNo: 1,
-      title: "t",
-      date: "2026-10-01",
-      crawledAt: new Date(),
-      sourceUrl: "https://example.com",
-      summaryAt: new Date("2026-10-01T00:00:00Z"),
-      summaryOneLiner: "한 줄",
-      ...extra,
-    };
-  }
-
-  const v1Periods = [
-    { label: "행사", startDate: "2026-10-15", endDate: "2026-10-15" },
-  ];
-
-  it("uses the role badge for a v2 notice, ignoring the stored type", () => {
-    // Act
-    const brief = toSummaryBrief(
-      doc({
-        summaryVersion: 2,
-        summaryType: "event",
-        summaryPeriods: v1Periods,
-        summaryApplication: app({ startAt: null, endAt: "2026-10-14T00:00:00+09:00" }),
-        summaryDates: [date("apply", null, "2026-10-14T00:00:00+09:00", "신청")],
-      }),
-      NOW,
-    );
-
-    // Assert
-    expect(brief).toEqual({
-      oneLiner: "한 줄",
-      type: "action_required",
-      startAt: null,
-      endAt: { date: "2026-10-13", time: null, label: "신청" },
-    });
-  });
-
-  it("keeps the v1 path when the notice is not v2", () => {
-    // Act
-    const v1 = toSummaryBrief(doc({ summaryType: "event", summaryPeriods: v1Periods }), NOW);
-
-    // Assert
-    expect(v1).toEqual({
-      oneLiner: "한 줄",
-      type: "event",
-      startAt: { date: "2026-10-15", time: null },
-      endAt: { date: "2026-10-15", time: null, label: "행사" },
-    });
-
-    const noDates = toSummaryBrief(
-      doc({ summaryVersion: 2, summaryType: "event", summaryPeriods: v1Periods }),
-      NOW,
-    );
-    expect(noDates).toEqual(v1);
-  });
-
-  it("returns null before the notice is summarized", () => {
-    // Act & Assert
-    expect(toSummaryBrief(doc({ summaryAt: null, summaryVersion: 2, summaryDates: [] }), NOW)).toBeNull();
-  });
-});
 
 describe("encodeCursor", () => {
   it("still emits c, so a cursor minted here survives a rollback", () => {
@@ -132,7 +47,7 @@ describe("toListItem", () => {
 
   it("serves defaults for every optional field the crawler may leave out", () => {
     // Act
-    const item = toListItem(base, NOW);
+    const item = toListItem(base);
 
     // Assert
     expect(item).toEqual({
@@ -153,12 +68,17 @@ describe("toListItem", () => {
     });
   });
 
+  it("serves a null summary, whatever summary fields the row carries", () => {
+    // Arrange
+    const stored = Object.assign({}, base, { summaryAt: new Date(ISO), summaryOneLiner: "한 줄", summaryType: "event" });
+
+    // Act & Assert
+    expect(toListItem(stored).summary).toBeNull();
+  });
+
   it("turns empty strings to null, and reads content, attachments and edits as flags", () => {
     // Act
-    const item = toListItem(
-      { ...base, category: "", author: "작성자", views: 7, contentHash: "h", attachments: [{ name: "a", url: "u" }], editCount: 2 },
-      NOW,
-    );
+    const item = toListItem({ ...base, category: "", author: "작성자", views: 7, contentHash: "h", attachments: [{ name: "a", url: "u" }], editCount: 2 });
 
     // Assert
     expect(item).toMatchObject({ category: null, author: "작성자", views: 7, hasContent: true, hasAttachments: true, isEdited: true });

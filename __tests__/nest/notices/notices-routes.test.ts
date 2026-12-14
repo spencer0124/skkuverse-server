@@ -1,7 +1,7 @@
 /**
  * Route coverage for the notices tabs, list, multi-source list and detail (plus the attachment route's CORP
- * header): validation branches, the list and detail item shapes, route ordering, and how the q, type, limit
- * and cursor parameters reach the list read.
+ * header): validation branches, the list and detail item shapes, route ordering, and how the q, limit and cursor
+ * parameters reach the list read, a released app version's `type` among those dropped.
  *
  * The app boots the notices modules through the production pipeline (buildTestApp). Only the list and detail
  * repositories and building's two place repositories are doubles, typed fakes seeded per test, with spies on their
@@ -363,15 +363,14 @@ describe("GET /notices/source/:sourceId", () => {
     expect(listScannedRows).not.toHaveBeenCalled();
   });
 
-  it("returns 400 INVALID_PARAMS for unknown type", async () => {
+  it("does not refuse a `type`, which a released app version may still send, bogus or not", async () => {
     // Act
     const res = await request(httpServer).get(
       "/notices/source/skku-main?type=bogus",
     );
 
     // Assert
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("INVALID_PARAMS");
+    expect(res.status).toBe(200);
   });
 
   it("returns 400 INVALID_CURSOR for malformed cursor", async () => {
@@ -413,49 +412,6 @@ describe("GET /notices/source/:sourceId", () => {
     expect(item.sourceId).toBe("skku-main");
     expect(res.body.data.hasMore).toBe(false);
     expect(res.body.data.nextCursor).toBeNull();
-  });
-
-  it("does not crash when .map leaks array index into toListItem's now param (regression: action_required best-pick)", async () => {
-    // Arrange
-    listRepository.docs = [
-        rawDoc({
-          _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"),
-          // Newer than the next one, so the list (newest first) serves it at [0].
-          date: "2026-04-11",
-          articleNo: 999001,
-          summaryAt: new Date("2026-04-11T00:00:00.000Z"),
-          summaryType: "action_required",
-          summaryPeriods: [],
-        }),
-        rawDoc({
-          _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e2"),
-          articleNo: 999002,
-          summaryAt: new Date("2026-04-11T00:00:00.000Z"),
-          summaryType: "action_required",
-          summaryPeriods: [
-            {
-              label: "1차 신청",
-              startDate: "2026-04-05",
-              startTime: null,
-              endDate: "2026-04-20",
-              endTime: "17:00",
-            },
-          ],
-        }),
-      ];
-
-    // Act
-    const res = await request(httpServer).get("/notices/source/skku-main");
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(res.body.data.notices).toHaveLength(2);
-    expect(res.body.data.notices[1].summary).toEqual({
-      oneLiner: null,
-      type: "action_required",
-      startAt: { date: "2026-04-05", time: null },
-      endAt: { date: "2026-04-20", time: "17:00", label: "1차 신청" },
-    });
   });
 
   it("clamps limit to 1..50 range", async () => {
@@ -510,18 +466,14 @@ describe("GET /notices/source/:sourceId", () => {
     });
   });
 
-  it("forwards type filter", async () => {
+  it("reads with no type filter when a released app version sends one", async () => {
     // Act
     await request(httpServer).get(
       "/notices/source/skku-main?type=action_required",
     );
 
     // Assert
-    expect(listScannedRows).toHaveBeenCalledWith(
-      "skku-main",
-      expect.objectContaining({ type: "action_required" }),
-      expect.any(Number),
-    );
+    expect(listScannedRows.mock.calls[0]![1]).not.toHaveProperty("type");
   });
 });
 
@@ -576,7 +528,7 @@ describe("GET /notices — the summary on a list item", () => {
   const summarized = (): NoticeDoc => rawDoc({ _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d201"), articleNo: 201, ...summaryFields });
   const unsummarized = (): NoticeDoc => rawDoc({ _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d202"), articleNo: 202, date: "2026-04-09", facts: { v: 1 } });
 
-  it("serves the summary a notice stores, null for one with none even when the crawler stored facts, and no row", async () => {
+  it("serves a null summary for a notice that stores one and for one with none, even when the crawler stored facts, and no row", async () => {
     // Arrange
     listRepository.docs = [summarized(), unsummarized()];
 
@@ -586,12 +538,7 @@ describe("GET /notices — the summary on a list item", () => {
 
     // Assert
     expect(res.status).toBe(200);
-    expect(served.summary).toEqual({
-      oneLiner: "한 줄",
-      type: "action_required",
-      startAt: { date: "2026-04-05", time: null },
-      endAt: { date: "2026-04-12", time: "18:00", label: "신청" },
-    });
+    expect(served.summary).toBeNull();
     expect(plain.summary).toBeNull();
     expect(Object.keys(served)).not.toContain("row");
     expect(Object.keys(plain)).not.toContain("row");
@@ -813,21 +760,16 @@ describe("GET /notices/source/:sourceId — search query", () => {
     });
   });
 
-  it("forwards q + type filter together", async () => {
+  it("forwards q and drops a type sent beside it", async () => {
     // Act
     await request(httpServer).get(
       "/notices/source/skku-main?q=%EC%9E%A5%ED%95%99%EA%B8%88&type=action_required",
     );
 
     // Assert
-    expect(listScannedRows).toHaveBeenCalledWith(
-      "skku-main",
-      expect.objectContaining({
-        q: "장학금",
-        type: "action_required",
-      }),
-      expect.any(Number),
-    );
+    const callArgs = listScannedRows.mock.calls[0]![1];
+    expect(callArgs.q).toBe("장학금");
+    expect(callArgs).not.toHaveProperty("type");
   });
 
   it("trims surrounding whitespace before forwarding", async () => {
@@ -896,7 +838,7 @@ describe("GET /notices — multi-source search query", () => {
     expect(callArgs.q).toBeUndefined();
   });
 
-  it("forwards q + cursor + type together on multi-source endpoint", async () => {
+  it("forwards q + cursor together on multi-source endpoint, and drops a type sent beside them", async () => {
     // Arrange
     const cursor = encodeCursor({
       d: "2026-04-01",
@@ -912,7 +854,7 @@ describe("GET /notices — multi-source search query", () => {
 
     // Assert
     expect(callArgs.q).toBe("장학금");
-    expect(callArgs.type).toBe("action_required");
+    expect(callArgs).not.toHaveProperty("type");
     expect(callArgs.cursor).toEqual({
       d: "2026-04-01",
       c: "2026-04-01T00:00:00.000Z",
@@ -1058,7 +1000,8 @@ describe("notices bodies", () => {
     // Assert
     expect(res.status).toBe(200);
     expect(lang).toBe("ko");
-    expect(res.body.data.notices.filter((notice: { summary: unknown }) => notice.summary === null)).toHaveLength(1);
+    expect(res.body.data.notices.length).toBeGreaterThan(0);
+    expect(res.body.data.notices.every((notice: { summary: unknown }) => notice.summary === null)).toBe(true);
     expectWire(noticeList, res.body.data);
     expectWire(noticeListMeta, meta);
   });
@@ -1081,7 +1024,7 @@ describe("GET /notices/:sourceId/:articleNo — the summary, with no screen", ()
   const detailDoc = (extra: Record<string, unknown> = {}): NoticeDoc =>
     rawDoc({ _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d301"), articleNo: 301, cleanMarkdown: "**본문**", ...extra });
 
-  it("serves the summary a notice stores, null for one with none even when the crawler stored facts and a retired brief, and no screen", async () => {
+  it("serves a null summary for a notice that stores one and for one with none, even when the crawler stored facts and a retired brief, and no screen", async () => {
     // Arrange
     const stored = { summaryAt: new Date("2026-04-10T04:00:00Z"), summaryOneLiner: "한 줄", summaryType: "event" };
     detailRepository.docs = [detailDoc({ facts: { v: 1 }, brief: { questionKey: "recruit" } }), detailDoc({ articleNo: 302, ...stored })];
@@ -1093,7 +1036,7 @@ describe("GET /notices/:sourceId/:articleNo — the summary, with no screen", ()
     // Assert
     expect(none.status).toBe(200);
     expect(none.body.data.summary).toBeNull();
-    expect(kept.body.data.summary).toMatchObject({ oneLiner: "한 줄", type: "event" });
+    expect(kept.body.data.summary).toBeNull();
     for (const res of [none, kept]) {
       expect(Object.keys(res.body.data)).not.toEqual(expect.arrayContaining(["screen"]));
     }

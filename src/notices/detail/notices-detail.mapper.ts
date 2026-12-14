@@ -3,25 +3,10 @@ import type { NoticeEdit } from "../notices.document";
 import type { NoticeScheduleItem, NoticeScheduleItemV2 } from "../notices.wire";
 import { textOrNull } from "../notices.mapper";
 import type { NoticeDetailRow } from "./notices-detail.document";
-import { normalizeSummaryType } from "../notices.rules";
-import type { NoticeDetail, NoticeSummaryFull } from "./notices-detail.wire";
+import type { NoticeDetail } from "./notices-detail.wire";
 
 // WHY: what JSON.stringify writes for the value, so the wire's string type holds a Date and a stored string alike.
 const toJsonTime = (value: Date | string): string => (value instanceof Date ? value.toISOString() : value);
-
-export function toSummaryFull(doc: NoticeDetailRow): NoticeSummaryFull | null {
-  if (!doc.summaryAt) return null;
-  return {
-    text: textOrNull(doc.summary),
-    oneLiner: textOrNull(doc.summaryOneLiner),
-    type: normalizeSummaryType(doc.summaryType),
-    periods: Array.isArray(doc.summaryPeriods) ? doc.summaryPeriods : [],
-    locations: Array.isArray(doc.summaryLocations) ? doc.summaryLocations : [],
-    details: doc.summaryDetails || null,
-    model: textOrNull(doc.summaryModel),
-    generatedAt: toJsonTime(doc.summaryAt),
-  };
-}
 
 function toAttachments(doc: NoticeDetailRow): NoticeDetail["attachments"] {
   return (doc.attachments || []).map((a) => ({ name: a.name, url: a.url, ...(a.referer ? { referer: a.referer } : {}) }));
@@ -57,7 +42,7 @@ export function toDetailItem(doc: NoticeDetailRow, schedule: NoticeScheduleItem[
     lastModified: doc.lastModified ? toJsonTime(doc.lastModified) : null,
     crawledAt: toJsonTime(doc.crawledAt),
     editInfo: toEditInfo(doc),
-    summary: toSummaryFull(doc),
+    summary: null,
     schedule,
     ...blocks,
   };

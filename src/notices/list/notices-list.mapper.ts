@@ -1,11 +1,8 @@
-import type { SummaryPeriod } from "../notices.document";
 import type { CursorPayload } from "../notices.types";
 import { textOrNull } from "../notices.mapper";
 import type { NoticeListRow, ScannedRow } from "./notices-list.document";
-import { normalizeSummaryType } from "../notices.rules";
-import { isV2Summary, selectEffectivePeriod, selectRoleBadge } from "./notices-list.rules";
 import type { NoticePage } from "./notices-list.types";
-import type { NoticeListItem, NoticeSummaryBrief } from "./notices-list.wire";
+import type { NoticeListItem } from "./notices-list.wire";
 
 export function encodeCursor(cursor: CursorPayload): string {
   return Buffer.from(JSON.stringify({ d: cursor.d, c: cursor.c, i: cursor.i }), "utf8").toString("base64url");
@@ -21,26 +18,7 @@ export function toNextPage(after: Pick<NoticeListRow, "_id" | "date" | "crawledA
   return { nextCursor: encodeCursor({ d: after.date, c: new Date(after.crawledAt).toISOString(), i: after._id.toHexString() }), hasMore: true };
 }
 
-function toPeriodBrief(period: SummaryPeriod | null): Pick<NoticeSummaryBrief, "startAt" | "endAt"> {
-  if (!period) return { startAt: null, endAt: null };
-  const hasStart = !!(period.startDate || period.startTime);
-  const hasEnd = !!(period.endDate || period.endTime);
-  return {
-    startAt: hasStart ? { date: textOrNull(period.startDate), time: textOrNull(period.startTime) } : null,
-    endAt: hasEnd ? { date: textOrNull(period.endDate), time: textOrNull(period.endTime), label: textOrNull(period.label) } : null,
-  };
-}
-
-export function toSummaryBrief(doc: NoticeListRow, now: Date): NoticeSummaryBrief | null {
-  if (!doc.summaryAt) return null;
-  const oneLiner = textOrNull(doc.summaryOneLiner);
-  if (isV2Summary(doc)) return { oneLiner, ...selectRoleBadge(doc.summaryApplication, doc.summaryDates, now) };
-  const type = normalizeSummaryType(doc.summaryType);
-  const selected = selectEffectivePeriod(Array.isArray(doc.summaryPeriods) ? doc.summaryPeriods : [], type, now);
-  return { oneLiner, type, ...toPeriodBrief(selected) };
-}
-
-export function toListItem(doc: NoticeListRow, now: Date): NoticeListItem {
+export function toListItem(doc: NoticeListRow): NoticeListItem {
   return {
     id: doc._id.toHexString(),
     sourceId: doc.sourceId,
@@ -55,6 +33,6 @@ export function toListItem(doc: NoticeListRow, now: Date): NoticeListItem {
     hasContent: doc.contentHash != null,
     hasAttachments: Array.isArray(doc.attachments) && doc.attachments.length > 0,
     isEdited: (doc.editCount || 0) > 0,
-    summary: toSummaryBrief(doc, now),
+    summary: null,
   };
 }

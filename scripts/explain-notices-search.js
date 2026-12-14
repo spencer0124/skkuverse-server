@@ -1,43 +1,58 @@
 /**
  * Phase 0a perf gate for Notice Search v1.
  *
- * Validates that adding a regex $or on (title, summaryOneLiner) to the
+ * Validates that adding a regex $or on (title, brief.bullets.text) to the
  * existing _findNotices query does NOT break:
  *   - sourceId equality prefix bound (ESR rule first key)
  *   - in-memory SORT absence (index covers sort)
  *   - executionTimeMillis budget
  *   - selectivity (keysExamined / nReturned ratio)
  *
- * 5 cases (worst-case coverage):
+ * 4 cases (worst-case coverage):
  *   1) single source + q               — fixed-tab search
  *   2) multi-source $in (5 src) + q    — picker-tab worst case
- *   3) single source + q + type        — selective summaryType filter
- *   4) multi-source $in (20 src) + q   — app "전체" scope, matching term
- *   5) multi-source $in (20 src) + q'  — same, term matching NOTHING
+ *   3) multi-source $in (20 src) + q   — app "전체" scope, matching term
+ *   4) multi-source $in (20 src) + q'  — same, term matching NOTHING
  *
- * Cases 4–5 gate the sourceIds cap raise 5 → 20 (src/notices/notices.constants.ts
- * MAX_SOURCE_IDS). Case 5 is the one that matters: the regex is a
+ * Cases 3–4 gate the sourceIds cap raise 5 → 20 (src/notices/notices.constants.ts
+ * MAX_SOURCE_IDS). Case 4 is the one that matters: the regex is a
  * post-filter, not index-covered, so a term with no matches forces the scan
  * to exhaust all 20 merge-sorted index branches instead of short-circuiting
- * once `limit` rows accumulate. A passing case 4 says nothing about case 5.
+ * once `limit` rows accumulate. A passing case 3 says nothing about case 4.
  *
  * Run:
  *   cd skkuverse-server
  *   NODE_ENV=production node scripts/explain-notices-search.js
+ * It reads MONGO_URL from the environment or .env. NODE_ENV=production reads the bare database name and any
+ * other value reads the `_dev` one.
  *
  * Read-only: only .find().explain() calls; no schema/doc writes.
  * Exits 0 on PASS, 1 on FAIL, 2 on connection / data error.
  */
 
-const config = require("../src/infra/config");
-const { getClient, closeClient } = require("../src/infra/db");
+require("dotenv").config();
+const { MongoClient } = require("mongodb");
+
+// Reads MONGO_URL, MONGO_NOTICES_DB_NAME and NOTICES_SERVICE_START_DATE from the environment or .env, without the
+// server's config module, which refuses to boot outside a perimeter mode. NODE_ENV=production reads the bare
+// database name; any other value reads the `_dev` one, as dbNameFor does.
+const config = {
+  env: process.env.NODE_ENV,
+  notices: {
+    dbName: process.env.NODE_ENV === "production" ? process.env.MONGO_NOTICES_DB_NAME : `${process.env.MONGO_NOTICES_DB_NAME}_dev`,
+    collections: { notices: process.env.MONGO_NOTICES_COLLECTION || "notices" },
+    serviceStartDate: process.env.NOTICES_SERVICE_START_DATE,
+  },
+};
+let mongoClient;
+const getClient = () => (mongoClient ??= new MongoClient(process.env.MONGO_URL, { serverSelectionTimeoutMS: 5_000 }));
+const closeClient = () => mongoClient?.close();
 
 const SEARCH_TERM = "공지"; // 매치 보장 한국어 (no zero-result false-fail)
 // Deliberately unmatchable — the worst case for a wide $in, because the scan
 // cannot stop early. Kept ASCII+Hangul nonsense so no future notice can
 // accidentally start matching it and silently turn this into a soft case.
 const NO_MATCH_TERM = "zzqx없는검색어zzqx";
-const TYPE_FILTER = "action_required"; // typically <10% selectivity
 const LIMIT = 21;
 // Mirrors MAX_SOURCE_IDS in src/notices/notices.constants.ts. If that changes, change
 // this — the point of the case is to measure the contract's actual ceiling.
@@ -62,10 +77,9 @@ function findStage(plan, name) {
   return null;
 }
 
-function buildFilter({ sourceId, sourceIds, type, q }) {
+function buildFilter({ sourceId, sourceIds, q }) {
   const filter = { isDeleted: { $ne: true } };
   filter.sourceId = sourceIds ? { $in: sourceIds } : sourceId;
-  if (type) filter.summaryType = type;
 
   // Mirror toNoticeListFilter (src/notices/list/notices-list.query.ts). Search $or
   // goes INSIDE $and so it composes with cursor keyset $or without
@@ -76,7 +90,7 @@ function buildFilter({ sourceId, sourceIds, type, q }) {
     andClauses.push({
       $or: [
         { title: { $regex: escaped, $options: "i" } },
-        { summaryOneLiner: { $regex: escaped, $options: "i" } },
+        { "brief.bullets.text": { $regex: escaped, $options: "i" } },
       ],
     });
   }
@@ -94,7 +108,6 @@ async function main() {
   console.log("> DB:", config.notices.dbName);
   console.log("> serviceStartDate:", config.notices.serviceStartDate);
   console.log("> search term:", JSON.stringify(SEARCH_TERM));
-  console.log("> type filter:", TYPE_FILTER);
 
   // Find busiest sources for realistic perf measurement
   const busiest = await col
@@ -123,7 +136,7 @@ async function main() {
     // Not fatal, but the 20-source cases are then measuring less than the
     // contract allows — say so rather than let a green run over-promise.
     console.log(
-      `⚠ only ${topN.length} sources have notices; cases 4-5 under-measure the ${MAX_MULTI_SOURCE_IDS}-source ceiling`,
+      `⚠ only ${topN.length} sources have notices; cases 3-4 under-measure the ${MAX_MULTI_SOURCE_IDS}-source ceiling`,
     );
   }
 
@@ -155,14 +168,6 @@ async function main() {
     },
     multiIn: {
       filter: buildFilter({ sourceIds: top5, q: SEARCH_TERM }),
-      hint: HINT,
-    },
-    singleWithType: {
-      filter: buildFilter({
-        sourceId: top1,
-        type: TYPE_FILTER,
-        q: SEARCH_TERM,
-      }),
       hint: HINT,
     },
     // Cap-raise gate (5 → 20). See header note: the no-match variant is the

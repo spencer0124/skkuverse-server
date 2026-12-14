@@ -5,14 +5,11 @@
 import { ObjectId } from "mongodb";
 import { FakeNoticesListRepository } from "../../../../__tests__/helpers/fakes/notices/notices-list.repository.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
-import type { Clock } from "../../../infra/clock";
 import type { NoticesListRepository } from "../../list/notices-list.repository";
 import { NoticesListService } from "../../list/notices-list.service";
 import type { NoticeDoc } from "../../notices.document";
 import { decodeCursor } from "../../notices.rules";
 import { NoticesV2ListService } from "./notices-v2-list.service";
-
-const clock: Clock = { now: () => new Date("2026-11-28T03:00:00Z") };
 
 const doc = (n: number, date: string, extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
   _id: new ObjectId(n.toString(16).padStart(24, "0")),
@@ -27,7 +24,7 @@ const doc = (n: number, date: string, extra: Partial<NoticeDoc> = {}): NoticeDoc
 });
 
 const serviceOver = (repository: FakeNoticesListRepository): NoticesV2ListService =>
-  new NoticesV2ListService(new NoticesListService(asReal<NoticesListRepository>(repository), clock));
+  new NoticesV2ListService(new NoticesListService(asReal<NoticesListRepository>(repository)));
 
 describe("NoticesV2ListService.listNotices", () => {
   it("serves a page newest first with the cursor of its last item, and no cursor on the last page", async () => {

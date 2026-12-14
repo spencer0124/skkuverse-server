@@ -40,7 +40,7 @@ The controllers are the source of truth for the routes: one per flow under `src/
 - **Access:** a handler that declares an access class with `@AccessRoute(<class>)` asks `ACCESS_POLICY` ([ADR 0023](../decisions/0023-perimeter-ports.md)) for it, after authentication and before validation. The list routes (`GET /notices` and `GET /notices/source/:sourceId`, their `/v2/notices` counterparts, and `GET /notices/overview`, which has none) declare `notices-list`; the detail routes, both `schedule.ics` paths and `GET /v2/notices/places` declare `notices-item`. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN`, whose messages name no rule. What a class admits is decided outside this repository.
 - **Rate limit:** `/notices` and `/v2/notices` are limited by the `notices` rate-limit class, which `RATE_LIMIT_POLICY` decides ([ADR 0023](../decisions/0023-perimeter-ports.md)). A refused request answers 429 `RATE_LIMIT` with `Retry-After`, and may carry `RateLimit-*` headers. The limits and how requests are counted belong to the production implementation, outside this repository's contract.
 - **Language:** `Accept-Language` picks the language of `label` and the other localized copy (`ko` or `en`; `zh` falls back to `en`).
-- **Deprecated:** a field or route marked deprecated is kept for released app versions and removed at the forced update (umbrella ADR 0012, D8): `summary` on the list item and on the detail, the list's `type` parameter and `GET /notices/overview`. The values do not change. `contracts/produced/` carries `"deprecated": true` and the sentence above on each field of a wire (the detail's and the list item's `summary`, and the overview's `data` and `meta`). `views` is not deprecated: both generations of routes serve it. The `type` parameter has no wire schema, so this document is where it is marked, and the overview route also answers a `Deprecation` header.
+- **Deprecated:** a field or route marked deprecated is kept for released app versions and removed at the forced update (umbrella ADR 0012, D8): `summary` on the list item and on the detail, which is `null` on every notice, and `GET /notices/overview`. `contracts/produced/` carries `"deprecated": true` and the sentence above on each field of a wire (the detail's and the list item's `summary`, and the overview's `data` and `meta`). `views` is not deprecated: both generations of routes serve it. The overview route also answers a `Deprecation` header.
 
 ## GET /notices/tabs
 
@@ -85,7 +85,7 @@ The tab layout the app's notices screen renders, built from `categories.json` an
 
 ## GET /notices/source/:sourceId
 
-Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `type` (optional: `action_required | event | informational`; Deprecated: kept for released app versions; removed at the forced update.), `q` (optional search text, matched against the title and the summary one-liner; one that is empty, over 100 code points or holds a control character is dropped, never an error).
+Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `q` (optional search text, matched against the title and the text of each stored brief bullet; one that is empty, over 100 code points or holds a control character is dropped, never an error).
 
 ```jsonc
 {
@@ -106,12 +106,7 @@ Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `
         "hasContent": true,
         "hasAttachments": true,
         "isEdited": true,
-        "summary": {
-          "oneLiner": "2026-04-09까지 학생 창업유망팀 신청",
-          "type": "action_required",
-          "startAt": null,
-          "endAt": { "date": "2026-04-09", "time": null, "label": null }
-        }
+        "summary": null
       }
     ],
     "nextCursor": "eyJkIjoi...",
@@ -120,19 +115,14 @@ Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `
 }
 ```
 
-- **The list summary is brief:** `oneLiner`, `type`, `startAt`, `endAt`. The full summary is served only on the detail. The app's `formatDeadlineBadge` draws the badge by `type`. Deprecated: kept for released app versions; removed at the forced update.
+- **`summary` is `null` on every item.** The key stays because released app versions parse it as nullable; the list reads no summary field. Deprecated: kept for released app versions; removed at the forced update.
+- **`type` is dropped.** A released app version may still send `type=action_required|event|informational`; the server ignores it, so the page is the unfiltered list, and an unknown value is no longer a `400`.
 - **`views` is the board's view count** as of the last crawl.
-- **`startAt` and `endAt` are derived at request time:**
-  - A v1 notice (no `summaryVersion`): `selectEffectivePeriod`. For `action_required`, the earliest deadline still ahead in `summaryPeriods` (a timed same-day slot is no deadline), or the latest one when all have passed; for any other type, `periods[0]`.
-  - A v2 notice (`summaryVersion >= 2` with `summaryDates`): `selectRoleBadge`. It takes the first that applies: an application window (`summaryApplication.windows`), the next `due`, the next `happens` event, all windows and dues passed (closed), a multi-day `runs` range. It ignores the stored `summaryType` and sets `type` to fit what it picked (a window not yet open reads as an `informational` range). Source: skkuverse-ai `openspec/changes/refine-notice-summary-v2` design D11.
-- **`summary` is the stored one.** An item serves the summary fields the crawler stores, and `summary` is `null` for a notice with none (`summaryAt` unset). Nothing the crawler writes after the first save is read.
-- **`type` filters on the stored `summaryType`.** Deprecated: kept for released app versions; removed at the forced update. A notice with no stored summary is in no typed list. The read itself applies the filter, so a typed page holds `limit` notices while more match, and `hasMore` and `nextCursor` follow the last notice served.
-- **A cursor ignores the filter.** It pages on `(date, _id)`, so a cursor read under another `type` is accepted and may skip rows; the app resets the list when the filter changes.
 - **The cursor payload is `{d, c, i}`.** `c` (the old `crawledAt`) is still sent and accepted but never read, so a rollback can decode it. Clients treat the cursor as an opaque string. Background: [decisions/0007-notice-ordering-key.md](../decisions/0007-notice-ordering-key.md).
 
 ## GET /notices (several sources)
 
-`?sourceIds=a,b,c` with the same `limit`, `type` (deprecated as above), `cursor` and `q` as above. The ids go in one `sourceIds`, comma-separated; a repeated `sourceIds` key is `400 INVALID_PARAMS`, as on `GET /notices/overview`. The named sources are merged into one list, newest first. `src/notices/list/notices-list.schema.ts` and `src/notices/list/notices-list.wire.ts` are the source of truth for the parameters and the response shape.
+`?sourceIds=a,b,c` with the same `limit`, `cursor` and `q` as above. The ids go in one `sourceIds`, comma-separated; a repeated `sourceIds` key is `400 INVALID_PARAMS`, as on `GET /notices/overview`. The named sources are merged into one list, newest first. `src/notices/list/notices-list.schema.ts` and `src/notices/list/notices-list.wire.ts` are the source of truth for the parameters and the response shape.
 
 - **Each article once.** An article posted on several of the named sources, or posted again on one, is one row, as its newest copy in the list (umbrella ADR 0001). Copies are the notices with the same `dupOf`, which the crawler writes; a notice without `dupOf` is an article of its own.
 - **The copy served.** The row is the first copy in list order: the latest `date`, then the highest `id`. It keeps its own `id`, `sourceId` and `articleNo`, and sits at that copy's place in the list. A copy is hidden only when another copy in the read sorts before it, and the crawler never moves either key, so a refresh of `crawledAt` or `views` between two page reads changes no row.
@@ -159,20 +149,7 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
     "attachments": [{ "name": "...", "url": "..." }],
     "sourceUrl": "...",
     "editInfo": { "count": 2, "history": [] },
-    "summary": {
-      "text": "성균관대학교 창업지원단에서 ...",
-      "oneLiner": "...",
-      "type": "action_required",
-      "periods": [
-        { "label": null, "startDate": "2026-04-03", "startTime": "09:00", "endDate": "2026-04-09", "endTime": "18:00" }
-      ],
-      "locations": [
-        { "label": null, "detail": "경영관 33101호" }
-      ],
-      "details": { "target": "...", "action": "...", "host": "...", "impact": null },
-      "model": "gpt-4.1-mini-2025-04-14",
-      "generatedAt": "2026-04-09T11:52:02.769Z"
-    },
+    "summary": null,
     "schedule": null,
     "brief": {
       "language": "ko",
@@ -195,7 +172,7 @@ Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../d
 ```
 
 - **One body field, `contentMarkdown`.** `content`, `contentText` and `cleanHtml` are not served. When `contentMarkdown` is `null` (never an empty string), the client opens `sourceUrl` instead.
-- **The full summary** is `oneLiner` and `type`, as in the list, plus `text`, `periods`, `locations`, `details`, `model` and `generatedAt`; it has no `startAt` or `endAt`. It is `null` for a notice with no stored summary (`summaryAt` unset). Deprecated: kept for released app versions; removed at the forced update. Of what the crawler writes after the first save, the detail reads the `schedule`, `brief`, `audience` and `refs` and nothing else.
+- **`summary` is `null`.** The key stays because released app versions parse it as nullable. Deprecated: kept for released app versions; removed at the forced update. Of what the crawler writes after the first save, the detail reads the `schedule`, `brief`, `audience` and `refs` and nothing else.
 - **`brief`, `audience` and `refs` (the blocks).** Each is read from the stored notice as the crawler writes it (umbrella ADR 0012, D7), parsed at the read, and served as content only: what a stage keeps as evidence (a bullet's quotes, the title's question, the audience quotes, the run record) and any field a later stage adds never reach the response. A block is `null` when the notice stores none, an empty one or one that fails its schema, so a client tests one thing; a failing one logs `notices.block.unparsed`. No block filters the notice out of a list or a detail.
 
   | Block | Served | Null when |
@@ -283,7 +260,7 @@ The routes of the next app version. They read the same stored notices as the rel
 | --- | --- |
 | `limit` | Read with `parseInt` and clamped to 1 to 50; unreadable means 20 |
 | `cursor` | The `nextCursor` of the previous page, opaque; a cursor of the released list is read too. A malformed one is `400 INVALID_CURSOR` |
-| `q` | Optional search text, matched against the title and the notice's stored one-line summary; one that is empty, over 100 code points or holds a control character is dropped, never an error |
+| `q` | Optional search text, matched against the title and the text of each stored brief bullet; one that is empty, over 100 code points or holds a control character is dropped, never an error |
 
 Any other query key, `type` included, is ignored. Paging, the one-row-per-article rule of a read of several sources, and the order are those of `GET /notices` above.
 
@@ -436,12 +413,10 @@ Edits in files that stay:
 
 | File | Delete |
 | --- | --- |
-| `list/notices-list.service.ts` | `listNotices` and the `Clock`; `listNoticePage` stays |
-| `list/notices-list.mapper.ts` | `toListItem`, `toSummaryBrief`, `toPeriodBrief` |
-| `list/notices-list.rules.ts` | `selectEffectivePeriod`, `isV2Summary`, `selectRoleBadge` and the helpers only they call |
-| `list/notices-list.query.ts`, `.types.ts`, `.document.ts`, `.constants.ts` | The `type` clause and `NoticeListQuery.type`, `summaryOneLiner` in `SEARCH_FIELDS`, the `summary*` fields of the row and of `LIST_PROJECTION`, `BriefDate`, `BriefEnd`, `BriefDates`, `TYPE_MESSAGE`, `OPEN_ENDED_DAYS` |
-| `detail/notices-detail.service.ts`, `.query.ts`, `.document.ts` | `findNotice`; the `summary*`, `category`, `author`, `lastModified`, `crawledAt` and `editHistory` fields of the row and of `DETAIL_PROJECTION` |
-| `notices.constants.ts`, `notices.rules.ts`, `notices.types.ts`, `notices.document.ts` | `SUMMARY_TYPES`, `LEGACY_FIELD_META`, `isSummaryType`, `normalizeSummaryType`, `SummaryType` and the stored summary types |
+| `list/notices-list.service.ts` | `listNotices`; `listNoticePage` stays |
+| `list/notices-list.mapper.ts` | `toListItem` |
+| `detail/notices-detail.service.ts`, `.query.ts`, `.document.ts` | `findNotice`; the `category`, `author`, `lastModified`, `crawledAt` and `editHistory` fields of the row and of `DETAIL_PROJECTION` |
+| `notices.constants.ts`, `notices.rules.ts`, `notices.types.ts`, `notices.document.ts` | `LEGACY_FIELD_META` |
 
 `link-previews/` stays: `v2/detail/` reads it.
 
@@ -465,7 +440,7 @@ The internal route the crawler calls after a crawl cycle that stored a new notic
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | `INVALID_SOURCE_ID` | A `sourceId` that `sources.json` does not hold |
-| 400 | `INVALID_PARAMS` | A window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, an unknown `type` on a released list route, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
+| 400 | `INVALID_PARAMS` | A window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
 | 400 | `INVALID_DATE` | A `from` or `to` on `GET /v2/notices/places` that is not a calendar day `YYYY-MM-DD` |
 | 400 | `INVALID_CURSOR` | A cursor that fails base64url decoding, JSON parsing or its shape check |
 | 401 | `AUTH_INVALID` | A bearer token that fails verification |
@@ -484,7 +459,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | Tab files (`categories.json`, `sources.json`, `exclude-reasons.json`), loaded and checked at import | `notices.config.ts`, `notices.schema.ts`, `notices.rules.ts` |
 | The notice document type | `notices.document.ts` |
 | `GET /notices/tabs` | `tabs/` |
-| `GET /notices/source/:sourceId`, `GET /notices`: reads, index, projection, cursor, list item, badge | `list/` |
+| `GET /notices/source/:sourceId`, `GET /notices`: reads, index, projection, cursor, list item | `list/` |
 | `GET /notices/:sourceId/:articleNo` and its `schedule.ics` | `detail/` |
 | The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
@@ -506,11 +481,9 @@ The choices behind the routes above, kept out of the module doc.
 
 - **Envelope.** The notices routes share the common `{ meta, data }` envelope; a second shape would make every client know two.
 - **Cursor `(date, _id)`.** `date` is a day (`YYYY-MM-DD`), or a day and a minute (`YYYY-MM-DD HH:mm`) on boards crawled before 2026-08-06, so a tiebreak is required. The cursor carries `date` as stored and `decodeCursor` accepts both shapes; both sides compare it as a string, so the filter and the sort agree across the two shapes; `_id` is unique even inside one crawler batch, never rewritten, and its embedded time orders a day's notices. The cursor wire keeps `{d, c, i}`, and `c` is still emitted and accepted but never read, so a rollback can decode it (ADR 0007). The cursor filter is a two-branch `$or` (earlier date, or the same date and a lower `_id`), and the start-date floor and the cursor sit in separate `$and` clauses so the two `date` bounds never collide.
-- **A cursor ignores the filter.** It positions on `(date, _id)` only, so a cursor from another `type` is accepted and may skip rows; the app resets the list when the filter changes.
 - **Inclusion projections.** Lists and the detail name every field they read, so a field the crawler adds later is never served by accident.
-- **`summaryType` normalization.** An unknown type from the ai is served as `informational`, so a prompt change cannot break an installed app; supporting a new type is a one-line server change.
 - **One body path.** The detail serves only `contentMarkdown` (the crawler's `cleanMarkdown`), `null` rather than an empty string when there is none, so the app falls back to `sourceUrl`; conversion quality is the crawler's. The list keeps `hasContent` as a flag.
-- **Brief and full summaries.** A list cell gets the one-liner and badge dates; the detail gets the full summary with the ai's arrays passed through.
+- **A null `summary`.** Released app versions parse the key as nullable, so both released wires keep it and serve `null`; no stored summary field is read, and the `type` parameter the released list accepted is dropped, not refused, because a released app version may still send one.
 - **Auth before the limiter, as middleware.** Nest runs middleware before guards, and the limiter may read `req.principal`, so a guard would set it too late ([ADR 0010](../decisions/0010-server-architecture.md), D7).
 - **`sources.json` is the server's copy.** It adds the UX metadata (campus, category, availability) the crawler's selector config lacks, so editing it needs no app release.
 - **The calendar export is a file, not the envelope.** The handler returns a `StreamableFile`, which `ResponseInterceptor` passes through, so no handler takes `@Res()`; the iCalendar text is written by hand (`detail/notices-detail.rules.ts`, from the items the detail serves, its content lines by `src/shared/icalendar.util.ts`), since the subset is small and no library is a dependency.

@@ -42,27 +42,18 @@ describe("toCursorFilter", () => {
 describe("toNoticeListFilter", () => {
   const START = "2026-01-01";
 
-  it("matches a search word in the title or the stored one-liner, and in no other field", () => {
+  it("matches a search word in the title or in the text of any stored brief bullet, and in no other field", () => {
     // Act
     const filter = toNoticeListFilter("skku-notice02", { limit: 20, cursor: null, q: "장학" }, START);
 
     // Assert
     const pattern = { $regex: "장학", $options: "i" };
     expect(filter.$and).toContainEqual({
-      $or: [{ title: pattern }, { summaryOneLiner: pattern }],
+      $or: [{ title: pattern }, { "brief.bullets.text": pattern }],
     });
   });
 
-  it("reads a type from the stored summary type alone, with no other notice let in", () => {
-    // Act
-    const filter = toNoticeListFilter("skku-notice02", { limit: 20, cursor: null, type: "event" }, START);
-
-    // Assert
-    expect(filter.summaryType).toBeUndefined();
-    expect(filter.$and).toEqual([{ date: { $gte: START } }, { summaryType: "event" }]);
-  });
-
-  it("adds no type clause when the read names no type", () => {
+  it("adds only the start-date floor when the read names no cursor or search", () => {
     // Act
     const filter = toNoticeListFilter("skku-notice02", { limit: 20, cursor: null }, START);
 

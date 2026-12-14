@@ -1,5 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { Clock } from "../../infra/clock";
 import { clusterKeyOf } from "../notices.rules";
 import { CLUSTER_SCAN_FACTOR, MAX_SCANS_PER_PAGE } from "./notices-list.constants";
 import type { ScannedRow } from "./notices-list.document";
@@ -11,15 +10,11 @@ import type { NoticeList } from "./notices-list.wire";
 
 @Injectable()
 export class NoticesListService {
-  constructor(
-    private readonly repository: NoticesListRepository,
-    private readonly clock: Clock,
-  ) {}
+  constructor(private readonly repository: NoticesListRepository) {}
 
   async listNotices(scope: NoticeScope, query: NoticeListQuery): Promise<NoticeList> {
     const page = await this.listNoticePage(scope, query);
-    const now = this.clock.now();
-    return { notices: page.items.map((notice) => toListItem(notice, now)), nextCursor: page.nextCursor, hasMore: page.hasMore };
+    return { notices: page.items.map((notice) => toListItem(notice)), nextCursor: page.nextCursor, hasMore: page.hasMore };
   }
 
   listNoticePage(scope: NoticeScope, query: NoticeListQuery): Promise<NoticePage> {
