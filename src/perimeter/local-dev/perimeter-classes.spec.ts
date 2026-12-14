@@ -9,6 +9,7 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { LoopbackServers } from "../../../__tests__/helpers/nest/loopback-servers";
+import { describeAccessPolicyContract } from "../../../__tests__/helpers/perimeter/access-policy.contract";
 import { describeAbuseSignalsContract } from "../../../__tests__/helpers/perimeter/abuse-signals.contract";
 import { describeInternalAuthorizerContract } from "../../../__tests__/helpers/perimeter/internal-authorizer.contract";
 import { describeMiniAppPushAuthorizerContract } from "../../../__tests__/helpers/perimeter/mini-app-push-authorizer.contract";
@@ -21,12 +22,13 @@ import { describePushContentPolicyContract } from "../../../__tests__/helpers/pe
 import { describeRateLimitPolicyContract } from "../../../__tests__/helpers/perimeter/rate-limit-policy.contract";
 import { describeRequestAuthenticatorContract } from "../../../__tests__/helpers/perimeter/request-authenticator.contract";
 import { OutboundBlockedError } from "../../shared/outbound-blocked.error";
-import { INTERNAL_SCOPES, PORT_LABELS, PORT_NAMES, RATE_LIMIT_CLASSES } from "../perimeter.ports";
+import { ACCESS_CLASSES, INTERNAL_SCOPES, PORT_LABELS, PORT_NAMES, RATE_LIMIT_CLASSES, type Principal } from "../perimeter.ports";
 import { LOCAL_DEV_CLASSES } from "./perimeter-classes";
 
 describe("LOCAL_DEV_CLASSES", () => {
   describeRequestAuthenticatorContract((deps) => new LOCAL_DEV_CLASSES.requestAuthenticator(deps));
   describeRateLimitPolicyContract((deps) => new LOCAL_DEV_CLASSES.rateLimitPolicy(deps));
+  describeAccessPolicyContract((deps) => new LOCAL_DEV_CLASSES.accessPolicy(deps));
   describeInternalAuthorizerContract((deps) => new LOCAL_DEV_CLASSES.internalAuthorizer(deps));
   describeMiniAppPushAuthorizerContract((deps) => new LOCAL_DEV_CLASSES.miniAppPushAuthorizer(deps));
   describeMiniAppPushQuotaContract((deps) => new LOCAL_DEV_CLASSES.miniAppPushQuota(deps));
@@ -102,7 +104,27 @@ describe("the LocalDev class for requestAuthenticator, verifying with the real f
       kind: "user",
       uid: "user-1",
       signInProvider: "anonymous",
+      emailDomain: null,
     });
+  });
+
+  it.each([
+    ["the lowercased domain of a verified email", { email: "Alice@Mail.Example.EDU", emailVerified: true }, "mail.example.edu"],
+    ["null for an email the token does not mark verified", { email: "alice@example.edu", emailVerified: false }, null],
+    ["null for an email with no verified claim", { email: "alice@example.edu" }, null],
+    ["null for a token with no email", {}, null],
+    ["null for a verified email with no domain", { email: "alice", emailVerified: true }, null],
+    ["null for a verified email that ends at the at sign", { email: "alice@", emailVerified: true }, null],
+  ])("answers the email domain as %s", async (_case, email, emailDomain) => {
+    // Arrange
+    const authenticator = new LOCAL_DEV_CLASSES.requestAuthenticator(perimeterTestDeps());
+    const token = signingKey.sign({ projectId: "demo-perimeter-contract", uid: "user-1", signInProvider: "google.com", ...email });
+
+    // Act
+    const authentication = await authenticator.authenticate(perimeterRequest({ headers: { Authorization: `Bearer ${token}` } }));
+
+    // Assert
+    expect(authentication).toEqual({ kind: "user", uid: "user-1", signInProvider: "google.com", emailDomain });
   });
 
   it("rejects a token signed for another project, by a key Google does not serve, or expired", async () => {
@@ -172,6 +194,25 @@ describe("the LocalDev class for internalAuthorizer", () => {
   it.each(INTERNAL_SCOPES)("allows %s without a credential", async (scope) => {
     // Act & Assert
     await expect(new LOCAL_DEV_CLASSES.internalAuthorizer(perimeterTestDeps()).authorize(scope, perimeterRequest())).resolves.toBe(true);
+  });
+});
+
+describe("the LocalDev class for accessPolicy", () => {
+  const PRINCIPALS: readonly Principal[] = [
+    { kind: "anonymous" },
+    { kind: "user", uid: "u-1", signInProvider: "anonymous", emailDomain: null },
+    { kind: "user", uid: "u-2", signInProvider: "google.com", emailDomain: "example.edu" },
+  ];
+
+  it.each(ACCESS_CLASSES)("allows %s for every principal", (accessClass) => {
+    // Arrange
+    const policy = new LOCAL_DEV_CLASSES.accessPolicy(perimeterTestDeps());
+
+    // Act
+    const decisions = PRINCIPALS.map((principal) => policy.decide(accessClass, principal, perimeterRequest()));
+
+    // Assert
+    expect(decisions).toEqual(PRINCIPALS.map(() => ({ allowed: true })));
   });
 });
 

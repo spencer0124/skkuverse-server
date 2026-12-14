@@ -8,6 +8,7 @@ import { PORT_LABELS, PORT_TOKENS, type PerimeterClasses, type PerimeterMode, ty
 const PORT_METHODS: { readonly [K in PortName]: Readonly<Record<keyof PerimeterPorts[K], true>> } = {
   requestAuthenticator: { authenticate: true },
   rateLimitPolicy: { handlerFor: true },
+  accessPolicy: { decide: true },
   internalAuthorizer: { authorize: true },
   miniAppPushAuthorizer: { authorize: true },
   miniAppPushQuota: { take: true },

@@ -4,6 +4,7 @@
  * cases against the real entry. It holds no policy: one empty subclass of each LocalDev class, so a case that expects
  * the entry's own classes cannot pass on the LocalDev ones, and a settings check that accepts any sections.
  */
+import { LocalDevAccessPolicy } from "../../../src/perimeter/local-dev/access-policy";
 import { LocalDevAbuseSignals } from "../../../src/perimeter/local-dev/abuse-signals";
 import { LocalDevInternalAuthorizer } from "../../../src/perimeter/local-dev/internal-authorizer";
 import { LocalDevMiniAppPushAuthorizer } from "../../../src/perimeter/local-dev/mini-app-push-authorizer";
@@ -20,6 +21,7 @@ export const portsVersion = PERIMETER_PORTS_VERSION;
 export const classes: PerimeterClasses = {
   requestAuthenticator: class extends LocalDevRequestAuthenticator {},
   rateLimitPolicy: class extends LocalDevRateLimitPolicy {},
+  accessPolicy: class extends LocalDevAccessPolicy {},
   internalAuthorizer: class extends LocalDevInternalAuthorizer {},
   miniAppPushAuthorizer: class extends LocalDevMiniAppPushAuthorizer {},
   miniAppPushQuota: class extends LocalDevMiniAppPushQuota {},

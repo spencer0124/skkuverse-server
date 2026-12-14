@@ -16,7 +16,8 @@ import { bootstrapHttpApp } from "../../../src/http/http-app.bootstrap";
 import { RAW_BODY_ROUTE_PATHS } from "../../../src/miniapps/notifications/miniapps-notifications.constants";
 import { PerimeterModule } from "../../../src/perimeter/perimeter.module";
 import { toTestStub } from "../../../src/perimeter/perimeter-registry.rules";
-import { OriginTrust, RateLimitPolicy } from "../../../src/perimeter/perimeter.ports";
+import { AccessPolicy, OriginTrust, RateLimitPolicy } from "../../../src/perimeter/perimeter.ports";
+import { FakeAccessPolicy } from "../fakes/perimeter/access-policy.fake";
 import { FakeRateLimitPolicy } from "../fakes/perimeter/rate-limit-policy.fake";
 
 /**
@@ -65,6 +66,8 @@ export async function buildTestApp({ imports, overrides = [], role }: TestAppOpt
   if (unfakedOriginTrust) builder.overrideProvider(OriginTrust).useValue(unfakedOriginTrust);
   // Every limited route reaches RATE_LIMIT_POLICY; a test that reads the counts passes its own fake.
   if (!overrides.some((o) => o.provide === RateLimitPolicy)) builder.overrideProvider(RateLimitPolicy).useValue(new FakeRateLimitPolicy());
+  // Every notices list and item route reaches ACCESS_POLICY; a test that reads the decisions or refuses passes its own.
+  if (!overrides.some((o) => o.provide === AccessPolicy)) builder.overrideProvider(AccessPolicy).useValue(new FakeAccessPolicy());
   const moduleRef = await builder.compile();
 
   const app = await bootstrapHttpApp(

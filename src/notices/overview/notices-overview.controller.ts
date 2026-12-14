@@ -1,5 +1,6 @@
 import { Controller, Get, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
+import { AccessRoute } from "../../http/access-route.decorator";
 import { CacheControl } from "../../http/cache-control.decorator";
 import { withMeta } from "../../http/response.interceptor";
 import type { WithMeta } from "../../http/response.types";
@@ -14,6 +15,7 @@ import type { OverviewData, OverviewMeta } from "./notices-overview.wire";
 @Controller("notices")
 export class NoticesOverviewController {
   @Get("overview")
+  @AccessRoute("notices-list")
   @CacheControl("no-store")
   getOverview(
     @Query(new ZodValidationPipe(overviewRequest, "INVALID_PARAMS")) _query: OverviewQuery,

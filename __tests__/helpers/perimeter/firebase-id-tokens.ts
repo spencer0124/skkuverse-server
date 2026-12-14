@@ -17,6 +17,9 @@ export interface IdTokenClaims {
   projectId: string;
   uid: string;
   signInProvider: string;
+  /** The `email` and `email_verified` claims, left out of the token when no email is given. */
+  email?: string;
+  emailVerified?: boolean;
 }
 
 export interface SignOptions {
@@ -73,6 +76,7 @@ export class LocalFirebaseSigningKey {
       iat: issuedAtSeconds,
       auth_time: issuedAtSeconds,
       exp: issuedAtSeconds + 3600,
+      ...(claims.email === undefined ? {} : { email: claims.email, email_verified: claims.emailVerified ?? false }),
       firebase: { identities: {}, sign_in_provider: claims.signInProvider },
     });
     const signature = sign("RSA-SHA256", Buffer.from(`${header}.${payload}`), key).toString("base64url");

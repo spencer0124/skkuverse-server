@@ -3,7 +3,7 @@ title: Notices API Contract
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-30
+last-updated: 2026-12-14
 audience: internal
 ---
 
@@ -36,7 +36,8 @@ The controllers are the source of truth for the routes: one per flow under `src/
 
 ## Common rules
 
-- **Authentication:** optional on `/notices` and `/v2/notices`. A request without a bearer token passes; one with a token is verified, and only a rejected token answers 401 `AUTH_INVALID`. `src/http/request-authentication.middleware.ts` asks `REQUEST_AUTHENTICATOR` (ADR 0023) and sets `req.principal`, bound on `/notices` and `/v2/notices` before the rate limit (the design notes say why). `/internal/notices` is authorized by `INTERNAL_AUTHORIZER` instead, under the `notices.dispatch` scope (its section below).
+- **Authentication:** optional on `/notices` and `/v2/notices`. A request without a bearer token is anonymous; one with a token is verified, and a rejected token answers 401 `AUTH_INVALID` before anything else decides. `src/http/request-authentication.middleware.ts` asks `REQUEST_AUTHENTICATOR` (ADR 0023) and sets `req.principal`, bound on `/notices` and `/v2/notices` before the rate limit (the design notes say why). `/internal/notices` is authorized by `INTERNAL_AUTHORIZER` instead, under the `notices.dispatch` scope (its section below).
+- **Access:** a handler that declares an access class with `@AccessRoute(<class>)` asks `ACCESS_POLICY` ([ADR 0023](../decisions/0023-perimeter-ports.md)) for it, after authentication and before validation. The list routes (`GET /notices`, `GET /notices/source/:sourceId`, `GET /notices/overview` and their `/v2/notices` counterparts) declare `notices-list`; the detail routes, both `schedule.ics` paths and `GET /v2/notices/places` declare `notices-item`. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN`, whose messages name no rule. What a class admits is decided outside this repository.
 - **Rate limit:** `/notices` and `/v2/notices` are limited by the `notices` rate-limit class, which `RATE_LIMIT_POLICY` decides ([ADR 0023](../decisions/0023-perimeter-ports.md)). A refused request answers 429 `RATE_LIMIT` with `Retry-After`, and may carry `RateLimit-*` headers. The limits and how requests are counted belong to the production implementation, outside this repository's contract.
 - **Language:** `Accept-Language` picks the language of `label` and the other localized copy (`ko` or `en`; `zh` falls back to `en`).
 - **Deprecated:** a field or route marked deprecated is kept for released app versions and removed at the forced update (umbrella ADR 0012, D8): `summary` on the list item and on the detail, the list's `type` parameter and `GET /notices/overview`. The values do not change. `contracts/produced/` carries `"deprecated": true` and the sentence above on each field of a wire (the detail's and the list item's `summary`, and the overview's `data` and `meta`). `views` is not deprecated: both generations of routes serve it. The `type` parameter has no wire schema, so this document is where it is marked, and the overview route also answers a `Deprecation` header.
@@ -274,7 +275,7 @@ Deprecated: kept for released app versions; removed at the forced update. A stub
 
 ## v2 routes: `/v2/notices`
 
-The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the rate limit, CORS and caching are those of `/notices`: a request without a bearer token passes, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list nor the detail sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`, and there is no overview under `/v2/notices`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
+The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list nor the detail sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`, and there is no overview under `/v2/notices`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
 
 **List** (`GET /v2/notices/source/:sourceId` for one source, `GET /v2/notices?sourceIds=a,b` for several, one to twenty ids in one comma-joined `sourceIds`):
 
@@ -467,8 +468,9 @@ The internal route the crawler calls after a crawl cycle that stored a new notic
 | 400 | `INVALID_PARAMS` | A window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, an unknown `type` on a released list route, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
 | 400 | `INVALID_DATE` | A `from` or `to` on `GET /v2/notices/places` that is not a calendar day `YYYY-MM-DD` |
 | 400 | `INVALID_CURSOR` | A cursor that fails base64url decoding, JSON parsing or its shape check |
-| 401 | `AUTH_INVALID` | A bearer token that fails verification (no token is not a 401) |
-| 403 | `FORBIDDEN` | An attachment `url` or redirect hop the outbound policy refuses |
+| 401 | `AUTH_INVALID` | A bearer token that fails verification |
+| 401 | `UNAUTHORIZED` | A route that declares an access class, which `ACCESS_POLICY` refuses as unauthenticated |
+| 403 | `FORBIDDEN` | A route that declares an access class, which `ACCESS_POLICY` refuses as forbidden; an attachment `url` or redirect hop the outbound policy refuses |
 | 404 | `NOT_FOUND` | No such notice, or one marked `isDeleted`; on `schedule.ics`, also a notice with no exportable schedule item |
 | 429 | `RATE_LIMIT` | Over the rate limit |
 | 502 | `UPSTREAM_ERROR`, `UPSTREAM_TOO_LARGE` | The attachment host failed, or the file is over the size cap |
@@ -496,7 +498,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | `GET /notices/proxy/attachment` | `attachment/`, with the outbound policy behind `OUTBOUND_POLICY` (`src/perimeter/perimeter.ports.ts`) |
 | `POST /internal/notices/dispatch-pending` and the safety-net poller | `dispatch/` |
 | Push topics | `notices.topics.ts` |
-| Auth and limiter binding | `notices.module.ts`, the bindings in `src/http/`, the decisions behind `REQUEST_AUTHENTICATOR` and `RATE_LIMIT_POLICY` (`src/perimeter/perimeter.ports.ts`) |
+| Auth and limiter binding | `notices.module.ts`, the bindings in `src/http/`, the decisions behind `REQUEST_AUTHENTICATOR`, `RATE_LIMIT_POLICY` and `ACCESS_POLICY` (`src/perimeter/perimeter.ports.ts`), `src/http/access-route.decorator.ts` |
 
 ## Design notes
 
