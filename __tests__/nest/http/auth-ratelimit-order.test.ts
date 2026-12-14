@@ -56,7 +56,7 @@ describe("auth runs before the principal-keyed rate limit", () => {
 
     // Assert
     expect(res.status).toBe(200);
-    expect(rateLimitPolicy.principals).toEqual([{ limitClass: "notices", principal: { kind: "user", uid: "uid-valid-token", signInProvider: "anonymous" } }]);
+    expect(rateLimitPolicy.principals).toEqual([{ limitClass: "notices", principal: { kind: "user", uid: "uid-valid-token", signInProvider: "anonymous", emailDomain: null } }]);
   });
 
   it("hands both overview limiters the signed-in user, the notices class first", async () => {

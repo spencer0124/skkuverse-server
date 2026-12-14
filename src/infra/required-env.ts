@@ -105,6 +105,14 @@ function hsscNewValue(mode: EnvMode, env: NodeJS.ProcessEnv): RequiredValue {
   return { name: "api.hsscNew", env: "API_HSSC_NEW_PROD", value: apiUrl(mode, env, { prod: "API_HSSC_NEW_PROD", dev: "API_HSSC_NEW_DEV" }), scope: "poller" };
 }
 
+// WHY: each settings section the overlay reads, named one by one so render_env.py's list stays exact; every role's
+// classes read them at construction (ADR 0023, D4), and no other mode has them.
+const OVERLAY_SETTINGS_SECTIONS = [
+  ["perimeter.settings", "PERIMETER_SETTINGS"],
+  ["perimeter.settings.quotas", "PERIMETER_SETTINGS_QUOTAS"],
+  ["perimeter.settings.access", "PERIMETER_SETTINGS_ACCESS"],
+] as const;
+
 export function requiredValues(env: NodeJS.ProcessEnv): RequiredValue[] {
   const mode = envMode(env);
   const db = (name: string, key: string): RequiredValue => ({ name, env: key, value: dbNameFor(mode, env[key]), scope: "all" });
@@ -133,9 +141,7 @@ export function requiredValues(env: NodeJS.ProcessEnv): RequiredValue[] {
     raw("gbis.serviceKey", "DATA_GO_KR_SERVICE_KEY", "poller"),
     // WHY: production must report errors somewhere; elsewhere Sentry is opt-in.
     ...(mode.isProduction ? [raw("sentry.dsn", "SENTRY_DSN", "all")] : []),
-    // WHY: each settings section the overlay reads, named one by one so render_env.py's list stays exact; every role's
-    // classes read them at construction (ADR 0023, D4), and no other mode has them.
-    ...(env.PERIMETER_MODE === "overlay" ? [raw("perimeter.settings", "PERIMETER_SETTINGS", "all"), raw("perimeter.settings.quotas", "PERIMETER_SETTINGS_QUOTAS", "all")] : []),
+    ...(env.PERIMETER_MODE === "overlay" ? OVERLAY_SETTINGS_SECTIONS.map(([name, key]) => raw(name, key, "all")) : []),
   ];
 }
 

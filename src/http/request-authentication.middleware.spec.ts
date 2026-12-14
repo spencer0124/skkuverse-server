@@ -57,7 +57,7 @@ describe("RequestAuthenticationMiddleware.use", () => {
   it("sets the user principal and goes on", async () => {
     // Arrange
     const authenticator = new FakeRequestAuthenticator();
-    authenticator.answer = () => ({ kind: "user", uid: "alice", signInProvider: "anonymous" });
+    authenticator.answer = () => ({ kind: "user", uid: "alice", signInProvider: "anonymous", emailDomain: null });
     const req = makeReq({ authorization: "Bearer t" });
     const next = jest.fn();
 
@@ -65,7 +65,7 @@ describe("RequestAuthenticationMiddleware.use", () => {
     await middlewareOver(authenticator).use(req, makeRes(), next);
 
     // Assert
-    expect(req.principal).toEqual({ kind: "user", uid: "alice", signInProvider: "anonymous" });
+    expect(req.principal).toEqual({ kind: "user", uid: "alice", signInProvider: "anonymous", emailDomain: null });
     expect(next).toHaveBeenCalledTimes(1);
   });
 

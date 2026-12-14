@@ -3,13 +3,13 @@ title: Perimeter Ports — Access Decisions Behind Public Interfaces
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-10-26
+last-updated: 2026-12-14
 audience: public
 ---
 
 # 0023. Perimeter Ports — Access Decisions Behind Public Interfaces
 
-> The code that decides who may call this API, how often, from which origin and to which outbound hosts sits behind eight ports in `src/perimeter/perimeter.ports.ts`. This repository holds the ports, the route bindings, a mode switch, local-development implementations and contract suites; production implementations are supplied at build time and are not part of it. Read this before you add a route that needs authentication, a limit, an internal caller, a push sender check, a CORS origin or an outbound call.
+> The code that decides who may call this API, how often, from which origin and to which outbound hosts sits behind nine ports in `src/perimeter/perimeter.ports.ts`. This repository holds the ports, the route bindings, a mode switch, local-development implementations and contract suites; production implementations are supplied at build time and are not part of it. Read this before you add a route that needs authentication, a limit, an access class, an internal caller, a push sender check, a CORS origin or an outbound call.
 
 ## Status
 
@@ -26,7 +26,7 @@ Accepted 2026-10-26, when every call site asked its port. The production impleme
 
 A path written `perimeter/…` is under `src/`.
 
-### D1. Eight ports, one file
+### D1. Nine ports, one file
 
 `src/perimeter/perimeter.ports.ts` declares each port as an abstract class, which is also its Nest injection token ([0010](0010-server-architecture.md), D1: an abstract class token when a role has more than one real implementation). The upper-case names are the ports' names in docs and error messages (`PORT_LABELS`).
 
@@ -34,6 +34,7 @@ A path written `perimeter/…` is under `src/`.
 | --- | --- | --- |
 | `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, or rejected | The authentication middleware, before any limiter |
 | `RATE_LIMIT_POLICY` | The handler for a rate-limit class (`general`, `notices`, `notices-overview`) | The limiter middleware classes and their route bindings |
+| `ACCESS_POLICY` | Whether a principal may use a route's access class (`notices-list`, `notices-item`): allowed, or refused as `unauthenticated` (401) or `forbidden` (403) | `AccessRouteGuard`, bound with the class by a handler's `@AccessRoute(…)`, after the authentication middleware and before any pipe |
 | `INTERNAL_AUTHORIZER` | Whether a caller may use an internal scope | `InternalScopeGuard`, bound with the scope by a handler's `@InternalRoute(…)` |
 | `MINIAPP_PUSH_AUTHORIZER`, `MINIAPP_PUSH_QUOTA` | Whether a call may send or read as the mini app in its path, and whether a send fits the configured quota | The push sender service (`src/miniapps/sender/`), for every push route |
 | `PUSH_CONTENT_POLICY` | Whether a push draft may be stored and sent | The push sender service |
@@ -41,7 +42,7 @@ A path written `perimeter/…` is under `src/`.
 | `OUTBOUND_POLICY` | Whether the server may fetch a URL for a purpose, and how the request is made | The attachment proxy |
 | `ABUSE_SIGNALS` | Where security-relevant events go | Nothing yet |
 
-Port 4 has two tokens, so there are nine. A port takes a request view (`PerimeterRequest`: method, request target as received, IP, a header reader), never an Express request, so an implementation can be tested without a server. `RATE_LIMIT_POLICY` is the deliberate exception: it returns an Express handler, so a limiter stays an ordinary library middleware. What stays public around each port: the middleware and guard bindings, the principal and decision types, the scope and class names, the 401, 403 and 429 response shapes, the push draft type and its 400 shape, the outbound purpose enum, and the `/app/config` wire with the first-party origin tables it serves.
+Port 5 has two tokens, so there are ten. A port takes a request view (`PerimeterRequest`: method, request target as received, IP, a header reader), never an Express request, so an implementation can be tested without a server. `RATE_LIMIT_POLICY` is the deliberate exception: it returns an Express handler, so a limiter stays an ordinary library middleware. What stays public around each port: the middleware and guard bindings, the principal and decision types, the scope and class names (rate-limit and access), the 401, 403 and 429 response shapes, the push draft type and its 400 shape, the outbound purpose enum, and the `/app/config` wire with the first-party origin tables it serves.
 
 The ports change together with `PERIMETER_PORTS_VERSION`. Once an overlay has been built against the ports, any change to `perimeter.ports.ts` increments it, removing a scope or a class name included.
 
@@ -55,7 +56,7 @@ The ports change together with `PERIMETER_PORTS_VERSION`. Once an overlay has be
 | `local-dev` | The public `LocalDev…` classes in `perimeter/local-dev/` | `npm run dev` |
 | `test` | None: each token resolves to a stub that throws on first use and names its port | `jest.setup.ts` |
 
-`local-dev` is not a weaker copy of production. Its authenticator verifies Firebase ID tokens against the public project id, through a Firebase app of its own, and keeps no cache or trust rules. Each rate-limit class gets its own limiter, built on the same limiter library, at one fixed per-IP limit, so a route bound to two classes counts once in each. Internal scopes and push senders are allowed. CORS trusts `http://localhost` and `http://127.0.0.1` origins only. The outbound policy allows an http or https URL on any host but keeps the address checks of `src/shared/outbound-guard.util.ts`: no loopback, private or link-local address, as a literal, a DNS answer or a redirect hop. Each class logs a banner at construction saying the perimeter is not the production one. A filter on every route refuses a request that came through a proxy, names a non-loopback host or was sent by another site's page: one carrying `Forwarded`, any `X-Forwarded-*`, `X-Real-IP`, `Via` or `CF-Connecting-IP`, a `Host` other than a loopback name, an `Origin` other than an http or https loopback origin, or, without an `Origin`, `Sec-Fetch-Site: cross-site`. A tunnel, a rebinding DNS name or a website's simple POST cannot reach a `local-dev` server.
+`local-dev` is not a weaker copy of production. Its authenticator verifies Firebase ID tokens against the public project id, through a Firebase app of its own, and keeps no cache or trust rules. Each rate-limit class gets its own limiter, built on the same limiter library, at one fixed per-IP limit, so a route bound to two classes counts once in each. Every access class, internal scope and push sender is allowed. CORS trusts `http://localhost` and `http://127.0.0.1` origins only. The outbound policy allows an http or https URL on any host but keeps the address checks of `src/shared/outbound-guard.util.ts`: no loopback, private or link-local address, as a literal, a DNS answer or a redirect hop. Each class logs a banner at construction saying the perimeter is not the production one. A filter on every route refuses a request that came through a proxy, names a non-loopback host or was sent by another site's page: one carrying `Forwarded`, any `X-Forwarded-*`, `X-Real-IP`, `Via` or `CF-Connecting-IP`, a `Host` other than a loopback name, an `Origin` other than an http or https loopback origin, or, without an `Origin`, `Sec-Fetch-Site: cross-site`. A tunnel, a rebinding DNS name or a website's simple POST cannot reach a `local-dev` server.
 
 A required `HOST` joins the mode: the server listens on `config.host`, not on every interface. Development uses a loopback address and the containers `0.0.0.0`, so container health checks call `127.0.0.1`.
 
@@ -86,8 +87,8 @@ A signed call is checked against what the caller sent. The request target is the
 
 ### D7. Contract suites and fakes
 
-- A contract suite per port, in `__tests__/helpers/perimeter/`, states what every implementation must do: an absent credential is anonymous, a rejected one never reaches the limiter, a class's handler is the same instance on every call, a refusal answers the public 429 body, an internal decision is a boolean, never a throw, whatever the credential, an outbound refusal is recognized by `isBlocked`, a class constructs with deps whose token reader throws, and a push decision is well formed, never a throw, for any sender. The signed-route refusals of D6 are the binding's, tested at the route. The local-dev classes and the production implementations run the same suites. Behavior that is policy is tested only beside the implementation that holds it.
-- A route test injects each port it reaches as a fake, `__tests__/helpers/fakes/perimeter/<port>.fake.ts`, through `buildTestApp`'s overrides. With no fake, the `test` stub fails the test and names the port. `RATE_LIMIT_POLICY` is the one default: every limited route reaches it, so `buildTestApp` passes a `FakeRateLimitPolicy` unless the overrides name the port, and a test that reads the counts, principals or refusals passes its own.
+- A contract suite per port, in `__tests__/helpers/perimeter/`, states what every implementation must do: an absent credential is anonymous, a rejected one never reaches the limiter, a class's handler is the same instance on every call, a refusal answers the public 429 body, an internal decision is a boolean, never a throw, whatever the credential, an outbound refusal is recognized by `isBlocked`, a class constructs with deps whose token reader throws, and a push decision is well formed, never a throw, for any sender, and an access decision is well formed, never a throw, for every class and principal. The signed-route refusals of D6 are the binding's, tested at the route. The local-dev classes and the production implementations run the same suites. Behavior that is policy is tested only beside the implementation that holds it.
+- A route test injects each port it reaches as a fake, `__tests__/helpers/fakes/perimeter/<port>.fake.ts`, through `buildTestApp`'s overrides. With no fake, the `test` stub fails the test and names the port. `RATE_LIMIT_POLICY` and `ACCESS_POLICY` are the two defaults: every limited route reaches the first and every notices list and item route the second, so `buildTestApp` passes a `FakeRateLimitPolicy` and a `FakeAccessPolicy`, which allows every request, unless the overrides name the port, and a test that reads the counts, principals, decisions or refusals passes its own.
 
 ### D8. Boundaries, enforced
 
