@@ -42,14 +42,14 @@ describe("toCursorFilter", () => {
 describe("toNoticeListFilter", () => {
   const START = "2026-01-01";
 
-  it("matches a search word in the title or the stored one-liner, and in no other field", () => {
+  it("matches a search word in the title or in the text of any stored brief bullet, and in no other field", () => {
     // Act
     const filter = toNoticeListFilter("skku-notice02", { limit: 20, cursor: null, q: "장학" }, START);
 
     // Assert
     const pattern = { $regex: "장학", $options: "i" };
     expect(filter.$and).toContainEqual({
-      $or: [{ title: pattern }, { summaryOneLiner: pattern }],
+      $or: [{ title: pattern }, { "brief.bullets.text": pattern }],
     });
   });
 

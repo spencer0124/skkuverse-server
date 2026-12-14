@@ -16,7 +16,9 @@ export const FORCE_INDEX = { sourceId: 1, date: -1, _id: -1 } as const;
 // (2.3 MB), mostly copies on skku-main and skku-notice02 to 07, which the read leaves out.
 export const CLUSTER_INDEX = { dupOf: 1, sourceId: 1, _id: 1 } as const;
 
-const SEARCH_FIELDS = ["title", "summaryOneLiner"] as const;
+// CONTRACT(skkuverse-crawler): the `brief.bullets` of skkuverse/docs/decisions/0012-notice-brief-and-add-ons.md ("D7") is an array,
+// so the dotted path matches when the text of any bullet does.
+const SEARCH_FIELDS = ["title", "brief.bullets.text"] as const;
 
 export const LIST_SORT = { date: -1, _id: -1 } as const;
 

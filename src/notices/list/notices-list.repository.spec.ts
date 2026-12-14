@@ -63,7 +63,7 @@ describe("NoticesListRepository.listScannedRows, the read's scope", () => {
         {
           $or: [
             { title: { $regex: "a\\.b", $options: "i" } },
-            { summaryOneLiner: { $regex: "a\\.b", $options: "i" } },
+            { "brief.bullets.text": { $regex: "a\\.b", $options: "i" } },
           ],
         },
       ],
@@ -161,7 +161,7 @@ describe("NoticesListRepository.listClusterMembers", () => {
           {
             $or: [
               { title: { $regex: "x", $options: "i" } },
-              { summaryOneLiner: { $regex: "x", $options: "i" } },
+              { "brief.bullets.text": { $regex: "x", $options: "i" } },
             ],
           },
           { $or: [{ date: { $gt: "2026-04-01" } }, { date: "2026-04-01", _id: { $gte: new ObjectId(cursor.i) } }] },

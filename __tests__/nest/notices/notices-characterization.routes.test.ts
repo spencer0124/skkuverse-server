@@ -518,13 +518,15 @@ describe("GET /notices?sourceIds= over copies the crawler linked", () => {
 });
 
 describe("GET /notices q search over real documents", () => {
+  const storedBrief = (text: string): Record<string, unknown> => ({ language: "ko", version: "brief-2", bullets: [{ q: 1, text, quotes: ["본문"] }] });
+
   beforeEach(async () => {
     await notices.insertMany([
-      notice({ articleNo: 1, date: "2026-10-12", title: "GPA 1.5 이상 장학 안내", summaryOneLiner: "성적 기준 안내" }),
-      notice({ articleNo: 2, date: "2026-10-11", title: "105호 강의실 변경", summaryOneLiner: "강의실 이동" }),
-      notice({ articleNo: 3, date: "2026-10-10", title: "특강 안내", summaryOneLiner: "AI 특강 접수" }),
-      notice({ articleNo: 4, date: "2026-10-09", title: "[모집] (1차) 서포터즈", summaryOneLiner: "모집" }),
-      notice({ articleNo: 5, date: "2026-10-08", title: "1차 합격자 발표", summaryOneLiner: "발표" }),
+      notice({ articleNo: 1, date: "2026-10-12", title: "GPA 1.5 이상 장학 안내", brief: storedBrief("성적 기준 안내") }),
+      notice({ articleNo: 2, date: "2026-10-11", title: "105호 강의실 변경", brief: storedBrief("강의실 이동") }),
+      notice({ articleNo: 3, date: "2026-10-10", title: "특강 안내", brief: storedBrief("AI 특강 접수") }),
+      notice({ articleNo: 4, date: "2026-10-09", title: "[모집] (1차) 서포터즈", brief: storedBrief("모집") }),
+      notice({ articleNo: 5, date: "2026-10-08", title: "1차 합격자 발표", brief: storedBrief("발표") }),
     ]);
   });
 
@@ -533,7 +535,7 @@ describe("GET /notices q search over real documents", () => {
     ["(1차)", [4]],
     ["ai", [3]],
     ["  안내  ", [1, 3]],
-  ])("q=%j matches title or one-liner, literally and case-insensitively: %j", async (q, expected) => {
+  ])("q=%j matches the title or a brief bullet, literally and case-insensitively: %j", async (q, expected) => {
     // Act
     const res = await list(`/source/bio-undergrad?q=${encodeURIComponent(q)}`);
 
@@ -547,6 +549,36 @@ describe("GET /notices q search over real documents", () => {
 
     // Assert
     expect(articleNos(res)).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("GET /v2/notices q search over real documents", () => {
+  const storedBrief = (...texts: string[]): Record<string, unknown> => ({
+    language: "ko",
+    version: "brief-2",
+    bullets: texts.map((text, index) => ({ q: index + 1, text, quotes: ["본문"] })),
+  });
+
+  beforeEach(async () => {
+    await notices.insertMany([
+      notice({ articleNo: 1, date: "2026-10-12", title: "장학금 안내", summaryOneLiner: "기숙사 이전", brief: storedBrief("학자금 대출 이자를 지원해요.", "신청은 포털에서 해요.") }),
+      notice({ articleNo: 2, date: "2026-10-11", title: "셔틀 변경", summaryOneLiner: "학자금 안내", brief: storedBrief("도서관이 휴관해요.") }),
+      notice({ articleNo: 3, date: "2026-10-10", title: "도서관 안내", summaryOneLiner: undefined, brief: undefined }),
+    ]);
+  });
+
+  it.each([
+    ["학자금", [1], "a word only a brief bullet holds, not the one-liner of another notice"],
+    ["포털", [1], "a word in the second bullet"],
+    ["도서관", [2, 3], "a bullet of one notice and the title of another"],
+    ["장학", [1], "a word of the title"],
+    ["기숙사", [], "a word only the retired one-liner holds"],
+  ])("q=%j finds %j: %s", async (q, expected) => {
+    // Act
+    const res = await request(app.getHttpServer()).get(`/v2/notices?sourceIds=bio-undergrad&q=${encodeURIComponent(q)}`);
+
+    // Assert
+    expect(articleNos(res)).toEqual(expected);
   });
 });
 

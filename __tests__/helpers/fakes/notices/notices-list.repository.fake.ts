@@ -1,7 +1,8 @@
 /**
  * In-memory NoticesListRepository over `docs`, with the real reads' filters, sort and limit (pinned in
  * notices-list.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): the
- * scope's sources, not deleted, on or after the service start date, the type and the search text. The scan adds the
+ * scope's sources, not deleted, on or after the service start date, the type and the search text (the title or the
+ * text of any stored brief bullet). The scan adds the
  * cursor, sorts newest first by (date, _id) and reads `size` rows with SCAN_PROJECTION, and the read by ids serves
  * those notices in stored order, unsorted as the real read is, with LIST_PROJECTION, its `$regexFind` run over the
  * body as a JavaScript regular expression and its nested list title inclusion keeping the fields it names (the real
@@ -35,6 +36,12 @@ const regexFind = (doc: NoticeDoc, { input, regex }: RegexFind["$regexFind"]): {
 };
 
 const isEmbeddedDocument = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The `text` of each stored bullet, as the dotted path `brief.bullets.text` reaches them: none when the brief or its bullets are not stored as documents and an array. */
+const briefBulletTexts = (doc: NoticeDoc): unknown[] => {
+  const bullets = isEmbeddedDocument(doc.brief) ? doc.brief.bullets : undefined;
+  return Array.isArray(bullets) ? bullets.map((bullet) => (isEmbeddedDocument(bullet) ? bullet.text : undefined)) : [];
+};
 
 /** `{ field: { a: 1, b: 1 } }` keeps the listed fields of an embedded document, and leaves out a stored value that is no document. */
 const includeNested = (stored: Record<string, unknown>, fields: NestedInclusion): Record<string, unknown> =>
@@ -99,6 +106,6 @@ export class FakeNoticesListRepository implements PublicOf<NoticesListRepository
 
   private matchesSearch(doc: NoticeDoc, searchText: string): boolean {
     const needle = searchText.toLowerCase();
-    return [doc.title, doc.summaryOneLiner].some((text) => typeof text === "string" && text.toLowerCase().includes(needle));
+    return [doc.title, ...briefBulletTexts(doc)].some((text) => typeof text === "string" && text.toLowerCase().includes(needle));
   }
 }

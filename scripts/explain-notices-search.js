@@ -1,7 +1,7 @@
 /**
  * Phase 0a perf gate for Notice Search v1.
  *
- * Validates that adding a regex $or on (title, summaryOneLiner) to the
+ * Validates that adding a regex $or on (title, brief.bullets.text) to the
  * existing _findNotices query does NOT break:
  *   - sourceId equality prefix bound (ESR rule first key)
  *   - in-memory SORT absence (index covers sort)
@@ -24,13 +24,30 @@
  * Run:
  *   cd skkuverse-server
  *   NODE_ENV=production node scripts/explain-notices-search.js
+ * It reads MONGO_URL from the environment or .env, and a credential that cannot read the production
+ * database fails on the first read: NODE_ENV=development reads the `_dev` database instead.
  *
  * Read-only: only .find().explain() calls; no schema/doc writes.
  * Exits 0 on PASS, 1 on FAIL, 2 on connection / data error.
  */
 
-const config = require("../src/infra/config");
-const { getClient, closeClient } = require("../src/infra/db");
+require("dotenv").config();
+const { MongoClient } = require("mongodb");
+
+// Reads MONGO_URL, MONGO_NOTICES_DB_NAME and NOTICES_SERVICE_START_DATE from the environment or .env, without the
+// server's config module, which refuses to boot outside a perimeter mode. NODE_ENV=production reads the bare
+// database name; any other value reads the `_dev` one, as dbNameFor does.
+const config = {
+  env: process.env.NODE_ENV,
+  notices: {
+    dbName: process.env.NODE_ENV === "production" ? process.env.MONGO_NOTICES_DB_NAME : `${process.env.MONGO_NOTICES_DB_NAME}_dev`,
+    collections: { notices: process.env.MONGO_NOTICES_COLLECTION || "notices" },
+    serviceStartDate: process.env.NOTICES_SERVICE_START_DATE,
+  },
+};
+let mongoClient;
+const getClient = () => (mongoClient ??= new MongoClient(process.env.MONGO_URL, { serverSelectionTimeoutMS: 5_000 }));
+const closeClient = () => mongoClient?.close();
 
 const SEARCH_TERM = "공지"; // 매치 보장 한국어 (no zero-result false-fail)
 // Deliberately unmatchable — the worst case for a wide $in, because the scan
@@ -76,7 +93,7 @@ function buildFilter({ sourceId, sourceIds, type, q }) {
     andClauses.push({
       $or: [
         { title: { $regex: escaped, $options: "i" } },
-        { summaryOneLiner: { $regex: escaped, $options: "i" } },
+        { "brief.bullets.text": { $regex: escaped, $options: "i" } },
       ],
     });
   }

@@ -85,7 +85,7 @@ The tab layout the app's notices screen renders, built from `categories.json` an
 
 ## GET /notices/source/:sourceId
 
-Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `type` (optional: `action_required | event | informational`; Deprecated: kept for released app versions; removed at the forced update.), `q` (optional search text, matched against the title and the summary one-liner; one that is empty, over 100 code points or holds a control character is dropped, never an error).
+Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `type` (optional: `action_required | event | informational`; Deprecated: kept for released app versions; removed at the forced update.), `q` (optional search text, matched against the title and the text of each stored brief bullet; one that is empty, over 100 code points or holds a control character is dropped, never an error).
 
 ```jsonc
 {
@@ -283,7 +283,7 @@ The routes of the next app version. They read the same stored notices as the rel
 | --- | --- |
 | `limit` | Read with `parseInt` and clamped to 1 to 50; unreadable means 20 |
 | `cursor` | The `nextCursor` of the previous page, opaque; a cursor of the released list is read too. A malformed one is `400 INVALID_CURSOR` |
-| `q` | Optional search text, matched against the title and the notice's stored one-line summary; one that is empty, over 100 code points or holds a control character is dropped, never an error |
+| `q` | Optional search text, matched against the title and the text of each stored brief bullet; one that is empty, over 100 code points or holds a control character is dropped, never an error |
 
 Any other query key, `type` included, is ignored. Paging, the one-row-per-article rule of a read of several sources, and the order are those of `GET /notices` above.
 
