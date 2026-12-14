@@ -507,7 +507,7 @@ describe("send — PUSH_CONTENT_POLICY decides before anything is written", () =
   });
 });
 
-// SEE: docs/decisions/0023-perimeter-ports.md ("D1. Eight ports, one file"): taken once per send that reaches delivery.
+// SEE: docs/decisions/0023-perimeter-ports.md ("D1. Nine ports, one file"): taken once per send that reaches delivery.
 describe("send — MINIAPP_PUSH_QUOTA", () => {
   it("takes the sender's quota once per send that reaches delivery", async () => {
     // Act

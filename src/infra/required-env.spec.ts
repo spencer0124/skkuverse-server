@@ -432,7 +432,7 @@ describe("validateEnv names a missing overlay entry first", () => {
   ])("refuses an overlay boot in %s without the entry or its values, naming the entry", (_label, base) => {
     // Arrange
     const env: NodeJS.ProcessEnv = { ...process.env, ...base, PERIMETER_MODE: "overlay", ROLE: "api" };
-    for (const name of ["PERIMETER_SETTINGS", "PERIMETER_SETTINGS_QUOTAS", "SENTRY_DSN"]) delete env[name];
+    for (const name of ["PERIMETER_SETTINGS", "PERIMETER_SETTINGS_QUOTAS", "PERIMETER_SETTINGS_ACCESS", "SENTRY_DSN"]) delete env[name];
 
     // Act & Assert
     expect(() => validateWithoutEntry(env)).toThrow(/Invalid perimeter[\s\S]*implementation entry, which does not resolve/);
@@ -501,5 +501,33 @@ describe("requiredValues PERIMETER_SETTINGS_QUOTAS", () => {
 
     // Act & Assert
     expect(() => validateWithEntry({ settingsErrors }, env)).toThrow(/Invalid perimeter[\s\S]*PERIMETER_SETTINGS_QUOTAS: a quota is missing/);
+  });
+});
+
+describe("requiredValues PERIMETER_SETTINGS_ACCESS", () => {
+  // WHY: the overlay's access policy reads this section, and every role constructs every class (ADR 0023, D4).
+  const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
+
+  it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {
+    // Arrange
+    const env = production({ PERIMETER_MODE: "overlay", ROLE: role });
+    delete env.PERIMETER_SETTINGS_ACCESS;
+
+    // Act & Assert
+    expect(listMissingRequired(env).map((v) => v.env)).toEqual(["PERIMETER_SETTINGS_ACCESS"]);
+  });
+
+  it.each(["local-dev", "test"])("is not required in %s mode, which reads no access settings", (mode) => {
+    // Act & Assert
+    expect(requiredValues({ NODE_ENV: "development", PERIMETER_MODE: mode }).map((v) => v.env)).not.toContain("PERIMETER_SETTINGS_ACCESS");
+  });
+
+  it.each(["api", "poller"])("refuses a production overlay boot of ROLE=%s whose access settings the overlay refuses", (role) => {
+    // Arrange
+    const env = production({ PERIMETER_MODE: "overlay", ROLE: role, PERIMETER_SETTINGS_ACCESS: "refused" });
+    const settingsErrors = (settings: Record<string, string>) => (settings.PERIMETER_SETTINGS_ACCESS === "refused" ? ["PERIMETER_SETTINGS_ACCESS: a value is missing"] : []);
+
+    // Act & Assert
+    expect(() => validateWithEntry({ settingsErrors }, env)).toThrow(/Invalid perimeter[\s\S]*PERIMETER_SETTINGS_ACCESS: a value is missing/);
   });
 });

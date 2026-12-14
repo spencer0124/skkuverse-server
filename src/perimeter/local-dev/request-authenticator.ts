@@ -12,6 +12,13 @@ function createVerifier(projectId: string) {
 // another module initializes is never reused or replaced.
 let verifyLocalDevToken: ReturnType<typeof createVerifier> | undefined;
 
+function verifiedEmailDomain({ email, email_verified: isVerified }: { email?: string; email_verified?: boolean }): string | null {
+  if (isVerified !== true || email === undefined) return null;
+  const at = email.lastIndexOf("@");
+  const domain = email.slice(at + 1).toLowerCase();
+  return at < 0 || domain === "" ? null : domain;
+}
+
 export class LocalDevRequestAuthenticator extends RequestAuthenticator {
   constructor(private readonly deps: PerimeterDeps) {
     super();
@@ -24,7 +31,7 @@ export class LocalDevRequestAuthenticator extends RequestAuthenticator {
     verifyLocalDevToken ??= createVerifier(this.deps.firebaseProjectId);
     try {
       const decoded = await verifyLocalDevToken(authorization.slice("Bearer ".length));
-      return { kind: "user", uid: decoded.uid, signInProvider: decoded.firebase.sign_in_provider };
+      return { kind: "user", uid: decoded.uid, signInProvider: decoded.firebase.sign_in_provider, emailDomain: verifiedEmailDomain(decoded) };
     } catch {
       return { kind: "rejected" };
     }

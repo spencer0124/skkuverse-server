@@ -80,7 +80,8 @@ async function createOnLoopback(nextPort: () => Promise<number>, attempt: number
         port,
         portGeneration: false,
         launchTimeout: MONGOD_LAUNCH_TIMEOUT_MS,
-        args: ["--setParameter", "ttlMonitorEnabled=false"],
+        // WHY: tests reach mongod over loopback TCP, so it opens no unix socket under /tmp.
+        args: ["--setParameter", "ttlMonitorEnabled=false", "--nounixsocket"],
       },
     });
   } catch (err) {

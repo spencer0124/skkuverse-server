@@ -39,6 +39,7 @@ const defaults: Record<string, string> = {
   // (ADR 0023, D4), which supplies its own test settings; the composed gate exports them before Jest.
   PERIMETER_SETTINGS: "e30",
   PERIMETER_SETTINGS_QUOTAS: "e30",
+  PERIMETER_SETTINGS_ACCESS: "e30",
 };
 
 for (const [key, value] of Object.entries(defaults)) {

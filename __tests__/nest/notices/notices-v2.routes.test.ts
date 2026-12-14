@@ -827,7 +827,7 @@ describe("the perimeter on /v2/notices", () => {
     expect(rejected.body).toEqual({ error: { code: "AUTH_INVALID", message: "Invalid auth token" } });
     expect(signedIn.status).toBe(200);
     expect(rateLimits.counts.get("notices")).toBe((countedAfterAnonymous ?? 0) + 1);
-    expect(rateLimits.principals.at(-1)).toEqual({ limitClass: "notices", principal: { kind: "user", uid: "uid-good", signInProvider: "anonymous" } });
+    expect(rateLimits.principals.at(-1)).toEqual({ limitClass: "notices", principal: { kind: "user", uid: "uid-good", signInProvider: "anonymous", emailDomain: null } });
   });
 
   it.each(ROUTES)("counts %s once against the `notices` class and no other, and answers 429 RATE_LIMIT when it is refused", async (url) => {
