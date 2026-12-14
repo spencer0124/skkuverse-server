@@ -1,7 +1,7 @@
 /**
  * NoticesDetailService over FakeNoticesDetailRepository: a stored notice comes back as its detail, a missing
- * or soft-deleted one as null, which the controller answers with 404. The detail's summary comes from the stored
- * summary fields alone, its schedule from the real NoticesScheduleService: null for a notice with none or
+ * or soft-deleted one as null, which the controller answers with 404. The detail's summary is null, whatever the
+ * document stores, its schedule from the real NoticesScheduleService: null for a notice with none or
  * one the schema refuses, the stored items for one with, and its brief, audience and refs from the real
  * NoticesBlocksService, each null for a notice that stores none or one the schema refuses. The calendar export is
  * built from the same items.
@@ -66,7 +66,7 @@ describe("NoticesDetailService.findNotice", () => {
     expect(found.map((detail) => detail?.articleNo ?? null)).toEqual([1, null, null]);
   });
 
-  it("serves the stored summary and null for a notice with none, and carries no screen", async () => {
+  it("serves a null summary for a notice that stores one and for one that does not, and carries no screen", async () => {
     // Arrange
     const summaryFields = { summaryAt: new Date("2026-10-13T00:00:00Z"), summaryOneLiner: "한 줄", summaryType: "event" };
     repository.docs = [doc({ articleNo: 1, ...summaryFields }), doc({ articleNo: 2, facts: { v: 1 }, brief: { questionKey: "recruit" } } as Partial<NoticeDoc>)];
@@ -75,7 +75,7 @@ describe("NoticesDetailService.findNotice", () => {
     const [stored, none] = await Promise.all([1, 2].map((articleNo) => service.findNotice("skku-notice02", articleNo)));
 
     // Assert
-    expect(stored?.summary).toMatchObject({ oneLiner: "한 줄", type: "event", model: null });
+    expect(stored?.summary).toBeNull();
     expect(none?.summary).toBeNull();
     expect([stored, none].map((detail) => Object.keys(detail ?? {}).filter((key) => key === "screen"))).toEqual([[], []]);
     expect(none?.brief).toBeNull();

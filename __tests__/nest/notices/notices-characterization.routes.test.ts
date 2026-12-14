@@ -281,12 +281,7 @@ describe("GET /notices/source/:sourceId over real documents", () => {
         hasContent: true,
         hasAttachments: true,
         isEdited: true,
-        summary: {
-          oneLiner: "자연과학대학 2명씩 선발, 학과 사무실 이메일로 서류 제출",
-          type: "action_required",
-          startAt: null,
-          endAt: { date: "2026-11-16", time: null, label: "제출기한" },
-        },
+        summary: null,
       },
     ]);
   });
@@ -321,7 +316,7 @@ describe("GET /notices/source/:sourceId over real documents", () => {
     expect(articleNos(res)).toEqual([1]);
   });
 
-  it("narrows to one summaryType with `type`", async () => {
+  it.each(["event", "bogus"])("ignores `type=%s`, which a released app version may still send, and lists every notice", async (type) => {
     // Arrange
     await notices.insertMany([
       notice({ articleNo: 1, date: "2026-10-12", summaryType: "event" }),
@@ -330,10 +325,11 @@ describe("GET /notices/source/:sourceId over real documents", () => {
     ]);
 
     // Act
-    const res = await list("/source/bio-undergrad?type=event");
+    const res = await list(`/source/bio-undergrad?type=${type}`);
 
     // Assert
-    expect(articleNos(res)).toEqual([1, 3]);
+    expect(res.status).toBe(200);
+    expect(articleNos(res)).toEqual([1, 2, 3]);
   });
 
   it("clamps limit to 1..50 and defaults it to 20", async () => {
@@ -618,31 +614,7 @@ describe("GET /notices/:sourceId/:articleNo over real documents", () => {
       lastModified: null,
       crawledAt: "2026-10-02T13:00:19.467Z",
       editInfo: null,
-      summary: {
-        text: "2025학년도 2학기 학생성공 창의장학생과 정용지 창의장학생을 자연과학대학에서 각각 최종 2명씩 선발해요. 신청서·추천서·개인정보활용동의서를 11월 16일(일)까지 이메일로 제출하면 돼요.",
-        oneLiner: "자연과학대학 2명씩 선발, 학과 사무실 이메일로 서류 제출",
-        type: "action_required",
-        periods: [
-          {
-            label: "제출기한",
-            kind: "application",
-            startDate: null,
-            startTime: null,
-            endDate: "2026-11-16",
-            endTime: null,
-            openEnded: false,
-          },
-        ],
-        locations: [],
-        details: {
-          target: "직전학기 12학점(마지막학기 9학점) 이상 이수, 평점평균 2.0 이상인 자연과학대학 재학생",
-          action: "신청서류를 작성해 학과 사무실로 이메일 제출",
-          host: "생명과학과 사무실",
-          impact: "선발 시 등록금 전액 지원 (다른 장학금 수혜 시 250만원 범위 내 학업생활지원비 지급)",
-        },
-        model: "claude-sonnet-5-5",
-        generatedAt: "2026-10-09T03:59:37.024Z",
-      },
+      summary: null,
       schedule: null,
       brief: null,
       audience: null,

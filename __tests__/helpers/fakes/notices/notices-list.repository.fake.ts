@@ -1,7 +1,7 @@
 /**
  * In-memory NoticesListRepository over `docs`, with the real reads' filters, sort and limit (pinned in
  * notices-list.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): the
- * scope's sources, not deleted, on or after the service start date, the type and the search text (the title or the
+ * scope's sources, not deleted, on or after the service start date and the search text (the title or the
  * text of any stored brief bullet). The scan adds the
  * cursor, sorts newest first by (date, _id) and reads `size` rows with SCAN_PROJECTION, and the read by ids serves
  * those notices in stored order, unsorted as the real read is, with LIST_PROJECTION, its `$regexFind` run over the
@@ -96,7 +96,6 @@ export class FakeNoticesListRepository implements PublicOf<NoticesListRepository
     const sources = typeof scope === "string" ? [scope] : scope;
     return this.docs
       .filter((doc) => sources.includes(doc.sourceId) && doc.isDeleted !== true && doc.date >= config.notices.serviceStartDate)
-      .filter((doc) => !query.type || doc.summaryType === query.type)
       .filter((doc) => !query.q || this.matchesSearch(doc, query.q));
   }
 

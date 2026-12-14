@@ -53,16 +53,7 @@ describe("toNoticeListFilter", () => {
     });
   });
 
-  it("reads a type from the stored summary type alone, with no other notice let in", () => {
-    // Act
-    const filter = toNoticeListFilter("skku-notice02", { limit: 20, cursor: null, type: "event" }, START);
-
-    // Assert
-    expect(filter.summaryType).toBeUndefined();
-    expect(filter.$and).toEqual([{ date: { $gte: START } }, { summaryType: "event" }]);
-  });
-
-  it("adds no type clause when the read names no type", () => {
+  it("adds only the start-date floor when the read names no cursor or search", () => {
     // Act
     const filter = toNoticeListFilter("skku-notice02", { limit: 20, cursor: null }, START);
 

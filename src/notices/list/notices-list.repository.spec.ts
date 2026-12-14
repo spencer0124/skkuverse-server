@@ -45,12 +45,12 @@ describe("NoticesListRepository.listScannedRows, the read's scope", () => {
     expect(limit).toHaveBeenCalledWith(105);
   });
 
-  it("reads several sources with $in, and adds the type, the cursor and an escaped case-insensitive search", async () => {
+  it("reads several sources with $in, and adds the cursor and an escaped case-insensitive search", async () => {
     // Arrange
     const cursor = { d: "2026-04-01", i: "66a1b2c3d4e5f6a7b8c9d0e1" };
 
     // Act
-    await new NoticesListRepository().listScannedRows(["a", "b"], { limit: 5, type: "event", cursor, q: "a.b" }, 30);
+    await new NoticesListRepository().listScannedRows(["a", "b"], { limit: 5, cursor, q: "a.b" }, 30);
 
     // Assert
     expect(find.mock.calls[0]?.[0]).toEqual({
@@ -58,7 +58,6 @@ describe("NoticesListRepository.listScannedRows, the read's scope", () => {
       isDeleted: { $ne: true },
       $and: [
         { date: { $gte: START } },
-        { summaryType: "event" },
         { $or: [{ date: { $lt: "2026-04-01" } }, { date: "2026-04-01", _id: { $lt: new ObjectId(cursor.i) } }] },
         {
           $or: [
@@ -79,14 +78,14 @@ describe("NoticesListRepository.listScannedRows, the read's scope", () => {
 });
 
 describe("NoticesListRepository.listNoticesByIds projection", () => {
-  it("loads the stored summary fields and none of the crawler's later stages: no facts, no first-seen instant", async () => {
+  it("loads no summary field and none of the crawler's later stages: no facts, no first-seen instant", async () => {
     // Act
     await new NoticesListRepository().listNoticesByIds([new ObjectId("66a1b2c3d4e5f6a7b8c9d001")]);
 
     // Assert
     const options = find.mock.calls[0]?.[1] as { projection: Record<string, number> };
-    expect(options.projection).toMatchObject({ summaryOneLiner: 1, summaryType: 1, summaryAt: 1, date: 1 });
-    expect(Object.keys(options.projection).filter((key) => ["facts", "factsHistory", "factsAt", "factsGate", "groupId", "firstSeenAt"].includes(key))).toEqual([]);
+    expect(options.projection).toMatchObject({ date: 1 });
+    expect(Object.keys(options.projection).filter((key) => key.startsWith("summary") || ["facts", "factsHistory", "factsAt", "factsGate", "groupId", "firstSeenAt"].includes(key))).toEqual([]);
   });
 });
 
@@ -148,7 +147,7 @@ describe("NoticesListRepository.listClusterMembers", () => {
     const key = "66a1b2c3d4e5f6a7b8c9d001";
 
     // Act
-    await new NoticesListRepository().listClusterMembers(["a", "b"], { limit: 5, type: "event", cursor, q: "x" }, { keys: [key], cursor });
+    await new NoticesListRepository().listClusterMembers(["a", "b"], { limit: 5, cursor, q: "x" }, { keys: [key], cursor });
 
     // Assert
     expect(find.mock.calls[0]).toEqual([
@@ -157,7 +156,6 @@ describe("NoticesListRepository.listClusterMembers", () => {
         isDeleted: { $ne: true },
         $and: [
           { date: { $gte: START } },
-          { summaryType: "event" },
           {
             $or: [
               { title: { $regex: "x", $options: "i" } },

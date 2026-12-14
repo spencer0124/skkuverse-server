@@ -43,14 +43,6 @@ export const LIST_PROJECTION = {
   contentHash: 1,
   editCount: 1,
   crawledAt: 1,
-  summary: 1,
-  summaryOneLiner: 1,
-  summaryType: 1,
-  summaryPeriods: 1,
-  summaryAt: 1,
-  summaryVersion: 1,
-  summaryApplication: 1,
-  summaryDates: 1,
   dupOf: 1,
   // WHY: the list item reads the list title's text and version alone; its segments and run stay in the database.
   listTitle: { text: 1, version: 1 },
@@ -78,7 +70,6 @@ export function toNoticeListFilter(scope: NoticeScope, query: NoticeListQuery, s
     isDeleted: { $ne: true },
   };
   const clauses: Document[] = [{ date: { $gte: serviceStartDate } }];
-  if (query.type) clauses.push({ summaryType: query.type });
   if (query.cursor) clauses.push(toCursorFilter(query.cursor));
   if (query.q) {
     const pattern = escapeRegex(query.q);

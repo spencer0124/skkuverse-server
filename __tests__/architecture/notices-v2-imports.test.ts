@@ -68,7 +68,7 @@ describe("notices v2 import rule applies as specified", () => {
     ["a released mapper", 'import { toListItem } from "../../list/notices-list.mapper";', "src/notices/list/notices-list.mapper"],
     ["a released controller", 'import { NoticesDetailController } from "../../detail/notices-detail.controller";', "src/notices/detail/notices-detail.controller"],
     ["a released schema", 'import { sourceListRequest } from "../../list/notices-list.schema";', "src/notices/list/notices-list.schema"],
-    ["a released rules file", 'import { selectRoleBadge } from "../../list/notices-list.rules";', "src/notices/list/notices-list.rules"],
+    ["a released rules file", 'import { selectShownRows } from "../../list/notices-list.rules";', "src/notices/list/notices-list.rules"],
     ["the overview flow", 'import { overviewData } from "../../overview/notices-overview.wire";', "src/notices/overview/notices-overview.wire"],
     ["the overview limiter", 'import { NoticesOverviewRateLimitMiddleware } from "../../../http/notices-overview-rate-limit.middleware";', "src/http/notices-overview-rate-limit.middleware"],
   ])("rejects %s", (_case, source, target) => {

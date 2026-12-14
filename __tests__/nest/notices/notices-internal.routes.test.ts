@@ -48,8 +48,11 @@ const internalAuthorizer = new FakeInternalAuthorizer();
 // WHY: 01:30 KST on 2026-10-20, so the 14-day age gate's floor is the KST day 2026-10-06.
 const fakeClock: Clock = { now: () => new Date("2026-10-19T16:30:00Z") };
 
-function unpushed(overrides: Partial<NoticeDoc> = {}): NoticeDoc {
-  return {
+// WHY: a stored stage of the crawler's pipeline that the types no longer name, which no push gate reads.
+const SUMMARIZED = { aiSummaryAt: new Date("2026-10-19T15:05:00Z") };
+
+function unpushed(overrides: Partial<NoticeDoc> = {}, stored: object = SUMMARIZED): NoticeDoc {
+  return Object.assign({
     _id: new ObjectId(),
     sourceId: "skku-notice02",
     articleNo: 136023,
@@ -58,9 +61,7 @@ function unpushed(overrides: Partial<NoticeDoc> = {}): NoticeDoc {
     crawledAt: new Date("2026-10-19T15:00:00Z"),
     sourceUrl: "https://www.skku.edu/x",
     contentHash: "hash-1",
-    aiSummaryAt: new Date("2026-10-19T15:05:00Z"),
-    ...overrides,
-  };
+  }, stored, overrides);
 }
 
 beforeAll(async () => {
@@ -185,7 +186,7 @@ describe("POST /internal/notices/dispatch-pending", () => {
 
   it("claims a notice the crawler's later stages have not finished", async () => {
     // Arrange
-    repository.notices = [unpushed({ date: "2026-10-18", aiSummaryAt: undefined })];
+    repository.notices = [unpushed({ date: "2026-10-18" }, {})];
 
     // Act
     const res = await request(httpServer)

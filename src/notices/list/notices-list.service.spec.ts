@@ -1,9 +1,8 @@
 /**
  * NoticesListService over FakeNoticesListRepository: a page of `limit` from the read of `limit + 1`, the list
- * items built at the clock's time, and the cursor of the last item served.
+ * items, and the cursor of the last item served.
  *
- * Each item's `summary` comes from the stored summary fields alone: a notice with none has null. A read for a
- * `type` is answered by the repository, so a page is full and its `hasMore` and cursor follow the notices served.
+ * Each item's `summary` is null, whatever summary fields the document stores.
  *
  * On a read of two or more sources, each article is one row across all its pages (umbrella ADR 0001): the
  * service scans past the page and keeps a row only as its cluster's shown copy, the first in list order, and the
@@ -11,7 +10,6 @@
  * reads changes no row. A read of one source collapses a board's own reposts the same way.
  */
 import { ObjectId } from "mongodb";
-import type { Clock } from "../../infra/clock";
 import { FakeNoticesListRepository } from "../../../__tests__/helpers/fakes/notices/notices-list.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { NoticeDoc } from "../notices.document";
@@ -21,9 +19,6 @@ import type { NoticesListRepository } from "./notices-list.repository";
 import { CLUSTER_SCAN_FACTOR, MAX_SCANS_PER_PAGE } from "./notices-list.constants";
 import { NoticesListService } from "./notices-list.service";
 import type { NoticeList } from "./notices-list.wire";
-
-const NOW = new Date("2026-10-14T03:00:00Z");
-const clock: Clock = { now: () => NOW };
 
 const doc = (n: number, date: string, extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
   _id: new ObjectId(n.toString(16).padStart(24, "0")),
@@ -36,8 +31,8 @@ const doc = (n: number, date: string, extra: Partial<NoticeDoc> = {}): NoticeDoc
   ...extra,
 });
 
-function serviceAt(repository: FakeNoticesListRepository, listClock: Clock = clock): NoticesListService {
-  return new NoticesListService(asReal<NoticesListRepository>(repository), listClock);
+function serviceAt(repository: FakeNoticesListRepository): NoticesListService {
+  return new NoticesListService(asReal<NoticesListRepository>(repository));
 }
 
 describe("NoticesListService.listNotices", () => {
@@ -58,68 +53,19 @@ describe("NoticesListService.listNotices", () => {
     expect(second.notices.map((n) => n.articleNo)).toEqual([1]);
   });
 
-  it("serves the summary a notice stores, and null for one with none, with no row on either", async () => {
+  it("serves a null summary for a notice that stores one and for one that does not, with no row on either", async () => {
     // Arrange
     const summaryFields = { summaryAt: new Date("2026-10-13T00:00:00Z"), summaryType: "action_required", summaryOneLiner: "한 줄", summaryPeriods: [{ label: "신청", endDate: "2026-10-26", endTime: "18:00" }] };
     const repository = new FakeNoticesListRepository();
     repository.docs = [doc(2, "2026-10-14", { ...summaryFields, facts: { v: 1 } } as Partial<NoticeDoc>), doc(1, "2026-10-13")];
-    const service = serviceAt(repository, { now: () => new Date("2026-10-25T03:00:00Z") });
+    const service = serviceAt(repository);
 
     // Act
     const { notices } = await service.listNotices("skku-notice02", { limit: 10, cursor: null });
 
     // Assert
-    expect(notices[0]?.summary).toEqual({
-      oneLiner: "한 줄",
-      type: "action_required",
-      startAt: null,
-      endAt: { date: "2026-10-26", time: "18:00", label: "신청" },
-    });
-    expect(notices[1]?.summary).toBeNull();
+    expect(notices.map((n) => n.summary)).toEqual([null, null]);
     expect(notices.map((n) => "row" in n)).toEqual([false, false]);
-  });
-
-  it("answers a read for a type from the stored summary type alone, so a notice with none is never in it", async () => {
-    // Arrange
-    const stored = (summaryType: string) => ({ summaryAt: new Date("2026-10-13T00:00:00Z"), summaryOneLiner: "x", summaryType });
-    const repository = new FakeNoticesListRepository();
-    repository.docs = [doc(4, "2026-10-14"), doc(3, "2026-10-13", stored("event")), doc(2, "2026-10-12", stored("action_required")), doc(1, "2026-10-11", stored("event"))];
-    const service = serviceAt(repository);
-
-    // Act
-    const events = await service.listNotices("skku-notice02", { limit: 10, cursor: null, type: "event" });
-    const informational = await service.listNotices("skku-notice02", { limit: 10, cursor: null, type: "informational" });
-
-    // Assert
-    expect(events.notices.map((n) => n.articleNo)).toEqual([3, 1]);
-    expect(informational.notices).toEqual([]);
-  });
-
-  it("fills each page of a typed read and keeps hasMore and the cursor on the notices served, page by page", async () => {
-    // Arrange
-    const stored = (summaryType: string) => ({ summaryAt: new Date("2026-10-13T00:00:00Z"), summaryOneLiner: "x", summaryType });
-    const repository = new FakeNoticesListRepository();
-    repository.docs = [
-      doc(7, "2026-10-17", stored("event")),
-      doc(6, "2026-10-16", stored("informational")),
-      doc(5, "2026-10-15", stored("event")),
-      doc(4, "2026-10-14"),
-      doc(3, "2026-10-13", stored("action_required")),
-      doc(2, "2026-10-12", stored("event")),
-      doc(1, "2026-10-11", stored("event")),
-    ];
-    const service = serviceAt(repository);
-
-    // Act
-    const first = await service.listNotices("skku-notice02", { limit: 2, cursor: null, type: "event" });
-    const second = await service.listNotices("skku-notice02", { limit: 2, cursor: decodeCursor(first.nextCursor), type: "event" });
-
-    // Assert
-    expect([first, second].map((page) => page.notices.map((n) => n.articleNo))).toEqual([[7, 5], [2, 1]]);
-    expect(first.hasMore).toBe(true);
-    expect(decodeCursor(first.nextCursor).i).toBe(doc(5, "")._id.toHexString());
-    expect(second.hasMore).toBe(false);
-    expect(second.nextCursor).toBeNull();
   });
 });
 

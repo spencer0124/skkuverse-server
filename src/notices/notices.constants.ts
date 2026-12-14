@@ -1,5 +1,3 @@
-export const SUMMARY_TYPES = ["action_required", "event", "informational"] as const;
-
 // EVIDENCE: the app's all-tabs search scope unions every followed tab: ~8 ids by default, 20 with every picker full.
 // `$in` scans one index branch per id, so rerun scripts/explain-notices-search.js before raising it.
 export const MAX_SOURCE_IDS = 20;
@@ -22,5 +20,5 @@ export const BRIEF_LANGUAGES = ["ko", "en"] as const;
 export const AUDIENCE_LEVELS = ["undergrad", "grad"] as const;
 export const AUDIENCE_STATUSES = ["enrolled", "leave", "expected_graduate", "completed", "research_registered", "alumni"] as const;
 
-// WHY: umbrella ADR 0012 D8: the summary, the list's type filter and the overview route stay for released app versions until the forced update; the wires publish them as deprecated.
+// WHY: umbrella ADR 0012 D8: the `summary` key, always null, and the overview route stay for released app versions until the forced update; the wires publish them as deprecated.
 export const LEGACY_FIELD_META = { deprecated: true, description: "Deprecated: kept for released app versions; removed at the forced update." } as const;

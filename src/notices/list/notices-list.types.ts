@@ -1,11 +1,10 @@
 import type { NoticeListRow, ScannedRow } from "./notices-list.document";
-import type { CursorPayload, SummaryType } from "../notices.types";
+import type { CursorPayload } from "../notices.types";
 
 export type NoticeScope = string | readonly string[];
 
 export interface NoticeListQuery {
   limit: number;
-  type?: SummaryType;
   cursor: CursorPayload | null;
   q?: string;
 }
@@ -13,21 +12,6 @@ export interface NoticeListQuery {
 export interface ClusterLookup {
   keys: readonly string[];
   cursor: CursorPayload;
-}
-
-export interface BriefDate {
-  date: string | null;
-  time: string | null;
-}
-
-export interface BriefEnd extends BriefDate {
-  label: string | null;
-}
-
-export interface BriefDates {
-  type: SummaryType;
-  startAt: BriefDate | null;
-  endAt: BriefEnd | null;
 }
 
 export interface ShownScan {
