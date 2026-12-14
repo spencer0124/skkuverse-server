@@ -1,4 +1,5 @@
 import { Controller, Get, Query } from "@nestjs/common";
+import { AccessRoute } from "../../http/access-route.decorator";
 import { RouteInput } from "../../http/route-input.decorator";
 import { withMeta } from "../../http/response.interceptor";
 import type { WithMeta } from "../../http/response.types";
@@ -14,6 +15,7 @@ export class NoticesListController {
   constructor(private readonly list: NoticesListService) {}
 
   @Get("source/:sourceId")
+  @AccessRoute("notices-list")
   async bySource(
     @RouteInput(new ZodValidationPipe(sourceListRequest, "INVALID_PARAMS", FIELD_CODES)) request: SourceListRequest,
   ): Promise<WithMeta<NoticeList, NoticeListMeta>> {
@@ -23,6 +25,7 @@ export class NoticesListController {
   }
 
   @Get()
+  @AccessRoute("notices-list")
   async bySources(
     @Query(new ZodValidationPipe(multiListRequest, "INVALID_PARAMS", FIELD_CODES)) request: MultiListRequest,
   ): Promise<WithMeta<NoticeList, NoticeListMeta>> {

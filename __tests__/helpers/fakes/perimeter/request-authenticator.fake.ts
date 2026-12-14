@@ -21,6 +21,6 @@ export function answerByBearer(rejected: readonly string[] = []): (request: Peri
     const authorization = request.header("authorization");
     if (!authorization?.startsWith("Bearer ")) return { kind: "anonymous" };
     const token = authorization.slice("Bearer ".length);
-    return rejected.includes(token) ? { kind: "rejected" } : { kind: "user", uid: `uid-${token}`, signInProvider: "anonymous" };
+    return rejected.includes(token) ? { kind: "rejected" } : { kind: "user", uid: `uid-${token}`, signInProvider: "anonymous", emailDomain: null };
   };
 }

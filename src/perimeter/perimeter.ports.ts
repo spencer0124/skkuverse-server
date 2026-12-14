@@ -7,7 +7,7 @@ import type { LinkActionType } from "../shared/link-action.wire";
 
 // WHY: bumped on every change to this file once an overlay is built against it; a loaded implementation set built
 // against another value fails the boot.
-export const PERIMETER_PORTS_VERSION = 1;
+export const PERIMETER_PORTS_VERSION = 2;
 
 export const PERIMETER_MODES = ["overlay", "local-dev", "test"] as const;
 export type PerimeterMode = (typeof PERIMETER_MODES)[number];
@@ -21,9 +21,11 @@ export interface PerimeterRequest {
   header(name: string): string | undefined;
 }
 
+// WHY: `emailDomain` is the lowercased domain of the token's email when the token marks that email verified, null
+// otherwise, so a policy reads a domain it can trust or none.
 export type Principal =
   | { readonly kind: "anonymous" }
-  | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string };
+  | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string; readonly emailDomain: string | null };
 
 export type Authentication = Principal | { readonly kind: "rejected" };
 
@@ -42,6 +44,18 @@ export const RATE_LIMITED_BODY = { error: { code: "RATE_LIMIT", message: "Too ma
 // for the process, so every module that binds a class shares its count.
 export abstract class RateLimitPolicy {
   abstract handlerFor(limitClass: RateLimitClass): RequestHandler;
+}
+
+export const ACCESS_CLASSES = ["notices-list", "notices-item"] as const;
+export type AccessClass = (typeof ACCESS_CLASSES)[number];
+
+export type AccessDecision =
+  | { readonly allowed: true }
+  | { readonly allowed: false; readonly reason: "unauthenticated" | "forbidden" };
+
+// WHY: a decision, never a throw: the guard renders `unauthenticated` as 401 and `forbidden` as 403.
+export abstract class AccessPolicy {
+  abstract decide(accessClass: AccessClass, principal: Principal, request: PerimeterRequest): AccessDecision;
 }
 
 export const INTERNAL_SCOPES = ["notices.dispatch", "subway.accuracy"] as const;
@@ -149,6 +163,7 @@ export abstract class AbuseSignals {
 export interface PerimeterPorts {
   requestAuthenticator: RequestAuthenticator;
   rateLimitPolicy: RateLimitPolicy;
+  accessPolicy: AccessPolicy;
   internalAuthorizer: InternalAuthorizer;
   miniAppPushAuthorizer: MiniAppPushAuthorizer;
   miniAppPushQuota: MiniAppPushQuota;
@@ -165,6 +180,7 @@ type PortToken<P> = abstract new (...args: never[]) => P;
 export const PORT_TOKENS: { readonly [K in PortName]: PortToken<PerimeterPorts[K]> } = {
   requestAuthenticator: RequestAuthenticator,
   rateLimitPolicy: RateLimitPolicy,
+  accessPolicy: AccessPolicy,
   internalAuthorizer: InternalAuthorizer,
   miniAppPushAuthorizer: MiniAppPushAuthorizer,
   miniAppPushQuota: MiniAppPushQuota,
@@ -179,6 +195,7 @@ export const PORT_NAMES = Object.keys(PORT_TOKENS) as readonly PortName[];
 export const PORT_LABELS: { readonly [K in PortName]: string } = {
   requestAuthenticator: "REQUEST_AUTHENTICATOR",
   rateLimitPolicy: "RATE_LIMIT_POLICY",
+  accessPolicy: "ACCESS_POLICY",
   internalAuthorizer: "INTERNAL_AUTHORIZER",
   miniAppPushAuthorizer: "MINIAPP_PUSH_AUTHORIZER",
   miniAppPushQuota: "MINIAPP_PUSH_QUOTA",

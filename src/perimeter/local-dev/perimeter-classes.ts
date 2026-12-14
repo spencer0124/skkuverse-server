@@ -1,4 +1,5 @@
 import type { PerimeterClasses } from "../perimeter.ports";
+import { LocalDevAccessPolicy } from "./access-policy";
 import { LocalDevAbuseSignals } from "./abuse-signals";
 import { LocalDevInternalAuthorizer } from "./internal-authorizer";
 import { LocalDevMiniAppPushAuthorizer } from "./mini-app-push-authorizer";
@@ -12,6 +13,7 @@ import { LocalDevRequestAuthenticator } from "./request-authenticator";
 export const LOCAL_DEV_CLASSES: PerimeterClasses = {
   requestAuthenticator: LocalDevRequestAuthenticator,
   rateLimitPolicy: LocalDevRateLimitPolicy,
+  accessPolicy: LocalDevAccessPolicy,
   internalAuthorizer: LocalDevInternalAuthorizer,
   miniAppPushAuthorizer: LocalDevMiniAppPushAuthorizer,
   miniAppPushQuota: LocalDevMiniAppPushQuota,

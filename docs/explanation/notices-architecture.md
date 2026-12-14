@@ -140,7 +140,8 @@ What the app reads, from `skkuverse-app/packages/shared/src/notices/parser.ts` a
 - The cursor, the limit and the search text of the two list flows are parsed by one definition each at the root (`decodeCursor`, `listLimit`, `listCursor`, `listSearchText`), so a cursor minted by one flow is read by the other.
 - The tab files are parsed at import by `noticesConfig`, and a bad file stops the boot with `notices.tabconfig.invalid`.
 - An attachment request reaches only what `OUTBOUND_POLICY` allows for `notice-attachment`, on every hop ([ADR 0023](../decisions/0023-perimeter-ports.md)), and a type not known safe inline is served inside the sandbox CSP.
-- The overview route reads no notice, writes nothing and calls no other service: every valid query gets a null overview with reason `unavailable`, and only a bad query fails, with `INVALID_PARAMS` or `INVALID_SOURCE_ID`.
+- The overview route reads no notice, writes nothing and calls no other service: every valid query gets a null overview with reason `unavailable`, and only a bad query fails, with `INVALID_PARAMS` or `INVALID_SOURCE_ID`, once `ACCESS_POLICY` has let the request through.
+- A route that declares an access class with `@AccessRoute` asks `ACCESS_POLICY` after authentication and before any pipe, and a refusal answers `401 UNAUTHORIZED` or `403 FORBIDDEN` before the handler runs ([ADR 0023](../decisions/0023-perimeter-ports.md)); `docs/reference/notices-api.md` lists each route's class.
 
 ## Open questions
 

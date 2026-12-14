@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { contractRunnersIn, implementationFolders } from "../helpers/architecture/perimeter-runners";
+import * as accessPolicyFake from "../helpers/fakes/perimeter/access-policy.fake";
 import * as abuseSignalsFake from "../helpers/fakes/perimeter/abuse-signals.fake";
 import * as internalAuthorizerFake from "../helpers/fakes/perimeter/internal-authorizer.fake";
 import * as miniAppPushAuthorizerFake from "../helpers/fakes/perimeter/mini-app-push-authorizer.fake";
@@ -18,6 +19,7 @@ import * as outboundPolicyFake from "../helpers/fakes/perimeter/outbound-policy.
 import * as pushContentPolicyFake from "../helpers/fakes/perimeter/push-content-policy.fake";
 import * as rateLimitPolicyFake from "../helpers/fakes/perimeter/rate-limit-policy.fake";
 import * as requestAuthenticatorFake from "../helpers/fakes/perimeter/request-authenticator.fake";
+import * as accessPolicyContract from "../helpers/perimeter/access-policy.contract";
 import * as abuseSignalsContract from "../helpers/perimeter/abuse-signals.contract";
 import * as internalAuthorizerContract from "../helpers/perimeter/internal-authorizer.contract";
 import * as miniAppPushAuthorizerContract from "../helpers/perimeter/mini-app-push-authorizer.contract";
@@ -36,6 +38,7 @@ type ModuleExports = Readonly<Record<string, unknown>>;
 const FAKES: { readonly [K in PortName]: ModuleExports } = {
   requestAuthenticator: requestAuthenticatorFake,
   rateLimitPolicy: rateLimitPolicyFake,
+  accessPolicy: accessPolicyFake,
   internalAuthorizer: internalAuthorizerFake,
   miniAppPushAuthorizer: miniAppPushAuthorizerFake,
   miniAppPushQuota: miniAppPushQuotaFake,
@@ -48,6 +51,7 @@ const FAKES: { readonly [K in PortName]: ModuleExports } = {
 const CONTRACTS: { readonly [K in PortName]: ModuleExports } = {
   requestAuthenticator: requestAuthenticatorContract,
   rateLimitPolicy: rateLimitPolicyContract,
+  accessPolicy: accessPolicyContract,
   internalAuthorizer: internalAuthorizerContract,
   miniAppPushAuthorizer: miniAppPushAuthorizerContract,
   miniAppPushQuota: miniAppPushQuotaContract,

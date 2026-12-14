@@ -1,4 +1,5 @@
 import { Controller, Get, StreamableFile } from "@nestjs/common";
+import { AccessRoute } from "../../http/access-route.decorator";
 import { AppError } from "../../http/app.error";
 import { RouteInput } from "../../http/route-input.decorator";
 import { ZodValidationPipe } from "../../http/zod-validation.pipe";
@@ -14,6 +15,7 @@ export class NoticesDetailController {
   constructor(private readonly notices: NoticesDetailService) {}
 
   @Get(":sourceId/:articleNo")
+  @AccessRoute("notices-item")
   async detail(@RouteInput(noticeRequestPipe) { sourceId, articleNo }: NoticeDetailRequest): Promise<NoticeDetail> {
     const notice = await this.notices.findNotice(sourceId, articleNo);
     if (!notice) throw new AppError("NOT_FOUND", "notice not found", 404);
@@ -22,6 +24,7 @@ export class NoticesDetailController {
 
   // SEE: docs/reference/notices-api.md ("GET /notices/:sourceId/:articleNo/schedule.ics"): a file, outside the JSON envelope.
   @Get(":sourceId/:articleNo/schedule.ics")
+  @AccessRoute("notices-item")
   async calendar(@RouteInput(noticeRequestPipe) { sourceId, articleNo }: NoticeDetailRequest): Promise<StreamableFile> {
     const calendar = await this.notices.exportCalendar(sourceId, articleNo);
     if (!calendar) throw new AppError("NOT_FOUND", "notice has no calendar events", 404);
