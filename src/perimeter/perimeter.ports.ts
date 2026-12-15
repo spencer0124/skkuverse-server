@@ -6,7 +6,7 @@ import type { Logger } from "pino";
 import type { LinkActionType } from "../shared/link-action.wire";
 
 // WHY: bumped on every change here once an overlay is built against it; a set built against another value fails the boot.
-export const PERIMETER_PORTS_VERSION = 3;
+export const PERIMETER_PORTS_VERSION = 4;
 
 export const PERIMETER_MODES = ["overlay", "local-dev", "test"] as const;
 export type PerimeterMode = (typeof PERIMETER_MODES)[number];
@@ -21,10 +21,11 @@ export interface PerimeterRequest {
 }
 
 // WHY: `emailDomain` is the lowercased domain of the token's email when the token marks that email verified, null
-// otherwise, so a policy reads a domain it can trust or none.
+// otherwise, so a policy reads a domain it can trust or none. A service is one of our own, named by `serviceId`.
 export type Principal =
   | { readonly kind: "anonymous" }
-  | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string; readonly emailDomain: string | null };
+  | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string; readonly emailDomain: string | null }
+  | { readonly kind: "service"; readonly serviceId: string };
 
 // WHY: the access line adds `accessLogFields` but drops any key the logger writes itself (src/infra/http-logging.ts).
 export type Authentication = (Principal | { readonly kind: "rejected" }) & { readonly accessLogFields?: Readonly<Record<string, string>> };
