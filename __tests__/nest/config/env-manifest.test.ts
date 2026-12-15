@@ -128,6 +128,14 @@ describe("config/env.*.keys — the names render_env.py writes", () => {
     expect(missingWithOnly(withoutAccess, "production", role, "overlay")).toEqual(["  perimeter.settings.access (env: PERIMETER_SETTINGS_ACCESS)"]);
   });
 
+  it.each(["api", "poller"])("a .env with only the prd names fails in overlay mode, ROLE=%s, without PERIMETER_SETTINGS_SERVICES", (role) => {
+    // Arrange
+    const withoutServices = PRD.filter((n) => n !== "PERIMETER_SETTINGS_SERVICES");
+
+    // Act & Assert
+    expect(missingWithOnly(withoutServices, "production", role, "overlay")).toEqual(["  perimeter.settings.services (env: PERIMETER_SETTINGS_SERVICES)"]);
+  });
+
   it("the validation really fails when a listed required name is absent", () => {
     // Arrange
     const withoutMongo = PRD.filter((n) => n !== "MONGO_URL");
