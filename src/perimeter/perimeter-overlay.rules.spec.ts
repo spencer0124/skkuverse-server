@@ -146,14 +146,7 @@ describe("perimeterOverlayErrors", () => {
 
   it("loads and accepts the entry this build carries, with the settings it reads", () => {
     // Act & Assert
-    expect(
-      perimeterOverlayErrors({
-        ...OVERLAY,
-        PERIMETER_SETTINGS: process.env.PERIMETER_SETTINGS,
-        PERIMETER_SETTINGS_QUOTAS: process.env.PERIMETER_SETTINGS_QUOTAS,
-        PERIMETER_SETTINGS_ACCESS: process.env.PERIMETER_SETTINGS_ACCESS,
-      }),
-    ).toEqual([]);
+    expect(perimeterOverlayErrors({ ...OVERLAY, ...perimeterSettingsOf(process.env) })).toEqual([]);
   });
 
   it("hands the entry's check the sections the environment sets, and reports what it refuses", () => {

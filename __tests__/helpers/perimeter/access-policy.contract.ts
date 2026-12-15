@@ -12,6 +12,7 @@ const PRINCIPALS: ReadonlyArray<readonly [string, Principal]> = [
   ["a user with a verified email domain", { kind: "user", uid: "u-2", signInProvider: "google.com", emailDomain: "example.edu" }],
   ["a user of another provider with an email domain", { kind: "user", uid: "u-3", signInProvider: "password", emailDomain: "example.com" }],
   ["a user whose uid is empty", { kind: "user", uid: "", signInProvider: "", emailDomain: null }],
+  ["one of our services", { kind: "service", serviceId: "a-service" }],
 ];
 
 const WELL_FORMED = [{ allowed: true }, { allowed: false, reason: "unauthenticated" }, { allowed: false, reason: "forbidden" }];

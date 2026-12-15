@@ -32,7 +32,7 @@ A path written `perimeter/…` is under `src/`.
 
 | Port | Decides | Called by |
 | --- | --- | --- |
-| `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, or rejected. It may also return fields for the request's access line | The authentication middleware, before any limiter |
+| `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, one of our services, or rejected. It may also return fields for the request's access line | The authentication middleware, before any limiter |
 | `RATE_LIMIT_POLICY` | The handler for a rate-limit class (`general`, `notices`, `notices-overview`) | The limiter middleware classes and their route bindings |
 | `ACCESS_POLICY` | Whether a principal may use a route's access class (`notices-list`, `notices-item`): allowed, or refused as `unauthenticated` (401) or `forbidden` (403) | `AccessRouteGuard`, bound with the class by a handler's `@AccessRoute(…)`, after the authentication middleware and before any pipe |
 | `INTERNAL_AUTHORIZER` | Whether a caller may use an internal scope | `InternalScopeGuard`, bound with the scope by a handler's `@InternalRoute(…)` |
@@ -116,6 +116,7 @@ Where the build departed from the first draft, and why. None changes what produc
 | `buildTestApp` passes `FakeRateLimitPolicy` unless a test names the port (D7); it also flags an `Origin` sent without `FakeOriginTrust` when the app closes | Every limited route reaches the policy, and an override in every route test touched files that never read it; a refusal by the throwing CORS stub is silent |
 | The `local-dev` limiter counts each class on its own (D2) | `/notices/overview` passes two classes and was counted twice against one bucket |
 | An authentication may carry fields for the request's access line (`accessLogFields`, a flat record of strings); `PERIMETER_PORTS_VERSION` is 3 | The access line's fields were fixed in `src/infra/http-logging.ts`, so an implementation could not add one. The middleware puts the fields on the request, and the access line adds them as it adds `route`, ahead of its own fields |
+| A principal may be one of our own services (`kind: "service"`, named by `serviceId`); `PERIMETER_PORTS_VERSION` is 4 | A caller that is one of our services could only be named a user or left anonymous. The access policy decides which classes a service may use, and the rate-limit policy may key on its `serviceId` |
 | Without the overlay, Jest maps `OVERLAY_ENTRY` to a stand-in entry under `__tests__/helpers/perimeter/` (`jest.config.js`): one empty subclass per LocalDev class and a settings check that accepts any sections. A public case asserts only what holds for every valid overlay; the overlay's own specs hold its policy | The registry and the mode check have `overlay`-mode cases, and `overlayResolveErrors()` calls `require.resolve`, which a virtual Jest mock does not serve |
 
 ## Options considered

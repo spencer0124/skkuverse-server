@@ -40,6 +40,7 @@ const defaults: Record<string, string> = {
   PERIMETER_SETTINGS: "e30",
   PERIMETER_SETTINGS_QUOTAS: "e30",
   PERIMETER_SETTINGS_ACCESS: "e30",
+  PERIMETER_SETTINGS_SERVICES: "e30",
 };
 
 for (const [key, value] of Object.entries(defaults)) {
