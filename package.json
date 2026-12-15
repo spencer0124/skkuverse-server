@@ -97,7 +97,7 @@
   },
   "overrides": {
     "@eslint/config-array": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@jest/reporters": {
       "glob@^10.5.0": "14.0.6"
@@ -106,10 +106,10 @@
       "glob": "14.0.6"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "eslint": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "jest-config": {
       "glob@^10.5.0": "14.0.6"
@@ -124,7 +124,7 @@
       "katex": "0.18.10"
     },
     "nodemon": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "rimraf": {
       "glob": "14.0.6"
