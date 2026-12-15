@@ -152,6 +152,7 @@ describe("perimeterOverlayErrors", () => {
         PERIMETER_SETTINGS: process.env.PERIMETER_SETTINGS,
         PERIMETER_SETTINGS_QUOTAS: process.env.PERIMETER_SETTINGS_QUOTAS,
         PERIMETER_SETTINGS_ACCESS: process.env.PERIMETER_SETTINGS_ACCESS,
+        PERIMETER_SETTINGS_SERVICES: process.env.PERIMETER_SETTINGS_SERVICES,
       }),
     ).toEqual([]);
   });
