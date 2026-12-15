@@ -547,6 +547,8 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(res.status).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain("undefined");
     expect(res.body).not.toHaveProperty("data");
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
+    expect(res.body).toEqual({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
   });
 
   it("names the other undeleted copies of the notice's cluster by source and article, and an empty list for a notice alone", async () => {

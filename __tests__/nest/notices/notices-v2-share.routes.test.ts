@@ -108,6 +108,7 @@ describe("GET /v2/notices/share/:code", () => {
 
     // Assert
     expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.body.data).toMatchObject({ sourceId: "skku-notice02", articleNo: 1001, title: "공지 1", contentMarkdown: "본문 1", shareUrl: "https://skkuverse.com/p/notices/code0001" });
     expect(res.body).toEqual(byArticle.body);
@@ -159,6 +160,7 @@ describe("GET /v2/notices/share/:code", () => {
 
     // Assert
     expect(res.status).toBe(400);
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expect(res.body).toEqual({ error: { code: "INVALID_PARAMS", message: "code must be 8 characters from A-Z, a-z, 0-9, _ and -" } });
   });
 
@@ -201,6 +203,7 @@ describe("GET /v2/notices/:sourceId/:articleNo/public", () => {
 
     // Assert
     expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expectWire(noticePublicV2, res.body.data);
     expect(res.body.data).toEqual({ access: "full", notice: byArticle.body.data });
     expect(res.body.meta).toEqual({ lang: "ko" });
@@ -218,6 +221,7 @@ describe("GET /v2/notices/:sourceId/:articleNo/public", () => {
 
     // Assert
     expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expectWire(noticePublicV2, res.body.data);
     expect(res.body.data).toEqual({ access: "card", notice: { title: "공지 1", sourceUrl: "https://www.skku.edu/x/1" } });
     expect(JSON.stringify(res.body)).not.toContain("본문");
