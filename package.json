@@ -108,6 +108,13 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.8"
     },
+    "babel-plugin-istanbul": {
+      "test-exclude": {
+        ".": "8.0.0",
+        "glob": "14.0.6",
+        "minimatch": "11.0.12"
+      }
+    },
     "eslint": {
       "minimatch": "11.0.8"
     },
