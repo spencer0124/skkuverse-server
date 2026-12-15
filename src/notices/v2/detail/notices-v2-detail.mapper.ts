@@ -1,4 +1,4 @@
-import type { NoticeCopyRef } from "../../detail/notices-detail.document";
+import type { NoticeCopyRef, NoticeDetailRow } from "../../detail/notices-detail.document";
 import type { NoticeParts } from "../../detail/notices-detail.types";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
 import { textOrNull } from "../../notices.mapper";
@@ -9,9 +9,10 @@ interface DetailV2Context {
   previews: ReadonlyMap<string, LinkPreview>;
   copies: readonly NoticeCopyRef[];
   sourceById: ReadonlyMap<string, SourceConfig>;
+  webOrigin: string;
 }
 
-export function toDetailV2({ doc, schedule, blocks }: NoticeParts, { previews, copies, sourceById }: DetailV2Context): NoticeDetailV2 {
+export function toDetailV2({ doc, schedule, blocks }: NoticeParts, { previews, copies, sourceById, webOrigin }: DetailV2Context): NoticeDetailV2 {
   return {
     sourceId: doc.sourceId,
     articleNo: doc.articleNo,
@@ -28,7 +29,14 @@ export function toDetailV2({ doc, schedule, blocks }: NoticeParts, { previews, c
     audience: blocks.audience,
     refs: blocks.refs && { ...blocks.refs, links: blocks.refs.links.map((link) => ({ ...link, preview: previews.get(link.url) ?? null })) },
     alsoPostedOn: copies.map(({ sourceId, articleNo, date, sourceUrl }) => ({ sourceId, articleNo, sourceName: sourceNameOf(sourceById, sourceId), date, sourceUrl })),
+    shareUrl: shareUrlOf(webOrigin, doc),
   };
+}
+
+// WHY: a notice with no code means the crawler's mint or backfill missed it; a link built from nothing would reach a sheet unnoticed.
+function shareUrlOf(webOrigin: string, { sourceId, articleNo, shareCode }: Pick<NoticeDetailRow, "sourceId" | "articleNo" | "shareCode">): string {
+  if (!shareCode) throw new Error(`notice ${sourceId}/${articleNo} has no share code`);
+  return `${webOrigin}/p/notices/${shareCode}`;
 }
 
 // WHY: a source the config lacks means the crawler's config shipped ahead of this server; a guessed name would reach the sheet unnoticed.

@@ -3,7 +3,7 @@ title: Notices API Contract
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-14
+last-updated: 2026-12-15
 audience: internal
 ---
 
@@ -322,7 +322,8 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
       "emails": [],
       "version": "refs-3"
     },
-    "alsoPostedOn": [{ "sourceId": "skku-main", "articleNo": 142349, "sourceName": "학부통합(학사)", "date": "2026-10-14", "sourceUrl": "https://www.skku.edu/..." }]
+    "alsoPostedOn": [{ "sourceId": "skku-main", "articleNo": 142349, "sourceName": "학부통합(학사)", "date": "2026-10-14", "sourceUrl": "https://www.skku.edu/..." }],
+    "shareUrl": "https://skkuverse.com/p/notices/Hb3kQ9xA"
   }
 }
 ```
@@ -339,6 +340,7 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 | `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo, sourceName, date, sourceUrl }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; `sourceName` is the board's name in `sources.json`, so it names `skku-main` too, which `/notices/tabs` does not list; a copy whose source `sources.json` lacks fails the request. `date` and `sourceUrl` are the copy's own, in the same format as the notice's. The app opens each at its own detail. The released detail does not serve it |
+| `shareUrl` | The notice's page on the web, `https://skkuverse.com/p/notices/<shareCode>`: the first-party web origin, `/p/notices/` and the notice's `shareCode`, the 8 random characters (`A-Z`, `a-z`, `0-9`, `_`, `-`) the crawler mints when it first stores the notice. The app shares this link. A stored notice with no `shareCode` fails the request with 500, since a link built from nothing would be wrong. The released detail does not serve it |
 
 ## GET /v2/notices/places
 

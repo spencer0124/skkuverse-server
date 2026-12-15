@@ -36,6 +36,11 @@ describe("NoticesDetailRepository.findNotice", () => {
     expect(Object.keys(DETAIL_PROJECTION)).toContain("cleanMarkdown");
     expect(Object.keys(DETAIL_PROJECTION).filter((key) => ["content", "cleanHtml", "contentText", "contentHash", "isDeleted"].includes(key))).toEqual([]);
   });
+
+  it("projects the share code and the legacy-shared flag, which an inclusion list leaves out until it is told", () => {
+    // Assert
+    expect(DETAIL_PROJECTION).toMatchObject({ shareCode: 1, legacyShared: 1 });
+  });
 });
 
 describe("NoticesDetailRepository.listCopies", () => {

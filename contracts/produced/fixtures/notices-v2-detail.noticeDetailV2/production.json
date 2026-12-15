@@ -1,5 +1,5 @@
 {
-  "_about": "Derived 2026-11-28 from the released detail fixture notices-detail.noticeDetail/production.json: only the fields of the v2 detail, `isEdited` read from the edit count, attachments as name and url. GET /notices/skku-notice02/140482 captured from production 2026-10-14 (stage 11 shape snapshot); a public notice, its body and summary text cut to 120 characters, its attachments and edit history to one entry, the office email address in its summary replaced with a synthetic one",
+  "_about": "Derived 2026-11-28 from the released detail fixture notices-detail.noticeDetail/production.json: only the fields of the v2 detail, `isEdited` read from the edit count, attachments as name and url. GET /notices/skku-notice02/140482 captured from production 2026-10-14 (stage 11 shape snapshot); a public notice, its body and summary text cut to 120 characters, its attachments and edit history to one entry, the office email address in its summary replaced with a synthetic one. `shareUrl` carries a synthetic share code, since the fixture was captured before share codes existed",
   "data": {
     "sourceId": "skku-notice02",
     "articleNo": 140482,
@@ -20,6 +20,7 @@
     "brief": null,
     "audience": null,
     "refs": null,
-    "alsoPostedOn": []
+    "alsoPostedOn": [],
+    "shareUrl": "https://skkuverse.com/p/notices/Pr0dC0d3"
   }
 }

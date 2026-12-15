@@ -7,5 +7,5 @@ export type NoticeDetailRow = Pick<
   NoticeDoc,
   | "_id" | "sourceId" | "articleNo" | "title" | "category" | "author" | "department" | "date" | "views" | "cleanMarkdown"
   | "attachments" | "sourceUrl" | "lastModified" | "crawledAt" | "editCount" | "editHistory"
-  | "schedule" | "brief" | "audience" | "refs" | "dupOf"
->;
+  | "schedule" | "brief" | "audience" | "refs" | "dupOf" | "legacyShared"
+> & Required<Pick<NoticeDoc, "shareCode">>;

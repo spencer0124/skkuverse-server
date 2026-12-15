@@ -38,6 +38,7 @@ const doc = (extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
   date: "2026-10-14",
   crawledAt: new Date("2026-10-14T00:00:00Z"),
   sourceUrl: `https://www.skku.edu/x/${extra.articleNo ?? 1}`,
+  shareCode: `code${String(extra.articleNo ?? 1).padStart(4, "0")}`,
   ...extra,
 });
 
@@ -82,6 +83,27 @@ describe("NoticesV2DetailService.findNotice", () => {
     // Assert
     expect(stored).toMatchObject({ brief, isEdited: true, schedule: null });
     expect(refused).toMatchObject({ brief: null, isEdited: false, schedule: null });
+  });
+});
+
+describe("NoticesV2DetailService.findNotice, the share URL", () => {
+  it("serves the first-party web origin and the notice's stored share code", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, shareCode: "Ab3-_xYz" })];
+
+    // Act
+    const detail = await service.findNotice("skku-notice02", 1);
+
+    // Assert
+    expect(detail?.shareUrl).toBe("https://skkuverse.com/p/notices/Ab3-_xYz");
+  });
+
+  it("fails on a stored notice that has no share code, not serving a link to undefined", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, shareCode: undefined })];
+
+    // Act & Assert
+    await expect(service.findNotice("skku-notice02", 1)).rejects.toThrow("share code");
   });
 });
 

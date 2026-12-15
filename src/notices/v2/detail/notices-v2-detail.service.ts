@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { WEB_ORIGIN } from "../../../infra/origins";
 import { NoticesCalendarService } from "../../calendar/notices-calendar.service";
 import { NoticesDetailService } from "../../detail/notices-detail.service";
 import { NoticesLinkPreviewsService } from "../../link-previews/notices-link-previews.service";
@@ -21,7 +22,7 @@ export class NoticesV2DetailService {
       this.linkPreviews.describeLinkPreviews(parts.blocks.refs?.links.map((link) => link.url) ?? []),
       this.details.listCopies(parts.doc),
     ]);
-    return toDetailV2(parts, { previews, copies, sourceById: noticesConfig.sourceById });
+    return toDetailV2(parts, { previews, copies, sourceById: noticesConfig.sourceById, webOrigin: WEB_ORIGIN });
   }
 
   async exportCalendar(sourceId: string, articleNo: number): Promise<string | null> {

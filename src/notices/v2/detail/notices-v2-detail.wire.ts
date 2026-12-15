@@ -44,6 +44,8 @@ export const noticeDetailV2 = z.object({
   refs: noticeRefsV2.nullable(),
   /** WHY: the cluster's other undeleted copies, by source id then id; empty when the notice is alone. The app opens each at its own detail or lists it in the source sheet. */
   alsoPostedOn: z.array(copyRef),
+  /** WHY: the notice's page on the web, the first-party origin, `/p/notices/` and the notice's share code, which the app shares. */
+  shareUrl: z.string(),
 });
 
 export type NoticeDetailV2 = z.input<typeof noticeDetailV2>;

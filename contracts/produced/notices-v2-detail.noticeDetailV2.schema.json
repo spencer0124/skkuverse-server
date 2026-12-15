@@ -1054,6 +1054,9 @@
           "sourceUrl"
         ]
       }
+    },
+    "shareUrl": {
+      "type": "string"
     }
   },
   "required": [
@@ -1071,6 +1074,7 @@
     "brief",
     "audience",
     "refs",
-    "alsoPostedOn"
+    "alsoPostedOn",
+    "shareUrl"
   ]
 }
