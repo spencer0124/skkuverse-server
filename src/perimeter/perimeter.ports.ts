@@ -27,10 +27,7 @@ export type Principal =
   | { readonly kind: "anonymous" }
   | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string; readonly emailDomain: string | null };
 
-// WHY: fields the request's access log line carries as given; strings, so the line stays flat.
-export type AccessLogFields = Readonly<Record<string, string>>;
-
-export type Authentication = (Principal | { readonly kind: "rejected" }) & { readonly accessLogFields?: AccessLogFields };
+export type Authentication = (Principal | { readonly kind: "rejected" }) & { readonly accessLogFields?: Readonly<Record<string, string>> };
 
 // WHY: middleware, not a guard, so the principal exists before a limiter keys on it, and a rejected credential
 // answers 401 without spending a limiter's count.
