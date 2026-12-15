@@ -45,10 +45,15 @@ function isHealthProbe(req: IncomingMessage): boolean {
   return (req.url ?? "").startsWith("/health");
 }
 
-/** WHY: spread first, so a field never replaces what the access line already has; the access line only, never `req.log`. */
+// QUIRK(pino): bindings, `base`, level and time are written apart from a line's object, so a field of the same name
+// writes the key twice and a JSON reader keeps the field; logger-options.ts and httpLoggerOptions write these.
+const LOGGER_KEYS = new Set(["level", "time", "msg", "pid", "hostname", "service", "role", "reqId", "appVersion", "platform", "req", "res", "responseTime", "err", "route"]);
+
+/** WHY: on the access line only, never `req.log`; a field never replaces a key the logger writes. */
 function withAccessLogFields<T extends object>(req: IncomingMessage, line: T): T {
   const fields = (req as IncomingMessage & Pick<Request, "accessLogFields">).accessLogFields;
-  return fields === undefined ? line : { ...fields, ...line };
+  if (fields === undefined) return line;
+  return { ...Object.fromEntries(Object.entries(fields).filter(([key]) => !LOGGER_KEYS.has(key))), ...line };
 }
 
 /** WHY: the route template, not the URL, so 5xx group per endpoint; set on the access line only, never twice. */

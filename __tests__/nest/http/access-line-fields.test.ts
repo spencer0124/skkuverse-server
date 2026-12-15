@@ -2,7 +2,9 @@
  * The fields an authentication result carries reach the request's access line (ADR 0023, D1). A bare Express app runs
  * the production request logging and the production RequestAuthenticationMiddleware over a scripted authenticator, on
  * the access line of a 200 and of a 401. A route that does not run the middleware logs none of the fields, the
- * request's other log lines never carry them, and a field never replaces one the access line already has.
+ * request's other log lines never carry them, and a field never replaces one the access line already has. A field
+ * named like a key the logger writes itself (level, time, the base fields, the request id) is dropped, so no key is
+ * written twice.
  */
 import express from "express";
 import pino from "pino";
@@ -17,11 +19,12 @@ import { LoopbackServers } from "../../helpers/nest/loopback-servers";
 
 type Line = Record<string, unknown>;
 
-function capture(): { logger: pino.Logger; lines: Line[] } {
+function capture(): { logger: pino.Logger; raw: string[]; lines: Line[] } {
   const raw: string[] = [];
   const logger = pino({ ...loggerOptions(), level: "debug" }, { write: (chunk: string) => void raw.push(chunk) });
   return {
     logger,
+    raw,
     get lines() {
       return raw.map((l) => JSON.parse(l) as Line);
     },
@@ -160,5 +163,24 @@ describe("access line fields from an authentication", () => {
     const access = accessLineFor(out.lines, "/guarded/7");
     expect(access).toMatchObject({ sample_kind: "member", route: "/guarded/:id", res: { statusCode: 200 } });
     expect(typeof access?.responseTime).toBe("number");
+  });
+
+  it("drops a field named like a key the logger writes itself, and keeps the others", async () => {
+    // Arrange
+    const out = capture();
+    const loggerKeys = ["level", "time", "msg", ...Object.keys(loggerOptions().base ?? {}), "reqId", "appVersion", "platform", "req", "res", "responseTime", "err", "route"];
+    const spoofing = Object.fromEntries(loggerKeys.map((key) => [key, "spoofed"]));
+    const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: { ...spoofing, sample_kind: "member" } })));
+
+    // Act
+    await request(server).get("/guarded/7").expect(200);
+    await settle();
+
+    // Assert
+    const raw = out.raw.find((l) => l.includes('"msg":"request completed"')) ?? "";
+    // A JSON reader keeps the last of two equal keys, so a key written twice would let the field win.
+    expect(loggerKeys.filter((key) => raw.split(`"${key}":`).length > 2)).toEqual([]);
+    expect(raw).not.toContain('"spoofed"');
+    expect(accessLineFor(out.lines, "/guarded/7")).toMatchObject({ sample_kind: "member", level: "info" });
   });
 });
