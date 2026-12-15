@@ -123,6 +123,9 @@
     "micromark-extension-math": {
       "katex": "0.18.10"
     },
+    "mongodb-memory-server-core": {
+      "mongodb": "7.9.1"
+    },
     "nodemon": {
       "minimatch": "11.0.10"
     },
