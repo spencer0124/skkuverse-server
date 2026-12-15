@@ -3,7 +3,7 @@ title: Notices API Contract
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-14
+last-updated: 2026-12-15
 audience: internal
 ---
 
@@ -29,6 +29,8 @@ audience: internal
 | GET | `/v2/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`), in the same shape |
 | GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the next app version reads it |
 | GET | `/v2/notices/:sourceId/:articleNo/schedule.ics` | optional | The same iCalendar file under the `v2` prefix |
+| GET | `/v2/notices/share/:code` | optional | The same detail, found by a notice's share code |
+| GET | `/v2/notices/:sourceId/:articleNo/public` | optional | The notice's public form: its whole detail as `full`, or its title and board page as `card` |
 | GET | `/v2/notices/places` | optional | Up to seven days' schedule entries grouped by the campus building their places stand in (`?from=&to=`), for the map tab |
 | POST | `/internal/notices/dispatch-pending` | internal | The crawler's ping that starts an FCM dispatch sweep |
 
@@ -252,7 +254,7 @@ Deprecated: kept for released app versions; removed at the forced update. A stub
 
 ## v2 routes: `/v2/notices`
 
-The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list nor the detail sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`, and there is no overview under `/v2/notices`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
+The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list, the detail nor the share and public routes below sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`, and there is no overview under `/v2/notices`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
 
 **List** (`GET /v2/notices/source/:sourceId` for one source, `GET /v2/notices?sourceIds=a,b` for several, one to twenty ids in one comma-joined `sourceIds`):
 
@@ -322,7 +324,8 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
       "emails": [],
       "version": "refs-3"
     },
-    "alsoPostedOn": [{ "sourceId": "skku-main", "articleNo": 142349, "sourceName": "학부통합(학사)", "date": "2026-10-14", "sourceUrl": "https://www.skku.edu/..." }]
+    "alsoPostedOn": [{ "sourceId": "skku-main", "articleNo": 142349, "sourceName": "학부통합(학사)", "date": "2026-10-14", "sourceUrl": "https://www.skku.edu/..." }],
+    "shareUrl": "https://skkuverse.com/p/notices/Hb3kQ9xA"
   }
 }
 ```
@@ -339,6 +342,28 @@ Any other query key, `type` included, is ignored. Paging, the one-row-per-articl
 | `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 | `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo, sourceName, date, sourceUrl }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; `sourceName` is the board's name in `sources.json`, so it names `skku-main` too, which `/notices/tabs` does not list; a copy whose source `sources.json` lacks fails the request. `date` and `sourceUrl` are the copy's own, in the same format as the notice's. The app opens each at its own detail. The released detail does not serve it |
+| `shareUrl` | The notice's page on the web, `https://skkuverse.com/p/notices/<shareCode>`: the first-party web origin, `/p/notices/` and the notice's `shareCode`, the 8 random characters (`A-Z`, `a-z`, `0-9`, `_`, `-`) the crawler mints when it first stores the notice. The app shares this link. A stored notice with no `shareCode` fails the request with 500, since a link built from nothing would be wrong. The released detail does not serve it |
+
+**Share** (`GET /v2/notices/share/:code`): the detail of the notice whose `shareCode` is `:code`, in the shape and with the assembly of the detail above, `shareUrl` included. `code` is exactly eight characters of `A-Z`, `a-z`, `0-9`, `_` and `-`: any other value is `400 INVALID_PARAMS` with the message `code must be 8 characters from A-Z, a-z, 0-9, _ and -`, before the notice is read. An unknown code, or the code of a notice the crawler marked `isDeleted`, is `404 NOT_FOUND` with the message `notice not found`, as for the detail. `share` is a path of its own: it is never read as a `sourceId`.
+
+**Public** (`GET /v2/notices/:sourceId/:articleNo/public`): the notice an article-number link opens, as a union on `access`. A notice whose `legacyShared` flag is `true` (the crawler's script sets it on a notice whose article-number link was shared before share codes) answers `full`, with the whole detail as the detail route serves it; any other notice answers `card`, with its title and its page on the board only. A missing or soft-deleted notice is `404 NOT_FOUND`, a `sourceId` that `sources.json` does not hold `400 INVALID_SOURCE_ID` and a non-numeric `articleNo` `400 INVALID_PARAMS`, as for the detail. A `card` costs one read of the notice's row: no schedule, blocks, link previews or copies are read for it.
+
+```jsonc
+// access "full": notice is the detail above
+{ "meta": { "lang": "ko" }, "data": { "access": "full", "notice": { "sourceId": "skku-notice02", "articleNo": 140482, "...": "..." } } }
+
+// access "card"
+{
+  "meta": { "lang": "ko" },
+  "data": {
+    "access": "card",
+    "notice": {
+      "title": "[인공지능혁신융합대학사업] 2026학년도 ... 수강 안내 (상시 업데이트)",
+      "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=view&articleNo=140482"
+    }
+  }
+}
+```
 
 ## GET /v2/notices/places
 
@@ -440,13 +465,13 @@ The internal route the crawler calls after a crawl cycle that stored a new notic
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | `INVALID_SOURCE_ID` | A `sourceId` that `sources.json` does not hold |
-| 400 | `INVALID_PARAMS` | A window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
+| 400 | `INVALID_PARAMS` | A share code on `GET /v2/notices/share/:code` that is not eight characters of `A-Z`, `a-z`, `0-9`, `_` and `-`, a window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
 | 400 | `INVALID_DATE` | A `from` or `to` on `GET /v2/notices/places` that is not a calendar day `YYYY-MM-DD` |
 | 400 | `INVALID_CURSOR` | A cursor that fails base64url decoding, JSON parsing or its shape check |
 | 401 | `AUTH_INVALID` | A bearer token that fails verification |
 | 401 | `UNAUTHORIZED` | A route that declares an access class, which `ACCESS_POLICY` refuses as unauthenticated |
 | 403 | `FORBIDDEN` | A route that declares an access class, which `ACCESS_POLICY` refuses as forbidden; an attachment `url` or redirect hop the outbound policy refuses |
-| 404 | `NOT_FOUND` | No such notice, or one marked `isDeleted`; on `schedule.ics`, also a notice with no exportable schedule item |
+| 404 | `NOT_FOUND` | No such notice or share code, or one marked `isDeleted`; on `schedule.ics`, also a notice with no exportable schedule item |
 | 429 | `RATE_LIMIT` | Over the rate limit |
 | 502 | `UPSTREAM_ERROR`, `UPSTREAM_TOO_LARGE` | The attachment host failed, or the file is over the size cap |
 
@@ -463,7 +488,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | `GET /notices/:sourceId/:articleNo` and its `schedule.ics` | `detail/` |
 | The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
-| `GET /v2/notices/:sourceId/:articleNo` and its `schedule.ics`: the detail and the export, read through `NoticesDetailService` | `v2/detail/` |
+| `GET /v2/notices/:sourceId/:articleNo`, its `schedule.ics`, `GET /v2/notices/share/:code` and `GET /v2/notices/:sourceId/:articleNo/public`: the detail, the export, the detail by share code and the public form, read through `NoticesDetailService` | `v2/detail/` |
 | `GET /v2/notices/places`: the window, the cached read of the placed notices, the earliest copy of each, the grouping by building and the order | `v2/places/`, the window's entries from `NoticesScheduleService.describeWindow` |
 | The `/v2/notices` authentication and limiter binding | `v2/notices-v2.module.ts` |
 | The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |

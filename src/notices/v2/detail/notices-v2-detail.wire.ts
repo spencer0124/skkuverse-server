@@ -44,6 +44,19 @@ export const noticeDetailV2 = z.object({
   refs: noticeRefsV2.nullable(),
   /** WHY: the cluster's other undeleted copies, by source id then id; empty when the notice is alone. The app opens each at its own detail or lists it in the source sheet. */
   alsoPostedOn: z.array(copyRef),
+  /** WHY: the notice's page on the web, the first-party origin, `/p/notices/` and the notice's share code, which the app shares. */
+  shareUrl: z.string(),
 });
 
 export type NoticeDetailV2 = z.input<typeof noticeDetailV2>;
+
+// WHY: the card is what a notice shows when its article-number link is not marked shared: its title and its page on the board, no body.
+const noticeCardV2 = z.object({ title: z.string(), sourceUrl: z.string() });
+
+/** WHY: `full` carries the whole detail, `card` the title and the board page only; the page tells them apart by `access`. */
+export const noticePublicV2 = z.discriminatedUnion("access", [
+  z.object({ access: z.literal("full"), notice: noticeDetailV2 }),
+  z.object({ access: z.literal("card"), notice: noticeCardV2 }),
+]);
+
+export type NoticePublicV2 = z.input<typeof noticePublicV2>;

@@ -4,6 +4,9 @@
  * link of its refs with its preview from one batched read or null, a missing or soft-deleted one as null, which the
  * controller answers with 404.
  *
+ * A share code names the same detail. The public answer of an article is that detail as `full` for a notice marked
+ * `legacyShared`, else the title and the board page as `card`, which reads no previews, copies or schedule.
+ *
  * The calendar export is built from the same schedule items.
  *
  * src/infra/logger.ts is mocked: a refused block or schedule logs.
@@ -38,6 +41,7 @@ const doc = (extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
   date: "2026-10-14",
   crawledAt: new Date("2026-10-14T00:00:00Z"),
   sourceUrl: `https://www.skku.edu/x/${extra.articleNo ?? 1}`,
+  shareCode: `code${String(extra.articleNo ?? 1).padStart(4, "0")}`,
   ...extra,
 });
 
@@ -82,6 +86,27 @@ describe("NoticesV2DetailService.findNotice", () => {
     // Assert
     expect(stored).toMatchObject({ brief, isEdited: true, schedule: null });
     expect(refused).toMatchObject({ brief: null, isEdited: false, schedule: null });
+  });
+});
+
+describe("NoticesV2DetailService.findNotice, the share URL", () => {
+  it("serves the first-party web origin and the notice's stored share code", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, shareCode: "Ab3-_xYz" })];
+
+    // Act
+    const detail = await service.findNotice("skku-notice02", 1);
+
+    // Assert
+    expect(detail?.shareUrl).toBe("https://skkuverse.com/p/notices/Ab3-_xYz");
+  });
+
+  it("fails on a stored notice that has no share code, not serving a link to undefined", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, shareCode: undefined })];
+
+    // Act & Assert
+    await expect(service.findNotice("skku-notice02", 1)).rejects.toThrow("share code");
   });
 });
 
@@ -155,6 +180,84 @@ describe("NoticesV2DetailService.findNotice, the previews of the links", () => {
 
     // Assert
     expect(detail?.refs?.links.map((link) => link.preview)).toEqual([null, null]);
+  });
+});
+
+describe("NoticesV2DetailService.findNoticeByShareCode", () => {
+  const refs = { links: [{ url: "https://forms.gle/a", domain: "forms.gle" }], phones: [], emails: [], version: "refs-3" };
+
+  it("returns the detail the article's own read returns, with its previews and the other copies, and null for an unknown code or a soft-deleted notice", async () => {
+    // Arrange
+    const dupOf = new ObjectId();
+    repository.docs = [
+      doc({ articleNo: 1, shareCode: "Ab3-_xYz", refs, dupOf }),
+      doc({ articleNo: 2, sourceId: "skku-notice03", dupOf }),
+      doc({ articleNo: 3, shareCode: "Cd4-_wXy", isDeleted: true }),
+    ];
+    previewRepository.docs = [{ _id: "https://forms.gle/a", status: "ok", title: "신청", siteName: "Forms" }];
+
+    // Act
+    const [byCode, byArticle, deleted, unknown] = await Promise.all([
+      service.findNoticeByShareCode("Ab3-_xYz"),
+      service.findNotice("skku-notice02", 1),
+      service.findNoticeByShareCode("Cd4-_wXy"),
+      service.findNoticeByShareCode("Gh6-_uVw"),
+    ]);
+
+    // Assert
+    expect(byCode).toEqual(byArticle);
+    expect(byCode).toMatchObject({ articleNo: 1, shareUrl: "https://skkuverse.com/p/notices/Ab3-_xYz", refs: { links: [{ preview: { title: "신청", siteName: "Forms" } }] } });
+    expect(byCode?.alsoPostedOn.map((copy) => copy.articleNo)).toEqual([2]);
+    expect([deleted, unknown]).toEqual([null, null]);
+  });
+});
+
+describe("NoticesV2DetailService.findPublicNotice", () => {
+  it("answers full with the notice's v2 detail when the notice is marked legacyShared", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, legacyShared: true, cleanMarkdown: "본문" })];
+
+    // Act
+    const answer = await service.findPublicNotice("skku-notice02", 1);
+
+    // Assert
+    expect(answer).toEqual({ access: "full", notice: await service.findNotice("skku-notice02", 1) });
+    expect(answer).toMatchObject({ access: "full", notice: { contentMarkdown: "본문" } });
+  });
+
+  it.each([[false], [undefined]])("answers the card, the title and the board page alone, when legacyShared is %j", async (legacyShared) => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, legacyShared, title: "장학금 안내", cleanMarkdown: "본문", department: "학부통합(학사)" })];
+
+    // Act
+    const answer = await service.findPublicNotice("skku-notice02", 1);
+
+    // Assert
+    expect(answer).toEqual({ access: "card", notice: { title: "장학금 안내", sourceUrl: "https://www.skku.edu/x/1" } });
+  });
+
+  it("reads no preview, no copy and no schedule for a card", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, refs: { links: [{ url: "https://forms.gle/a", domain: "forms.gle" }], phones: [], emails: [], version: "refs-3" }, dupOf: new ObjectId() })];
+    const copyReads = jest.spyOn(repository, "listCopies");
+
+    // Act
+    await service.findPublicNotice("skku-notice02", 1);
+
+    // Assert
+    expect(previewRepository.reads).toEqual([]);
+    expect(copyReads).not.toHaveBeenCalled();
+  });
+
+  it("returns null for a missing or soft-deleted notice, whatever it is marked", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, legacyShared: true, isDeleted: true })];
+
+    // Act
+    const answers = await Promise.all([service.findPublicNotice("skku-notice02", 1), service.findPublicNotice("skku-notice02", 2)]);
+
+    // Assert
+    expect(answers).toEqual([null, null]);
   });
 });
 

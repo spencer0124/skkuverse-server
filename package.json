@@ -97,7 +97,7 @@
   },
   "overrides": {
     "@eslint/config-array": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@jest/reporters": {
       "glob@^10.5.0": "14.0.6"
@@ -106,10 +106,17 @@
       "glob": "14.0.6"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
+    },
+    "babel-plugin-istanbul": {
+      "test-exclude": {
+        ".": "8.0.0",
+        "glob": "14.0.6",
+        "minimatch": "11.0.12"
+      }
     },
     "eslint": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "jest-config": {
       "glob@^10.5.0": "14.0.6"
@@ -123,8 +130,11 @@
     "micromark-extension-math": {
       "katex": "0.18.10"
     },
+    "mongodb-memory-server-core": {
+      "mongodb": "7.9.1"
+    },
     "nodemon": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "rimraf": {
       "glob": "14.0.6"

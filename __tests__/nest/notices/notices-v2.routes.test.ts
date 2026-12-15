@@ -74,6 +74,7 @@ const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc =
   date: `2026-11-${String(10 + n).padStart(2, "0")}`,
   views: 40 + n,
   sourceUrl: `https://www.skku.edu/x/${n}`,
+  shareCode: `code${String(n).padStart(4, "0")}`,
   attachments: [],
   contentHash: "hash",
   editCount: 0,
@@ -425,7 +426,7 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(Object.keys(res.body.data as object).sort()).toEqual([
-      "alsoPostedOn", "articleNo", "attachments", "audience", "brief", "contentMarkdown", "date", "department", "isEdited", "refs", "schedule", "sourceId", "sourceUrl", "title", "views",
+      "alsoPostedOn", "articleNo", "attachments", "audience", "brief", "contentMarkdown", "date", "department", "isEdited", "refs", "schedule", "shareUrl", "sourceId", "sourceUrl", "title", "views",
     ]);
     expect(res.body.data).toMatchObject({
       sourceId: "skku-notice02",
@@ -438,6 +439,7 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
       isEdited: true,
       contentMarkdown: "본문",
       attachments: [{ name: "안내.pdf", url: "https://www.skku.edu/a.pdf" }],
+      shareUrl: "https://skkuverse.com/p/notices/code0001",
     });
     for (const block of ["brief", "audience", "schedule"]) {
       expect(res.body.data[block]).not.toBeNull();
@@ -530,7 +532,23 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
       audience: null,
       refs: null,
       alsoPostedOn: [],
+      shareUrl: "https://skkuverse.com/p/notices/code0001",
     });
+  });
+
+  it("fails the request when the stored notice has no share code, never serving a link to undefined", async () => {
+    // Arrange
+    detailRepository.docs = [notice(1, { shareCode: undefined })];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
+
+    // Assert
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(res.body)).not.toContain("undefined");
+    expect(res.body).not.toHaveProperty("data");
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
+    expect(res.body).toEqual({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
   });
 
   it("names the other undeleted copies of the notice's cluster by source and article, and an empty list for a notice alone", async () => {

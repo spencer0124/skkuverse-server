@@ -5,9 +5,8 @@ import type { RequestHandler } from "express";
 import type { Logger } from "pino";
 import type { LinkActionType } from "../shared/link-action.wire";
 
-// WHY: bumped on every change to this file once an overlay is built against it; a loaded implementation set built
-// against another value fails the boot.
-export const PERIMETER_PORTS_VERSION = 2;
+// WHY: bumped on every change here once an overlay is built against it; a set built against another value fails the boot.
+export const PERIMETER_PORTS_VERSION = 3;
 
 export const PERIMETER_MODES = ["overlay", "local-dev", "test"] as const;
 export type PerimeterMode = (typeof PERIMETER_MODES)[number];
@@ -27,7 +26,8 @@ export type Principal =
   | { readonly kind: "anonymous" }
   | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string; readonly emailDomain: string | null };
 
-export type Authentication = Principal | { readonly kind: "rejected" };
+// WHY: the access line adds `accessLogFields` but drops any key the logger writes itself (src/infra/http-logging.ts).
+export type Authentication = (Principal | { readonly kind: "rejected" }) & { readonly accessLogFields?: Readonly<Record<string, string>> };
 
 // WHY: middleware, not a guard, so the principal exists before a limiter keys on it, and a rejected credential
 // answers 401 without spending a limiter's count.

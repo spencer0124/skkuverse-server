@@ -7,11 +7,11 @@
  */
 import { ObjectId } from "mongodb";
 import type { NoticeBlocks } from "../blocks/notices-blocks.types";
-import type { NoticeDoc } from "../notices.document";
+import type { NoticeDetailRow } from "./notices-detail.document";
 import { toDetailItem, toReleasedSchedule } from "./notices-detail.mapper";
 
 const ID = new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1");
-const BASE: NoticeDoc = {
+const BASE: NoticeDetailRow = {
   _id: ID,
   sourceId: "skku-notice02",
   articleNo: 140482,
@@ -19,6 +19,7 @@ const BASE: NoticeDoc = {
   date: "2026-10-14",
   crawledAt: new Date("2026-10-14T05:30:10.676Z"),
   sourceUrl: "https://www.skku.edu/x",
+  shareCode: "Ab3-_xYz",
 };
 
 const NO_BLOCKS: NoticeBlocks = { brief: null, audience: null, refs: null };
@@ -52,7 +53,7 @@ describe("toDetailItem", () => {
 
   it("serves a null summary for a notice that stores one, as for one that does not", () => {
     // Arrange
-    const stored: NoticeDoc = Object.assign({}, BASE, { summaryAt: new Date("2026-10-14T06:00:00Z"), summary: "요약문", summaryOneLiner: "한 줄", summaryType: "event" });
+    const stored: NoticeDetailRow = Object.assign({}, BASE, { summaryAt: new Date("2026-10-14T06:00:00Z"), summary: "요약문", summaryOneLiner: "한 줄", summaryType: "event" });
 
     // Act
     const [withSummary, without] = [toDetailItem(stored, null, NO_BLOCKS), toDetailItem(BASE, null, NO_BLOCKS)];

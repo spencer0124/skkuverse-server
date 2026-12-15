@@ -1,7 +1,8 @@
 /**
  * The binding of REQUEST_AUTHENTICATOR (ADR 0023, D1): a middleware, not a guard, so the principal is on the request
  * before a limiter keys on it. A rejected credential answers 401 AUTH_INVALID and never reaches the next handler, so
- * the limiter does not count it; a user or an anonymous caller goes on with its principal set.
+ * the limiter does not count it; a user or an anonymous caller goes on with its principal set. The access-line fields
+ * an authentication carries are set on the request first, on every path, and never become part of the principal.
  */
 import type { Request, Response } from "express";
 import { FakeRequestAuthenticator } from "../../__tests__/helpers/fakes/perimeter/request-authenticator.fake";
@@ -99,5 +100,68 @@ describe("RequestAuthenticationMiddleware.use", () => {
     expect(res.headers["X-Response-Time"]).toMatch(/ms$/);
     expect(next).not.toHaveBeenCalled();
     expect(req.principal).toBeUndefined();
+  });
+
+  it("sets the access-line fields on the request before it answers a rejected credential", async () => {
+    // Arrange
+    const authenticator = new FakeRequestAuthenticator();
+    authenticator.answer = () => ({ kind: "rejected", accessLogFields: { sample_kind: "denied" } });
+    const req = makeReq({ authorization: "Bearer bad" });
+    const res = makeRes();
+    let fieldsWhenAnswered: unknown;
+    const answer = res.json.bind(res);
+    res.json = (payload: unknown) => {
+      fieldsWhenAnswered = req.accessLogFields;
+      return answer(payload);
+    };
+
+    // Act
+    await middlewareOver(authenticator).use(req, res, jest.fn());
+
+    // Assert
+    expect(res.statusCode).toBe(401);
+    expect(fieldsWhenAnswered).toEqual({ sample_kind: "denied" });
+  });
+
+  it("sets the access-line fields on the request before it goes on", async () => {
+    // Arrange
+    const authenticator = new FakeRequestAuthenticator();
+    authenticator.answer = () => ({ kind: "user", uid: "alice", signInProvider: "anonymous", emailDomain: null, accessLogFields: { sample_kind: "member", sample_ref: "r-1" } });
+    const req = makeReq({ authorization: "Bearer t" });
+    let fieldsWhenCalled: unknown;
+    const next = jest.fn(() => {
+      fieldsWhenCalled = req.accessLogFields;
+    });
+
+    // Act
+    await middlewareOver(authenticator).use(req, makeRes(), next);
+
+    // Assert
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(fieldsWhenCalled).toEqual({ sample_kind: "member", sample_ref: "r-1" });
+  });
+
+  it("keeps the access-line fields out of the principal", async () => {
+    // Arrange
+    const authenticator = new FakeRequestAuthenticator();
+    authenticator.answer = () => ({ kind: "user", uid: "alice", signInProvider: "anonymous", emailDomain: null, accessLogFields: { sample_kind: "member" } });
+    const req = makeReq({ authorization: "Bearer t" });
+
+    // Act
+    await middlewareOver(authenticator).use(req, makeRes(), jest.fn());
+
+    // Assert
+    expect(req.principal).toStrictEqual({ kind: "user", uid: "alice", signInProvider: "anonymous", emailDomain: null });
+  });
+
+  it("leaves the access-line fields unset when the authentication carries none", async () => {
+    // Arrange
+    const req = makeReq();
+
+    // Act
+    await middlewareOver(new FakeRequestAuthenticator()).use(req, makeRes(), jest.fn());
+
+    // Assert
+    expect(req.accessLogFields).toBeUndefined();
   });
 });

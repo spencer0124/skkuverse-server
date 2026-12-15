@@ -45,6 +45,17 @@ function isHealthProbe(req: IncomingMessage): boolean {
   return (req.url ?? "").startsWith("/health");
 }
 
+// QUIRK(pino): bindings, `base`, level and time are written apart from a line's object, so a field of the same name
+// writes the key twice and a JSON reader keeps the field; logger-options.ts and httpLoggerOptions write these.
+const LOGGER_KEYS = new Set(["level", "time", "msg", "pid", "hostname", "service", "role", "reqId", "appVersion", "platform", "req", "res", "responseTime", "err", "route"]);
+
+/** WHY: on the access line only, never `req.log`; a field never replaces a key the logger writes. */
+function withAccessLogFields<T extends object>(req: IncomingMessage, line: T): T {
+  const fields = (req as IncomingMessage & Pick<Request, "accessLogFields">).accessLogFields;
+  if (fields === undefined) return line;
+  return { ...Object.fromEntries(Object.entries(fields).filter(([key]) => !LOGGER_KEYS.has(key))), ...line };
+}
+
 /** WHY: the route template, not the URL, so 5xx group per endpoint; set on the access line only, never twice. */
 function withRoute<T extends object>(req: IncomingMessage, line: T): T {
   const route = (req as IncomingMessage & { route?: { path?: unknown } }).route?.path;
@@ -66,9 +77,9 @@ export function httpLoggerOptions(target: Logger = logger): Options {
       appVersion: req.headers["x-app-version"] || null,
       platform: req.headers["x-platform"] || null,
     }),
-    customSuccessObject: (req, _res, line: object) => withRoute(req, line),
+    customSuccessObject: (req, _res, line: object) => withRoute(req, withAccessLogFields(req, line)),
     customErrorObject: (...args: Parameters<NonNullable<Options["customErrorObject"]>>) =>
-      withRoute(args[0], args[3] as object),
+      withRoute(args[0], withAccessLogFields(args[0], args[3] as object)),
   };
 }
 
