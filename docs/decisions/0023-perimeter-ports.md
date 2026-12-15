@@ -3,7 +3,7 @@ title: Perimeter Ports — Access Decisions Behind Public Interfaces
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-14
+last-updated: 2026-12-15
 audience: public
 ---
 
@@ -32,7 +32,7 @@ A path written `perimeter/…` is under `src/`.
 
 | Port | Decides | Called by |
 | --- | --- | --- |
-| `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, or rejected | The authentication middleware, before any limiter |
+| `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, or rejected. It may also return fields for the request's access line | The authentication middleware, before any limiter |
 | `RATE_LIMIT_POLICY` | The handler for a rate-limit class (`general`, `notices`, `notices-overview`) | The limiter middleware classes and their route bindings |
 | `ACCESS_POLICY` | Whether a principal may use a route's access class (`notices-list`, `notices-item`): allowed, or refused as `unauthenticated` (401) or `forbidden` (403) | `AccessRouteGuard`, bound with the class by a handler's `@AccessRoute(…)`, after the authentication middleware and before any pipe |
 | `INTERNAL_AUTHORIZER` | Whether a caller may use an internal scope | `InternalScopeGuard`, bound with the scope by a handler's `@InternalRoute(…)` |
@@ -87,7 +87,7 @@ A signed call is checked against what the caller sent. The request target is the
 
 ### D7. Contract suites and fakes
 
-- A contract suite per port, in `__tests__/helpers/perimeter/`, states what every implementation must do: an absent credential is anonymous, a rejected one never reaches the limiter, a class's handler is the same instance on every call, a refusal answers the public 429 body, an internal decision is a boolean, never a throw, whatever the credential, an outbound refusal is recognized by `isBlocked`, a class constructs with deps whose token reader throws, and a push decision is well formed, never a throw, for any sender, and an access decision is well formed, never a throw, for every class and principal. The signed-route refusals of D6 are the binding's, tested at the route. The local-dev classes and the production implementations run the same suites. Behavior that is policy is tested only beside the implementation that holds it.
+- A contract suite per port, in `__tests__/helpers/perimeter/`, states what every implementation must do: an absent credential is anonymous, a rejected one never reaches the limiter, a class's handler is the same instance on every call, a refusal answers the public 429 body, an internal decision is a boolean, never a throw, whatever the credential, an outbound refusal is recognized by `isBlocked`, a class constructs with deps whose token reader throws, and a push decision is well formed, never a throw, for any sender, and an access decision is well formed, never a throw, for every class and principal, and the access line fields an authentication carries are strings that hold no part of the credential sent. The signed-route refusals of D6 are the binding's, tested at the route. The local-dev classes and the production implementations run the same suites. Behavior that is policy is tested only beside the implementation that holds it.
 - A route test injects each port it reaches as a fake, `__tests__/helpers/fakes/perimeter/<port>.fake.ts`, through `buildTestApp`'s overrides. With no fake, the `test` stub fails the test and names the port. `RATE_LIMIT_POLICY` and `ACCESS_POLICY` are the two defaults: every limited route reaches the first and every notices list and item route the second, so `buildTestApp` passes a `FakeRateLimitPolicy` and a `FakeAccessPolicy`, which allows every request, unless the overrides name the port, and a test that reads the counts, principals, decisions or refusals passes its own.
 
 ### D8. Boundaries, enforced
@@ -115,6 +115,7 @@ Where the build departed from the first draft, and why. None changes what produc
 | `@InternalRoute(scope)` replaces a scope decorator plus `@UseGuards`, and `guard` joins the role vocabulary | One decorator cannot be half applied |
 | `buildTestApp` passes `FakeRateLimitPolicy` unless a test names the port (D7); it also flags an `Origin` sent without `FakeOriginTrust` when the app closes | Every limited route reaches the policy, and an override in every route test touched files that never read it; a refusal by the throwing CORS stub is silent |
 | The `local-dev` limiter counts each class on its own (D2) | `/notices/overview` passes two classes and was counted twice against one bucket |
+| An authentication may carry fields for the request's access line (`AccessLogFields`); `PERIMETER_PORTS_VERSION` is 3 | The access line's fields were fixed in `src/infra/http-logging.ts`, so an implementation could not add one. The middleware puts the fields on the request, and the access line adds them as it adds `route`, ahead of its own fields |
 | Without the overlay, Jest maps `OVERLAY_ENTRY` to a stand-in entry under `__tests__/helpers/perimeter/` (`jest.config.js`): one empty subclass per LocalDev class and a settings check that accepts any sections. A public case asserts only what holds for every valid overlay; the overlay's own specs hold its policy | The registry and the mode check have `overlay`-mode cases, and `overlayResolveErrors()` calls `require.resolve`, which a virtual Jest mock does not serve |
 
 ## Options considered

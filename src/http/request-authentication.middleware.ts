@@ -12,7 +12,8 @@ export class RequestAuthenticationMiddleware implements NestMiddleware {
   constructor(private readonly authenticator: RequestAuthenticator) {}
 
   async use(req: Request, res: Response, next: NextFunction): Promise<void> {
-    const authentication = await this.authenticator.authenticate(toPerimeterRequest(req));
+    const { accessLogFields, ...authentication } = await this.authenticator.authenticate(toPerimeterRequest(req));
+    req.accessLogFields = accessLogFields;
     // WHY: no next() on a rejected credential: the limiter must not count it.
     if (authentication.kind === "rejected") {
       setResponseTime(req, res);

@@ -7,7 +7,7 @@ import type { LinkActionType } from "../shared/link-action.wire";
 
 // WHY: bumped on every change to this file once an overlay is built against it; a loaded implementation set built
 // against another value fails the boot.
-export const PERIMETER_PORTS_VERSION = 2;
+export const PERIMETER_PORTS_VERSION = 3;
 
 export const PERIMETER_MODES = ["overlay", "local-dev", "test"] as const;
 export type PerimeterMode = (typeof PERIMETER_MODES)[number];
@@ -27,7 +27,10 @@ export type Principal =
   | { readonly kind: "anonymous" }
   | { readonly kind: "user"; readonly uid: string; readonly signInProvider: string; readonly emailDomain: string | null };
 
-export type Authentication = Principal | { readonly kind: "rejected" };
+// WHY: fields the request's access log line carries as given; strings, so the line stays flat.
+export type AccessLogFields = Readonly<Record<string, string>>;
+
+export type Authentication = (Principal | { readonly kind: "rejected" }) & { readonly accessLogFields?: AccessLogFields };
 
 // WHY: middleware, not a guard, so the principal exists before a limiter keys on it, and a rejected credential
 // answers 401 without spending a limiter's count.

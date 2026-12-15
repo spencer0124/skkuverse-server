@@ -2,7 +2,7 @@
 // consumer setup, so `log` is declared here. tsconfig.test.json lists this file by name.
 import type { Logger } from "pino";
 import type { SupportedLang } from "./infra/types";
-import type { Principal } from "./perimeter/perimeter.ports";
+import type { AccessLogFields, Principal } from "./perimeter/perimeter.ports";
 
 declare global {
   namespace Express {
@@ -12,6 +12,9 @@ declare global {
       lang?: SupportedLang;
       // WHY: set by RequestAuthenticationMiddleware on the routes it binds, before a limiter keys on it.
       principal?: Principal;
+      // WHY: set by RequestAuthenticationMiddleware from the authentication result, before it answers or goes on;
+      // the access line adds them (infra/http-logging.ts).
+      accessLogFields?: AccessLogFields;
       // WHY: the JSON body's bytes, kept on the push path only (ADR 0023, D6); decoded when it came with a Content-Encoding.
       rawBody?: Buffer;
       // WHY: non-optional so a missing logger fails loud: reading `.warn` on undefined throws, a 500 that alerts.

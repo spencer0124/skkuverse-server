@@ -45,6 +45,12 @@ function isHealthProbe(req: IncomingMessage): boolean {
   return (req.url ?? "").startsWith("/health");
 }
 
+/** WHY: spread first, so a field never replaces what the access line already has; the access line only, never `req.log`. */
+function withAccessLogFields<T extends object>(req: IncomingMessage, line: T): T {
+  const fields = (req as IncomingMessage & Pick<Request, "accessLogFields">).accessLogFields;
+  return fields === undefined ? line : { ...fields, ...line };
+}
+
 /** WHY: the route template, not the URL, so 5xx group per endpoint; set on the access line only, never twice. */
 function withRoute<T extends object>(req: IncomingMessage, line: T): T {
   const route = (req as IncomingMessage & { route?: { path?: unknown } }).route?.path;
@@ -66,9 +72,9 @@ export function httpLoggerOptions(target: Logger = logger): Options {
       appVersion: req.headers["x-app-version"] || null,
       platform: req.headers["x-platform"] || null,
     }),
-    customSuccessObject: (req, _res, line: object) => withRoute(req, line),
+    customSuccessObject: (req, _res, line: object) => withRoute(req, withAccessLogFields(req, line)),
     customErrorObject: (...args: Parameters<NonNullable<Options["customErrorObject"]>>) =>
-      withRoute(args[0], args[3] as object),
+      withRoute(args[0], withAccessLogFields(args[0], args[3] as object)),
   };
 }
 
