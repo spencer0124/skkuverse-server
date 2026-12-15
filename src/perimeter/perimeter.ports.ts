@@ -50,9 +50,7 @@ export abstract class RateLimitPolicy {
 export const ACCESS_CLASSES = ["notices-list", "notices-item"] as const;
 export type AccessClass = (typeof ACCESS_CLASSES)[number];
 
-export type AccessDecision =
-  | { readonly allowed: true }
-  | { readonly allowed: false; readonly reason: "unauthenticated" | "forbidden" };
+export type AccessDecision = { readonly allowed: true } | { readonly allowed: false; readonly reason: "unauthenticated" | "forbidden" };
 
 // WHY: a decision, never a throw: the guard renders `unauthenticated` as 401 and `forbidden` as 403.
 export abstract class AccessPolicy {
