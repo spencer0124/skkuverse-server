@@ -146,6 +146,42 @@ describe("NoticesDetailService.findNoticeParts", () => {
   });
 });
 
+describe("NoticesDetailService.findNoticePartsByShareCode", () => {
+  it("returns the row the share code names with its schedule and blocks, and null for an unknown code or a soft-deleted notice", async () => {
+    // Arrange
+    const brief = { language: "ko", bullets: [{ text: "요약" }], version: "brief-2" };
+    repository.docs = [
+      doc({ articleNo: 1, shareCode: "Ab3-_xYz", schedule: storedSchedule, brief }),
+      doc({ articleNo: 2, shareCode: "Cd4-_wXy", isDeleted: true }),
+      doc({ articleNo: 3, shareCode: "Ef5-_vWx" }),
+    ];
+
+    // Act
+    const [stored, deleted, unknown] = await Promise.all(["Ab3-_xYz", "Cd4-_wXy", "Gh6-_uVw"].map((code) => service.findNoticePartsByShareCode(code)));
+
+    // Assert
+    expect(stored?.doc.articleNo).toBe(1);
+    expect(stored?.schedule?.map((item) => item.id)).toEqual(["D1"]);
+    expect(stored?.blocks).toEqual({ brief, audience: null, refs: null });
+    expect([deleted, unknown]).toEqual([null, null]);
+  });
+});
+
+describe("NoticesDetailService.findNoticeRow", () => {
+  it("returns the stored row alone, its legacy-shared flag included, and null for a missing or soft-deleted notice", async () => {
+    // Arrange
+    repository.docs = [doc({ articleNo: 1, shareCode: "Ab3-_xYz", legacyShared: true }), doc({ articleNo: 2, isDeleted: true })];
+
+    // Act
+    const [stored, deleted, missing] = await Promise.all([1, 2, 3].map((articleNo) => service.findNoticeRow("skku-notice02", articleNo)));
+
+    // Assert
+    expect(stored).toMatchObject({ articleNo: 1, shareCode: "Ab3-_xYz", legacyShared: true });
+    expect(stored).not.toHaveProperty("blocks");
+    expect([deleted, missing]).toEqual([null, null]);
+  });
+});
+
 describe("NoticesDetailService.listCopies", () => {
   it("lists the other undeleted copies of the notice's cluster by source, and none for a notice alone in it", async () => {
     // Arrange

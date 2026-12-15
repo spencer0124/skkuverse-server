@@ -12,3 +12,9 @@ export const noticeDetailRequestV2 = z.object({
 });
 
 export type NoticeDetailRequestV2 = z.output<typeof noticeDetailRequestV2>;
+
+export const noticeShareRequestV2 = z.object({
+  code: z.string().regex(/^[A-Za-z0-9_-]{8}$/, { error: "code must be 8 characters from A-Z, a-z, 0-9, _ and -" }),
+});
+
+export type NoticeShareRequestV2 = z.output<typeof noticeShareRequestV2>;

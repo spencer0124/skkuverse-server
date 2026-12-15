@@ -1,0 +1,10 @@
+{
+  "_about": "Synthetic, derived 2026-12-15 from notices-v2-detail.noticeDetailV2/production.json: GET /v2/notices/skku-notice02/140482/public as it answers for a notice not marked `legacyShared`, only the title and sourceUrl of that fixture under access `card`",
+  "data": {
+    "access": "card",
+    "notice": {
+      "title": "[인공지능혁신융합대학사업] 2026학년도 인공지능혁신융합대학사업 겨울 계절학기 학점교류 수강 안내 (상시 업데이트)",
+      "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=view&articleNo=140482&article.offset=0&articleLimit=10"
+    }
+  }
+}

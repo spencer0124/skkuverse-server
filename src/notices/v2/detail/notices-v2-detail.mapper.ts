@@ -3,7 +3,7 @@ import type { NoticeParts } from "../../detail/notices-detail.types";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
 import { textOrNull } from "../../notices.mapper";
 import type { SourceConfig } from "../../notices.types";
-import type { NoticeDetailV2 } from "./notices-v2-detail.wire";
+import type { NoticeDetailV2, NoticePublicV2 } from "./notices-v2-detail.wire";
 
 interface DetailV2Context {
   previews: ReadonlyMap<string, LinkPreview>;
@@ -32,6 +32,10 @@ export function toDetailV2({ doc, schedule, blocks }: NoticeParts, { previews, c
     shareUrl: shareUrlOf(webOrigin, doc),
   };
 }
+
+export const toPublicFull = (notice: NoticeDetailV2): NoticePublicV2 => ({ access: "full", notice });
+
+export const toPublicCard = ({ title, sourceUrl }: NoticeDetailRow): NoticePublicV2 => ({ access: "card", notice: { title, sourceUrl } });
 
 // WHY: a notice with no code means the crawler's mint or backfill missed it; a link built from nothing would reach a sheet unnoticed.
 function shareUrlOf(webOrigin: string, { sourceId, articleNo, shareCode }: Pick<NoticeDetailRow, "sourceId" | "articleNo" | "shareCode">): string {

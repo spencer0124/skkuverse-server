@@ -1,7 +1,7 @@
 /**
  * Which notices routes ask ACCESS_POLICY, and for which class (ADR 0023): the list routes ask for `notices-list`,
- * the detail, calendar and places routes for `notices-item`, and the tab layout, the attachment proxy and the
- * internal dispatch ask for none. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN` before the handler runs, and
+ * the detail, calendar and places routes for `notices-item`, and the tab layout, the attachment proxy, the two
+ * share routes and the internal dispatch ask for none. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN` before the handler runs, and
  * a rejected token still answers 401 `AUTH_INVALID` with no decision asked. Which principal a class admits is policy,
  * tested beside the implementation that holds it.
  *
@@ -164,6 +164,19 @@ describe("AccessRoute on the notices routes", () => {
 
     // Assert
     expect([tabs.status, attachment.status, dispatch.status]).toEqual([200, 400, 200]);
+    expect(accessPolicy.calls).toEqual([]);
+  });
+
+  it("asks for no class on the share routes, and answers them as before when every decision refuses", async () => {
+    // Arrange
+    accessPolicy.decision = { allowed: false, reason: "unauthenticated" };
+
+    // Act
+    const byCode = await request(httpServer).get("/v2/notices/share/code0001");
+    const byArticle = await request(httpServer).get(`/v2/notices/${NOTICE}/public`);
+
+    // Assert
+    expect([byCode.status, byArticle.status]).toEqual([404, 404]);
     expect(accessPolicy.calls).toEqual([]);
   });
 });

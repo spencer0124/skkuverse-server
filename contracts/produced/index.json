@@ -386,7 +386,15 @@
     "source": "src/notices/v2/detail/notices-v2-detail.wire.ts",
     "export": "noticeDetailV2",
     "routes": [
-      "GET v2/notices/:sourceId/:articleNo"
+      "GET v2/notices/:sourceId/:articleNo",
+      "GET v2/notices/share/:code"
+    ]
+  },
+  "notices-v2-detail.noticePublicV2": {
+    "source": "src/notices/v2/detail/notices-v2-detail.wire.ts",
+    "export": "noticePublicV2",
+    "routes": [
+      "GET v2/notices/:sourceId/:articleNo/public"
     ]
   },
   "notices-v2-list.noticeListV2": {

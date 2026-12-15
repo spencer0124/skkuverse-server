@@ -1,7 +1,7 @@
 /**
- * NoticesDetailRepository's driver calls: one source's notice by article number, unless soft-deleted, with the
- * detail projection and the hot-read bound, and the other copies of a cluster, by `dupOf` in the cluster index's
- * order (both of which FakeNoticesDetailRepository follows).
+ * NoticesDetailRepository's driver calls: one source's notice by article number, and one notice by its share code,
+ * each unless soft-deleted, with the detail projection and the hot-read bound, and the other copies of a cluster, by
+ * `dupOf` in the cluster index's order (all of which FakeNoticesDetailRepository follows).
  */
 const findOne = jest.fn((..._args: unknown[]) => Promise.resolve(null));
 const toArray = jest.fn().mockResolvedValue([]);
@@ -40,6 +40,20 @@ describe("NoticesDetailRepository.findNotice", () => {
   it("projects the share code and the legacy-shared flag, which an inclusion list leaves out until it is told", () => {
     // Assert
     expect(DETAIL_PROJECTION).toMatchObject({ shareCode: 1, legacyShared: 1 });
+  });
+});
+
+describe("NoticesDetailRepository.findNoticeByShareCode", () => {
+  it("reads the notice by its share code, leaving out a soft-deleted one", async () => {
+    // Act
+    const doc = await new NoticesDetailRepository().findNoticeByShareCode("Ab3-_xYz");
+
+    // Assert
+    expect(doc).toBeNull();
+    expect(findOne.mock.calls.at(-1)).toEqual([
+      { shareCode: "Ab3-_xYz", isDeleted: { $ne: true } },
+      { projection: DETAIL_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS },
+    ]);
   });
 });
 

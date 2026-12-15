@@ -49,3 +49,14 @@ export const noticeDetailV2 = z.object({
 });
 
 export type NoticeDetailV2 = z.input<typeof noticeDetailV2>;
+
+// WHY: the card is what a notice shows when its article-number link is not marked shared: its title and its page on the board, no body.
+const noticeCardV2 = z.object({ title: z.string(), sourceUrl: z.string() });
+
+/** WHY: `full` carries the whole detail, `card` the title and the board page only; the page tells them apart by `access`. */
+export const noticePublicV2 = z.discriminatedUnion("access", [
+  z.object({ access: z.literal("full"), notice: noticeDetailV2 }),
+  z.object({ access: z.literal("card"), notice: noticeCardV2 }),
+]);
+
+export type NoticePublicV2 = z.input<typeof noticePublicV2>;

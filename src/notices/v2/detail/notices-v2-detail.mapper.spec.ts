@@ -3,14 +3,15 @@
  * name and url without the proxy's referer, `isEdited` once the content has changed, and the schedule and blocks it is
  * given beside them, the other copies of its cluster, and each link of the refs with its preview or null. Nothing of
  * the summary, the edit history, the hashes or the stored id reaches the wire. The share URL is the origin it is
- * given and the stored share code, and a notice with no code is refused.
+ * given and the stored share code, and a notice with no code is refused. The public answer is the whole detail as
+ * `full`, or only the title and the board page as `card`.
  */
 import { ObjectId } from "mongodb";
 import type { NoticeBlocks } from "../../blocks/notices-blocks.types";
 import type { NoticeDetailRow } from "../../detail/notices-detail.document";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
 import { noticesConfig } from "../../notices.config";
-import { toDetailV2 } from "./notices-v2-detail.mapper";
+import { toDetailV2, toPublicCard, toPublicFull } from "./notices-v2-detail.mapper";
 
 const ROW: NoticeDetailRow = {
   _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"),
@@ -175,5 +176,31 @@ describe("toDetailV2, the share URL", () => {
 
     // Act & Assert
     expect(() => toDetailV2({ doc, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies: [], sourceById, webOrigin: WEB_ORIGIN_UNDER_TEST })).toThrow("share code");
+  });
+});
+
+describe("toPublicCard", () => {
+  it("serves the title and the board page of the notice, and nothing else it stores", () => {
+    // Arrange
+    const doc: NoticeDetailRow = { ...ROW, department: "학부통합(학사)", views: 77, cleanMarkdown: "본문", attachments: [{ name: "a.pdf", url: "https://www.skku.edu/a.pdf" }], legacyShared: false };
+
+    // Act
+    const card = toPublicCard(doc);
+
+    // Assert
+    expect(card).toEqual({ access: "card", notice: { title: "제목", sourceUrl: "https://www.skku.edu/x" } });
+  });
+});
+
+describe("toPublicFull", () => {
+  it("serves the detail it is given beside access full", () => {
+    // Arrange
+    const detail = toDetailV2({ doc: ROW, schedule: null, blocks: NO_BLOCKS }, { previews: NO_PREVIEWS, copies: [], sourceById, webOrigin: WEB_ORIGIN_UNDER_TEST });
+
+    // Act
+    const full = toPublicFull(detail);
+
+    // Assert
+    expect(full).toEqual({ access: "full", notice: detail });
   });
 });

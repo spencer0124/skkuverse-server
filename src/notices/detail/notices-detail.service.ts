@@ -24,7 +24,19 @@ export class NoticesDetailService {
 
   async findNoticeParts(sourceId: string, articleNo: number): Promise<NoticeParts | null> {
     const doc = await this.repository.findNotice(sourceId, articleNo);
-    if (!doc) return null;
+    return doc && this.describeNoticeParts(doc);
+  }
+
+  async findNoticePartsByShareCode(code: string): Promise<NoticeParts | null> {
+    const doc = await this.repository.findNoticeByShareCode(code);
+    return doc && this.describeNoticeParts(doc);
+  }
+
+  findNoticeRow(sourceId: string, articleNo: number): Promise<NoticeDetailRow | null> {
+    return this.repository.findNotice(sourceId, articleNo);
+  }
+
+  async describeNoticeParts(doc: NoticeDetailRow): Promise<NoticeParts> {
     return { doc, schedule: await this.schedules.describeSchedule(doc), blocks: this.blocks.describeBlocks(doc) };
   }
 

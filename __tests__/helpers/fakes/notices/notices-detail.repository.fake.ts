@@ -1,8 +1,8 @@
 /**
- * In-memory NoticesDetailRepository over `docs`, with the real read's filter (pinned in
- * notices-detail.repository.spec.ts): the notice of that source and article number, unless soft-deleted, with only
- * the fields of DETAIL_PROJECTION. `listCopies` follows its pinned read too: the undeleted notices of one `dupOf`
- * but the notice itself, as the fields of COPY_PROJECTION, by source and id.
+ * In-memory NoticesDetailRepository over `docs`, with the real reads' filters (pinned in
+ * notices-detail.repository.spec.ts): the notice of that source and article number, or the notice with that share
+ * code, unless soft-deleted, with only the fields of DETAIL_PROJECTION. `listCopies` follows its pinned read too:
+ * the undeleted notices of one `dupOf` but the notice itself, as the fields of COPY_PROJECTION, by source and id.
  */
 import type { ObjectId } from "mongodb";
 import type { NoticeCopyRef, NoticeDetailRow } from "../../../../src/notices/detail/notices-detail.document";
@@ -20,6 +20,11 @@ export class FakeNoticesDetailRepository implements PublicOf<NoticesDetailReposi
 
   async findNotice(sourceId: string, articleNo: number): Promise<NoticeDetailRow | null> {
     const doc = this.docs.find((stored) => stored.sourceId === sourceId && stored.articleNo === articleNo && stored.isDeleted !== true);
+    return doc ? project(doc) : null;
+  }
+
+  async findNoticeByShareCode(code: string): Promise<NoticeDetailRow | null> {
+    const doc = this.docs.find((stored) => stored.shareCode === code && stored.isDeleted !== true);
     return doc ? project(doc) : null;
   }
 
