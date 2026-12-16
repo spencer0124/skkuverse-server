@@ -1,10 +1,9 @@
 /**
  * The v2 notice routes (`/v2/notices/...`): a list item and a detail carry exactly the fields the app reads and
- * nothing the released routes keep for released app versions (no summary, no type filter, no stored evidence, no
- * hashes or edit history), a list item carries the notice's first body image with the page to send as its Referer, the
- * blocks and the schedule are those of the detail the released route serves, the schedule
- * adding every stored place of an entry in `places`, and the perimeter treats the prefix as it treats `/notices`: optional authentication, the `notices` limiter, CORS and no
- * Cache-Control. The released routes keep answering as before.
+ * nothing else (no summary, no type filter, no stored evidence, no hashes or edit history), a list item carries the
+ * notice's first body image with the page to send as its Referer, the schedule adds every stored place of an entry in
+ * `places`, and the perimeter treats the prefix as it treats `/notices`: optional authentication, the `notices`
+ * limiter, CORS and no Cache-Control.
  *
  * The app boots the notices modules through the production pipeline (buildTestApp). The list and detail
  * repositories and building's two place repositories are typed fakes; the clock is fixed.
@@ -81,10 +80,6 @@ const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc =
   crawledAt: new Date("2026-11-01T03:00:00.000Z"),
 }, STORED_SUMMARY, extra);
 
-// WHY: the released detail serves the single place only; `places` is the one key this route adds to its schedule.
-const withoutPlaces = (value: unknown): unknown =>
-  Array.isArray(value) ? value.map(withoutPlaces) : value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "places").map(([key, inner]) => [key, withoutPlaces(inner)])) : value;
-
 const keysDeep = (value: unknown): string[] =>
   Array.isArray(value) ? value.flatMap(keysDeep) : value !== null && typeof value === "object" ? Object.entries(value).flatMap(([key, inner]) => [key, ...keysDeep(inner)]) : [];
 
@@ -144,7 +139,7 @@ describe("GET /v2/notices/source/:sourceId", () => {
     expect(res.body.meta).toEqual({ lang: "ko" });
   });
 
-  it("carries none of what the released list item keeps, summary, flags and id included", async () => {
+  it("carries no summary, flags or id", async () => {
     // Arrange
     listRepository.docs = [notice(1)];
 
@@ -170,7 +165,7 @@ describe("GET /v2/notices/source/:sourceId", () => {
     expect(second.body.data).toMatchObject({ hasMore: false, nextCursor: null });
   });
 
-  it("takes a cursor the released list minted, and searches the title", async () => {
+  it("takes a cursor of the {d, c, i} shape, and searches the title", async () => {
     // Arrange
     listRepository.docs = [notice(1, { title: "장학금 안내" }), notice(2), notice(3, { title: "장학 신청" })];
     const cursor = encodeCursor({ d: "2026-11-13", c: "2026-11-01T03:00:00.000Z", i: idOf(3).toHexString() });
@@ -182,7 +177,7 @@ describe("GET /v2/notices/source/:sourceId", () => {
     expect(res.body.data.notices.map((n: { articleNo: number }) => n.articleNo)).toEqual([1001]);
   });
 
-  it("has no type filter: the released route's `type` is ignored, even a bad one", async () => {
+  it("has no type filter: a `type` is ignored, even a bad one", async () => {
     // Arrange
     listRepository.docs = [notice(1, { summaryType: "event" }), notice(2, { summaryType: "informational" })];
 
@@ -403,7 +398,7 @@ describe("GET /v2/notices?sourceIds=", () => {
 });
 
 describe("GET /v2/notices/:sourceId/:articleNo", () => {
-  it("serves exactly the fields the detail screen reads, the blocks and the schedule as the released detail serves them, the schedule with places too, each link with a preview slot", async () => {
+  it("serves exactly the fields the detail screen reads, the blocks and the schedule, the schedule with places too, each link with a preview slot", async () => {
     // Arrange
     detailRepository.docs = [
       notice(1, {
@@ -420,7 +415,6 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
 
     // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
-    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
 
     // Assert
     expect(res.status).toBe(200);
@@ -441,15 +435,12 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
       attachments: [{ name: "안내.pdf", url: "https://www.skku.edu/a.pdf" }],
       shareUrl: "https://skkuverse.com/p/notices/code0001",
     });
-    for (const block of ["brief", "audience", "schedule"]) {
-      expect(res.body.data[block]).not.toBeNull();
-      expect(block === "schedule" ? withoutPlaces(res.body.data.schedule) : res.body.data[block]).toEqual(released.body.data[block]);
-    }
-    expect(res.body.data.refs).toEqual({ ...released.body.data.refs, links: released.body.data.refs.links.map((link: object) => ({ ...link, preview: null })) });
+    for (const block of ["brief", "audience", "schedule", "refs"]) expect(res.body.data[block]).not.toBeNull();
+    expect(res.body.data.refs.links.map((link: { preview: unknown }) => link.preview)).toEqual(res.body.data.refs.links.map(() => null));
     expect(EVIDENCE_KEYS.filter((key) => keysDeep(res.body.data).includes(key))).toEqual([]);
   });
 
-  it("serves every place of a schedule item in places and the first as place, where the released route serves place alone", async () => {
+  it("serves every place of a schedule item in places and the first as place", async () => {
     // Arrange
     const places = [{ text: "경영관 1층 로비", id: "building:hssc:133", campus: "hssc" }, { text: "국회도서관 대강당", reason: "offcampus" }];
     const items = [
@@ -460,7 +451,6 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
 
     // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
-    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
 
     // Assert
     expect(res.status).toBe(200);
@@ -469,25 +459,22 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
       [{ text: "경영관 1층 로비", name: null, mapTarget: null }, [{ text: "경영관 1층 로비", name: null, mapTarget: null }, { text: "국회도서관 대강당", name: null, mapTarget: null }]],
       [undefined, undefined],
     ]);
-    expect(released.body.data.schedule.map((item: Stored) => [item.place, "places" in item])).toEqual([[{ text: "경영관 1층 로비", name: null, mapTarget: null }, false], [undefined, false]]);
   });
 
-  it("serves an audience-2 block without the levels it excludes, on this route and the released one, and null when only a level is excluded", async () => {
+  it("serves an audience-2 block without the levels it excludes, and null when only a level is excluded", async () => {
     // Arrange
     const onlyExcluded = { level: { include: [], exclude: [{ value: "undergrad", quote: "q" }] }, status: { include: [], exclude: [] }, version: "audience-2" };
     detailRepository.docs = [notice(1, { audience: BLOCKS.audience2 }), notice(2, { audience: onlyExcluded })];
 
     // Act
-    const [second, empty, releasedSecond] = await Promise.all([
+    const [second, empty] = await Promise.all([
       request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001"),
       request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002"),
-      request(app.getHttpServer()).get("/notices/skku-notice02/1001"),
     ]);
 
     // Assert
     expectWire(noticeDetailV2, second.body.data);
     expect(second.body.data.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
-    expect(releasedSecond.body.data.audience).toEqual(second.body.data.audience);
     expect(empty.body.data.audience).toBeNull();
   });
 
@@ -496,14 +483,11 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     detailRepository.docs = [notice(1, { refs: BLOCKS.refs }), notice(2, { refs: BLOCKS.refs3 })];
 
     // Act
-    const [two, three] = await Promise.all([request(app.getHttpServer()).get("/notices/skku-notice02/1001"), request(app.getHttpServer()).get("/notices/skku-notice02/1002")]);
-    const [v2Two, v2Three] = await Promise.all([request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001"), request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002")]);
+    const [two, three] = await Promise.all([request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001"), request(app.getHttpServer()).get("/v2/notices/skku-notice02/1002")]);
 
     // Assert
     expect(two.body.data.refs).toMatchObject({ version: "refs-2", links: [{ url: "www.example-department.skku.edu/apply", domain: "example-department.skku.edu" }] });
     expect(three.body.data.refs).toMatchObject({ version: "refs-3", links: [{ url: "https://www.example-department.skku.edu/apply" }, { url: "https://forms.gle/MPL67yBXabiokje77" }] });
-    expect(v2Two.body.data.refs.links.map((link: { url: string }) => link.url)).toEqual(two.body.data.refs.links.map((link: { url: string }) => link.url));
-    expect(v2Three.body.data.refs.links.map((link: { url: string }) => link.url)).toEqual(three.body.data.refs.links.map((link: { url: string }) => link.url));
   });
 
   it("serves a notice that stores nothing extra with null blocks, no body, no attachments and isEdited false", async () => {
@@ -580,17 +564,6 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(alone.body.data.alsoPostedOn).toEqual([]);
   });
 
-  it("leaves the released detail as it was: it names no other copy", async () => {
-    // Arrange
-    detailRepository.docs = [notice(1, { dupOf: idOf(1) }), notice(2, { dupOf: idOf(1), sourceId: "skku-main" })];
-
-    // Act
-    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
-
-    // Assert
-    expect(released.body.data).not.toHaveProperty("alsoPostedOn");
-  });
-
   it("serves null for a block that fails its schema, never the stored evidence", async () => {
     // Arrange
     detailRepository.docs = [notice(1, { brief: { version: "brief-1", bullets: [{ text: "x", quote: "q" }] }, refs: { links: [{ url: "u" }], version: "refs-2" } })];
@@ -630,7 +603,7 @@ describe("GET /v2/notices/:sourceId/:articleNo", () => {
     expect(res.status).toBe(404);
   });
 
-  it("sets no Cache-Control and answers a matching If-None-Match with 304, as the released detail does", async () => {
+  it("sets no Cache-Control and answers a matching If-None-Match with 304", async () => {
     // Arrange
     detailRepository.docs = [notice(1)];
 
@@ -712,31 +685,15 @@ describe("GET /v2/notices/:sourceId/:articleNo, the previews of the refs' links"
     expect(res.status).toBe(200);
     expect(res.body.data.refs.links.map((link: { preview: unknown }) => link.preview)).toEqual([null, null]);
   });
-
-  it("is a v2 field only: the released detail's links carry no preview and read none", async () => {
-    // Arrange
-    previewRepository.docs = [{ _id: FORMS, status: "ok", title: "신청", siteName: "Forms" }];
-
-    // Act
-    const res = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
-
-    // Assert
-    expect(res.body.data.refs.links).toEqual([
-      { url: SITE, domain: "example-department.skku.edu" },
-      { url: FORMS, domain: "forms.gle" },
-    ]);
-    expect(previewRepository.reads).toEqual([]);
-  });
 });
 
 describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
-  it("serves the exportable items as text/calendar, outside the JSON envelope, byte for byte what the released path serves", async () => {
+  it("serves the exportable items as text/calendar, outside the JSON envelope", async () => {
     // Arrange
     detailRepository.docs = [notice(1, { schedule: SCHEDULE, dupOf: new ObjectId("6a5ed9e520097db8672d2097") })];
 
     // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/schedule.ics");
-    const released = await request(app.getHttpServer()).get("/notices/skku-notice02/1001/schedule.ics");
 
     // Assert
     expect(res.status).toBe(200);
@@ -750,7 +707,6 @@ describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
       "UID:6a5ed9e520097db8672d2097-5e6f7081@skkuverse",
     ]);
     expect(res.text).toContain("DTSTAMP:20261128T030000Z\r\n");
-    expect(res.text).toBe(released.text);
   });
 
   it.each([
@@ -781,27 +737,13 @@ describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
   });
 });
 
-describe("the released routes beside the v2 ones", () => {
-  it("still serve the views and the edit info on the detail, with a null summary", async () => {
-    // Arrange
-    detailRepository.docs = [notice(1, { editCount: 1, editHistory: [] })];
-
+describe("the tab layout beside the v2 routes", () => {
+  it("is not under the v2 prefix", async () => {
     // Act
-    const detail = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
+    const res = await request(app.getHttpServer()).get("/v2/notices/tabs");
 
     // Assert
-    expect(detail.body.data).toMatchObject({ id: idOf(1).toHexString(), views: 41, summary: null, editInfo: { count: 1 } });
-  });
-
-  it("keep the tabs and the overview to themselves: neither answers under the v2 prefix", async () => {
-    // Act
-    const [tabs, overview] = await Promise.all([
-      request(app.getHttpServer()).get("/v2/notices/tabs"),
-      request(app.getHttpServer()).get("/v2/notices/overview?q=x&sourceIds=skku-notice02"),
-    ]);
-
-    // Assert
-    expect([tabs.status, overview.status]).toEqual([404, 404]);
+    expect(res.status).toBe(404);
   });
 });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LEGACY_FIELD_META } from "../notices.constants";
+import { LEGACY_FIELD_META } from "./notices-overview.constants";
 
 const overviewSentence = z.object({ text: z.string(), cites: z.array(z.number()) });
 

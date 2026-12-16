@@ -58,7 +58,7 @@ beforeEach(() => {
   );
   const schedules = new NoticesScheduleService(clock, new BuildingPlaceDisplayService(placeService));
   const calendars = new NoticesCalendarService(clock);
-  const details = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), calendars);
+  const details = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock));
   previewRepository = new FakeNoticesLinkPreviewsRepository();
   service = new NoticesV2DetailService(details, new NoticesLinkPreviewsService(asReal<NoticesLinkPreviewsRepository>(previewRepository)), calendars);
 });

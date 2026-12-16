@@ -34,8 +34,8 @@ With the server running (`npm run dev`):
 1. `GET /notices/tabs`: every tab of `categories.json`, the picker tabs with their `sources`, labels in the `Accept-Language` language.
 2. `GET /v2/notices/source/<sourceId>?limit=2`, then the same request with the returned `nextCursor`: the next page, with no row repeated or skipped.
 3. `GET /v2/notices?sourceIds=<a>,<b>`: an article posted on both boards appears once, and paging with `nextCursor` never repeats it.
-4. `GET /notices/<sourceId>/<articleNo>`: `contentMarkdown` is there, and `content`, `contentText` and `cleanHtml` are not.
-5. Error paths: an unknown `articleNo` is 404; an unknown `sourceId` is 400 `INVALID_SOURCE_ID`, with no database call; an unknown `type` is 400; a broken `cursor` is 400 `INVALID_CURSOR`; a repeated `sourceIds` key is 400 `INVALID_PARAMS`.
+4. `GET /v2/notices/<sourceId>/<articleNo>`: `contentMarkdown` is there, and `content`, `contentText` and `cleanHtml` are not.
+5. Error paths: an unknown `articleNo` is 404; an unknown `sourceId` is 400 `INVALID_SOURCE_ID`, with no database call; a broken `cursor` is 400 `INVALID_CURSOR`; a repeated `sourceIds` key is 400 `INVALID_PARAMS`.
 6. A repeat request with `If-None-Match` set to the returned `ETag` answers 304.
 7. The `v2` routes, `GET /v2/notices/source/<sourceId>?limit=2`, `GET /v2/notices?sourceIds=<a>,<b>` and `GET /v2/notices/<sourceId>/<articleNo>`, answer the same notices with only the fields in the reference: no `summary` and no `id`, and `views` present. A bad token is 401 and an unknown `sourceId` is 400 `INVALID_SOURCE_ID`, as on `/notices`.
 

@@ -89,77 +89,7 @@ The tab layout the app's notices screen renders, built from `categories.json` an
 
 Outbound policy (`OUTBOUND_POLICY`, purpose `notice-attachment`, [ADR 0023](../decisions/0023-perimeter-ports.md)): the policy checks `url`, `referer` and every redirect hop. A disallowed `url` (or a hop the policy refuses) returns `403 FORBIDDEN`; a disallowed `referer` returns `400 INVALID_PARAMS` before any outbound request. Bodies over 100 MB are refused (`502 UPSTREAM_TOO_LARGE`) or cut off; a transfer stops after 30 s without data or 10 min in total. Inline responses other than PDF, raster images, audio and video are served with `Content-Security-Policy: sandbox; default-src 'none'`, and every response carries `X-Content-Type-Options: nosniff`.
 
-## GET /notices/:sourceId/:articleNo
-
-```jsonc
-{
-  "meta": { "lang": "ko" },
-  "data": {
-    "id": "...",
-    "sourceId": "skku-main",
-    "articleNo": 136023,
-    "title": "...",
-    "contentMarkdown": "**[모집] 2026 학생 창업유망팀 300+ ...**\n\n성균인 여러분 ...",
-    "attachments": [{ "name": "...", "url": "..." }],
-    "sourceUrl": "...",
-    "editInfo": { "count": 2, "history": [] },
-    "summary": null,
-    "schedule": null,
-    "brief": {
-      "language": "ko",
-      "bullets": [{ "text": "이 장학금은 성적이 우수한 학생의 등록금을 지원해요." }],
-      "version": "brief-2"
-    },
-    "audience": {
-      "level": { "include": ["grad"] },
-      "status": { "include": ["enrolled"], "exclude": ["completed", "leave"] },
-      "version": "audience-2"
-    },
-    "refs": {
-      "links": [{ "url": "https://www.example.skku.edu/apply", "domain": "example.skku.edu" }],
-      "phones": [{ "value": "02-740-1722" }],
-      "emails": [{ "value": "office@example.skku.edu" }],
-      "version": "refs-3"
-    }
-  }
-}
-```
-
-- **One body field, `contentMarkdown`.** `content`, `contentText` and `cleanHtml` are not served. When `contentMarkdown` is `null` (never an empty string), the client opens `sourceUrl` instead.
-- **`summary` is `null`.** The key stays because released app versions parse it as nullable. Deprecated: kept for released app versions; removed at the forced update. Of what the crawler writes after the first save, the detail reads the `schedule`, `brief`, `audience` and `refs` and nothing else.
-- **`brief`, `audience` and `refs` (the blocks).** Each is read from the stored notice as the crawler writes it (umbrella ADR 0012, D7), parsed at the read, and served as content only: what a stage keeps as evidence (a bullet's quotes, the title's question, the audience quotes, the run record) and any field a later stage adds never reach the response. A block is `null` when the notice stores none, an empty one or one that fails its schema, so a client tests one thing; a failing one logs `notices.block.unparsed`. No block filters the notice out of a list or a detail.
-
-  | Block | Served | Null when |
-  | --- | --- | --- |
-  | `brief` | `{ language, bullets: [{ text }], version }`: one to three bullets in display order, `language` (`ko` or `en`) the language the notice is written in, not the request's | No bullet. A `version` that is not a `brief-2` one, four or more bullets or an unknown `language` fails the schema, so the brief of the earlier pipeline that old notices still carry is `null` |
-  | `audience` | `{ level: { include }, status: { include, exclude }, version }`: `level` values `undergrad` and `grad`; `status` values `enrolled`, `leave`, `expected_graduate`, `completed`, `research_registered` and `alumni`; each value once, in stored order. An `audience-2` block also stores the levels it excludes (`level.exclude`); they are read and not served, since no client shows them | The three served lists are all empty. A value outside the two vocabularies fails the schema |
-  | `refs` | `{ links: [{ url, domain }], phones: [{ value }], emails: [{ value }], version }`, in stored order, a `url` as stored: a `refs-2` link can lack a scheme and a `refs-3` link carries one, and both versions parse alike | No link, phone or email. A link with no `domain` or a contact with no `value` fails the schema |
-
-  `version` is informational. The blocks are served on the detail only, never on a list item.
-- **`schedule` (the timeline).** The items of the `schedule` the crawler stores on the notice, in its v2 shape (`contracts/consumed/notice-schedule.schema.json`), or `null` when the notice has none, its list is empty or it fails the stored schema, as a schedule stored in the v1 shape does. Items come in timeline order, on the end of the item as a whole. A plain item sorts on its `end`, else its `start`; an item with more than one occurrence, a series with an `until` or an item with an `rdate`, on the latest end among its occurrences, the last of `rrule + rdate - exdate - gaps`, served or not, so a long series or a lecture series sorts at its last day, not its first; a series with no `until` has no last occurrence and sorts on the end of its first, or of a later `rdate`. A point sorts on its `latest` day, else its `date`, then its `time`, `24:00` after `23:59`, and a point with no time at the end of its day. Each item is served as stored less its `evidence`, optional keys left out when absent, with its `place` named and its occurrences added:
-
-  | Field | Meaning |
-  | --- | --- |
-  | `id`, `title` | The item's id, unique among the notice's items and parts and stable across its edits, and its short title |
-  | `status` | `scheduled`, `tentative`, `rescheduled`, `cancelled` or `suspended`; a rescheduled item is the entry as it now stands |
-  | `start`, `end` | `{ date, time?, latest? }`, a Seoul local day (`YYYY-MM-DD`) and clock (`HH:MM`), at least one of the two. An `end` alone is a deadline. `24:00` appears only on an `end`, the end of that day. `latest` is the last day a point can fall on, as `11월 말` is `2026-11-21` to `2026-11-30`, and a point with it has no `time`. For a plain item the two bound the whole span, holes included; for a series, its first occurrence, on exact days: a series with a `latest` point fails the stored schema |
-  | `rrule` | `{ freq: "daily" \| "weekly", byDay?, until? }`: every day, or each week's `byDay` days (`MO` to `SU`, the start's weekday when absent), through `until` or with no end |
-  | `exdate` | Whole days removed: a series' occurrence that starts on one, or that day of a plain span |
-  | `gaps` | `{ start, end }`, partial-day stretches removed from every occurrence |
-  | `rdate` | `{ start, end? }`, extra occurrences |
-  | `occurrences` | `{ start?, end? }` in time order: `rrule + rdate - exdate - gaps`, the first 31. A series' `start` is its first occurrence before removals, on its `byDay` days or not (RFC 5545), so an `exdate` on that day or a gap over it still removes it. A cut at midnight ends the day before at `24:00`, or on that day for an item with no time. An extra equal to an occurrence counts once. An item with a `latest` point is its one occurrence as stored |
-  | `omittedCount` | How many occurrences past the first 31 are left out; `null` for a series with no `until` |
-  | `parts` | Agenda entries in stored order, each in the item's shape with its own `occurrences` and `omittedCount` and no `parts` of its own. A part with an `rrule` repeats its time across the item's days, as a shuttle timetable does |
-  | `place` | `{ text, name, mapTarget }`: `text` the notice's words, always shown; `name` the place's name and code and `mapTarget` `{ skkuId, spaceCd }` (the building sheet) when the crawler stored an id building names, else `null`. An entry the crawler stored with several places (`places`) serves the first of them here |
-
-  Every date and time is Asia/Seoul wall time, computed on the strings, so the answer does not depend on the server's time zone. The app computes "passed" itself: an item is passed once the instant it sorts on is past, which for a series with an `until` or an item with an `rdate` is its last occurrence. A series with no `until` has no last occurrence and is never passed, though it sorts on the end of its first occurrence or of a later `rdate`.
-
-- **ETag/304:** the response carries Express's default weak `ETag`, and a matching `If-None-Match` answers 304.
-- A notice the crawler marked `isDeleted` answers 404.
-
-## GET /notices/:sourceId/:articleNo/schedule.ics
-
-`GET /v2/notices/:sourceId/:articleNo/schedule.ics` serves the same file from the same stored items: one route each on the released and the `v2` prefix, with the same parameters, answers and body, so the export survives the released routes' drop. Everything below holds for both.
+## GET /v2/notices/:sourceId/:articleNo/schedule.ics
 
 The notice's schedule as an iCalendar file (RFC 5545), `Content-Type: text/calendar; charset=utf-8`, outside the JSON envelope. The parameters and their 400 answers are the detail route's. It answers 404 `NOT_FOUND` (`notice has no calendar events`) for a missing or deleted notice and for one with no exportable item. Errors keep the JSON error body. The stored rules are written as they are, with no cap on occurrences.
 
@@ -294,12 +224,41 @@ Any other query key, `type` included, is ignored. Notices come newest first, and
 | `isEdited` | `true` once the crawler has seen the notice's content change after its first save. The edit count and history are not served |
 | `contentMarkdown` | The body as Markdown, `null` when the crawler could not fetch it (the app then opens `sourceUrl`) |
 | `attachments` | `{ name, url }` in page order, `[]` when there are none. The proxy's referer is the notice's `sourceUrl` |
-| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience exactly as `GET /notices/:sourceId/:articleNo` serves them, each `null` when the notice stores none, an empty one or one that fails its schema. Each schedule item and part also carries `places` |
+| `schedule`, `brief`, `audience` | The timeline, the bullets and the audience as described below, each `null` when the notice stores none, an empty one or one that fails its schema. Each schedule item and part also carries `places` |
 | `schedule[].places`, `schedule[].parts[].places` | Every place the crawler stored for the entry, in its order, each `{ text, name, mapTarget }` as `place` is. Left out, like `place`, when the entry has none. `place` is the first of them, kept for app versions that read one place |
-| `refs` | The contacts as the released detail serves them, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
+| `refs` | The contacts, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
 | `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo, sourceName, date, sourceUrl }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; `sourceName` is the board's name in `sources.json`, so it names `skku-main` too, which `/notices/tabs` does not list; a copy whose source `sources.json` lacks fails the request. `date` and `sourceUrl` are the copy's own, in the same format as the notice's. The app opens each at its own detail. The released detail does not serve it |
 | `shareUrl` | The notice's page on the web, `https://skkuverse.com/p/notices/<shareCode>`: the first-party web origin, `/p/notices/` and the notice's `shareCode`, the 8 random characters (`A-Z`, `a-z`, `0-9`, `_`, `-`) the crawler mints when it first stores the notice. The app shares this link. A stored notice with no `shareCode` fails the request with 500, since a link built from nothing would be wrong. The released detail does not serve it |
+
+The blocks and the schedule of the detail:
+
+- **`brief`, `audience` and `refs` (the blocks).** Each is read from the stored notice as the crawler writes it (umbrella ADR 0012, D7), parsed at the read, and served as content only: what a stage keeps as evidence (a bullet's quotes, the title's question, the audience quotes, the run record) and any field a later stage adds never reach the response. A block is `null` when the notice stores none, an empty one or one that fails its schema, so a client tests one thing; a failing one logs `notices.block.unparsed`. No block filters the notice out of a list or a detail.
+
+  | Block | Served | Null when |
+  | --- | --- | --- |
+  | `brief` | `{ language, bullets: [{ text }], version }`: one to three bullets in display order, `language` (`ko` or `en`) the language the notice is written in, not the request's | No bullet. A `version` that is not a `brief-2` one, four or more bullets or an unknown `language` fails the schema, so the brief of the earlier pipeline that old notices still carry is `null` |
+  | `audience` | `{ level: { include }, status: { include, exclude }, version }`: `level` values `undergrad` and `grad`; `status` values `enrolled`, `leave`, `expected_graduate`, `completed`, `research_registered` and `alumni`; each value once, in stored order. An `audience-2` block also stores the levels it excludes (`level.exclude`); they are read and not served, since no client shows them | The three served lists are all empty. A value outside the two vocabularies fails the schema |
+  | `refs` | `{ links: [{ url, domain }], phones: [{ value }], emails: [{ value }], version }`, in stored order, a `url` as stored: a `refs-2` link can lack a scheme and a `refs-3` link carries one, and both versions parse alike | No link, phone or email. A link with no `domain` or a contact with no `value` fails the schema |
+
+  `version` is informational. The blocks are served on the detail only, never on a list item.
+- **`schedule` (the timeline).** The items of the `schedule` the crawler stores on the notice, in its v2 shape (`contracts/consumed/notice-schedule.schema.json`), or `null` when the notice has none, its list is empty or it fails the stored schema, as a schedule stored in the v1 shape does. Items come in timeline order, on the end of the item as a whole. A plain item sorts on its `end`, else its `start`; an item with more than one occurrence, a series with an `until` or an item with an `rdate`, on the latest end among its occurrences, the last of `rrule + rdate - exdate - gaps`, served or not, so a long series or a lecture series sorts at its last day, not its first; a series with no `until` has no last occurrence and sorts on the end of its first, or of a later `rdate`. A point sorts on its `latest` day, else its `date`, then its `time`, `24:00` after `23:59`, and a point with no time at the end of its day. Each item is served as stored less its `evidence`, optional keys left out when absent, with its `place` named and its occurrences added:
+
+  | Field | Meaning |
+  | --- | --- |
+  | `id`, `title` | The item's id, unique among the notice's items and parts and stable across its edits, and its short title |
+  | `status` | `scheduled`, `tentative`, `rescheduled`, `cancelled` or `suspended`; a rescheduled item is the entry as it now stands |
+  | `start`, `end` | `{ date, time?, latest? }`, a Seoul local day (`YYYY-MM-DD`) and clock (`HH:MM`), at least one of the two. An `end` alone is a deadline. `24:00` appears only on an `end`, the end of that day. `latest` is the last day a point can fall on, as `11월 말` is `2026-11-21` to `2026-11-30`, and a point with it has no `time`. For a plain item the two bound the whole span, holes included; for a series, its first occurrence, on exact days: a series with a `latest` point fails the stored schema |
+  | `rrule` | `{ freq: "daily" \| "weekly", byDay?, until? }`: every day, or each week's `byDay` days (`MO` to `SU`, the start's weekday when absent), through `until` or with no end |
+  | `exdate` | Whole days removed: a series' occurrence that starts on one, or that day of a plain span |
+  | `gaps` | `{ start, end }`, partial-day stretches removed from every occurrence |
+  | `rdate` | `{ start, end? }`, extra occurrences |
+  | `occurrences` | `{ start?, end? }` in time order: `rrule + rdate - exdate - gaps`, the first 31. A series' `start` is its first occurrence before removals, on its `byDay` days or not (RFC 5545), so an `exdate` on that day or a gap over it still removes it. A cut at midnight ends the day before at `24:00`, or on that day for an item with no time. An extra equal to an occurrence counts once. An item with a `latest` point is its one occurrence as stored |
+  | `omittedCount` | How many occurrences past the first 31 are left out; `null` for a series with no `until` |
+  | `parts` | Agenda entries in stored order, each in the item's shape with its own `occurrences` and `omittedCount` and no `parts` of its own. A part with an `rrule` repeats its time across the item's days, as a shuttle timetable does |
+  | `place` | `{ text, name, mapTarget }`: `text` the notice's words, always shown; `name` the place's name and code and `mapTarget` `{ skkuId, spaceCd }` (the building sheet) when the crawler stored an id building names, else `null`. An entry the crawler stored with several places (`places`) serves the first of them here |
+
+  Every date and time is Asia/Seoul wall time, computed on the strings, so the answer does not depend on the server's time zone. The app computes "passed" itself: an item is passed once the instant it sorts on is past, which for a series with an `until` or an item with an `rdate` is its last occurrence. A series with no `until` has no last occurrence and is never passed, though it sorts on the end of its first occurrence or of a later `rdate`.
 
 **Share** (`GET /v2/notices/share/:code`): the detail of the notice whose `shareCode` is `:code`, in the shape and with the assembly of the detail above, `shareUrl` included. `code` is exactly eight characters of `A-Z`, `a-z`, `0-9`, `_` and `-`: any other value is `400 INVALID_PARAMS` with the message `code must be 8 characters from A-Z, a-z, 0-9, _ and -`, before the notice is read. An unknown code, or the code of a notice the crawler marked `isDeleted`, is `404 NOT_FOUND` with the message `notice not found`, as for the detail. `share` is a path of its own: it is never read as a `sourceId`.
 
@@ -417,7 +376,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | Tab files (`categories.json`, `sources.json`, `exclude-reasons.json`), loaded and checked at import | `notices.config.ts`, `notices.schema.ts`, `notices.rules.ts` |
 | The notice document type | `notices.document.ts` |
 | `GET /notices/tabs` | `tabs/` |
-| `GET /notices/:sourceId/:articleNo` and its `schedule.ics` | `detail/` |
+| The row a v2 detail reads: the notice, its schedule and blocks, its copies | `detail/` |
 | The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
 | `GET /v2/notices/:sourceId/:articleNo`, its `schedule.ics`, `GET /v2/notices/share/:code` and `GET /v2/notices/:sourceId/:articleNo/public`: the detail, the export, the detail by share code and the public form, read through `NoticesDetailService` | `v2/detail/` |

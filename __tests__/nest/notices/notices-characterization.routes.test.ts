@@ -572,47 +572,42 @@ describe("GET /v2/notices q search over real documents", () => {
   });
 });
 
-describe("GET /notices/:sourceId/:articleNo over real documents", () => {
+describe("GET /v2/notices/:sourceId/:articleNo over real documents", () => {
   it("returns the notice of that source with the detail projection", async () => {
     // Arrange
     await notices.insertMany([
-      notice({ _id: oid(7) }),
-      notice({ _id: oid(8), sourceId: "skku-notice02", title: "같은 번호, 다른 게시판" }),
+      notice({ _id: oid(7), shareCode: "Ab3-_xYz" }),
+      notice({ _id: oid(8), sourceId: "skku-notice02", title: "같은 번호, 다른 게시판", shareCode: "Cd4-_wXy" }),
     ]);
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/bio-undergrad/352");
+    const res = await request(app.getHttpServer()).get("/v2/notices/bio-undergrad/352");
 
     // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
-      id: "000000000000000000000007",
       sourceId: "bio-undergrad",
       articleNo: 352,
       title: "2025학년도 2학기 학생성공 창의장학생·정용지 창의장학생 신청 안내/~11월 1…",
-      category: null,
-      author: "관리자",
       department: "생명과학과(학부)",
       date: "2026-10-30",
       views: 1035,
+      sourceUrl: "http://bio.skku.edu/bbs/board.php?bo_table=N4&wr_id=352&page=3",
+      isEdited: false,
       contentMarkdown:
         "안녕하세요 생명과학과 사무실입니다.\n\n2025학년도 2학기 학생성공 창의장학생/정용지 창의장학생 신청 안내드리니 학생분들의 많은 신청 바랍니다.",
       attachments: [
         {
           name: "붙임1 학생성공 장학금 신청서, 추천서, 개인정보활용동의서학생용.hwp",
           url: "http://bio.skku.edu/bbs/download.php?bo_table=N4&wr_id=352&no=0&page=3",
-          referer: "http://bio.skku.edu/bbs/board.php?bo_table=N4&wr_id=352&page=3",
         },
       ],
-      sourceUrl: "http://bio.skku.edu/bbs/board.php?bo_table=N4&wr_id=352&page=3",
-      lastModified: null,
-      crawledAt: "2026-10-02T13:00:19.467Z",
-      editInfo: null,
-      summary: null,
       schedule: null,
       brief: null,
       audience: null,
       refs: null,
+      alsoPostedOn: [],
+      shareUrl: expect.stringMatching(/\/p\/notices\/Ab3-_xYz$/),
     });
   });
 
@@ -621,10 +616,10 @@ describe("GET /notices/:sourceId/:articleNo over real documents", () => {
     ["in another source only", { sourceId: "skku-notice02" }],
   ])("answers 404 NOT_FOUND for a notice %s", async (_case, overrides) => {
     // Arrange
-    await notices.insertOne(notice(overrides));
+    await notices.insertOne(notice({ ...overrides, shareCode: "Ab3-_xYz" }));
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/bio-undergrad/352");
+    const res = await request(app.getHttpServer()).get("/v2/notices/bio-undergrad/352");
 
     // Assert
     expect(res.status).toBe(404);

@@ -18,11 +18,13 @@ import { BuildingPlaceRepository } from "../../../src/building/place/building-pl
 import { Clock } from "../../../src/infra/clock";
 import { NoticesDetailModule } from "../../../src/notices/detail/notices-detail.module";
 import { NoticesDetailRepository } from "../../../src/notices/detail/notices-detail.repository";
-import { noticeDetail } from "../../../src/notices/detail/notices-detail.wire";
+import { NoticesLinkPreviewsRepository } from "../../../src/notices/link-previews/notices-link-previews.repository";
 import { NoticesListModule } from "../../../src/notices/list/notices-list.module";
 import { NoticesListRepository } from "../../../src/notices/list/notices-list.repository";
 import type { NoticeDoc } from "../../../src/notices/notices.document";
 import { NoticesModule } from "../../../src/notices/notices.module";
+import { NoticesV2DetailModule } from "../../../src/notices/v2/detail/notices-v2-detail.module";
+import { noticeDetailV2 } from "../../../src/notices/v2/detail/notices-v2-detail.wire";
 import { NoticesV2ListModule } from "../../../src/notices/v2/list/notices-v2-list.module";
 import { noticeListV2 } from "../../../src/notices/v2/list/notices-v2-list.wire";
 import { NoticesV2Module } from "../../../src/notices/v2/notices-v2.module";
@@ -32,6 +34,7 @@ import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBuildingPlaceRepository } from "../../helpers/fakes/building/building-place.repository.fake";
 import { FakeBuildingRepository } from "../../helpers/fakes/building/building.repository.fake";
 import { FakeNoticesDetailRepository } from "../../helpers/fakes/notices/notices-detail.repository.fake";
+import { FakeNoticesLinkPreviewsRepository } from "../../helpers/fakes/notices/notices-link-previews.repository.fake";
 import { FakeNoticesListRepository } from "../../helpers/fakes/notices/notices-list.repository.fake";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
@@ -46,9 +49,10 @@ const detailRepository = new FakeNoticesDetailRepository();
 
 beforeAll(async () => {
   app = await buildTestApp({
-    imports: [NoticesModule, NoticesListModule, NoticesDetailModule, NoticesV2Module, NoticesV2ListModule],
+    imports: [NoticesModule, NoticesListModule, NoticesDetailModule, NoticesV2Module, NoticesV2ListModule, NoticesV2DetailModule],
     overrides: [
       { provide: RequestAuthenticator, useValue: new FakeRequestAuthenticator() },
+      { provide: NoticesLinkPreviewsRepository, useValue: new FakeNoticesLinkPreviewsRepository() },
       { provide: NoticesListRepository, useValue: listRepository },
       { provide: NoticesDetailRepository, useValue: detailRepository },
       { provide: BuildingRepository, useValue: new FakeBuildingRepository() },
@@ -59,7 +63,8 @@ beforeAll(async () => {
   });
   httpServer = app.getHttpServer();
   listRepository.docs = documents;
-  detailRepository.docs = documents;
+  // WHY: the fixture predates the share code, which the v2 detail refuses to serve a notice without.
+  detailRepository.docs = documents.map((doc, index) => ({ ...doc, shareCode: `Ab3-_x${String(index).padStart(2, "0")}` }));
 });
 
 afterAll(async () => {
@@ -96,14 +101,14 @@ describe("production notice documents", () => {
   });
 
   it.each(documents.map((doc) => [doc.sourceId, doc.articleNo] as const))(
-    "serve GET /notices/%s/%s as a published detail body",
+    "serve GET /v2/notices/%s/%s as a published detail body",
     async (sourceId, articleNo) => {
       // Act
-      const res = await request(httpServer).get(`/notices/${sourceId}/${articleNo}`);
+      const res = await request(httpServer).get(`/v2/notices/${sourceId}/${articleNo}`);
 
       // Assert
       expect(res.status).toBe(200);
-      expectWire(noticeDetail, res.body.data);
+      expectWire(noticeDetailV2, res.body.data);
       expect(res.body.data.articleNo).toBe(articleNo);
     },
   );

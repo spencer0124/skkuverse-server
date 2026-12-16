@@ -1,7 +1,7 @@
 /**
  * The notice schedule on the wire, in its v2 shape: the detail serves the stored schedule items in timeline order, each
  * with its occurrences and parts, each place named by building, as the published detail fixture shows it, and null for
- * a notice without one or with one the schema refuses, a v1 schedule included; `GET /notices/:sourceId/:articleNo/schedule.ics` serves its exportable items
+ * a notice without one or with one the schema refuses, a v1 schedule included; `GET /v2/notices/:sourceId/:articleNo/schedule.ics` serves its exportable items
  * as `text/calendar`, outside the JSON envelope, writing their rules as stored, and answers 404 NOT_FOUND for a notice
  * with no exportable item or no notice at all, and 400 for a bad source, as the detail route does.
  *
@@ -19,20 +19,24 @@ import { BuildingPlaceRepository } from "../../../src/building/place/building-pl
 import { Clock } from "../../../src/infra/clock";
 import { NoticesDetailModule } from "../../../src/notices/detail/notices-detail.module";
 import { NoticesDetailRepository } from "../../../src/notices/detail/notices-detail.repository";
-import { noticeDetail } from "../../../src/notices/detail/notices-detail.wire";
+import { NoticesLinkPreviewsRepository } from "../../../src/notices/link-previews/notices-link-previews.repository";
 import type { NoticeDoc } from "../../../src/notices/notices.document";
 import { NoticesModule } from "../../../src/notices/notices.module";
+import { NoticesV2DetailModule } from "../../../src/notices/v2/detail/notices-v2-detail.module";
+import { noticeDetailV2 } from "../../../src/notices/v2/detail/notices-v2-detail.wire";
+import { NoticesV2Module } from "../../../src/notices/v2/notices-v2.module";
 import { RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { storedBuilding } from "../../helpers/building/buildings";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBuildingPlaceRepository } from "../../helpers/fakes/building/building-place.repository.fake";
 import { FakeBuildingRepository } from "../../helpers/fakes/building/building.repository.fake";
 import { FakeNoticesDetailRepository } from "../../helpers/fakes/notices/notices-detail.repository.fake";
+import { FakeNoticesLinkPreviewsRepository } from "../../helpers/fakes/notices/notices-link-previews.repository.fake";
 import { FakeRequestAuthenticator } from "../../helpers/fakes/perimeter/request-authenticator.fake";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const SCHEDULE = (JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/notice-schedule.stored.json"), "utf8")) as { schedule: { version: string; items: Array<Record<string, unknown>> } }).schedule;
-const PUBLISHED = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../contracts/produced/fixtures/notices-detail.noticeDetail/schedule.json"), "utf8")) as { data: { schedule: unknown } };
+const PUBLISHED = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/schedule.json"), "utf8")) as { data: { schedule: unknown } };
 const V1_SCHEDULE = { version: "schedule-1", items: [{ id: "D1", title: "설명회", start: { date: "2026-11-10" }, except: [], slots: [], status: "scheduled" }] };
 const at = (date: string, time: string) => ({ date, time });
 const NOW = new Date("2026-11-22T03:00:00.000Z");
@@ -51,6 +55,7 @@ const notice = (extra: Partial<NoticeDoc>): NoticeDoc => ({
   date: "2026-11-01",
   crawledAt: new Date("2026-11-01T03:00:00.000Z"),
   sourceUrl: "https://www.skku.edu/x",
+  shareCode: "Ab3-_xYz",
   ...extra,
 });
 
@@ -60,10 +65,11 @@ beforeAll(async () => {
     { spaceCd: "33B101" as SpaceCd, buildNo: "133" as BuildNo, campus: "hssc", floor: { ko: "지하1층", en: "" }, name: { ko: "계단강의실", en: "" }, buildingName: { ko: "경영관", en: "" }, conspaceCd: null },
   ];
   app = await buildTestApp({
-    imports: [NoticesModule, NoticesDetailModule],
+    imports: [NoticesModule, NoticesDetailModule, NoticesV2Module, NoticesV2DetailModule],
     overrides: [
       { provide: RequestAuthenticator, useValue: new FakeRequestAuthenticator() },
       { provide: NoticesDetailRepository, useValue: detailRepository },
+      { provide: NoticesLinkPreviewsRepository, useValue: new FakeNoticesLinkPreviewsRepository() },
       { provide: BuildingRepository, useValue: buildingRepository },
       { provide: BuildingPlaceRepository, useValue: placeRepository },
       { provide: Clock, useValue: fakeClock },
@@ -80,17 +86,17 @@ beforeEach(() => {
   detailRepository.docs = [];
 });
 
-describe("GET /notices/:sourceId/:articleNo, the schedule", () => {
+describe("GET /v2/notices/:sourceId/:articleNo, the schedule", () => {
   it("serves the stored items in timeline order with their occurrences and parts, each place named by building, as its wire publishes", async () => {
     // Arrange
     detailRepository.docs = [notice({ schedule: SCHEDULE })];
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/skku-main/136023");
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
     // Assert
     expect(res.status).toBe(200);
-    expectWire(noticeDetail, res.body.data);
+    expectWire(noticeDetailV2, res.body.data);
     expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
     expect(res.body.meta).toEqual({ lang: "ko" });
     expect(res.body.data.schedule.map((item: { id: string }) => item.id)).toEqual(["1a2b3c4d", "6f708192", "2b3c4d5e", "708192a3", "5e6f7081"]);
@@ -102,6 +108,7 @@ describe("GET /notices/:sourceId/:articleNo, the schedule", () => {
       end: at("2026-11-10", "16:00"),
       rdate: [{ start: at("2026-11-17", "14:00"), end: at("2026-11-17", "16:00") }],
       place: { text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } },
+      places: [{ text: "경영관 33B101호", name: "경영관 33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } }],
       occurrences: [
         { start: at("2026-11-10", "14:00"), end: at("2026-11-10", "16:00") },
         { start: at("2026-11-17", "14:00"), end: at("2026-11-17", "16:00") },
@@ -116,6 +123,7 @@ describe("GET /notices/:sourceId/:articleNo, the schedule", () => {
           start: at("2026-11-10", "15:00"),
           end: at("2026-11-10", "16:00"),
           place: { text: "경영관", name: "경영관 33", mapTarget: { skkuId: 12, spaceCd: null } },
+          places: [{ text: "경영관", name: "경영관 33", mapTarget: { skkuId: 12, spaceCd: null } }],
           occurrences: [{ start: at("2026-11-10", "15:00"), end: at("2026-11-10", "16:00") }],
           omittedCount: 0,
         },
@@ -135,7 +143,7 @@ describe("GET /notices/:sourceId/:articleNo, the schedule", () => {
     detailRepository.docs = [notice({ schedule: SCHEDULE })];
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/skku-main/136023");
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
     // Assert
     expect(res.status).toBe(200);
@@ -151,7 +159,7 @@ describe("GET /notices/:sourceId/:articleNo, the schedule", () => {
     detailRepository.docs = [notice(extra)];
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/skku-main/136023");
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
     // Assert
     expect(res.status).toBe(200);
@@ -162,13 +170,13 @@ describe("GET /notices/:sourceId/:articleNo, the schedule", () => {
   });
 });
 
-describe("GET /notices/:sourceId/:articleNo/schedule.ics", () => {
+describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
   it("serves the exportable items as text/calendar, outside the JSON envelope", async () => {
     // Arrange
     detailRepository.docs = [notice({ schedule: SCHEDULE, dupOf: new ObjectId("6a5ed9e520097db8672d2097") })];
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/skku-main/136023/schedule.ics");
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023/schedule.ics");
 
     // Assert
     expect(res.status).toBe(200);
@@ -199,7 +207,7 @@ describe("GET /notices/:sourceId/:articleNo/schedule.ics", () => {
     detailRepository.docs = docs;
 
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/skku-main/136023/schedule.ics");
+    const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023/schedule.ics");
 
     // Assert
     expect(res.status).toBe(404);
@@ -209,7 +217,7 @@ describe("GET /notices/:sourceId/:articleNo/schedule.ics", () => {
 
   it("answers 400 INVALID_SOURCE_ID for an unknown source", async () => {
     // Act
-    const res = await request(app.getHttpServer()).get("/notices/nope/136023/schedule.ics");
+    const res = await request(app.getHttpServer()).get("/v2/notices/nope/136023/schedule.ics");
 
     // Assert
     expect(res.status).toBe(400);

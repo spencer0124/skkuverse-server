@@ -51,8 +51,6 @@ const ROUTES: ReadonlyArray<readonly [AccessClass, string]> = [
   ["notices-list", "/notices/overview?sourceIds=skku-notice02&q=scholarship"],
   ["notices-list", "/v2/notices"],
   ["notices-list", "/v2/notices/source/skku-notice02"],
-  ["notices-item", `/notices/${NOTICE}`],
-  ["notices-item", `/notices/${NOTICE}/schedule.ics`],
   ["notices-item", `/v2/notices/${NOTICE}`],
   ["notices-item", `/v2/notices/${NOTICE}/schedule.ics`],
   ["notices-item", "/v2/notices/places"],

@@ -331,13 +331,6 @@
     "export": "miniAppIndexEntry",
     "routes": []
   },
-  "notices-detail.noticeDetail": {
-    "source": "src/notices/detail/notices-detail.wire.ts",
-    "export": "noticeDetail",
-    "routes": [
-      "GET notices/:sourceId/:articleNo"
-    ]
-  },
   "notices-dispatch.sweepSummary": {
     "source": "src/notices/dispatch/notices-dispatch.wire.ts",
     "export": "sweepSummary",

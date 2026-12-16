@@ -1,39 +1,23 @@
 /**
- * Route coverage for the notices tabs, list, multi-source list and detail (plus the attachment route's CORP
- * header): validation branches, the list and detail item shapes, route ordering, and how the q, limit and cursor
- * parameters reach the list read, a released app version's `type` among those dropped.
+ * Route coverage for the notices tab layout (plus the attachment route's CORP header): the tab and picker shapes in
+ * each language, the excluded-reason copy, the cache header, and the published wire.
  *
- * The app boots the notices modules through the production pipeline (buildTestApp). Only the list and detail
- * repositories and building's two place repositories are doubles, typed fakes seeded per test, with spies on their
- * reads where a test asserts what reached the read; the clock is fixed. The tabs response and the INVALID_SOURCE_ID guard run on the real,
- * committed categories.json and sources.json.
+ * The app boots the notices modules through the production pipeline (buildTestApp). The tabs response runs on the real,
+ * committed categories.json, sources.json and exclude-reasons.json; the clock is fixed.
  */
 
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
-import { ObjectId } from "mongodb";
-import { BuildingRepository } from "../../../src/building/building.repository";
-import { BuildingPlaceRepository } from "../../../src/building/place/building-place.repository";
 import { Clock } from "../../../src/infra/clock";
 import { NoticesAttachmentModule } from "../../../src/notices/attachment/notices-attachment.module";
-import { NoticesDetailModule } from "../../../src/notices/detail/notices-detail.module";
-import { NoticesDetailRepository } from "../../../src/notices/detail/notices-detail.repository";
-import { noticeDetail } from "../../../src/notices/detail/notices-detail.wire";
-import { NoticesListModule } from "../../../src/notices/list/notices-list.module";
-import { NoticesListRepository } from "../../../src/notices/list/notices-list.repository";
-import type { NoticeDoc } from "../../../src/notices/notices.document";
 import { NoticesModule } from "../../../src/notices/notices.module";
 import { NoticesTabsModule } from "../../../src/notices/tabs/notices-tabs.module";
 import { noticeTabs } from "../../../src/notices/tabs/notices-tabs.wire";
 import { RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { FakeRequestAuthenticator } from "../../helpers/fakes/perimeter/request-authenticator.fake";
 import { expectWire } from "../../helpers/contracts/expect-wire";
-import { FakeBuildingPlaceRepository } from "../../helpers/fakes/building/building-place.repository.fake";
-import { FakeBuildingRepository } from "../../helpers/fakes/building/building.repository.fake";
-import { FakeNoticesDetailRepository } from "../../helpers/fakes/notices/notices-detail.repository.fake";
-import { FakeNoticesListRepository } from "../../helpers/fakes/notices/notices-list.repository.fake";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOW = new Date("2026-04-11T03:00:00.000Z");
@@ -41,40 +25,12 @@ const fakeClock: Clock = { now: () => NOW };
 
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
-const listRepository = new FakeNoticesListRepository();
-const detailRepository = new FakeNoticesDetailRepository();
-const buildingRepository = new FakeBuildingRepository();
-const placeRepository = new FakeBuildingPlaceRepository();
-
-function rawDoc(overrides: Record<string, unknown> = {}): NoticeDoc {
-  return {
-    _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e1"),
-    sourceId: "skku-main",
-    articleNo: 136023,
-    department: "학부통합(학사)",
-    title: "[모집] 테스트",
-    category: "행사/세미나",
-    author: "안찬웅",
-    date: "2026-04-10",
-    views: 100,
-    sourceUrl: "https://skku/x",
-    attachments: [],
-    contentHash: "h",
-    editCount: 0,
-    crawledAt: new Date("2026-04-10T03:00:00.000Z"),
-    ...overrides,
-  } as NoticeDoc;
-}
 
 beforeAll(async () => {
   app = await buildTestApp({
-    imports: [NoticesModule, NoticesTabsModule, NoticesListModule, NoticesAttachmentModule, NoticesDetailModule],
+    imports: [NoticesModule, NoticesTabsModule, NoticesAttachmentModule],
     overrides: [
       { provide: RequestAuthenticator, useValue: new FakeRequestAuthenticator() },
-      { provide: NoticesListRepository, useValue: listRepository },
-      { provide: NoticesDetailRepository, useValue: detailRepository },
-      { provide: BuildingRepository, useValue: buildingRepository },
-      { provide: BuildingPlaceRepository, useValue: placeRepository },
       { provide: Clock, useValue: fakeClock },
     ],
     role: "api",
@@ -88,8 +44,6 @@ afterAll(async () => {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  listRepository.docs = [];
-  detailRepository.docs = [];
 });
 
 describe("GET /notices/tabs", () => {
@@ -348,84 +302,6 @@ describe("GET /notices/tabs", () => {
   });
 });
 
-describe("GET /notices/:sourceId/:articleNo", () => {
-  it("returns 400 INVALID_SOURCE_ID for unknown source", async () => {
-    // Act
-    const res = await request(httpServer).get("/notices/nope/12345");
-
-    // Assert
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("INVALID_SOURCE_ID");
-  });
-
-  it("returns 400 INVALID_PARAMS for non-numeric articleNo", async () => {
-    // Act
-    const res = await request(httpServer).get("/notices/skku-main/abc");
-
-    // Assert
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("INVALID_PARAMS");
-  });
-
-  it("returns 404 NOT_FOUND when data layer returns null", async () => {
-    // Act
-    const res = await request(httpServer).get("/notices/skku-main/999999");
-
-    // Assert
-    expect(res.status).toBe(404);
-    expect(res.body.error.code).toBe("NOT_FOUND");
-  });
-
-  it("maps through toDetailItem: cleanMarkdown → contentMarkdown, legacy body fields omitted", async () => {
-    // Arrange
-    detailRepository.docs = [
-      rawDoc({
-        content: "<p>body</p>",
-        cleanHtml: "<p>body</p>",
-        contentText: "body",
-        cleanMarkdown: "**body**",
-      }),
-    ];
-
-    // Act
-    const res = await request(httpServer).get("/notices/skku-main/136023");
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(res.body.data.contentMarkdown).toBe("**body**");
-    expect(res.body.data).not.toHaveProperty("content");
-    expect(res.body.data).not.toHaveProperty("contentHtml");
-    expect(res.body.data).not.toHaveProperty("contentText");
-    expect(res.body.data).not.toHaveProperty("cleanHtml");
-    expect(res.body.data).not.toHaveProperty("cleanMarkdown");
-  });
-
-  it("contentMarkdown is null when cleanMarkdown missing", async () => {
-    // Arrange
-    detailRepository.docs = [
-      rawDoc({ cleanMarkdown: undefined }),
-    ];
-
-    // Act
-    const res = await request(httpServer).get("/notices/skku-main/136023");
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(res.body.data.contentMarkdown).toBeNull();
-  });
-});
-
-describe("route ordering", () => {
-  it("/tabs is NOT treated as a sourceId", async () => {
-    // Act
-    const res = await request(httpServer).get("/notices/tabs");
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(res.body.data.tabs).toBeDefined();
-  });
-});
-
 describe("GET /notices/proxy/attachment — CORP cross-origin override", () => {
   it("sets Cross-Origin-Resource-Policy: cross-origin on the response", async () => {
     // Act
@@ -437,37 +313,6 @@ describe("GET /notices/proxy/attachment — CORP cross-origin override", () => {
 });
 
 describe("notices bodies", () => {
-  // One notice per summary shape the list and detail map: AI v1 with every optional field, AI v2, and none.
-  const variety = () => [
-    rawDoc({
-      _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d101"),
-      articleNo: 101,
-      cleanMarkdown: "**x**",
-      attachments: [{ name: "a.pdf", url: "https://skku/a.pdf", referer: "https://skku/x" }, { name: "b.hwp", url: "https://skku/b.hwp" }],
-      editCount: 1,
-      editHistory: [{ detectedAt: new Date("2026-04-10T05:00:00.000Z"), oldHash: "a", newHash: "b", titleChanged: false, contentChanged: true, source: "crawler" }],
-      lastModified: new Date("2026-04-10T04:00:00.000Z"),
-      summaryAt: new Date("2026-04-10T06:00:00.000Z"),
-      summaryType: "action_required",
-      summary: "요약",
-      summaryOneLiner: "한 줄",
-      summaryPeriods: [{ label: "신청", startDate: "2026-04-05", startTime: null, endDate: "2026-04-20", endTime: "17:00" }],
-      summaryLocations: [{ label: "600주년기념관", detail: null }],
-      summaryDetails: { target: "학부생", action: null, host: "학생처", impact: null },
-      summaryModel: "model",
-    }),
-    rawDoc({
-      _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d102"),
-      articleNo: 102,
-      summaryAt: "2026-04-10T06:00:00.000Z",
-      summaryVersion: 2,
-      summaryOneLiner: "한 줄",
-      summaryApplication: { status: "dated", windows: [{ startAt: "2026-04-01T09:00:00+09:00", endAt: "2026-04-20T00:00:00+09:00", openEnded: false }] },
-      summaryDates: [{ evidence: "", subject: "신청", role: "apply", endType: "range", startAt: "2026-04-01T09:00:00+09:00", endAt: "2026-04-20T00:00:00+09:00" }],
-    }),
-    rawDoc({ _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d103"), articleNo: 103, category: null, author: null, department: null, contentHash: null }),
-  ];
-
   it.each(["ko", "en", "zh"])("GET /notices/tabs parses with the published noticeTabs wire in %s", async (lang) => {
     // Act
     const res = await request(httpServer).get("/notices/tabs").set("Accept-Language", lang);
@@ -476,43 +321,5 @@ describe("notices bodies", () => {
     expect(res.status).toBe(200);
     expectWire(noticeTabs, res.body.data);
   });
-
-  it.each([101, 102, 103])("GET /notices/skku-main/%s parses with the published noticeDetail wire", async (articleNo) => {
-    // Arrange
-    detailRepository.docs = variety();
-
-    // Act
-    const res = await request(httpServer).get(`/notices/skku-main/${articleNo}`);
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(res.body.data.articleNo).toBe(articleNo);
-    expectWire(noticeDetail, res.body.data);
-  });
 });
 
-describe("GET /notices/:sourceId/:articleNo — the summary, with no screen", () => {
-  const detailDoc = (extra: Record<string, unknown> = {}): NoticeDoc =>
-    rawDoc({ _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d301"), articleNo: 301, cleanMarkdown: "**본문**", ...extra });
-
-  it("serves a null summary for a notice that stores one and for one with none, even when the crawler stored facts and a retired brief, and no screen", async () => {
-    // Arrange
-    const stored = { summaryAt: new Date("2026-04-10T04:00:00Z"), summaryOneLiner: "한 줄", summaryType: "event" };
-    detailRepository.docs = [detailDoc({ facts: { v: 1 }, brief: { questionKey: "recruit" } }), detailDoc({ articleNo: 302, ...stored })];
-
-    // Act
-    const none = await request(httpServer).get("/notices/skku-main/301");
-    const kept = await request(httpServer).get("/notices/skku-main/302");
-
-    // Assert
-    expect(none.status).toBe(200);
-    expect(none.body.data.summary).toBeNull();
-    expect(kept.body.data.summary).toBeNull();
-    for (const res of [none, kept]) {
-      expect(Object.keys(res.body.data)).not.toEqual(expect.arrayContaining(["screen"]));
-    }
-    expect(none.body.data.brief).toBeNull();
-    expectWire(noticeDetail, none.body.data);
-    expectWire(noticeDetail, kept.body.data);
-  });
-});
