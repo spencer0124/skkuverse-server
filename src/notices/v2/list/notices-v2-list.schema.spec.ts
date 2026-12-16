@@ -47,6 +47,20 @@ describe("sourceListRequestV2", () => {
   });
 });
 
+describe("the search text of a list request", () => {
+  it.each([
+    ["  장학  ", "장학"],
+    ["   ", undefined],
+    ["x".repeat(101), undefined],
+    ["abc\u0000def", undefined],
+    [["a"], undefined],
+    [undefined, undefined],
+  ])("reads q %j as %j", (q, expected) => {
+    // Act & Assert
+    expect(sourceListRequestV2.parse({ sourceId: "skku-notice02", q }).q).toBe(expected);
+  });
+});
+
 describe("multiListRequestV2", () => {
   it("reads the comma-joined sourceIds with the same limit, cursor and search", () => {
     // Act

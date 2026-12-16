@@ -23,7 +23,6 @@ export class LocalDevRateLimitPolicy extends RateLimitPolicy {
   private readonly handlers: Readonly<Record<RateLimitClass, RequestHandler>> = {
     general: perIpRateLimit(),
     notices: perIpRateLimit(),
-    "notices-overview": perIpRateLimit(),
   };
 
   constructor(deps: PerimeterDeps) {

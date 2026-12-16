@@ -2,20 +2,14 @@ import { Injectable } from "@nestjs/common";
 import { clusterKeyOf } from "../notices.rules";
 import { CLUSTER_SCAN_FACTOR, MAX_SCANS_PER_PAGE } from "./notices-list.constants";
 import type { ScannedRow } from "./notices-list.document";
-import { toListItem, toListOrder, toNextPage } from "./notices-list.mapper";
+import { toListOrder, toNextPage } from "./notices-list.mapper";
 import { NoticesListRepository } from "./notices-list.repository";
 import { selectShownRows } from "./notices-list.rules";
 import type { NoticeListQuery, NoticePage, NoticeScope, ShownScan } from "./notices-list.types";
-import type { NoticeList } from "./notices-list.wire";
 
 @Injectable()
 export class NoticesListService {
   constructor(private readonly repository: NoticesListRepository) {}
-
-  async listNotices(scope: NoticeScope, query: NoticeListQuery): Promise<NoticeList> {
-    const page = await this.listNoticePage(scope, query);
-    return { notices: page.items.map((notice) => toListItem(notice)), nextCursor: page.nextCursor, hasMore: page.hasMore };
-  }
 
   listNoticePage(scope: NoticeScope, query: NoticeListQuery): Promise<NoticePage> {
     return this.listShownPage(scope, query);

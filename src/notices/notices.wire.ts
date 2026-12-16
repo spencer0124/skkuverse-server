@@ -9,7 +9,7 @@ const scheduleEntry = {
   rrule: z.object({ freq: z.enum(SCHEDULE_FREQUENCIES), byDay: z.array(z.enum(SCHEDULE_WEEKDAYS)).optional(), until: z.iso.date().optional() }).optional(),
   exdate: z.array(z.iso.date()).optional(), gaps: z.array(z.object({ start: schedulePoint, end: schedulePoint })).optional(),
   rdate: z.array(z.object({ start: schedulePoint, end: schedulePoint.optional() })).optional(), place: schedulePlace.optional(),
-  // SEE: docs/reference/notices-api.md ("GET /notices/:sourceId/:articleNo"): `rrule + rdate - exdate - gaps`, capped; `omittedCount` is null for a series with no end.
+  // SEE: docs/reference/notices-api.md ("v2 routes: `/v2/notices`"): `rrule + rdate - exdate - gaps`, capped; `omittedCount` is null for a series with no end.
   occurrences: z.array(z.object({ start: schedulePoint.optional(), end: schedulePoint.optional() })), omittedCount: z.int().min(0).nullable(),
 };
 

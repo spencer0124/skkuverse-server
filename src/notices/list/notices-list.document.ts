@@ -7,8 +7,8 @@ export interface FirstImageMatch {
 
 export type NoticeListRow = Pick<
   NoticeDoc,
-  | "_id" | "sourceId" | "articleNo" | "title" | "category" | "author" | "department" | "date" | "views" | "sourceUrl"
-  | "attachments" | "contentHash" | "editCount" | "crawledAt" | "dupOf" | "listTitle"
+  | "_id" | "sourceId" | "articleNo" | "title" | "department" | "date" | "views" | "sourceUrl"
+  | "crawledAt" | "dupOf" | "listTitle"
 > & { firstImage?: FirstImageMatch | null };
 
 export type ClusterMember = Pick<NoticeDoc, "_id" | "dupOf">;

@@ -20,7 +20,6 @@ const ROW: NoticeDetailRow = {
   title: "제목",
   date: "2026-10-14",
   sourceUrl: "https://www.skku.edu/x",
-  crawledAt: new Date("2026-10-14T05:30:10.676Z"),
   shareCode: "Ab3-_xYz",
 };
 const NO_BLOCKS: NoticeBlocks = { brief: null, audience: null, refs: null };

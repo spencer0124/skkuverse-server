@@ -9,14 +9,12 @@
  * Proved here on fakes: REQUEST_AUTHENTICATOR scripted per Bearer token, and RATE_LIMIT_POLICY counting each class's
  * requests and the principal each carried when its handler ran. A signed-in request reaches the limiter with its
  * user already set; a rejected credential answers 401 and the limiter never counts it; a signed-out request reaches
- * it as anonymous. GET /notices/tabs and /notices/overview are the subjects: the tabs route reads no notice, and the
- * overview binds its own class after the notices one.
+ * it as anonymous. GET /notices/tabs is the subject: it reads no notice.
  */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import { NoticesModule } from "../../../src/notices/notices.module";
-import { NoticesOverviewModule } from "../../../src/notices/overview/notices-overview.module";
 import { NoticesTabsModule } from "../../../src/notices/tabs/notices-tabs.module";
 import { RateLimitPolicy, RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { SchedulingModule } from "../../../src/scheduling/scheduling.module";
@@ -34,7 +32,7 @@ beforeEach(async () => {
   rateLimitPolicy = new FakeRateLimitPolicy();
   // ROLE=api keeps the dispatch sweep poller from starting.
   app = await buildTestApp({
-    imports: [SchedulingModule, NoticesModule, NoticesTabsModule, NoticesOverviewModule],
+    imports: [SchedulingModule, NoticesModule, NoticesTabsModule],
     overrides: [
       { provide: RateLimitPolicy, useValue: rateLimitPolicy },
       { provide: RequestAuthenticator, useValue: authenticator },
@@ -59,30 +57,17 @@ describe("auth runs before the principal-keyed rate limit", () => {
     expect(rateLimitPolicy.principals).toEqual([{ limitClass: "notices", principal: { kind: "user", uid: "uid-valid-token", signInProvider: "anonymous", emailDomain: null } }]);
   });
 
-  it("hands both overview limiters the signed-in user, the notices class first", async () => {
-    // Act
-    const res = await request(httpServer).get("/notices/overview?sourceIds=skku-main&q=scholarship").set("Authorization", "Bearer valid-token");
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(rateLimitPolicy.principals.map(({ limitClass, principal }) => [limitClass, principal?.kind === "user" ? principal.uid : principal?.kind])).toEqual([
-      ["notices", "uid-valid-token"],
-      ["notices-overview", "uid-valid-token"],
-    ]);
-  });
-
   it("answers a rejected credential 401 AUTH_INVALID with every limit count at zero, even with every class refusing", async () => {
     // Arrange
-    for (const limitClass of ["notices", "notices-overview"] as const) rateLimitPolicy.refused.add(limitClass);
+    for (const limitClass of ["general", "notices"] as const) rateLimitPolicy.refused.add(limitClass);
 
     // Act
     const tabs = await request(httpServer).get("/notices/tabs").set("Authorization", "Bearer bad");
-    const overview = await request(httpServer).get("/notices/overview?sourceIds=skku-main&q=scholarship").set("Authorization", "Bearer bad");
 
     // Assert
-    expect([tabs.status, overview.status]).toEqual([401, 401]);
+    expect(tabs.status).toBe(401);
     expect(tabs.body).toEqual({ error: { code: "AUTH_INVALID", message: "Invalid auth token" } });
-    expect(Object.fromEntries(rateLimitPolicy.counts)).toEqual({ general: 0, notices: 0, "notices-overview": 0 });
+    expect(Object.fromEntries(rateLimitPolicy.counts)).toEqual({ general: 0, notices: 0 });
   });
 
   it("hands the notices limiter a signed-out request as anonymous, which it keys by IP", async () => {

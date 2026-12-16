@@ -6,7 +6,7 @@ import type { Logger } from "pino";
 import type { LinkActionType } from "../shared/link-action.wire";
 
 // WHY: bumped on every change here once an overlay is built against it; a set built against another value fails the boot.
-export const PERIMETER_PORTS_VERSION = 4;
+export const PERIMETER_PORTS_VERSION = 5;
 
 export const PERIMETER_MODES = ["overlay", "local-dev", "test"] as const;
 export type PerimeterMode = (typeof PERIMETER_MODES)[number];
@@ -36,7 +36,7 @@ export abstract class RequestAuthenticator {
   abstract authenticate(request: PerimeterRequest): Promise<Authentication>;
 }
 
-export const RATE_LIMIT_CLASSES = ["general", "notices", "notices-overview"] as const;
+export const RATE_LIMIT_CLASSES = ["general", "notices"] as const;
 export type RateLimitClass = (typeof RATE_LIMIT_CLASSES)[number];
 
 export const RATE_LIMITED_BODY = { error: { code: "RATE_LIMIT", message: "Too many requests" } } as const;

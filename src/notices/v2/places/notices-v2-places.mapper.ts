@@ -1,5 +1,5 @@
 import type { ScheduleWindowEntry } from "../../schedule/notices-schedule.types";
-import { textOrNull } from "../../notices.mapper";
+import { textOrNull } from "../notices-v2.mapper";
 import type { PlacedNoticeRow } from "./notices-v2-places.document";
 import { orderBuildings, orderItems } from "./notices-v2-places.rules";
 import type { PlacedNotice, PlacesBuilding, PlacesItem, PlacesWindow } from "./notices-v2-places.types";

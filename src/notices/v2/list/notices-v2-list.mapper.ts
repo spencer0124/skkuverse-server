@@ -1,6 +1,6 @@
 import type { NoticeListRow } from "../../list/notices-list.document";
 import type { NoticePage } from "../../list/notices-list.types";
-import { textOrNull } from "../../notices.mapper";
+import { textOrNull } from "../notices-v2.mapper";
 import { toListTitle } from "./notices-v2-list.rules";
 import type { NoticeListItemV2, NoticeListV2 } from "./notices-v2-list.wire";
 

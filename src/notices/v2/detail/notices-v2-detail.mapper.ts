@@ -1,7 +1,7 @@
 import type { NoticeCopyRef, NoticeDetailRow } from "../../detail/notices-detail.document";
 import type { NoticeParts } from "../../detail/notices-detail.types";
 import type { LinkPreview } from "../../link-previews/notices-link-previews.types";
-import { textOrNull } from "../../notices.mapper";
+import { textOrNull } from "../notices-v2.mapper";
 import type { SourceConfig } from "../../notices.types";
 import type { NoticeDetailV2, NoticePublicV2 } from "./notices-v2-detail.wire";
 

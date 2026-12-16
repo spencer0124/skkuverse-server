@@ -147,7 +147,7 @@ const toPointMinute = ({ start, end }: Pick<Entry, "start" | "end">): number => 
   return point ? toEdge({ date: point.latest ?? point.date, time: point.time }, "end").minute : Number.POSITIVE_INFINITY;
 };
 
-// SEE: docs/reference/notices-api.md ("GET /notices/:sourceId/:articleNo"): an item sorts on its end, else its start, and a point on its last possible minute; an item with more than one occurrence on the latest end among them.
+// SEE: docs/reference/notices-api.md ("v2 routes: `/v2/notices`"): an item sorts on its end, else its start, and a point on its last possible minute; an item with more than one occurrence on the latest end among them.
 export function toTimelineMinute(entry: Entry): number {
   const isOpenEnded = entry.rrule !== undefined && entry.rrule.until === undefined;
   const ends = (entry.rrule !== undefined || (entry.rdate?.length ?? 0) > 0 ? toInstances(isOpenEnded ? { ...entry, rrule: undefined } : entry).instances : []).map((instance) => toPointMinute(toOccurrence(instance)));

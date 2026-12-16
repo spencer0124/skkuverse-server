@@ -1,10 +1,7 @@
 /**
- * NoticesDetailService over FakeNoticesDetailRepository: a stored notice comes back as its detail, a missing
- * or soft-deleted one as null, which the controller answers with 404. The detail's summary is null, whatever the
- * document stores, its schedule from the real NoticesScheduleService: null for a notice with none or
- * one the schema refuses, the stored items for one with, and its brief, audience and refs from the real
- * NoticesBlocksService, each null for a notice that stores none or one the schema refuses. The calendar export is
- * built from the same items.
+ * NoticesDetailService over FakeNoticesDetailRepository: a stored notice comes back as its row with the schedule from the
+ * real NoticesScheduleService and the blocks from the real NoticesBlocksService, by article or by share code; a missing or
+ * soft-deleted one comes back as null, and a notice's other copies are listed by its cluster.
  *
  * src/infra/logger.ts is mocked: a refused schedule logs `notices.schedule.unparsed`.
  */
@@ -20,7 +17,6 @@ import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { BuildingPlaceService } from "../../building/place/building-place.service";
 import { BuildingPlaceDisplayService } from "../../building/place/display/building-place-display.service";
 import { NoticesBlocksService } from "../blocks/notices-blocks.service";
-import { NoticesCalendarService } from "../calendar/notices-calendar.service";
 import type { NoticeDoc } from "../notices.document";
 import { NoticesScheduleService } from "../schedule/notices-schedule.service";
 import type { NoticesDetailRepository } from "./notices-detail.repository";
@@ -51,82 +47,7 @@ beforeEach(() => {
     asReal<ConstructorParameters<typeof BuildingPlaceService>[1]>(new FakeBuildingPlaceRepository()),
   );
   const schedules = new NoticesScheduleService(clock, new BuildingPlaceDisplayService(placeService));
-  service = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock), new NoticesCalendarService(clock));
-});
-
-describe("NoticesDetailService.findNotice", () => {
-  it("returns the stored notice's detail, and null for a missing or soft-deleted one", async () => {
-    // Arrange
-    repository.docs = [doc(), doc({ articleNo: 2, isDeleted: true })];
-
-    // Act
-    const found = await Promise.all([service.findNotice("skku-notice02", 1), service.findNotice("skku-notice02", 2), service.findNotice("skku-notice02", 3)]);
-
-    // Assert
-    expect(found.map((detail) => detail?.articleNo ?? null)).toEqual([1, null, null]);
-  });
-
-  it("serves a null summary for a notice that stores one and for one that does not, and carries no screen", async () => {
-    // Arrange
-    const summaryFields = { summaryAt: new Date("2026-10-13T00:00:00Z"), summaryOneLiner: "한 줄", summaryType: "event" };
-    repository.docs = [doc({ articleNo: 1, ...summaryFields }), doc({ articleNo: 2, facts: { v: 1 }, brief: { questionKey: "recruit" } } as Partial<NoticeDoc>)];
-
-    // Act
-    const [stored, none] = await Promise.all([1, 2].map((articleNo) => service.findNotice("skku-notice02", articleNo)));
-
-    // Assert
-    expect(stored?.summary).toBeNull();
-    expect(none?.summary).toBeNull();
-    expect([stored, none].map((detail) => Object.keys(detail ?? {}).filter((key) => key === "screen"))).toEqual([[], []]);
-    expect(none?.brief).toBeNull();
-  });
-
-  it("serves the stored brief, audience and refs, and null for each a notice does not store", async () => {
-    // Arrange
-    const blocks = {
-      brief: { language: "ko", bullets: [{ text: "신청해요.", quotes: ["q"] }], version: "brief-2" },
-      audience: { level: { include: [{ value: "grad", quote: "q" }] }, status: { include: [], exclude: [] }, version: "audience-1" },
-      refs: { links: [], phones: [{ value: "02-740-1722" }], emails: [], version: "refs-2" },
-    };
-    repository.docs = [doc({ articleNo: 1, ...blocks }), doc({ articleNo: 2 })];
-
-    // Act
-    const [stored, none] = await Promise.all([1, 2].map((articleNo) => service.findNotice("skku-notice02", articleNo)));
-
-    // Assert
-    expect(stored).toMatchObject({
-      brief: { language: "ko", bullets: [{ text: "신청해요." }], version: "brief-2" },
-      audience: { level: { include: ["grad"] }, status: { include: [], exclude: [] } },
-      refs: { phones: [{ value: "02-740-1722" }] },
-    });
-    expect([none?.brief, none?.audience, none?.refs]).toEqual([null, null, null]);
-  });
-
-  it("serves the stored schedule's items, and a null schedule for a notice with none or one the schema refuses", async () => {
-    // Arrange
-    repository.docs = [doc({ articleNo: 1, schedule: storedSchedule }), doc({ articleNo: 2 }), doc({ articleNo: 3, schedule: { ...storedSchedule, items: "refused" } })];
-
-    // Act
-    const [stored, none, refused] = await Promise.all([1, 2, 3].map((articleNo) => service.findNotice("skku-notice02", articleNo)));
-
-    // Assert
-    expect(stored?.schedule?.map((item) => [item.id, item.title])).toEqual([["D1", "설명회"]]);
-    expect(none?.schedule).toBeNull();
-    expect(refused?.schedule).toBeNull();
-  });
-});
-
-describe("NoticesDetailService.exportCalendar", () => {
-  it("exports a stored notice's schedule, and null for a missing or soft-deleted notice", async () => {
-    // Arrange
-    repository.docs = [doc({ articleNo: 1, schedule: storedSchedule }), doc({ articleNo: 2, schedule: storedSchedule, isDeleted: true })];
-
-    // Act
-    const exported = await Promise.all([1, 2, 3].map((articleNo) => service.exportCalendar("skku-notice02", articleNo)));
-
-    // Assert
-    expect(exported.map((calendar) => calendar?.match(/^SUMMARY:.*$/m)?.[0] ?? null)).toEqual(["SUMMARY:설명회", null, null]);
-  });
+  service = new NoticesDetailService(asReal<NoticesDetailRepository>(repository), schedules, new NoticesBlocksService(clock));
 });
 
 describe("NoticesDetailService.findNoticeParts", () => {

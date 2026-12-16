@@ -44,7 +44,7 @@ describe("GET /app/config rate limit", () => {
 
     // Assert
     expect(statuses).toEqual([200, 200]);
-    expect(Object.fromEntries(rateLimitPolicy.counts)).toEqual({ general: 2, notices: 0, "notices-overview": 0 });
+    expect(Object.fromEntries(rateLimitPolicy.counts)).toEqual({ general: 2, notices: 0 });
   });
 
   it("answers 429 RATE_LIMIT when the general class refuses", async () => {

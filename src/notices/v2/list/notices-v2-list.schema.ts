@@ -1,7 +1,28 @@
 import { z } from "zod";
 import { noticesConfig } from "../../notices.config";
-import { toSourceIds } from "../../notices.rules";
-import { listCursor, listLimit, listSearchText } from "../../notices.schema";
+import { NoticesCursorError } from "../../notices.error";
+import type { CursorPayload } from "../../notices.types";
+import { CURSOR_MESSAGE, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT } from "./notices-v2-list.constants";
+import { decodeCursor, toSearchQuery, toSourceIds } from "./notices-v2-list.rules";
+
+// WHY: parseInt is the list routes' contract: "12abc" reads as 12, and anything unreadable is the default.
+const listLimit = z.unknown().optional().transform((raw) => {
+  const parsed = parseInt(raw as string, 10);
+  return Math.min(Math.max(Number.isFinite(parsed) ? parsed : DEFAULT_LIST_LIMIT, 1), MAX_LIST_LIMIT);
+});
+
+const listCursor = z.unknown().optional().transform((raw, ctx): CursorPayload | null => {
+  if (!raw) return null;
+  try {
+    return decodeCursor(raw);
+  } catch (err) {
+    if (!(err instanceof NoticesCursorError)) throw err;
+    ctx.addIssue({ code: "custom", message: CURSOR_MESSAGE, path: [] });
+    return z.NEVER;
+  }
+});
+
+const listSearchText = z.unknown().optional().transform((raw) => toSearchQuery(raw) ?? undefined);
 
 const isKnownSourceId = (id: string): boolean => noticesConfig.sourceById.has(id);
 

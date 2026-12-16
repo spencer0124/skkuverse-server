@@ -87,11 +87,11 @@ const unrelated = map.handlerFor(name);`;
     // Arrange
     const bindings = [
       { middleware: "GeneralRateLimitMiddleware", limitClass: "general" },
-      { middleware: "OverviewRateLimitMiddleware", limitClass: "notices-overview" },
+      { middleware: "ExtraRateLimitMiddleware", limitClass: "extra" },
     ];
 
     // Act & Assert
-    expect(unboundClasses(["general", "notices", "notices-overview"], bindings, ["GeneralRateLimitMiddleware"])).toEqual(["notices", "notices-overview"]);
+    expect(unboundClasses(["general", "notices", "extra"], bindings, ["GeneralRateLimitMiddleware"])).toEqual(["notices", "extra"]);
   });
 
   it.each([
