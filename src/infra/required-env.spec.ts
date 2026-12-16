@@ -559,3 +559,31 @@ describe("requiredValues PERIMETER_SETTINGS_SERVICES", () => {
     expect(() => validateWithEntry({ settingsErrors }, env)).toThrow(/Invalid perimeter[\s\S]*PERIMETER_SETTINGS_SERVICES: a value is missing/);
   });
 });
+
+describe("requiredValues PERIMETER_SETTINGS_USAGE", () => {
+  // WHY: the overlay reads this section, and every role constructs every class (ADR 0023, D4).
+  const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
+
+  it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {
+    // Arrange
+    const env = production({ PERIMETER_MODE: "overlay", ROLE: role });
+    delete env.PERIMETER_SETTINGS_USAGE;
+
+    // Act & Assert
+    expect(listMissingRequired(env).map((v) => v.env)).toEqual(["PERIMETER_SETTINGS_USAGE"]);
+  });
+
+  it.each(["local-dev", "test"])("is not required in %s mode, which reads no overlay settings", (mode) => {
+    // Act & Assert
+    expect(requiredValues({ NODE_ENV: "development", PERIMETER_MODE: mode }).map((v) => v.env)).not.toContain("PERIMETER_SETTINGS_USAGE");
+  });
+
+  it.each(["api", "poller"])("refuses a production overlay boot of ROLE=%s whose usage settings the overlay refuses", (role) => {
+    // Arrange
+    const env = production({ PERIMETER_MODE: "overlay", ROLE: role, PERIMETER_SETTINGS_USAGE: "refused" });
+    const settingsErrors = (settings: Record<string, string>) => (settings.PERIMETER_SETTINGS_USAGE === "refused" ? ["PERIMETER_SETTINGS_USAGE: a value is missing"] : []);
+
+    // Act & Assert
+    expect(() => validateWithEntry({ settingsErrors }, env)).toThrow(/Invalid perimeter[\s\S]*PERIMETER_SETTINGS_USAGE: a value is missing/);
+  });
+});

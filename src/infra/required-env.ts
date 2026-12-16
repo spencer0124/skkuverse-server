@@ -112,6 +112,7 @@ const OVERLAY_SETTINGS_SECTIONS = [
   ["perimeter.settings.quotas", "PERIMETER_SETTINGS_QUOTAS"],
   ["perimeter.settings.access", "PERIMETER_SETTINGS_ACCESS"],
   ["perimeter.settings.services", "PERIMETER_SETTINGS_SERVICES"],
+  ["perimeter.settings.usage", "PERIMETER_SETTINGS_USAGE"],
 ] as const;
 
 export function requiredValues(env: NodeJS.ProcessEnv): RequiredValue[] {
