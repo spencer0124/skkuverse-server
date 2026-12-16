@@ -37,3 +37,6 @@ explain-diff/
 
 # Claude Code isolation worktrees (full checkouts of this repo)
 .claude/worktrees/
+
+# Added by ggshield
+.cache_ggshield
