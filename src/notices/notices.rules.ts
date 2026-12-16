@@ -1,33 +1,9 @@
-import { AppError } from "../http/app.error";
-import { MAX_QUERY_CODEPOINTS, MAX_SOURCE_IDS } from "./notices.constants";
 import type { NoticeDoc } from "./notices.document";
 import type { CategoryConfig, CategoryPicker, ExcludeReasonMap, SourceConfig } from "./notices.types";
 
 /** SEE: docs/decisions/0005-notice-dispatch-content-group.md — the copies of one article share the crawler's `dupOf`. */
 export function clusterKeyOf(notice: Pick<NoticeDoc, "_id" | "dupOf">): string {
   return (notice.dupOf ?? notice._id).toHexString();
-}
-
-// WHY: a code-point count, so 100 emoji pass like 100 letters, and a control character drops the search.
-export function toSearchQuery(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  const hasControl = [...trimmed].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
-  if (trimmed.length === 0 || hasControl || [...trimmed].length > MAX_QUERY_CODEPOINTS) return null;
-  return trimmed;
-}
-
-export function toSourceIds(raw: string, isKnown: (id: string) => boolean): string[] {
-  const ids = raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (ids.length === 0 || ids.length > MAX_SOURCE_IDS) {
-    throw new AppError("INVALID_PARAMS", `sourceIds: 1-${MAX_SOURCE_IDS} comma-separated source IDs required`, 400);
-  }
-  const unknown = ids.find((id) => !isKnown(id));
-  if (unknown !== undefined) throw new AppError("INVALID_SOURCE_ID", `unknown sourceId: ${unknown}`, 400);
-  return ids;
 }
 
 function fixedProblems(sourceId: string, sourceIds: ReadonlySet<string>): string[] {

@@ -1,70 +1,16 @@
 /**
  * The root's shared decisions: the cluster key that makes the copies of one article one push and one list row, the
- * summary type, the search text, the source-id list and the
  * cross-references of the committed tab files.
  */
 
 import { ObjectId } from "mongodb";
-import { AppError } from "../http/app.error";
 import {
   categoryReferenceProblems,
   clusterKeyOf,
   excludeReasonProblems,
-  toSearchQuery,
-  toSourceIds,
 } from "./notices.rules";
 import type { CategoryConfig, SourceConfig } from "./notices.types";
 
-
-describe("toSearchQuery", () => {
-  it.each([
-    ["  hello  ", "hello"],
-    ["가".repeat(100), "가".repeat(100)],
-    ["😀".repeat(100), "😀".repeat(100)],
-    ["", null],
-    ["   ", null],
-    ["x".repeat(101), null],
-    ["😀".repeat(101), null],
-    ["abc\u0000def", null],
-    ["abc\u007fdef", null],
-    [["a"], null],
-    [undefined, null],
-  ])("%j → %j", (raw, expected) => {
-    // Act & Assert
-    expect(toSearchQuery(raw)).toBe(expected);
-  });
-});
-
-describe("toSourceIds", () => {
-  const known = (id: string): boolean => id.startsWith("ok-");
-
-  it("splits, trims and drops empty ids", () => {
-    // Act & Assert
-    expect(toSourceIds(" ok-a, ,ok-b ,", known)).toEqual(["ok-a", "ok-b"]);
-  });
-
-  it("takes one id and twenty ids", () => {
-    // Arrange
-    const twenty = Array.from({ length: 20 }, (_, i) => `ok-${i}`).join(",");
-
-    // Act & Assert
-    expect([toSourceIds("ok-a", known), toSourceIds(twenty, known)].map((ids) => ids.length)).toEqual([1, 20]);
-  });
-
-  it.each(["", " , ", Array.from({ length: 21 }, (_, i) => `ok-${i}`).join(",")])("refuses no ids or more than twenty (%#)", (raw) => {
-    // Act & Assert
-    expect(() => toSourceIds(raw, known)).toThrow(
-      new AppError("INVALID_PARAMS", "sourceIds: 1-20 comma-separated source IDs required", 400),
-    );
-  });
-
-  it("checks the count before the ids, and names the first unknown id", () => {
-    // Act & Assert
-    expect(() => toSourceIds("ok-a,nope,also-nope", known)).toThrow(
-      new AppError("INVALID_SOURCE_ID", "unknown sourceId: nope", 400),
-    );
-  });
-});
 
 describe("categoryReferenceProblems", () => {
   const sourceIds = new Set(["a", "b", "c"]);

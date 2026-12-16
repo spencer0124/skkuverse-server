@@ -24,7 +24,7 @@ A maintainer's local server holds credentials that reach real people. So `NODE_E
 | `REGIONAL_BUS` | `off` | `on` | No TOPIS call for the regional routes (7800): neither its realtime poller (`jongro-7800`) nor its daily line sync (`jongro-path-7800`) runs. On a database where no 7800 poller ever stored its stations (a laptop's `_dev`), `/bus/live/gyeonggi7800` answers `503 JONGRO_REGISTRY_UNAVAILABLE` and logs `bus.jongro.registry_missing` at most every 30 s; where they are stored, it answers `noData`, as for a stopped poller. The key's daily quota is limited. Production may set it `off`. |
 | `GBIS` | `off` | `on` | No GBIS call for 7800's seats: its seat poller (`gbis-seats-7800`) does not run, so `/bus/live/gyeonggi7800` serves every `vehicle.seatsLeft` as `null` once the stored answer is 200 s old. The key's GBIS quota is limited. Production may set it `off`. |
 
-No switch turns the rate limit off: the perimeter mode chooses the limiter. `local-dev` limits each IP to `LOCAL_DEV_REQUESTS_PER_MINUTE` in each rate-limit class (`general`, `notices`, `notices-overview`; `src/perimeter/local-dev/rate-limit-policy.ts`), and every simulator request comes from one loopback address, so a burst past that answers 429 the way a deployed server does.
+No switch turns the rate limit off: the perimeter mode chooses the limiter. `local-dev` limits each IP to `LOCAL_DEV_REQUESTS_PER_MINUTE` in each rate-limit class (`general`, `notices`; `src/perimeter/local-dev/rate-limit-policy.ts`), and every simulator request comes from one loopback address, so a burst past that answers 429 the way a deployed server does.
 
 `CACHE=off` leaves one cache on: the 5-second `bus_cache` read cache, which is shorter than the app's poll interval.
 

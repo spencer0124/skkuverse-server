@@ -33,7 +33,7 @@ A path written `perimeter/…` is under `src/`.
 | Port | Decides | Called by |
 | --- | --- | --- |
 | `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, one of our services, or rejected. It may also return fields for the request's access line | The authentication middleware, before any limiter |
-| `RATE_LIMIT_POLICY` | The handler for a rate-limit class (`general`, `notices`, `notices-overview`) | The limiter middleware classes and their route bindings |
+| `RATE_LIMIT_POLICY` | The handler for a rate-limit class (`general`, `notices`) | The limiter middleware classes and their route bindings |
 | `ACCESS_POLICY` | Whether a principal may use a route's access class (`notices-list`, `notices-item`): allowed, or refused as `unauthenticated` (401) or `forbidden` (403) | `AccessRouteGuard`, bound with the class by a handler's `@AccessRoute(…)`, after the authentication middleware and before any pipe |
 | `INTERNAL_AUTHORIZER` | Whether a caller may use an internal scope | `InternalScopeGuard`, bound with the scope by a handler's `@InternalRoute(…)` |
 | `MINIAPP_PUSH_AUTHORIZER`, `MINIAPP_PUSH_QUOTA` | Whether a call may send or read as the mini app in its path, and whether a send fits the configured quota | The push sender service (`src/miniapps/sender/`), for every push route |

@@ -5,9 +5,7 @@
  * sender allowed.
  */
 import axios from "axios";
-import express from "express";
 import type { AddressInfo } from "node:net";
-import request from "supertest";
 import { LoopbackServers } from "../../../__tests__/helpers/nest/loopback-servers";
 import { describeAccessPolicyContract } from "../../../__tests__/helpers/perimeter/access-policy.contract";
 import { describeAbuseSignalsContract } from "../../../__tests__/helpers/perimeter/abuse-signals.contract";
@@ -146,12 +144,6 @@ describe("the LocalDev class for requestAuthenticator, verifying with the real f
 });
 
 describe("the LocalDev class for rateLimitPolicy", () => {
-  const servers = new LoopbackServers();
-
-  afterEach(async () => {
-    await servers.closeAll();
-  });
-
   it("serves each class with a handler of its own", () => {
     // Arrange
     const policy = new LOCAL_DEV_CLASSES.rateLimitPolicy(perimeterTestDeps());
@@ -161,32 +153,6 @@ describe("the LocalDev class for rateLimitPolicy", () => {
 
     // Assert
     expect(handlers.size).toBe(RATE_LIMIT_CLASSES.length);
-  });
-
-  // WHY: /notices/overview passes the notices and the notices-overview bindings; one shared count would spend two.
-  it("counts a request that passes two classes once in each", async () => {
-    // Arrange
-    const policy = new LOCAL_DEV_CLASSES.rateLimitPolicy(perimeterTestDeps());
-    const app = express();
-    app.use(policy.handlerFor("notices"), policy.handlerFor("notices-overview"));
-    app.get("/notices/overview", (_req, res) => {
-      res.json({ ok: true });
-    });
-    const server = await servers.serve(app);
-    const alone = express();
-    alone.use(new LOCAL_DEV_CLASSES.rateLimitPolicy(perimeterTestDeps()).handlerFor("notices-overview"));
-    alone.get("/notices/overview", (_req, res) => {
-      res.json({ ok: true });
-    });
-    const aloneServer = await servers.serve(alone);
-
-    // Act
-    const res = await request(server).get("/notices/overview");
-    const aloneRes = await request(aloneServer).get("/notices/overview");
-
-    // Assert
-    expect(res.status).toBe(200);
-    expect(res.headers["ratelimit-remaining"]).toBe(aloneRes.headers["ratelimit-remaining"]);
   });
 });
 

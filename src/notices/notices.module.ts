@@ -1,5 +1,4 @@
-import { MiddlewareConsumer, Module, RequestMethod, type NestModule } from "@nestjs/common";
-import { NoticesOverviewRateLimitMiddleware } from "../http/notices-overview-rate-limit.middleware";
+import { MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { NoticesRateLimitMiddleware } from "../http/notices-rate-limit.middleware";
 import { RequestAuthenticationMiddleware } from "../http/request-authentication.middleware";
 
@@ -12,6 +11,5 @@ export class NoticesModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(RequestAuthenticationMiddleware).forRoutes("notices");
     consumer.apply(NoticesRateLimitMiddleware).forRoutes("notices");
-    consumer.apply(NoticesOverviewRateLimitMiddleware).forRoutes({ path: "notices/overview", method: RequestMethod.GET });
   }
 }

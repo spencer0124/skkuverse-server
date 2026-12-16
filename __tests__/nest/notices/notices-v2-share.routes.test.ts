@@ -292,7 +292,7 @@ describe("the perimeter on the share routes", () => {
     const refused = await request(app.getHttpServer()).get(url);
 
     // Assert
-    expect(counted).toMatchObject({ notices: 1, "notices-overview": 0 });
+    expect(counted).toMatchObject({ notices: 1 });
     expect(refused.status).toBe(429);
     expect(refused.body).toEqual({ error: { code: "RATE_LIMIT", message: "Too many requests" } });
   });

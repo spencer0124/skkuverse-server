@@ -22,7 +22,6 @@ audience: internal
 | GET | `/notices/proxy/attachment` | optional | The attachment proxy |
 | GET | `/notices/:sourceId/:articleNo` | optional | One notice's detail |
 | GET | `/notices/:sourceId/:articleNo/schedule.ics` | optional | One notice's schedule as an iCalendar file |
-| GET | `/notices/overview` | optional | Deprecated: a stub, a null overview for every valid search (`?q=&sourceIds=`) |
 | GET | `/v2/notices/source/:sourceId` | optional | One source's notices, cursor-paged, as the next app version reads them |
 | GET | `/v2/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`), in the same shape |
 | GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the next app version reads it |
@@ -32,15 +31,14 @@ audience: internal
 | GET | `/v2/notices/places` | optional | Up to seven days' schedule entries grouped by the campus building their places stand in (`?from=&to=`), for the map tab |
 | POST | `/internal/notices/dispatch-pending` | internal | The crawler's ping that starts an FCM dispatch sweep |
 
-The controllers are the source of truth for the routes: one per flow under `src/notices/` (`tabs/`, `list/`, `detail/`, `overview/`, `attachment/`, `dispatch/`, `v2/list/`, `v2/places/`, `v2/detail/`), each `notices-<flow>.controller.ts`; the dispatch one is `@Controller("internal/notices")` and the three `v2` ones `@Controller("v2/notices")`.
+The controllers are the source of truth for the routes: one per flow under `src/notices/` (`tabs/`, `attachment/`, `dispatch/`, `v2/list/`, `v2/places/`, `v2/detail/`), each `notices-<flow>.controller.ts`; the dispatch one is `@Controller("internal/notices")` and the three `v2` ones `@Controller("v2/notices")`.
 
 ## Common rules
 
 - **Authentication:** optional on `/notices` and `/v2/notices`. A request without a bearer token is anonymous; one with a token is verified, and a rejected token answers 401 `AUTH_INVALID` before anything else decides. `src/http/request-authentication.middleware.ts` asks `REQUEST_AUTHENTICATOR` (ADR 0023) and sets `req.principal`, bound on `/notices` and `/v2/notices` before the rate limit (the design notes say why). `/internal/notices` is authorized by `INTERNAL_AUTHORIZER` instead, under the `notices.dispatch` scope (its section below).
-- **Access:** a handler that declares an access class with `@AccessRoute(<class>)` asks `ACCESS_POLICY` ([ADR 0023](../decisions/0023-perimeter-ports.md)) for it, after authentication and before validation. The list routes (`GET /notices` and `GET /notices/source/:sourceId`, their `/v2/notices` counterparts, and `GET /notices/overview`, which has none) declare `notices-list`; the detail routes, both `schedule.ics` paths and `GET /v2/notices/places` declare `notices-item`. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN`, whose messages name no rule. What a class admits is decided outside this repository.
+- **Access:** a handler that declares an access class with `@AccessRoute(<class>)` asks `ACCESS_POLICY` ([ADR 0023](../decisions/0023-perimeter-ports.md)) for it, after authentication and before validation. The `/v2/notices` list routes declare `notices-list`; the detail, share and public routes, `schedule.ics` and `GET /v2/notices/places` declare `notices-item`. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN`, whose messages name no rule. What a class admits is decided outside this repository.
 - **Rate limit:** `/notices` and `/v2/notices` are limited by the `notices` rate-limit class, which `RATE_LIMIT_POLICY` decides ([ADR 0023](../decisions/0023-perimeter-ports.md)). A refused request answers 429 `RATE_LIMIT` with `Retry-After`, and may carry `RateLimit-*` headers. The limits and how requests are counted belong to the production implementation, outside this repository's contract.
 - **Language:** `Accept-Language` picks the language of `label` and the other localized copy (`ko` or `en`; `zh` falls back to `en`).
-- **Deprecated:** a field or route marked deprecated is kept for released app versions and removed at the forced update (umbrella ADR 0012, D8): `summary` on the list item and on the detail, which is `null` on every notice, and `GET /notices/overview`. `contracts/produced/` carries `"deprecated": true` and the sentence above on each field of a wire (the detail's and the list item's `summary`, and the overview's `data` and `meta`). `views` is not deprecated: both generations of routes serve it. The overview route also answers a `Deprecation` header.
 
 ## GET /notices/tabs
 
@@ -108,35 +106,9 @@ The notice's schedule as an iCalendar file (RFC 5545), `Content-Type: text/calen
 
 Each event also carries `DTSTAMP` (the request's time), `SUMMARY` (the title) and `URL` (the notice's `sourceUrl`). Lines end in CRLF and fold at 75 octets.
 
-## GET /notices/overview
-
-Deprecated: kept for released app versions; removed at the forced update. A stub kept for the released app, which asks for an AI answer card above a search and hides the card when it gets none. Every valid request answers `200` with a null overview, whatever the query, and the server reads no notice and calls no other service. The route goes when the forced update ships (umbrella ADR 0012, D8), and until then it answers `Deprecation: @1795791600` (RFC 9745, 2026-11-28 00:00 KST) with no `Link` and no `Sunset`; an error answer carries none.
-
-**Parameters**
-
-| Name | Required | Rule |
-| --- | --- | --- |
-| `q` | yes | Same rule as the list search: trimmed, 1–100 Unicode codepoints, no control characters |
-| `sourceIds` | yes | 1–20 comma-separated known source ids — the search screen's current scope |
-
-**Response**: always `200` for a valid query, with `Cache-Control: no-store`:
-
-```json
-{
-  "meta": { "lang": "ko", "cached": false, "reason": "unavailable" },
-  "data": { "overview": null }
-}
-```
-
-`data.overview` is typed as the object the earlier route served, with `lead`, `points`, `sources`, `lang` and `generatedAt`, or `null` (`src/notices/overview/notices-overview.wire.ts`). The server only ever sends `null`. `meta.reason` is one of `no_results`, `no_answer` and `unavailable` in that wire, and only `unavailable` is sent.
-
-**Errors**: `400 INVALID_PARAMS` (bad `q` or `sourceIds`), `400 INVALID_SOURCE_ID`, `429 RATE_LIMIT`. Besides the `notices` class, the route passes the `notices-overview` class (`src/http/notices-overview-rate-limit.middleware.ts` binds it), refused the same way.
-
-**Client obligations**: hide the card when `data.overview` is `null`, including on `429`.
-
 ## v2 routes: `/v2/notices`
 
-The routes of the next app version. They read the same stored notices as the released routes and serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list, the detail nor the share and public routes below sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`, and there is no overview under `/v2/notices`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
+The notice routes of the app. They serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list, the detail nor the share and public routes below sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
 
 **List** (`GET /v2/notices/source/:sourceId` for one source, `GET /v2/notices?sourceIds=a,b` for several, one to twenty ids in one comma-joined `sourceIds`):
 
@@ -357,7 +329,7 @@ The internal route the crawler calls after a crawl cycle that stored a new notic
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | `INVALID_SOURCE_ID` | A `sourceId` that `sources.json` does not hold |
-| 400 | `INVALID_PARAMS` | A share code on `GET /v2/notices/share/:code` that is not eight characters of `A-Z`, `a-z`, `0-9`, `_` and `-`, a window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a bad overview `q`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
+| 400 | `INVALID_PARAMS` | A share code on `GET /v2/notices/share/:code` that is not eight characters of `A-Z`, `a-z`, `0-9`, `_` and `-`, a window on `GET /v2/notices/places` with one bound alone, `to` before `from` or longer than seven days, a non-numeric `articleNo`, a missing or repeated `sourceIds` or one naming more than `MAX_SOURCE_IDS`, a missing or malformed attachment `url`, a disallowed attachment `referer` |
 | 400 | `INVALID_DATE` | A `from` or `to` on `GET /v2/notices/places` that is not a calendar day `YYYY-MM-DD` |
 | 400 | `INVALID_CURSOR` | A cursor that fails base64url decoding, JSON parsing or its shape check |
 | 401 | `AUTH_INVALID` | A bearer token that fails verification |
@@ -385,7 +357,6 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |
 | The cursor, limit and search text both list generations parse | `notices.rules.ts` (`decodeCursor`), `notices.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |
 | The detail's `schedule`: the stored schedule parsed, its occurrences expanded and its places named | `schedule/`, and the published shape in `notices.wire.ts` |
-| `GET /notices/overview`: the stub answer and its query check | `overview/` |
 | `GET /notices/proxy/attachment` | `attachment/`, with the outbound policy behind `OUTBOUND_POLICY` (`src/perimeter/perimeter.ports.ts`) |
 | `POST /internal/notices/dispatch-pending` and the safety-net poller | `dispatch/` |
 | Push topics | `notices.topics.ts` |
@@ -398,11 +369,11 @@ The choices behind the routes above, kept out of the module doc.
 - **Envelope.** The notices routes share the common `{ meta, data }` envelope; a second shape would make every client know two.
 - **Cursor `(date, _id)`.** `date` is a day (`YYYY-MM-DD`), or a day and a minute (`YYYY-MM-DD HH:mm`) on boards crawled before 2026-08-06, so a tiebreak is required. The cursor carries `date` as stored and `decodeCursor` accepts both shapes; both sides compare it as a string, so the filter and the sort agree across the two shapes; `_id` is unique even inside one crawler batch, never rewritten, and its embedded time orders a day's notices. The cursor wire keeps `{d, c, i}`, and `c` is still emitted and accepted but never read, so a rollback can decode it (ADR 0007). The cursor filter is a two-branch `$or` (earlier date, or the same date and a lower `_id`), and the start-date floor and the cursor sit in separate `$and` clauses so the two `date` bounds never collide.
 - **Inclusion projections.** Lists and the detail name every field they read, so a field the crawler adds later is never served by accident.
-- **One body path.** The detail serves only `contentMarkdown` (the crawler's `cleanMarkdown`), `null` rather than an empty string when there is none, so the app falls back to `sourceUrl`; conversion quality is the crawler's. The list keeps `hasContent` as a flag.
-- **A null `summary`.** Released app versions parse the key as nullable, so both released wires keep it and serve `null`; no stored summary field is read, and the `type` parameter the released list accepted is dropped, not refused, because a released app version may still send one.
+- **One body path.** The detail serves only `contentMarkdown` (the crawler's `cleanMarkdown`), `null` rather than an empty string when there is none, so the app falls back to `sourceUrl`; conversion quality is the crawler's.
+- **No `summary`.** No route serves a stored summary field, and the `type` parameter an earlier list accepted is ignored, not refused, because an installed app version may still send one.
 - **Auth before the limiter, as middleware.** Nest runs middleware before guards, and the limiter may read `req.principal`, so a guard would set it too late ([ADR 0010](../decisions/0010-server-architecture.md), D7).
 - **`sources.json` is the server's copy.** It adds the UX metadata (campus, category, availability) the crawler's selector config lacks, so editing it needs no app release.
-- **The calendar export is a file, not the envelope.** The handler returns a `StreamableFile`, which `ResponseInterceptor` passes through, so no handler takes `@Res()`; the iCalendar text is written by hand (`detail/notices-detail.rules.ts`, from the items the detail serves, its content lines by `src/shared/icalendar.util.ts`), since the subset is small and no library is a dependency.
+- **The calendar export is a file, not the envelope.** The handler returns a `StreamableFile`, which `ResponseInterceptor` passes through, so no handler takes `@Res()`; the iCalendar text is written by hand (`calendar/notices-calendar.rules.ts`, from the items the detail serves, its content lines by `src/shared/icalendar.util.ts`), since the subset is small and no library is a dependency.
 - **The occurrences are expanded by hand.** `schedule/notices-schedule.rules.ts` repeats a stored rule, which is only `daily` or `weekly` with `byDay` and a day `until`, with no interval, count or time zone. Rejected: rrule.js, whose README says it leaves out a `DTSTART` that its rule does not fall on, against RFC 5545, and any iCalendar library, since `exdate` on a plain span, `gaps` and `24:00` have no iCalendar meaning and stay custom either way.
 - **One read serves every window.** No index answers which notices touch a window: the dates that bound an entry sit on its start, end, `latest`, `until`, extra occurrences and parts, and a series with no `until` has no last day. So `GET /v2/notices/places` reads every notice that stores a place id once per cache period, keeps each schedule parsed and each window it answered until the next read, and computes a window in memory. The read examines only those notices: the poller keeps a sparse index on each place-id path, and the planner serves the filter's `$or` from the two with no hint, so a missing index costs a collection scan, never an error. Rejected: one partial index on both paths, which the planner uses only under a hint (tried on MongoDB 8.0), so the read would fail without it and wait a release; and a bound on the posting date, which would drop a long series posted long before the window.
 - **A deleted notice is a 404.** The crawler soft-deletes; lists hide it and the detail answers 404, which clears the app's cache entry.

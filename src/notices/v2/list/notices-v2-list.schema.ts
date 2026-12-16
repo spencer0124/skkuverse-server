@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { noticesConfig } from "../../notices.config";
 import { NoticesCursorError } from "../../notices.error";
-import { toSearchQuery, toSourceIds } from "../../notices.rules";
 import type { CursorPayload } from "../../notices.types";
 import { CURSOR_MESSAGE, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT } from "./notices-v2-list.constants";
-import { decodeCursor } from "./notices-v2-list.rules";
+import { decodeCursor, toSearchQuery, toSourceIds } from "./notices-v2-list.rules";
 
 // WHY: parseInt is the list routes' contract: "12abc" reads as 12, and anything unreadable is the default.
 const listLimit = z.unknown().optional().transform((raw) => {

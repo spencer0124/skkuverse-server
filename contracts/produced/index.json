@@ -338,20 +338,6 @@
       "POST internal/notices/dispatch-pending"
     ]
   },
-  "notices-overview.overviewData": {
-    "source": "src/notices/overview/notices-overview.wire.ts",
-    "export": "overviewData",
-    "routes": [
-      "GET notices/overview"
-    ]
-  },
-  "notices-overview.overviewMeta": {
-    "source": "src/notices/overview/notices-overview.wire.ts",
-    "export": "overviewMeta",
-    "routes": [
-      "GET notices/overview"
-    ]
-  },
   "notices-tabs.noticeTabs": {
     "source": "src/notices/tabs/notices-tabs.wire.ts",
     "export": "noticeTabs",

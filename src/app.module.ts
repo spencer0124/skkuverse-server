@@ -63,7 +63,6 @@ import { MapEventDetailsModule } from "./map/event-details/map-event-details.mod
 import { NoticesModule } from "./notices/notices.module";
 import { NoticesTabsModule } from "./notices/tabs/notices-tabs.module";
 import { NoticesListModule } from "./notices/list/notices-list.module";
-import { NoticesOverviewModule } from "./notices/overview/notices-overview.module";
 import { NoticesAttachmentModule } from "./notices/attachment/notices-attachment.module";
 import { NoticesDetailModule } from "./notices/detail/notices-detail.module";
 import { NoticesDispatchModule } from "./notices/dispatch/notices-dispatch.module";
@@ -173,12 +172,10 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     NoticesModule,
     NoticesTabsModule,
     NoticesListModule,
-    NoticesOverviewModule,
     NoticesAttachmentModule,
-    // WHY: last of the /notices routes: /notices/:sourceId/:articleNo would catch every two-segment path above.
     NoticesDetailModule,
     NoticesDispatchModule,
-    // WHY: after the released /notices routes, whose modules these import, and the list before the detail: /v2/notices/:sourceId/:articleNo would catch /v2/notices/source/:sourceId.
+    // WHY: after the modules these import, and the list before the detail: /v2/notices/:sourceId/:articleNo would catch /v2/notices/source/:sourceId.
     NoticesV2Module,
     NoticesV2ListModule,
     NoticesV2PlacesModule,

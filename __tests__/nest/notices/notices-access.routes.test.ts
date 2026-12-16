@@ -23,7 +23,6 @@ import { NoticesLinkPreviewsRepository } from "../../../src/notices/link-preview
 import { NoticesListModule } from "../../../src/notices/list/notices-list.module";
 import { NoticesListRepository } from "../../../src/notices/list/notices-list.repository";
 import { NoticesModule } from "../../../src/notices/notices.module";
-import { NoticesOverviewModule } from "../../../src/notices/overview/notices-overview.module";
 import { NoticesTabsModule } from "../../../src/notices/tabs/notices-tabs.module";
 import { NoticesV2DetailModule } from "../../../src/notices/v2/detail/notices-v2-detail.module";
 import { NoticesV2ListModule } from "../../../src/notices/v2/list/notices-v2-list.module";
@@ -48,7 +47,6 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOTICE = "skku-notice02/1001";
 const ROUTES: ReadonlyArray<readonly [AccessClass, string]> = [
-  ["notices-list", "/notices/overview?sourceIds=skku-notice02&q=scholarship"],
   ["notices-list", "/v2/notices"],
   ["notices-list", "/v2/notices/source/skku-notice02"],
   ["notices-item", `/v2/notices/${NOTICE}`],
@@ -69,7 +67,6 @@ beforeAll(async () => {
       NoticesModule,
       NoticesTabsModule,
       NoticesListModule,
-      NoticesOverviewModule,
       NoticesAttachmentModule,
       NoticesDetailModule,
       NoticesDispatchModule,

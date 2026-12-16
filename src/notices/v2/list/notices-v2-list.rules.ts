@@ -1,6 +1,7 @@
+import { AppError } from "../../../http/app.error";
 import { NoticesCursorError } from "../../notices.error";
 import type { CursorPayload } from "../../notices.types";
-import { STORED_LIST_TITLE_VERSION } from "./notices-v2-list.constants";
+import { MAX_QUERY_CODEPOINTS, MAX_SOURCE_IDS, STORED_LIST_TITLE_VERSION } from "./notices-v2-list.constants";
 
 export function toListTitle(stored: unknown): string | null {
   if (typeof stored !== "object" || stored === null) return null;
@@ -34,4 +35,26 @@ export function decodeCursor(str: unknown): CursorPayload {
   if (crawledAt !== undefined && !isIsoTime(crawledAt)) throw new NoticesCursorError("cursor.c must be a parseable ISO datetime");
   if (!isMatch(id, OID_RE)) throw new NoticesCursorError("cursor.i must be a 24-hex ObjectId");
   return crawledAt === undefined ? { d: day, i: id } : { d: day, c: crawledAt, i: id };
+}
+
+// WHY: a code-point count, so 100 emoji pass like 100 letters, and a control character drops the search.
+export function toSearchQuery(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  const hasControl = [...trimmed].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+  if (trimmed.length === 0 || hasControl || [...trimmed].length > MAX_QUERY_CODEPOINTS) return null;
+  return trimmed;
+}
+
+export function toSourceIds(raw: string, isKnown: (id: string) => boolean): string[] {
+  const ids = raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (ids.length === 0 || ids.length > MAX_SOURCE_IDS) {
+    throw new AppError("INVALID_PARAMS", `sourceIds: 1-${MAX_SOURCE_IDS} comma-separated source IDs required`, 400);
+  }
+  const unknown = ids.find((id) => !isKnown(id));
+  if (unknown !== undefined) throw new AppError("INVALID_SOURCE_ID", `unknown sourceId: ${unknown}`, 400);
+  return ids;
 }

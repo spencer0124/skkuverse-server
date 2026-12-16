@@ -2,9 +2,10 @@
  * The cursor's cross-release decoding (ADR 0007) and toListTitle: the stored `listTitle` serves its `text` when it is of the current version and the text is a non-empty
  * string; every other stored value, which is any that the server cannot read as that, serves null and never throws.
  */
+import { AppError } from "../../../http/app.error";
 import { NoticesCursorError } from "../../notices.error";
 import type { CursorPayload } from "../../notices.types";
-import { decodeCursor, toListTitle } from "./notices-v2-list.rules";
+import { decodeCursor, toListTitle, toSearchQuery, toSourceIds } from "./notices-v2-list.rules";
 
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
@@ -99,4 +100,54 @@ describe("decodeCursor — every stored date shape", () => {
       expect(() => decodeCursor(cursor)).toThrow(NoticesCursorError);
     },
   );
+});
+
+describe("toSearchQuery", () => {
+  it.each([
+    ["  hello  ", "hello"],
+    ["가".repeat(100), "가".repeat(100)],
+    ["😀".repeat(100), "😀".repeat(100)],
+    ["", null],
+    ["   ", null],
+    ["x".repeat(101), null],
+    ["😀".repeat(101), null],
+    ["abc\u0000def", null],
+    ["abc\u007fdef", null],
+    [["a"], null],
+    [undefined, null],
+  ])("%j → %j", (raw, expected) => {
+    // Act & Assert
+    expect(toSearchQuery(raw)).toBe(expected);
+  });
+});
+
+describe("toSourceIds", () => {
+  const known = (id: string): boolean => id.startsWith("ok-");
+
+  it("splits, trims and drops empty ids", () => {
+    // Act & Assert
+    expect(toSourceIds(" ok-a, ,ok-b ,", known)).toEqual(["ok-a", "ok-b"]);
+  });
+
+  it("takes one id and twenty ids", () => {
+    // Arrange
+    const twenty = Array.from({ length: 20 }, (_, i) => `ok-${i}`).join(",");
+
+    // Act & Assert
+    expect([toSourceIds("ok-a", known), toSourceIds(twenty, known)].map((ids) => ids.length)).toEqual([1, 20]);
+  });
+
+  it.each(["", " , ", Array.from({ length: 21 }, (_, i) => `ok-${i}`).join(",")])("refuses no ids or more than twenty (%#)", (raw) => {
+    // Act & Assert
+    expect(() => toSourceIds(raw, known)).toThrow(
+      new AppError("INVALID_PARAMS", "sourceIds: 1-20 comma-separated source IDs required", 400),
+    );
+  });
+
+  it("checks the count before the ids, and names the first unknown id", () => {
+    // Act & Assert
+    expect(() => toSourceIds("ok-a,nope,also-nope", known)).toThrow(
+      new AppError("INVALID_SOURCE_ID", "unknown sourceId: nope", 400),
+    );
+  });
 });
