@@ -12,7 +12,7 @@ audience: internal
 > The request and response contracts of the read-only `/notices/*` and `/v2/notices/*` routes and the `/internal/notices/*` dispatch trigger. The design is in [explanation/notices-architecture.md](../explanation/notices-architecture.md), the FCM dispatch decision in [decisions/0003](../decisions/0003-fcm-dispatch-cloud-function-claim-lease.md).
 
 > [!NOTE]
-> Every route except `GET /notices/proxy/attachment` and the two `schedule.ics` paths answers in the server's common `{ meta, data }` envelope (`src/http/response.interceptor.ts`). The attachment proxy streams the file body itself, and the calendar export is an iCalendar file.
+> Every route except `GET /notices/proxy/attachment` and the `schedule.ics` path answers in the server's common `{ meta, data }` envelope (`src/http/response.interceptor.ts`). The attachment proxy streams the file body itself, and the calendar export is an iCalendar file.
 
 ## Summary
 
@@ -20,12 +20,10 @@ audience: internal
 | --- | --- | --- | --- |
 | GET | `/notices/tabs` | optional | The server-driven tab layout |
 | GET | `/notices/proxy/attachment` | optional | The attachment proxy |
-| GET | `/notices/:sourceId/:articleNo` | optional | One notice's detail |
-| GET | `/notices/:sourceId/:articleNo/schedule.ics` | optional | One notice's schedule as an iCalendar file |
-| GET | `/v2/notices/source/:sourceId` | optional | One source's notices, cursor-paged, as the next app version reads them |
+| GET | `/v2/notices/source/:sourceId` | optional | One source's notices, cursor-paged, as the app reads them |
 | GET | `/v2/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`), in the same shape |
-| GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the next app version reads it |
-| GET | `/v2/notices/:sourceId/:articleNo/schedule.ics` | optional | The same iCalendar file under the `v2` prefix |
+| GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the app reads it |
+| GET | `/v2/notices/:sourceId/:articleNo/schedule.ics` | optional | One notice's schedule as an iCalendar file |
 | GET | `/v2/notices/share/:code` | optional | The same detail, found by a notice's share code |
 | GET | `/v2/notices/:sourceId/:articleNo/public` | optional | The notice's public form: its whole detail as `full`, or its title and board page as `card` |
 | GET | `/v2/notices/places` | optional | Up to seven days' schedule entries grouped by the campus building their places stand in (`?from=&to=`), for the map tab |
@@ -36,7 +34,7 @@ The controllers are the source of truth for the routes: one per flow under `src/
 ## Common rules
 
 - **Authentication:** optional on `/notices` and `/v2/notices`. A request without a bearer token is anonymous; one with a token is verified, and a rejected token answers 401 `AUTH_INVALID` before anything else decides. `src/http/request-authentication.middleware.ts` asks `REQUEST_AUTHENTICATOR` (ADR 0023) and sets `req.principal`, bound on `/notices` and `/v2/notices` before the rate limit (the design notes say why). `/internal/notices` is authorized by `INTERNAL_AUTHORIZER` instead, under the `notices.dispatch` scope (its section below).
-- **Access:** a handler that declares an access class with `@AccessRoute(<class>)` asks `ACCESS_POLICY` ([ADR 0023](../decisions/0023-perimeter-ports.md)) for it, after authentication and before validation. The `/v2/notices` list routes declare `notices-list`; the detail, share and public routes, `schedule.ics` and `GET /v2/notices/places` declare `notices-item`. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN`, whose messages name no rule. What a class admits is decided outside this repository.
+- **Access:** a handler that declares an access class with `@AccessRoute(<class>)` asks `ACCESS_POLICY` ([ADR 0023](../decisions/0023-perimeter-ports.md)) for it, after authentication and before validation. The `/v2/notices` list routes declare `notices-list`; the detail, `schedule.ics` and `GET /v2/notices/places` declare `notices-item`; the share and public routes declare no class. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN`, whose messages name no rule. What a class admits is decided outside this repository.
 - **Rate limit:** `/notices` and `/v2/notices` are limited by the `notices` rate-limit class, which `RATE_LIMIT_POLICY` decides ([ADR 0023](../decisions/0023-perimeter-ports.md)). A refused request answers 429 `RATE_LIMIT` with `Retry-After`, and may carry `RateLimit-*` headers. The limits and how requests are counted belong to the production implementation, outside this repository's contract.
 - **Language:** `Accept-Language` picks the language of `label` and the other localized copy (`ko` or `en`; `zh` falls back to `en`).
 
@@ -255,7 +253,7 @@ The blocks and the schedule of the detail:
 
 ## GET /v2/notices/places
 
-A window of up to seven days' notice schedule entries, grouped by the campus building their places stand in, for the next app version's map tab: a marker per building and a sheet that lists its entries. Authentication and the rate limit are those of `/v2/notices`.
+A window of up to seven days' notice schedule entries, grouped by the campus building their places stand in, for the app's map tab: a marker per building and a sheet that lists its entries. Authentication and the rate limit are those of `/v2/notices`.
 
 | Query | Rule |
 | --- | --- |
@@ -349,13 +347,13 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | The notice document type | `notices.document.ts` |
 | `GET /notices/tabs` | `tabs/` |
 | The row a v2 detail reads: the notice, its schedule and blocks, its copies | `detail/` |
-| The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
+| The iCalendar text the `schedule.ics` route serves, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
 | `GET /v2/notices/:sourceId/:articleNo`, its `schedule.ics`, `GET /v2/notices/share/:code` and `GET /v2/notices/:sourceId/:articleNo/public`: the detail, the export, the detail by share code and the public form, read through `NoticesDetailService` | `v2/detail/` |
 | `GET /v2/notices/places`: the window, the cached read of the placed notices, the earliest copy of each, the grouping by building and the order | `v2/places/`, the window's entries from `NoticesScheduleService.describeWindow` |
 | The `/v2/notices` authentication and limiter binding | `v2/notices-v2.module.ts` |
 | The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |
-| The cursor, limit and search text both list generations parse | `notices.rules.ts` (`decodeCursor`), `notices.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |
+| The cursor, limit and search text the list parses | `v2/list/notices-v2-list.rules.ts` (`decodeCursor`), `v2/list/notices-v2-list.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |
 | The detail's `schedule`: the stored schedule parsed, its occurrences expanded and its places named | `schedule/`, and the published shape in `notices.wire.ts` |
 | `GET /notices/proxy/attachment` | `attachment/`, with the outbound policy behind `OUTBOUND_POLICY` (`src/perimeter/perimeter.ports.ts`) |
 | `POST /internal/notices/dispatch-pending` and the safety-net poller | `dispatch/` |
