@@ -19,8 +19,6 @@ audience: internal
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | GET | `/notices/tabs` | optional | The server-driven tab layout |
-| GET | `/notices/source/:sourceId` | optional | One source's notices, cursor-paged |
-| GET | `/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`) |
 | GET | `/notices/proxy/attachment` | optional | The attachment proxy |
 | GET | `/notices/:sourceId/:articleNo` | optional | One notice's detail |
 | GET | `/notices/:sourceId/:articleNo/schedule.ics` | optional | One notice's schedule as an iCalendar file |
@@ -84,52 +82,6 @@ The tab layout the app's notices screen renders, built from `categories.json` an
 ```
 
 `excludeReason` is an i18n key and `excludeReasonText` its copy from `exclude-reasons.json` in the request's language. `maxSelection` is the category's cap, lowered to the number of sources the tab lists.
-
-## GET /notices/source/:sourceId
-
-Query: `cursor` (base64url), `limit` (clamped to 1–50; unreadable means 20), `q` (optional search text, matched against the title and the text of each stored brief bullet; one that is empty, over 100 code points or holds a control character is dropped, never an error).
-
-```jsonc
-{
-  "meta": { "lang": "ko", "count": 2 },
-  "data": {
-    "notices": [
-      {
-        "id": "69d2024f8e7a44b79c89f936",
-        "sourceId": "skku-main",
-        "articleNo": 136023,
-        "title": "[모집] 2026 학생 창업유망팀 ...",
-        "category": "행사/세미나",
-        "author": "안찬웅",
-        "department": "학부통합(학사)",
-        "date": "2026-04-10",
-        "views": 7865,
-        "sourceUrl": "https://www.skku.edu/...",
-        "hasContent": true,
-        "hasAttachments": true,
-        "isEdited": true,
-        "summary": null
-      }
-    ],
-    "nextCursor": "eyJkIjoi...",
-    "hasMore": true
-  }
-}
-```
-
-- **`summary` is `null` on every item.** The key stays because released app versions parse it as nullable; the list reads no summary field. Deprecated: kept for released app versions; removed at the forced update.
-- **`type` is dropped.** A released app version may still send `type=action_required|event|informational`; the server ignores it, so the page is the unfiltered list, and an unknown value is no longer a `400`.
-- **`views` is the board's view count** as of the last crawl.
-- **The cursor payload is `{d, c, i}`.** `c` (the old `crawledAt`) is still sent and accepted but never read, so a rollback can decode it. Clients treat the cursor as an opaque string. Background: [decisions/0007-notice-ordering-key.md](../decisions/0007-notice-ordering-key.md).
-
-## GET /notices (several sources)
-
-`?sourceIds=a,b,c` with the same `limit`, `cursor` and `q` as above. The ids go in one `sourceIds`, comma-separated; a repeated `sourceIds` key is `400 INVALID_PARAMS`, as on `GET /notices/overview`. The named sources are merged into one list, newest first. `src/notices/list/notices-list.schema.ts` and `src/notices/list/notices-list.wire.ts` are the source of truth for the parameters and the response shape.
-
-- **Each article once.** An article posted on several of the named sources, or posted again on one, is one row, as its newest copy in the list (umbrella ADR 0001). Copies are the notices with the same `dupOf`, which the crawler writes; a notice without `dupOf` is an article of its own.
-- **The copy served.** The row is the first copy in list order: the latest `date`, then the highest `id`. It keeps its own `id`, `sourceId` and `articleNo`, and sits at that copy's place in the list. A copy is hidden only when another copy in the read sorts before it, and the crawler never moves either key, so a refresh of `crawledAt` or `views` between two page reads changes no row.
-- **Paging.** `limit`, `hasMore` and `nextCursor` count served rows. The cursor is the last row served, so an article never appears on two pages. A page can hold fewer than `limit` rows while `hasMore` is `true`, when a long run of copies uses up its scans; only `hasMore` says the list ended.
-- **One source.** `GET /notices/source/:sourceId`, or a `sourceIds` that names one source, collapses a board's own reposts the same way, so its tab no longer shows one notice twice.
 
 ## GET /notices/proxy/attachment
 
@@ -261,10 +213,15 @@ The routes of the next app version. They read the same stored notices as the rel
 | Query | Rule |
 | --- | --- |
 | `limit` | Read with `parseInt` and clamped to 1 to 50; unreadable means 20 |
-| `cursor` | The `nextCursor` of the previous page, opaque; a cursor of the released list is read too. A malformed one is `400 INVALID_CURSOR` |
+| `cursor` | The `nextCursor` of the previous page, opaque; a cursor of the earlier list is read too. A malformed one is `400 INVALID_CURSOR` |
 | `q` | Optional search text, matched against the title and the text of each stored brief bullet; one that is empty, over 100 code points or holds a control character is dropped, never an error |
 
-Any other query key, `type` included, is ignored. Paging, the one-row-per-article rule of a read of several sources, and the order are those of `GET /notices` above.
+Any other query key, `type` included, is ignored. Notices come newest first, and the cursor is `{d, c, i}`: `c` is still sent and accepted but never read, so a rollback can decode it (background: [decisions/0007-notice-ordering-key.md](../decisions/0007-notice-ordering-key.md)).
+
+- **Each article once.** An article posted on several of the named sources, or posted again on one, is one row, as its newest copy in the list (umbrella ADR 0001). Copies are the notices with the same `dupOf`, which the crawler writes; a notice without `dupOf` is an article of its own.
+- **The copy served.** The row is the first copy in list order: the latest `date`, then the highest notice id. It keeps its own `sourceId` and `articleNo`, and sits at that copy's place in the list. A copy is hidden only when another copy in the read sorts before it, and the crawler never moves either key, so a refresh of `crawledAt` or `views` between two page reads changes no row.
+- **Paging.** `limit`, `hasMore` and `nextCursor` count served rows. The cursor is the last row served, so an article never appears on two pages. A page can hold fewer than `limit` rows while `hasMore` is `true`, when a long run of copies uses up its scans; only `hasMore` says the list ended.
+- **One source.** `GET /v2/notices/source/:sourceId`, or a `sourceIds` that names one source, collapses a board's own reposts the same way, so its tab never shows one notice twice.
 
 ```jsonc
 {
@@ -423,30 +380,6 @@ What the route answers:
 - **Freshness.** One cached read of every notice that stores a place id serves every window for five minutes, and a failed reload serves the last read for an hour. Each schedule is parsed, and each window answered, once per read. A schedule the crawler stores reaches the route within five minutes.
 - **Building.** A window whose entries store a place id needs building to name their sheets, so a failed building read answers 500, never an empty window.
 
-## What goes when the released routes go
-
-The `v2` files import no wire, controller or mapper of the released routes, and nothing in them changes when these go. Whole files:
-
-| What | Files |
-| --- | --- |
-| The overview stub | `src/notices/overview/`, `src/http/notices-overview-rate-limit.middleware.ts`, its binding in `src/notices/notices.module.ts`, the `notices-overview` entry of `RATE_LIMIT_CLASSES` in `src/perimeter/perimeter.ports.ts`, `NoticesOverviewModule` in `src/app.module.ts`, `contracts/produced/notices-overview.*` |
-| The released list | `src/notices/list/notices-list.controller.ts`, `notices-list.wire.ts`, `notices-list.schema.ts` with their specs, `contracts/produced/notices-list.*` |
-| The released detail | `src/notices/detail/notices-detail.controller.ts`, `notices-detail.wire.ts`, `notices-detail.mapper.ts`, `notices-detail.schema.ts` with their specs, `contracts/produced/notices-detail.*` |
-| Their tests | `__tests__/contracts/notices-deprecated-fields.test.ts`, the released-route cases of `__tests__/nest/notices/` |
-
-Edits in files that stay:
-
-| File | Delete |
-| --- | --- |
-| `list/notices-list.service.ts` | `listNotices`; `listNoticePage` stays |
-| `list/notices-list.mapper.ts` | `toListItem` |
-| `detail/notices-detail.service.ts`, `.query.ts`, `.document.ts` | `findNotice`; the `category`, `author`, `lastModified`, `crawledAt` and `editHistory` fields of the row and of `DETAIL_PROJECTION` |
-| `notices.constants.ts`, `notices.rules.ts`, `notices.types.ts`, `notices.document.ts` | `LEGACY_FIELD_META` |
-
-`link-previews/` stays: `v2/detail/` reads it.
-
-`calendar/` stays: it builds the iCalendar text both `schedule.ics` routes serve, and `v2/detail/` reads it. `detail/notices-detail.controller.ts` takes the released `schedule.ics` route with it; `NoticesDetailService.exportCalendar` goes with that route, and `dupOf` stays in the detail projection, which the `v2` detail reads through.
-
 ## POST /internal/notices/dispatch-pending
 
 The internal route the crawler calls after a crawl cycle that stored a new notice, not callable by clients: `INTERNAL_AUTHORIZER` authorizes it under the `notices.dispatch` scope ([ADR 0023](../decisions/0023-perimeter-ports.md)).
@@ -484,7 +417,6 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | Tab files (`categories.json`, `sources.json`, `exclude-reasons.json`), loaded and checked at import | `notices.config.ts`, `notices.schema.ts`, `notices.rules.ts` |
 | The notice document type | `notices.document.ts` |
 | `GET /notices/tabs` | `tabs/` |
-| `GET /notices/source/:sourceId`, `GET /notices`: reads, index, projection, cursor, list item | `list/` |
 | `GET /notices/:sourceId/:articleNo` and its `schedule.ics` | `detail/` |
 | The iCalendar text both `schedule.ics` routes serve, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |

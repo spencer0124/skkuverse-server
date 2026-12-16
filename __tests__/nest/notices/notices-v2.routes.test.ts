@@ -782,30 +782,15 @@ describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
 });
 
 describe("the released routes beside the v2 ones", () => {
-  it("still serve the views and the edit info on the detail and the list item, with a null summary", async () => {
+  it("still serve the views and the edit info on the detail, with a null summary", async () => {
     // Arrange
-    listRepository.docs = [notice(1, { editCount: 1 })];
     detailRepository.docs = [notice(1, { editCount: 1, editHistory: [] })];
 
     // Act
-    const list = await request(app.getHttpServer()).get("/notices/source/skku-notice02");
     const detail = await request(app.getHttpServer()).get("/notices/skku-notice02/1001");
 
     // Assert
-    expect(list.body.data.notices[0]).toMatchObject({ id: idOf(1).toHexString(), views: 41, hasContent: true, isEdited: true, summary: null });
     expect(detail.body.data).toMatchObject({ id: idOf(1).toHexString(), views: 41, summary: null, editInfo: { count: 1 } });
-  });
-
-  it("serve no image on the list item, whatever the body holds", async () => {
-    // Arrange
-    listRepository.docs = [notice(1, { cleanMarkdown: "![](https://www.skku.edu/_attach/image/a.png)" })];
-
-    // Act
-    const list = await request(app.getHttpServer()).get("/notices/source/skku-notice02");
-
-    // Assert
-    expect(Object.keys(list.body.data.notices[0] as object)).not.toEqual(expect.arrayContaining(["image"]));
-    expect(JSON.stringify(list.body.data)).not.toContain("a.png");
   });
 
   it("keep the tabs and the overview to themselves: neither answers under the v2 prefix", async () => {

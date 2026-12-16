@@ -205,7 +205,7 @@ async function ensureIndexesAsThePoller(): Promise<void> {
 }
 
 function list(query: string): request.Test {
-  return request(app.getHttpServer()).get(`/notices${query}`);
+  return request(app.getHttpServer()).get(`/v2/notices${query}`);
 }
 
 function ping(target: NestExpressApplication = app, body: Record<string, unknown> = { source: "crawler" }): request.Test {
@@ -219,7 +219,7 @@ function articleNos(res: request.Response): number[] {
   return (res.body.data.notices as Array<{ articleNo: number }>).map((n) => n.articleNo);
 }
 
-describe("GET /notices/source/:sourceId over real documents", () => {
+describe("GET /v2/notices/source/:sourceId, paging and filters over real documents", () => {
   it("pages newest first, breaks a date tie by _id (not crawledAt), and stops with hasMore false", async () => {
     // Arrange
     await notices.insertMany([
@@ -243,7 +243,7 @@ describe("GET /notices/source/:sourceId over real documents", () => {
     expect(articleNos(third)).toEqual([5]);
     expect([first.body.data.hasMore, second.body.data.hasMore, third.body.data.hasMore]).toEqual([true, true, false]);
     expect(third.body.data.nextCursor).toBeNull();
-    expect(first.body.meta).toEqual({ lang: "ko", count: 2 });
+    expect(first.body.meta).toEqual({ lang: "ko" });
   });
 
   it("says hasMore false when exactly `limit` notices remain", async () => {
@@ -260,7 +260,7 @@ describe("GET /notices/source/:sourceId over real documents", () => {
 
   it("serves a list item built from the list projection", async () => {
     // Arrange
-    await notices.insertOne(notice({ _id: oid(42), date: "2026-10-12", editCount: 2 }));
+    await notices.insertOne(notice({ _id: oid(42), date: "2026-10-12" }));
 
     // Act
     const res = await list("/source/bio-undergrad");
@@ -268,20 +268,14 @@ describe("GET /notices/source/:sourceId over real documents", () => {
     // Assert
     expect(res.body.data.notices).toEqual([
       {
-        id: "00000000000000000000002a",
         sourceId: "bio-undergrad",
         articleNo: 352,
         title: "2025학년도 2학기 학생성공 창의장학생·정용지 창의장학생 신청 안내/~11월 1…",
-        category: null,
-        author: "관리자",
+        listTitle: null,
         department: "생명과학과(학부)",
         date: "2026-10-12",
         views: 1035,
-        sourceUrl: "http://bio.skku.edu/bbs/board.php?bo_table=N4&wr_id=352&page=3",
-        hasContent: true,
-        hasAttachments: true,
-        isEdited: true,
-        summary: null,
+        image: null,
       },
     ]);
   });
@@ -430,7 +424,7 @@ describe("GET /v2/notices/source/:sourceId list title over real documents", () =
   });
 });
 
-describe("GET /notices list without its hinted index", () => {
+describe("GET /v2/notices list without its hinted index", () => {
   it("answers 500 for every list read once sourceId_1_date_-1__id_-1 is gone, not a slower full scan", async () => {
     // Arrange
     await notices.insertOne(notice());
@@ -449,7 +443,7 @@ describe("GET /notices list without its hinted index", () => {
   });
 });
 
-describe("GET /notices?sourceIds= over real documents", () => {
+describe("GET /v2/notices?sourceIds= over real documents", () => {
   it("merges the named sources by date across pages and leaves the others out", async () => {
     // Arrange
     await notices.insertMany([
@@ -471,7 +465,7 @@ describe("GET /notices?sourceIds= over real documents", () => {
   });
 });
 
-describe("GET /notices?sourceIds= over copies the crawler linked", () => {
+describe("GET /v2/notices?sourceIds= over copies the crawler linked", () => {
   const linked = () => [
     notice({ _id: oid(31), articleNo: 31, sourceId: "bio-undergrad", date: "2026-10-12", dupOf: oid(31), crawledAt: new Date("2026-10-12T01:00:00Z") }),
     notice({ _id: oid(32), articleNo: 32, sourceId: "skku-notice02", date: "2026-10-11", dupOf: oid(31), crawledAt: new Date("2026-10-12T02:00:00Z") }),
@@ -513,7 +507,7 @@ describe("GET /notices?sourceIds= over copies the crawler linked", () => {
   });
 });
 
-describe("GET /notices q search over real documents", () => {
+describe("GET /v2/notices/source/:sourceId q search over real documents", () => {
   const storedBrief = (text: string): Record<string, unknown> => ({ language: "ko", version: "brief-2", bullets: [{ q: 1, text, quotes: ["본문"] }] });
 
   beforeEach(async () => {

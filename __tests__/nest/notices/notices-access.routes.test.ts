@@ -48,8 +48,6 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOTICE = "skku-notice02/1001";
 const ROUTES: ReadonlyArray<readonly [AccessClass, string]> = [
-  ["notices-list", "/notices"],
-  ["notices-list", "/notices/source/skku-notice02"],
   ["notices-list", "/notices/overview?sourceIds=skku-notice02&q=scholarship"],
   ["notices-list", "/v2/notices"],
   ["notices-list", "/v2/notices/source/skku-notice02"],

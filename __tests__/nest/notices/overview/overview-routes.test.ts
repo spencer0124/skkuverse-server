@@ -181,14 +181,6 @@ describe("overview rate limit", () => {
       rateLimitPolicy.refused.clear();
     }
   });
-
-  it("leaves the list endpoint on its own, larger limit", async () => {
-    // Act
-    const res = await get("/notices?sourceIds=skku-main", "198.51.100.7");
-
-    // Assert
-    expect(res.status).toBe(200);
-  });
 });
 
 // WHY: the route stays for the released app until the forced update (umbrella ADR 0012, D8); the released app reads no header.

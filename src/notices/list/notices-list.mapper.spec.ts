@@ -1,14 +1,12 @@
 /**
- * The list's reshaping: the list item and the page cut from a read of limit + 1, and the cursor encoding
+ * The list's reshaping: the page cut from a read of limit + 1, and the cursor encoding
  * (ADR 0007: `c` is still emitted, so a rollback can decode it).
- *
- * The item carries a null summary and no row: nothing the crawler writes after the first save reaches it.
  *
  * The rows read by id come back in the served rows' order, whatever order the read returned them in.
  */
 import { ObjectId } from "mongodb";
-import { decodeCursor } from "../notices.rules";
-import { encodeCursor, toListItem, toListOrder, toNextPage } from "./notices-list.mapper";
+import { readCursor } from "../../../__tests__/helpers/notices/cursor";
+import { encodeCursor, toListOrder, toNextPage } from "./notices-list.mapper";
 
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
@@ -25,63 +23,12 @@ describe("encodeCursor", () => {
     expect(decoded).toEqual({ d: "2026-04-01", c: ISO, i: OID });
   });
 
-  it("round-trips through decodeCursor", () => {
+  it("round-trips through the cursor payload", () => {
     // Act
     const payload = { d: "2026-04-01", c: ISO, i: OID };
 
     // Assert
-    expect(decodeCursor(encodeCursor(payload))).toEqual(payload);
-  });
-});
-
-describe("toListItem", () => {
-  const base = {
-    _id: new ObjectId(OID),
-    sourceId: "skku-notice02",
-    articleNo: 140577,
-    title: "제목",
-    date: "2026-10-14",
-    crawledAt: new Date(ISO),
-    sourceUrl: "https://www.skku.edu/x",
-  };
-
-  it("serves defaults for every optional field the crawler may leave out", () => {
-    // Act
-    const item = toListItem(base);
-
-    // Assert
-    expect(item).toEqual({
-      id: OID,
-      sourceId: "skku-notice02",
-      articleNo: 140577,
-      title: "제목",
-      category: null,
-      author: null,
-      department: null,
-      date: "2026-10-14",
-      views: 0,
-      sourceUrl: "https://www.skku.edu/x",
-      hasContent: false,
-      hasAttachments: false,
-      isEdited: false,
-      summary: null,
-    });
-  });
-
-  it("serves a null summary, whatever summary fields the row carries", () => {
-    // Arrange
-    const stored = Object.assign({}, base, { summaryAt: new Date(ISO), summaryOneLiner: "한 줄", summaryType: "event" });
-
-    // Act & Assert
-    expect(toListItem(stored).summary).toBeNull();
-  });
-
-  it("turns empty strings to null, and reads content, attachments and edits as flags", () => {
-    // Act
-    const item = toListItem({ ...base, category: "", author: "작성자", views: 7, contentHash: "h", attachments: [{ name: "a", url: "u" }], editCount: 2 });
-
-    // Assert
-    expect(item).toMatchObject({ category: null, author: "작성자", views: 7, hasContent: true, hasAttachments: true, isEdited: true });
+    expect(readCursor(encodeCursor(payload))).toEqual(payload);
   });
 });
 
@@ -94,7 +41,7 @@ describe("toNextPage", () => {
 
     // Assert
     expect(next.hasMore).toBe(true);
-    expect(decodeCursor(next.nextCursor)).toEqual({ d: "2026-10-12", c: ISO, i: OID });
+    expect(readCursor(next.nextCursor)).toEqual({ d: "2026-10-12", c: ISO, i: OID });
   });
 
   it("has no cursor and no next page without such a row", () => {

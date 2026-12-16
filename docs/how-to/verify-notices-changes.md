@@ -32,8 +32,8 @@ npm test            # Jest, the notices suites included
 With the server running (`npm run dev`):
 
 1. `GET /notices/tabs`: every tab of `categories.json`, the picker tabs with their `sources`, labels in the `Accept-Language` language.
-2. `GET /notices/source/<sourceId>?limit=2`, then the same request with the returned `nextCursor`: the next page, with no row repeated or skipped.
-3. `GET /notices?sourceIds=<a>,<b>`: an article posted on both boards appears once, and paging with `nextCursor` never repeats it.
+2. `GET /v2/notices/source/<sourceId>?limit=2`, then the same request with the returned `nextCursor`: the next page, with no row repeated or skipped.
+3. `GET /v2/notices?sourceIds=<a>,<b>`: an article posted on both boards appears once, and paging with `nextCursor` never repeats it.
 4. `GET /notices/<sourceId>/<articleNo>`: `contentMarkdown` is there, and `content`, `contentText` and `cleanHtml` are not.
 5. Error paths: an unknown `articleNo` is 404; an unknown `sourceId` is 400 `INVALID_SOURCE_ID`, with no database call; an unknown `type` is 400; a broken `cursor` is 400 `INVALID_CURSOR`; a repeated `sourceIds` key is 400 `INVALID_PARAMS`.
 6. A repeat request with `If-None-Match` set to the returned `ETag` answers 304.

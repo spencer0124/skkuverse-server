@@ -8,7 +8,7 @@ import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
 import type { NoticesListRepository } from "../../list/notices-list.repository";
 import { NoticesListService } from "../../list/notices-list.service";
 import type { NoticeDoc } from "../../notices.document";
-import { decodeCursor } from "../../notices.rules";
+import { decodeCursor } from "./notices-v2-list.rules";
 import { NoticesV2ListService } from "./notices-v2-list.service";
 
 const doc = (n: number, date: string, extra: Partial<NoticeDoc> = {}): NoticeDoc => ({

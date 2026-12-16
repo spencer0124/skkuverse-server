@@ -21,9 +21,11 @@ import { NoticesDetailRepository } from "../../../src/notices/detail/notices-det
 import { noticeDetail } from "../../../src/notices/detail/notices-detail.wire";
 import { NoticesListModule } from "../../../src/notices/list/notices-list.module";
 import { NoticesListRepository } from "../../../src/notices/list/notices-list.repository";
-import { noticeList } from "../../../src/notices/list/notices-list.wire";
 import type { NoticeDoc } from "../../../src/notices/notices.document";
 import { NoticesModule } from "../../../src/notices/notices.module";
+import { NoticesV2ListModule } from "../../../src/notices/v2/list/notices-v2-list.module";
+import { noticeListV2 } from "../../../src/notices/v2/list/notices-v2-list.wire";
+import { NoticesV2Module } from "../../../src/notices/v2/notices-v2.module";
 import { RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { FakeRequestAuthenticator } from "../../helpers/fakes/perimeter/request-authenticator.fake";
 import { expectWire } from "../../helpers/contracts/expect-wire";
@@ -44,7 +46,7 @@ const detailRepository = new FakeNoticesDetailRepository();
 
 beforeAll(async () => {
   app = await buildTestApp({
-    imports: [NoticesModule, NoticesListModule, NoticesDetailModule],
+    imports: [NoticesModule, NoticesListModule, NoticesDetailModule, NoticesV2Module, NoticesV2ListModule],
     overrides: [
       { provide: RequestAuthenticator, useValue: new FakeRequestAuthenticator() },
       { provide: NoticesListRepository, useValue: listRepository },
@@ -73,7 +75,7 @@ describe("production notice documents", () => {
     expect(shapes).toEqual(documents.map(() => ["number", "string", true, true]));
   });
 
-  it("page through GET /notices one at a time, each page a published list body", async () => {
+  it("page through GET /v2/notices one at a time, each page a published list body", async () => {
     // Arrange
     const sourceIds = [...new Set(documents.map((doc) => doc.sourceId))].join(",");
     const served: string[] = [];
@@ -81,16 +83,16 @@ describe("production notice documents", () => {
 
     // Act
     do {
-      const query: string = `/notices?sourceIds=${sourceIds}&limit=1${cursor ? `&cursor=${cursor}` : ""}`;
+      const query: string = `/v2/notices?sourceIds=${sourceIds}&limit=1${cursor ? `&cursor=${cursor}` : ""}`;
       const res = await request(httpServer).get(query);
       expect(res.status).toBe(200);
-      expectWire(noticeList, res.body.data);
-      served.push(...res.body.data.notices.map((notice: { id: string }) => notice.id));
+      expectWire(noticeListV2, res.body.data);
+      served.push(...res.body.data.notices.map((notice: { sourceId: string; articleNo: number }) => `${notice.sourceId}/${notice.articleNo}`));
       cursor = res.body.data.nextCursor;
     } while (cursor !== null && served.length <= documents.length);
 
     // Assert
-    expect([...served].sort()).toEqual(documents.map((doc) => doc._id.toHexString()).sort());
+    expect([...served].sort()).toEqual(documents.map((doc) => `${doc.sourceId}/${doc.articleNo}`).sort());
   });
 
   it.each(documents.map((doc) => [doc.sourceId, doc.articleNo] as const))(

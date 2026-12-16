@@ -14,11 +14,12 @@ import { FakeNoticesListRepository } from "../../../__tests__/helpers/fakes/noti
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { NoticeDoc } from "../notices.document";
 import type { CursorPayload } from "../notices.types";
-import { clusterKeyOf, decodeCursor } from "../notices.rules";
+import { clusterKeyOf } from "../notices.rules";
+import { readCursor } from "../../../__tests__/helpers/notices/cursor";
 import type { NoticesListRepository } from "./notices-list.repository";
 import { CLUSTER_SCAN_FACTOR, MAX_SCANS_PER_PAGE } from "./notices-list.constants";
 import { NoticesListService } from "./notices-list.service";
-import type { NoticeList } from "./notices-list.wire";
+import type { NoticePage } from "./notices-list.types";
 
 const doc = (n: number, date: string, extra: Partial<NoticeDoc> = {}): NoticeDoc => ({
   _id: new ObjectId(n.toString(16).padStart(24, "0")),
@@ -35,7 +36,7 @@ function serviceAt(repository: FakeNoticesListRepository): NoticesListService {
   return new NoticesListService(asReal<NoticesListRepository>(repository));
 }
 
-describe("NoticesListService.listNotices", () => {
+describe("NoticesListService.listNoticePage", () => {
   it("serves a page newest first with the cursor of its last item, and no cursor on the last page", async () => {
     // Arrange
     const repository = new FakeNoticesListRepository();
@@ -43,33 +44,19 @@ describe("NoticesListService.listNotices", () => {
     const service = serviceAt(repository);
 
     // Act
-    const first = await service.listNotices("skku-notice02", { limit: 2, cursor: null });
-    const second = await service.listNotices("skku-notice02", { limit: 2, cursor: decodeCursor(first.nextCursor) });
+    const first = await service.listNoticePage("skku-notice02", { limit: 2, cursor: null });
+    const second = await service.listNoticePage("skku-notice02", { limit: 2, cursor: readCursor(first.nextCursor) });
 
     // Assert
-    expect(first.notices.map((n) => n.articleNo)).toEqual([3, 2]);
+    expect(first.items.map((n) => n.articleNo)).toEqual([3, 2]);
     expect(first.hasMore).toBe(true);
     expect(second).toMatchObject({ hasMore: false, nextCursor: null });
-    expect(second.notices.map((n) => n.articleNo)).toEqual([1]);
+    expect(second.items.map((n) => n.articleNo)).toEqual([1]);
   });
 
-  it("serves a null summary for a notice that stores one and for one that does not, with no row on either", async () => {
-    // Arrange
-    const summaryFields = { summaryAt: new Date("2026-10-13T00:00:00Z"), summaryType: "action_required", summaryOneLiner: "한 줄", summaryPeriods: [{ label: "신청", endDate: "2026-10-26", endTime: "18:00" }] };
-    const repository = new FakeNoticesListRepository();
-    repository.docs = [doc(2, "2026-10-14", { ...summaryFields, facts: { v: 1 } } as Partial<NoticeDoc>), doc(1, "2026-10-13")];
-    const service = serviceAt(repository);
-
-    // Act
-    const { notices } = await service.listNotices("skku-notice02", { limit: 10, cursor: null });
-
-    // Assert
-    expect(notices.map((n) => n.summary)).toEqual([null, null]);
-    expect(notices.map((n) => "row" in n)).toEqual([false, false]);
-  });
 });
 
-describe("NoticesListService.listNotices on several boards", () => {
+describe("NoticesListService.listNoticePage on several boards", () => {
   const anchor = (cluster: string) => new ObjectId((0x100 + cluster.charCodeAt(0)).toString(16).padStart(24, "0"));
   // A copy numbered n is posted on day n of October, crawled at the hour given, and points at its cluster's anchor.
   const copy = (n: number, sourceId: string, cluster: string | null, hour: number, extra: Partial<NoticeDoc> = {}): NoticeDoc =>
@@ -115,11 +102,11 @@ describe("NoticesListService.listNotices on several boards", () => {
     const service = serviceAt(repository);
 
     // Act
-    const page = await service.listNotices(SCOPE, { limit: 3, cursor: null });
+    const page = await service.listNoticePage(SCOPE, { limit: 3, cursor: null });
 
     // Assert
-    expect(page.notices.map((notice) => notice.articleNo)).toEqual([25, 20, 17]);
-    expect(decodeCursor(page.nextCursor).i).toBe(doc(17, "")._id.toHexString());
+    expect(page.items.map((notice) => notice.articleNo)).toEqual([25, 20, 17]);
+    expect(readCursor(page.nextCursor).i).toBe(doc(17, "")._id.toHexString());
   });
 
   it.each([1, 2, 3])("serves each article once at limit %i, as its first copy in list order, page by page", async (limit) => {
@@ -127,13 +114,13 @@ describe("NoticesListService.listNotices on several boards", () => {
     const repository = new FakeNoticesListRepository();
     repository.docs = copies();
     const service = serviceAt(repository);
-    const pages: NoticeList[] = [];
+    const pages: NoticePage[] = [];
 
     // Act
     for (let cursor: CursorPayload | null = null; pages.length === 0 || cursor !== null; ) {
-      const page: NoticeList = await service.listNotices(SCOPE, { limit, cursor });
+      const page: NoticePage = await service.listNoticePage(SCOPE, { limit, cursor });
       pages.push(page);
-      cursor = page.nextCursor === null || pages.length > 20 ? null : decodeCursor(page.nextCursor);
+      cursor = page.nextCursor === null || pages.length > 20 ? null : readCursor(page.nextCursor);
     }
 
     // Assert
@@ -141,10 +128,10 @@ describe("NoticesListService.listNotices on several boards", () => {
     // crawl (18, 13); B and E: the first row (19, 14); C: a copy on a board outside the read (5) never counts; F: a
     // deleted copy (4) never counts; G and H: the hidden copy sits pages away (2 after 10, 1 after 9); I: two copies
     // on one board; 6: not linked yet, alone.
-    expect(pages.flatMap((page) => page.notices.map((notice) => notice.articleNo))).toEqual([25, 20, 19, 17, 15, 14, 11, 10, 9, 8, 6]);
-    expect(pages.every((page) => page.notices.length === limit || page === pages.at(-1))).toBe(true);
+    expect(pages.flatMap((page) => page.items.map((notice) => notice.articleNo))).toEqual([25, 20, 19, 17, 15, 14, 11, 10, 9, 8, 6]);
+    expect(pages.every((page) => page.items.length === limit || page === pages.at(-1))).toBe(true);
     expect(pages.map((page) => page.hasMore)).toEqual([...Array(pages.length - 1).fill(true), false]);
-    expect(pages.slice(0, -1).map((page) => decodeCursor(page.nextCursor).i)).toEqual(pages.slice(0, -1).map((page) => page.notices.at(-1)?.id));
+    expect(pages.slice(0, -1).map((page) => readCursor(page.nextCursor).i)).toEqual(pages.slice(0, -1).map((page) => page.items.at(-1)?._id.toHexString()));
   });
 
   it.each([1, 2, 3])("serves each article once at limit %i while the crawler refreshes the copies between page reads", async (limit) => {
@@ -158,13 +145,13 @@ describe("NoticesListService.listNotices on several boards", () => {
 
     // Act
     for (let cursor: CursorPayload | null = null, reads = 1; reads === 1 || cursor !== null; reads++) {
-      const page: NoticeList = await service.listNotices(SCOPE, { limit, cursor });
-      servedKeys.push(...page.notices.map((notice) => keyById.get(notice.id) ?? notice.id));
+      const page: NoticePage = await service.listNoticePage(SCOPE, { limit, cursor });
+      servedKeys.push(...page.items.map((notice) => keyById.get(notice._id.toHexString()) ?? notice._id.toHexString()));
       // A views refresh with no edit, as the crawler's flush makes it: every copy not on this page is crawled again.
-      const servedIds = new Set(page.notices.map((notice) => notice.id));
+      const servedIds = new Set(page.items.map((notice) => notice._id.toHexString()));
       const refreshedAt = new Date(Date.UTC(2026, 9, 27, reads));
       repository.docs = repository.docs.map((notice) => (servedIds.has(notice._id.toHexString()) ? notice : { ...notice, views: reads, crawledAt: refreshedAt }));
-      cursor = page.nextCursor === null || reads > 20 ? null : decodeCursor(page.nextCursor);
+      cursor = page.nextCursor === null || reads > 20 ? null : readCursor(page.nextCursor);
     }
 
     // Assert
@@ -184,10 +171,10 @@ describe("NoticesListService.listNotices on several boards", () => {
     const service = serviceAt(repository);
 
     // Act
-    const page = await service.listNotices(SCOPE, { limit, cursor: null });
+    const page = await service.listNoticePage(SCOPE, { limit, cursor: null });
 
     // Assert
-    expect(page.notices.map((notice) => notice.articleNo)).toEqual([runLength + 2, 2]);
+    expect(page.items.map((notice) => notice.articleNo)).toEqual([runLength + 2, 2]);
     expect(page.hasMore).toBe(true);
   });
 
@@ -206,14 +193,14 @@ describe("NoticesListService.listNotices on several boards", () => {
     const service = serviceAt(repository);
 
     // Act
-    const first = await service.listNotices(SCOPE, { limit, cursor: null });
-    const second = await service.listNotices(SCOPE, { limit, cursor: decodeCursor(first.nextCursor) });
+    const first = await service.listNoticePage(SCOPE, { limit, cursor: null });
+    const second = await service.listNoticePage(SCOPE, { limit, cursor: readCursor(first.nextCursor) });
 
     // Assert
-    expect(first.notices.map((notice) => notice.articleNo)).toEqual([runLength + 10]);
+    expect(first.items.map((notice) => notice.articleNo)).toEqual([runLength + 10]);
     expect(first.hasMore).toBe(true);
-    expect(decodeCursor(first.nextCursor).i).toBe(lastScanned);
-    expect(second.notices.map((notice) => notice.articleNo)).toEqual([2, 1]);
+    expect(readCursor(first.nextCursor).i).toBe(lastScanned);
+    expect(second.items.map((notice) => notice.articleNo)).toEqual([2, 1]);
     expect(second).toMatchObject({ hasMore: false, nextCursor: null });
   });
 
@@ -226,16 +213,16 @@ describe("NoticesListService.listNotices on several boards", () => {
     const boardArticles = [25, 20, 17, 16, 14, 13, 11, 9, 8];
 
     // Act
-    const byPath = await service.listNotices("skku-notice03", { limit: 20, cursor: null });
-    const namedTwice = await service.listNotices(["skku-notice03", "skku-notice03"], { limit: 20, cursor: null });
+    const byPath = await service.listNoticePage("skku-notice03", { limit: 20, cursor: null });
+    const namedTwice = await service.listNoticePage(["skku-notice03", "skku-notice03"], { limit: 20, cursor: null });
 
     // Assert
-    expect(byPath.notices.map((notice) => notice.articleNo)).toEqual(boardArticles);
-    expect(namedTwice.notices.map((notice) => notice.articleNo)).toEqual(boardArticles);
+    expect(byPath.items.map((notice) => notice.articleNo)).toEqual(boardArticles);
+    expect(namedTwice.items.map((notice) => notice.articleNo)).toEqual(boardArticles);
   });
 });
 
-describe("NoticesListService.listNotices on one board with reposts", () => {
+describe("NoticesListService.listNoticePage on one board with reposts", () => {
   const original = new ObjectId("0000000000000000000000a1");
   const other = new ObjectId("0000000000000000000000b2");
   // Article 10 was posted first; 30 and 20 repost it on the same board on later days, 25 reposts article 12, and 9
@@ -256,17 +243,17 @@ describe("NoticesListService.listNotices on one board with reposts", () => {
     const repository = new FakeNoticesListRepository();
     repository.docs = board();
     const service = serviceAt(repository);
-    const pages: NoticeList[] = [];
+    const pages: NoticePage[] = [];
 
     // Act
     for (let cursor: CursorPayload | null = null; pages.length === 0 || cursor !== null; ) {
-      const page: NoticeList = await service.listNotices("skku-notice02", { limit, cursor });
+      const page: NoticePage = await service.listNoticePage("skku-notice02", { limit, cursor });
       pages.push(page);
-      cursor = page.nextCursor === null || pages.length > 20 ? null : decodeCursor(page.nextCursor);
+      cursor = page.nextCursor === null || pages.length > 20 ? null : readCursor(page.nextCursor);
     }
 
     // Assert
-    expect(pages.flatMap((page) => page.notices.map((notice) => notice.articleNo))).toEqual([30, 29, 25, 15]);
+    expect(pages.flatMap((page) => page.items.map((notice) => notice.articleNo))).toEqual([30, 29, 25, 15]);
     expect(pages.map((page) => page.hasMore)).toEqual([...Array(pages.length - 1).fill(true), false]);
   });
 
@@ -277,10 +264,10 @@ describe("NoticesListService.listNotices on one board with reposts", () => {
     const service = serviceAt(repository);
 
     // Act
-    const page = await service.listNotices("skku-notice02", { limit: 10, cursor: null });
+    const page = await service.listNoticePage("skku-notice02", { limit: 10, cursor: null });
 
     // Assert
-    expect(page.notices.map((notice) => notice.articleNo)).toEqual([3, 2, 1]);
+    expect(page.items.map((notice) => notice.articleNo)).toEqual([3, 2, 1]);
   });
 });
 
@@ -293,12 +280,12 @@ describe("NoticesListService.listNoticePage", () => {
 
     // Act
     const first = await service.listNoticePage("skku-notice02", { limit: 2, cursor: null });
-    const second = await service.listNoticePage("skku-notice02", { limit: 2, cursor: decodeCursor(first.nextCursor) });
+    const second = await service.listNoticePage("skku-notice02", { limit: 2, cursor: readCursor(first.nextCursor) });
 
     // Assert
     expect(first.items.map((row) => row.articleNo)).toEqual([3, 2]);
     expect(first.hasMore).toBe(true);
-    expect(decodeCursor(first.nextCursor).i).toBe(doc(2, "")._id.toHexString());
+    expect(readCursor(first.nextCursor).i).toBe(doc(2, "")._id.toHexString());
     expect(second).toMatchObject({ hasMore: false, nextCursor: null });
     expect(second.items.map((row) => row.articleNo)).toEqual([1]);
   });

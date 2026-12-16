@@ -169,7 +169,7 @@ After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. 
 **Never hard-code a file path, a version, a count or a test count in a doc.** A doc that silently starts lying when the code changes was the root cause of this repository's drift (the Express layout frozen into the docs).
 
 - ❌ `the notices logic is in features/notices/notices.routes.js`
-- ✅ `the notices routes: src/notices/list/notices-list.controller.ts (source of truth)`
+- ✅ `the notices routes: src/notices/v2/list/notices-v2-list.controller.ts (source of truth)`
 - When you need an example value, say "as of writing" or use a `<placeholder>`.
 
 ### 4. File names
