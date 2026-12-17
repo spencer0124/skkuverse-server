@@ -3,7 +3,7 @@ title: Notices Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-12-15
+last-updated: 2026-12-17
 audience: internal
 ---
 
@@ -68,6 +68,7 @@ The crawler owns the `notices` collection: it writes every document, and the sum
 | sweep summary (`SweepSummary`) | What one dispatch sweep claimed, sent and skipped | `NoticesDispatchService.sweepPending` | — |
 | push payload (`NoticePushPayload`) | The data the Cloud Function relays to devices | `NoticesDispatchClient.sendPush` | — |
 | push text (`PushText`) | A push's title and body: 📢 and the tab's name (the department board's own name for the department tab, the source's name when no one tab lists it) over the notice's original title, never model text and never empty, which the Cloud Function rejects | `toPushText` | — |
+| push category | The category the push function files a push under, by its channel: the notice's own label, else the id of the one fixed category the push's topics reach, since a fixed category's board prints no label on its rows; else none, which the function files under its general channel | `NoticesDispatchClient.sendPush`, `toFixedCategoryId` | — |
 
 ## Structure
 

@@ -1,8 +1,9 @@
 /**
  * The push payload the Cloud Function relays to devices (noticePushPayload, src/infra/fcm.wire.ts): built from
  * the group's representative and the union of topics, byte for byte; an empty category and a missing articleNo
- * are left out (umbrella issue 78). The title is the megaphone and the tab's name and the body the notice's own
- * title, never model text, and neither is ever empty, as the function rejects an empty one.
+ * are left out (umbrella issue 78), unless the push reaches one fixed tab, whose id is then the category. The title
+ * is the megaphone and the tab's name and the body the notice's own title, never model text, and neither is ever
+ * empty, as the function rejects an empty one.
  */
 jest.mock("../../infra/fcm", () => ({ postToFcmFunction: jest.fn().mockResolvedValue({ sent: 3, failed: 0, cleanedUp: 0 }) }));
 
@@ -91,6 +92,39 @@ describe("NoticesDispatchClient.sendPush text", () => {
 
     // Assert
     expect(((postToFcmFunction as jest.Mock).mock.lastCall?.[0] as { title_ko: string }).title_ko).toBe("📢 생명과학과(학부)");
+  });
+});
+
+describe("NoticesDispatchClient.sendPush, the category of a fixed tab's board", () => {
+  // Why: a central board's rows carry no label of their own, the board being the category, so the stored category
+  // is empty, and the function files a push without one under the general channel.
+  it("sends the tab's id for an unlabelled notice whose push reaches one fixed tab", async () => {
+    // Act
+    await dispatchClient().sendPush(notice({ sourceId: "skku-notice05", category: "" }), ["category:recruitment"]);
+
+    // Assert
+    const payload = (postToFcmFunction as jest.Mock).mock.lastCall?.[0];
+    expect(payload).toMatchObject({ topics: ["category:recruitment"], category: "recruitment" });
+    expect(noticePushPayload.safeParse(payload).success).toBe(true);
+  });
+
+  it("keeps a notice's own label over its tab's id", async () => {
+    // Act
+    await dispatchClient().sendPush(notice({ sourceId: "skku-notice05", category: "취업" }), ["category:recruitment"]);
+
+    // Assert
+    expect((postToFcmFunction as jest.Mock).mock.lastCall?.[0]).toMatchObject({ category: "취업" });
+  });
+
+  it("names no tab for an unlabelled notice cross-posted to several fixed tabs", async () => {
+    // Arrange
+    const everyCentralBoard = ["category:academic", "category:career", "category:event", "category:recruitment", "category:scholarship", "general:skku-notice03", "general:skku-notice08"];
+
+    // Act
+    await dispatchClient().sendPush(notice({ category: "" }), everyCentralBoard);
+
+    // Assert
+    expect((postToFcmFunction as jest.Mock).mock.lastCall?.[0]).not.toHaveProperty("category");
   });
 });
 
