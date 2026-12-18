@@ -105,7 +105,7 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/map/building/bu
 | `spaces[].buildingName`, `items[].spaceCd`, `items[].name`, `items[].floor`, `spaces[].skkuId` | `SearchScreen` space rows; a row with a `null` `skkuId` ignores the tap |
 | `meta.buildingCount`, `meta.spaceCount`, `meta.counts` | `SearchScreen` section counts and the campus tabs |
 | `cafeterias[].id`, `name`, `floor`, `spaceCd` | Not read yet: the planned chip that opens a cafeteria's menu, by the crawler's cafeteria id. `floor` is the Korean floor name, the key of `floors[].floor.ko` |
-| `floors[].departments`, `facilities[]`, the search's `facilities[]` and `meta.facilityCount` | Not read yet: the redesigned building sheet and its search inside one building ([ADR 0025](../decisions/0025-building-detail-floor-labels-and-facilities.md)). A detail facility's `floor` is the Korean floor name, the key of `floors[].floor.ko`, or `null`; a search hit's `floor` is bilingual |
+| `floors[].departments`, `facilities[]`, the search's `facilities[]` and `meta.facilityCount` | Not read yet: the redesigned building sheet and its search inside one building ([ADR 0025](../decisions/0025-building-detail-floor-labels-and-facilities.md)). A detail facility's `floor` is the Korean floor name or `null`. It matches a `floors[].floor.ko` only when `spaces` lists a room on that floor, so a client joining the two lists keeps an unmatched facility; a search hit's `floor` is bilingual |
 | `buildNo`, `type`, `image.filename`, `attachments`, `conspaceCd`, `targetBuildNo`, `spaces[].displayNo`, `spaces[].campusLabel`, `meta.keyword` | Parsed, not rendered |
 | `accessibility.detail`, `skkuCreatedAt`, `skkuUpdatedAt`, `updatedAt`, `meta.limits` | Served, not parsed |
 

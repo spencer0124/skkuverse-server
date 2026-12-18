@@ -62,7 +62,8 @@ Rejected:
 
 - The detail serves `facilities`. It lists the `facilities` rows of `kind` `facility` whose `buildNo` is the building's.
 - Each facility is `{id, kind, label, name, floor, spaceCd}`: its id (`conspaceCd`), a fixed `kind` key, a label, its name, its floor and its `spaceCd`.
-  - `floor` is the Korean floor name, which is the key of `floors[].floor.ko`. A row with no floor is served with `floor: null`.
+  - `floor` is the Korean floor name, the key of `floors[].floor.ko` when `spaces` lists that floor. A row with no floor is served with `floor: null`.
+  - A floor can be missing from `floors`: on 2026-12-18, 3 rows sat on a floor of a building with no rooms in `spaces`. The detail still serves them, after the listed floors.
   - The item carries no `keywords`. The search reads SKKU's `keywords` on the server (D3).
   - The list is ordered by kind (the order of the table below, with `other` last), then by the floor's place in `floors`, then by Korean name.
 - The `kind` key and the label come from SKKU's category:

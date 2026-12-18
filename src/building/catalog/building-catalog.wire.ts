@@ -42,7 +42,7 @@ const buildingFacility = z.object({
   kind: z.enum(FACILITY_KINDS),
   label: bilingualText,
   name: bilingualText,
-  /** WHY: the Korean floor name, the key `floors[].floor.ko` groups by; null when SKKU gives none. */
+  /** WHY: the Korean floor name; it matches a `floors[].floor.ko` only when `spaces` lists that floor, and is null when SKKU gives none. */
   floor: z.string().nullable(),
   spaceCd: z.string().nullable(),
 });
