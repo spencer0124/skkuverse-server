@@ -29,7 +29,13 @@ const datedPeriod = z
   .object({ type: z.literal("dated"), start: day, end: day })
   .refine(({ start, end }) => start <= end, { error: "ends before it starts", path: ["end"] });
 
-const period = z.object({ period: z.discriminatedUnion("type", [academicPeriod, datedPeriod]), label: z.string().nullable(), timetables: z.array(timetable) });
+// WHY: as a day in two patterns, a service with two timetables in one period has two for a date; the crawler's audit holds it.
+const period = z
+  .object({ period: z.discriminatedUnion("type", [academicPeriod, datedPeriod]), label: z.string().nullable(), timetables: z.array(timetable) })
+  .refine(({ timetables }) => new Set(timetables.map((t) => t.service)).size === timetables.length, {
+    error: "a service has two timetables",
+    path: ["timetables"],
+  });
 
 const service = z.object({
   id: z.string(),

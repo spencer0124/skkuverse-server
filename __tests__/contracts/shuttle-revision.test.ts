@@ -10,14 +10,15 @@
  * facts. A value or a required key the crawler adds, or a key it renames, turns a verdict here. Ajv runs without
  * format checks, which it would refuse to compile; the date pattern still runs, and `publishedAt` is bookkeeping.
  *
- * Five differences are deliberate, and pinned below so a move on either side shows:
+ * Six differences are deliberate, and pinned below so a move on either side shows:
  *   - an unknown key: the schema refuses it, the mirror strips it, as every reader of a crawler record does;
  *   - the bookkeeping keys (`_id`, `contentHash`, `sources`, `changeId`, `origin`, `rollbackOf`, `publishedAt`): the
  *     schema requires them, the mirror never reads them;
- *   - a weekday in two patterns of one timetable, which would give a date two timetables;
+ *   - a weekday in two patterns of one timetable, or a service with two timetables in one period, either of which
+ *     would give a date two timetables;
  *   - a dated period that ends before it starts;
- *   - a day no calendar has: the schema's pattern lets the last three through, the crawler's audit holds them, and the
- *     mirror refuses them.
+ *   - a day no calendar has: the schema lets the last four through, the crawler's audit holds them, and the mirror
+ *     refuses them.
  */
 import Ajv2020 from "ajv/dist/2020";
 import fs from "fs";
@@ -158,6 +159,7 @@ describe("the shuttle revision mirror departs from the vendored schema only wher
 
   it.each([
     ["a weekday in two patterns of one timetable", campusWith((doc) => (doc.facts.periods[1].timetables[0].patterns[1].days = [4, 5]))],
+    ["a service with two timetables in one period", campusWith((doc) => doc.facts.periods[1].timetables.push({ ...doc.facts.periods[1].timetables[0], patterns: [] }))],
     ["a dated period that ends before it starts", withPeriodKey({ type: "dated", start: "2026-12-18", end: "2026-10-19" })],
     ["a day no calendar has", withPeriodKey({ type: "dated", start: "2026-02-30", end: "2026-03-31" })],
   ])("refuses %s, which the schema lets through", (_name, doc) => {

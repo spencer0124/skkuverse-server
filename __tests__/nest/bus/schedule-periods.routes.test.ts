@@ -68,7 +68,10 @@ async function bootApp(revisions: FakeBusShuttleFactsRepository): Promise<void> 
   });
 }
 
-const weekOf = async (serviceId: string, from: string) => (await request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week?from=${from}`)).body.data;
+const WEEK_CACHE_CONTROL = "public, max-age=300";
+// WHY: both shuttle kinds carry estimates, so their smart views keep the estimates' shorter max-age.
+const SMART_CACHE_CONTROL = "private, max-age=60";
+const weekOf = (serviceId: string, from: string) => request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week?from=${from}`);
 const daysByDate = (days: Array<Record<string, any>>) => Object.fromEntries(days.map((day) => [day.date, day]));
 const entry = (index: number, time: string, routeType = "regular", busCount = 1) => ({ index, time, routeType, busCount, notes: null, stopTimes: [time, null], basis: "posted" });
 
@@ -86,7 +89,7 @@ describe("GET /bus/schedule/data/:serviceId/week while the subject has no publis
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/campus-inja/week?from=2026-12-21");
 
     // Assert
-    expect(res.status).toBe(200);
+    expect([res.status, res.headers["cache-control"]]).toEqual([200, WEEK_CACHE_CONTROL]);
     expectWire(scheduleWeek, res.body.data);
     const days = daysByDate(res.body.data.days);
     expect(days["2026-12-21"]).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "schedule", label: null, notices: [LIVE_TRAFFIC], schedule: [{ ...STORED_ENTRY, basis: "posted" }] });
@@ -100,11 +103,12 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
     await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
 
     // Act
-    const week = await weekOf("campus-inja", "2026-12-14");
+    const res = await weekOf("campus-inja", "2026-12-14");
 
     // Assert
-    expectWire(scheduleWeek, week);
-    const days = daysByDate(week.days);
+    expect([res.status, res.headers["cache-control"]]).toEqual([200, WEEK_CACHE_CONTROL]);
+    expectWire(scheduleWeek, res.body.data);
+    const days = daysByDate(res.body.data.days);
     expect(days["2026-12-14"]).toEqual({
       date: "2026-12-14",
       dayOfWeek: 1,
@@ -122,11 +126,12 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
     await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
 
     // Act
-    const week = await weekOf("campus-inja", "2026-12-21");
+    const res = await weekOf("campus-inja", "2026-12-21");
 
     // Assert
-    expectWire(scheduleWeek, week);
-    const days = daysByDate(week.days);
+    expect([res.status, res.headers["cache-control"]]).toEqual([200, WEEK_CACHE_CONTROL]);
+    expectWire(scheduleWeek, res.body.data);
+    const days = daysByDate(res.body.data.days);
     expect(days["2026-12-21"]).toEqual({
       date: "2026-12-21",
       dayOfWeek: 1,
@@ -145,10 +150,11 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
     timetable.overrides = [{ serviceId: "campus-inja", date: "2026-12-22", type: "replace", label: "방학", notices: [notice], entries: [{ time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] }] }];
 
     // Act
-    const week = await weekOf("campus-inja", "2026-12-21");
+    const res = await weekOf("campus-inja", "2026-12-21");
 
     // Assert
-    expect(daysByDate(week.days)["2026-12-22"]).toEqual({
+    expect([res.status, res.headers["cache-control"]]).toEqual([200, WEEK_CACHE_CONTROL]);
+    expect(daysByDate(res.body.data.days)["2026-12-22"]).toEqual({
       date: "2026-12-22",
       dayOfWeek: 2,
       display: "schedule",
@@ -169,7 +175,7 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
 
     // Assert
     expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe("BUS_SCHEDULE_UNAVAILABLE");
+    expect(res.body).toEqual({ error: { code: "BUS_SCHEDULE_UNAVAILABLE", message: "The shuttle schedules are unavailable" } });
   });
 });
 
@@ -182,7 +188,7 @@ describe("GET /bus/schedule/data/:serviceId/smart over a published revision", ()
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/campus-jain/smart");
 
     // Assert
-    expect(res.status).toBe(200);
+    expect([res.status, res.headers["cache-control"]]).toEqual([200, SMART_CACHE_CONTROL]);
     expectWire(smartSchedule, res.body.data);
     expect(res.body.data).toMatchObject({ status: "active", selectedDate: "2026-12-21" });
     expect(res.body.data.days[0]).toMatchObject({
@@ -202,7 +208,7 @@ describe("GET /bus/schedule/data/:serviceId/smart over a published revision", ()
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart").set("Accept-Language", lang);
 
     // Assert
-    expect(res.status).toBe(200);
+    expect([res.status, res.headers["cache-control"]]).toEqual([200, SMART_CACHE_CONTROL]);
     expectWire(smartSchedule, res.body.data);
     expect(res.body.data).toEqual({ serviceId: "commute-jeongja", status: "noData", from: null, selectedDate: null, days: [], message });
   });
@@ -217,6 +223,7 @@ describe("GET /bus/schedule/data/:serviceId/smart over a published revision", ()
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart");
 
     // Assert
+    expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: "noData", message: "시간표 정보를 준비 중입니다" });
   });
 
@@ -228,6 +235,7 @@ describe("GET /bus/schedule/data/:serviceId/smart over a published revision", ()
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart");
 
     // Assert
+    expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: "noData", message: "시간표 정보를 준비 중입니다" });
   });
 });

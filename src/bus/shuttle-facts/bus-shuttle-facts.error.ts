@@ -18,7 +18,7 @@ export class BusShuttleFactsReadError extends Error {
 
 export class BusShuttleFactsRevisionRefusedError extends Error {
   constructor(readonly subject: string, readonly revision: unknown, readonly issues: readonly string[]) {
-    super(`${subject} revision ${String(revision)} refused, an older revision serves: ${issues.join("; ")}`);
+    super(`${subject} revision ${String(revision)} refused: ${issues.join("; ")}`);
     this.name = "BusShuttleFactsRevisionRefusedError";
   }
 }

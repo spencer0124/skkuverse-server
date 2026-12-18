@@ -1,8 +1,8 @@
 /**
  * The mirror of a published shuttle revision as the read parses it (`storedShuttleRevision`): the two revisions the
  * route tests serve pass whole, a copy missing each key of its shape fails, and each check the vendored schema cannot
- * state refuses at its path: a weekday in two patterns of one timetable, a dated period that ends before it starts,
- * and a day no calendar has. __tests__/contracts/shuttle-revision.test.ts holds the mirror against the vendored schema.
+ * state refuses at its path: a weekday in two patterns of one timetable, a service with two timetables in one period,
+ * a dated period that ends before it starts, and a day no calendar has. __tests__/contracts/shuttle-revision.test.ts holds the mirror against the vendored schema.
  */
 import { shuttleRevision } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedShuttleRevision } from "./bus-shuttle-facts.schema";
@@ -43,6 +43,16 @@ describe("storedShuttleRevision", () => {
 
     // Act & Assert
     expect(issuesOf(doc)).toEqual(["facts.periods.1.timetables.0.patterns"]);
+  });
+
+  it("refuses a service with two timetables in one period, at the period", () => {
+    // Arrange
+    const doc = shuttleRevision("shuttle.campus");
+    const [timetable] = doc.facts.periods[1].timetables;
+    doc.facts.periods[1].timetables.push({ ...timetable, patterns: [{ days: [6], runs: [] }] });
+
+    // Act & Assert
+    expect(issuesOf(doc)).toEqual(["facts.periods.1.timetables"]);
   });
 
   it.each([

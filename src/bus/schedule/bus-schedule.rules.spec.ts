@@ -153,11 +153,14 @@ describe("toDay", () => {
     ]);
   });
 
-  it("keeps an override entry's stored index, and its keys in stored order", () => {
+  it.each([
+    ["first", { index: 7, time: "10:00", routeType: "regular", busCount: 1, notes: null }],
+    ["after the time", { time: "10:00", index: 7, routeType: "regular", busCount: 1, notes: null }],
+  ])("keeps an override entry's stored index, stored %s, and its keys in stored order", (_where, entry) => {
     // Act
-    const day = dayOf([{ index: 7, time: "10:00", routeType: "regular", busCount: 1, notes: null }]);
+    const day = dayOf([entry]);
 
     // Assert
-    expect(JSON.stringify(day.schedule)).toBe(JSON.stringify([{ index: 7, time: "10:00", routeType: "regular", busCount: 1, notes: null, basis: "posted" }]));
+    expect(JSON.stringify(day.schedule)).toBe(JSON.stringify([{ ...entry, basis: "posted" }]));
   });
 });
