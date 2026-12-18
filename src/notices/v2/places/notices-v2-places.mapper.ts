@@ -17,10 +17,10 @@ function toBuildingItems(notice: PlacesItem["notice"], { id, title, status, occu
   return [...bySkkuId.values()].map(({ building, places: here }) => ({ building, item: { notice, itemId: id, title, status, places: here, occurrences, foldedNotices: [] } }));
 }
 
-/** WHY: `entries` holds each of `notices`' entries in the window at the same position, and `notices` come in posting order, so each building's items do for the fold. */
-export function toPlacesWindow({ from, to }: PlacesWindow, notices: readonly PlacedNotice[], entries: readonly ScheduleWindowEntry[][]): NoticePlacesWindow {
+/** WHY: `entries` holds each notice's entries in the window at the same position. */
+export function toPlacesWindow({ from, to }: PlacesWindow, noticesInPostingOrder: readonly PlacedNotice[], entries: readonly ScheduleWindowEntry[][]): NoticePlacesWindow {
   const bySkkuId = new Map<number, PlacesBuilding>();
-  const listed = notices.flatMap(({ notice }, at) => (entries[at] ?? []).flatMap((entry) => toBuildingItems(notice, entry)));
+  const listed = noticesInPostingOrder.flatMap(({ notice }, at) => (entries[at] ?? []).flatMap((entry) => toBuildingItems(notice, entry)));
   for (const { building, item } of listed) bySkkuId.set(building.skkuId, { building, items: [...(bySkkuId.get(building.skkuId)?.items ?? []), item] });
   return { from, to, buildings: orderBuildings([...bySkkuId.values()].map(({ building, items }) => ({ building, items: orderItems(foldSameEvents(items)) }))) };
 }

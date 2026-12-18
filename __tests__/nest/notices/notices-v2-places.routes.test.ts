@@ -83,7 +83,6 @@ const NOWHERE = notice(7, [
 ]);
 const FAIR_COPY = notice(8, FAIR.schedule ? (FAIR.schedule as { items: Stored[] }).items : [], { sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)", dupOf: FAIR._id });
 
-// WHY: two notices of different boards that announce one event, each with its own title for it.
 const JOINT_EVENT = { start: at("2026-12-02", "13:00"), end: at("2026-12-02", "18:30"), places: [pinned("경영관 33101호", "space:hssc:33101")] };
 const JOINT_FIRST = notice(10, [entry("i1", "공동 학술대회", JOINT_EVENT)]);
 const JOINT_SECOND = notice(11, [entry("i1", "2026 공동 학술대회", JOINT_EVENT)]);

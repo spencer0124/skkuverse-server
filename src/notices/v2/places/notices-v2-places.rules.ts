@@ -69,20 +69,19 @@ function toJaccard(left: ReadonlySet<string>, right: ReadonlySet<string>): numbe
   return unionCount === 0 ? 0 : sharedCount / unionCount;
 }
 
-/** WHY: what two entries must share to be one event, read once per entry: the day and start time of its first occurrence and its title's character pairs. */
-interface EventTraits { item: PlacesItem; day: string | null; startTime: string | null; titleBigrams: ReadonlySet<string> }
+interface EventTraits { item: PlacesItem; firstDay: string | null; firstStartTime: string | null; titleBigrams: ReadonlySet<string> }
 
 function toEventTraits(item: PlacesItem): EventTraits {
   const [first] = item.occurrences;
-  return { item, day: (first?.start ?? first?.end)?.date ?? null, startTime: first?.start?.time ?? null, titleBigrams: toBigrams(toComparableTitle(item.title)) };
+  return { item, firstDay: (first?.start ?? first?.end)?.date ?? null, firstStartTime: first?.start?.time ?? null, titleBigrams: toBigrams(toComparableTitle(item.title)) };
 }
 
 function isSameEvent(lead: EventTraits, other: EventTraits): boolean {
   const { sourceId, articleNo } = lead.item.notice;
   return (
-    lead.day !== null &&
-    lead.day === other.day &&
-    lead.startTime === other.startTime &&
+    lead.firstDay !== null &&
+    lead.firstDay === other.firstDay &&
+    lead.firstStartTime === other.firstStartTime &&
     lead.item.status === other.item.status &&
     (sourceId !== other.item.notice.sourceId || articleNo !== other.item.notice.articleNo) &&
     toJaccard(lead.titleBigrams, other.titleBigrams) >= MIN_SAME_EVENT_TITLE_SIMILARITY
