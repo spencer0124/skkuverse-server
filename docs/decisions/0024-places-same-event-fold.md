@@ -50,7 +50,7 @@ The title is the schedule item's `title`, which the crawler's model writes as a 
 3. Remove every character that is not a Hangul syllable, a Latin letter or a digit.
 4. Lowercase the result.
 
-The similarity is the number of shared two-character pieces divided by the number of distinct pieces in both titles. Character pieces need no Korean tokenizer. They also ignore the spacing and word order that differ between notices: `사회학과-아동청소년학과 공동학술대회` against `2026 아동청소년학과·사회학과 공동 학술대회` scores 0.88.
+The similarity is the number of shared two-character pieces divided by the number of distinct pieces in both titles. Character pieces need no Korean tokenizer. They also ignore the spacing and word order that differ between notices: `사회학과-아동청소년학과 공동학술대회` against `2026 아동청소년학과·사회학과 공동 학술대회` shares 14 of 20 distinct pieces and scores 0.70. A bare year such as `2026` stays, because only `2026년` is a date pattern.
 
 ### D3. The earliest notice leads, and the others stay one tap away
 
