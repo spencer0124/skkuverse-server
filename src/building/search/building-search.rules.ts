@@ -2,7 +2,8 @@
 // are what they are, with the production measurements.
 import { escapeRegex } from "../../shared/regex.util";
 import type { StringPath } from "../../shared/string-path.types";
-import type { BuildingDoc, SpaceDoc } from "../building.document";
+import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../building.document";
+import type { BilingualText } from "../building.types";
 import type { RelevanceTier, TierMode } from "./building-search.types";
 
 // EVIDENCE: a building-number query returns whole buildings (the largest has 801 rooms);
@@ -81,6 +82,11 @@ function scoreLocally<TDoc>(tiers: readonly RelevanceTier<TDoc>[], keyword: stri
   return NO_TIER_SCORE;
 }
 
+function isFacilityHit(keyword: string, { name, keywords }: FacilityDoc, label: BilingualText): boolean {
+  const needle = keyword.toLowerCase();
+  return [name.ko, name.en, label.ko, label.en, ...keywords].some((text) => text.toLowerCase().includes(needle));
+}
+
 export {
   BUILDING_SEARCH_LIMIT,
   BUILDING_STRONG_MIN_SCORE,
@@ -91,6 +97,7 @@ export {
   SPACE_STRONG_MIN_SCORE,
   SPACE_TIERS,
   SPACE_WEAK_LIMIT,
+  isFacilityHit,
   scoreLocally,
   tierRegex,
 };

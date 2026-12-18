@@ -3,6 +3,18 @@
     "max": 221,
     "reason": "ADR 0010 D9, no domain seam: the root module lists every feature module and sub-module in the order Nest registers their routes (route-order.test.ts replays it), and a parent module never imports its sub-modules (D3), so no feature module can hold a share of the list. Its max rises with each module added: that commit carries the Architecture-Debt trailer for this file and needs no other reason."
   },
+  "src/building/building.document.ts": {
+    "max": 145,
+    "reason": "ADR 0010 D9, no domain seam: `FacilityDoc` is the stored shape of a `kind: \"facility\"` row that the catalog and the search flows both read (ADR 0025), and siblings meet only through a `.module` or `.service` (sub-modules.test.ts), so it sits in the building root beside `CafeteriaDoc`, the other row shape those flows share."
+  },
+  "src/building/building.schema.ts": {
+    "max": 72,
+    "reason": "ADR 0010 D9, no domain seam: `facilityDoc` parses the stored `FacilityDoc` row for the catalog and the search flows (ADR 0025), and siblings meet only through a `.module` or `.service` (sub-modules.test.ts), so it sits in the building root beside `cafeteriaDoc`, which two flows already pick from."
+  },
+  "src/building/catalog/building-catalog.repository.ts": {
+    "max": 135,
+    "reason": "ADR 0010 D9, no domain seam: `BuildingCatalogRepository` holds the six reads that one `GET /building/:skkuId` answers (the building, its spaces, its connections and their targets, its cafeterias and its facilities), and `BuildingCatalogService.detail` joins them in `src/building/catalog/building-catalog.service.ts`, so a read moved to a sub-module would need a second service to join across."
+  },
   "src/bus/bus.rules.ts": {
     "max": 124,
     "reason": "ADR 0010 D9, no domain seam a sub-module can take: `toTopisFailure` classifies every ws.bus.go.kr answer for the three TOPIS clients, `BusRealtimeJongroClient` (src/bus/realtime/jongro/), `BusRoutePathClient` (src/bus/route-path/) and `BusEtaProbeClient` (src/bus/eta/probe/), which are cousins under the bus root, and a cousin never imports another sub-module's rules (sub-modules.test.ts), so the classifier sits at the root beside the pole and station rules those flows already share."

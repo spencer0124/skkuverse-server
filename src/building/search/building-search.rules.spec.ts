@@ -16,7 +16,9 @@
  */
 
 import type { Document } from "mongodb";
-import { buildingKeywordFilter, spaceKeywordFilter } from "./building-search.query";
+import type { FacilityDoc } from "../building.document";
+import type { BuildNo } from "../building.types";
+import { buildingKeywordFilter, inBuildingSpaceSearch, spaceKeywordFilter } from "./building-search.query";
 import {
   BUILDING_SEARCH_LIMIT,
   BUILDING_TIERS,
@@ -24,6 +26,7 @@ import {
   SPACE_STRONG_MIN_SCORE,
   SPACE_TIERS,
   SPACE_WEAK_LIMIT,
+  isFacilityHit,
   scoreLocally,
 } from "./building-search.rules";
 
@@ -163,6 +166,34 @@ describe("scoring edge cases from real production rows", () => {
   });
 });
 
+describe("room ranking inside one building (ADR 0025, D3)", () => {
+  const { tiers } = inBuildingSpaceSearch("162" as BuildNo);
+  const lecture = room("62101", "강의실", "수선관");
+  const named = room("62102", "수선관 세미나실", "수선관");
+
+  it("keeps the code and room-name tiers in the global order and drops the building-name ones", () => {
+    // Act & Assert
+    expect(tiers.map((tier) => tier.score)).toEqual([60, 50, 30, 20, 5]);
+    expect(tiers.flatMap((tier) => tier.paths).filter((path) => path.startsWith("buildingName"))).toEqual([]);
+  });
+
+  it("scores a room by its own code and name as the global search does", () => {
+    // Act & Assert
+    expect(scoreLocally(tiers, "62101", lecture)).toBe(60);
+    expect(scoreLocally(tiers, "62", lecture)).toBe(50);
+    expect(scoreLocally(tiers, "01", lecture)).toBe(20);
+    expect(scoreLocally(tiers, "수선관 세", named)).toBe(30);
+    expect(scoreLocally(tiers, "세미나", named)).toBe(5);
+  });
+
+  it("gives a room whose own fields lack the building's name no score for it, where the global tiers give 40", () => {
+    // Act & Assert
+    expect(scoreLocally(SPACE_TIERS, "수선관", lecture)).toBe(40);
+    expect(scoreLocally(tiers, "수선관", lecture)).toBe(0);
+    expect(scoreLocally(tiers, "수선관", named)).toBe(30);
+  });
+});
+
 describe("building tiers", () => {
   const b = (displayNo: string, nameKo: string, descKo = "") => ({
     displayNo,
@@ -203,5 +234,40 @@ describe("row caps", () => {
     expect(BUILDING_SEARCH_LIMIT).toBeGreaterThan(78);
     // The strong cut must land on the spaceCd-prefix tier.
     expect(SPACE_STRONG_MIN_SCORE).toBe(50);
+  });
+});
+
+describe("isFacilityHit", () => {
+  const PRINTER_LABEL = { ko: "프린터", en: "Printer" };
+  const facility = {
+    name: { ko: "인쇄기 1호기", en: "Print Unit #1" },
+    category: { ko: "프린트매니저", en: "Print manager" },
+    keywords: ["출력", "Scan"],
+  } as FacilityDoc;
+
+  it.each([
+    ["the Korean name", "1호기"],
+    ["the English name, in any case", "print unit"],
+    ["the Korean label, which the name lacks", "프린터"],
+    ["the English label, in any case", "PRINTER"],
+    ["a keyword", "출력"],
+    ["a keyword, in any case", "scan"],
+  ])("matches %s", (_where, keyword) => {
+    // Act & Assert
+    expect(isFacilityHit(keyword, facility, PRINTER_LABEL)).toBe(true);
+  });
+
+  it.each([
+    ["a word only the category holds", "매니저"],
+    ["a text no field holds", "카페"],
+  ])("does not match %s", (_where, keyword) => {
+    // Act & Assert
+    expect(isFacilityHit(keyword, facility, PRINTER_LABEL)).toBe(false);
+  });
+
+  it("reads a keyword as a literal, never as a pattern", () => {
+    // Act & Assert
+    expect(isFacilityHit(".", facility, PRINTER_LABEL)).toBe(false);
+    expect(isFacilityHit("#1", facility, PRINTER_LABEL)).toBe(true);
   });
 });

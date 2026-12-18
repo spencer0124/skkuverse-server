@@ -4,19 +4,21 @@
  * building-catalog.repository.spec.ts): a building by skkuId (buildingDoc), a
  * building's spaces by buildNo (floorSpace), a connection from either end
  * (connectionEnds), buildings by skkuId list (buildingLabel), and a building's
- * cafeterias by buildNo, sorted by conspaceCd (cafeteriaSummary). Each parse
+ * cafeterias (cafeteriaSummary) and facilities (facilitySummary) by buildNo,
+ * sorted by conspaceCd. Each parse
  * leaves a malformed document out, and `displayNo` is derived from `buildNo`,
  * as the real reads do. `reads`
  * names each read in order, for the tests where skipping a read is the
  * behavior. `failWith` makes every read reject.
  */
-import type { BuildingDoc, CafeteriaDoc, SpaceDoc } from "../../../../src/building/building.document";
+import type { BuildingDoc, CafeteriaDoc, FacilityDoc, SpaceDoc } from "../../../../src/building/building.document";
 import type { BuildNo, SkkuId } from "../../../../src/building/building.types";
 import type { BuildingCatalogRepository } from "../../../../src/building/catalog/building-catalog.repository";
 import type {
   BuildingLabel,
   CafeteriaSummary,
   ConnectionEnds,
+  FacilitySummary,
   FloorSpaceDoc,
 } from "../../../../src/building/catalog/building-catalog.document";
 import { buildingDoc } from "../../../../src/building/building.schema";
@@ -24,6 +26,7 @@ import {
   buildingLabel,
   cafeteriaSummary,
   connectionEnds,
+  facilitySummary,
   floorSpace,
 } from "../../../../src/building/catalog/building-catalog.schema";
 import type { PublicOf } from "../public-of";
@@ -33,6 +36,7 @@ export class FakeBuildingCatalogRepository implements PublicOf<BuildingCatalogRe
   spaces: SpaceDoc[] = [];
   connections: ConnectionEnds[] = [];
   cafeterias: CafeteriaDoc[] = [];
+  facilities: FacilityDoc[] = [];
   reads: string[] = [];
   failWith: Error | null = null;
 
@@ -83,6 +87,17 @@ export class FakeBuildingCatalogRepository implements PublicOf<BuildingCatalogRe
       .sort((a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0))
       .flatMap((c) => {
         const parsed = cafeteriaSummary.safeParse(c);
+        return parsed.success ? [parsed.data] : [];
+      });
+  }
+
+  async listFacilitiesByBuildNo(buildNo: BuildNo): Promise<FacilitySummary[]> {
+    this.read("listFacilitiesByBuildNo");
+    return this.facilities
+      .filter((f) => f.buildNo === buildNo && f.kind === "facility")
+      .sort((a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0))
+      .flatMap((f) => {
+        const parsed = facilitySummary.safeParse(f);
         return parsed.success ? [parsed.data] : [];
       });
   }

@@ -15,6 +15,11 @@
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "facilityCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "counts": {
       "type": "object",
       "properties": {
@@ -134,6 +139,7 @@
     "keyword",
     "buildingCount",
     "spaceCount",
+    "facilityCount",
     "counts",
     "limits"
   ]

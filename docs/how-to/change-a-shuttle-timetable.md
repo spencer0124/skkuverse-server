@@ -3,7 +3,7 @@ title: Change a Shuttle Timetable
 type: how-to
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-18
 audience: internal
 ---
 
@@ -17,14 +17,14 @@ A timetabled service's day comes from the first of these that applies (`src/bus/
 
 1. A `bus_overrides` document for that service and date: `noService` (no runs) or `replace` (its own runs).
 2. A public holiday, a SKKU rest day or a crawled academic-calendar rest day, only for a service with `respectsKoreanHolidays` ([calendar architecture](../explanation/calendar-architecture.md)).
-3. A `bus_schedules` pattern whose `days` and `effectiveFrom`..`effectiveUntil` cover the date.
+3. A `bus_schedules` pattern whose `days` and `effectiveFrom`..`effectiveUntil` cover the date. Once skkuverse-crawler publishes a revision of the service's subject, the published periods take this step's place and the stored patterns are never read again ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)).
 4. The service's `nonOperatingDayDisplay` from `SERVICE_CONFIG` (`src/bus/bus.constants.ts`): `hidden` (every service today) or `noService`.
 
 Pick the step by what you need:
 
 | You need | Do | Deploy |
 | --- | --- | --- |
-| A new semester's or pilot's runs | [Change the timetable](#change-the-timetable) | No |
+| A new semester's or pilot's runs | [Change a published timetable](#change-a-published-timetable) once its subject has a revision, else [Change the timetable](#change-the-timetable) | No |
 | A day off that SKKU's calendar does not list | Add a SKKU rest day ([edit-runtime-data.md](edit-runtime-data.md#add-a-skku-rest-day)) | No |
 | A day off that carries a notice, or a day with its own runs | [Write an override](#write-an-override) | No |
 | A break of weeks | Suspend the service ([edit-runtime-data.md](edit-runtime-data.md#edit-a-shuttle-notice-or-suspension)) | No |
@@ -40,9 +40,19 @@ Public holidays need no step: the server reads them from the official calendar. 
 
 ## Steps
 
+### Change a published timetable
+
+A subject with a revision in `content_revisions` (`shuttle.campus` for 인자셔틀, `shuttle.commute-<line>` for 통학셔틀) is changed only through a new revision, which skkuverse-crawler writes. Editing `bus_schedules` or the committed timetable files changes nothing its services serve.
+
+1. Write the subject's whole facts, in the shape of `contracts/consumed/shuttle-revision.schema.json` (`facts` only), to a file as `{"facts": ..., "sources": [...]}`.
+2. Audit it against the live revision with skkuverse-crawler's `content propose --dry-run <subject> <file>`, then run it without `--dry-run`. The audit refuses a run whose `stopTimes` length differs from its sequence in `/bus/config`, so a sequence that changes length is pushed in `bus-stops` first ([Change a sequence's length](edit-bus-stops.md#change-a-sequences-length)).
+3. Undo with `content rollback <subject> <revision>`, which publishes an earlier revision's facts as a new revision.
+
+An override still wins over a published period: check `bus_overrides` for the dates first.
+
 ### Change the timetable
 
-The committed timetable files are the only source of `bus_schedules`: `scripts/data/campus-schedule.json` (인자셔틀, the default) and `scripts/data/commute-schedule.json` (통학셔틀). Never write a pattern in `mongosh`: the database then disagrees with the repository and nothing reports it.
+For a service whose subject has no published revision yet. The committed timetable files are the only source of `bus_schedules`: `scripts/data/campus-schedule.json` (인자셔틀, the default) and `scripts/data/commute-schedule.json` (통학셔틀). Never write a pattern in `mongosh`: the database then disagrees with the repository and nothing reports it.
 
 Each `npm run schedule` command in these steps names the file you edit with `--file <file>`. Without `--file`, the script reads `scripts/data/campus-schedule.json`, so a command without it never writes the 통학셔틀 timetable.
 

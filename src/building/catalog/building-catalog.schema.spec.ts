@@ -4,9 +4,12 @@
  * /building/:skkuId reads the id with parseInt and rejects anything that does
  * not read as a positive safe integer, with the message the 400 shows. A
  * stored connection parses with both ends, each a valid skkuId and a floor in
- * Korean and English, kept as stored.
+ * Korean and English, kept as stored. A facility row parses to the five
+ * fields the detail serves, a missing floor read as null, and a row missing
+ * any other of them is rejected.
  */
-import { buildingListQuery, connectionEnds, skkuIdParam } from "./building-catalog.schema";
+import { storedFacilities } from "../../../__tests__/helpers/building/facilities";
+import { buildingListQuery, connectionEnds, facilitySummary, skkuIdParam } from "./building-catalog.schema";
 
 describe("building catalog schemas", () => {
   it("read campus as optional, an empty value as absent", () => {
@@ -105,3 +108,40 @@ describe("connectionEnds against what scripts/seed-connections.js writes", () =>
   );
 });
 
+
+describe("facilitySummary", () => {
+  it("keeps the five fields the detail serves of the row the crawler wrote, and no other", () => {
+    // Arrange
+    const { facility } = storedFacilities();
+
+    // Act
+    const summary = facilitySummary.parse(facility);
+
+    // Assert
+    expect(summary).toEqual({
+      _id: "10202037",
+      name: { ko: "서브웨이", en: "Subway" },
+      category: { ko: "패스트푸드", en: "Fast-food restaurant" },
+      floor: { ko: "지하1층", en: "B1" },
+      spaceCd: null,
+    });
+  });
+
+  it("reads a row with no floor as a null floor", () => {
+    // Arrange
+    const withoutFloor: Record<string, unknown> = { ...storedFacilities().facility };
+    delete withoutFloor.floor;
+
+    // Act & Assert
+    expect(facilitySummary.parse(withoutFloor).floor).toBeNull();
+  });
+
+  it.each(Object.keys(facilitySummary.shape).filter((field) => field !== "floor"))("rejects a row without %s", (field) => {
+    // Arrange
+    const facility: Record<string, unknown> = { ...storedFacilities().facility };
+    delete facility[field];
+
+    // Act & Assert
+    expect(facilitySummary.safeParse(facility).success).toBe(false);
+  });
+});

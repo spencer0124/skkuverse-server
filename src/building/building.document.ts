@@ -97,8 +97,8 @@ export interface SpaceDoc {
 }
 
 // CONTRACT(skkuverse-crawler): `FacilityDoc` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/models.py,
-// one per sisulList row in `facilities`; other rows are `kind: "facility"`, never read here. The fields this server
-// reads from a `kind: "cafeteria"` row.
+// one per sisulList row in `facilities`; other rows are `kind: "facility"` (`FacilityDoc` below). The fields this
+// server reads from a `kind: "cafeteria"` row.
 export interface CafeteriaDoc {
   /** QUIRK(skku): the registry's `conspaceCd`, also the cafeteria id on SKKU's menu page. */
   _id: string;
@@ -113,6 +113,22 @@ export interface CafeteriaDoc {
   spaceCd: SpaceCd | null;
   location: GeoPoint | null;
   syncedAt: Date;
+}
+
+// CONTRACT(skkuverse-crawler): `to_doc` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/sisul.py writes
+// every sisulList row that is not a cafeteria as a `kind: "facility"` row. The fields this server reads from one.
+export interface FacilityDoc {
+  /** QUIRK(skku): the registry's `conspaceCd`. */
+  _id: string;
+  kind: "facility";
+  /** QUIRK(skku): null on a few rows (a gate ATM, a vending machine), which join to no building. */
+  buildNo: BuildNo | null;
+  name: BilingualText;
+  /** QUIRK(skku): sisulList's `bizKindNm`, SKKU's own category name, not a code. */
+  category: BilingualText;
+  floor: BilingualText | null;
+  spaceCd: SpaceCd | null;
+  keywords: string[];
 }
 
 /** CONTRACT(scripts): hand-authored by scripts/seed-connections.js; `a` and `b` are unordered. */

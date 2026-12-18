@@ -391,6 +391,12 @@
               "en"
             ]
           },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "spaces": {
             "type": "array",
             "items": {
@@ -433,6 +439,7 @@
         },
         "required": [
           "floor",
+          "departments",
           "spaces"
         ]
       }
@@ -558,12 +565,87 @@
           "spaceCd"
         ]
       }
+    },
+    "facilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "printer",
+              "cafe",
+              "convenienceStore",
+              "store",
+              "atm",
+              "vendingMachine",
+              "aed",
+              "other"
+            ]
+          },
+          "label": {
+            "type": "object",
+            "properties": {
+              "ko": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ko",
+              "en"
+            ]
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "ko": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ko",
+              "en"
+            ]
+          },
+          "floor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spaceCd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "name",
+          "floor",
+          "spaceCd"
+        ]
+      }
     }
   },
   "required": [
     "building",
     "floors",
     "connections",
-    "cafeterias"
+    "cafeterias",
+    "facilities"
   ]
 }

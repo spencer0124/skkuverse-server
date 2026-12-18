@@ -50,6 +50,13 @@ export interface SearchLimit {
   truncated: boolean;
 }
 
+/** WHY: a search inside one building (ADR 0025, D3): `skkuId` names the building, and `keyword` and `campus` are the global search's. */
+export interface InBuildingSearch {
+  skkuId: SkkuId;
+  keyword: string;
+  campus: Campus | undefined;
+}
+
 /** WHY: the mapper's output; the controller sends `data` and adds `meta` through `withMeta`. */
 export interface BuildingSearch {
   data: BuildingSearchData;

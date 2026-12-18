@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { OverlayGeometry } from "../shared/geojson.types";
 import { isDrawableGeometry } from "../shared/geojson.util";
-import type { BuildingDoc, CafeteriaDoc, CampusShapeDoc, SpaceDoc } from "./building.document";
+import type { BuildingDoc, CafeteriaDoc, CampusShapeDoc, FacilityDoc, SpaceDoc } from "./building.document";
 import { CAMPUSES } from "./building.constants";
 import { withDisplayNo } from "./building.mapper";
 import { isBuildNo, isSkkuId, isSpaceCd } from "./building.rules";
@@ -48,6 +48,19 @@ export const cafeteriaDoc = z.object({
   spaceCd: spaceCd.nullable(),
   location: buildingCard.shape.location.nullable(),
 }) satisfies z.ZodType<Omit<CafeteriaDoc, "syncedAt">>;
+
+// CONTRACT(skkuverse-crawler): `to_doc` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/sisul.py writes a
+// `kind: "facility"` row, so it is parsed where it is read (ADR 0010, D2); one that fails is left out and logged.
+export const facilityDoc = z.object({
+  _id: z.string().min(1),
+  kind: z.literal("facility"),
+  buildNo: buildNo.nullable(),
+  name: bilingual,
+  category: bilingual,
+  floor: bilingual.nullable().default(null),
+  spaceCd: spaceCd.nullable(),
+  keywords: z.array(z.string()),
+}) satisfies z.ZodType<FacilityDoc>;
 
 // CONTRACT(skkuverse-crawler): `EnrichedBuilding` and `Space` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/models.py
 // write `buildings` and `spaces`. Read tolerantly (ADR 0010, D2): SKKU's stamps as any string.

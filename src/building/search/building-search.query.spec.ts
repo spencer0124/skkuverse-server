@@ -10,10 +10,12 @@
  * (ADR 0011, D6), so add no other pins here.
  */
 import type { Document } from "mongodb";
-import { SPACE_TIERS, tierRegex } from "./building-search.rules";
+import type { BuildNo } from "../building.types";
+import { SPACE_SEARCH_LIMIT, SPACE_TIERS, SPACE_WEAK_LIMIT, tierRegex } from "./building-search.rules";
 import {
   BUILDING_SEARCH,
   SPACE_SEARCH,
+  inBuildingSpaceSearch,
   rankedSearchPipeline,
   spaceKeywordFilter,
   tiersToScoreExpr,
@@ -64,6 +66,39 @@ describe("spaceKeywordFilter stays campus-free", () => {
   it.each(["27", "204", "도서관"])("has no campus key for q=%s", (q) => {
     // Act & Assert
     expect("campus" in spaceKeywordFilter(q)).toBe(false);
+  });
+});
+
+describe("inBuildingSpaceSearch", () => {
+  const BUILDING_162 = "162" as BuildNo;
+  const pattern = { $regex: "수선", $options: "i" };
+
+  it("holds the match to the building's buildNo and reads no path that carries the building's name", () => {
+    // Act
+    const filter = inBuildingSpaceSearch(BUILDING_162).keywordFilter("수선");
+
+    // Assert
+    expect(filter).toEqual({ buildNo: "162", $or: [{ spaceCd: pattern }, { "name.ko": pattern }, { "name.en": pattern }] });
+  });
+
+  it("keeps the global filter's paths, the building's name included", () => {
+    // Act
+    const { $or } = spaceKeywordFilter("수선") as { $or: Array<Record<string, unknown>> };
+
+    // Assert
+    expect($or.flatMap((branch) => Object.keys(branch)).sort()).toEqual(["buildingName.en", "buildingName.ko", "name.en", "name.ko", "spaceCd"]);
+  });
+
+  it("ranks under the global search's caps and sort, in both bands", () => {
+    // Act
+    const pipeline = rankedSearchPipeline(inBuildingSpaceSearch(BUILDING_162), "수선", "nsc");
+    const global = rankedSearchPipeline(SPACE_SEARCH, "수선", "nsc");
+    const facet = (stages: Document[]) => stages.find((stage) => "$facet" in stage)?.["$facet"] as Record<string, Document[]>;
+
+    // Assert
+    expect(facet(pipeline).strong).toContainEqual({ $limit: SPACE_SEARCH_LIMIT });
+    expect(facet(pipeline).weak).toContainEqual({ $limit: SPACE_WEAK_LIMIT });
+    expect(rowSorts(pipeline)).toEqual(rowSorts(global));
   });
 });
 

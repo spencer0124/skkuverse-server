@@ -3,7 +3,7 @@ import { escapeRegex } from "../../shared/regex.util";
 import type { BuildingDoc, SpaceDoc } from "../building.document";
 import { CAMPUSES } from "../building.constants";
 import { isCampus } from "../building.rules";
-import type { Campus } from "../building.types";
+import type { BuildNo, Campus } from "../building.types";
 import {
   BUILDING_SEARCH_LIMIT,
   BUILDING_STRONG_MIN_SCORE,
@@ -53,18 +53,11 @@ function tiersToScoreExpr<TDoc>(
   return { $switch: { branches, default: NO_TIER_SCORE } };
 }
 
-/** WHY: campus-free: the counts share it, and the app's campus toggle shows both campuses. */
-function spaceKeywordFilter(keyword: string): Filter<SpaceDoc> {
+/** WHY: campus-free: the counts share it, and the app's campus toggle shows both campuses. Reads the paths its tiers read. */
+function spaceKeywordFilter(keyword: string, tiers: readonly RelevanceTier<SpaceDoc>[] = SPACE_TIERS): Filter<SpaceDoc> {
   const keywordPattern = { $regex: escapeRegex(keyword), $options: "i" };
-  return {
-    $or: [
-      { spaceCd: keywordPattern },
-      { "name.ko": keywordPattern },
-      { "name.en": keywordPattern },
-      { "buildingName.ko": keywordPattern },
-      { "buildingName.en": keywordPattern },
-    ],
-  };
+  const paths = new Set(tiers.flatMap((tier) => tier.paths));
+  return { $or: [...paths].map((path) => ({ [path]: keywordPattern })) };
 }
 
 /** SEE: docs/decisions/0006-building-search-relevance-ranking.md ("Buildings match `displayNo`, never `buildNo`"). */
@@ -125,6 +118,12 @@ const SPACE_SEARCH: RankedSearchSpec<SpaceDoc> = {
   tiebreak: { spaceCd: 1, buildNo: 1, campus: 1 },
 };
 
+/** WHY: every space of a building matches its name, so inside one the name's tiers and paths would only fill the weak cap (ADR 0025, D3). */
+function inBuildingSpaceSearch(buildNo: BuildNo): RankedSearchSpec<SpaceDoc> {
+  const tiers = SPACE_TIERS.filter((tier) => !tier.paths.some((path) => path.startsWith("buildingName.")));
+  return { ...SPACE_SEARCH, tiers, keywordFilter: (keyword) => ({ buildNo, ...spaceKeywordFilter(keyword, tiers) }) };
+}
+
 /** WHY: _id, SKKU's integer id, breaks ties; `sync`, `enrichVersion` and `extensions` are the writer's bookkeeping. */
 const BUILDING_SEARCH: RankedSearchSpec<BuildingDoc> = {
   keywordFilter: buildingKeywordFilter,
@@ -172,6 +171,7 @@ export {
   BUILDING_SEARCH,
   SPACE_SEARCH,
   buildingKeywordFilter,
+  inBuildingSpaceSearch,
   rankedSearchPipeline,
   spaceKeywordFilter,
   tiersToScoreExpr,

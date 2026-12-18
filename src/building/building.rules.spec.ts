@@ -3,10 +3,14 @@
  * the building number users see (buildNo without its campus digit), and the
  * one minter of each root building brand: a skkuId is a positive safe integer
  * that every production id passes, and buildNo and spaceCd are any non-empty
- * string. And isCampus, the guard of the root Campus over CAMPUSES.
+ * string. And isCampus, the guard of the root Campus over CAMPUSES. And
+ * toFacilityKind: a facility row's SKKU category becomes one of the fixed
+ * kinds with its own bilingual label, a category the table does not name
+ * falls to `other` with SKKU's label, and the PC room category is left out.
  */
-import type { BuildNo } from "./building.types";
-import { hasBuildNo, isBuildNo, isCampus, isSkkuId, isSpaceCd, toDisplayNo } from "./building.rules";
+import { FACILITY_KINDS } from "./building.constants";
+import type { BuildNo, FacilityKind } from "./building.types";
+import { hasBuildNo, isBuildNo, isCampus, isSkkuId, isSpaceCd, toDisplayNo, toFacilityKind } from "./building.rules";
 
 describe("hasBuildNo", () => {
   it.each([
@@ -95,5 +99,58 @@ describe("isCampus", () => {
   ])("%j → %s", (value, expected) => {
     // Act & Assert
     expect(isCampus(value)).toBe(expected);
+  });
+});
+
+describe("toFacilityKind", () => {
+  it.each([
+    ["프린트매니저", "printer", { ko: "프린터", en: "Printer" }],
+    ["복사실", "printer", { ko: "프린터", en: "Printer" }],
+    ["커피", "cafe", { ko: "카페", en: "Cafe" }],
+    ["편의점", "convenienceStore", { ko: "편의점", en: "Convenience store" }],
+    ["매점/문구", "store", { ko: "매점", en: "Store" }],
+    ["ATM", "atm", { ko: "ATM", en: "ATM" }],
+    ["금융", "atm", { ko: "ATM", en: "ATM" }],
+    ["자판기", "vendingMachine", { ko: "자판기", en: "Vending machine" }],
+    ["제세동기(AED)", "aed", { ko: "AED", en: "AED" }],
+  ] as const)("files the category %s under %s with the label of the kind, not SKKU's", (ko, kind, label) => {
+    // Arrange
+    const category = { ko, en: "SKKU's own English name" };
+
+    // Act & Assert
+    expect(toFacilityKind({ category })).toEqual({ kind, label });
+  });
+
+  it("leaves out PC실, which SKKU files libraries, labs and cafes under", () => {
+    // Act & Assert
+    expect(toFacilityKind({ category: { ko: "PC실", en: "PC room" } })).toBeNull();
+  });
+
+  it("files an unnamed category under other with SKKU's own label", () => {
+    // Arrange
+    const category = { ko: "휴게실", en: "Lounge" };
+
+    // Act & Assert
+    expect(toFacilityKind({ category })).toEqual({ kind: "other", label: { ko: "휴게실", en: "Lounge" } });
+  });
+
+  it.each(["문구", "프린트", "ATM기", "atm", " 커피", "커피 "])("matches the whole category name, so %j is other", (ko) => {
+    // Act & Assert
+    expect(toFacilityKind({ category: { ko, en: "x" } })?.kind).toBe("other");
+  });
+
+  it("reads the Korean category name only", () => {
+    // Act & Assert
+    expect(toFacilityKind({ category: { ko: "휴게실", en: "커피" } })?.kind).toBe("other");
+  });
+});
+
+describe("facility kinds in display order", () => {
+  it("lists the named kinds in the order the sheet shows them, and other last", () => {
+    // Arrange
+    const namedKinds: FacilityKind[] = ["printer", "cafe", "convenienceStore", "store", "atm", "vendingMachine", "aed"];
+
+    // Act & Assert
+    expect(FACILITY_KINDS).toEqual([...namedKinds, "other"]);
   });
 });
