@@ -2,7 +2,7 @@
  * The choices of the places map: a notice posted on several boards shows as its earliest copy, the one with the
  * smallest id, whichever copies the read returned, and the copies come back in posting order; entries of different
  * notices that announce one event fold into the first of them (ADR 0024), compared with that first entry only, never
- * with the entries folded into it; the window asked for none is today and the six days after it; a building's items
+ * with the entries folded into it, and a group holds one entry of each notice; the window asked for none is today and the six days after it; a building's items
  * come by their first occurrence's start (a day with no time at its first minute), a deadline alone by its end (a day
  * with no time at its last minute), ties by notice and item id; and buildings come by item count, then name, then skkuId.
  */
@@ -254,6 +254,27 @@ describe("foldSameEvents", () => {
 
     // Act & Assert
     expect(groups(items)).toEqual([["first", ["second"]], ["third", []]]);
+  });
+
+  it("folds only the first entry of a later notice, and keeps its other entries as entries of their own", () => {
+    // Arrange
+    const lead = entry("soc", "학술대회");
+    const firstOfLater = entry("coe", "학술대회");
+    const secondOfLater = entry("coe", "학술대회", { itemId: "i2" });
+
+    // Act
+    const folded = foldSameEvents([lead, firstOfLater, secondOfLater]);
+
+    // Assert
+    expect(folded).toEqual([{ ...lead, foldedNotices: [{ notice: firstOfLater.notice, itemId: "i1" }] }, { ...secondOfLater, foldedNotices: [] }]);
+  });
+
+  it("joins an entry to the first group that holds no entry of its notice, though an earlier group's lead matches it", () => {
+    // Arrange
+    const items = [entry("a", "가나다라"), entry("c", "마바사아"), entry("b", "가나다라"), entry("b", "가나다라마바사아", { itemId: "i2" })];
+
+    // Act & Assert
+    expect(groups(items)).toEqual([["a", ["b"]], ["c", ["b"]]]);
   });
 
   it("joins an entry that matches several groups to the first one", () => {

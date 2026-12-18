@@ -40,7 +40,7 @@ Within one building, an entry folds into an entry of another notice when all of 
 
 1. **The same first occurrence in the window.** The first occurrences start on the same day. They also start at the same time, and two entries with no start time match each other.
 2. **The same `status`.** A cancelled entry never folds into a scheduled one, so a cancellation stays on the map. The measured rule in D4 did not test this condition. The condition can only remove folds.
-3. **Different notices.** Two entries of one notice never fold.
+3. **Different notices.** Two entries of one notice never fold together, so a group holds at most one entry of each notice.
 4. **Similar item titles.** The character-bigram Jaccard similarity of the two titles is at least `MIN_SAME_EVENT_TITLE_SIMILARITY`, 0.2.
 
 The title is the schedule item's `title`, which the crawler's model writes as a short noun phrase. The notice title is not used. The similarity works on normalized titles. Normalization does these steps in order:
@@ -54,7 +54,7 @@ The similarity is the number of shared two-character pieces divided by the numbe
 
 ### D3. The earliest notice leads, and the others stay one tap away
 
-The fold takes a building's entries in posting order, by the notice's `_id`. The first entry leads its group. A later entry joins the first group whose lead it matches, and it is compared with the lead only. So a chain of near matches never joins two entries that do not match each other.
+The fold takes a building's entries in posting order, by the notice's `_id`. The first entry leads its group. A later entry joins the first group whose lead it matches and that holds no entry of its notice. It is compared with the lead only. So every folded entry matches its lead, and two folded entries need not match each other.
 
 The response serves the lead as it serves any entry today. It lists the folded entries under the lead in `foldedNotices`, as `{ notice, itemId }`, so the app can still open each notice.
 

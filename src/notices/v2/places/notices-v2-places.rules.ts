@@ -77,25 +77,30 @@ function toEventTraits(item: PlacesItem): EventTraits {
 }
 
 function isSameEvent(lead: EventTraits, other: EventTraits): boolean {
-  const { sourceId, articleNo } = lead.item.notice;
   return (
     lead.firstDay !== null &&
     lead.firstDay === other.firstDay &&
     lead.firstStartTime === other.firstStartTime &&
     lead.item.status === other.item.status &&
-    (sourceId !== other.item.notice.sourceId || articleNo !== other.item.notice.articleNo) &&
     toJaccard(lead.titleBigrams, other.titleBigrams) >= MIN_SAME_EVENT_TITLE_SIMILARITY
   );
 }
 
-// WHY: an entry is compared with the first entry of a group only, so a chain of near matches never joins two entries that do not match each other.
+const toNoticeKey = ({ notice: { sourceId, articleNo } }: PlacesItem): string => `${sourceId}/${articleNo}`;
+
+interface EventGroup { lead: EventTraits; noticeKeys: Set<string>; folded: PlacesItem[] }
+
+// WHY: an entry is compared with the lead of a group only, so every folded entry matches its lead and two folded entries need not match each other.
 export function foldSameEvents(itemsInPostingOrder: readonly PlacesItem[]): PlacesItem[] {
-  const groups: Array<{ lead: EventTraits; folded: PlacesItem[] }> = [];
+  const groups: EventGroup[] = [];
   for (const item of itemsInPostingOrder) {
     const traits = toEventTraits(item);
-    const group = groups.find(({ lead }) => isSameEvent(lead, traits));
-    if (group) group.folded.push(item);
-    else groups.push({ lead: traits, folded: [] });
+    const noticeKey = toNoticeKey(item);
+    const group = groups.find(({ lead, noticeKeys }) => !noticeKeys.has(noticeKey) && isSameEvent(lead, traits));
+    if (group) {
+      group.noticeKeys.add(noticeKey);
+      group.folded.push(item);
+    } else groups.push({ lead: traits, noticeKeys: new Set([noticeKey]), folded: [] });
   }
   return groups.map(({ lead, folded }) => ({ ...lead.item, foldedNotices: folded.map(({ notice, itemId }) => ({ notice, itemId })) }));
 }
