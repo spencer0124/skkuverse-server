@@ -53,7 +53,8 @@
                   "time": "10:00"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           },
           {
             "notice": {
@@ -94,7 +95,8 @@
                   "time": "17:00"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           },
           {
             "notice": {
@@ -127,7 +129,8 @@
                   "time": "16:00"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           }
         ]
       },
@@ -170,7 +173,8 @@
                   "time": "16:00"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           },
           {
             "notice": {
@@ -203,7 +207,8 @@
                   "time": "20:30"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           }
         ]
       },
@@ -244,7 +249,8 @@
                   "date": "2026-12-04"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           }
         ]
       },
@@ -283,7 +289,8 @@
                   "time": "17:00"
                 }
               }
-            ]
+            ],
+            "foldedNotices": []
           }
         ]
       }

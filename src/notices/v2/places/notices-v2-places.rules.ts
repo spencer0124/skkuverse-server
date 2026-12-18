@@ -1,21 +1,21 @@
 import { toCalendarDate, toDayNumber } from "../../../shared/calendar-date.util";
 import type { NoticeDoc } from "../../notices.document";
 import { clusterKeyOf } from "../../notices.rules";
-import { MAX_WINDOW_DAYS } from "./notices-v2-places.constants";
+import { MAX_WINDOW_DAYS, MIN_SAME_EVENT_TITLE_SIMILARITY } from "./notices-v2-places.constants";
 import type { PlacesBuilding, PlacesItem, PlacesWindow } from "./notices-v2-places.types";
 
 const DAY_MINUTES = 1440;
 const toMinuteOfDay = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const byText = (left: string, right: string): number => Number(left > right) - Number(left < right);
 
-// SEE: docs/decisions/0005-notice-dispatch-content-group.md: every copy's `dupOf` names the earliest copy, which has the smallest `_id`.
+// WHY: a cluster is shown as its copy with the smallest `_id`, whichever copies the read returned, and the copies come back in posting order, which the same-event fold reads.
 export function selectEarliestCopies<T extends Pick<NoticeDoc, "_id" | "dupOf">>(rows: readonly T[]): T[] {
   const earliest = new Map<string, T>();
   for (const row of rows) {
     const kept = earliest.get(clusterKeyOf(row));
     if (!kept || row._id.toHexString() < kept._id.toHexString()) earliest.set(clusterKeyOf(row), row);
   }
-  return [...earliest.values()];
+  return [...earliest.values()].sort((a, b) => byText(a._id.toHexString(), b._id.toHexString()));
 }
 
 export const toDefaultWindow = (today: string): PlacesWindow => ({ from: today, to: toCalendarDate(toDayNumber(today) + MAX_WINDOW_DAYS - 1) });
@@ -37,4 +37,66 @@ export function orderItems(items: readonly PlacesItem[]): PlacesItem[] {
 
 export function orderBuildings(buildings: readonly PlacesBuilding[]): PlacesBuilding[] {
   return [...buildings].sort((a, b) => b.items.length - a.items.length || byText(a.building.name, b.building.name) || a.building.skkuId - b.building.skkuId);
+}
+
+// SEE: docs/decisions/0024-places-same-event-fold.md ("D2. Two entries are one event when four things hold"): the normalization the threshold was measured with.
+const BRACKETED_TEXT = /\[[^\]]*\]|【[^】]*】|<[^>]*>|「|」|『|』/g;
+const DATES_AND_TIMES = [
+  /\d{2,4}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{1,2}\.?/g,
+  /\d{1,2}\s*[./]\s*\d{1,2}\.?/g,
+  /\d{1,2}\s*월\s*\d{1,2}\s*일?/g,
+  /\d{4}\s*년/g,
+  /\d{1,2}\s*월/g,
+  /\(\s*[월화수목금토일]\s*\)/g,
+  /\d{1,2}\s*:\s*\d{2}/g,
+  /\d{1,2}\s*시(\s*\d{1,2}\s*분)?/g,
+];
+const NOT_TITLE_CHARACTER = /[^0-9A-Za-z가-힣]/g;
+
+function toComparableTitle(title: string): string {
+  const withoutDates = DATES_AND_TIMES.reduce((text, pattern) => text.replace(pattern, " "), title.replace(BRACKETED_TEXT, " "));
+  return withoutDates.replace(NOT_TITLE_CHARACTER, "").toLowerCase();
+}
+
+function toBigrams(text: string): Set<string> {
+  if (text.length < 2) return new Set(text ? [text] : []);
+  return new Set(Array.from({ length: text.length - 1 }, (_unused, at) => text.slice(at, at + 2)));
+}
+
+function toJaccard(left: ReadonlySet<string>, right: ReadonlySet<string>): number {
+  const sharedCount = [...left].filter((bigram) => right.has(bigram)).length;
+  const unionCount = left.size + right.size - sharedCount;
+  return unionCount === 0 ? 0 : sharedCount / unionCount;
+}
+
+/** WHY: what two entries must share to be one event, read once per entry: the day and start time of its first occurrence and its title's character pairs. */
+interface EventTraits { item: PlacesItem; day: string | null; startTime: string | null; titleBigrams: ReadonlySet<string> }
+
+function toEventTraits(item: PlacesItem): EventTraits {
+  const [first] = item.occurrences;
+  return { item, day: (first?.start ?? first?.end)?.date ?? null, startTime: first?.start?.time ?? null, titleBigrams: toBigrams(toComparableTitle(item.title)) };
+}
+
+function isSameEvent(lead: EventTraits, other: EventTraits): boolean {
+  const { sourceId, articleNo } = lead.item.notice;
+  return (
+    lead.day !== null &&
+    lead.day === other.day &&
+    lead.startTime === other.startTime &&
+    lead.item.status === other.item.status &&
+    (sourceId !== other.item.notice.sourceId || articleNo !== other.item.notice.articleNo) &&
+    toJaccard(lead.titleBigrams, other.titleBigrams) >= MIN_SAME_EVENT_TITLE_SIMILARITY
+  );
+}
+
+// WHY: an entry is compared with the first entry of a group only, so a chain of near matches never joins two entries that do not match each other.
+export function foldSameEvents(itemsInPostingOrder: readonly PlacesItem[]): PlacesItem[] {
+  const groups: Array<{ lead: EventTraits; folded: PlacesItem[] }> = [];
+  for (const item of itemsInPostingOrder) {
+    const traits = toEventTraits(item);
+    const group = groups.find(({ lead }) => isSameEvent(lead, traits));
+    if (group) group.folded.push(item);
+    else groups.push({ lead: traits, folded: [] });
+  }
+  return groups.map(({ lead, folded }) => ({ ...lead.item, foldedNotices: folded.map(({ notice, itemId }) => ({ notice, itemId })) }));
 }

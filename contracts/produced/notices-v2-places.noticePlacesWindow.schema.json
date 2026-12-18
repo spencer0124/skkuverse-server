@@ -192,6 +192,47 @@
                       }
                     }
                   }
+                },
+                "foldedNotices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "notice": {
+                        "type": "object",
+                        "properties": {
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "articleNo": {
+                            "type": "number"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "department": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "sourceId",
+                          "articleNo",
+                          "title",
+                          "department"
+                        ]
+                      },
+                      "itemId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "notice",
+                      "itemId"
+                    ]
+                  }
                 }
               },
               "required": [
@@ -200,7 +241,8 @@
                 "title",
                 "status",
                 "places",
-                "occurrences"
+                "occurrences",
+                "foldedNotices"
               ]
             }
           }

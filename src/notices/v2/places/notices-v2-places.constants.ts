@@ -16,3 +16,6 @@ export const MAX_WINDOW_DAYS = 7;
 
 // WHY: a month of windows browsed within one read; the oldest answer goes first.
 export const MAX_ANSWERED_WINDOWS = 31;
+
+// SEE: docs/decisions/0024-places-same-event-fold.md ("D4. The evidence for the rule")
+export const MIN_SAME_EVENT_TITLE_SIMILARITY = 0.2;

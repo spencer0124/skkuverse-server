@@ -4,7 +4,8 @@
  * with every such occurrence, each whole, once under each building one of its places opens on the campus map, with only
  * its places there, in the notice's order. A place with no stored id, off campus or with an id building names no sheet
  * for is left out, and an entry left with none is too. A notice posted on several boards shows once, as its earliest
- * copy. Buildings come by item count, then name; items by their first occurrence. The window defaults to today in
+ * copy, and entries of different notices that announce one event show once, as the first notice's, which lists the
+ * others in `foldedNotices`. Buildings come by item count, then name; items by their first occurrence. The window defaults to today in
  * Asia/Seoul and the six days after it; a bad date is a 400 INVALID_DATE, and one bound alone, `to` before `from` or more
  * than seven days a 400 INVALID_PARAMS. The answer is `private` for five minutes and names the request's language.
  *
@@ -82,6 +83,11 @@ const NOWHERE = notice(7, [
 ]);
 const FAIR_COPY = notice(8, FAIR.schedule ? (FAIR.schedule as { items: Stored[] }).items : [], { sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)", dupOf: FAIR._id });
 
+// WHY: two notices of different boards that announce one event, each with its own title for it.
+const JOINT_EVENT = { start: at("2026-12-02", "13:00"), end: at("2026-12-02", "18:30"), places: [pinned("경영관 33101호", "space:hssc:33101")] };
+const JOINT_FIRST = notice(10, [entry("i1", "공동 학술대회", JOINT_EVENT)]);
+const JOINT_SECOND = notice(11, [entry("i1", "2026 공동 학술대회", JOINT_EVENT)]);
+
 const notified = (n: number, department: string | null = "학생지원팀") => ({ sourceId: "skku-notice02", articleNo: 1000 + n, title: `공지 ${n}`, department });
 const FAIR_NOTICE = { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" };
 const timed = (date: string, start: string, end: string) => ({ start: at(date, start), end: at(date, end) });
@@ -93,25 +99,25 @@ const WEEK = {
     {
       building: BUSINESS,
       items: [
-        { notice: notified(5), itemId: "i1", title: "실습", status: "scheduled", places: [place("경영관", "경영관 33", 12, null)], occurrences: [timed("2026-12-01", "09:00", "10:00"), timed("2026-12-03", "09:00", "10:00")] },
-        { notice: notified(2), itemId: "i2", title: "겨울 진로 캠프", status: "scheduled", places: [place("경영관 33101호", "경영관 33101", 12, "33101"), place("경영관 33102호", "경영관 33102", 12, "33102")], occurrences: [timed("2026-12-01", "10:00", "17:00")] },
-        { notice: FAIR_NOTICE, itemId: "i1", title: "채용설명회", status: "rescheduled", places: [place("경영관 33B101호", "경영관 33B101", 12, "33B101")], occurrences: [timed("2026-12-01", "14:00", "16:00")] },
+        { notice: notified(5), itemId: "i1", title: "실습", status: "scheduled", places: [place("경영관", "경영관 33", 12, null)], occurrences: [timed("2026-12-01", "09:00", "10:00"), timed("2026-12-03", "09:00", "10:00")], foldedNotices: [] },
+        { notice: notified(2), itemId: "i2", title: "겨울 진로 캠프", status: "scheduled", places: [place("경영관 33101호", "경영관 33101", 12, "33101"), place("경영관 33102호", "경영관 33102", 12, "33102")], occurrences: [timed("2026-12-01", "10:00", "17:00")], foldedNotices: [] },
+        { notice: FAIR_NOTICE, itemId: "i1", title: "채용설명회", status: "rescheduled", places: [place("경영관 33B101호", "경영관 33B101", 12, "33B101")], occurrences: [timed("2026-12-01", "14:00", "16:00")], foldedNotices: [] },
       ],
     },
     {
       building: LIBRARY,
       items: [
-        { notice: FAIR_NOTICE, itemId: "i1", title: "채용설명회", status: "rescheduled", places: [place("자과캠 오디토리움", "삼성학술정보관 48B108", 27, "48B108")], occurrences: [timed("2026-12-01", "14:00", "16:00")] },
-        { notice: notified(6), itemId: "i1", title: "LLM 특강", status: "tentative", places: [place("삼성학술정보관 세미나실", "삼성학술정보관 48", 27, null)], occurrences: [timed("2026-12-01", "18:30", "20:30")] },
+        { notice: FAIR_NOTICE, itemId: "i1", title: "채용설명회", status: "rescheduled", places: [place("자과캠 오디토리움", "삼성학술정보관 48B108", 27, "48B108")], occurrences: [timed("2026-12-01", "14:00", "16:00")], foldedNotices: [] },
+        { notice: notified(6), itemId: "i1", title: "LLM 특강", status: "tentative", places: [place("삼성학술정보관 세미나실", "삼성학술정보관 48", 27, null)], occurrences: [timed("2026-12-01", "18:30", "20:30")], foldedNotices: [] },
       ],
     },
     {
       building: SQUARE,
-      items: [{ notice: notified(4), itemId: "i1", title: "졸업작품전", status: "scheduled", places: [{ text: "금잔디광장", name: "금잔디광장", mapTarget: { skkuId: 64, spaceCd: null } }], occurrences: [{ start: at("2026-11-28"), end: at("2026-12-04") }] }],
+      items: [{ notice: notified(4), itemId: "i1", title: "졸업작품전", status: "scheduled", places: [{ text: "금잔디광장", name: "금잔디광장", mapTarget: { skkuId: 64, spaceCd: null } }], occurrences: [{ start: at("2026-11-28"), end: at("2026-12-04") }], foldedNotices: [] }],
     },
     {
       building: LAW,
-      items: [{ notice: notified(3, null), itemId: "i1", title: "심사결과 보고서 제출 마감", status: "scheduled", places: [place("법학관 1층 행정실", "법학관 2", 3, null)], occurrences: [{ end: at("2026-12-01", "17:00") }] }],
+      items: [{ notice: notified(3, null), itemId: "i1", title: "심사결과 보고서 제출 마감", status: "scheduled", places: [place("법학관 1층 행정실", "법학관 2", 3, null)], occurrences: [{ end: at("2026-12-01", "17:00") }], foldedNotices: [] }],
     },
   ],
 };
@@ -213,6 +219,34 @@ describe("GET /v2/notices/places", () => {
     expect(res.body.data.buildings.map(({ items }: { items: Array<{ notice: Stored }> }) => items.map((item) => item.notice))).toEqual([
       [{ sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)" }],
       [{ sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)" }],
+    ]);
+  });
+
+  it("shows one event announced in several notices once, as the first notice's, with the others in foldedNotices", async () => {
+    // Arrange
+    placesRepository.docs = [JOINT_SECOND, JOINT_FIRST];
+
+    // Act
+    const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-02&to=2026-12-02");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expectWire(noticePlacesWindow, res.body.data);
+    expect(res.body.data.buildings).toEqual([
+      {
+        building: BUSINESS,
+        items: [
+          {
+            notice: notified(10),
+            itemId: "i1",
+            title: "공동 학술대회",
+            status: "scheduled",
+            places: [place("경영관 33101호", "경영관 33101", 12, "33101")],
+            occurrences: [timed("2026-12-02", "13:00", "18:30")],
+            foldedNotices: [{ notice: notified(11), itemId: "i1" }],
+          },
+        ],
+      },
     ]);
   });
 

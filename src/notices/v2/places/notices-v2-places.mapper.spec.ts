@@ -1,8 +1,9 @@
 /**
  * The places map from each notice's entries in a window: an entry is listed under each building one of its places
  * opens a sheet of, with only its places there, in the notice's order, and every occurrence that touches the window; a
- * place with no sheet is left out, and an entry left with none; a notice names its source, article, title and
- * department, a department stored as "" or left out reading as null.
+ * place with no sheet is left out, and an entry left with none; entries of different notices that announce one event
+ * fold into the first, which lists the others in `foldedNotices`, and a building ranks by the entries left after the
+ * fold; a notice names its source, article, title and department, a department stored as "" or left out reading as null.
  */
 import { ObjectId } from "mongodb";
 import type { SkkuId } from "../../../building/building.types";
@@ -35,10 +36,30 @@ describe("toPlacesWindow", () => {
       from: "2026-12-01",
       to: "2026-12-07",
       buildings: [
-        { building: { skkuId: 12, name: "경영관", code: null, campus: "hssc" }, items: [{ notice: NOTICE.notice, itemId: "i1", title: "i1", status: "scheduled", places: [served("경영관 1", 12), served("경영관 2", 12)], occurrences: OCCURRENCES }] },
-        { building: { skkuId: 3, name: "법학관", code: null, campus: "hssc" }, items: [{ notice: NOTICE.notice, itemId: "i1", title: "i1", status: "scheduled", places: [served("법학관", 3)], occurrences: OCCURRENCES }] },
+        { building: { skkuId: 12, name: "경영관", code: null, campus: "hssc" }, items: [{ notice: NOTICE.notice, itemId: "i1", title: "i1", status: "scheduled", places: [served("경영관 1", 12), served("경영관 2", 12)], occurrences: OCCURRENCES, foldedNotices: [] }] },
+        { building: { skkuId: 3, name: "법학관", code: null, campus: "hssc" }, items: [{ notice: NOTICE.notice, itemId: "i1", title: "i1", status: "scheduled", places: [served("법학관", 3)], occurrences: OCCURRENCES, foldedNotices: [] }] },
       ],
     });
+  });
+
+  it("lists an event once when notices announce it, as the first posted, ranks a building by the entries left, and names the folded notices under it", () => {
+    // Arrange
+    const notice = (articleNo: number, sourceId: string): PlacedNotice => ({ notice: { sourceId, articleNo, title: `공지 ${articleNo}`, department: null }, items: [] });
+    const notices = [notice(1, "skku-notice05"), notice(2, "cse-undergrad"), notice(3, "skku-notice02"), notice(4, "skku-notice02")];
+    const business = [{ place: served("경영관", 12), sheet: sheet(12, "경영관") }];
+    const law = [{ place: served("법학관", 3), sheet: sheet(3, "법학관") }];
+    const conference = (id: string, places: ScheduleWindowEntry["places"]): ScheduleWindowEntry => ({ ...entry(id, places), title: "공동 학술대회" });
+    const seminar = (id: string, start: string): ScheduleWindowEntry => ({ ...entry(id, law), title: `특강 ${id}`, occurrences: [{ start: { date: "2026-12-01", time: start } }] });
+
+    // Act
+    const window = toPlacesWindow(WINDOW, notices, [[conference("i1", business)], [conference("i1", business)], [conference("i1", business), seminar("i2", "09:00")], [seminar("i3", "15:00")]]);
+
+    // Assert
+    expect(window.buildings.map(({ building }) => building.name)).toEqual(["법학관", "경영관"]);
+    expect(window.buildings[1]?.items).toEqual([
+      { notice: notices[0]?.notice, itemId: "i1", title: "공동 학술대회", status: "scheduled", places: [served("경영관", 12)], occurrences: OCCURRENCES, foldedNotices: [{ notice: notices[1]?.notice, itemId: "i1" }, { notice: notices[2]?.notice, itemId: "i1" }] },
+    ]);
+    expect(window.buildings[0]?.items.map(({ title, foldedNotices }) => [title, foldedNotices.length])).toEqual([["특강 i2", 0], ["특강 i3", 0]]);
   });
 
   it("leaves out a place with no sheet, an entry with none left, and answers no building for a window with none", () => {
