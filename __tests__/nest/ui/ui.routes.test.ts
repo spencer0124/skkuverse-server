@@ -52,6 +52,12 @@ import { FakeMiniappsRepository } from "../../helpers/fakes/miniapps/miniapps.re
 import { FakeUiCampusRepository } from "../../helpers/fakes/ui/ui-campus.repository.fake";
 import { FakeUiHomeRepository } from "../../helpers/fakes/ui/ui-home.repository.fake";
 import { fixtureRegistry } from "../../helpers/miniapps/registry-fixture";
+import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
+import { CalendarRepository } from "../../../src/calendar/calendar.repository";
+import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
+import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { campusSheet } from "../../../src/ui/campus/ui-campus.wire";
@@ -100,6 +106,9 @@ beforeAll(async () => {
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
+      { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
+      { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: UiHomeRepository, useValue: storedHomeLayout(fixtureLayout()) },
       { provide: UiCampusRepository, useValue: storedCampusBanners(fixtureBanners()) },
       { provide: MiniappsRepository, useValue: FakeMiniappsRepository.seededWith(fixtureRegistry()) },

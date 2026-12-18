@@ -38,6 +38,12 @@ import { storedBusRegistryRepository } from "../../helpers/bus/bus-registry";
 import { storedRouteAttributesRepository } from "../../helpers/bus/route-attributes";
 import { storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { FakeUiTransitRepository } from "../../helpers/fakes/ui/ui-transit.repository.fake";
+import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
+import { CalendarRepository } from "../../../src/calendar/calendar.repository";
+import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
+import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 // WHY: 12:00 KST on 2026-10-20, so the commute card is open and the answer does not depend on the day the suite runs.
@@ -70,6 +76,9 @@ beforeAll(async () => {
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
+      { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
+      { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: UiTransitRepository, useValue: storedTransitLayout(fixtureLayout()) },
     ],
     role: "api",
@@ -259,6 +268,9 @@ describe("GET /ui/home/transit over other stored layouts", () => {
         { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
         { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
         { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
+        { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+        { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
+        { provide: CalendarRepository, useValue: storedCalendarRepository() },
         { provide: UiTransitRepository, useValue: storedTransitLayout(layout) },
       ],
       role: "api",

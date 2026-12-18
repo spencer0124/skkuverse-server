@@ -60,6 +60,10 @@ import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { FakeSubwayRepository } from "../../helpers/fakes/subway/subway.repository.fake";
 import { storedSubwayTopologyRepository } from "../../helpers/subway/topology";
 import { storedSubwayTimetableRepository } from "../../helpers/subway/timetables";
+import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
+import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 let busConfig: BusConfigService;
@@ -505,6 +509,8 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
         { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
         { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
         { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
+        { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+        { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
         { provide: SubwayRepository, useValue: new FakeSubwayRepository() },
         { provide: SubwayTopologyRepository, useValue: storedSubwayTopologyRepository() },
         { provide: SubwayStationCoordsRepository, useValue: storedStationCoordsRepository() },
