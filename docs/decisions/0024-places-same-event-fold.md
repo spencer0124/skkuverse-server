@@ -38,7 +38,7 @@ Umbrella ADR 0012 D6 shows one copy per `dupOf` group, and its consequences reco
 
 Within one building, an entry folds into an entry of another notice when all of these hold:
 
-1. **The same first occurrence in the window.** The first occurrences start on the same day. They also start at the same time, and two entries with no start time match each other.
+1. **The same first occurrence in the window.** The first occurrences fall on the same day: the day they start, or the day they end for an entry with only a deadline. They also start at the same time, and two entries with no start time match each other.
 2. **The same `status`.** A cancelled entry never folds into a scheduled one, so a cancellation stays on the map. The measured rule in D4 did not test this condition. The condition can only remove folds.
 3. **Different notices.** Two entries of one notice never fold together, so a group holds at most one entry of each notice.
 4. **Similar item titles.** The character-bigram Jaccard similarity of the two titles is at least `MIN_SAME_EVENT_TITLE_SIMILARITY`, 0.2.
