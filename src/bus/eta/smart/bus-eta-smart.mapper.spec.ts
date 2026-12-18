@@ -6,10 +6,13 @@
  * toDayRuns reads each entry of a day as a run once: its departure and stop
  * times as instants, the served estimate and the latest one at its estimated
  * stops, and whether it is the day's last run of its route type.
+ * withStatusMessage gives a status other than active its reason in the request
+ * language, and a service past its last published period the ended reason
+ * under the same noData status (ADR 0015, D9).
  */
 import type { SmartSchedule } from "../../schedule/bus-schedule.wire";
 import type { SequenceStop } from "../../stops/bus-stops.types";
-import { applyEstimates, toDayRuns } from "./bus-eta-smart.mapper";
+import { applyEstimates, toDayRuns, withStatusMessage } from "./bus-eta-smart.mapper";
 import { runKey } from "./bus-eta-smart.rules";
 import type { ServedEstimate } from "./bus-eta-smart.types";
 
@@ -242,5 +245,24 @@ describe("toDayRuns", () => {
       [at("2026-10-22T14:30:00.000Z"), false],
       [at("2026-10-22T15:50:00.000Z"), false],
     ]);
+  });
+});
+
+describe("withStatusMessage", () => {
+  const noData: SmartSchedule = { serviceId: "commute-jeongja", status: "noData", from: null, selectedDate: null, days: [] };
+
+  it.each([
+    ["an active schedule, with no message", smart(["10:00", null]), false, "ko", undefined],
+    ["a suspension", { ...noData, status: "suspended" as const, resumeDate: "2027-03-02" }, false, "en", "Service is suspended"],
+    ["no data while a period lies ahead", noData, false, "ko", "시간표 정보를 준비 중입니다"],
+    ["no data for an ended service", noData, true, "ko", "운행이 종료되었습니다"],
+    ["no data for an ended service, in English", noData, true, "en", "This service has ended"],
+    ["a suspension of an ended service", { ...noData, status: "suspended" as const, resumeDate: "2027-03-02" }, true, "ko", "운휴 기간입니다"],
+  ] as const)("answers %s", (_name, result, hasEnded, lang, message) => {
+    // Act
+    const shown = withStatusMessage(result, lang, hasEnded);
+
+    // Assert
+    expect(shown).toEqual(message === undefined ? result : { ...result, message });
   });
 });

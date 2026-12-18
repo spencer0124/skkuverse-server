@@ -1,9 +1,9 @@
 import type { z } from "zod";
 import type { ServiceConfigEntry } from "../bus.types";
-import type { ScheduleContent } from "../schedule-content/bus-schedule-content.types";
+import type { ScheduleContent, ServedTimetables } from "../schedule-content/bus-schedule-content.types";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
 import type { weekQuery } from "./bus-schedule.schema";
-import type { ScheduleNotice } from "./bus-schedule.wire";
+import type { ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
 
 export type SuspendWindow = { invalid: true } | { invalid: false; resumeDate: string | null };
 
@@ -12,10 +12,16 @@ export interface PickedPattern<T> {
   conflicting: T[] | null;
 }
 
+/** WHY: the runs a date's timetable serves, and the notices it adds to the service's own. */
+export interface TimetableDay {
+  entries: ScheduleEntry[];
+  notices: ScheduleNotice[];
+}
+
 export interface DaySources {
   override: BusOverrideDoc | undefined;
   restDayLabel: string | null;
-  pattern: BusScheduleDoc | undefined;
+  timetable: TimetableDay | undefined;
   serviceNotices: readonly ScheduleNotice[];
   config: ServiceConfigEntry;
 }
@@ -26,6 +32,13 @@ export interface WeekRequest {
   from: string;
   serviceConfig: ServiceConfigEntry;
   content: ScheduleContent;
+}
+
+/** WHY: what each day of one week of one service is resolved from. */
+export interface WeekSources extends Omit<WeekRequest, "from"> {
+  timetables: ServedTimetables;
+  patterns: readonly BusScheduleDoc[];
+  serviceNotices: readonly ScheduleNotice[];
 }
 
 export type WeekQuery = z.output<typeof weekQuery>;

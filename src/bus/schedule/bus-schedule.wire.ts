@@ -7,7 +7,7 @@ export const scheduleNotice = z.object({
   source: z.string().optional(),
 });
 
-/** WHY: a timetable entry as the timetable scripts store it; served as stored. */
+/** WHY: a timetable entry as the timetable scripts store it or skkuverse-crawler publishes it, with its basis. */
 export const scheduleEntry = z.object({
   index: z.int().optional(),
   time: z.string().optional(),
@@ -16,6 +16,9 @@ export const scheduleEntry = z.object({
   notes: z.string().nullable().optional(),
   stopTimes: z.array(z.string().nullable()).optional(),
   eta: z.object({ source: z.string(), updatedAt: z.iso.datetime() }).optional(),
+  /** WHY: an open enum: "posted" when the school posted this period's timetable, "previous" when the run is carried
+   * from the previous period of its kind; read any other value as "posted". */
+  basis: z.string().optional(),
 });
 
 export const scheduleDay = z.object({

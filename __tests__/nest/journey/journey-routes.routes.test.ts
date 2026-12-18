@@ -46,6 +46,7 @@ import { BusRoutePathModule } from "../../../src/bus/route-path/bus-route-path.m
 import { BusRoutePathRepository } from "../../../src/bus/route-path/bus-route-path.repository";
 import { BusScheduleContentModule } from "../../../src/bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { BusScheduleModule } from "../../../src/bus/schedule/bus-schedule.module";
 import { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
 import { BusStopArrivalsModule } from "../../../src/bus/stop-arrivals/bus-stop-arrivals.module";
@@ -71,6 +72,7 @@ import { storedBusRoutePathRepository } from "../../helpers/bus/bus-route-path";
 import { storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { storedRouteAttributesRepository } from "../../helpers/bus/route-attributes";
 import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
@@ -152,6 +154,7 @@ async function boot(stores: Stores, now = AT_14_10_KST): Promise<import("http").
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusScheduleRepository, useValue: stores.timetable },
       { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: stores.estimates },
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: BuildingRepository, useValue: buildings },

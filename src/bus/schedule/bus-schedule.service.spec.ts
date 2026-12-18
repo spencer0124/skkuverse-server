@@ -28,6 +28,7 @@ import { FakeBusScheduleContentRepository } from "../../../__tests__/helpers/fak
 import { serviceNoticesWithNotices, serviceNoticesWithSuspension, storedScheduleContentRepository } from "../../../__tests__/helpers/bus/schedule-content";
 import { restDaysFixture, storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
 import type { FakeCalendarRepository } from "../../../__tests__/helpers/fakes/calendar/calendar.repository.fake";
+import { storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { Clock } from "../../infra/clock";
 import type { BusScheduleContentRepository } from "../schedule-content/bus-schedule-content.repository";
@@ -50,7 +51,7 @@ let service: BusScheduleService;
 const SUSPENSION = { from: "2026-06-21", until: "2026-08-31" };
 
 function scheduleServiceOver(timetable: FakeBusScheduleRepository, stored: FakeBusScheduleContentRepository): BusScheduleService {
-  const contentService = new BusScheduleContentService(asReal<BusScheduleContentRepository>(stored), storedCalendarService(clock, calendar), clock);
+  const contentService = new BusScheduleContentService(asReal<BusScheduleContentRepository>(stored), storedCalendarService(clock, calendar), storedShuttleFactsService(clock), clock);
   return new BusScheduleService(asReal<BusScheduleRepository>(timetable), contentService, clock);
 }
 

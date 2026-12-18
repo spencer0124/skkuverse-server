@@ -18,6 +18,7 @@ import { BusRealtimeArrivalModule } from "./bus/realtime/arrival/bus-realtime-ar
 import { BusRealtimeGroupModule } from "./bus/realtime/group/bus-realtime-group.module";
 import { BusRealtimeHsscEtaModule } from "./bus/realtime/hssc-eta/bus-realtime-hssc-eta.module";
 import { BusStopsModule } from "./bus/stops/bus-stops.module";
+import { BusShuttleFactsModule } from "./bus/shuttle-facts/bus-shuttle-facts.module";
 import { BusScheduleContentModule } from "./bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleModule } from "./bus/schedule/bus-schedule.module";
 import { BusEtaModule } from "./bus/eta/bus-eta.module";
@@ -125,6 +126,7 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     BusRealtimeGroupModule,
     BusRealtimeHsscEtaModule,
     BusStopsModule,
+    BusShuttleFactsModule,
     BusScheduleContentModule,
     BusScheduleModule,
     BusEtaModule,

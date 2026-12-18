@@ -68,6 +68,7 @@ import { BusRoutePathModule } from "../../../src/bus/route-path/bus-route-path.m
 import { BusRoutePathRepository } from "../../../src/bus/route-path/bus-route-path.repository";
 import { BusScheduleContentModule } from "../../../src/bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { BusScheduleModule } from "../../../src/bus/schedule/bus-schedule.module";
 import { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
 import { BusStopIndexModule } from "../../../src/bus/stop-index/bus-stop-index.module";
@@ -100,6 +101,7 @@ import { storedBusRoutePathRepository } from "../../helpers/bus/bus-route-path";
 import { busStopsFixture, storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { storedRouteAttributesRepository } from "../../helpers/bus/route-attributes";
 import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { registryDoc7800, routePathDoc7800 } from "../../helpers/bus/topis-7800";
 import { serviceHoursDocs, withoutServiceHours } from "../../helpers/bus/topis-service-hours";
 import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
@@ -179,6 +181,7 @@ async function boot(now: Date, rows: Rows = {}, seats: Seats = [], jongro08Hours
       { provide: BusStopsRepository, useValue: storedBusStopsRepository(stops) },
       { provide: BusScheduleRepository, useValue: new FakeBusScheduleRepository() },
       { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: new FakeBusEtaRepository() },
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: BuildingRepository, useValue: buildings },

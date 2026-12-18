@@ -49,6 +49,9 @@
         "source",
         "updatedAt"
       ]
+    },
+    "basis": {
+      "type": "string"
     }
   }
 }

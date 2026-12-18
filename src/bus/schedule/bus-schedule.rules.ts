@@ -51,19 +51,20 @@ function overrideDay(override: BusOverrideDoc, serviceNotices: readonly Schedule
   const notices = override.notices.map((n) => ({ ...n, source: "override" }));
   // WHY: a no-service day shows only its own notices; "no weekend service" is noise on a day without service.
   if (override.type === "noService") return { display: "noService", label: override.label, notices, schedule: [] };
-  return { display: "schedule", label: override.label, notices: [...serviceNotices, ...notices], schedule: override.entries };
+  const schedule = override.entries.map((entry) => ({ ...entry, basis: "posted" }));
+  return { display: "schedule", label: override.label, notices: [...serviceNotices, ...notices], schedule };
 }
 
-/** WHY: precedence: an override, then a rest day or holiday, then the pattern in effect, then the fallback display. */
+/** WHY: precedence: an override, then a rest day or holiday, then the date's timetable, then the fallback display. */
 export function toDay(date: moment.Moment, sources: DaySources): ScheduleDay {
-  const { override, restDayLabel, pattern, serviceNotices, config } = sources;
+  const { override, restDayLabel, timetable, serviceNotices, config } = sources;
   const head = { date: date.format(DATE_FORMAT), dayOfWeek: date.isoWeekday() };
   if (override) {
     const { display, label, notices, schedule } = overrideDay(override, serviceNotices);
     return { ...head, display, label, notices, schedule };
   }
   if (restDayLabel) return { ...head, display: "noService", label: restDayLabel, notices: [], schedule: [] };
-  if (pattern) return { ...head, display: "schedule", label: null, notices: [...serviceNotices], schedule: pattern.entries };
+  if (timetable) return { ...head, display: "schedule", label: null, notices: [...serviceNotices, ...timetable.notices], schedule: timetable.entries };
   return { ...head, display: config.nonOperatingDayDisplay, label: null, notices: [], schedule: [] };
 }
 
