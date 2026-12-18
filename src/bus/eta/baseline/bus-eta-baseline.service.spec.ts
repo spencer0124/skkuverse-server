@@ -3,7 +3,8 @@
  * a restart, the 30-minute backoff, the 250 ms spacing, the daily cap and
  * non-operating days. Ticks take an explicit `now`. A bus-lane run with a
  * fixed value of the same weekday and time reuses it with no TMAP call
- * (ADR 0015, D8); any other run is forecast by TMAP.
+ * (ADR 0015, D8); any other run is forecast by TMAP. A sequence whose runs
+ * cannot be read fails the tick without holding back the others.
  */
 import moment from "moment-timezone";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
@@ -53,7 +54,7 @@ const run = (date: string, time: string): EtaRun => ({
 });
 const RUNS = [run("2026-10-12", "10:00"), run("2026-10-12", "12:00"), run("2026-10-13", "07:00")];
 
-function setup(opts: { runs?: EtaRun[]; cap?: number; store?: Map<string, ShuttleEtaDoc> } = {}) {
+function setup(opts: { runs?: EtaRun[]; cap?: number; store?: Map<string, ShuttleEtaDoc>; unreadable?: { sequence: EtaSequence; err: Error } } = {}) {
   const store = opts.store ?? new Map<string, ShuttleEtaDoc>();
   const fetchOffsets = jest.fn().mockResolvedValue(OFFSETS);
   const sleep = jest.fn().mockResolvedValue(undefined);
@@ -62,8 +63,11 @@ function setup(opts: { runs?: EtaRun[]; cap?: number; store?: Map<string, Shuttl
   );
   const runs = opts.runs ?? RUNS;
   const poller = new BusEtaBaselineService({
-    sequences: async () => [SEQ],
-    upcomingRuns: async (_s, now) => runs.filter((r) => r.departAt.getTime() > now.getTime()),
+    sequences: async () => (opts.unreadable ? [opts.unreadable.sequence, SEQ] : [SEQ]),
+    upcomingRuns: async (sequence, now) => {
+      if (sequence === opts.unreadable?.sequence) throw opts.unreadable.err;
+      return runs.filter((r) => r.departAt.getTime() > now.getTime());
+    },
     forecast: { fetchOffsets, reusableFixedByRun: async () => new Map() },
     readEtas,
     writeEtas: async (docs) => {
@@ -154,6 +158,16 @@ describe("BusEtaBaselineService.tick", () => {
     expect(fetchOffsets).toHaveBeenCalledTimes(3);
     // 06:30: tried again, succeeds, and the poller recovers.
     await expect(poller.tick(kst("2026-10-12", "06:30"))).resolves.toEqual({ calls: 1, written: 1 });
+  });
+
+  it("Unreadable timetable: a sequence whose runs cannot be read leaves the others' runs written, and the tick rejects", async () => {
+    // Arrange
+    const unavailable = new Error("the commute timetable is unavailable");
+    const { poller, store } = setup({ unreadable: { sequence: { ...SEQ, serviceId: "commute-jeongja", routeType: "up" }, err: unavailable } });
+
+    // Act & Assert
+    await expect(poller.tick(kst("2026-10-12", "06:00"))).rejects.toBe(unavailable);
+    expect([...store.keys()].sort()).toEqual(RUNS.map((r) => etaDocId(r, "baseline")).sort());
   });
 
   it("Daily cap: stops calling and rejects once the cap is spent", async () => {

@@ -83,7 +83,7 @@ describe("BusEtaSmartService.getSmart", () => {
     const smart = await service.getSmart("campus-inja", "ko");
 
     // Assert
-    expect(smart.data.days[0]!.schedule[0]).toEqual({ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] });
+    expect(smart.data.days[0]!.schedule[0]).toEqual({ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" });
   });
 
   it("Smart schedule without stops: serves the stored timetable without estimates while the stops were never read", async () => {
@@ -95,7 +95,7 @@ describe("BusEtaSmartService.getSmart", () => {
 
     // Assert
     expect(smart.data.status).toBe("active");
-    expect(smart.data.days[0]!.schedule[0]).toEqual({ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] });
+    expect(smart.data.days[0]!.schedule[0]).toEqual({ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" });
   });
 
   it("logs bus.eta.stops_unavailable, not bus.eta.read_failed, when the stops are the cause (review F6)", async () => {

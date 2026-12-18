@@ -51,6 +51,11 @@
  * removed each is the captured body, and the captured ETag no longer answers
  * 304. The capture itself is unchanged, and the schedule groups still answer
  * its bytes and ETags.
+ *
+ * The smart and week views changed on purpose after the capture too: each timetable entry states its basis (ADR 0015,
+ * D9), `"posted"` for every entry here, since no shuttle facts are published. Each body is the captured one with
+ * exactly that field added (__tests__/helpers/bus/run-basis.ts), its ETag the md5 of that data, and with every `basis`
+ * removed it is the captured body.
  */
 import crypto from "crypto";
 import fs from "fs";
@@ -72,6 +77,7 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { md5EtagOf, withStationStopIds, withoutStationStopIds } from "../../helpers/bus/station-stop-ids";
 import { withLiveScreen, withoutLiveScreen } from "../../helpers/bus/live-screen";
 import { withLineDirections, withoutLineDirections } from "../../helpers/bus/line-directions";
+import { withPostedBasis, withoutBasis } from "../../helpers/bus/run-basis";
 import captured from "./fixtures/bus-stops-production.capture.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
@@ -309,7 +315,9 @@ afterAll(async () => {
 
 const get = (url: string, lang: Lang) => request(app.getHttpServer()).get(url).set("Accept-Language", lang);
 
-function expectCaptured(res: request.Response, capture: Captured): void {
+function expectCaptured(res: request.Response, pinned: Captured): void {
+  const capture = withPostedBasis(pinned);
+  expect(withoutBasis(res.body)).toEqual(pinned.body);
   expect(res.status).toBe(capture.status);
   expect(res.body).toEqual(capture.body);
   expect(res.text).toBe(JSON.stringify(capture.body));

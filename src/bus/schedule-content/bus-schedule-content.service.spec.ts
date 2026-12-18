@@ -8,8 +8,10 @@
  * for each date, whose school rest days come from the `skku-rest-days`
  * dataset the calendar reads the same way. `current()` answers one snapshot:
  * each service's notices and suspension, the calendar's day, and the revision
- * key, folding the notices revision and the calendar's revision key, that a
- * cache derived from it is keyed by. While the calendar has no school rest
+ * key, folding the notices revision, the calendar's revision key and the
+ * shuttle facts' revision key, that a cache derived from it is keyed by. Each
+ * service's published timetables come from the shuttle facts; a refused subject's
+ * service, and shuttle facts never read, answer the schedule's own 503. While the calendar has no school rest
  * days it answers the schedule's own 503. A service the dataset leaves out has
  * neither notices nor a suspension; a stored id the code does not define is
  * ignored and logged once per revision.
@@ -24,6 +26,7 @@ import path from "path";
 import { restDaysFixture, storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
 import { FakeBusScheduleContentRepository } from "../../../__tests__/helpers/fakes/bus/bus-schedule-content.repository.fake";
 import { FakeCalendarRepository } from "../../../__tests__/helpers/fakes/calendar/calendar.repository.fake";
+import { shuttleRevision, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { Clock } from "../../infra/clock";
 import logger from "../../infra/logger";
@@ -61,7 +64,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   repository = new FakeBusScheduleContentRepository();
   calendar = storedCalendarRepository();
-  service = new BusScheduleContentService(asReal<BusScheduleContentRepository>(repository), storedCalendarService(clock, calendar), clock);
+  service = new BusScheduleContentService(asReal<BusScheduleContentRepository>(repository), storedCalendarService(clock, calendar), storedShuttleFactsService(clock), clock);
 });
 
 afterEach(() => {
@@ -248,7 +251,7 @@ describe("BusScheduleContentService.current school rest days", () => {
   it("answers BUS_SCHEDULE_UNAVAILABLE (503) while the rest days were never read, even with notices stored", async () => {
     // Arrange
     repository.storeServiceNotices(fixtureNotices());
-    const unread = new BusScheduleContentService(asReal<BusScheduleContentRepository>(repository), storedCalendarService(clock, new FakeCalendarRepository()), clock);
+    const unread = new BusScheduleContentService(asReal<BusScheduleContentRepository>(repository), storedCalendarService(clock, new FakeCalendarRepository()), storedShuttleFactsService(clock), clock);
 
     // Act & Assert
     await expect(unread.current()).rejects.toMatchObject({ code: "BUS_SCHEDULE_UNAVAILABLE", httpStatus: 503 });
@@ -277,5 +280,60 @@ describe("BusScheduleContentService.current school rest days", () => {
 
     // Act & Assert
     await expect(content.dayOf("0001-09-28")).rejects.toThrow(RangeError);
+  });
+});
+
+describe("BusScheduleContentService.current shuttle facts", () => {
+  const WINTER_MONDAY = { date: "2026-12-21", weekday: 1, academicPeriodName: { year: 2026, kind: "winter" as const } };
+  const contentOver = (facts: ReturnType<typeof storedShuttleFactsRepository>) =>
+    new BusScheduleContentService(asReal<BusScheduleContentRepository>(repository), storedCalendarService(clock, calendar), storedShuttleFactsService(clock, facts), clock);
+
+  it("answers each service's published timetables, and unpublished for a service whose subject has not published", async () => {
+    // Arrange
+    repository.storeServiceNotices(fixtureNotices());
+
+    // Act
+    const content = await contentOver(storedShuttleFactsRepository(shuttleRevision("shuttle.campus"))).current();
+    const inja = content.timetablesOf("campus-inja");
+
+    // Assert
+    expect(inja.status === "published" && inja.dayOn(WINTER_MONDAY)).toMatchObject({ kind: "previous", runs: [{ time: "10:00" }] });
+    expect(content.timetablesOf("commute-jeongja")).toEqual({ status: "unpublished" });
+  });
+
+  it("folds the shuttle facts' revision into the revision key", async () => {
+    // Arrange
+    repository.storeServiceNotices(fixtureNotices());
+
+    // Act
+    const unpublished = await contentOver(storedShuttleFactsRepository()).current();
+    const published = await contentOver(storedShuttleFactsRepository(shuttleRevision("shuttle.campus"))).current();
+
+    // Assert
+    expect(published.revisionKey).not.toBe(unpublished.revisionKey);
+  });
+
+  it("answers BUS_SCHEDULE_UNAVAILABLE (503) for a service whose subject's every revision is refused", async () => {
+    // Arrange
+    repository.storeServiceNotices(fixtureNotices());
+    const refused = shuttleRevision("shuttle.campus");
+    refused.facts.periods[0].timetables[0].patterns[0].runs[0].time = "25:00";
+
+    // Act
+    const content = await contentOver(storedShuttleFactsRepository(refused)).current();
+
+    // Assert
+    expect(() => content.timetablesOf("campus-inja")).toThrow(expect.objectContaining({ code: "BUS_SCHEDULE_UNAVAILABLE", httpStatus: 503 }));
+    expect(content.timetablesOf("commute-jeongja")).toEqual({ status: "unpublished" });
+  });
+
+  it("answers BUS_SCHEDULE_UNAVAILABLE (503) while the shuttle facts were never read", async () => {
+    // Arrange
+    repository.storeServiceNotices(fixtureNotices());
+    const facts = storedShuttleFactsRepository();
+    facts.failWith = new Error("server selection timed out");
+
+    // Act & Assert
+    await expect(contentOver(facts).current()).rejects.toMatchObject({ code: "BUS_SCHEDULE_UNAVAILABLE", httpStatus: 503 });
   });
 });

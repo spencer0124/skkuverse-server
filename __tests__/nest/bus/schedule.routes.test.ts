@@ -36,6 +36,7 @@ import { BusScheduleModule } from "../../../src/bus/schedule/bus-schedule.module
 import { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
 import { BusScheduleService } from "../../../src/bus/schedule/bus-schedule.service";
 import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { scheduleWeek, smartSchedule } from "../../../src/bus/schedule/bus-schedule.wire";
 import { BusStopsModule } from "../../../src/bus/stops/bus-stops.module";
 import { CalendarRepository } from "../../../src/calendar/calendar.repository";
@@ -46,6 +47,7 @@ import { storedBusRegistryRepository } from "../../helpers/bus/bus-registry";
 import { storedRouteAttributesRepository } from "../../helpers/bus/route-attributes";
 import { storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { serviceNoticesWithNotices, serviceNoticesWithSuspension, storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { FakeBusEtaRepository } from "../../helpers/fakes/bus/bus-eta.repository.fake";
 import { FakeBusScheduleContentRepository } from "../../helpers/fakes/bus/bus-schedule-content.repository.fake";
 import { FakeBusScheduleRepository } from "../../helpers/fakes/bus/bus-schedule.repository.fake";
@@ -75,6 +77,7 @@ async function bootApp(content = storedScheduleContentRepository(), holidays = s
     overrides: [
       { provide: BusScheduleRepository, useValue: timetable },
       { provide: BusScheduleContentRepository, useValue: content },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: estimates },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
@@ -861,6 +864,7 @@ describe("GET /bus/config across a content push", () => {
       overrides: [
         { provide: BusScheduleRepository, useValue: new FakeBusScheduleRepository() },
         { provide: BusScheduleContentRepository, useValue: stored },
+        { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
         { provide: BusRegistryRepository, useValue: storedBusRegistryRepository() },
         { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
         { provide: BusStopsRepository, useValue: storedBusStopsRepository() },

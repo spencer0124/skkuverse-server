@@ -33,6 +33,7 @@ import { BusRealtimeJongroClient } from "../../../src/bus/realtime/jongro/bus-re
 import { BusRealtimeJongroModule } from "../../../src/bus/realtime/jongro/bus-realtime-jongro.module";
 import { BusScheduleContentModule } from "../../../src/bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { BusScheduleModule } from "../../../src/bus/schedule/bus-schedule.module";
 import { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
 import { BusStopArrivalsModule } from "../../../src/bus/stop-arrivals/bus-stop-arrivals.module";
@@ -56,6 +57,7 @@ import { storedBusRoutePathRepository } from "../../helpers/bus/bus-route-path";
 import { busStopsFixture, storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { storedRouteAttributesRepository } from "../../helpers/bus/route-attributes";
 import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusEtaRepository } from "../../helpers/fakes/bus/bus-eta.repository.fake";
@@ -137,6 +139,7 @@ async function bootWithStopPage(stores: Stores): Promise<import("http").Server> 
       { provide: BusStopsRepository, useValue: stores.stops },
       { provide: BusScheduleRepository, useValue: new FakeBusScheduleRepository() },
       { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: new FakeBusEtaRepository() },
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: Clock, useValue: { now: () => new Date(NOW) } },

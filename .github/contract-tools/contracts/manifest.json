@@ -98,6 +98,22 @@
       ]
     },
     {
+      "id": "content.shuttle-revision",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "crawler",
+        "path": "docs/content/shuttle-revision.schema.json"
+      },
+      "consumers": [
+        {
+          "repo": "server",
+          "path": "contracts/consumed/shuttle-revision.schema.json",
+          "mode": "copy"
+        }
+      ]
+    },
+    {
       "id": "conventions.markdownlint",
       "kind": "file",
       "status": "active",

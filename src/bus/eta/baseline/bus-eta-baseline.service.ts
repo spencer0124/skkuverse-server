@@ -27,16 +27,26 @@ export class BusEtaBaselineService {
   constructor(private readonly deps: BaselineEtaDeps) {}
 
   async tick(now: Date): Promise<BaselineTickResult> {
-    const runs: SequencedRun[] = [];
-    for (const sequence of await this.deps.sequences()) {
-      for (const run of await this.deps.upcomingRuns(sequence, now)) runs.push({ sequence, run });
-    }
     const state: TickState = { out: [], calls: 0, succeeded: false, firstError: null };
+    const runs = await this.upcomingRuns(now, state);
     for (const item of await this.reuseFixed(await this.dueRuns(runs, now), now, state)) {
       if (!(await this.fetchOne(item, now, state))) break;
     }
     if (state.out.length > 0) await this.deps.writeEtas(state.out);
     return this.settle(state);
+  }
+
+  // WHY: one service's unreadable timetable fails the tick after the others are written, not before.
+  private async upcomingRuns(now: Date, state: TickState): Promise<SequencedRun[]> {
+    const runs: SequencedRun[] = [];
+    for (const sequence of await this.deps.sequences()) {
+      try {
+        runs.push(...(await this.deps.upcomingRuns(sequence, now)).map((run) => ({ sequence, run })));
+      } catch (err: unknown) {
+        state.firstError ??= err;
+      }
+    }
+    return runs;
   }
 
   private async dueRuns(runs: SequencedRun[], now: Date): Promise<SequencedRun[]> {

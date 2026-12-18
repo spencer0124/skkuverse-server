@@ -18,6 +18,9 @@
  * are revision 1 of the `bus-service-notices` and `skku-rest-days` datasets,
  * stored in the content database through the data tool's
  * scripts/lib/datasets/store.js (ADR 0013, D1).
+ *
+ * Each served entry states its basis since published shuttle facts (ADR 0015, D9): `"posted"` for every entry here,
+ * since no shuttle facts are published, so an entry is served as stored with that field added (`served`).
  */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Document } from "mongodb";
@@ -38,6 +41,11 @@ type Db = typeof import("../../../src/infra/db");
 const NOW = new Date("2026-10-20T01:00:00Z");
 const CLOCK = { now: (): Date => new Date(NOW) };
 const SERVICE_NOTICE = { style: "ai", text: "도착 시간은 실시간 교통 상황을 반영해요", source: "service" };
+
+/** Entries as served: stored, each stating that the school posted it. */
+function served(...times: string[]): Document[] {
+  return entries(...times).map((entry) => ({ ...entry, basis: "posted" }));
+}
 
 /** Entries in the shape scripts/data/*-schedule.json carries. */
 function entries(...times: string[]): Document[] {
@@ -146,7 +154,7 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
       display: "schedule",
       label: "단축 운행",
       notices: [SERVICE_NOTICE, { style: "info", text: "오전만 운행해요", source: "override" }],
-      schedule: entries("07:30"),
+      schedule: served("07:30"),
     });
     expect(days["2026-11-10"]).toEqual({
       date: "2026-11-10",
@@ -154,9 +162,9 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
       display: "schedule",
       label: null,
       notices: [SERVICE_NOTICE],
-      schedule: entries("07:00", "10:00"),
+      schedule: served("07:00", "10:00"),
     });
-    expect(days["2026-11-13"]!.schedule).toEqual(entries("08:00"));
+    expect(days["2026-11-13"]!.schedule).toEqual(served("08:00"));
     expect(days["2026-11-14"]).toEqual({ date: "2026-11-14", dayOfWeek: 6, display: "hidden", label: null, notices: [], schedule: [] });
     expect(days["2026-11-15"]).toMatchObject({ dayOfWeek: 7, display: "schedule", label: "특별 운행", schedule: entries("13:00") });
   });
@@ -185,7 +193,7 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
       notices: [{ style: "info", text: "축제 기간에는 축제 인자셔틀 시간표로 안내해요", source: "override" }],
       schedule: [],
     });
-    expect(byDate(res)["2026-11-17"]!.schedule).toEqual(entries("07:00"));
+    expect(byDate(res)["2026-11-17"]!.schedule).toEqual(served("07:00"));
   });
 
   it("switches patterns on their inclusive effective bounds, and the later effectiveFrom wins an overlap", async () => {
@@ -203,11 +211,11 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
     // Assert
     const days = byDate(res);
     expect(["2026-11-24", "2026-11-25", "2026-11-26"].map((d) => days[d]!.schedule)).toEqual([
-      entries("06:00"),
-      entries("06:00"),
-      entries("06:30"),
+      served("06:00"),
+      served("06:00"),
+      served("06:30"),
     ]);
-    expect(days["2026-11-27"]!.schedule).toEqual(entries("08:15"));
+    expect(days["2026-11-27"]!.schedule).toEqual(served("08:15"));
   });
 
   it("closes a holiday-respecting service on a Korean public holiday and runs one that is not", async () => {
@@ -246,8 +254,8 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
     const after = await week("campus-inja", "2026-12-02");
 
     // Assert
-    expect(byDate(before)["2026-12-01"]!.schedule).toEqual(entries("07:00"));
-    expect(byDate(after)["2026-12-01"]!.schedule).toEqual(entries("07:00"));
+    expect(byDate(before)["2026-12-01"]!.schedule).toEqual(served("07:00"));
+    expect(byDate(after)["2026-12-01"]!.schedule).toEqual(served("07:00"));
     expect(after.body.data).toMatchObject({ requestedFrom: "2026-12-02", from: "2026-11-30" });
   });
 

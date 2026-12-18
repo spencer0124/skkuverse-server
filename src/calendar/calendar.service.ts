@@ -10,9 +10,9 @@ import { ACADEMIC_READ_RETRY_MS, REST_DAYS_LOG_INTERVAL_MS, RULE_FALLBACK_LOG_IN
 import { CalendarReadError, CalendarUnavailableError } from "./calendar.error";
 import { toSchoolRestDayLabel } from "./calendar.mapper";
 import { CalendarRepository } from "./calendar.repository";
-import { lookupRestDay, toAcademicPeriod, toAcademicYear, toRuleSemesters } from "./calendar.rules";
+import { lookupRestDay, toAcademicPeriod, toAcademicPeriodName, toAcademicYear, toRuleSemesters } from "./calendar.rules";
 import type { AcademicCalendarDoc } from "./calendar.document";
-import type { AcademicPeriod, CalendarDay, CalendarSnapshot, RestDays, RestDaysRevision, SchoolRestDay } from "./calendar.types";
+import type { CalendarDay, CalendarSnapshot, RestDays, RestDaysRevision, SchoolRestDay, Semester } from "./calendar.types";
 
 // SEE: docs/decisions/0010-server-architecture.md (D1): the door for other features, which import only a
 // .module or a .service.
@@ -83,11 +83,13 @@ export class CalendarService {
     const publicHoliday = await this.publicHolidayName(dateStr);
     const academicYear = toAcademicYear(dateStr);
     const crawled = academicYears.find((doc) => doc.year === academicYear);
+    const semesters = crawled ? crawled.semesters : await this.ruleSemesters(academicYear);
     return {
       date: dateStr,
       publicHoliday,
       schoolRestDay: this.schoolRestDayOn(dateStr, restDays, crawled),
-      academicPeriod: crawled ? toAcademicPeriod(dateStr, crawled.semesters, "crawled") : await this.ruleAcademicPeriod(dateStr, academicYear),
+      academicPeriod: toAcademicPeriod(dateStr, semesters, crawled ? "crawled" : "rule"),
+      academicPeriodName: toAcademicPeriodName(dateStr, semesters),
     };
   }
 
@@ -98,7 +100,7 @@ export class CalendarService {
     return crawledRow ? { label: toSchoolRestDayLabel(crawledRow.title), source: "crawled" } : null;
   }
 
-  private async ruleAcademicPeriod(dateStr: string, academicYear: number): Promise<AcademicPeriod> {
+  private async ruleSemesters(academicYear: number): Promise<Semester[]> {
     const ticket = this.academicFallbackThrottle.take(String(academicYear));
     if (ticket) {
       logger.warn(
@@ -107,7 +109,7 @@ export class CalendarService {
       );
     }
     const publicHolidayOn = await this.publicHolidaysOf(academicYear);
-    return toAcademicPeriod(dateStr, toRuleSemesters(academicYear, (day) => publicHolidayOn(day) !== null), "rule");
+    return toRuleSemesters(academicYear, (day) => publicHolidayOn(day) !== null);
   }
 
   // WHY: a year with no stored calendar warns only when a date of it is asked, so the rule never warns for a day it skips.

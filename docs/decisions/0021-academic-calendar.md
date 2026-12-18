@@ -3,7 +3,7 @@ title: Academic Calendar
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-18
 audience: internal
 ---
 
@@ -26,7 +26,7 @@ Accepted 2026-10-23.
 
 ### D1. One module answers every date question
 
-`src/calendar/`, renamed from the holidays module, is the one door: `CalendarService.current()` hands out a snapshot built from one read of the rest days and the crawled years, whose `dayOf(date)` answers a KST date's public holiday, school rest day and academic period together, and whose `revisionKey` changes whenever a `dayOf` answer other than a public holiday may change (the rest days' revision and each crawled year's `contentHash`), so a cache built from one snapshot's days keys on it and never mixes two revisions. `publicHolidayName(date)` stays as the cheap call that reads only the public holidays. The `skku-rest-days` dataset moved from the bus schedule content (`src/bus/schedule-content/`) to this module unchanged: same id, same stored shape, same push checks. The public-holiday sync moved along as `holiday-sync/`, registered only by the app module, with its poller name and log events unchanged (amended 2026-10-24: the sync is gone; skkuverse-crawler writes `public_holidays` and the calendar only reads it, [ADR 0017, D9](0017-subway-arrivals.md)). Rejected: an `academic/` and a `rest-days/` sub-module beside a root door, because a parent never imports its children ([ADR 0010, D3](0010-server-architecture.md)); the read side is the root, with one repository for its three reads.
+`src/calendar/`, renamed from the holidays module, is the one door: `CalendarService.current()` hands out a snapshot built from one read of the rest days and the crawled years, whose `dayOf(date)` answers a KST date's public holiday, school rest day and academic period together, and whose `revisionKey` changes whenever a `dayOf` answer other than a public holiday may change (the rest days' revision and each crawled year's `contentHash`), so a cache built from one snapshot's days keys on it and never mixes two revisions. `publicHolidayName(date)` stays as the cheap call that reads only the public holidays. (Amended 2026-12-18: `dayOf` also answers the date's academic period name, its academic year and kind, `semester1`, `summer`, `semester2` or `winter`, the name the school posts each shuttle timetable under. A vacation is named for the semester before it, so the days of an academic year before its term 1 are the winter of the year before; [ADR 0015, D9](0015-campus-shuttles.md).) The `skku-rest-days` dataset moved from the bus schedule content (`src/bus/schedule-content/`) to this module unchanged: same id, same stored shape, same push checks. The public-holiday sync moved along as `holiday-sync/`, registered only by the app module, with its poller name and log events unchanged (amended 2026-10-24: the sync is gone; skkuverse-crawler writes `public_holidays` and the calendar only reads it, [ADR 0017, D9](0017-subway-arrivals.md)). Rejected: an `academic/` and a `rest-days/` sub-module beside a root door, because a parent never imports its children ([ADR 0010, D3](0010-server-architecture.md)); the read side is the root, with one repository for its three reads.
 
 ### D2. The crawler crawls, the server reads
 
@@ -53,7 +53,7 @@ A no-service day's label ranks three sources: the dataset's rest day, then the p
 
 - The deploy of this decision turns the crawl on in production at once: the stored 2026 year answers its semesters, its rest days the dataset does not name become no-service days on the shuttles that respect holidays (below a public holiday, D4), and its `contentHash` joins the schedule's week cache key.
 - A year production holds no document of (2027 until SKKU publishes it) is answered by the rule, and so is every year in development and `npm run verify:serve`, whose `skku_notices_dev` is empty; `academic_calendar.rule_fallback` is logged hourly per academic year asked for.
-- The academic period has no consumer yet; the HSSC service hours are the next.
+- The academic period name has its first reader, the shuttle timetables, which choose a published period by it ([ADR 0015, D9](0015-campus-shuttles.md)); the HSSC service hours are the next.
 - The crawler's `academic-calendar` watch check compares the dataset's rest days with this server's API; it can retire once the crawled rest days are served (crawler adr-013, "Revisit when").
 - **Open:** whether a rest day inside a semester should count as a semester day for service hours; the period answers the semester today.
 

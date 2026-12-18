@@ -309,16 +309,13 @@ const translations: Translations = {
     zh: "自然科学校区",
   },
 
-  "schedule.suspended": {
-    ko: "운휴 기간입니다",
-    en: "Service is suspended",
-    zh: "停运期间",
-  },
-  "schedule.noData": {
-    ko: "시간표 정보를 준비 중입니다",
-    en: "Schedule information is being prepared",
-    zh: "正在准备时刻表信息",
-  },
+  "schedule.suspended": { ko: "운휴 기간입니다", en: "Service is suspended", zh: "停运期间" },
+  "schedule.noData": { ko: "시간표 정보를 준비 중입니다", en: "Schedule information is being prepared", zh: "正在准备时刻表信息" },
+  "schedule.ended": { ko: "운행이 종료되었습니다", en: "This service has ended", zh: "该线路已停止运行" },
+  "schedule.notPosted.vacation": { ko: "학교에서 아직 이번 방학 시간표를 공지하지 않았어요", en: "The school has not posted this vacation's timetable yet", zh: "学校尚未公布本次假期的时刻表" },
+  "schedule.notPosted.semester": { ko: "학교에서 아직 이번 학기 시간표를 공지하지 않았어요", en: "The school has not posted this semester's timetable yet", zh: "学校尚未公布本学期的时刻表" },
+  "schedule.previousTimetable.vacation": { ko: "지난 방학 시간표", en: "Last vacation's timetable", zh: "上次假期的时刻表" },
+  "schedule.previousTimetable.semester": { ko: "지난 학기 시간표", en: "Last semester's timetable", zh: "上学期的时刻表" },
 };
 
 /**

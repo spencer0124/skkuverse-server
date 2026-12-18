@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import crypto from "crypto";
 import moment from "moment-timezone";
+import type { CalendarDay } from "../../calendar/calendar.types";
 import { AppError } from "../../http/app.error";
 import { withEtag } from "../../http/etag.interceptor";
 import type { WithEtag } from "../../http/response.types";
@@ -12,9 +13,11 @@ import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import { serviceConfigOf } from "../bus.rules";
 import { BusScheduleContentService } from "../schedule-content/bus-schedule-content.service";
 import type { SuspendDates } from "../schedule-content/bus-schedule-content.types";
+import { toPublishedTimetableDay, toStoredTimetableDay } from "./bus-schedule.mapper";
 import { BusScheduleRepository } from "./bus-schedule.repository";
 import { firstSelectableDate, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
-import type { WeekRequest } from "./bus-schedule.types";
+import type { BusOverrideDoc } from "./bus-schedule.document";
+import type { TimetableDay, WeekRequest, WeekSources } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleWeek, SmartSchedule } from "./bus-schedule.wire";
 
 const DATE_FORMAT = "YYYY-MM-DD";
@@ -97,6 +100,17 @@ export class BusScheduleService {
     return this.toShownDays(week.days, content.suspendOf(serviceId));
   }
 
+  // SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the published periods")
+  async hasEnded(serviceId: string): Promise<boolean> {
+    const content = await this.content.current();
+    const timetables = content.timetablesOf(serviceId);
+    if (timetables.status !== "published") return false;
+    const today = moment(this.clock.now()).tz(KST_TIME_ZONE);
+    const date = today.format(DATE_FORMAT);
+    const { academicPeriodName } = await content.dayOf(date);
+    return timetables.dayOn({ date, weekday: today.isoWeekday(), academicPeriodName }).kind === "ended";
+  }
+
   // WHY: the week view serves a suspended service's timetable as stored; the estimate pollers plan no run inside it.
   async isSuspendedOn(serviceId: string, date: string): Promise<boolean> {
     const content = await this.content.current();
@@ -148,27 +162,39 @@ export class BusScheduleService {
     this.weeks.clear();
   }
 
+  // WHY: a service whose subject has published reads only its published periods; the stored patterns serve the rest.
   private async loadWeek({ serviceId, from, serviceConfig, content }: WeekRequest): Promise<ScheduleWeek> {
     const monday = moment.tz(from, DATE_FORMAT, KST_TIME_ZONE);
+    const timetables = content.timetablesOf(serviceId);
     const [overrides, patterns] = await Promise.all([
       this.repository.listOverrides(serviceId, from, monday.clone().add(6, "days").format(DATE_FORMAT)),
-      this.repository.listPatterns(serviceId),
+      timetables.status === "unpublished" ? this.repository.listPatterns(serviceId) : [],
     ]);
     const overrideByDate = new Map(overrides.map((o) => [o.date, o]));
     const serviceNotices = content.noticesOf(serviceId).map((n) => ({ ...n, source: "service" }));
+    const sources: WeekSources = { serviceId, serviceConfig, content, timetables, patterns, serviceNotices };
     const days: ScheduleDay[] = [];
     for (let i = 0; i < 7; i++) {
       const date = monday.clone().add(i, "days");
-      const dateStr = date.format(DATE_FORMAT);
-      const override = overrideByDate.get(dateStr);
-      const restDayLabel =
-        !override && serviceConfig.respectsKoreanHolidays
-          ? toNonOperatingDayLabel(await content.dayOf(dateStr))
-          : null;
-      const pattern = override || restDayLabel ? undefined : this.patternOn(serviceId, patterns, date);
-      days.push(toDay(date, { override, restDayLabel, pattern, serviceNotices, config: serviceConfig }));
+      days.push(await this.dayOn(date, overrideByDate.get(date.format(DATE_FORMAT)), sources));
     }
     return { serviceId, requestedFrom: null, from, days };
+  }
+
+  private async dayOn(date: moment.Moment, override: BusOverrideDoc | undefined, sources: WeekSources): Promise<ScheduleDay> {
+    const { serviceConfig, content, timetables, serviceNotices } = sources;
+    const needsCalendarDay = !override && (serviceConfig.respectsKoreanHolidays || timetables.status === "published");
+    const calendarDay = needsCalendarDay ? await content.dayOf(date.format(DATE_FORMAT)) : null;
+    const restDayLabel = calendarDay && serviceConfig.respectsKoreanHolidays ? toNonOperatingDayLabel(calendarDay) : null;
+    const timetable = override || restDayLabel ? undefined : this.timetableOn(sources, date, calendarDay);
+    return toDay(date, { override, restDayLabel, timetable, serviceNotices, config: serviceConfig });
+  }
+
+  private timetableOn({ serviceId, timetables, patterns }: WeekSources, date: moment.Moment, calendarDay: CalendarDay | null): TimetableDay | undefined {
+    if (timetables.status === "unpublished") return toStoredTimetableDay(this.patternOn(serviceId, patterns, date));
+    if (calendarDay === null) return undefined;
+    const { academicPeriodName } = calendarDay;
+    return toPublishedTimetableDay(timetables.dayOn({ date: date.format(DATE_FORMAT), weekday: date.isoWeekday(), academicPeriodName }));
   }
 
   private patternOn(serviceId: string, patterns: Parameters<typeof pickPattern>[0], date: moment.Moment) {

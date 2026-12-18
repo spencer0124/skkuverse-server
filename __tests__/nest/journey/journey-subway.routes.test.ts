@@ -39,6 +39,7 @@ import { BusRoutePathModule } from "../../../src/bus/route-path/bus-route-path.m
 import { BusRoutePathRepository } from "../../../src/bus/route-path/bus-route-path.repository";
 import { BusScheduleContentModule } from "../../../src/bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { BusScheduleModule } from "../../../src/bus/schedule/bus-schedule.module";
 import { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
 import { BusStopIndexModule } from "../../../src/bus/stop-index/bus-stop-index.module";
@@ -73,6 +74,7 @@ import { storedBusRegistryRepository } from "../../helpers/bus/bus-registry";
 import { storedBusRoutePathRepository } from "../../helpers/bus/bus-route-path";
 import { storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBuildingRepository } from "../../helpers/fakes/building/building.repository.fake";
@@ -126,6 +128,7 @@ async function boot(now: Date, subwayArrivals = new FakeSubwayRepository()): Pro
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusScheduleRepository, useValue: new FakeBusScheduleRepository() },
       { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: new FakeBusEtaRepository() },
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: BuildingRepository, useValue: buildings },

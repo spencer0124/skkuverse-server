@@ -3,7 +3,7 @@ title: Campus Shuttle Timetables and Arrival Estimates
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-10-22
+last-updated: 2026-12-18
 audience: internal
 ---
 
@@ -25,6 +25,7 @@ audience: internal
 - **A response whose shape must change becomes a new route** beside the frozen one, as `/ui/home/transit` does beside `/ui/home/transitlist`, whose `data` is a bare array.
 - **A transit `link` item** targets only a webview, a mini app, an external URL or a route every build of the tab has. A native screen gets its own `kind`: a route a build lacks opens expo-router's unmatched-route screen.
 - **The 강남·양재 entries keep their `notes`** ("양재역 07:45", "양재역 먼저 하차") for builds that do not read `stopTimes`.
+- **Every served entry has an `index`**, which the app requires: an override entry stored without one is served with its position, counted from 1 (amended 2026-12-18).
 
 ### D2. A route is a service, a direction a route type, and a row one bus run
 
@@ -64,6 +65,18 @@ NAVER's storage terms are unconfirmed. If they restrict keeping a value, shorten
 - The corridor is timed from TOPIS `getBusPosByRtidList` for routes 8800, 5000 and 5005, which cover 한남–신갈. Rejected: GBIS v2 and TAGO (our key is not registered, 403); `getArrInfoByRouteAllList` `traTime` (5–6 minutes above observed times, and it shares the Jongro quota pool); routes 5100 and 5001B (they join at 양재 or 죽전; adding them is a data change).
 - A bus-lane run's prediction is the fixed value of the same slot in a recent week, which already carries the lane and the slot's city traffic, costs no call and removes the 10–30 minute jump from predicted to live.
 - Deferred: a TMAP forced route plus a time-of-day profile from the stored spans, once about four weeks of spans exist.
+
+### D9. A day resolves from the published periods
+
+Added 2026-12-18.
+
+- **Source.** skkuverse-crawler publishes each shuttle subject's facts (`shuttle.campus`, `shuttle.commute-<line>`, `shuttle.hssc`) as revisions in `content_revisions` of `MONGO_DB_NAME_BUS_CAMPUS`, in the shape of the vendored `contracts/consumed/shuttle-revision.schema.json`: the highest revision is live, and none changes once inserted. A subject's timetable holds periods; an academic period is named by academic year and kind (`semester1`, `summer`, `semester2`, `winter`), as the school posts one timetable per such period, and a dated period by the dates its source states. `src/bus/shuttle-facts/` reads them through a zod mirror that `__tests__/contracts/shuttle-revision.test.ts` holds against the vendored schema.
+- **Until a subject publishes**, its services serve the stored `bus_schedules` patterns exactly as before. Once it publishes, they read only its periods: a stored pattern is never a fallback, because it would serve a timetable the school has replaced. A revision the mirror refuses is logged as an error (`bus.shuttle_revision.refused`) and passed over for the next older one, so every replica serves the same last good revision; with none good left, the service's timetable answers `503 BUS_SCHEDULE_UNAVAILABLE`. A read that fails keeps the last good read, as a dataset's does ([ADR 0013, D6](0013-runtime-data-in-mongodb.md)).
+- **Order.** A date override first, then a public holiday or school rest day, then the timetable of the period that covers the date: a dated period by its dates, an academic period by the calendar's name for the date ([ADR 0021](0021-academic-calendar.md)). An override still wins over a published period, so an override written while nothing was published keeps serving until it is deleted.
+- **A period not posted yet** is served from the most recent earlier academic period of its class, semester or vacation: three vacation postings in a row were identical, and the school posts on or after the switch, so last vacation's runs are very likely right, and showing no runs was rejected. Each such run states `basis: "previous"`, its `notes` name the period it comes from ("지난 방학 시간표"), and its day carries the notice that the school has not posted this period's timetable. Every other run states `basis: "posted"`, the stored patterns' and overrides' too. `basis` is an open enum, as D1 requires: an installed build drops it and still shows the notice. The texts are `schedule.*` in `src/infra/i18n.ts`, in Korean on the week, as its labels are, since one cached week serves every language.
+- **Ended.** A service with no period covering the date, none of the date's class before it and none ahead has ended: its days take the service's fallback display, and the smart view answers `noData` with the `schedule.ended` message instead of the preparing one. No `status` or day `display` is added (D1).
+- A run the crawler itself publishes with `basis: "previous"` keeps it, and its day carries the notice too.
+- Rejected: a day field naming the academic period a day serves, because a dated period has no such name and an installed build would compose nothing from it; a new `display` value, which an installed build renders as an empty day with no notice.
 
 ## Consequences
 
