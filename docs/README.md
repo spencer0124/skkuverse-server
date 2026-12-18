@@ -3,7 +3,7 @@ title: Docs Index & Conventions
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-18
 audience: internal
 ---
 
@@ -117,7 +117,7 @@ Production configuration and data are kept outside this repository.
 | [0022-journey-and-call-spec.md](decisions/0022-journey-and-call-spec.md) | accepted |
 | [0023-perimeter-ports.md](decisions/0023-perimeter-ports.md) | accepted |
 | [0024-places-same-event-fold.md](decisions/0024-places-same-event-fold.md) | accepted |
-| [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | draft |
+| [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | accepted |
 
 ### plans (work queues)
 

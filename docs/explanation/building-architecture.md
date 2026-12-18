@@ -3,7 +3,7 @@ title: Building Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-30
+last-updated: 2026-12-18
 audience: internal
 ---
 
@@ -18,7 +18,7 @@ Building serves SKKU's campus map, which skkuverse-crawler copies into MongoDB, 
 | System | Quirk tag | Gives | Enters at |
 | --- | --- | --- | --- |
 | skkuverse-crawler, `campusmap` (SKKU campusMap.do, modes buildList, buildInfo and spaceList) | `skku` | Buildings and facilities with names, coordinates, photo, attachments and the parsed barrier-free text; rooms per floor, with `conspaceCd` | `buildings` and `spaces`, parsed by `buildingDoc` and `storedSpace` (and their picks) in the building, catalog and place repositories |
-| skkuverse-crawler, `campusmap` module (SKKU campusMap.do, mode sisulList) | — | The facility registry: cafeterias, cafes, ATMs and more, each with a `conspaceCd` and the `buildNo` it sits in | `facilities`, every row (`FacilityDoc`, skkuverse-crawler `adr-014-campus-map-ownership.md`); the `kind` `cafeteria` rows parsed by `cafeteriaDoc` in `BuildingCatalogRepository` and `BuildingCafeteriaListRepository` |
+| skkuverse-crawler, `campusmap` module (SKKU campusMap.do, mode sisulList) | — | The facility registry: cafeterias, cafes, ATMs and more, each with a `conspaceCd` and the `buildNo` it sits in | `facilities`, every row (`FacilityDoc`, skkuverse-crawler `adr-014-campus-map-ownership.md`); the `kind` `cafeteria` rows parsed by `cafeteriaDoc` in `BuildingCatalogRepository` and `BuildingCafeteriaListRepository`, and the `kind` `facility` rows parsed by `facilityDoc` in `BuildingCatalogRepository` and `BuildingSearchRepository` |
 | MongoDB | `mongo` | Storage, the GeoJSON indexes, and the aggregation the search runs | The five repositories, through `mongoCollection` |
 | `scripts/seed-connections.js` | — | Hand-written walkways between two floors | `connections`, read by `BuildingCatalogRepository` |
 | `scripts/import-campus-shapes.js` | — | Authored footprints, boundaries and paths | `campus_shapes`, parsed by `campusShapeDoc` in `BuildingRepository` |
@@ -38,8 +38,10 @@ The brands live in `src/building/building.types.ts`; each is minted only by its 
 | `displayNo` (`DisplayNo`) | The number users see and type: `buildNo` without the campus digit (`"227"` gives `"27"`), or `buildNo` as is when it lacks that digit. Derived on every read (`withDisplayNo`); the search matches the stored copy | `toDisplayNo` | — |
 | `spaceCd` (`SpaceCd`) | A room code. In the captures it starts with the building's `displayNo`, so a prefix search finds a building's rooms; it repeats across campuses | buildInfo `space_cd`, spaceList `spaceCd`, minted by `isSpaceCd` | `roomId` |
 | space | A room or area inside a building: one `spaces` document per `spaceCd`, `buildNo` and `campus` | buildInfo `floorItem`, spaceList `items` | room |
-| facility | A listed place with no `buildNo` (a gate, a field): `type` is `facility`, it has no spaces, and buildInfo is never called for it. Not the same as a `facilities` row of `kind` `facility` (a cafe, an ATM: any sisulList row that is not a cafeteria), which building does not read | `hasBuildNo` | — |
-| cafeteria (`CafeteriaDoc`) | A `facilities` document of `kind` `cafeteria`: one sisulList row of `bizKind` `0201`, keyed by its `conspaceCd`, with the `buildNo`, floor and `spaceCd` it sits in. Every other row is `kind` `facility` with its raw `bizKind`, which building does not read. The detail lists a building's cafeterias, so the app can link the cafeteria menu | sisulList rows, written by skkuverse-crawler | — |
+| facility | A listed place with no `buildNo` (a gate, a field): `type` is `facility`, it has no spaces, and buildInfo is never called for it. Not the same as a `facilities` row of `kind` `facility` (a cafe, an ATM: any sisulList row that is not a cafeteria), which the detail and the search inside one building read as a facility kind | `hasBuildNo` | — |
+| cafeteria (`CafeteriaDoc`) | A `facilities` document of `kind` `cafeteria`: one sisulList row of `bizKind` `0201`, keyed by its `conspaceCd`, with the `buildNo`, floor and `spaceCd` it sits in. Every other row is `kind` `facility` with its raw `bizKind` (see facility kind). The detail lists a building's cafeterias, so the app can link the cafeteria menu | sisulList rows, written by skkuverse-crawler | — |
+| facility kind (`FacilityKind`) | The fixed key under which a `facilities` row of `kind` `facility` (`FacilityDoc`) is served, with its bilingual label: one of `FACILITY_KINDS` (`printer`, `cafe`, `convenienceStore`, `store`, `atm`, `vendingMachine`, `aed`, `other`), so a change to a label never breaks a client that keys on it. `toFacilityKind` maps SKKU's category name to the pair. A category with no key is `other` and keeps SKKU's name as its label, and `PC실` maps to none, so the detail and the search leave its rows out. The detail serves a building's rows as `facilities`, and the search inside one building matches them ([ADR 0025](../decisions/0025-building-detail-floor-labels-and-facilities.md)) | `toFacilityKind` | — |
+| floor departments (`floors[].departments`) | The department names in a floor's room names. The app joins them as the floor's label, or shows the floor name when the list is empty. A name is the shortest run of Korean or Latin letters that ends in `학과` or `학부`. The list puts the department with the most rooms first, breaks a tie by the lowest room code, and keeps at most two ([ADR 0025, D1](../decisions/0025-building-detail-floor-labels-and-facilities.md)) | `toFloorDepartments` | — |
 | `conspaceCd` | SKKU's code for a registered facility: `_id` of `facilities`, and the cafeteria id that SKKU's menu page and skkuverse-crawler's meals module use. spaceList stamps it on some rooms too | sisulList `conspaceCd`, spaceList `conspaceCd` | — |
 | campus (`Campus`) | `hssc` (Seoul) or `nsc` (Suwon); SKKU's own code for each is `SKKU_CAMPUS_CODE` | `CAMPUSES` | — |
 | buildList, buildInfo, spaceList | The three campusMap.do modes skkuverse-crawler reads into `buildings` and `spaces` | skkuverse-crawler | — |
@@ -75,13 +77,14 @@ flowchart LR
   bld -->|BuildingRepository, cached| list["GET /building/list"]
   bld & spc & con & fac -->|BuildingCatalogRepository| detail["GET /building/:skkuId"]
   bld & spc -->|BuildingSearchRepository, ranked| search["GET /building/search"]
+  fac -->|BuildingSearchRepository, with skkuId| search
   bld & cs -->|BuildingService| map["map: GET /map/overlays/campus"]
   fac -->|BuildingCafeteriaListService, cached| meals["meals: GET /meals/cafeterias"]
   lex["place-lexicon.json"] -->|placeLexicon| index["BuildingPlaceService<br/>toPlaceIndex"]
   bld & spc -->|BuildingRepository, BuildingPlaceRepository, cached| index
   index -->|toPlaceDisplay, toPlaceSheet| display["BuildingPlaceDisplayService"]
-  detail -->|building, floors, connections, cafeterias| sheet["app: BuildingDetailSheet"]
-  search -->|buildings, spaces, counts| sscreen["app: SearchScreen"]
+  detail -->|building, floors, connections, cafeterias, facilities| sheet["app: BuildingDetailSheet"]
+  search -->|buildings, spaces, facilities, counts| sscreen["app: SearchScreen"]
   map -->|pins, footprints| cscreen["app: map tab"]
 ```
 
@@ -102,6 +105,7 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/map/building/bu
 | `spaces[].buildingName`, `items[].spaceCd`, `items[].name`, `items[].floor`, `spaces[].skkuId` | `SearchScreen` space rows; a row with a `null` `skkuId` ignores the tap |
 | `meta.buildingCount`, `meta.spaceCount`, `meta.counts` | `SearchScreen` section counts and the campus tabs |
 | `cafeterias[].id`, `name`, `floor`, `spaceCd` | Not read yet: the planned chip that opens a cafeteria's menu, by the crawler's cafeteria id. `floor` is the Korean floor name, the key of `floors[].floor.ko` |
+| `floors[].departments`, `facilities[]`, the search's `facilities[]` and `meta.facilityCount` | Not read yet: the redesigned building sheet and its search inside one building ([ADR 0025](../decisions/0025-building-detail-floor-labels-and-facilities.md)). A detail facility's `floor` is the Korean floor name, the key of `floors[].floor.ko`, or `null`; a search hit's `floor` is bilingual |
 | `buildNo`, `type`, `image.filename`, `attachments`, `conspaceCd`, `targetBuildNo`, `spaces[].displayNo`, `spaces[].campusLabel`, `meta.keyword` | Parsed, not rendered |
 | `accessibility.detail`, `skkuCreatedAt`, `skkuUpdatedAt`, `updatedAt`, `meta.limits` | Served, not parsed |
 
@@ -110,12 +114,14 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/map/building/bu
 - Building writes none of `buildings`, `spaces` or `facilities`. skkuverse-crawler owns their writes and the indexes that guard them: the unique index on `spaces` `spaceCd`, `buildNo` and `campus` that its upserts key on, and the `buildings` `location` `2dsphere` index that rejects a malformed point. Building creates only the indexes its reads use (`spaces` and `facilities` by `buildNo`, `connections` by either end, `campus_shapes`).
 - Every read of `buildings` and `spaces` projects the fields it uses and parses them; a document that fails is left out and logged (`building.buildings.invalid`, `building.spaces.invalid`), and a building the detail cannot parse answers `404`. The search is the exception: its ranked `$facet` is typed, not parsed, so its rows and counts stay one predicate.
 - Building never writes `facilities`: skkuverse-crawler does, and owns its write-side indexes. Both cafeteria reads filter `kind: "cafeteria"`, project the fields they use and parse them (`cafeteriaDoc`); a cafeteria that fails is left out and logged (`building.cafeterias.invalid`, at most hourly per building on the detail).
+- The detail's and the search's facility reads filter `kind: "facility"` and the building's `buildNo`, project the fields they use and parse them (`facilityDoc`); a row that fails is left out and logged (`building.facilities.invalid`, at most hourly per building). `toFacilityKind` excludes the `PC실` rows from both.
 - Data is at most one crawler run plus `BUILDING_CACHE_TTL_MS` old, and every route sends `BUILDING_CACHE_CONTROL`. Nothing invalidates a cache: the TTL is the stated freshness bound ([ADR 0012, D6](../decisions/0012-runtime-roles.md)).
 - The detail lists the cafeterias whose `buildNo` is the building's, in `conspaceCd` order; a building without a `buildNo` reads none and serves `[]`.
+- The detail lists the facilities whose `buildNo` is the building's, by kind, then by the floor's place in `floors`, then by Korean name; a facility with no floor is served with `floor: null`, and a building without a `buildNo` serves `[]`.
 - The cafeteria list reads every cafeteria in one cached read (`BUILDING_CACHE_TTL_MS`, no stale window) and filters it by campus, so a failed read reaches `meals`. Nothing clears it: the TTL is its freshness bound, after the crawler's run.
-- `GET /building/:skkuId` answers `400` `INVALID_ID` for an id `isSkkuId` rejects, before any read, and `404` `NOT_FOUND` for a valid id with no building.
+- `GET /building/:skkuId` answers `400` `INVALID_ID` for an id `isSkkuId` rejects, before any read, and `404` `NOT_FOUND` for a valid id with no building. `GET /building/search` answers the same two for its optional `skkuId`.
 - A `campus_shapes` document that fails `campusShapeDoc` is left out and logged (`building.campus_shapes.invalid`), and a failed reload serves the last good shapes for `CAMPUS_SHAPES_STALE_WINDOW_MS`. The buildings cache has no stale window, so a failed read reaches `map`.
-- The search ranks by the tier tables, in one `$facet` per collection so the counts describe the same predicate as the rows ([ADR 0006](../decisions/0006-building-search-relevance-ranking.md)).
+- The search ranks by the tier tables, in one `$facet` per collection so the counts describe the same predicate as the rows ([ADR 0006](../decisions/0006-building-search-relevance-ranking.md)). With `skkuId` it lists no building, ranks that building's rooms without the `buildingName` tiers, and adds the facility hits ([ADR 0025, D3](../decisions/0025-building-detail-floor-labels-and-facilities.md)).
 - A pinned place's name, code, map target and place sheet are derived from skkumap when shown (`toPlaceDisplay`, `toPlaceSheet`), never stored, and show nothing once skkumap no longer holds it. Resolving a notice's place strings to pinned places is skkuverse-crawler's, not this server's.
 - The lexicon is code, not a dataset ([ADR 0013, D2](../decisions/0013-runtime-data-in-mongodb.md)): a facility slug is an identity stored notices name. A synced facility with no pinned slug is left out of the index and logged (`building.place.lexicon_gaps`).
 - The place index is rebuilt only when a cached read returns new data, so it is at most `BUILDING_CACHE_TTL_MS` late, and a failed read rejects rather than serving an empty index.
