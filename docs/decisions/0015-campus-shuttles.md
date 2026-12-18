@@ -25,6 +25,7 @@ audience: internal
 - **A response whose shape must change becomes a new route** beside the frozen one, as `/ui/home/transit` does beside `/ui/home/transitlist`, whose `data` is a bare array.
 - **A transit `link` item** targets only a webview, a mini app, an external URL or a route every build of the tab has. A native screen gets its own `kind`: a route a build lacks opens expo-router's unmatched-route screen.
 - **The 강남·양재 entries keep their `notes`** ("양재역 07:45", "양재역 먼저 하차") for builds that do not read `stopTimes`.
+- **Every served entry has an `index`**, which the app requires: an override entry stored without one is served with its position, counted from 1 (amended 2026-12-18).
 
 ### D2. A route is a service, a direction a route type, and a row one bus run
 

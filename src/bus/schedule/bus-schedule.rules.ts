@@ -51,7 +51,8 @@ function overrideDay(override: BusOverrideDoc, serviceNotices: readonly Schedule
   const notices = override.notices.map((n) => ({ ...n, source: "override" }));
   // WHY: a no-service day shows only its own notices; "no weekend service" is noise on a day without service.
   if (override.type === "noService") return { display: "noService", label: override.label, notices, schedule: [] };
-  const schedule = override.entries.map((entry) => ({ ...entry, basis: "posted" }));
+  // WHY: the app drops an entry with no index, and a script may store an override without one; position is its index.
+  const schedule = override.entries.map((entry, position) => ({ index: position + 1, ...entry, basis: "posted" }));
   return { display: "schedule", label: override.label, notices: [...serviceNotices, ...notices], schedule };
 }
 

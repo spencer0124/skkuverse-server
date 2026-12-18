@@ -3,7 +3,8 @@
  * pipeline (buildTestApp) with every store faked in memory and the clock fixed at 10:00 KST on Monday 2026-12-21,
  * the first weekday of the 2026 winter vacation by the default rule (no crawled year is stored).
  *
- * A subject with no published revision serves its stored patterns as before, each run now stating `basis: "posted"`.
+ * A subject with no published revision serves its stored patterns as before, each run now stating `basis: "posted"`,
+ * and an override entry stored without an index numbered by its position.
  * Once a subject publishes, its services' days resolve from its record: an override first, then a rest day, then the
  * period that covers the date, with each run posted; a date whose academic period the record does not hold is served
  * from the most recent earlier period of its kind, each run `basis: "previous"` with the source period in its
@@ -89,7 +90,7 @@ describe("GET /bus/schedule/data/:serviceId/week while the subject has no publis
     expectWire(scheduleWeek, res.body.data);
     const days = daysByDate(res.body.data.days);
     expect(days["2026-12-21"]).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "schedule", label: null, notices: [LIVE_TRAFFIC], schedule: [{ ...STORED_ENTRY, basis: "posted" }] });
-    expect(days["2026-12-22"].schedule).toEqual([{ time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" }]);
+    expect(days["2026-12-22"].schedule).toEqual([{ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" }]);
   });
 });
 
@@ -153,7 +154,7 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
       display: "schedule",
       label: "방학",
       notices: [LIVE_TRAFFIC, { ...notice, source: "override" }],
-      schedule: [{ time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" }],
+      schedule: [{ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" }],
     });
   });
 
