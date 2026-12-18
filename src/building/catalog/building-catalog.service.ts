@@ -8,6 +8,7 @@ import {
   groupByFloor,
   toBuildingCafeterias,
   toBuildingConnections,
+  toBuildingFacilities,
   toConnectedSkkuIds,
   withFloorEnFallback,
 } from "./building-catalog.mapper";
@@ -30,16 +31,19 @@ export class BuildingCatalogService {
   async detail(skkuId: SkkuId, lang: SupportedLang): Promise<BuildingDetail | null> {
     const building = await this.repository.findBuildingBySkkuId(skkuId);
     if (!building) return null;
-    const [spaces, connections, cafeterias] = await Promise.all([
+    const [spaces, connections, cafeterias, facilities] = await Promise.all([
       hasBuildNo(building) ? this.repository.listSpacesByBuildNo(building.buildNo) : [],
       this.listConnections(skkuId),
       hasBuildNo(building) ? this.repository.listCafeteriasByBuildNo(building.buildNo) : [],
+      hasBuildNo(building) ? this.repository.listFacilitiesByBuildNo(building.buildNo) : [],
     ]);
+    const floors = withFloorEnFallback(groupByFloor(spaces));
     return {
       building: toBuildingCard(building, lang),
-      floors: withFloorEnFallback(groupByFloor(spaces)),
+      floors,
       connections,
       cafeterias: toBuildingCafeterias(cafeterias),
+      facilities: toBuildingFacilities(facilities, floors),
     };
   }
 

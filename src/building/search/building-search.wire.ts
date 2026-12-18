@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FACILITY_KINDS } from "../building.constants";
 import { bilingualText, buildingCard } from "../building.wire";
 
 const spaceGroup = z.object({
@@ -19,6 +20,16 @@ const spaceGroup = z.object({
   ),
 });
 
+const facilityHit = z.object({
+  /** QUIRK(skku): the registry's `conspaceCd`. */
+  id: z.string(),
+  kind: z.enum(FACILITY_KINDS),
+  label: bilingualText,
+  name: bilingualText,
+  floor: bilingualText,
+  spaceCd: z.string().nullable(),
+});
+
 /** WHY: per campus whatever `campus` asked for, so the app's campus toggle shows both. */
 const searchCounts = z.object({
   hssc: z.int(),
@@ -35,15 +46,19 @@ const searchLimit = z.object({
 export const buildingSearchData = z.object({
   buildings: z.array(buildingCard),
   spaces: z.array(spaceGroup),
+  /** WHY: filled only for a search inside one building (`skkuId`); empty otherwise. */
+  facilities: z.array(facilityHit),
 });
 
 export const buildingSearchMeta = z.object({
   keyword: z.string(),
   buildingCount: z.int(),
   spaceCount: z.int(),
+  facilityCount: z.int(),
   counts: z.object({ building: searchCounts, space: searchCounts }),
   limits: z.object({ building: searchLimit, space: searchLimit }),
 });
 
+export type FacilityHit = z.input<typeof facilityHit>;
 export type BuildingSearchData = z.input<typeof buildingSearchData>;
 export type BuildingSearchMeta = z.input<typeof buildingSearchMeta>;

@@ -7,12 +7,12 @@ import logger from "../../infra/logger";
 import { ensureIndexesAtBoot, mongoCollection } from "../../infra/mongo";
 import { isRecord } from "../../shared/object.util";
 import { issuePaths, parseEach } from "../../shared/zod-list.util";
-import type { BuildingDoc, CafeteriaDoc, ConnectionDoc, SpaceDoc } from "../building.document";
+import type { BuildingDoc, CafeteriaDoc, ConnectionDoc, FacilityDoc, SpaceDoc } from "../building.document";
 import { SERVED_BUILDING_FIELDS } from "../building.query";
 import { buildingDoc } from "../building.schema";
 import type { BuildNo, SkkuId } from "../building.types";
-import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FloorSpaceDoc } from "./building-catalog.document";
-import { buildingLabel, cafeteriaSummary, connectionEnds, floorSpace } from "./building-catalog.schema";
+import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FacilitySummary, FloorSpaceDoc } from "./building-catalog.document";
+import { buildingLabel, cafeteriaSummary, connectionEnds, facilitySummary, floorSpace } from "./building-catalog.schema";
 
 // WHY: read on every detail request, so a bad document is reported hourly, not per request.
 const INVALID_DOCUMENTS_LOG_INTERVAL_MS = 60 * 60 * 1000;
@@ -23,7 +23,9 @@ const BUILDING_LABEL_FIELDS = { _id: 1, buildNo: 1, campus: 1, name: 1 } as cons
 
 const CAFETERIA_SUMMARY_FIELDS = { _id: 1, name: 1, floor: 1, spaceCd: 1 } as const;
 
-type InvalidEvent = `building.${"buildings" | "spaces" | "connections" | "cafeterias"}.invalid`;
+const FACILITY_SUMMARY_FIELDS = { _id: 1, name: 1, category: 1, floor: 1, spaceCd: 1 } as const;
+
+type InvalidEvent = `building.${"buildings" | "spaces" | "connections" | "cafeterias" | "facilities"}.invalid`;
 
 type InvalidScope = { skkuId: SkkuId } | { buildNo: BuildNo } | { skkuIds: readonly SkkuId[] };
 
@@ -96,6 +98,21 @@ export class BuildingCatalogRepository implements OnModuleInit {
     return cafeterias;
   }
 
+  async listFacilitiesByBuildNo(buildNo: BuildNo): Promise<FacilitySummary[]> {
+    const { valid: facilities, invalid } = parseEach(
+      await this.facilities()
+        .find(
+          { buildNo, kind: "facility" },
+          { projection: FACILITY_SUMMARY_FIELDS, sort: { _id: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
+        )
+        .toArray(),
+      facilitySummary,
+      (doc, index) => (isRecord(doc) ? String(doc._id) : `#${index}`),
+    );
+    this.warnInvalid("building.facilities.invalid", { buildNo }, invalid);
+    return facilities;
+  }
+
   async listBuildingsBySkkuIds(skkuIds: readonly SkkuId[]): Promise<BuildingLabel[]> {
     const { valid: labels, invalid } = parseEach(
       await this.buildings()
@@ -126,8 +143,8 @@ export class BuildingCatalogRepository implements OnModuleInit {
     return mongoCollection<SpaceDoc>(config.building.dbName, config.building.collections.spaces);
   }
 
-  private facilities(): Collection<CafeteriaDoc> {
-    return mongoCollection<CafeteriaDoc>(config.building.dbName, config.building.collections.facilities);
+  private facilities(): Collection<CafeteriaDoc | FacilityDoc> {
+    return mongoCollection<CafeteriaDoc | FacilityDoc>(config.building.dbName, config.building.collections.facilities);
   }
 
   private connections(): Collection<ConnectionDoc> {

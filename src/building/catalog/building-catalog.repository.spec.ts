@@ -3,9 +3,10 @@
  * (which FakeBuildingCatalogRepository follows; the building read's projection
  * and parse are what keep the writer's `sync` out of /building/:skkuId), and
  * each read parsed so a malformed document is left out and logged, at most
- * hourly: buildings, spaces and cafeterias (skkuverse-crawler writes them) and
- * connections (hand-authored); a building's displayNo is derived from its
- * buildNo. A building's connections are found from either end and read
+ * hourly: buildings, spaces, cafeterias and facilities (skkuverse-crawler
+ * writes them) and connections (hand-authored); a building's displayNo is
+ * derived from its buildNo, and a facility's row is read by its building
+ * and kind alone, in conspaceCd order. A building's connections are found from either end and read
  * without their _id, and the boot indexes cover the
  * catalog's reads (a building's spaces by buildNo, a connection from either
  * end, a building's cafeterias by buildNo). These pin the query objects; what they match against real data is for
@@ -194,6 +195,55 @@ describe("BuildingCatalogRepository.listCafeteriasByBuildNo parses what the craw
       buildNo: "101",
       count: 2,
       invalid: ["10201031: name", "10201033: spaceCd"],
+      suppressed: 0,
+    });
+  });
+});
+
+describe("BuildingCatalogRepository.listFacilitiesByBuildNo", () => {
+  it("reads a building's facility rows by buildNo, in conspaceCd order, with only the fields the detail shows", async () => {
+    // Arrange
+    find.mockReturnValueOnce({ toArray: jest.fn().mockResolvedValue([]) });
+
+    // Act
+    await new BuildingCatalogRepository().listFacilitiesByBuildNo("101" as BuildNo);
+
+    // Assert
+    expect(find.mock.calls[0]).toEqual([
+      { buildNo: "101", kind: "facility" },
+      { projection: { _id: 1, name: 1, category: 1, floor: 1, spaceCd: 1 }, sort: { _id: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS },
+    ]);
+  });
+
+  it("returns the rows that parse as their summary, and logs the rest once an hour", async () => {
+    // Arrange
+    const { facility } = storedFacilities();
+    const noName = { ...facility, _id: "10202038", name: undefined };
+    const noEnglishCategory = { ...facility, _id: "10202039", category: { ko: "패스트푸드" } };
+    const emptySpace = { ...facility, _id: "10202040", spaceCd: "" };
+    find.mockReturnValue({ toArray: jest.fn().mockResolvedValue([facility, noName, noEnglishCategory, emptySpace]) });
+    const repository = new BuildingCatalogRepository();
+
+    // Act
+    const facilities = await repository.listFacilitiesByBuildNo("101" as BuildNo);
+    await repository.listFacilitiesByBuildNo("101" as BuildNo);
+
+    // Assert
+    expect(facilities).toEqual([
+      {
+        _id: "10202037",
+        name: { ko: "서브웨이", en: "Subway" },
+        category: { ko: "패스트푸드", en: "Fast-food restaurant" },
+        floor: { ko: "지하1층", en: "B1" },
+        spaceCd: null,
+      },
+    ]);
+    expect(mockLogger.warn).toHaveBeenCalledTimes(1);
+    expect(mockLogger.warn.mock.calls[0]?.[0]).toEqual({
+      event: "building.facilities.invalid",
+      buildNo: "101",
+      count: 3,
+      invalid: ["10202038: name", "10202039: category.en", "10202040: spaceCd"],
       suppressed: 0,
     });
   });

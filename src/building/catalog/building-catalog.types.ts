@@ -17,5 +17,6 @@ export interface FloorSpace {
 
 export interface FloorGroup {
   floor: BilingualText;
+  departments: string[];
   spaces: FloorSpace[];
 }

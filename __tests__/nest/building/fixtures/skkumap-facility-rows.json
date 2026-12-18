@@ -1,0 +1,62 @@
+{
+  "_about": "Hand-written rows for skkumap_dev.facilities of `kind: \"facility\"`, shaped like the `facility` row of skkumap-facilities.json (skkuverse-crawler's campusmap module, sisul.py) and trimmed to the fields the building detail reads. Never captured: the cases (a printer on a listed floor, a PC room, a category the server does not name, a row with no floor, a row for another building, a row with no name) are chosen to pin the detail's facility rules, and a capture holds no row that is malformed. No user data.",
+  "printer": {
+    "_id": "10501001",
+    "kind": "facility",
+    "buildNo": "100",
+    "name": { "ko": "프린트매니저 법학관 1층", "en": "Print Manager Law School 1F" },
+    "category": { "ko": "프린트매니저", "en": "Print Manager" },
+    "floor": { "ko": "1층", "en": "1F" },
+    "spaceCd": null,
+    "keywords": ["프린트", "출력", "PRINT"]
+  },
+  "pcRoom": {
+    "_id": "10513002",
+    "kind": "facility",
+    "buildNo": "100",
+    "name": { "ko": "법학관 PC실", "en": "Law School PC room" },
+    "category": { "ko": "PC실", "en": "PC room" },
+    "floor": { "ko": "2층", "en": "2F" },
+    "spaceCd": "100B201",
+    "keywords": ["PC실", "컴퓨터"]
+  },
+  "lounge": {
+    "_id": "10599003",
+    "kind": "facility",
+    "buildNo": "100",
+    "name": { "ko": "법학관 휴게실", "en": "" },
+    "category": { "ko": "휴게실", "en": "Lounge" },
+    "floor": { "ko": "2층", "en": "2F" },
+    "spaceCd": null,
+    "keywords": ["휴게실"]
+  },
+  "atmWithoutFloor": {
+    "_id": "10504004",
+    "kind": "facility",
+    "buildNo": "100",
+    "name": { "ko": "법학관 ATM", "en": "Law School ATM" },
+    "category": { "ko": "ATM", "en": "ATM" },
+    "floor": null,
+    "spaceCd": null,
+    "keywords": ["ATM", "현금"]
+  },
+  "otherBuilding": {
+    "_id": "10501005",
+    "kind": "facility",
+    "buildNo": "101",
+    "name": { "ko": "경영관 프린트매니저", "en": "Business Hall Print Manager" },
+    "category": { "ko": "프린트매니저", "en": "Print Manager" },
+    "floor": { "ko": "1층", "en": "1F" },
+    "spaceCd": null,
+    "keywords": ["프린트"]
+  },
+  "withoutName": {
+    "_id": "10501006",
+    "kind": "facility",
+    "buildNo": "100",
+    "category": { "ko": "프린트매니저", "en": "Print Manager" },
+    "floor": { "ko": "1층", "en": "1F" },
+    "spaceCd": null,
+    "keywords": ["프린트"]
+  }
+}

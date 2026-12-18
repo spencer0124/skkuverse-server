@@ -1,0 +1,26 @@
+{
+  "_about": "GET /building/search?q=%ED%94%84%EB%A6%B0%ED%8A%B8&skkuId=2 written by hand 2026-12-18 to the shape of ADR 0025 D3, never captured; a search inside one building lists no building, and `facilities` holds one of its hits",
+  "data": {
+    "buildings": [],
+    "spaces": [],
+    "facilities": [
+      {
+        "id": "10501001",
+        "kind": "printer",
+        "label": {
+          "ko": "프린터",
+          "en": "Printer"
+        },
+        "name": {
+          "ko": "프린트매니저 600주년기념관 1층",
+          "en": "Print Manager 600th Anniversary Hall 1F"
+        },
+        "floor": {
+          "ko": "1층",
+          "en": "1F"
+        },
+        "spaceCd": null
+      }
+    ]
+  }
+}

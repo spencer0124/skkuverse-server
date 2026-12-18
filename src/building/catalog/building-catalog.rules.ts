@@ -1,7 +1,18 @@
 import { captureGroups } from "../../shared/regex.util";
+import type { FloorSpace } from "./building-catalog.types";
 
 /** WHY: above any real floor, so a rooftop sorts after the top floor. */
 const ROOFTOP_FLOOR_OFFSET = 1000;
+
+/** WHY: lazy, so `통계학과학과` is `통계학과` once; one letter is enough, and `전공` is no pattern because it matches inside `안전공학` (ADR 0025 D1). */
+const DEPARTMENT_NAME = /[가-힣A-Za-z]+?(?:학과|학부)/g;
+
+const MAX_FLOOR_DEPARTMENTS = 2;
+
+interface DepartmentTally {
+  spaceCount: number;
+  lowestSpaceCd: string | null;
+}
 
 export function floorSortKey(floorKo: string): number {
   const basement = captureGroups(floorKo, /^지하(\d+)층$/, 1);
@@ -11,4 +22,38 @@ export function floorSortKey(floorKo: string): number {
   const floor = captureGroups(floorKo, /^(\d+)층$/, 1);
   if (floor) return parseInt(floor[0], 10);
   return Infinity;
+}
+
+function compareSpaceCds(left: string | null, right: string | null): number {
+  if (left === right) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return left < right ? -1 : 1;
+}
+
+function lowerSpaceCd(left: string | null, right: string | null): string | null {
+  return compareSpaceCds(left, right) <= 0 ? left : right;
+}
+
+function toDepartments(nameKo: string): string[] {
+  return [...new Set(Array.from(nameKo.matchAll(DEPARTMENT_NAME), (match) => match[0]))];
+}
+
+export function toFloorDepartments(spaces: readonly FloorSpace[]): string[] {
+  const tallyByName = new Map<string, DepartmentTally>();
+  for (const { spaceCd, name } of spaces) {
+    for (const department of toDepartments(name.ko)) {
+      const tally = tallyByName.get(department);
+      tallyByName.set(
+        department,
+        tally
+          ? { spaceCount: tally.spaceCount + 1, lowestSpaceCd: lowerSpaceCd(tally.lowestSpaceCd, spaceCd) }
+          : { spaceCount: 1, lowestSpaceCd: spaceCd },
+      );
+    }
+  }
+  return [...tallyByName]
+    .sort(([, a], [, b]) => b.spaceCount - a.spaceCount || compareSpaceCds(a.lowestSpaceCd, b.lowestSpaceCd))
+    .slice(0, MAX_FLOOR_DEPARTMENTS)
+    .map(([department]) => department);
 }

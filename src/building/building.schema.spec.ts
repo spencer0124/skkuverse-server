@@ -10,6 +10,12 @@
  *    passes with the fields it reads, a missing spaceCd or location as null;
  *    a row missing any field the readers use, of another kind, or with an
  *    empty buildNo or spaceCd is rejected (the readers then leave it out).
+ *  - `facilityDoc`: the registry's other facility the crawler wrote to
+ *    skkumap_dev passes with the fields the readers use, a row with no
+ *    buildNo (null) or no floor (null or missing) included; a row missing any
+ *    other field, of another kind, with an empty id, buildNo or spaceCd, or
+ *    with a name, category or keywords of the wrong shape is rejected (the
+ *    readers then leave it out).
  *  - `buildingDoc` and `storedSpace`: the buildings and spaces captured from
  *    skkumap_dev pass with the fields the readers use, the writer's
  *    bookkeeping dropped and `displayNo` derived from `buildNo`; a document
@@ -19,7 +25,7 @@
  */
 import { capturedSkkumap } from "../../__tests__/helpers/building/buildings";
 import { storedFacilities } from "../../__tests__/helpers/building/facilities";
-import { buildingDoc, cafeteriaDoc, campusFilter, campusShapeDoc, storedBuilding, storedSpace } from "./building.schema";
+import { buildingDoc, cafeteriaDoc, campusFilter, campusShapeDoc, facilityDoc, storedBuilding, storedSpace } from "./building.schema";
 
 const RING = [
   [126.9944, 37.5873],
@@ -184,6 +190,104 @@ describe("cafeteriaDoc", () => {
   it("rejects the registry's other facilities", () => {
     // Act & Assert
     expect(cafeteriaDoc.safeParse(storedFacilities().facility).success).toBe(false);
+  });
+});
+
+describe("facilityDoc", () => {
+  const SUBWAY = {
+    _id: "10202037",
+    kind: "facility",
+    buildNo: "101",
+    name: { ko: "서브웨이", en: "Subway" },
+    category: { ko: "패스트푸드", en: "Fast-food restaurant" },
+    floor: { ko: "지하1층", en: "B1" },
+    spaceCd: null,
+    keywords: ["패스트푸드", "FAST FOOD", "햄버거"],
+  };
+
+  it("accepts the facility the crawler wrote, keeping only the fields the readers use", () => {
+    // Arrange
+    const { facility } = storedFacilities();
+
+    // Act
+    const result = facilityDoc.safeParse(facility);
+
+    // Assert
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual(SUBWAY);
+  });
+
+  it("accepts a facility with no building, which four registry rows are", () => {
+    // Arrange
+    const { facility } = storedFacilities();
+
+    // Act
+    const result = facilityDoc.safeParse({ ...facility, buildNo: null });
+
+    // Assert
+    expect(result.data?.buildNo).toBeNull();
+  });
+
+  it.each([
+    ["null", { floor: null }],
+    ["missing", {}],
+  ])("reads a floor that is %s as null", (_case, override) => {
+    // Arrange
+    const facility: Record<string, unknown> = { ...storedFacilities().facility, ...override };
+    if (!("floor" in override)) delete facility.floor;
+
+    // Act
+    const result = facilityDoc.safeParse(facility);
+
+    // Assert
+    expect(result.success).toBe(true);
+    expect(result.data?.floor).toBeNull();
+  });
+
+  it("accepts a facility with a spaceCd and with no keywords", () => {
+    // Arrange
+    const { facility } = storedFacilities();
+
+    // Act
+    const result = facilityDoc.safeParse({ ...facility, spaceCd: "10607A", keywords: [] });
+
+    // Assert
+    expect(result.data).toMatchObject({ spaceCd: "10607A", keywords: [] });
+  });
+
+  it.each(Object.keys(SUBWAY).filter((field) => field !== "floor"))("rejects a facility without %s", (field) => {
+    // Arrange
+    const facility: Record<string, unknown> = { ...storedFacilities().facility };
+    delete facility[field];
+
+    // Act & Assert
+    expect(facilityDoc.safeParse(facility).success).toBe(false);
+  });
+
+  it.each([
+    ["a cafeteria", { kind: "cafeteria" }],
+    ["an empty id", { _id: "" }],
+    ["an empty buildNo", { buildNo: "" }],
+    ["an empty spaceCd", { spaceCd: "" }],
+    ["a name that is plain text", { name: "Subway" }],
+    ["a category with no English name", { category: { ko: "패스트푸드" } }],
+    ["a floor that is plain text", { floor: "B1" }],
+    ["keywords that are one string", { keywords: "패스트푸드,햄버거" }],
+    ["a keyword that is not a string", { keywords: ["햄버거", 3] }],
+  ])("rejects %s", (_case, override) => {
+    // Arrange
+    const { facility } = storedFacilities();
+
+    // Act & Assert
+    expect(facilityDoc.safeParse({ ...facility, ...override }).success).toBe(false);
+  });
+
+  it("rejects a cafeteria the crawler wrote", () => {
+    // Arrange
+    const [cafeteria] = storedFacilities().cafeterias;
+
+    // Act & Assert
+    expect(facilityDoc.safeParse(cafeteria).success).toBe(false);
   });
 });
 

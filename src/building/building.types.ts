@@ -1,5 +1,5 @@
 import type { Brand } from "../shared/brand.types";
-import type { CAMPUSES } from "./building.constants";
+import type { CAMPUSES, FACILITY_KINDS } from "./building.constants";
 
 export type SkkuId = Brand<number, "SkkuId">;
 
@@ -11,9 +11,16 @@ export type SpaceCd = Brand<string, "SpaceCd">;
 
 export type Campus = (typeof CAMPUSES)[number];
 
+export type FacilityKind = (typeof FACILITY_KINDS)[number];
+
 export interface BilingualText {
   ko: string;
   en: string;
+}
+
+export interface FacilityKindLabel {
+  kind: FacilityKind;
+  label: BilingualText;
 }
 
 export type WithCampusLabel<T> = T & { campusLabel: string };

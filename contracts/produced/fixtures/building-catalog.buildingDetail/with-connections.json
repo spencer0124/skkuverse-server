@@ -1,5 +1,5 @@
 {
-  "_about": "GET /building/2 captured from production 2026-10-11 (Deploy A snapshot, Accept-Language ko); floors trimmed to two, spaces per floor to two, attachments and barrier-free sections to one; `extensions` removed 2026-10-16, when the detail stopped serving it; `cafeterias` added 2026-10-17 by hand from sisulList campusCd=1 of that day (buildNo 101), before production served the field",
+  "_about": "GET /building/2 captured from production 2026-10-11 (Deploy A snapshot, Accept-Language ko); floors trimmed to two, spaces per floor to two, attachments and barrier-free sections to one; `extensions` removed 2026-10-16, when the detail stopped serving it; `cafeterias` added 2026-10-17 by hand from sisulList campusCd=1 of that day (buildNo 101), before production served the field; `departments` and `facilities` added 2026-12-18 by hand, with one facility, before production served the fields",
   "data": {
     "building": {
       "_id": 2,
@@ -71,6 +71,7 @@
           "ko": "지하4층",
           "en": "B4"
         },
+        "departments": [],
         "spaces": [
           {
             "spaceCd": "1B401",
@@ -95,6 +96,7 @@
           "ko": "지하3층",
           "en": "B3"
         },
+        "departments": [],
         "spaces": [
           {
             "spaceCd": "1B301",
@@ -152,6 +154,22 @@
         },
         "floor": "지하1층",
         "spaceCd": "1B102"
+      }
+    ],
+    "facilities": [
+      {
+        "id": "10501001",
+        "kind": "printer",
+        "label": {
+          "ko": "프린터",
+          "en": "Printer"
+        },
+        "name": {
+          "ko": "프린트매니저 600주년기념관 1층",
+          "en": "Print Manager 600th Anniversary Hall 1F"
+        },
+        "floor": "1층",
+        "spaceCd": null
       }
     ]
   }

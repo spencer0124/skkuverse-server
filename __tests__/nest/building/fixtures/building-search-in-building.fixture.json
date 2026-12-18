@@ -1,0 +1,28 @@
+{
+  "_about": "Hand-written, never captured: the documents of skkumap's `buildings`, `spaces` and `facilities` that the in-building search tests read through a real mongod, shaped as skkuverse-crawler writes them (the captures in skkumap-buildings-spaces.json and skkumap-facilities.json) and trimmed to the fields the search reads. Synthetic so that one test can hold two buildings whose room codes share a prefix (61101 and 61101A), a facility of every kind the search shows, one of the excluded `PC실` category, one with no floor, one cafeteria row and one row that fails the schema. Building and room names are invented. No user data.",
+  "buildings": [
+    { "_id": 61, "buildNo": "161", "campus": "hssc", "name": { "ko": "수선관", "en": "Suseon Hall" } },
+    { "_id": 62, "buildNo": "162", "campus": "hssc", "name": { "ko": "호암관", "en": "Hoam Hall" } },
+    { "_id": 63, "buildNo": "263", "campus": "nsc", "name": { "ko": "제3공학관", "en": "Engineering Hall 3" } },
+    { "_id": 90, "buildNo": null, "campus": "hssc", "name": { "ko": "정문", "en": "Main Gate" }, "type": "facility" }
+  ],
+  "spaces": [
+    { "spaceCd": "61101", "buildNo": "161", "campus": "hssc", "buildingName": { "ko": "수선관", "en": "Suseon Hall" }, "conspaceCd": null, "floor": { "ko": "1층", "en": "1F" }, "name": { "ko": "강의실", "en": "Lecture room" } },
+    { "spaceCd": "61102", "buildNo": "161", "campus": "hssc", "buildingName": { "ko": "수선관", "en": "Suseon Hall" }, "conspaceCd": null, "floor": { "ko": "1층", "en": "1F" }, "name": { "ko": "경영학과 사무실", "en": "Business Office" } },
+    { "spaceCd": "61201", "buildNo": "161", "campus": "hssc", "buildingName": { "ko": "수선관", "en": "Suseon Hall" }, "conspaceCd": null, "floor": { "ko": "2층", "en": "2F" }, "name": { "ko": "강의실", "en": "Lecture room" } },
+    { "spaceCd": "61301", "buildNo": "161", "campus": "hssc", "buildingName": { "ko": "수선관", "en": "Suseon Hall" }, "conspaceCd": null, "floor": { "ko": "3층", "en": "3F" }, "name": { "ko": "수선관 대강당", "en": "" } },
+    { "spaceCd": "61101A", "buildNo": "162", "campus": "hssc", "buildingName": { "ko": "호암관", "en": "Hoam Hall" }, "conspaceCd": null, "floor": { "ko": "1층", "en": "1F" }, "name": { "ko": "연구실", "en": "Laboratory" } },
+    { "spaceCd": "62101", "buildNo": "162", "campus": "hssc", "buildingName": { "ko": "호암관", "en": "Hoam Hall" }, "conspaceCd": null, "floor": { "ko": "1층", "en": "1F" }, "name": { "ko": "강의실", "en": "Lecture room" } },
+    { "spaceCd": "63101", "buildNo": "263", "campus": "nsc", "buildingName": { "ko": "제3공학관", "en": "Engineering Hall 3" }, "conspaceCd": null, "floor": { "ko": "1층", "en": "1F" }, "name": { "ko": "강의실", "en": "Lecture room" } }
+  ],
+  "facilities": [
+    { "_id": "F-PRINTER", "kind": "facility", "buildNo": "161", "name": { "ko": "프린트매니저 1호기", "en": "Print Manager #1" }, "category": { "ko": "프린트매니저", "en": "Print manager" }, "floor": { "ko": "1층", "en": "1F" }, "spaceCd": "61101", "keywords": ["프린트", "출력", "ALL-ROWS"] },
+    { "_id": "F-CAFE", "kind": "facility", "buildNo": "161", "name": { "ko": "수선 커피", "en": "Suseon Coffee" }, "category": { "ko": "커피", "en": "Coffee" }, "floor": { "ko": "지하1층", "en": "B1" }, "spaceCd": null, "keywords": ["커피", "ALL-ROWS"] },
+    { "_id": "F-VENDING", "kind": "facility", "buildNo": "161", "name": { "ko": "음료 자판기", "en": "" }, "category": { "ko": "자판기", "en": "Vending machine" }, "floor": { "ko": "2층", "en": "2F" }, "spaceCd": null, "keywords": ["음료", "ALL-ROWS"] },
+    { "_id": "F-PC-ROOM", "kind": "facility", "buildNo": "161", "name": { "ko": "컴퓨터실", "en": "Computer room" }, "category": { "ko": "PC실", "en": "PC room" }, "floor": { "ko": "3층", "en": "3F" }, "spaceCd": null, "keywords": ["프린트", "ALL-ROWS"] },
+    { "_id": "F-NO-FLOOR", "kind": "facility", "buildNo": "161", "name": { "ko": "프린트매니저 이동형", "en": "Print Manager mobile" }, "category": { "ko": "프린트매니저", "en": "Print manager" }, "floor": null, "spaceCd": null, "keywords": ["프린트", "ALL-ROWS"] },
+    { "_id": "F-BROKEN", "kind": "facility", "buildNo": "161", "name": { "ko": "깨진 행", "en": "" }, "category": { "ko": "자판기", "en": "Vending machine" }, "floor": { "ko": "1층", "en": "1F" }, "spaceCd": null, "keywords": "ALL-ROWS" },
+    { "_id": "F-OTHER-BUILDING", "kind": "facility", "buildNo": "162", "name": { "ko": "프린트매니저 2호기", "en": "Print Manager #2" }, "category": { "ko": "프린트매니저", "en": "Print manager" }, "floor": { "ko": "1층", "en": "1F" }, "spaceCd": null, "keywords": ["프린트", "ALL-ROWS"] },
+    { "_id": "C-CAFETERIA", "kind": "cafeteria", "buildNo": "161", "campus": "hssc", "name": { "ko": "수선 식당", "en": "Suseon Cafeteria" }, "buildingName": { "ko": "수선관", "en": "Suseon Hall" }, "floor": { "ko": "지하1층", "en": "B1" }, "floorCode": "B1", "spaceCd": null, "location": null, "keywords": ["ALL-ROWS"] }
+  ]
+}

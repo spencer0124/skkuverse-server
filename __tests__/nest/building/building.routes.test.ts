@@ -196,7 +196,7 @@ describe("GET /building/search", () => {
 
     // Assert
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ buildings: [], spaces: [] });
+    expect(res.body.data).toEqual({ buildings: [], spaces: [], facilities: [] });
     expect(res.body.meta).toMatchObject({ buildingCount: 0, spaceCount: 0 });
   });
 
@@ -288,7 +288,7 @@ describe("GET /building/:skkuId", () => {
     expect(res.status).toBe(200);
     expect(res.body.data.building).toMatchObject({ _id: 1, campusLabel: "인사캠" });
     expect(res.body.data.floors).toEqual([
-      { floor: { ko: "1층", en: "1층" }, spaces: [{ spaceCd: "100-A101", name: { ko: "강의실 100-A101", en: "강의실 100-A101" }, conspaceCd: null }] },
+      { floor: { ko: "1층", en: "1층" }, departments: [], spaces: [{ spaceCd: "100-A101", name: { ko: "강의실 100-A101", en: "강의실 100-A101" }, conspaceCd: null }] },
     ]);
     expect(res.body.data.connections).toEqual([
       {

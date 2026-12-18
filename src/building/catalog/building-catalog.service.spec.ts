@@ -4,15 +4,17 @@
  * (nothing after an unknown building, no spaces for a facility, one read for
  * all connection targets), how connections are labelled, that the floor
  * list's English fallback leaves the repository's objects as they were, and
- * that the detail lists the cafeterias in its own building only.
+ * that the detail lists the cafeterias and the facilities in its own building
+ * only, places the facilities with the floor list it serves, and reads no
+ * facility for a place with no buildNo.
  */
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { FakeBuildingCatalogRepository } from "../../../__tests__/helpers/fakes/building/building-catalog.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { FakeBuildingRepository } from "../../../__tests__/helpers/fakes/building/building.repository.fake";
-import type { CafeteriaDoc, SpaceDoc } from "../building.document";
+import type { CafeteriaDoc, FacilityDoc, SpaceDoc } from "../building.document";
 import type { BuildingRepository } from "../building.repository";
-import type { SkkuId } from "../building.types";
+import type { BuildNo, SkkuId } from "../building.types";
 import type { ConnectionEnds } from "./building-catalog.document";
 import type { BuildingCatalogRepository } from "./building-catalog.repository";
 import { BuildingCatalogService } from "./building-catalog.service";
@@ -126,7 +128,7 @@ describe("BuildingCatalogService.detail", () => {
 
     // Assert
     expect(detail?.floors).toEqual([
-      { floor: { ko: "1층", en: "1층" }, spaces: [{ spaceCd: "10101", name: { ko: "실", en: "실" }, conspaceCd: null }] },
+      { floor: { ko: "1층", en: "1층" }, departments: [], spaces: [{ spaceCd: "10101", name: { ko: "실", en: "실" }, conspaceCd: null }] },
     ]);
     expect(catalog.spaces[0]!.floor).toEqual({ ko: "1층", en: "" });
     expect(catalog.spaces[0]!.name).toEqual({ ko: "실", en: "" });
@@ -163,5 +165,68 @@ describe("BuildingCatalogService.detail", () => {
     // Assert
     expect(detail?.cafeterias).toEqual([]);
     expect(catalog.reads).not.toContain("listCafeteriasByBuildNo");
+  });
+
+  it("labels a floor by the departments in its Korean room names, whatever the English names say", async () => {
+    // Arrange
+    catalog.buildings = [BUSINESS];
+    catalog.spaces = [
+      { spaceCd: "10101", buildNo: "101", campus: "hssc", name: { ko: "수학과 사무실", en: "Office" }, floor: { ko: "1층", en: "1F" }, conspaceCd: null },
+      { spaceCd: "10102", buildNo: "101", campus: "hssc", name: { ko: "강의실", en: "Department of Physics" }, floor: { ko: "1층", en: "1F" }, conspaceCd: null },
+    ] as SpaceDoc[];
+
+    // Act
+    const detail = await service.detail(2 as SkkuId, "en");
+
+    // Assert
+    expect(detail?.floors.map((floor) => floor.departments)).toEqual([["수학과"]]);
+  });
+
+  it("lists the facilities in its own building, by kind and then by the floor's place in its floor list", async () => {
+    // Arrange
+    const inBusiness = (_id: string, categoryKo: string, floorKo: string | null, nameKo: string, buildNo = "101"): FacilityDoc => ({
+      _id,
+      kind: "facility",
+      buildNo: buildNo as BuildNo,
+      name: { ko: nameKo, en: "" },
+      category: { ko: categoryKo, en: "" },
+      floor: floorKo === null ? null : { ko: floorKo, en: "" },
+      spaceCd: null,
+      keywords: [],
+    });
+    catalog.buildings = [BUSINESS];
+    catalog.spaces = ["지하1층", "1층", "10층"].map(
+      (floorKo, index) =>
+        ({ spaceCd: `1010${index}`, buildNo: "101", campus: "hssc", name: { ko: "실", en: "" }, floor: { ko: floorKo, en: "" }, conspaceCd: null }) as SpaceDoc,
+    );
+    catalog.facilities = [
+      inBusiness("5", "ATM", null, "ATM"),
+      inBusiness("4", "프린트매니저", "10층", "프린터 10층"),
+      inBusiness("3", "프린트매니저", "1층", "프린터 1층"),
+      inBusiness("2", "PC실", "1층", "PC실"),
+      inBusiness("1", "프린트매니저", "1층", "남의 프린터", "100"),
+    ];
+
+    // Act
+    const detail = await service.detail(2 as SkkuId, "ko");
+
+    // Assert
+    expect(detail?.facilities).toMatchObject([
+      { id: "3", kind: "printer", floor: "1층" },
+      { id: "4", kind: "printer", floor: "10층" },
+      { id: "5", kind: "atm", floor: null },
+    ]);
+  });
+
+  it("serves no facility, without reading any, for a place without a buildNo", async () => {
+    // Arrange
+    catalog.buildings = [GATE];
+
+    // Act
+    const detail = await service.detail(4 as SkkuId, "ko");
+
+    // Assert
+    expect(detail?.facilities).toEqual([]);
+    expect(catalog.reads).not.toContain("listFacilitiesByBuildNo");
   });
 });
