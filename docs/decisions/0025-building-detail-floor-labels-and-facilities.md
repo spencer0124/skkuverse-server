@@ -80,14 +80,15 @@ Rejected:
 - The join uses the building and the floor, not the room code. The room code would place about 40% of the rows on a room. The building and the floor place most of them on a floor, as the table in Context shows.
 - The app shows the facilities in two places:
   - The facilities section lists each label and the floors where it is.
-  - An expanded floor shows one chip for each facility on that floor.
+  - Each floor row shows one icon for each kind of facility on that floor, so a reader sees a printer without expanding the floor. A facility whose category the table above does not name has no icon and shows only in the facilities section.
+- Measured on 2026-12-18, 88 floors hold a facility of a named kind, and no floor holds more than four named kinds.
 - A building with no facility rows shows no facilities section. The sheet never says that a building has no printer, because SKKU's list can omit one.
 
 ### D3. The search inside one building filters the detail, and no new route is added
 
 - The detail already returns every room of the building with no cap. The largest building has 801 rooms ([ADR 0006](0006-building-search-relevance-ranking.md)). With D2, the detail also returns the building's facilities and their keywords.
 - The app filters this data on the device. It matches room codes by prefix first, then room names, then facility names, labels and keywords. It groups the results by floor.
-- A tap on a room expands its floor and scrolls to the room, the same behavior as a tap on a hit from `GET /building/search`. A tap on a facility expands its floor and scrolls to the facility's chip, whether or not the facility has a room code.
+- A tap on a room expands its floor and scrolls to the room, the same behavior as a tap on a hit from `GET /building/search`. A tap on a facility whose room code is on the floor acts as a tap on that room. Any other facility tap scrolls to its floor's row, which carries the facility's icon.
 - A facility with no floor has no place on a floor, so the search leaves it out while the open question in Consequences stands.
 - The search covers the floor guide and the facilities only. The calendar, the accessibility rows and the description are short, and a reader can see all of them on the sheet.
 
