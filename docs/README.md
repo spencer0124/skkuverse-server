@@ -116,6 +116,7 @@ Production configuration and data are kept outside this repository.
 | [0021-academic-calendar.md](decisions/0021-academic-calendar.md) | accepted |
 | [0022-journey-and-call-spec.md](decisions/0022-journey-and-call-spec.md) | accepted |
 | [0023-perimeter-ports.md](decisions/0023-perimeter-ports.md) | accepted |
+| [0024-places-same-event-fold.md](decisions/0024-places-same-event-fold.md) | accepted |
 
 ### plans (work queues)
 
