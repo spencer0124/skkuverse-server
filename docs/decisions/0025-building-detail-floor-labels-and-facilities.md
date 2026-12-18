@@ -9,7 +9,7 @@ audience: public
 
 # 0025. The Building Detail Serves Floor Labels and the Building's Facilities
 
-> What `GET /building/:skkuId` adds for the app's redesigned building sheet: a department label for each floor and the building's facilities by floor. Also why the sheet's search inside one building needs no new route. Read it before you change the floor guide's data or add a building route.
+> What `GET /building/:skkuId` adds for the app's redesigned building sheet: a department label for each floor and the building's facilities by floor. Also how `GET /building/search` searches inside one building for the sheet. Read it before you change the floor guide's data or the building search, or add a building route.
 
 ## Status
 
@@ -76,7 +76,19 @@ Rejected:
 | `PC실` | Left out |
 | Any other category | SKKU's category name |
 
-- The detail leaves out `PC실`, because SKKU files lecture rooms and a cafe under that category.
+- The detail leaves out `PC실`, because SKKU files rooms of other kinds under that category. Measured on 2026-12-18, 39 rows carry the category `PC실` (`bizKind` `0513`). SKKU's `description` of these rows reads:
+
+| Description | Rows |
+| --- | --- |
+| `PC실` | 26 |
+| Library | 4 |
+| Lab | 3 |
+| Education room | 2 |
+| Cafe (킹고까페) | 2 |
+| Multimedia room | 1 |
+| None | 1 |
+
+- All 39 rows carry the same keywords, so the keywords cannot tell a PC room from the other rows either.
 - The join uses the building and the floor, not the room code. The room code would place about 40% of the rows on a room. The building and the floor place most of them on a floor, as the table in Context shows.
 - The app shows the facilities in two places:
   - The facilities section lists each label and the floors where it is.
@@ -84,26 +96,47 @@ Rejected:
 - Measured on 2026-12-18, 88 floors hold a facility of a named kind, and no floor holds more than four named kinds.
 - A building with no facility rows shows no facilities section. The sheet never says that a building has no printer, because SKKU's list can omit one.
 
-### D3. The search inside one building filters the detail, and no new route is added
+Rejected:
 
-- The detail already returns every room of the building with no cap. The largest building has 801 rooms ([ADR 0006](0006-building-search-relevance-ranking.md)). With D2, the detail also returns the building's facilities and their keywords.
-- The app filters this data on the device. It matches room codes by prefix first, then room names, then facility names, labels and keywords. It groups the results by floor.
-- A tap on a room expands its floor and scrolls to the room, the same behavior as a tap on a hit from `GET /building/search`. A tap on a facility whose room code is on the floor acts as a tap on that room. Any other facility tap scrolls to its floor's row, which carries the facility's icon.
+- **Deriving the labels of D1 and D2 in skkuverse-crawler and storing them.**
+  - The crawler's stored field names are a contract between the two repositories (skkuverse-crawler `docs/decisions/adr-014-campus-map-ownership.md`, decision ②). A stored label would join that contract.
+  - A floor label stored on a `buildings` document would go out on the public routes, as any added field does (same ADR, decision ⑩).
+  - The label table, the two-department cap and the `PC실` exclusion are display rules. They changed three times in one design review, and each change to a stored label means rewriting the stored rows.
+  - Deriving the labels at read time costs little. Measured on 2026-12-18 with Node on a laptop and synthetic room names at the real count, the departments of the largest building (801 rooms) take about 0.15 ms, and the facility labels take about 0.5 µs. A MongoDB read costs milliseconds.
+  - The crawler is the right place for a later step that classifies room names with a model. D1 rejects that step for now and leaves it open.
+
+### D3. `GET /building/search` searches inside one building when it gets `skkuId`
+
+- `GET /building/search` takes an optional `skkuId`, the same id as `GET /building/:skkuId`. The route takes only `q` and `campus` today (`src/building/search/building-search.schema.ts`).
+- With `skkuId`, the search covers that building's rooms and its facilities. Rooms rank by the tiers of [ADR 0006](0006-building-search-relevance-ranking.md) (`src/building/search/building-search.query.ts`). Facilities match on their name, label and keywords (D2).
+- Without `skkuId`, the search stays as it is.
+- A room hit already carries its floor (`spaces[].items[].floor` in `src/building/search/building-search.wire.ts`). A facility hit is new, and it carries its floor as D2 serves it.
+- The app sends the request and draws the hits under floor headings. It holds no matching rules.
+- A search inside one building keeps the row caps of ADR 0006 (`SPACE_SEARCH_LIMIT` and `SPACE_WEAK_LIMIT` in `src/building/search/building-search.rules.ts`). A room code prefix falls in the strong band, whose cap is above the largest building's 801 rooms. A code prefix search in one building is never cut.
+- A tap on a hit works as follows:
+  - A room hit expands its floor and scrolls to the room.
+  - A facility hit whose room is listed on its floor acts as a room hit.
+  - Any other facility hit scrolls to its floor's row, which carries the facility's icon.
 - A facility with no floor has no place on a floor, so the search leaves it out while the open question in Consequences stands.
 - The search covers the floor guide and the facilities only. The calendar, the accessibility rows and the description are short, and a reader can see all of them on the sheet.
 
 Rejected:
 
-- **`GET /building/search` with a building filter.** It costs a round trip on each keystroke for data the device already holds.
+- **Filtering on the device.** The ranking rules of ADR 0006 would exist twice, and the global and the in-building results could disagree. The app should only draw. Filtering on the device has one advantage, results with no network wait. This decision gives it up and accepts one request for each debounced keystroke.
 - **A search over the whole sheet.** Notice titles and description sentences would mix into the results of a room code search.
 
 ## Consequences
 
-- `src/building/catalog/building-catalog.wire.ts` gains `floors[].departments` and `facilities`. Both fields are additions, so the released apps ignore them. The produced contracts change and need `npm run contracts:export`.
-- The catalog repository starts to read `facilities` rows of `kind` `facility`. When this lands, update the facility row in the glossary of [Building architecture](../explanation/building-architecture.md), which says that building does not read them.
+- `src/building/catalog/building-catalog.wire.ts` gains `floors[].departments` and `facilities`. Both fields are additions, so the released apps ignore them.
+- The search's query schema (`src/building/search/building-search.schema.ts`) gains `skkuId`, and its wire (`src/building/search/building-search.wire.ts`) gains the facility hits. The parameter is optional, so the released apps are unaffected.
+- The produced contracts change with both wires and need `npm run contracts:export`.
+- The catalog and the search repositories start to read `facilities` rows of `kind` `facility`. When this lands, update the facility row in the glossary of [Building architecture](../explanation/building-architecture.md), which says that building does not read them.
 - The detail grows by the facility rows. As of writing, the building with the most has 19.
 - The sheet's layout and styling are the app's decision and live in the app's own records.
 - Open:
   - The header's ring color comes from the HSSC floor map's line colors. A building outside that map needs a fallback color.
   - A facility with no floor cannot go on a floor. The facilities section could list it without a floor, or leave it out.
   - If department misreads grow, they need a small reviewed list of exceptions.
+  - The search without `skkuId` could also cover facilities.
+  - A room name hit falls in the weak band of ADR 0006, which `SPACE_WEAK_LIMIT` caps. A broad name search inside a large building could be cut. No real query has been measured against that cap.
+  - Every room of a building matches the building's own name through the `buildingName` tiers of ADR 0006. With those tiers, a search for the building's name inside that building returns rooms up to the weak cap. A search inside one building could drop those tiers.
