@@ -221,8 +221,9 @@ async function main() {
     }
 
     if (pending.length > 0) {
-      const res = await col.bulkWrite(pending.map((doc) => ({ replaceOne: { filter: { serviceId: doc.serviceId, date: doc.date }, replacement: doc, upsert: true } })));
-      console.log(`written    ${res.upsertedCount} inserted, ${res.matchedCount} matched an existing document`);
+      // WHY: insert-only, so an override another writer stored after the conflict check fails the run on the unique { serviceId, date } index instead of being overwritten.
+      const res = await col.bulkWrite(pending.map((doc) => ({ insertOne: { document: doc } })));
+      console.log(`written    ${res.insertedCount} inserted`);
     }
 
     const after = await findConflicts(col, docs);
