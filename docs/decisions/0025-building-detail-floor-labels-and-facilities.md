@@ -46,10 +46,10 @@ A floor row today says only how many rooms the floor has. The data has two gaps:
 
 ### D1. A floor is labeled by its departments, else by its floor name
 
-- The detail serves `floors[].departments`. This is the list of department names found in the floor's room names. A department name is the shortest match of `[가-힣A-Za-z]{2,}?(학과|학부)`. The list puts the department with the most rooms first, breaks a tie by the lowest room code, and keeps at most two.
+- The detail serves `floors[].departments`. This is the list of department names found in the floor's room names. A department name is the shortest match of `[가-힣A-Za-z]+?(학과|학부)`. One letter before `학과` is enough, so `수학과` and `화학과` count. The list puts the department with the most rooms first, breaks a tie by the lowest room code, and keeps at most two.
 - The app shows the departments joined by `·`. When the list is empty, the app shows the floor name.
 - The lazy match keeps `통계학과학과` from becoming one department. The pattern leaves out `전공`, because `전공` also matches inside `안전공학`.
-- Measured on 2026-12-18, 102 of the 377 floors that have rooms get a label, with 93 distinct names. A shared office named `열린학과` reads as a department. The sheet accepts that misread.
+- Measured on 2026-12-18, 104 of the 377 floors that have rooms get a label, with 98 distinct names. A shared office named `열린학과` reads as a department. The sheet accepts that misread.
 - The rule runs on the server so that a fix ships with a deploy, not with an app release.
 
 Rejected:
@@ -86,7 +86,9 @@ Rejected:
 ### D3. The search inside one building filters the detail, and no new route is added
 
 - The detail already returns every room of the building with no cap. The largest building has 801 rooms ([ADR 0006](0006-building-search-relevance-ranking.md)). With D2, the detail also returns the building's facilities and their keywords.
-- The app filters this data on the device. It matches room codes by prefix first, then room names, then facility labels and keywords. It groups the results by floor. A tap expands that floor and scrolls to the room, the same behavior as a tap on a hit from `GET /building/search`.
+- The app filters this data on the device. It matches room codes by prefix first, then room names, then facility names, labels and keywords. It groups the results by floor.
+- A tap on a room expands its floor and scrolls to the room, the same behavior as a tap on a hit from `GET /building/search`. A tap on a facility expands its floor and scrolls to the facility's chip, whether or not the facility has a room code.
+- A facility with no floor has no place on a floor, so the search leaves it out while the open question in Consequences stands.
 - The search covers the floor guide and the facilities only. The calendar, the accessibility rows and the description are short, and a reader can see all of them on the sheet.
 
 Rejected:
