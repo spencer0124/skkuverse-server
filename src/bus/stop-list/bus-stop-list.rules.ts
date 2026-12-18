@@ -19,3 +19,15 @@ export function toCampusPoles({ poles, routes }: Pick<IndexedStop, "poles" | "ro
 export function toStopListEtag(stopList: BusStopList): string {
   return `"stops-${crypto.createHash("md5").update(JSON.stringify(stopList)).digest("hex")}"`;
 }
+
+export function toShuttleServiceIds(stops: ReadonlyArray<Pick<IndexedStop, "routes">>): string[] {
+  return [...new Set(stops.flatMap(({ routes }) => routes.flatMap((route) => (route.kind === "shuttle" ? [route.serviceId] : []))))];
+}
+
+// WHY: a stop with no route left is not one a served route stops at, which is what the list holds (ADR 0015, D9).
+export function withoutEndedServices<T extends Pick<IndexedStop, "routes">>(stops: readonly T[], endedServiceIds: ReadonlySet<string>): T[] {
+  return stops.flatMap((stop) => {
+    const routes = stop.routes.filter((route) => route.kind !== "shuttle" || !endedServiceIds.has(route.serviceId));
+    return routes.length === 0 ? [] : [{ ...stop, routes }];
+  });
+}

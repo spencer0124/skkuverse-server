@@ -21,6 +21,7 @@ import { BusStopsModule } from "./bus/stops/bus-stops.module";
 import { BusShuttleFactsModule } from "./bus/shuttle-facts/bus-shuttle-facts.module";
 import { BusScheduleContentModule } from "./bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleModule } from "./bus/schedule/bus-schedule.module";
+import { BusScheduleEndedModule } from "./bus/schedule-ended/bus-schedule-ended.module";
 import { BusEtaModule } from "./bus/eta/bus-eta.module";
 import { BusEtaLaneModule } from "./bus/eta/lane/bus-eta-lane.module";
 import { BusEtaProbeModule } from "./bus/eta/probe/bus-eta-probe.module";
@@ -39,6 +40,7 @@ import { BusStopArrivalsModule } from "./bus/stop-arrivals/bus-stop-arrivals.mod
 import { BusStopListModule } from "./bus/stop-list/bus-stop-list.module";
 import { AppConfigModule } from "./app-config/app-config.module";
 import { UiModule } from "./ui/ui.module";
+import { UiBusGroupModule } from "./ui/bus-group/ui-bus-group.module";
 import { UiHomeModule } from "./ui/home/ui-home.module";
 import { UiTransitListModule } from "./ui/transit-list/ui-transit-list.module";
 import { UiTransitModule } from "./ui/transit/ui-transit.module";
@@ -129,6 +131,7 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     BusShuttleFactsModule,
     BusScheduleContentModule,
     BusScheduleModule,
+    BusScheduleEndedModule,
     BusEtaModule,
     BusEtaLaneModule,
     BusEtaProbeModule,
@@ -147,6 +150,7 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     BusStopListModule,
     AppConfigModule,
     UiModule,
+    UiBusGroupModule,
     UiHomeModule,
     UiTransitListModule,
     UiTransitModule,

@@ -58,6 +58,12 @@ import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.reposi
 import { FakeBusRealtimeJongroClient } from "../../helpers/fakes/bus/bus-realtime-jongro.client.fake";
 import { FakeBusRouteAttributesRepository } from "../../helpers/fakes/bus/bus-route-attributes.repository.fake";
 import { FakeUiTransitRepository } from "../../helpers/fakes/ui/ui-transit.repository.fake";
+import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
+import { CalendarRepository } from "../../../src/calendar/calendar.repository";
+import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
+import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const transitLayoutFixture = require("../ui/fixtures/transit-layout.dataset.json") as Record<string, unknown>;
@@ -126,6 +132,9 @@ async function boot(stores: Stores): Promise<NestExpressApplication> {
       { provide: BusRouteAttributesRepository, useValue: stores.attributes },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
+      { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
+      { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: BusRealtimeJongroClient, useValue: stores.jongroClient },
       { provide: UiTransitRepository, useValue: transitLayoutRepository() },
     ],

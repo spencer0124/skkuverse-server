@@ -1,10 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { BusConfigService } from "../../bus/config/bus-config.service";
 import { Clock } from "../../infra/clock";
 import { createLogThrottle } from "../../shared/log-throttle.util";
 import logger from "../../infra/logger";
 import type { SupportedLang } from "../../infra/types";
-import { isBusGroupVisible } from "../ui.rules";
+import { UiBusGroupService } from "../bus-group/ui-bus-group.service";
 import { toBusGroupCard } from "./ui-transit-list.mapper";
 import type { TransitList } from "./ui-transit-list.wire";
 
@@ -15,7 +14,7 @@ export class UiTransitListService {
   private readonly legacyCallThrottle = createLogThrottle(HOUR_MS, () => this.clock.now().getTime());
 
   constructor(
-    private readonly busConfig: BusConfigService,
+    private readonly busGroups: UiBusGroupService,
     private readonly clock: Clock,
   ) {}
 
@@ -26,9 +25,6 @@ export class UiTransitListService {
     if (ticket) {
       logger.warn({ event: "ui.transit_list.legacy_called", suppressed: ticket.suppressed }, "deprecated: /ui/home/transitlist called, use /ui/home/transit");
     }
-    const now = this.clock.now();
-    return (await this.busConfig.getBusGroups(lang))
-      .filter((group) => isBusGroupVisible(group.visibility, now))
-      .map(toBusGroupCard);
+    return (await this.busGroups.listShownBusGroups(lang)).map(toBusGroupCard);
   }
 }

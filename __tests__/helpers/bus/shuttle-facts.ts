@@ -22,6 +22,26 @@ export function shuttleRevision(subject: "shuttle.campus" | "shuttle.commute-jeo
   return { ...doc, _id: `${subject}:${revision}`, revision };
 }
 
+/**
+ * The commute pilot's revision as `line`'s subject would publish it (shuttle.commute-<line>): the same dated period
+ * and runs, the service renamed. The fixture holds only Jeongja's. `endsOn` moves the period's last day, and
+ * `nextStartsOn` adds a copy of it from that day to 2027-06-19, a period ahead of any date before it.
+ */
+export function commuteShuttleRevision(
+  line: "jeongja" | "jamsil" | "dogok" | "gangnam-yangjae" | "gwanggyo",
+  options: { endsOn?: string; nextStartsOn?: string } = {},
+): StoredDoc {
+  const doc = shuttleRevision("shuttle.commute-jeongja");
+  const [subject, serviceId] = [`shuttle.commute-${line}`, `commute-${line}`];
+  doc.facts.services.forEach((service: StoredDoc) => (service.id = serviceId));
+  doc.facts.periods.forEach((dated: StoredDoc) => dated.timetables.forEach((timetable: StoredDoc) => (timetable.service = serviceId)));
+  if (options.endsOn !== undefined) doc.facts.periods[0].period.end = options.endsOn;
+  if (options.nextStartsOn !== undefined) {
+    doc.facts.periods.push({ ...structuredClone(doc.facts.periods[0]), period: { type: "dated", start: options.nextStartsOn, end: "2027-06-19" } });
+  }
+  return { ...doc, _id: `${subject}:1`, subject };
+}
+
 /** An in-memory repository holding `docs`; none means no subject has published. */
 export function storedShuttleFactsRepository(...docs: StoredDoc[]): FakeBusShuttleFactsRepository {
   return new FakeBusShuttleFactsRepository().store(...docs);

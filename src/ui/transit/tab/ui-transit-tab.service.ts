@@ -1,9 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { BusConfigService } from "../../../bus/config/bus-config.service";
-import { Clock } from "../../../infra/clock";
 import type { SupportedLang } from "../../../infra/types";
 import { SubwayStationsService } from "../../../subway/stations/subway-stations.service";
-import { isBusGroupVisible } from "../../ui.rules";
+import { UiBusGroupService } from "../../bus-group/ui-bus-group.service";
 import { UiTransitService } from "../ui-transit.service";
 import type { TransitLayout } from "../ui-transit.wire";
 import { toTransitSection } from "./ui-transit-tab.mapper";
@@ -14,7 +13,7 @@ export class UiTransitTabService {
     private readonly layouts: UiTransitService,
     private readonly busConfig: BusConfigService,
     private readonly stations: SubwayStationsService,
-    private readonly clock: Clock,
+    private readonly busGroups: UiBusGroupService,
   ) {}
 
   async getTransitLayout(lang: SupportedLang): Promise<TransitLayout> {
@@ -24,11 +23,9 @@ export class UiTransitTabService {
       stationIds: servedStations.map((station) => station.id),
       campuslessStationIds: servedStations.filter((station) => station.campus === null).map((station) => station.id),
     });
-    const now = this.clock.now();
-    const visibleGroups = (await this.busConfig.getBusGroups(lang)).filter((group) => isBusGroupVisible(group.visibility, now));
     const context = {
       lang,
-      busGroupById: new Map(visibleGroups.map((group) => [group.id, group])),
+      busGroupById: new Map((await this.busGroups.listShownBusGroups(lang)).map((group) => [group.id, group])),
       stationById: new Map(servedStations.map((station) => [station.id, station])),
     };
     const sections = layout.sections.map((section) => toTransitSection(section, context));

@@ -13,13 +13,14 @@ audience: internal
 
 ## Context
 
-Ui writes nothing. It reads three datasets from the content database ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)), `home-layout`, `campus-banners` and `transit-layout`, each validated at push and parsed again at read, resolves each per request in the request language, and serves two lists built from other modules and translations: the bus groups and the scroll cards. Each route is its own sub-module (`home/`, `campus/`, `transit/tab/`, `transit-list/`, `scroll/`). `transit/` holds the stored transit layout behind `UiTransitService`, which the tab flow reads; the root binds the limiter and holds the banner carousel the home and campus flows share and the bus group visibility both transit flows apply.
+Ui writes nothing. It reads three datasets from the content database ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)), `home-layout`, `campus-banners` and `transit-layout`, each validated at push and parsed again at read, resolves each per request in the request language, and serves two lists built from other modules and translations: the bus groups and the scroll cards. Each route is its own sub-module (`home/`, `campus/`, `transit/tab/`, `transit-list/`, `scroll/`). `transit/` holds the stored transit layout behind `UiTransitService`, which the tab flow reads, and `bus-group/` the bus groups both transit flows show, behind `UiBusGroupService`: the bus config's groups that are visible and have not ended; the root binds the limiter and holds the banner carousel the home and campus flows share.
 
 | System | Quirk tag | Gives | Enters at |
 | --- | --- | --- | --- |
 | The content database | — | The `home-layout`, `campus-banners` and `transit-layout` datasets, written only by `npm run data`, which validates each at push | `UiHomeRepository.findHomeLayout`, `UiCampusRepository.findCampusBanners`, `UiTransitRepository.findTransitLayout` |
 | The mini-app registry | — | One snapshot of the stored `miniapps` dataset per request (`MiniappsService.current`), read only when the stored data names a mini app; the target grammar, the emoji check and the logo of a link tile, which read no data | `MiniappsService`, injected into `UiHomeService`, `UiCampusService` and `UiTransitService` |
-| The bus groups | — | Each group's label, card, screen type and visibility; the transit layout is checked against their ids (`BusConfigService.listGroupIds`) | `BusConfigService.getBusGroups`, injected into `UiTransitListService` and `UiTransitTabService` |
+| The bus groups | — | Each group's label, card, screen type and visibility; the transit layout is checked against their ids (`BusConfigService.listGroupIds`) | `BusConfigService.getBusGroups`, injected into `UiBusGroupService`, and `listGroupIds` into `UiTransitTabService` |
+| The ended shuttle services | — | Which of the services a schedule group's screen lists have no period covering today and none ahead ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)), read once per request | `BusScheduleEndedService.listEndedServiceIds`, injected into `UiBusGroupService` |
 | The served subway stations | — | Each physical station's slug and title, and each of its lines' code, name, color and marker, from subway's registry | `SubwayStationsService.listStations`, injected into `UiTransitTabService` |
 | moment-timezone | `moment` | A bus group's KST dates and first-day time; a strict parse still reads `24:00` as the next midnight | `isBusGroupVisible` |
 | The translations | — | The titles of the scroll cards | `t` in `src/infra/i18n.ts` |
@@ -50,7 +51,7 @@ Ui writes nothing. It reads three datasets from the content database ([ADR 0013]
 | initial state | A group item's `initialState`, `collapsed` or `expanded`, written in the layout with no default and served as written: how the app first draws the box | the `transit-layout` dataset | — |
 | visible with | A group's `visibleWith`, one bus group of its own section: the group shows only while that bus group does, and the field is never served | `toGroupTransitItems` | — |
 | station row | A `subway` transit item: one physical station by its slug, titled with its station suffix, with a null subtitle (its markers name its lines), and `lines`, each line's code, name, color and marker (its one-character text in the request language and its color), in place of an icon; it opens `/subway?station=<slug>` | `SubwayStationsService.listStations` | — |
-| bus group card | One bus group as the transit tab lists it: its card and the screen a tap opens | `toBusGroupCard` | `busItem` |
+| bus group card | One bus group as the transit tab lists it: its card and the screen a tap opens. A card whose screen lists services leaves the list once every one has ended; a realtime group's never does | `toBusGroupCard`, `withoutEndedBusGroups` | `busItem` |
 | scroll card (`ScrollCards`) | One of the three cards `GET /ui/home/scroll` sends | `toScrollCards` | `scrollItem` |
 | registry (`MiniAppRegistry`) | What the mini app checks read: at push the target database's stored `miniapps`, per request the snapshot `MiniappsService.current` returns; data that names no mini app is checked against the grammar alone (`toGrammarOnlyRegistry`) | `MiniappsService` | — |
 
@@ -62,12 +63,15 @@ flowchart LR
   campusDataset["campus-banners dataset"] -->|UiCampusRepository, parsed; left-out banners dropped| campus["UiCampusService"]
   registry["MiniappsService"] -->|resolveLogo| home
   registry -->|target checks| campus
-  bus["BusConfigService"] -->|bus groups, isBusGroupVisible| transit["UiTransitListService"]
+  bus["BusConfigService"] -->|bus groups| shown["UiBusGroupService"]
+  schedule["BusScheduleEndedService"] -->|ended service ids| shown
+  shown -->|shown bus groups| transit["UiTransitListService"]
   transitDataset["transit-layout dataset"] -->|UiTransitRepository, parsed| stored["UiTransitService"]
   registry -->|link checks| stored
   stored -->|the stored layout, left-out items dropped| layout["UiTransitTabService"]
   layout -->|served group and station ids| stored
-  bus -->|bus groups, isBusGroupVisible| layout
+  bus -->|group ids| layout
+  shown -->|shown bus groups| layout
   stations["SubwayStationsService"] -->|served stations| layout
   clock["Clock"] -->|now, for each window| home
   home -->|UI_CACHE_CONTROL| r1["GET /ui/home"]
@@ -111,6 +115,7 @@ What the app reads, from `home/home.schema.ts`, `map/campus-sheet/campus-sheet.s
 - Section and banner ids share one namespace and tile ids another (`findRepeatedId`): each is an analytics item id for a tap.
 - A banner shows inside its window on the injected `Clock` (`isBannerShowing`). `GET /ui/home`, `GET /ui/home/campus` and `GET /ui/home/transit` are cached for `UI_CACHE_CONTROL`, which also bounds how late a window takes effect.
 - An emptied home carousel is still sent, because the app draws its default banner there; an emptied campus carousel is left out, because the campus sheet has none.
+- A bus group card and a bus transit item also leave the tab once every service their group's screen lists has ended (`withoutEndedBusGroups`): the stations visible with the group go with it, and a section it leaves empty is dropped. One service still running, one between two periods and one whose subject has not published keep the card, and so does an unreadable schedule content.
 - A bus group card and a bus transit item show by their group's visibility: always, or a date range counting whole days in KST whose first day a `fromTime` (KST `HH:mm`) may open later (`isBusGroupVisible`). A malformed `fromTime` throws instead of hiding the card, and `bus-config.config.ts` refuses a malformed date or time at import.
 - The served shapes are built from named fields, so a window and the untranslated text never reach the wire; the `.wire` files publish them.
 - `HOME_LAYOUT_VERSION` and `TRANSIT_LAYOUT_VERSION` change only on a breaking change; a new section type, tile kind or item kind is not one.

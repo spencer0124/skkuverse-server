@@ -61,7 +61,7 @@ Every other field keeps its value and order, and the schedule groups and `statio
 
 ## GET /bus/stops
 
-The stop list: every stop a served route stops at, once, with where it is and which routes stop there, for the map's stop pins, its 정류장 place category and a realtime line's station list. It carries no arrivals: a pin, a line's station or a list row opens the stop page by `id`.
+The stop list: every stop a served route stops at, once, with where it is and which routes stop there, for the map's stop pins, its 정류장 place category and a realtime line's station list. It carries no arrivals: a pin, a line's station or a list row opens the stop page by `id`. A shuttle service that has ended ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)) is not a served route: its `timetable` entries are left out, and a stop only such services stopped at is not listed, though `/bus/config` still names it and its stop page still answers.
 
 | | |
 | --- | --- |

@@ -17,12 +17,14 @@ import { COMMUTE_SERVICE_IDS } from "../../../src/bus/config/bus-config.constant
 import type { BusGroup } from "../../../src/bus/config/bus-config.wire";
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../helpers/bus/bus-registry";
 import { storedBusRoutePathService } from "../../helpers/bus/bus-route-path";
+import { storedBusScheduleEndedService } from "../../helpers/bus/bus-schedule-ended";
 import { storedRouteAttributesRepository, storedRouteAttributesService } from "../../helpers/bus/route-attributes";
 import { storedBusStopsService, storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { haversineM } from "../../../src/shared/distance.util";
 import { Clock } from "../../../src/infra/clock";
 import type { SupportedLang } from "../../../src/infra/types";
 
+import { UiBusGroupService } from "../../../src/ui/bus-group/ui-bus-group.service";
 import { UiTransitListService } from "../../../src/ui/transit-list/ui-transit-list.service";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -58,6 +60,10 @@ import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { FakeSubwayRepository } from "../../helpers/fakes/subway/subway.repository.fake";
 import { storedSubwayTopologyRepository } from "../../helpers/subway/topology";
 import { storedSubwayTimetableRepository } from "../../helpers/subway/timetables";
+import { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
+import { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
+import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
+import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 let busConfig: BusConfigService;
@@ -71,7 +77,7 @@ const getBusGroups = (lang: SupportedLang = "ko"): BusGroup[] => groupsByLang.ge
 
 // The transit list as the ui module serves it; each test fakes the system time this clock reads.
 const clock: Clock = { now: () => new Date() };
-const getBusList = (lang: SupportedLang) => new UiTransitListService(busConfig, clock).listBusGroupCards(lang);
+const getBusList = (lang: SupportedLang) => new UiTransitListService(new UiBusGroupService(busConfig, storedBusScheduleEndedService(clock), clock), clock).listBusGroupCards(lang);
 
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 
@@ -503,6 +509,8 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
         { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
         { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
         { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
+        { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
+        { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
         { provide: SubwayRepository, useValue: new FakeSubwayRepository() },
         { provide: SubwayTopologyRepository, useValue: storedSubwayTopologyRepository() },
         { provide: SubwayStationCoordsRepository, useValue: storedStationCoordsRepository() },
