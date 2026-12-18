@@ -280,7 +280,8 @@ The response is `Cache-Control: private, max-age=300`. The names are Korean what
             "occurrences": [
               { "start": { "date": "2026-12-01", "time": "09:00" }, "end": { "date": "2026-12-01", "time": "10:00" } },
               { "start": { "date": "2026-12-03", "time": "09:00" }, "end": { "date": "2026-12-03", "time": "10:00" } }
-            ]
+            ],
+            "foldedNotices": []
           }
         ]
       }
@@ -298,13 +299,15 @@ The response is `Cache-Control: private, max-age=300`. The names are Korean what
 | `items[].title`, `items[].status` | The entry's title and status, as on the detail |
 | `items[].places` | The entry's places in this building, at least one, in the notice's order, each `{ text, name, mapTarget }` as on the detail |
 | `items[].occurrences` | Every occurrence that touches the window, at least one, in time order, in the detail's point shape (`date`, `time`, `latest`). Each is whole: one may start before the window or end after it, and a span of days is one occurrence. A deadline has only `end` |
+| `items[].foldedNotices` | The entries of other notices that announce the same event, each `{ notice, itemId }` as above, in posting order. Always present, `[]` when no other notice does. See "One event in several notices" below |
 
 What the route answers:
 
 - **An entry** is any stored schedule item or part, its places read from `places`. A part does not take its item's places. There is one item per notice, entry and building for the whole window.
 - **An occurrence touches the window** when one of its days is in it, from the detail's expansion (`rrule + rdate - exdate - gaps`) with no cap: from the day it starts, or a deadline's day, through the day it ends, or the `latest` day of a point dated by a range of days. A series is listed session by session, and the detail's cap of `MAX_SCHEDULE_OCCURRENCES` never cuts the window: its days are always expanded.
 - **Buildings.** A place counts when its stored id names a place that building opens a sheet for: a room by its building, a building, or a facility that skkumap lists. A place with no id, or off campus, or whose id building does not know, is left out. An entry is listed once under each building one of its places opens, with only its places there, and an entry left with no place is left out. A window with no entry answers `buildings: []`.
-- **A notice posted on several boards** shows once, as its earliest copy: the one with the smallest `_id`, which every copy's `dupOf` names. A soft-deleted copy is not read, so a later copy shows in its place. The start-date floor of the lists applies.
+- **A notice posted on several boards** shows once, as its earliest copy: the one with the smallest `_id` among the copies `dupOf` links. A soft-deleted copy is not read, so a later copy shows in its place. The start-date floor of the lists applies.
+- **One event in several notices.** Within a building, an entry folds into the first group, in posting order, whose first entry has the same first day, the same start time (two entries with none match) and the same `status`, and an item title whose character-pair similarity is at least `MIN_SAME_EVENT_TITLE_SIMILARITY`, and that holds no entry of the entry's notice. A group holds at most one entry of each notice. An entry is compared with the first entry of a group only, never with the entries folded into it. The first entry is served as any entry, and the folded ones are in its `foldedNotices`, so the app can still open each notice. A building ranks by the entries left after the fold. The rule and its evidence are [ADR 0024](../decisions/0024-places-same-event-fold.md).
 - **Order.** Buildings come by item count, most first, then by name, then by `skkuId`. A building's items come by their first occurrence's start, a day with no time at its first minute; a deadline alone by its end, a day with no time at its last minute. Ties go by `sourceId`, `articleNo` and `itemId`.
 - **Freshness.** One cached read of every notice that stores a place id serves every window for five minutes, and a failed reload serves the last read for an hour. Each schedule is parsed, and each window answered, once per read. A schedule the crawler stores reaches the route within five minutes.
 - **Building.** A window whose entries store a place id needs building to name their sheets, so a failed building read answers 500, never an empty window.
@@ -350,7 +353,7 @@ The code is the source of truth for file names; `docs/explanation/notices-archit
 | The iCalendar text the `schedule.ics` route serves, from a notice's exportable items | `calendar/` |
 | `GET /v2/notices/source/:sourceId` and `GET /v2/notices`: the item, its input and the page, read through `NoticesListService` | `v2/list/` |
 | `GET /v2/notices/:sourceId/:articleNo`, its `schedule.ics`, `GET /v2/notices/share/:code` and `GET /v2/notices/:sourceId/:articleNo/public`: the detail, the export, the detail by share code and the public form, read through `NoticesDetailService` | `v2/detail/` |
-| `GET /v2/notices/places`: the window, the cached read of the placed notices, the earliest copy of each, the grouping by building and the order | `v2/places/`, the window's entries from `NoticesScheduleService.describeWindow` |
+| `GET /v2/notices/places`: the window, the cached read of the placed notices, the earliest copy of each, the grouping by building, the fold of one event posted in several notices and the order | `v2/places/`, the window's entries from `NoticesScheduleService.describeWindow` |
 | The `/v2/notices` authentication and limiter binding | `v2/notices-v2.module.ts` |
 | The refs links' previews: one batched read of the `link_previews` the crawler writes, by link URL | `link-previews/` |
 | The cursor, limit and search text the list parses | `v2/list/notices-v2-list.rules.ts` (`decodeCursor`), `v2/list/notices-v2-list.schema.ts` (`listLimit`, `listCursor`, `listSearchText`) |
