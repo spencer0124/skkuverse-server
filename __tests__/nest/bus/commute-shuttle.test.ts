@@ -17,12 +17,14 @@ import { COMMUTE_SERVICE_IDS } from "../../../src/bus/config/bus-config.constant
 import type { BusGroup } from "../../../src/bus/config/bus-config.wire";
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../helpers/bus/bus-registry";
 import { storedBusRoutePathService } from "../../helpers/bus/bus-route-path";
+import { storedBusScheduleEndedService } from "../../helpers/bus/bus-schedule-ended";
 import { storedRouteAttributesRepository, storedRouteAttributesService } from "../../helpers/bus/route-attributes";
 import { storedBusStopsService, storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { haversineM } from "../../../src/shared/distance.util";
 import { Clock } from "../../../src/infra/clock";
 import type { SupportedLang } from "../../../src/infra/types";
 
+import { UiBusGroupService } from "../../../src/ui/bus-group/ui-bus-group.service";
 import { UiTransitListService } from "../../../src/ui/transit-list/ui-transit-list.service";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -71,7 +73,7 @@ const getBusGroups = (lang: SupportedLang = "ko"): BusGroup[] => groupsByLang.ge
 
 // The transit list as the ui module serves it; each test fakes the system time this clock reads.
 const clock: Clock = { now: () => new Date() };
-const getBusList = (lang: SupportedLang) => new UiTransitListService(busConfig, clock).listBusGroupCards(lang);
+const getBusList = (lang: SupportedLang) => new UiTransitListService(new UiBusGroupService(busConfig, storedBusScheduleEndedService(clock), clock), clock).listBusGroupCards(lang);
 
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 

@@ -21,6 +21,10 @@
  * Revision 1 holds no `miniapp` link, so the tab reads no mini app registry: a
  * replica that has never read it, while it cannot be read, serves the tab.
  *
+ * A bus item also leaves the tab once every service its group's screen lists has ended (ADR 0015, D9), and the group
+ * of stations visible with the commute card goes with it; one service not ended keeps both. Which groups are shown is
+ * UiBusGroupService's, specified in its own spec.
+ *
  * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
  * system time; the mapper's clock stays the injected one.
  */
@@ -28,6 +32,8 @@ jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), er
 
 import fs from "fs";
 import path from "path";
+import { storedBusScheduleEndedService } from "../../../../__tests__/helpers/bus/bus-schedule-ended";
+import { commuteShuttleRevision } from "../../../../__tests__/helpers/bus/shuttle-facts";
 import { FakeBusConfigService } from "../../../../__tests__/helpers/fakes/bus/bus-config.service.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
 import { FakeUiTransitRepository } from "../../../../__tests__/helpers/fakes/ui/ui-transit.repository.fake";
@@ -39,6 +45,7 @@ import type { BusGroupVisibility } from "../../../bus/config/bus-config.types";
 import type { BusGroup } from "../../../bus/config/bus-config.wire";
 import { storedBusStopsService } from "../../../../__tests__/helpers/bus/bus-stops";
 import type { Clock } from "../../../infra/clock";
+import { UiBusGroupService } from "../../bus-group/ui-bus-group.service";
 import logger from "../../../infra/logger";
 import { FakeMiniappsRepository } from "../../../../__tests__/helpers/fakes/miniapps/miniapps.repository.fake";
 import { fixtureMiniappsService, miniappsServiceOver } from "../../../../__tests__/helpers/miniapps/registry-fixture";
@@ -63,6 +70,9 @@ const LANGS = ["ko", "en", "zh"] as const;
 const realGroupsByLang = new Map<string, BusGroup[]>();
 
 let busConfig: FakeBusConfigService;
+
+const busGroupsAt = (clock: Clock, ...revisions: Array<Record<string, any>>): UiBusGroupService =>
+  new UiBusGroupService(asReal<BusConfigService>(busConfig), storedBusScheduleEndedService(clock, ...revisions), clock);
 let repository: FakeUiTransitRepository;
 
 beforeAll(async () => {
@@ -80,7 +90,7 @@ function withVisibility(visibilityByGroupId: Record<string, BusGroupVisibility>)
 function serviceAt(iso: string): UiTransitTabService {
   const clock: Clock = { now: () => new Date(iso) };
   const layouts = new UiTransitService(asReal<UiTransitRepository>(repository), fixtureMiniappsService(), clock);
-  return new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), clock);
+  return new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), busGroupsAt(clock));
 }
 
 const itemIdsOf = async (service: UiTransitTabService, sectionId: string): Promise<string[] | undefined> =>
@@ -98,6 +108,47 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+const COMMUTE_LINES = ["jeongja", "jamsil", "dogok", "gangnam-yangjae", "gwanggyo"] as const;
+// WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18); the card is held open so only the services' end can drop it.
+const AFTER_COMMUTE_PILOT = "2026-12-21T01:00:00Z";
+
+/** The tab at `iso` over shuttle facts holding `revisions`, with the commute card open on every date. */
+function tabAtWith(iso: string, ...revisions: Array<Record<string, any>>): UiTransitTabService {
+  withVisibility({ commute: { type: "always" } });
+  const clock: Clock = { now: () => new Date(iso) };
+  const layouts = new UiTransitService(asReal<UiTransitRepository>(repository), fixtureMiniappsService(), clock);
+  return new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), busGroupsAt(clock, ...revisions));
+}
+
+const allItemIds = async (service: UiTransitTabService): Promise<string[]> => (await service.getTransitLayout("ko")).sections.flatMap((section) => section.items.map((served) => served.id));
+
+describe("UiTransitTabService.getTransitLayout with ended shuttle services", () => {
+  it("leaves out the commute card, and the stations visible with it, once every commute service has ended", async () => {
+    // Arrange
+    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.map((line) => commuteShuttleRevision(line)));
+
+    // Act
+    const ids = await allItemIds(service);
+
+    // Assert
+    expect(ids).toContain("bus:campus");
+    expect(ids).toContain("bus:hssc");
+    expect(ids).not.toContain("bus:commute");
+    expect(ids).not.toContain("group:commute-stations");
+  });
+
+  it("keeps the commute card, and the stations visible with it, while one of its services has not ended", async () => {
+    // Arrange
+    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.slice(0, 4).map((line) => commuteShuttleRevision(line)));
+
+    // Act
+    const ids = await allItemIds(service);
+
+    // Assert
+    expect(ids).toEqual(expect.arrayContaining(["bus:commute", "group:commute-stations"]));
+  });
 });
 
 describe("UiTransitTabService.getTransitLayout", () => {
@@ -455,7 +506,7 @@ describe("UiTransitTabService.getTransitLayout with the registry unavailable", (
     const unreachable = new FakeMiniappsRepository();
     unreachable.failWith = new Error("server selection timed out");
     const layouts = new UiTransitService(asReal<UiTransitRepository>(repository), miniappsServiceOver(unreachable, clock), clock);
-    const service = new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), clock);
+    const service = new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), busGroupsAt(clock));
 
     // Act
     const tab = await service.getTransitLayout("ko");

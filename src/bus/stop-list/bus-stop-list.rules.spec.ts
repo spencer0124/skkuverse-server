@@ -1,10 +1,11 @@
 /**
  * The decisions of the stop list: which campus a stop is filed under (its catalog field, else HSSC for a stop at a
  * Jongno pole, else none), and an ETag that follows the body. Where a station heads and whether riders board there
- * are the stop page's rules in src/bus/bus.rules.ts.
+ * are the stop page's rules in src/bus/bus.rules.ts. A stop leaves the list when every route that stopped at it was a
+ * shuttle service that has ended (ADR 0015, D9); a live route never ends.
  */
-import type { IndexedStop } from "../stop-index/bus-stop-index.types";
-import { toCampusPoles, toStopCampus, toStopListEtag } from "./bus-stop-list.rules";
+import type { IndexedStop, StopRoute } from "../stop-index/bus-stop-index.types";
+import { toCampusPoles, toShuttleServiceIds, toStopCampus, toStopListEtag, withoutEndedServices } from "./bus-stop-list.rules";
 
 const pole = { arsId: "01592", topisId: "100900075", stationName: "혜화역1번출구" };
 const localStop = { id: "nsc-n-center", name: { ko: "N센터 앞" } };
@@ -67,3 +68,46 @@ describe("toCampusPoles", () => {
   });
 });
 
+
+const shuttle = (serviceId: string): StopRoute => ({ kind: "shuttle", groupId: "commute", serviceId, routeType: "up", sequenceIndex: 0, action: "board" });
+const live: StopRoute = { kind: "hssc", groupId: "hssc", stationIndex: 0 };
+const stopWith = (id: string, ...routes: StopRoute[]) => ({ id, routes });
+
+describe("toShuttleServiceIds", () => {
+  it("lists each shuttle service of the stops once, in the order met, and no live route", () => {
+    // Arrange
+    const stops = [stopWith("a", shuttle("commute-jeongja"), live), stopWith("b", shuttle("campus-inja"), shuttle("commute-jeongja")), stopWith("c", live)];
+
+    // Act & Assert
+    expect(toShuttleServiceIds(stops)).toEqual(["commute-jeongja", "campus-inja"]);
+  });
+});
+
+describe("withoutEndedServices", () => {
+  const stops = [stopWith("both", shuttle("commute-jeongja"), shuttle("commute-jamsil")), stopWith("jeongja-only", shuttle("commute-jeongja")), stopWith("mixed", shuttle("commute-jeongja"), live), stopWith("live-only", live)];
+
+  it.each<[string, string[], Array<[string, number]>]>([
+    ["none has ended", [], [["both", 2], ["jeongja-only", 1], ["mixed", 2], ["live-only", 1]]],
+    ["one service has ended: its routes go, and a stop left with none", ["commute-jeongja"], [["both", 1], ["mixed", 1], ["live-only", 1]]],
+    ["every service has ended: only the stops a live route serves stay", ["commute-jeongja", "commute-jamsil"], [["mixed", 1], ["live-only", 1]]],
+    ["a service no stop lists has ended", ["commute-dogok"], [["both", 2], ["jeongja-only", 1], ["mixed", 2], ["live-only", 1]]],
+  ])("when %s", (_case, ended, kept) => {
+    // Act
+    const listed = withoutEndedServices(stops, new Set(ended));
+
+    // Assert
+    expect(listed.map((stop) => [stop.id, stop.routes.length])).toEqual(kept);
+  });
+
+  it("keeps a live route on a stop whose shuttle routes have ended, and leaves the input stops alone", () => {
+    // Arrange
+    const input = [stopWith("mixed", shuttle("commute-jeongja"), live)];
+
+    // Act
+    const [listed] = withoutEndedServices(input, new Set(["commute-jeongja"]));
+
+    // Assert
+    expect(listed!.routes).toEqual([live]);
+    expect(input[0]!.routes).toHaveLength(2);
+  });
+});

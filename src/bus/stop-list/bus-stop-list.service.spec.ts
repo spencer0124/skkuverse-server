@@ -3,12 +3,16 @@
  * registry and route lines): every stop named in every language as a request in it is served, a public answer
  * cached five minutes, one minute while a registry route is unread, an ETag over the body that moves with a push
  * (a catalog stop's campus, or the stop area that holds a stop),
- * and the stops' 503 when they were never read.
+ * and the stops' 503 when they were never read. A shuttle service that has ended (ADR 0015, D9) is left out of every
+ * stop's routes, and a stop only it served is left out of the list; a service between two periods, or whose subject
+ * has not published, stays.
  */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops";
+import { storedBusScheduleEndedService } from "../../../__tests__/helpers/bus/bus-schedule-ended";
+import { commuteShuttleRevision } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { FakeBusRoutePathService } from "../../../__tests__/helpers/fakes/bus/bus-route-path.service.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { BusRoutePathService } from "../route-path/bus-route-path.service";
@@ -19,7 +23,7 @@ const NOW = new Date("2026-10-23T05:00:00.000Z");
 // WHY: past the dataset loader's TTL (DATASET_CACHE_TTL_MS, 60 s), so the next read sees a new revision.
 const PAST_DATASET_TTL_MS = 61_000;
 
-function setup() {
+function setup(...revisions: Array<Record<string, any>>) {
   const stopsRepository = storedBusStopsRepository();
   const registryRepository = storedBusRegistryRepository();
   const routePaths = new FakeBusRoutePathService();
@@ -29,12 +33,18 @@ function setup() {
   };
   const clock = { now: () => new Date() };
   const index = new BusStopIndexService(storedBusStopsService(stopsRepository, clock), storedBusRegistryService(registryRepository), asReal<BusRoutePathService>(routePaths), clock);
-  return { service: new BusStopListService(index), stopsRepository, registryRepository };
+  return { service: new BusStopListService(index, storedBusScheduleEndedService(clock, ...revisions)), stopsRepository, registryRepository };
 }
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
 });
+
+// WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18).
+const AFTER_COMMUTE_PILOT = new Date("2026-12-21T01:00:00.000Z");
+const serviceIdsOf = (list: { data: { stops: Array<{ routes: Array<{ kind: string; serviceId?: string }> }> } }) => [
+  ...new Set(list.data.stops.flatMap((stop) => stop.routes.flatMap((route) => (route.kind === "timetable" ? [route.serviceId] : [])))),
+];
 
 afterEach(() => {
   jest.useRealTimers();
@@ -128,5 +138,64 @@ describe("BusStopListService.listStops", () => {
 
     // Act & Assert
     await expect(service.listStops()).rejects.toMatchObject({ code: "BUS_STOPS_UNAVAILABLE", httpStatus: 503 });
+  });
+});
+
+describe("BusStopListService.listStops with ended shuttle services", () => {
+  it("leaves out an ended service's routes, and a stop only it served, and keeps the other services", async () => {
+    // Arrange
+    jest.setSystemTime(AFTER_COMMUTE_PILOT);
+    const { service } = setup(commuteShuttleRevision("jeongja"));
+
+    // Act
+    const list = await service.listStops();
+
+    // Assert
+    const stopIds = list.data.stops.map((stop) => stop.id);
+    expect(serviceIdsOf(list)).not.toContain("commute-jeongja");
+    expect(serviceIdsOf(list)).toEqual(expect.arrayContaining(["commute-jamsil", "campus-inja"]));
+    expect(stopIds).not.toContain("jeongja-exit3");
+    expect(stopIds).toEqual(expect.arrayContaining(["jamsil-exit4", "nsc-n-center"]));
+  });
+
+  it("keeps a stop other services still serve, with only their routes", async () => {
+    // Arrange
+    jest.setSystemTime(AFTER_COMMUTE_PILOT);
+    const { service } = setup(commuteShuttleRevision("jeongja"));
+
+    // Act
+    const list = await service.listStops();
+
+    // Assert
+    const center = list.data.stops.find((stop) => stop.id === "nsc-n-center")!;
+    const timetableIds = center.routes.flatMap((route) => (route.kind === "timetable" ? [route.serviceId] : []));
+    expect(timetableIds).toContain("commute-jamsil");
+    expect(timetableIds).not.toContain("commute-jeongja");
+  });
+
+  it("keeps every service while its next period lies ahead", async () => {
+    // Arrange
+    jest.setSystemTime(AFTER_COMMUTE_PILOT);
+    const { service } = setup(commuteShuttleRevision("jeongja", { nextStartsOn: "2027-03-02" }));
+
+    // Act
+    const list = await service.listStops();
+
+    // Assert
+    expect(serviceIdsOf(list)).toContain("commute-jeongja");
+    expect(list.data.stops.map((stop) => stop.id)).toContain("jeongja-exit3");
+  });
+
+  it("keeps every service while no subject has published, and moves its ETag once one ends", async () => {
+    // Arrange
+    jest.setSystemTime(AFTER_COMMUTE_PILOT);
+
+    // Act
+    const unpublished = await setup().service.listStops();
+    const ended = await setup(commuteShuttleRevision("jeongja")).service.listStops();
+
+    // Assert
+    expect(serviceIdsOf(unpublished)).toContain("commute-jeongja");
+    expect(ended.etag).not.toBe(unpublished.etag);
   });
 });
