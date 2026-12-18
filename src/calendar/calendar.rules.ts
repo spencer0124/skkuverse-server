@@ -9,7 +9,7 @@ import {
   TERM_TWO_ANCHOR_DAY,
   TERM_WEEKS,
 } from "./calendar.constants";
-import type { AcademicPeriod, RestDays, Semester, Term } from "./calendar.types";
+import type { AcademicPeriod, AcademicPeriodKind, AcademicPeriodName, RestDays, Semester, Term } from "./calendar.types";
 
 const DATE_FORMAT = "YYYY-MM-DD";
 const LAST_WEEKDAY = 5;
@@ -62,6 +62,21 @@ export function toRuleSemesters(year: number, isPublicHoliday: (dateStr: string)
 export function toAcademicPeriod(dateStr: string, semesters: readonly Semester[], source: AcademicPeriod["source"]): AcademicPeriod {
   const semester = semesters.find(({ start, end }) => start <= dateStr && dateStr <= end);
   return semester ? { kind: "semester", term: semester.term, source } : { kind: "vacation", term: null, source };
+}
+
+const PERIOD_KINDS_OF_TERM: Readonly<Record<Term, { during: AcademicPeriodKind; after: AcademicPeriodKind }>> = {
+  1: { during: "semester1", after: "summer" },
+  2: { during: "semester2", after: "winter" },
+};
+
+// WHY: a vacation is the gap between two semesters, so the days of an academic year before its term 1 are the winter
+// of the year before.
+export function toAcademicPeriodName(dateStr: string, semesters: readonly Semester[]): AcademicPeriodName {
+  const year = toAcademicYear(dateStr);
+  const begun = semesters.filter(({ start }) => start <= dateStr).at(-1);
+  if (!begun) return { year: year - 1, kind: "winter" };
+  const { during, after } = PERIOD_KINDS_OF_TERM[begun.term];
+  return { year, kind: dateStr <= begun.end ? during : after };
 }
 
 const isWeekend = (day: moment.Moment): boolean => day.isoWeekday() > LAST_WEEKDAY;

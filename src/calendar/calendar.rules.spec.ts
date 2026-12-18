@@ -11,12 +11,13 @@
  * rule that answers a year no valid crawled document covers, checked against
  * the semesters SKKU published for 2024 to 2026 (the crawler's captured pages,
  * __tests__/nest/calendar/fixtures/academic-calendars.json), and whether a
- * date falls in a semester or a vacation.
+ * date falls in a semester or a vacation, and which of the four periods the
+ * school names a shuttle timetable by (a semester, or the vacation after it).
  */
 import fs from "fs";
 import path from "path";
 import { lookupKoreanPublicHoliday } from "../shared/korean-public-holiday.util";
-import { isRestDayKey, isSemesterPair, lookupRestDay, toAcademicPeriod, toAcademicYear, toRestDays, toRuleSemesters } from "./calendar.rules";
+import { isRestDayKey, isSemesterPair, lookupRestDay, toAcademicPeriod, toAcademicPeriodName, toAcademicYear, toRestDays, toRuleSemesters } from "./calendar.rules";
 import type { RestDays, Semester } from "./calendar.types";
 
 const CRAWLED = JSON.parse(fs.readFileSync(path.join(__dirname, "../../__tests__/nest/calendar/fixtures/academic-calendars.json"), "utf8")) as Record<
@@ -212,5 +213,28 @@ describe("toAcademicPeriod", () => {
   it("carries the source it is given", () => {
     // Act & Assert
     expect(toAcademicPeriod("2026-03-02", SEMESTERS, "rule")).toEqual({ kind: "semester", term: 1, source: "rule" });
+  });
+});
+
+describe("toAcademicPeriodName", () => {
+  const SEMESTERS: Semester[] = [
+    { term: 1, start: "2026-03-02", end: "2026-06-19" },
+    { term: 2, start: "2026-08-31", end: "2026-12-18" },
+  ];
+
+  it.each([
+    ["2026-03-01", 2025, "winter"],
+    ["2026-03-02", 2026, "semester1"],
+    ["2026-03-03", 2026, "semester1"],
+    ["2026-06-19", 2026, "semester1"],
+    ["2026-06-20", 2026, "summer"],
+    ["2026-08-30", 2026, "summer"],
+    ["2026-08-31", 2026, "semester2"],
+    ["2026-12-18", 2026, "semester2"],
+    ["2026-12-19", 2026, "winter"],
+    ["2027-02-28", 2026, "winter"],
+  ])("names %s the %s %s", (date, year, kind) => {
+    // Act & Assert
+    expect(toAcademicPeriodName(date, SEMESTERS)).toEqual({ year, kind });
   });
 });

@@ -3,7 +3,7 @@ title: Calendar Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-10-24
+last-updated: 2026-12-18
 audience: internal
 ---
 
@@ -39,7 +39,8 @@ The data.go.kr gateway refuses a request whose header value holds `environment=`
 | vacation | A day of an academic year in neither semester | `toAcademicPeriod` | — |
 | academic period (`AcademicPeriod`) | Whether a date is a semester or a vacation day, its term, and whether a crawled year or the rule answered it | `toAcademicPeriod` | — |
 | rule fallback | The semesters of a year no crawled year covers, from the default rule ([ADR 0021, D3](../decisions/0021-academic-calendar.md)) | `toRuleSemesters` | — |
-| calendar day (`CalendarDay`) | A date's public holiday, school rest day and academic period | `dayOf` of a calendar snapshot | — |
+| academic period name (`AcademicPeriodName`) | The academic year and kind (`semester1`, `summer`, `semester2`, `winter`) of the period a date is in, the name the school posts a shuttle timetable under; a vacation takes the year of the semester before it | `toAcademicPeriodName` | — |
+| calendar day (`CalendarDay`) | A date's public holiday, school rest day, academic period and academic period name | `dayOf` of a calendar snapshot | — |
 | calendar snapshot (`CalendarSnapshot`) | One read of the rest days and the crawled years, which answers every day a caller asks under one revision key | `CalendarService.current` | — |
 | revision key | A string that changes whenever a calendar day may change but a public holiday, for a cache built from calendar days | `revisionKey` of a calendar snapshot | — |
 

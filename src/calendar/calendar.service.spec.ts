@@ -392,6 +392,35 @@ describe("CalendarService.current dayOf academic period from a crawled year", ()
   });
 });
 
+describe("CalendarService.current dayOf academic period name", () => {
+  it.each([
+    ["2026-03-01", { year: 2025, kind: "winter" }],
+    ["2026-06-20", { year: 2026, kind: "summer" }],
+    ["2026-12-18", { year: 2026, kind: "semester2" }],
+    ["2026-12-21", { year: 2026, kind: "winter" }],
+  ])("names %s from the crawled 2026 calendar as %o", async (date, name) => {
+    // Arrange
+    const { service } = setup(storedCalendarRepository().storeAcademicYear(crawledYear("2026")));
+
+    // Act
+    const day = await service.current().then((calendar) => calendar.dayOf(date));
+
+    // Assert
+    expect(day.academicPeriodName).toEqual(name);
+  });
+
+  it("names a date from the rule when no crawled year covers it", async () => {
+    // Arrange
+    const { service } = setup(storedCalendarRepository().store(2027, []));
+
+    // Act
+    const day = await service.current().then((calendar) => calendar.dayOf("2027-06-28"));
+
+    // Assert
+    expect(day.academicPeriodName).toEqual({ year: 2027, kind: "summer" });
+  });
+});
+
 describe("CalendarService.current dayOf academic period with no valid crawled year", () => {
   it("answers from the rule, warning once an hour per academic year", async () => {
     // Arrange
