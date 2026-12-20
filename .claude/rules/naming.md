@@ -19,7 +19,7 @@ A name is how a reader, or an agent, finds code and understands it without a com
 | Repository and client verbs, and `.rules`/`.mapper` predicates, match the declared return type; an `assert…` function returns `void` | `method-verbs.test.ts` |
 | No `// --- X ---` section dividers | `section-comments.test.ts` |
 | Top-level `src/` folders are shared roles or feature modules | `folders.test.ts` |
-| One file per role in a module folder, named after the folder's module (`building-catalog.*` in `catalog/`) | `folders.test.ts` |
+| One file per role in a module folder, named after the folder's module (`locker-catalog.*` in `catalog/`) | `folders.test.ts` |
 | A module with a sub-module keeps no controller or poller at its root | `folders.test.ts` |
 
 ## Picking a name
@@ -34,23 +34,23 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 
 | Kind | Shape | Yes | No |
 | --- | --- | --- | --- |
-| Boolean | `is`/`has`/`can`/`needs`/`should` + … | `needsReview`, `isDrawableGeometry` | `syncFailed` for a function that builds an error |
-| Collection | plural noun | `buildings`, `campusShapes` | `docs`, `items`, `list` |
-| Lookup map | `<value>By<key>` | `skkuIdByBuildNo` | `map`, `lookup` |
-| Count | `<singular>Count` | `spaceCount` | `spacesCount`, `numSpaces` |
-| Instant | `<event>At` (a `Date`) | `pushedAt`, `skkuUpdatedAt` | `pushTime` |
-| Duration, size | unit suffix | `DATASET_CACHE_TTL_MS`, `REQUEST_TIMEOUT_MS` | `TIMEOUT` |
-| Limit | `MAX_`/`MIN_` + what it guards | `MIN_PATH_POINTS_TO_TRUST` | `MIN_POINTS` |
-| Conversion | `to<Target>` | `toBuildingSearch`, `toDisplayNo` | `make`, `build` |
-| Adds a field | `with<Field>` | `withCampusLabel` | |
-| Constant | what it is | `APP_STORE_LISTING_URL` | `STORE_LINK` |
+| Boolean | `is`/`has`/`can`/`needs`/`should` + … | `isOpen`, `needsRetry` | `syncFailed` for a function that builds an error |
+| Collection | plural noun | `lockers`, `rentals` | `docs`, `items`, `list` |
+| Lookup map | `<value>By<key>` | `ownerByLockerId` | `map`, `lookup` |
+| Count | `<singular>Count` | `lockerCount` | `lockersCount`, `numLockers` |
+| Instant | `<event>At` (a `Date`) | `openedAt`, `rentedAt` | `openTime` |
+| Duration, size | unit suffix | `CACHE_TTL_MS`, `UPLOAD_TIMEOUT_MS` | `TIMEOUT` |
+| Limit | `MAX_`/`MIN_` + what it guards | `MAX_LOCKERS_PER_USER` | `MAX_LOCKERS` |
+| Conversion | `to<Target>` | `toLabel`, `toLockerView` | `make`, `build` |
+| Adds a field | `with<Field>` | `withOwnerName` | |
+| Constant | what it is | `HELP_PAGE_URL` | `HELP_LINK` |
 
 ## Words
 
-- A name says only what is true: nothing called `All` filters (`listBuildings(campus?)`, not `getAllBuildings`).
-- `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `RankedSearchResult`, `toServedActionValue`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
-- Abbreviations: `id`, `url`, `ms`, `db`, `api`, and an upstream's own field names (`spaceCd`, `buildNo`). Nothing else.
-- A one-letter name only inside a callback of three lines or fewer: `(b) => b.campus`. A `for (let i = …)` counter and an index signature's key are allowed too. Checked by `short-names.test.ts` in `src/`.
+- A name says only what is true: nothing called `All` filters (`listLockers(hallId?)`, not `getAllLockers`).
+- `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `LockerSearchResult`, `toFormValue`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
+- Abbreviations: `id`, `url`, `ms`, `db`, `api`, and an upstream's own field names (`lockerCd`, `rentNo`). Nothing else.
+- A one-letter name only inside a callback of three lines or fewer: `(r) => r.hallId`. A `for (let i = …)` counter and an index signature's key are allowed too. Checked by `short-names.test.ts` in `src/`.
 - A comment that says *what* becomes a name. When a comment is allowed at all is ADR 0027: only the keep list in `CLAUDE.md`, with no tag, at most three lines.
 
 | The comment explained | It becomes |
@@ -58,7 +58,7 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 | What a block does | A function named for it |
 | What a value means | A constant |
 | A compound condition | An `is…` function or a named boolean |
-| A heading over part of a file | Its own file (`building-catalog.mapper.ts`) |
+| A heading over part of a file | Its own file (`locker-catalog.mapper.ts`) |
 
 ## Glossary
 
@@ -69,6 +69,6 @@ One concept, one name (ADR 0010, D1). Each feature module's glossary is the Glos
 | Term | Meaning | Not |
 | --- | --- | --- |
 | wire | A shape a deployable of this repository writes to another repository (a response body, a push payload); its zod schema is in `<base>.wire.ts`, its type the `z.input` of that schema | `contract` (the umbrella's contracts), `dto` |
-| dataset | Runtime data the server serves, stored as one document of the content database's `datasets`, keyed by its name (`home-layout`) and written only by `npm run data` (ADR 0013); a parted dataset's document is its header, a manifest naming its parts; a committed `.config` file is not one | — |
+| dataset | Runtime data the server serves, stored as one document of the content database's `datasets`, keyed by its name (`locker-prices`) and written only by `npm run data` (ADR 0013); a parted dataset's document is its header, a manifest naming its parts; a committed `.config` file is not one | — |
 | part | One piece of a parted dataset: a `dataset_parts` document under `<dataset>/<key>@<sha256 prefix>`, whose data never changes once stored, named by every manifest that holds its content | `chunk`, `shard` |
 | revision | A dataset's version number: 1 when created, one more per push, rollback or copy; every revision is kept in `dataset_revisions` | `version` (a layout's wire format version) |
