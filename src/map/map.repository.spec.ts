@@ -1,5 +1,3 @@
-// docs/decisions/0004-strict-config-pre-deploy-dry-load.md
-
 const findOne = jest.fn();
 const toArray = jest.fn();
 const find = jest.fn((_filter?: unknown) => ({ toArray }));

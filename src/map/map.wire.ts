@@ -4,7 +4,6 @@ import { LOCATION_ACCURACIES } from "./map.constants";
 
 export const i18nText = z.object({ ko: z.string(), en: z.string(), zh: z.string().optional() });
 
-/** RFC 7946 orders a position `[lng, lat]`; the stored geometry is served as it is. */
 const position = z.tuple([z.number(), z.number()]);
 const point = z.object({ type: z.literal("Point"), coordinates: position });
 const lineString = z.object({ type: z.literal("LineString"), coordinates: z.array(position) });

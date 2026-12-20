@@ -6,7 +6,6 @@ export function hasBuildNo<T extends { buildNo: BuildNo | null }>(building: T): 
   return !!building.buildNo;
 }
 
-/** a few buildings (the E Center) have a buildNo without the campus digit, shown as is. */
 export function toDisplayNo(buildNo: BuildNo | null, campus: Campus): DisplayNo | null {
   if (!buildNo) return null;
   if (buildNo.startsWith(SKKU_CAMPUS_CODE[campus])) {
@@ -15,7 +14,6 @@ export function toDisplayNo(buildNo: BuildNo | null, campus: Campus): DisplayNo 
   return buildNo as string as DisplayNo;
 }
 
-/** campusMap.do assigns building ids and publishes no spec; every id seen is a positive integer. */
 export function isSkkuId(id: number): id is SkkuId {
   return Number.isSafeInteger(id) && id >= 1;
 }
@@ -34,7 +32,6 @@ export function isCampus(value: unknown): value is Campus {
 
 type NamedFacilityKind = Exclude<FacilityKind, "other">;
 
-// `categories` are sisulList's Korean category names, not codes.
 const FACILITY_KIND_RULES: Readonly<Record<NamedFacilityKind, { label: BilingualText; categories: readonly string[] }>> = {
   printer: { label: { ko: "프린터", en: "Printer" }, categories: ["프린트매니저", "복사실"] },
   cafe: { label: { ko: "카페", en: "Cafe" }, categories: ["커피"] },

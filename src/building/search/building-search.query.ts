@@ -18,7 +18,6 @@ import {
 } from "./building-search.rules";
 import type { RankedFacet, RankedSearchResult, RelevanceTier } from "./building-search.types";
 
-// $regexMatch throws on a non-string, and a stored space can have spaceCd: null.
 function pathMatches(path: string, regex: string): Document {
   const field = `$${path}`;
   return {
@@ -75,7 +74,6 @@ function toRankedResult<T>(facets: readonly RankedFacet<T>[]): RankedSearchResul
     throw new Error("[building] search $facet returned no document");
   }
   const campusCounts: Record<Campus, number> = { hssc: 0, nsc: 0 };
-  // $group gives a document without `campus` the _id null: it counts for neither campus.
   for (const row of facet.counts) {
     if (isCampus(row._id)) campusCounts[row._id] = row.n;
   }

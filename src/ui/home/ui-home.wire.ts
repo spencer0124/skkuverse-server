@@ -30,7 +30,6 @@ const tileGrid = z.object({
   tiles: z.array(tile),
 });
 
-/** where a mini app's broadcast feed card sits. */
 const miniAppFeed = z.object({
   type: z.literal("miniapp_feed"),
   id: z.string(),

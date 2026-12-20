@@ -45,7 +45,6 @@ export const BASE_LAYERS = [
     userConfigurable: false,
     endpoint: CAMPUS_OVERLAYS_ENDPOINT,
     chipGroupId: null,
-    // the polygon overlay draws no outline unless outlineWidth is sent.
     style: { fillOpacity: 0.12, outlineWidth: 1.5, minZoom: 16 },
     tabs: MAP_AND_TRANSIT_TABS,
   },

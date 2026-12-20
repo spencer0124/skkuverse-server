@@ -47,7 +47,6 @@ export const buildingCard = z.object({
     toilet: z.boolean(),
     detail: z.object({ sections: z.array(barrierFreeSection), parseError: z.string().optional() }).nullable(),
   }),
-  /** SKKU's own stamps, passed through with their `+00:00` offset. */
   skkuCreatedAt: z.iso.datetime({ offset: true }).nullable(),
   skkuUpdatedAt: z.iso.datetime({ offset: true }).nullable(),
   updatedAt: z.iso.datetime().optional(),

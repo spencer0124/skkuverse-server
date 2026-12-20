@@ -32,5 +32,4 @@ export const EVENT_OVERLAYS_ENDPOINT = "/map/overlays/event";
 
 export const EVENT_LAYER_STYLE = { width: 22, height: 30, captionTextSize: 9 } as const satisfies MapLayerStyle;
 
-// a polygon without fillOpacity is opaque black.
 export const EVENT_SHAPE_STYLE = { fillOpacity: 0.18, outlineWidth: 0 } as const satisfies MapLayerStyle;

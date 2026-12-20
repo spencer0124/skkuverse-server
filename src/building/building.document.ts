@@ -3,7 +3,6 @@ import type { OverlayGeometry } from "../shared/geojson.types";
 import type { BUILDING_TYPES } from "./building.constants";
 import type { BilingualText, BuildNo, Campus, DisplayNo, SkkuId, SpaceCd } from "./building.types";
 
-/** GeoJSON order, [lng, lat]: the 2dsphere index reads the first as longitude. */
 export interface GeoPoint {
   type: "Point";
   coordinates: [number, number];
@@ -37,7 +36,6 @@ export interface BarrierFreeSection {
   parking: number | null;
 }
 
-/** SKKU writes a barrier-free block into description.ko, one section per wing label (wing A, wing B) or one. */
 export interface AccessibilityDetail {
   sections: BarrierFreeSection[];
   parseError?: string;
@@ -88,7 +86,6 @@ export interface SpaceDoc {
 }
 
 export interface CafeteriaDoc {
-  /** the registry's `conspaceCd`, also the cafeteria id on SKKU's menu page. */
   _id: string;
   kind: "cafeteria";
   campus: Campus;

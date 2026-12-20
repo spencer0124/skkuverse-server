@@ -30,7 +30,6 @@ function toListedPlaces(buildings: readonly PlaceBuilding[], lexicon: PlaceLexic
   return { places, unpinned };
 }
 
-// some buildings are listed only through their spaces (`E-하우스`), named by the spaces' buildingName.
 function toSpaceOnlyPlaces(spaces: readonly PlaceSpace[], knownKeys: ReadonlySet<string>): IndexedPlace[] {
   const places = new Map<string, IndexedPlace>();
   for (const { buildNo, campus, buildingName } of spaces) {
