@@ -1,13 +1,6 @@
-/**
- * A route test's check that a response body is what its wire schema
- * publishes (ADR 0010, D13): the body parses with the
- * schema, and the schema's input-mode JSON Schema declares every property the
- * body carries. Pass the envelope's `data` (or its `meta`), not the envelope.
- */
 import { z } from "zod";
 import { undeclaredKeys } from "./undeclared-keys";
 
-/** Throws unless `body` parses with `schema` and carries no property `schema` leaves undeclared. */
 export function expectWire(schema: z.ZodType, body: unknown): void {
   const parsed = schema.safeParse(body);
   if (!parsed.success) {

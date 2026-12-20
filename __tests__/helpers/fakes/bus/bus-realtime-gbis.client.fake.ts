@@ -1,7 +1,3 @@
-/**
- * Scripted BusRealtimeGbisClient: each fetch answers the seats set by the test, or rejects with `failWith`;
- * `routes` keeps the route each call asked for.
- */
 import type { JongroRoute } from "../../../../src/bus/bus.types";
 import type { BusRealtimeGbisClient } from "../../../../src/bus/realtime/gbis/bus-realtime-gbis.client";
 import type { VehicleSeats } from "../../../../src/bus/realtime/gbis/bus-realtime-gbis.document";

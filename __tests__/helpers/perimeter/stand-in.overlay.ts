@@ -1,9 +1,3 @@
-/**
- * The overlay entry a checkout without the overlay answers overlay-mode cases from (ADR 0023, D4): `jest.config.js`
- * maps OVERLAY_ENTRY here only while src/private/perimeter.overlay.ts is absent, so the composed gate runs the same
- * cases against the real entry. It holds no policy: one empty subclass of each LocalDev class, so a case that expects
- * the entry's own classes cannot pass on the LocalDev ones, and a settings check that accepts any sections.
- */
 import { LocalDevAccessPolicy } from "../../../src/perimeter/local-dev/access-policy";
 import { LocalDevAbuseSignals } from "../../../src/perimeter/local-dev/abuse-signals";
 import { LocalDevInternalAuthorizer } from "../../../src/perimeter/local-dev/internal-authorizer";

@@ -1,12 +1,6 @@
-/**
- * MINIAPP_PUSH_QUOTA (ADR 0023, D7): every decision over a burst of sends from one sender, counted through the
- * shared counters, has the shape the binding reads: allowed, or refused with a positive whole number of seconds it
- * sends as `Retry-After`. When a sender is refused is policy, tested beside the implementation that refuses.
- */
 import type { MiniAppPushQuota, PerimeterDeps, QuotaDecision } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterTestDeps } from "./perimeter-deps";
 
-// WHY: a bound on the burst, not a quota any implementation is held to.
 const BURST_SENDS = 1_000;
 
 function isWellFormed(decision: QuotaDecision): boolean {

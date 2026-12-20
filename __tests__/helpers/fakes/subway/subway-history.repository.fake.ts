@@ -1,17 +1,3 @@
-/**
- * In-memory SubwayHistoryRepository. `events` holds every inserted event in
- * order; `predictions` holds one record per service date, train, station and
- * horizon, which upsertPredictions inserts only when absent, as the real
- * `$setOnInsert` upsert does; updateObservedArrival resolves the train's records
- * at the station that isResolvableBy lets the row resolve, each with its own
- * error, and
- * updateUnresolvedPredictions marks open records predicted before the cutoff,
- * as the real updates do (all pinned in subway-history.repository.spec.ts).
- * listAccuracyGroups answers `accuracyGroups` and records each range asked:
- * the aggregation itself runs on a real mongod in
- * __tests__/nest/subway/subway-history.routes.test.ts. `failWith` makes every
- * write reject; `writes` counts the write calls.
- */
 import type { SubwayEventDoc, SubwayPredictionDoc } from "../../../../src/subway/history/subway-history.document";
 import type { SubwayHistoryRepository } from "../../../../src/subway/history/subway-history.repository";
 import { isResolvableBy, toErrorSec } from "../../../../src/subway/history/subway-history.rules";
@@ -67,7 +53,6 @@ export class FakeSubwayHistoryRepository implements PublicOf<SubwayHistoryReposi
     return this.accuracyGroups.map((group) => ({ ...group }));
   }
 
-  /** The records of one train at one station, by horizon, largest first. */
   recordsOf(trainNo: string, stationId: string): SubwayPredictionDoc[] {
     return [...this.predictions.values()]
       .filter((record) => record.trainNo === trainNo && record.stationId === stationId)

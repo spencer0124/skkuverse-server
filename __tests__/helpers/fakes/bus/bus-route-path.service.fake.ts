@@ -1,9 +1,3 @@
-/**
- * Scripted BusRoutePathService for the map: `listRoutePaths` answers
- * `routePaths` (the stored lines, flagged when a route has none), or rejects
- * with `failWith`; `findRoutePath` answers the route of `routePaths` with that
- * id, or null; `sync` records the routes it was asked for.
- */
 import type { JongroRoute } from "../../../../src/bus/bus.types";
 import type { BusRoutePathService } from "../../../../src/bus/route-path/bus-route-path.service";
 import type { RoutePath, RoutePaths } from "../../../../src/bus/route-path/bus-route-path.types";

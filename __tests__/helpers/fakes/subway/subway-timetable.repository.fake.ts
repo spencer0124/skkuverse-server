@@ -1,16 +1,3 @@
-/**
- * In-memory SubwayTimetableRepository: the content database's
- * `subway-timetables` header and its `dataset_parts`. The reads read as the
- * real ones do (pinned in src/subway/timetable/subway-timetable.repository.spec.ts):
- * the header's revision and each part's key and id, a part's data by its id,
- * each parsed with the same schema, so a missing or invalid document reads as
- * `null`. `storeTables` stores tables unchecked as the next revision, one part
- * per key with a content id as npm run data names it, so a test can seed an
- * invalid one, a gap, or the same content twice. `failWith` makes the next
- * reads reject as a database error would, wrapped in SubwayTimetablesReadError
- * as the real reads wrap it; `manifestReads` counts the header reads that
- * reached the store and `tableReads` the part ids read, in order.
- */
 import { createHash } from "node:crypto";
 import type { StoredTimetableManifest, TimetableManifestPart } from "../../../../src/subway/timetable/subway-timetable.document";
 import { SubwayTimetablesReadError } from "../../../../src/subway/timetable/subway-timetable.error";
@@ -28,13 +15,11 @@ export class FakeSubwayTimetableRepository implements PublicOf<SubwayTimetableRe
   manifestReads = 0;
   tableReads: string[] = [];
 
-  /** The part id npm run data gives `table`'s content under its key. */
   static partIdOf(table: StoredTable): string {
     const key = `${table.operator}-${table.line}-${table.dayType}`;
     return `subway-timetables/${key}@${createHash("sha256").update(JSON.stringify(table)).digest("hex").slice(0, 16)}`;
   }
 
-  /** Stores `tables` unchecked as the next revision, one part per table, ordered by key; returns that revision. */
   storeTables(tables: readonly StoredTable[]): number {
     const revision = typeof this.header?.revision === "number" ? this.header.revision + 1 : 1;
     const entries = tables.map((table) => {

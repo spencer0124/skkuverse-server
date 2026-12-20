@@ -1,10 +1,3 @@
-/**
- * The boot list of a route test that stands for a whole feature (the characterization tests, PR 238 F7):
- * the modules `src/app.module.ts` imports, in its order, kept when their file sits under one of the given
- * folders. A module split or a new sub-module reaches such a test without an edit to it.
- *
- * `appModuleImportsUnder` reads the source only, so the `route-clock` rule resolves the same list statically.
- */
 import fs from "node:fs";
 import path from "node:path";
 import type { ModuleMetadata, Type } from "@nestjs/common";
@@ -17,7 +10,6 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 export interface AppModuleImport {
   name: string;
-  /** The repo path of the file it comes from, without `.ts`. */
   file: string;
 }
 
@@ -33,7 +25,6 @@ function moduleImportsArray(sf: ts.SourceFile): ts.ArrayLiteralExpression {
   return list;
 }
 
-/** `AppModule`'s `imports` in order, each with its file; throws on an entry that is not an imported identifier. */
 export function appModuleImports(source: string): AppModuleImport[] {
   const sf = parseSource(APP_MODULE_FILE, source);
   const files = new Map(importsOf(sf).filter((b) => b.kind === "import").map((b) => [b.local, b.target]));
@@ -44,7 +35,6 @@ export function appModuleImports(source: string): AppModuleImport[] {
   });
 }
 
-/** Those of `appModuleImports` whose file sits under one of `folders` (`src/bus/`, …); throws when a folder holds none. */
 export function appModuleImportsUnder(source: string, folders: readonly string[]): AppModuleImport[] {
   const all = appModuleImports(source);
   for (const folder of folders) {
@@ -55,10 +45,6 @@ export function appModuleImportsUnder(source: string, folders: readonly string[]
   return all.filter((m) => folders.some((folder) => m.file.startsWith(folder)));
 }
 
-/**
- * The module classes under `folders`, loaded when called: a test calls it after it points the env at its
- * `mongod`, because `src/infra/config.ts` reads the env at import.
- */
 export function appModulesUnder(...folders: string[]): NonNullable<ModuleMetadata["imports"]> {
   const source = fs.readFileSync(path.join(ROOT, APP_MODULE_FILE), "utf8");
   return appModuleImportsUnder(source, folders).map(({ name, file }) => {

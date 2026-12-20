@@ -1,14 +1,3 @@
-/**
- * Every module `src/app.module.ts` imports, booted as an api replica (ROLE=api)
- * with the repositories the bus, subway and map read routes reach replaced by
- * fakes holding production-shaped data (the subway topology, timetables and station coords included), the mini app manifest client and
- * the stored manifests by their fakes, and a fixed `Clock`. The other repositories stay real: an api replica
- * touches no database at boot (ADR 0012, D3), and the routes a caller requests
- * must not reach them.
- *
- * A caller that strips env vars before the boot requires this file only after
- * doing so: it loads `src/`, and src/infra/config.ts reads the env at import.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { BusCacheRepository } from "../../../src/bus/cache/bus-cache.repository";
 import { BusHsscRouteLineRepository } from "../../../src/bus/hssc-route-line/bus-hssc-route-line.repository";

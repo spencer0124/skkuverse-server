@@ -1,8 +1,3 @@
-/**
- * OUTBOUND_POLICY (ADR 0023, D7): a URL that is no http or https URL, or whose host is a loopback, private or
- * link-local address, is never fetched, a request config is a fresh object a caller may spread, and an ordinary
- * failure is not reported as a refusal.
- */
 import { OUTBOUND_PURPOSES, type OutboundPolicy, type PerimeterDeps } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterTestDeps } from "./perimeter-deps";
 

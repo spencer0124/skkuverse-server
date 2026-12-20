@@ -1,7 +1,3 @@
-/**
- * PUSH_CONTENT_POLICY (ADR 0023, D7): a draft without its Korean texts is refused with the problems the 400
- * names, and a stored notification carries the texts it was sent with, never more.
- */
 import type { PerimeterDeps, PushContentPolicy, PushContentScope } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterTestDeps } from "./perimeter-deps";
 

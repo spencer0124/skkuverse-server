@@ -1,9 +1,3 @@
-/**
- * Scripted BusEtaTravelClient: `fetchOffsets` answers `offsetsOf(stops)` when
- * set, else `offsetsSec`, and `fetchRouteTimes` answers `routeTimes`, or each
- * rejects with its `failWith`.
- * `calls` records every request with the points and keys it was sent.
- */
 import type { BusEtaTravelClient } from "../../../../src/bus/eta/travel/bus-eta-travel.client";
 import type { NaverCredentials, RoutePoint, RouteTimes } from "../../../../src/bus/eta/travel/bus-eta-travel.types";
 import type { LatLng } from "../../../../src/shared/lat-lng.types";

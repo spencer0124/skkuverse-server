@@ -1,11 +1,3 @@
-/**
- * In-memory BuildingPlaceRepository over `spaces`, with the real read's filter
- * (a spaceCd is set), projection, spaceCd, buildNo, campus sort and parse,
- * pinned in building-place.repository.spec.ts: a space `placeSpace` rejects is
- * left out. The read returns the same array until
- * `spaces` is replaced, as the cached read does within its TTL. `failWith`
- * makes the read reject, as a database error would.
- */
 import type { SpaceDoc } from "../../../../src/building/building.document";
 import type { PlaceSpace } from "../../../../src/building/place/building-place.document";
 import type { BuildingPlaceRepository } from "../../../../src/building/place/building-place.repository";

@@ -1,14 +1,3 @@
-/**
- * In-memory UiCampusRepository: the content database's `datasets`, one
- * document per dataset name. findCampusBanners reads as the real read does
- * (pinned in src/ui/campus/ui-campus.repository.spec.ts): the `campus-banners`
- * document's revision and data only, parsed with the same schema, so a missing
- * or invalid document reads as `null`. `storeCampusBanners` stores data
- * unchecked at the next revision, as `npm run data` would without its checks,
- * so a test can seed an invalid one. `failWith` makes the next reads reject, as
- * a database error would, wrapped in UiCampusBannersReadError as the real read
- * wraps it; `readCount` counts the reads that reached the store.
- */
 import { CAMPUS_BANNERS_DATASET } from "../../../../src/ui/campus/ui-campus.constants";
 import { UiCampusBannersReadError } from "../../../../src/ui/campus/ui-campus.error";
 import type { UiCampusRepository } from "../../../../src/ui/campus/ui-campus.repository";
@@ -21,7 +10,6 @@ export class FakeUiCampusRepository implements PublicOf<UiCampusRepository> {
   failWith: Error | null = null;
   readCount = 0;
 
-  /** Stores `data` as the next revision of `campus-banners`, unchecked, and returns that revision. */
   storeCampusBanners(data: unknown): number {
     const current = this.datasets.get(CAMPUS_BANNERS_DATASET);
     const revision = typeof current?.revision === "number" ? current.revision + 1 : 1;

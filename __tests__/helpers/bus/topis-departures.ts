@@ -1,8 +1,3 @@
-/**
- * A BusDeparturesTopisService, the TOPIS door of the journey (ADR 0022, D6), over a scripted live route, the arrival
- * rows a test stores in an in-memory bus_cache, and the real stop index and registry over the stored `bus-stops` and
- * `jongro_routes` (revision 1 and the 2026-10-17 capture by default), which a spec of a reader of the door builds on.
- */
 import { BusCacheService } from "../../../src/bus/cache/bus-cache.service";
 import type { BusCacheRepository } from "../../../src/bus/cache/bus-cache.repository";
 import { BusDeparturesTopisService } from "../../../src/bus/departures/topis/bus-departures-topis.service";

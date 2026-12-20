@@ -1,8 +1,3 @@
-/**
- * The `games` dataset as the specs and route tests seed it: revision 1, empty, from
- * __tests__/nest/games/fixtures/games.dataset.json without its provenance note, and a listed revision with
- * apple-game enabled and suika-game disabled, each on the origin src/infra/origins.ts maps to its id.
- */
 import fs from "fs";
 import path from "path";
 

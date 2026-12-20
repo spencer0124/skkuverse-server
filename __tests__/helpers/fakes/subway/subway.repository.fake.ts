@@ -1,10 +1,3 @@
-/**
- * In-memory SubwayRepository: `docs` holds one `subway_arrivals` document per
- * station id, which upsertArrivals overwrites whole as the real bulk write
- * does, and listArrivals returns them all as the real read does (both pinned
- * in subway.repository.spec.ts). It does not cache: `replaces` counts the
- * writes; `failWith` makes every read reject, `writeFailWith` every write.
- */
 import type { SubwayArrivalsDoc } from "../../../../src/subway/subway.document";
 import type { SubwayRepository } from "../../../../src/subway/subway.repository";
 import type { PublicOf } from "../public-of";

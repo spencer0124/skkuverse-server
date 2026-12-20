@@ -1,8 +1,3 @@
-/**
- * In-memory BusConfigService: the bus groups each language reads, set by the
- * test. The ETags are a stand-in, not the real md5 of the groups. A station's
- * direction, and every station's, is read from the set group by the real rules.
- */
 import { toStationDirection, toStationDirections } from "../../../../src/bus/config/bus-config.rules";
 import type { BusConfigService } from "../../../../src/bus/config/bus-config.service";
 import type { PlacedStation, StationDirection } from "../../../../src/bus/config/bus-config.types";

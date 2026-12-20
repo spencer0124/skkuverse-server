@@ -1,8 +1,3 @@
-/**
- * ACCESS_POLICY (ADR 0023, D7): a decision is an allowance or a refusal with one of the two public reasons, never a
- * throw, for every class and every principal the authenticator can hand over, so the guard answers 401 or 403 instead
- * of 500. Which principal a class admits is policy, tested beside the implementation that holds it.
- */
 import { ACCESS_CLASSES, type AccessPolicy, type PerimeterDeps, type Principal } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterRequest, perimeterTestDeps } from "./perimeter-deps";
 

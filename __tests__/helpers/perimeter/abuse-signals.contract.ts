@@ -1,6 +1,3 @@
-/**
- * ABUSE_SIGNALS (ADR 0023, D7): reporting a signal never throws into the request that raised it.
- */
 import type { AbuseSignals, PerimeterDeps } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterRequest, perimeterTestDeps } from "./perimeter-deps";
 

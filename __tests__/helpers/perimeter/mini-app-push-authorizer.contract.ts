@@ -1,11 +1,3 @@
-/**
- * MINIAPP_PUSH_AUTHORIZER (ADR 0023, D7): a decision resolves, allowed with a key id or none, or refused as
- * unauthenticated or forbidden, never a throw or a rejection, for every scope, for a
- * GET, a POST with its raw body and a POST without one, and for an active, pending, suspended or unknown sender, so
- * the route answers 401 or 403 for a refusal instead of 500. A body sent with a Content-Encoding, or a POST whose
- * raw body is missing, is refused by the route for every signed decision (`toPushRefusal`), not here. Which calls are
- * allowed is policy, tested beside the implementation that holds it.
- */
 import { PUSH_SCOPES, type MiniAppPushAuthorizer, type PerimeterDeps, type PerimeterRequest, type PushAuthorization, type SenderCredentials } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterRequest, perimeterTestDeps } from "./perimeter-deps";
 

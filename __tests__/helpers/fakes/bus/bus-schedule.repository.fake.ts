@@ -1,9 +1,3 @@
-/**
- * In-memory BusScheduleRepository with the real reads' filters (pinned in
- * bus-schedule.repository.spec.ts): a service's patterns, and its overrides
- * from one date to another inclusive. `reads` counts the reads, as a cache
- * test needs; `failWith` makes every read reject.
- */
 import type { BusOverrideDoc, BusScheduleDoc } from "../../../../src/bus/schedule/bus-schedule.document";
 import type { BusScheduleRepository } from "../../../../src/bus/schedule/bus-schedule.repository";
 import type { PublicOf } from "../public-of";

@@ -1,7 +1,3 @@
-/**
- * Scripted BusRealtimeHsscClient: each fetch answers the rows set by the test,
- * or rejects with `failWith`.
- */
 import type { HsscApiBus } from "../../../../src/bus/cache/bus-cache.document";
 import type { BusRealtimeHsscClient } from "../../../../src/bus/realtime/hssc/bus-realtime-hssc.client";
 import type { PublicOf } from "../public-of";

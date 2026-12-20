@@ -1,15 +1,3 @@
-/**
- * The closed-world check behind the golden fixtures (ADR 0010, D13): a published schema is open for consumers, but every property
- * the server really sends must be declared in it. This walks a value against
- * its JSON Schema through `properties`, `items` and `anyOf`/`oneOf`, and
- * reports each property no schema declares.
- *
- * A key is declared by `properties`, or by an `additionalProperties` schema:
- * a `z.record` or a `z.looseObject`. An `anyOf`/`oneOf` member counts only
- * when its `type` admits the value, and the member that leaves the fewest
- * keys undeclared decides, as a discriminated union's matching branch does.
- */
-
 type Schema = Record<string, unknown>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -28,7 +16,6 @@ function admits(schema: Schema, value: unknown): boolean {
   return jsonTypes(value).some((t) => allowed.includes(t));
 }
 
-/** `$.a.b[0].c` for each property of `value` that `schema` does not declare. */
 export function undeclaredKeys(schema: unknown, value: unknown, at = "$"): string[] {
   if (!isRecord(schema)) return [];
   const members = Array.isArray(schema.anyOf) ? schema.anyOf : Array.isArray(schema.oneOf) ? schema.oneOf : undefined;

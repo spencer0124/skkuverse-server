@@ -1,10 +1,3 @@
-/**
- * 7800 as TOPIS answered it on 2026-10-24 17:51 KST (fixtures/topis-7800-arrivals.json, topis-7800-positions.json,
- * topis-route-stations-7800.json), in the shapes the pollers store: the arrival rows and position sightings as
- * BusRealtimeJongroClient reads them (its spec pins the two equal), the registry document the poller's bootstrap
- * inserts from those rows, and the route line the daily sync stores, whose points are the stations' own
- * coordinates since getRoutePath was not captured. A test that needs 7800 stored stores it from here.
- */
 import { REGIONAL_ROUTES } from "../../../src/bus/bus.constants";
 import type { JongroRoute } from "../../../src/bus/bus.types";
 import type { JongroArrivalBus, JongroArrivalDoc } from "../../../src/bus/cache/bus-cache.document";
@@ -24,10 +17,8 @@ import stations from "../../nest/bus/fixtures/topis-route-stations-7800.json";
 
 export const ROUTE_7800: JongroRoute = REGIONAL_ROUTES.find((route) => route.code === "7800")!;
 
-/** QUIRK(topis): where every 7800 bus turns back, the position rows' trnstnid (사당역, seq 39). */
 export const TURNAROUND_7800 = "121001315";
 
-/** When TOPIS made the captured rows (mkTm 17:51:03 KST). */
 export const MADE_AT_7800 = new Date("2026-10-24T08:51:03Z");
 
 type ArrivalRow = (typeof arrivals.msgBody.itemList)[number];
@@ -49,7 +40,6 @@ function toBus(row: ArrivalRow, slot: "1" | "2"): JongroArrivalBus {
   };
 }
 
-/** The 80 arrival rows as the client reads them. */
 export function arrivalDocs7800(): JongroArrivalDoc[] {
   return arrivals.msgBody.itemList.map((row) => ({
     stationId: row.stId,
@@ -63,7 +53,6 @@ export function arrivalDocs7800(): JongroArrivalDoc[] {
   }));
 }
 
-/** The 15 position rows as the client reads them. */
 export function sightings7800(): JongroBusSighting[] {
   return positions.msgBody.itemList.map((row) => {
     const busType = toBusType(row.busType);
@@ -86,7 +75,6 @@ export function sightings7800(): JongroBusSighting[] {
   });
 }
 
-/** The registry document the bootstrap inserts from the captured rows. */
 export function registryDoc7800(syncedAt = MADE_AT_7800): JongroRouteDocument {
   const observed = toObservedStations(arrivalDocs7800());
   return {
@@ -98,7 +86,6 @@ export function registryDoc7800(syncedAt = MADE_AT_7800): JongroRouteDocument {
   };
 }
 
-/** The line the daily sync fetches: the 80 stations of getStaionByRoute, and those stations' coordinates as its points. */
 export function fetchedRoutePath7800(): FetchedRoutePath {
   const rows = stations.msgBody.itemList.map((row) => topisRouteStationRow.parse(row));
   return toFetchedRoutePath(rows.map((row) => ({ no: row.seq, gpsX: row.gpsX, gpsY: row.gpsY })), rows);

@@ -1,7 +1,3 @@
-/**
- * ORIGIN_TRUST (ADR 0023, D5 and D7): a synchronous boolean per origin, which never trusts the opaque `null`
- * origin of a sandboxed page or a file, or an origin no deployment of this API serves.
- */
 import type { OriginTrust, PerimeterDeps } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterTestDeps } from "./perimeter-deps";
 

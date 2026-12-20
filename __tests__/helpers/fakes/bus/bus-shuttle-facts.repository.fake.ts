@@ -1,10 +1,3 @@
-/**
- * In-memory BusShuttleFactsRepository with the real read's filter, sort and parse (pinned in
- * bus-shuttle-facts.repository.spec.ts): every version of a subject, newest first, parsed with the same mirror, a
- * refused one answered by its term and number with no facts, and one whose term or number cannot be read answered with
- * neither. `store` keeps copies of documents as the crawler inserts them, unchecked; `reads` counts the reads;
- * `failWith` makes every read reject, wrapped as the real read wraps a driver error.
- */
 import { BusShuttleFactsReadError } from "../../../../src/bus/shuttle-facts/bus-shuttle-facts.error";
 import type { BusShuttleFactsRepository } from "../../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { storedTermVersion, storedTermVersionIdentity } from "../../../../src/bus/shuttle-facts/bus-shuttle-facts.schema";

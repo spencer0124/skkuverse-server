@@ -1,15 +1,9 @@
-/**
- * RATE_LIMIT_POLICY (ADR 0023, D7): one handler per class for the process, so every module that binds a class
- * shares its count, and a request over the limit answers 429 with the public body. The suite drives each class to
- * its refusal from one address without knowing the limit.
- */
 import express from "express";
 import request from "supertest";
 import { RATE_LIMIT_CLASSES, RATE_LIMITED_BODY, type PerimeterDeps, type RateLimitPolicy } from "../../../src/perimeter/perimeter.ports";
 import { LoopbackServers } from "../nest/loopback-servers";
 import { itConstructsLikeThePoller, perimeterTestDeps } from "./perimeter-deps";
 
-// WHY: a bound on the drive, not a limit any implementation is held to: a limiter that never refuses fails.
 const MAX_REQUESTS_TO_REFUSAL = 1_000;
 
 export function describeRateLimitPolicyContract(make: (deps: PerimeterDeps) => RateLimitPolicy): void {

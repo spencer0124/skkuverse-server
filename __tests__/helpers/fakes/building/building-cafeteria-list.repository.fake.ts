@@ -1,10 +1,3 @@
-/**
- * In-memory BuildingCafeteriaListRepository over `facilities`, with the real
- * read's filter (cafeterias of the campus), projection, conspaceCd sort and
- * parse, pinned in building-cafeteria-list.repository.spec.ts: a cafeteria the
- * schema rejects is left out. `failWith` makes the read reject, as a database
- * error would.
- */
 import type { Campus } from "../../../../src/building/building.types";
 import type { CafeteriaDoc } from "../../../../src/building/building.document";
 import type { ListedCafeteria } from "../../../../src/building/cafeteria-list/building-cafeteria-list.document";

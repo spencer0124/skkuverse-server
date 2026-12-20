@@ -1,9 +1,3 @@
-/**
- * SubwaySeoulApiClient with scripted rows, already in the shape the real client
- * parses the Seoul API into (subway-seoul-api.client.spec.ts covers that). A
- * line or station with no entry answers no rows, as the API does at night; an
- * Error in its place rejects. `calls` records every request, in order.
- */
 import type { SubwaySeoulApiClient } from "../../../../src/subway/seoul-api/subway-seoul-api.client";
 import type { SeoulArrivalRow, SeoulPositionRow } from "../../../../src/subway/seoul-api/subway-seoul-api.schema";
 import type { PublicOf } from "../public-of";

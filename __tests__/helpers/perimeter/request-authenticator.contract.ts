@@ -1,12 +1,6 @@
-/**
- * REQUEST_AUTHENTICATOR (ADR 0023, D7): a request with no bearer credential is anonymous, and a bearer
- * credential that does not verify is rejected, never anonymous, so the binding answers it 401. An authentication
- * may carry fields for the request's access line: each value is a string, and none holds any part of the credential.
- */
 import type { PerimeterDeps, RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterRequest, perimeterTestDeps, type RequestInit } from "./perimeter-deps";
 
-// WHY: plain words, so a secret scanner does not read the sample credential as a real one.
 const CREDENTIAL = "not-a-real-credential-for-the-contract";
 const CREDENTIAL_PART_LENGTH = 6;
 

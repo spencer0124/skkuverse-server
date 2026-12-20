@@ -1,8 +1,3 @@
-/**
- * INTERNAL_AUTHORIZER (ADR 0023, D7): a decision is a boolean, never a throw, for every scope and for a missing,
- * empty, wrong or malformed credential, so the guard answers 401 for a refusal instead of 500. Which credentials it
- * accepts is policy, tested beside the implementation that holds it.
- */
 import { INTERNAL_SCOPES, type InternalAuthorizer, type PerimeterDeps } from "../../../src/perimeter/perimeter.ports";
 import { itConstructsLikeThePoller, perimeterRequest, perimeterTestDeps } from "./perimeter-deps";
 

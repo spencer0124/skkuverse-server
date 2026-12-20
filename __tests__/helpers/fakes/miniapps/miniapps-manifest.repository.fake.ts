@@ -1,11 +1,3 @@
-/**
- * In-memory MiniappsManifestRepository over miniapp_manifests, keyed by origin
- * as the real upsert is, and read as the real `find` is (both pinned in
- * miniapps-manifest.repository.spec.ts): a write replaces the origin's shell
- * and fetch time, or inserts the document; a read returns the documents of the
- * origins asked for, projected to `_id` and `shell`. `reads` counts the reads;
- * `failWith` makes every call reject.
- */
 import type { MiniAppManifestDoc, StoredManifestShell } from "../../../../src/miniapps/manifest/miniapps-manifest.document";
 import type { MiniappsManifestRepository } from "../../../../src/miniapps/manifest/miniapps-manifest.repository";
 import type { ShellConfig } from "../../../../src/miniapps/miniapps.wire";

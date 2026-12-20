@@ -1,9 +1,3 @@
-/**
- * In-memory BusRealtimeHsscRepository: feed events by the unique index's key,
- * so an event recorded again is stored once as the real insert leaves it, or
- * every write rejects with `failWith`. `batches` keeps what each call was
- * handed.
- */
 import type { HsscFeedEventDoc } from "../../../../src/bus/realtime/hssc/bus-realtime-hssc.document";
 import type { BusRealtimeHsscRepository } from "../../../../src/bus/realtime/hssc/bus-realtime-hssc.repository";
 import type { PublicOf } from "../public-of";

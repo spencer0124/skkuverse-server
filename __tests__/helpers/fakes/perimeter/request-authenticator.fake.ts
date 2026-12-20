@@ -1,7 +1,6 @@
 import type { Authentication, PerimeterRequest, RequestAuthenticator } from "../../../../src/perimeter/perimeter.ports";
 import type { PublicOf } from "../public-of";
 
-/** Answers each request as `answer` scripts, anonymous until a test sets it, and keeps the requests it saw. */
 export class FakeRequestAuthenticator implements PublicOf<RequestAuthenticator> {
   answer: (request: PerimeterRequest) => Authentication = () => ({ kind: "anonymous" });
   readonly requests: PerimeterRequest[] = [];
@@ -12,10 +11,6 @@ export class FakeRequestAuthenticator implements PublicOf<RequestAuthenticator> 
   }
 }
 
-/**
- * A script for `answer`: a bearer token `<t>` is the user `uid-<t>`, a token in `rejected` is rejected, and a
- * request without one is anonymous.
- */
 export function answerByBearer(rejected: readonly string[] = []): (request: PerimeterRequest) => Authentication {
   return (request) => {
     const authorization = request.header("authorization");

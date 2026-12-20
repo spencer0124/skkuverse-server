@@ -1,13 +1,3 @@
-/**
- * In-memory MiniappsNotificationsRepository over sent_notifications, with the
- * real read's filter, sort and limit (pinned in
- * miniapps-notifications.repository.spec.ts): one mini app's rows, newest
- * first. The two record writes set their field on the row, as `$set` does.
- * A claim refuses a key one row of the same mini app already holds, as the
- * unique partial index does, and the lookup matches both fields;
- * `keyIndexMissing` makes every claim succeed, as before the poller builds it.
- * `failWith` makes every call reject.
- */
 import type { DeliveryCounts, DeliveryError, SentNotificationDoc } from "../../../../src/miniapps/miniapps.document";
 import type { MiniappsNotificationsRepository } from "../../../../src/miniapps/notifications/miniapps-notifications.repository";
 import type { PublicOf } from "../public-of";

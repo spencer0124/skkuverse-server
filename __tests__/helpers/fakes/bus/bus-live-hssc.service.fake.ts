@@ -1,6 +1,3 @@
-/**
- * Scripted BusLiveHsscService: the HSSC live group set in `group`, which a test sets before it is read.
- */
 import type { BusLiveHsscService } from "../../../../src/bus/live/hssc/bus-live-hssc.service";
 import type { LiveGroup } from "../../../../src/bus/live/bus-live.wire";
 import type { PublicOf } from "../public-of";

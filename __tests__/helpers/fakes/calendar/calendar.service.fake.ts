@@ -1,15 +1,3 @@
-/**
- * CalendarService with a scripted calendar, for a feature that reads dates
- * through it: `names` maps a KST date (YYYY-MM-DD) to its public holiday name
- * (any other date is none, in every year), `restDayLabels` holds school rest
- * days keyed as the `skku-rest-days` dataset keys them (MM-DD yearly,
- * YYYY-MM-DD once) and read with the real lookup, `academicPeriod` and
- * `academicPeriodName` are the period every date answers, and `revision` is the revision key a snapshot
- * carries. A snapshot reads the scripted values when asked. How the real
- * service answers a date (stored years, the rules fallback, the dataset's
- * freshness and unavailability, the RangeError, one read per snapshot) is
- * calendar.service.spec.ts's.
- */
 import { lookupRestDay, toRestDays } from "../../../../src/calendar/calendar.rules";
 import type { CalendarService } from "../../../../src/calendar/calendar.service";
 import type { AcademicPeriod, AcademicPeriodName, CalendarDay, CalendarSnapshot } from "../../../../src/calendar/calendar.types";

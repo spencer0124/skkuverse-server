@@ -1,16 +1,3 @@
-/**
- * In-memory BuildingCatalogRepository over buildings, spaces and connections,
- * with the real queries' filters, projections and parses (pinned in
- * building-catalog.repository.spec.ts): a building by skkuId (buildingDoc), a
- * building's spaces by buildNo (floorSpace), a connection from either end
- * (connectionEnds), buildings by skkuId list (buildingLabel), and a building's
- * cafeterias (cafeteriaSummary) and facilities (facilitySummary) by buildNo,
- * sorted by conspaceCd. Each parse
- * leaves a malformed document out, and `displayNo` is derived from `buildNo`,
- * as the real reads do. `reads`
- * names each read in order, for the tests where skipping a read is the
- * behavior. `failWith` makes every read reject.
- */
 import type { BuildingDoc, CafeteriaDoc, FacilityDoc, SpaceDoc } from "../../../../src/building/building.document";
 import type { BuildNo, SkkuId } from "../../../../src/building/building.types";
 import type { BuildingCatalogRepository } from "../../../../src/building/catalog/building-catalog.repository";
