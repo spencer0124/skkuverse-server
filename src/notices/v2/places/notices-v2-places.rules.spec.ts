@@ -1,4 +1,3 @@
-/** ADR 0024. */
 import { ObjectId } from "mongodb";
 import type { PlacesBuilding, PlacesItem } from "./notices-v2-places.types";
 import { foldSameEvents, orderBuildings, orderItems, selectEarliestCopies, toDefaultWindow } from "./notices-v2-places.rules";
@@ -20,7 +19,7 @@ const building = (skkuId: number, name: string, count: number): PlacesBuilding =
   items: Array.from({ length: count }, (_unused, index) => item(`i${index}`, [{ start: { date: "2026-12-01" } }])),
 });
 
-describe("selectEarliestCopies", () => {
+describe("ADR 0024 D1: selectEarliestCopies", () => {
   it("keeps one copy per article, the one with the smallest id, and each notice with no copies", () => {
     const rows = [
       { _id: idOf(9), dupOf: idOf(3) },
@@ -104,7 +103,7 @@ describe("orderBuildings", () => {
   });
 });
 
-describe("foldSameEvents", () => {
+describe("ADR 0024 D2, ADR 0024 D3: foldSameEvents", () => {
   const DAY = "2026-12-16";
   const AFTERNOON = [{ start: { date: DAY, time: "13:00" }, end: { date: DAY, time: "18:30" } }];
   const entry = (sourceId: string, title: string, extra: Partial<PlacesItem> = {}, articleNo = 1): PlacesItem => ({ ...item("i1", AFTERNOON, sourceId, articleNo), title, ...extra });

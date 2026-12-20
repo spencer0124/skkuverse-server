@@ -1,4 +1,3 @@
-/** ADR 0023 D1, D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsRepository } from "../../../__tests__/helpers/fakes/miniapps/miniapps.repository.fake";
@@ -39,7 +38,7 @@ const refusalOf = (pending: Promise<unknown>): Promise<[number, string] | "allow
     (err: AppError) => [err.httpStatus, err.code],
   );
 
-describe("MiniappsSenderService.authorize", () => {
+describe("ADR 0023 D1, ADR 0023 D6: MiniappsSenderService.authorize", () => {
   it("answers an allowed, registered sender with the registry snapshot it was checked against", async () => {
     const sender = await senders.authorize({ senderId: "hssc", scope: "push.send", request: SEND, rawBody: BODY });
 

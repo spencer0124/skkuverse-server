@@ -1,4 +1,3 @@
-/** ADR 0023 D7. */
 jest.mock("axios", () => ({ get: jest.fn() }));
 
 import http from "http";
@@ -80,7 +79,7 @@ beforeEach(() => {
 
 const PROXY = "/notices/proxy/attachment";
 
-describe("url policy", () => {
+describe("ADR 0023 D7: url policy", () => {
   it.each(REFUSED_URLS)("403 without any outbound request for %s", async (url) => {
     const res = await request(httpServer).get(PROXY).query({ url });
 
@@ -111,7 +110,7 @@ describe("url policy", () => {
   });
 });
 
-describe("referer policy", () => {
+describe("ADR 0023 D7: referer policy", () => {
   it.each(REFUSED_REFERERS)("400 without any outbound request for referer %s", async (referer) => {
     const res = await request(httpServer)
       .get(PROXY)
@@ -123,7 +122,7 @@ describe("referer policy", () => {
   });
 });
 
-describe("allowed request", () => {
+describe("ADR 0023 D7: allowed request", () => {
   it("primes the session from the referer, then streams the file, both through the policy's request config", async () => {
     mockedGet
       .mockResolvedValueOnce({

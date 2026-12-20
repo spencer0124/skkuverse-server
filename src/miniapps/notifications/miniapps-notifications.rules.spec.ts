@@ -1,4 +1,3 @@
-/** ADR 0023 D7. */
 import { RATE_LIMITED_BODY } from "../../perimeter/perimeter.ports";
 import { classifyDeliveryFailure, toQuotaRefusal } from "./miniapps-notifications.rules";
 
@@ -20,7 +19,7 @@ describe("classifyDeliveryFailure", () => {
   });
 });
 
-describe("toQuotaRefusal", () => {
+describe("ADR 0023 D7: toQuotaRefusal", () => {
   it("answers 429 with the public rate-limit code and message", () => {
     const refusal = toQuotaRefusal();
 

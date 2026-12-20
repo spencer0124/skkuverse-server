@@ -1,4 +1,3 @@
-/** ADR 0011 D6; ADR 0012 D3. */
 import type { Collection } from "mongodb";
 import { Test, type TestingModule } from "@nestjs/testing";
 import type { SentNotificationDoc } from "../../../src/miniapps/miniapps.document";
@@ -80,7 +79,7 @@ beforeEach(async () => {
   await sentNotifications.deleteMany({});
 });
 
-describe("MiniappsNotificationsRepository.claimSentNotification over the unique index", () => {
+describe("ADR 0011 D6, ADR 0012 D3: MiniappsNotificationsRepository.claimSentNotification over the unique index", () => {
   it("lets the first claim of a key win and refuses the second, storing one row", async () => {
     await repository.claimSentNotification(row("n1", "hssc", "retry-1"));
 
@@ -115,7 +114,7 @@ describe("MiniappsNotificationsRepository.claimSentNotification over the unique 
   });
 });
 
-describe("MiniappsNotificationsRepository.findSentNotificationByIdempotencyKey over mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: MiniappsNotificationsRepository.findSentNotificationByIdempotencyKey over mongod", () => {
   it("reads the row that claimed the key in that mini app, and null for another mini app", async () => {
     await repository.claimSentNotification(row("n1", "hssc", "retry-4"));
 

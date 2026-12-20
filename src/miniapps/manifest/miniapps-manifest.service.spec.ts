@@ -1,4 +1,3 @@
-/** ADR 0012 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsManifestClient } from "../../../__tests__/helpers/fakes/miniapps/miniapps-manifest.client.fake";
@@ -62,7 +61,7 @@ describe("MiniappsManifestService.refresh", () => {
   });
 });
 
-describe("MiniappsManifestService.shellFieldsFor", () => {
+describe("ADR 0012 D6: MiniappsManifestService.shellFieldsFor", () => {
   const warn = logger.warn as jest.Mock;
   const readFailedCalls = () => warn.mock.calls.filter(([fields]) => fields?.event === "miniapps.manifest.read_failed").map(([fields]) => fields);
   const store = (origin: string, shell: Record<string, unknown>) =>

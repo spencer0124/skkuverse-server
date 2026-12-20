@@ -1,8 +1,7 @@
-/** ADR 0023 D6. */
 import type { PushAuthorization, PushCall } from "../../perimeter/perimeter.ports";
 import { toPushRefusal } from "./miniapps-sender.rules";
 
-describe("toPushRefusal", () => {
+describe("ADR 0023 D6: toPushRefusal", () => {
   const call = (method: string, headers: Record<string, string>, rawBody: Buffer | undefined): PushCall => ({
     senderId: "hssc",
     scope: "push.send",

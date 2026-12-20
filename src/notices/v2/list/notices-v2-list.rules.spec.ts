@@ -1,4 +1,3 @@
-/** ADR 0007. */
 import { AppError } from "../../../http/app.error";
 import { NoticesCursorError } from "../../notices.error";
 import type { CursorPayload } from "../../notices.types";
@@ -36,7 +35,7 @@ describe("toListTitle", () => {
   });
 });
 
-describe("decodeCursor — cross-release compatibility", () => {
+describe("ADR 0007 D1: decodeCursor — cross-release compatibility", () => {
   it("accepts a legacy {d, c, i} cursor and preserves c", () => {
     const legacy = mint({ d: "2026-04-01", c: ISO, i: OID });
 
@@ -62,7 +61,7 @@ describe("decodeCursor — cross-release compatibility", () => {
   });
 });
 
-describe("decodeCursor — every stored date shape", () => {
+describe("ADR 0007 D1: decodeCursor — every stored date shape", () => {
   it.each(["2026-08-05", "2026-07-21 11:15", "2026-03-09 00:00"])("round-trips a cursor minted on %s", (day) => {
     const minted = mint({ d: day, c: ISO, i: OID });
 

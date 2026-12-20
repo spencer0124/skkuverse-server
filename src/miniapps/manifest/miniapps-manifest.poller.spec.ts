@@ -1,4 +1,3 @@
-/** ADR 0011 D2; ADR 0012 D1. */
 import { FIRST_PARTY_MINIAPP_ORIGINS, GAME_ID_BY_FIRST_PARTY_ORIGIN } from "../../infra/origins";
 import type { PollerRegistryService } from "../../scheduling/poller-registry.service";
 import { MiniappsManifestPoller } from "./miniapps-manifest.poller";
@@ -13,7 +12,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("MiniappsManifestPoller.onModuleInit", () => {
+describe("ADR 0011 D2, ADR 0012 D1: MiniappsManifestPoller.onModuleInit", () => {
   it("registers one four-minute poller per first-party origin, named after its host", () => {
     new MiniappsManifestPoller(registry, manifests).onModuleInit();
 

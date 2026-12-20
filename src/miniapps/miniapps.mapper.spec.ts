@@ -1,4 +1,3 @@
-/** ADR 0023. */
 import { fixtureRegistry } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { WEB_ORIGIN } from "../infra/origins";
 import { parseShellFields, resolveLogo, toIndexEntry, toMiniAppRegistry } from "./miniapps.mapper";
@@ -188,7 +187,7 @@ describe("toMiniAppRegistry", () => {
   });
 });
 
-describe("toMiniAppRegistry sender credentials", () => {
+describe("ADR 0023 D1: toMiniAppRegistry sender credentials", () => {
   const { keyId, publicKey } = newSigningKey();
   const SIGNING_KEY = { keyId, publicKey };
   const registryWith = (credentials: Record<string, unknown>) => {

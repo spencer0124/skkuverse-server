@@ -1,4 +1,3 @@
-/** ADR 0013 D2. */
 import { fixtureRegistry } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { MINIAPP_ID_BY_FIRST_PARTY_ORIGIN, WEB_ORIGIN } from "../infra/origins";
 import { WEBVIEW_ORIGIN } from "../shared/webview-origin.constants";
@@ -8,7 +7,7 @@ import { newSigningKey } from "../../__tests__/helpers/miniapps/signing-keys";
 import { isIssuedSigningKey, isKnownMiniAppTarget, isServableStartUrl, isSingleEmoji, toMiniAppNotFound, toRegistryIssues } from "./miniapps.rules";
 import { checkedRegistry } from "./miniapps.schema";
 
-describe("isKnownMiniAppTarget", () => {
+describe("ADR 0013 D2: isKnownMiniAppTarget", () => {
   const registry = toMiniAppRegistry(checkedRegistry.parse(fixtureRegistry()), 1, WEB_ORIGIN);
 
   it("accepts a target naming a registered mini app", () => {
@@ -104,7 +103,7 @@ describe("toMiniAppNotFound", () => {
   });
 });
 
-describe("toRegistryIssues", () => {
+describe("ADR 0013 D2: toRegistryIssues", () => {
   const SITE = { owners: MINIAPP_ID_BY_FIRST_PARTY_ORIGIN, webviewOrigin: WEBVIEW_ORIGIN };
 
   function withStartUrls(startUrls: Readonly<Record<string, string>>) {

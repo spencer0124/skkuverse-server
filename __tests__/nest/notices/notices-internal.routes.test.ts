@@ -1,4 +1,3 @@
-/** ADR 0023 D7. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ObjectId } from "mongodb";
 import request from "supertest";
@@ -73,7 +72,7 @@ beforeEach(() => {
   internalAuthorizer.calls.length = 0;
 });
 
-describe("POST /internal/notices/dispatch-pending", () => {
+describe("ADR 0023 D7: POST /internal/notices/dispatch-pending", () => {
   it("rejects requests with a missing token", async () => {
     internalAuthorizer.allowed = false;
 
@@ -233,7 +232,7 @@ describe("POST /internal/notices/dispatch-pending", () => {
   });
 });
 
-describe("POST /internal/notices/dispatch-pending bodies", () => {
+describe("ADR 0023 D7: POST /internal/notices/dispatch-pending bodies", () => {
   it("a sent, failed, skipped, idle and in-progress sweep each parse with the published sweepSummary wire", async () => {
     const ping = () =>
       request(httpServer).post("/internal/notices/dispatch-pending").set("X-Internal-Token", config.notices.dispatch.internalToken as string).send({});

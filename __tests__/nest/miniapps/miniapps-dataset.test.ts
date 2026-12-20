@@ -1,4 +1,3 @@
-/** ADR 0013 D2, D3, D5, D6. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -107,7 +106,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("a mini app registry stored by npm run data, read by MiniappsRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: a mini app registry stored by npm run data, read by MiniappsRepository", () => {
   it("reads back the pushed registry, parsed as the server parses it, at its revision", async () => {
     const pushed = registries.fixtureRegistryWithWaveRun();
     await store.create(content, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
@@ -130,7 +129,7 @@ describe("a mini app registry stored by npm run data, read by MiniappsRepository
   });
 });
 
-describe("a miniapps push that drops a mini app the stored home layout names", () => {
+describe("ADR 0013 D5: a miniapps push that drops a mini app the stored home layout names", () => {
   it("is refused, naming home-layout, the tile's path and the id, and writes nothing", async () => {
     const dev = db.getClient().db(DEV);
     const { layout, tilePath } = layoutWithTile("mukja");
@@ -149,7 +148,7 @@ describe("a miniapps push that drops a mini app the stored home layout names", (
   });
 });
 
-describe("a home layout pushed to two databases whose registries differ", () => {
+describe("ADR 0013 D2, ADR 0013 D5: a home layout pushed to two databases whose registries differ", () => {
   it("is stored where the registry holds its tile and refused where it does not, naming the tile's path and the id", async () => {
     const dev = db.getClient().db(DEV);
     const prod = db.getClient().db(BASE);

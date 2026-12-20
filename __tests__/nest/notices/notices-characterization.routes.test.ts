@@ -1,4 +1,3 @@
-/** ADR 0011 D6; ADR 0012; ADR 0023 D7. */
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -191,7 +190,7 @@ function articleNos(res: request.Response): number[] {
   return (res.body.data.notices as Array<{ articleNo: number }>).map((n) => n.articleNo);
 }
 
-describe("GET /v2/notices/source/:sourceId, paging and filters over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId, paging and filters over real documents", () => {
   it("pages newest first, breaks a date tie by _id (not crawledAt), and stops with hasMore false", async () => {
     await notices.insertMany([
       notice({ _id: oid(1), articleNo: 1, date: "2026-10-12" }),
@@ -298,7 +297,7 @@ describe("GET /v2/notices/source/:sourceId, paging and filters over real documen
   });
 });
 
-describe("GET /v2/notices/source/:sourceId over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId over real documents", () => {
   const SITE = "https://www.skku.edu/_attach/image";
 
   it("serves the first body image the list read's `$regexFind` finds, with the notice's page as its referer, and null where it finds none", async () => {
@@ -331,7 +330,7 @@ describe("GET /v2/notices/source/:sourceId over real documents", () => {
   });
 });
 
-describe("GET /v2/notices/source/:sourceId list title over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId list title over real documents", () => {
   const STORED = {
     text: "장학생 선발 안내",
     reason: null,
@@ -366,7 +365,7 @@ describe("GET /v2/notices/source/:sourceId list title over real documents", () =
   });
 });
 
-describe("GET /v2/notices list without its hinted index", () => {
+describe("ADR 0011 D6: GET /v2/notices list without its hinted index", () => {
   it("answers 500 for every list read once sourceId_1_date_-1__id_-1 is gone, not a slower full scan", async () => {
     await notices.insertOne(notice());
     await notices.dropIndex("sourceId_1_date_-1__id_-1");
@@ -382,7 +381,7 @@ describe("GET /v2/notices list without its hinted index", () => {
   });
 });
 
-describe("GET /v2/notices?sourceIds= over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices?sourceIds= over real documents", () => {
   it("merges the named sources by date across pages and leaves the others out", async () => {
     await notices.insertMany([
       notice({ articleNo: 1, sourceId: "bio-undergrad", date: "2026-10-12" }),
@@ -401,7 +400,7 @@ describe("GET /v2/notices?sourceIds= over real documents", () => {
   });
 });
 
-describe("GET /v2/notices?sourceIds= over copies the crawler linked", () => {
+describe("ADR 0011 D6: GET /v2/notices?sourceIds= over copies the crawler linked", () => {
   const linked = () => [
     notice({ _id: oid(31), articleNo: 31, sourceId: "bio-undergrad", date: "2026-10-12", dupOf: oid(31), crawledAt: new Date("2026-10-12T01:00:00Z") }),
     notice({ _id: oid(32), articleNo: 32, sourceId: "skku-notice02", date: "2026-10-11", dupOf: oid(31), crawledAt: new Date("2026-10-12T02:00:00Z") }),
@@ -437,7 +436,7 @@ describe("GET /v2/notices?sourceIds= over copies the crawler linked", () => {
   });
 });
 
-describe("GET /v2/notices/source/:sourceId q search over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId q search over real documents", () => {
   const storedBrief = (text: string): Record<string, unknown> => ({ language: "ko", version: "brief-2", bullets: [{ q: 1, text, quotes: ["본문"] }] });
 
   beforeEach(async () => {
@@ -468,7 +467,7 @@ describe("GET /v2/notices/source/:sourceId q search over real documents", () => 
   });
 });
 
-describe("GET /v2/notices q search over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices q search over real documents", () => {
   const storedBrief = (...texts: string[]): Record<string, unknown> => ({
     language: "ko",
     version: "brief-2",
@@ -496,7 +495,7 @@ describe("GET /v2/notices q search over real documents", () => {
   });
 });
 
-describe("GET /v2/notices/:sourceId/:articleNo over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/:sourceId/:articleNo over real documents", () => {
   it("returns the notice of that source with the detail projection", async () => {
     await notices.insertMany([
       notice({ _id: oid(7), shareCode: "Ab3-_xYz" }),
@@ -545,7 +544,7 @@ describe("GET /v2/notices/:sourceId/:articleNo over real documents", () => {
   });
 });
 
-describe("POST /internal/notices/dispatch-pending over real documents", () => {
+describe("ADR 0011 D6, ADR 0023 D7: POST /internal/notices/dispatch-pending over real documents", () => {
   async function stored(id: unknown): Promise<Document | null> {
     return notices.findOne({ _id: id as ObjectId });
   }
@@ -734,7 +733,7 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("POST /internal/notices/dispatch-pending over copies that pushed in an earlier sweep", () => {
+describe("ADR 0011 D6, ADR 0023 D7: POST /internal/notices/dispatch-pending over copies that pushed in an earlier sweep", () => {
   const DAY = 86_400_000;
   const anchor = oid(900);
   const copy = (n: number, sourceId: string, overrides: Record<string, unknown> = {}): Document =>
@@ -797,7 +796,7 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
   });
 });
 
-describe("the poller boot's dispatch index over a real mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: the poller boot's dispatch index over a real mongod", () => {
   it("holds dispatch_pending_idx_v3 on (date, _id), partial on the unpushed notices, and no longer creates the facts-gated one", async () => {
     const index = await indexNamed("dispatch_pending_idx_v3");
 
@@ -821,7 +820,7 @@ describe("the poller boot's dispatch index over a real mongod", () => {
   });
 });
 
-describe("the poller boot's list indexes over a real mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: the poller boot's list indexes over a real mongod", () => {
   it("holds the cluster index on (dupOf, sourceId, _id)", async () => {
     const index = await indexNamed("dupOf_1_sourceId_1__id_1");
 
@@ -829,7 +828,7 @@ describe("the poller boot's list indexes over a real mongod", () => {
   });
 });
 
-describe("the poller boot's places indexes over a real mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: the poller boot's places indexes over a real mongod", () => {
   it("plans the placed-notices read on an index per place-id path with no hint, so it examines only the notices that store a place id", async () => {
     const place = { text: "경영관", id: "skku:hssc:building:12", campus: "hssc" };
     await notices.insertMany([

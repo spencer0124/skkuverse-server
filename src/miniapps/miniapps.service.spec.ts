@@ -1,4 +1,3 @@
-/** ADR 0010 D1; ADR 0013 D6. */
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsRepository } from "../../__tests__/helpers/fakes/miniapps/miniapps.repository.fake";
@@ -42,7 +41,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("MiniappsService.current", () => {
+describe("ADR 0013 D6: MiniappsService.current", () => {
   it("serves the stored registry as a snapshot of its revision", async () => {
     repository.storeRegistry(fixtureRegistry());
 
@@ -131,7 +130,7 @@ describe("MiniappsService.current", () => {
   });
 });
 
-describe("MiniappsService.findCurrent", () => {
+describe("ADR 0013 D6: MiniappsService.findCurrent", () => {
   it("answers the snapshot current() serves", async () => {
     repository.storeRegistry(fixtureRegistry());
 
@@ -158,7 +157,7 @@ describe("MiniappsService.findCurrent", () => {
   });
 });
 
-describe("MiniappsService grammar", () => {
+describe("ADR 0010 D1: MiniappsService grammar", () => {
   it("parses targets, counts emoji and resolves logos with no read", () => {
     const target = service.parseTarget("eskara-2026/eskara/wristband");
     const isEmoji = service.isSingleEmoji("👩‍🍳");

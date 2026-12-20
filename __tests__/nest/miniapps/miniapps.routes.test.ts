@@ -1,4 +1,3 @@
-/** ADR 0013 D6. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { MEDIA_ORIGIN, WEB_ORIGIN } from "../../../src/infra/origins";
@@ -235,7 +234,7 @@ describe("GET /miniapps and GET /miniapps/:id wire", () => {
   });
 });
 
-describe("the registry routes on a replica that has never read the registry", () => {
+describe("ADR 0013 D6: the registry routes on a replica that has never read the registry", () => {
   let unreadApp: NestExpressApplication;
 
   beforeAll(async () => {
@@ -257,7 +256,7 @@ describe("the registry routes on a replica that has never read the registry", ()
   });
 });
 
-describe("a registry push while the app runs", () => {
+describe("ADR 0013 D6: a registry push while the app runs", () => {
   const T0 = new Date("2026-10-14T03:00:00.000Z");
   let liveApp: NestExpressApplication;
   let registry: FakeMiniappsRepository;

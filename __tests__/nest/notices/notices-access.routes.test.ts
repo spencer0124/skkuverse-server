@@ -1,4 +1,3 @@
-/** ADR 0023. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingRepository } from "../../../src/building/building.repository";
@@ -97,7 +96,7 @@ beforeEach(() => {
   internalAuthorizer.allowed = true;
 });
 
-describe("AccessRoute on the notices routes", () => {
+describe("ADR 0023 D1, ADR 0023 D7: AccessRoute on the notices routes", () => {
   it.each(ROUTES)("asks for %s once on GET %s, with the principal and the request as received", async (accessClass, target) => {
     await request(httpServer).get(target);
     await request(httpServer).get(target).set("Authorization", "Bearer valid");
