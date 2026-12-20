@@ -1,11 +1,3 @@
-/**
- * The /map/config body: campuses labelled in the request's language, layers
- * with their label resolved and every other field passed through in order,
- * chips with a resolved label, an absolute web view URL and their list, and
- * the camera defaults. The chip row is also projected as /map/config serves
- * it, base chips plus the live festival's from revision 1 of `map-layer-sets`,
- * read through MapLayerSetService as the config service reads it.
- */
 import type { Clock } from "../../infra/clock";
 import { pick } from "../../infra/i18n";
 import { WEBVIEW_ORIGIN } from "../../shared/webview-origin.constants";
@@ -31,9 +23,7 @@ const LANGS = ["ko", "en", "zh"] as const;
 const CONFIG = fixtureLayerSet();
 const BASE_CHIPS = LAYER_SET.servedChipSpecs(null);
 
-/** What /map/config serves while this festival is live. */
 const CATALOGUE = LAYER_SET.servedLayerSpecs(CONFIG);
-// undefined for an id the catalogue lacks, else the layer's chip group (null: no chip may touch it).
 const chipGroupOf = (layerId: string): string | null | undefined => CATALOGUE.find((layer) => layer.id === layerId)?.chipGroupId;
 const SERVED = LAYER_SET.servedChipSpecs(CONFIG);
 
@@ -187,7 +177,6 @@ describe("toMapChips on the tab lens", () => {
     const [chip] = toMapChips([{ ...routes, tabs: [] }], "ko");
 
     // Assert
-    // An absent `tabs` means the map tab, so dropping the empty array would put the chip back there.
     expect(chip).toHaveProperty("tabs", []);
     expect(chip).not.toHaveProperty("opensIn");
   });
@@ -278,7 +267,6 @@ describe("focus actions", () => {
       );
       expect(groups.size).toBe(1);
       const group = [...groups][0];
-      // undefined = not a layer at all; null = a layer no chip may touch.
       expect(group).toBe(CONFIG.layerSetId);
     }
   });
@@ -288,7 +276,6 @@ describe("focus actions", () => {
     for (const chip of focusChips()) {
       if (chip.action.kind !== "focus") continue;
       const { lat, lng, zoom, tilt, bearing, durationMs } = chip.action.camera;
-      // A [lng, lat] swap lands in the ocean, so the bound is worth stating.
       expect(Math.abs(lat)).toBeLessThanOrEqual(90);
       expect(Math.abs(lng)).toBeLessThanOrEqual(180);
       expect(lat).toBeGreaterThan(33);
@@ -309,11 +296,6 @@ describe("webview actions", () => {
     );
 
     // Assert
-    // None ship today — lost and found was the only one. The count is asserted rather
-    // than the loop simply left to run empty, so this cannot rot into a
-    // silently vacuous test: adding a webview chip fails here, and the
-    // assertions below are already waiting for it. The rule itself lives in
-    // toWebviewUrl and is unit-tested in __tests__/nest/infra/webview-url.test.ts.
     expect(chips).toHaveLength(0);
 
     for (const chip of chips) {

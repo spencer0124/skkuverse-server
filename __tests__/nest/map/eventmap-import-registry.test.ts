@@ -1,20 +1,8 @@
-/**
- * The places importer checks each `miniapp` action against the mini app
- * registry its target database holds: the
- * `miniapps` dataset `npm run data` stored in the content database the importer
- * picks with its own NODE_ENV rule, read through scripts/lib/datasets/store.js.
- * A place naming an id that registry lacks is refused, so a typo cannot import
- * clean and ship a sheet whose button the server leaves out at read. With no
- * registry stored, the importer refuses to run rather than pass every id.
- *
- * Over a real `mongod`: the registry is written by the tool's own store module.
- */
 import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
 const { resolveContentDbName } = require("../../../scripts/lib/eventmap-db");
@@ -28,7 +16,6 @@ const AUTHOR = "alice@example.com";
 const LAYER_SET_ID = "eskara-2026";
 const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
 
-/** One place whose one action opens the mini app target `actionValue`. */
 function sheetNaming(actionValue: string): string {
   return JSON.stringify({
     layerSetId: LAYER_SET_ID,
@@ -48,7 +35,6 @@ function sheetNaming(actionValue: string): string {
   });
 }
 
-/** Puts an env var back as it was, unset included: assigning `undefined` would store the string "undefined". */
 function restoreEnv(name: string, value: string | undefined): void {
   if (value === undefined) delete process.env[name];
   else process.env[name] = value;

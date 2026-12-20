@@ -1,18 +1,3 @@
-/**
- * The campus geometry authoring reader — `scripts/lib/campus-shapes-file.js`.
- *
- * Sibling of `map-places-import.test.ts` and deliberately the same shape: one
- * file in, one document per shape out, every failure naming its own path,
- * nothing written when anything is wrong. The geometry rules themselves are
- * shared with the event sheet (`geojson-geometry.js`), so what is worth pinning
- * here is the half that differs — `layerId`, `skkuId`, and the all-or-nothing
- * accounting. This CommonJS script keeps its own copy of the server's `skkuId`
- * rule and campus list, so both are pinned against `campusShapeDoc`, the
- * server's reading of the same document.
- */
-
-// scripts/ is excluded from tsconfig (plain CommonJS operator tooling), so this
-// is a require rather than an import.
 const { parseCampusShapesFile } = require("../../../scripts/lib/campus-shapes-file");
 
 import { CAMPUSES } from "../../../src/building/building.constants";
@@ -56,8 +41,6 @@ describe("parseCampusShapesFile", () => {
       _id: "bldg-2-footprint",
       campus: "hssc",
       layerId: "building_labels",
-      // Verbatim — nothing is reshaped on the way in, which is what lets the
-      // projection serve it without reshaping it on the way out.
       geometry: { type: "Polygon", coordinates: [RING] },
       title: { ko: "수선관 외곽", en: "수선관 외곽" },
       skkuId: 2,
@@ -67,8 +50,6 @@ describe("parseCampusShapesFile", () => {
 
   it("accepts null skkuId for geometry that is not a building", () => {
     // Act
-    // A campus boundary or a walking path. This is what makes it a backdrop:
-    // the projection turns it into `tap: null`.
     const { docs, errors } = parse({ id: "hssc-boundary", skkuId: null });
 
     // Assert
@@ -78,9 +59,6 @@ describe("parseCampusShapesFile", () => {
 
   it("refuses an ABSENT skkuId rather than defaulting it", () => {
     // Act
-    // Absent is not the same as null. Forgetting the field must not silently
-    // make a footprint inert — that would be a tap target quietly disappearing
-    // with nothing anywhere saying why.
     const { docs, errors } = parse({ skkuId: undefined });
 
     // Assert
@@ -124,8 +102,6 @@ describe("parseCampusShapesFile", () => {
 
   it("inherits the shared geometry guards", () => {
     // Arrange
-    // The same reader the event sheet uses, so a swapped paste is caught here
-    // too rather than drawing a shape across the Yellow Sea.
     const swapped = RING.map(([lng, lat]) => [lat, lng]);
 
     // Act
@@ -154,8 +130,6 @@ describe("parseCampusShapesFile", () => {
     const { docs, errors } = parse({}, [one, { ...one, title: "B" }]);
 
     // Assert
-    // On upsert the second would overwrite the first, leaving one shape missing
-    // and the import reporting success.
     expect(docs).toHaveLength(1);
     expect(errors.join(" ")).toMatch(/duplicates an earlier id/);
   });
@@ -165,7 +139,6 @@ describe("parseCampusShapesFile", () => {
     const { docs } = parse({ campus: "nope", order: undefined, layerId: "" });
 
     // Assert
-    // One bad row is one rejected row, whatever it is wrong about.
     expect(docs).toHaveLength(0);
   });
 
@@ -183,9 +156,6 @@ describe("parseCampusShapesFile", () => {
 
   it("accepts the committed sheet, whatever is in it", () => {
     // Arrange
-    // The file ships empty and gets filled in as somebody draws. An empty
-    // collection is an ordinary answer, not a broken one — but the file must
-    // always parse, or the next import fails for a reason nobody expects.
     const fs = require("fs");
     const path = require("path");
     const real = fs.readFileSync(
@@ -199,9 +169,6 @@ describe("parseCampusShapesFile", () => {
 
   it("writes only documents the server's read schema accepts", () => {
     // Arrange
-    // The importer and building.schema.ts's campusShapeDoc are two readings of
-    // one document. A shape the importer stores but the server's parse drops
-    // would vanish from the campus map with only a warning to show for it.
     const fs = require("fs");
     const path = require("path");
     const real = fs.readFileSync(path.join(__dirname, "../../../scripts/data/campus-shapes.json"), "utf8");
@@ -252,7 +219,6 @@ describe("parseCampusShapesFile reads skkuId as the server does", () => {
     const served = campusShapeDoc.safeParse(stored).success;
 
     // Assert
-    // A shape the importer writes but campusShapeDoc drops would vanish from the campus map.
     expect({ imported, served }).toEqual({ imported: accepted, served: accepted });
   });
 });
@@ -274,7 +240,6 @@ describe("parseCampusShapesFile reads campus as the server does", () => {
     const served = campusShapeDoc.safeParse(stored).success;
 
     // Assert
-    // A shape the importer writes but campusShapeDoc drops would vanish from the campus map.
     expect({ imported, served }).toEqual({ imported: accepted, served: accepted });
   });
 
@@ -284,7 +249,6 @@ describe("parseCampusShapesFile reads campus as the server does", () => {
     const listed = (errors as string[]).map((e) => /\.campus must be one of \[(.*)\]$/.exec(e)?.[1]);
 
     // Assert
-    // The script exports no list, so its error message is the one place its list shows.
     expect(listed).toHaveLength(1);
     expect(listed[0]?.split(", ").sort()).toEqual([...CAMPUSES].sort());
   });

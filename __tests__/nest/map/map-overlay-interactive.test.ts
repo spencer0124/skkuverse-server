@@ -1,17 +1,3 @@
-/**
- * `interactive: false` — how a zone is drawn without becoming a tap target.
- *
- * Its own file because it needs a layer set revision 1 of `map-layer-sets` does
- * not describe, so the live layer set is stubbed wholesale rather than read
- * from the stored dataset's fixture as `src/map/event/map-event.service.spec.ts`
- * does.
- *
- * The behaviour matters because the alternative shapes were both worse. A
- * per-place flag would sit beside a populated `fields` array, giving the
- * meaningless combination "card rows nobody can open". Deriving it from "has no
- * fields or actions" would mean adding one card row silently turns a backdrop
- * into a button.
- */
 jest.mock("../../../src/infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -33,7 +19,6 @@ let repository: FakeMapRepository;
 let service: MapEventService;
 const getEventOverlays = () => service.getEventOverlays();
 
-// The event read path is cached per service; each test starts cold.
 beforeEach(() => {
   repository = new FakeMapRepository();
   const layerSet = { liveLayerSet: mockLiveLayerSet } as unknown as MapLayerSetService;
@@ -48,7 +33,6 @@ const RING: [number, number][] = [
   [126.9714, 37.2944],
 ];
 
-/** Three categories on ONE layer: one tappable, one a backdrop, one that runs a chip. */
 const CONFIG = {
   layerSetId: "test-set",
   facets: [],
@@ -105,8 +89,6 @@ describe("interactive", () => {
     const backdrop = overlays.find((o) => o.id === "z-backdrop")!;
 
     // Assert
-    // `tap: null` is a spelling that already existed for a marker with nothing
-    // to open, so background geometry needs no new field on the wire.
     expect(backdrop.tap).toBeNull();
   });
 
@@ -116,8 +98,6 @@ describe("interactive", () => {
     const backdrop = overlays.find((o) => o.id === "z-backdrop")!;
 
     // Assert
-    // Inert governs the TAP, not the drawing and not the content. A backdrop is
-    // on the map and in the layer exactly like its neighbour.
     expect(backdrop.kind).toBe("polygon");
     expect(backdrop.layerId).toBe("test_zones");
     expect(backdrop.fields).toHaveLength(1);
@@ -140,7 +120,6 @@ describe("tapChip", () => {
     const zone = overlays.find((o) => o.id === "z-chip")!;
 
     // Assert
-    // No placeId: the 푸드트럭 구역 is a way into a list, not a place with a sheet.
     expect(zone.tap).toEqual({ kind: "chip", chipId: "view_zones" });
     expect(zone.kind).toBe("polygon");
   });

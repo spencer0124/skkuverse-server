@@ -1,8 +1,3 @@
-/**
- * Which hand-authored campus shapes are drawn (a known base layer, a
- * structurally drawable geometry, a Korean title), and which buildings have a
- * position worth sending.
- */
 import type { CampusShapeDoc } from "../../building/building.document";
 import { hasFinitePosition, shapeSkipReason } from "./map-campus.rules";
 

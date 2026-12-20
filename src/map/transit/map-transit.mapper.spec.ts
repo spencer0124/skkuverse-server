@@ -1,12 +1,3 @@
-/**
- * The transit overlays: one path per Jongno
- * route, in the order the bus read answers, on the route's own base layer,
- * named in every language, its geometry the stored line exactly as stored
- * (no closing point added, the pair order kept), a backdrop with no tap and
- * the place-only fields stated empty; and the HSSC shuttle's loop, measured
- * from GPS and stored in the `hssc-route-line` dataset, as one more path on its
- * own layer, named as /bus/config names the line.
- */
 import type { RoutePath } from "../../bus/route-path/bus-route-path.types";
 import { BASE_LAYERS } from "../map.constants";
 import { toHsscRouteOverlay, toTransitOverlays } from "./map-transit.mapper";
@@ -22,7 +13,6 @@ const routePath = (routeId: string, code: string): RoutePath => ({
   stations: [{ topisId: "100900220", arsId: "01617", stationName: "성균관대운동장", sequence: 1, lng: 126.99237, lat: 37.587863, isTurnaround: false }],
 });
 
-// A closed loop of four points, as the dataset stores it: the last repeats the first.
 const HSSC_LOOP: Array<[number, number]> = [
   [126.992374, 37.587807],
   [126.992364, 37.587665],

@@ -1,8 +1,3 @@
-/**
- * toI18nText: every text the overlay routes send carries `ko` and `en`, with
- * `en` falling back to `ko` and a blank translation counted as missing, and
- * `zh` only when it was authored.
- */
 import { toI18nText } from "./map.mapper";
 
 describe("toI18nText", () => {

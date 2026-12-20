@@ -1,9 +1,3 @@
-/**
- * The Instagram links a sheet button may open (one profile segment that is
- * not one of Instagram's own pages, or a post), the place kinds the app's
- * closed union accepts, and which places have no sheet to open: a category
- * authored inert, or one whose tap runs a chip.
- */
 import { isInstagramPostUrl, isInstagramProfileUrl, isNonBlankId, isPlaceKind, sheetlessReason } from "./map-event-details.rules";
 import { fixtureLayerSet } from "../../../__tests__/helpers/map/layer-sets-fixture";
 

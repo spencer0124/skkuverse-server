@@ -1,8 +1,3 @@
-/**
- * presentationFor: a place's category picks its row in the layer set's
- * category table, and anything else, a prototype member's name included,
- * takes the fallback.
- */
 import { presentationFor } from "./map.rules";
 
 const TABLE = { itemDefaults: { byCategory: { booth: "booth row" }, fallback: "fallback row" } };

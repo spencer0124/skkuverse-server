@@ -1,12 +1,6 @@
-/**
- * MapTransitService over a scripted bus route path read
- * (ADR 0012, D3): the stored lines become one path
- * overlay each, and a read that left out a route with no stored line is
- * marked degraded, so the controller lets a shared cache keep it a minute
- * only. The HSSC loop (the `hssc-route-line` dataset) is drawn after the
- * Jongno lines, which it leaves as they are; with none ever read the Jongno
- * lines serve without it, degraded (ADR 0013, D6).
- */
+// docs/decisions/0012-runtime-roles.md (D3)
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 import { FakeBusHsscRouteLineService } from "../../../__tests__/helpers/fakes/bus/bus-hssc-route-line.service.fake";
 import { FakeBusRoutePathService } from "../../../__tests__/helpers/fakes/bus/bus-route-path.service.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";

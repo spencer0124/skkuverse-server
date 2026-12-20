@@ -1,8 +1,3 @@
-/**
- * Campus overlays: a building drawn once per building layer it qualifies for,
- * with its position rebuilt as [lng, lat]; the static fallback with no tap; and
- * a hand-authored shape keeping its kind, its English fallback and its tap.
- */
 import type { BuildingDoc, CampusShapeDoc } from "../../building/building.document";
 import { FALLBACK_MARKERS } from "./map-campus.constants";
 import { toCampusBuildingOverlays, toFallbackOverlays, toShapeOverlay } from "./map-campus.mapper";

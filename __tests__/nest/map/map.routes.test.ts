@@ -1,21 +1,5 @@
-/**
- * The /map routes through the production pipeline (buildTestApp) and the real
- * controllers, services, rules and mappers, over in-memory buildings, campus
- * shapes, activations, places and the stored `map-layer-sets` dataset (its
- * fixture, revision 1). What it guards: the
- * envelope and its language, one overlay collection per data source with pins
- * and geometry together, each route's Cache-Control (a day for the campus, none
- * stored for its degraded fallback, a minute for the event routes), `degraded`
- * never reaching the body, sibling routes answering only for themselves, and
- * the four retired URLs staying gone. And the dataset's two answers no file
- * gave (ADR 0013, D6): with no layer set ever read, a live
- * festival serves the base map, not a 503; and a festival pushed and opened
- * while the app runs is served within the dataset TTL, with no restart.
- *
- * The mini app registry is the stored `miniapps` dataset, read through
- * FakeMiniappsRepository seeded from the dataset fixture
- * (__tests__/nest/miniapps/fixtures/miniapps.dataset.json).
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { CampusShapeDoc } from "../../../src/building/building.document";
@@ -100,7 +84,6 @@ const BOOTH = {
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),
 } as unknown as MapPlaceDoc;
 
-// WHY: one fixed instant (12:00 KST, 2026-10-14), so the answers do not depend on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-14T03:00:00.000Z") };
 
 beforeAll(async () => {
@@ -257,9 +240,6 @@ describe("GET /map/overlays/event/details", () => {
 });
 
 describe("the routes this replaced", () => {
-  // The two /map/markers/* routes became the overlay collections above; the two
-  // legacy /map/overlays handlers were deleted, and the second one's
-  // @Get(":overlayId") would have swallowed /map/overlays/campus.
   it.each(["/map/markers/campus", "/map/markers/event", "/map/overlays?category=hssc", "/map/overlays/jongro07"])(
     "404s %s",
     async (url) => {
@@ -272,10 +252,6 @@ describe("the routes this replaced", () => {
   );
 });
 
-/**
- * Each served body against its wire schema (PR 219 F2): the contract fixtures were captured once,
- * so a field the mappers start to serve without a wire declaring it shows only here.
- */
 describe("/map bodies against their wire schemas", () => {
   it("serves /map/config as mapConfig declares", async () => {
     // Act
@@ -321,7 +297,6 @@ describe("/map bodies against their wire schemas", () => {
   });
 });
 
-/** An app over its own fakes, so its caches start cold: the map's activations and places, and the stored layer sets. */
 async function bootMapApp(map: FakeMapRepository, layerSets: FakeMapLayerSetRepository): Promise<NestExpressApplication> {
   return buildTestApp({
     imports: [MapModule, MapLayerSetModule, MapConfigModule, MapCampusModule, MapEventModule, MapEventDetailsModule],
@@ -385,7 +360,6 @@ describe("a festival pushed and opened while the app runs", () => {
   let layerSets: FakeMapLayerSetRepository;
 
   beforeEach(async () => {
-    // Only Date is faked: the caches read Date.now(), and the HTTP stack keeps its real timers.
     jest.useFakeTimers({ now: T0, doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
     map = new FakeMapRepository();
     layerSets = fixtureLayerSetRepository();
@@ -406,7 +380,6 @@ describe("a festival pushed and opened while the app runs", () => {
     map.places = [SPRING_PLACE];
     map.activations = [{ _id: "spring-2027", activeFrom: null, activeUntil: null, enabled: true } as ActivationDoc];
     jest.setSystemTime(T0.getTime() + DATASET_CACHE_TTL_MS);
-    // The activation cache serves its expired answer once while it re-reads behind it.
     await request(liveApp.getHttpServer()).get("/map/config");
     await new Promise((resolve) => setImmediate(resolve));
 

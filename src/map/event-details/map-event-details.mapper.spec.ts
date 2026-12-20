@@ -1,8 +1,3 @@
-/**
- * A place's sheet on the wire: its head typed, each block and button read on
- * its own and dropped with a reason when broken, and the whole sheet dropped
- * only when its head is unreadable.
- */
 import type { MapPlaceDoc } from "../map.document";
 import { toPlaceSheet } from "./map-event-details.mapper";
 

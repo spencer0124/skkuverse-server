@@ -1,21 +1,6 @@
-/**
- * MapLayerSetRepository: the read of the stored `map-layer-sets` dataset,
- * which `npm run data` writes and the server only parses (ADR 0013, D6).
- *
- * The query object is pinned here, since FakeMapLayerSetRepository copies it:
- * one document by `_id`, projecting only the revision and the data, bounded by
- * `maxTimeMS`, on the content database's `datasets`. Each stored set is parsed
- * on its own: a bad or repeated one is left out of `layerSets`, named in
- * `rejected`, and logged at error once per revision, so one broken festival
- * never takes the others with it (ADR 0010 D5). A missing document and one
- * whose envelope fails the schema read as `null`, each logged at error at most
- * once a minute (an invalid one once a minute per revision): the service then
- * serves its last good sets, or the base map. A failed read rejects as
- * MapLayerSetsReadError.
- *
- * src/infra/db.ts (whose client src/infra/mongo.ts opens collections on) and
- * src/infra/logger.ts are mocked.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+// docs/decisions/0010-server-architecture.md (D5)
+
 import fs from "fs";
 import path from "path";
 
@@ -43,14 +28,12 @@ import { logText } from "../../../__tests__/helpers/log-text";
 import { MapLayerSetRepository } from "./map-layer-set.repository";
 import { checkedLayerSet } from "./map-layer-set.schema";
 
-// Revision 1 of the map-layer-sets dataset, as stored in skku_content and skku_content_dev.
 const DATASET_FIXTURE = path.join(__dirname, "../../../__tests__/nest/map/fixtures/map-layer-sets.dataset.json");
 
 function fixtureSet(): Record<string, any> {
   return (JSON.parse(fs.readFileSync(DATASET_FIXTURE, "utf8")) as { layerSets: Array<Record<string, any>> }).layerSets[0]!;
 }
 
-/** The fixture's set with another id and a chip naming a layer it does not define. */
 function badSet(layerSetId: string): Record<string, any> {
   const set = fixtureSet();
   set.layerSetId = layerSetId;

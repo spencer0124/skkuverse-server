@@ -1,26 +1,3 @@
-/**
- * MapEventService: the place → overlay projection behind GET /map/overlays/event,
- * run over FakeMapRepository, the real layer-set service and revision 1 of
- * the map-layer-sets dataset. The places query itself is pinned in map.repository.spec.ts.
- *
- * One document in, one marker out. There is no join any more: a booth that runs
- * on both festival days is ONE document carrying two opening windows, which is
- * the whole point of the collapse — the old model made it two `sessions`, and
- * the list rendered the same place twice with nothing to tell the rows apart.
- *
- * The assertions worth having are the ones that fail silently in production: a
- * [lng,lat] swap puts the booth in the ocean, a campus the app does not
- * recognise makes the marker vanish inside the client parser with no error, an
- * unmapped category would drop a real booth off the festival map, and a lost
- * `zh` leaves a map whose layer labels are Chinese and whose booths are not.
- *
- * The registry is read only once a live layer set has places, and its outage
- * costs a `miniapp` button, never a booth: with no
- * registry ever read, every place keeps its other buttons and loses its
- * `miniapp` ones, and `map.event_overlays.registry_unavailable` is logged at
- * error.
- */
-
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -41,14 +18,11 @@ import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 
 const CLOCK: Clock = { now: () => new Date("2026-10-01T03:00:00.000Z") };
 
-// The live activation, stated per describe; every fresh fake answers with it.
 const mockFindActiveActivation = jest.fn<ReturnType<MapRepository["findActiveActivation"]>, [Date]>();
 
 let repository: FakeMapRepository;
-// The places read, so a test can say no place was read.
 let mockPlaces: jest.SpyInstance<ReturnType<MapRepository["listPlacesByLayerSetId"]>, [string]>;
 
-/** A cold service: the activation and overlay caches live on the instances. */
 function newService(): MapEventService {
   const real = asReal<MapRepository>(repository);
   const layerSet = new MapLayerSetService(real, asReal<MapLayerSetRepository>(fixtureLayerSetRepository()), CLOCK);
@@ -61,7 +35,6 @@ const clearEventOverlaysCache = (): void => {
   service = newService();
 };
 
-// The event read path is cached per process; each test starts cold, over an empty fake.
 beforeEach(() => {
   repository = new FakeMapRepository();
   repository.findActiveActivation = mockFindActiveActivation;
@@ -86,7 +59,6 @@ function place(over: Record<string, unknown> = {}) {
     layerSetId: "eskara-2026",
     campus: "nsc",
     category: "booth",
-    // GeoJSON order: [lng, lat].
     location: { type: "Point", coordinates: [126.971747, 37.294452] },
     title: { ko: "우끼끼친", en: "Ukkikki" },
     subtitle: { ko: "생명공학대학 학생회" },
@@ -148,8 +120,6 @@ describe("MapEventService.getEventOverlays", () => {
     mockFindActiveActivation.mockResolvedValue(null);
 
     // Act & Assert
-    // No festival today is an ordinary answer, not an error — and it must not
-    // touch Mongo at all.
     await expect(getEventOverlays()).resolves.toEqual({ overlays: [] });
     expect(mockPlaces).not.toHaveBeenCalled();
   });
@@ -161,8 +131,6 @@ describe("MapEventService.getEventOverlays", () => {
     } as Awaited<ReturnType<MapRepository["findActiveActivation"]>>);
 
     // Act & Assert
-    // Not an error: the config is what says which layer a category belongs to,
-    // and without it there is nothing correct to serve. Mongo is not consulted.
     await expect(getEventOverlays()).resolves.toEqual({ overlays: [] });
     expect(mockPlaces).not.toHaveBeenCalled();
   });
@@ -177,15 +145,10 @@ describe("MapEventService.getEventOverlays", () => {
     // Assert
     expect(markers).toHaveLength(1);
     expect(markers[0]).toEqual({
-      // A Point becomes a marker. The renderer is named by `kind` rather than
-      // inferred from a layer, which is what lets one layer draw pins and a
-      // zone at once.
       kind: "marker",
       id: "eskara-2026-booth-01",
       layerId: "eskara26_booth",
       campus: "nsc",
-      // The STORED object, verbatim. [lng, lat] — the ~126 one is longitude;
-      // if these ever trade places the booth lands off the coast of Africa.
       geometry: { type: "Point", coordinates: [126.971747, 37.294452] },
       text: { ko: "우끼끼친", en: "Ukkikki" },
       subtitle: { ko: "생명공학대학 학생회", en: "생명공학대학 학생회" },
@@ -196,7 +159,6 @@ describe("MapEventService.getEventOverlays", () => {
       fields: [],
       actions: [],
       order: 10,
-      // Every facet of the config is keyed, `[]` where the place is in none.
       facets: { day: ["day1", "day2"], org: [] },
       orderByOption: {},
       pinPriority: presentationFor(CONFIG, "booth").pinPriority,
@@ -213,18 +175,12 @@ describe("MapEventService.getEventOverlays", () => {
     await getEventOverlays();
 
     // Assert
-    // No lifecycle filter: a cancelled booth is DELETED, not flagged, so there
-    // is no state left for a filter to exclude.
-    // The query object is pinned in map.repository.spec.ts.
     expect(placesFind).toHaveBeenCalledTimes(1);
     expect(placesFind).toHaveBeenCalledWith("eskara-2026");
   });
 
   it("keeps every opening window, in the order it was authored", async () => {
     // Arrange
-    // The reason the whole collapse happened: two days is two windows on ONE
-    // document, not two documents. A projection that flattened this back to a
-    // single window would re-introduce the duplicate rows it exists to remove.
     arrange([place()]);
 
     // Act
@@ -239,9 +195,6 @@ describe("MapEventService.getEventOverlays", () => {
 
   it("serves an open-ended, labelled window rather than dropping the place", async () => {
     // Arrange
-    // A wristband booth: group entry until 14:00, then individual entry with no announced
-    // end. The serve guard used to demand a Date on both sides, so a `null` end
-    // would have skipped the whole booth with only a log line.
     arrange([
       place({
         hours: [
@@ -265,7 +218,6 @@ describe("MapEventService.getEventOverlays", () => {
         endAt: "2026-10-02T05:00:00.000Z",
         label: { ko: "단체 입장", en: "Group entry" },
       },
-      // `en` falls back to the Korean, as every other wire string does.
       { startAt: "2026-10-02T05:00:00.000Z", endAt: null, label: { ko: "개별 입장", en: "개별 입장" } },
     ]);
   });
@@ -278,18 +230,12 @@ describe("MapEventService.getEventOverlays", () => {
     const { overlays: markers } = await getEventOverlays();
 
     // Assert
-    // `[]` has exactly ONE meaning — always open — which the old
-    // `startAt: null, endAt: null` could not manage: it meant both an always-on
-    // restroom and a rain-cancelled bar, and `status` existed to tell them apart.
     expect(markers[0]!.hours).toEqual([]);
     expect(markers[0]!.layerId).toBe("eskara26_facility");
   });
 
   it("files every place on the layer its category resolves to", async () => {
     // Arrange
-    // `presentationFor` is the ONE table from a category to a layer. Going
-    // through it rather than reimplementing the mapping is what keeps a bar pin
-    // on the same layer the bars chip shows.
     const docs = [
       place({ _id: "bar-1", category: "bar" }),
       place({ _id: "booth-1", category: "booth" }),
@@ -316,8 +262,6 @@ describe("MapEventService.getEventOverlays", () => {
 
   it("files an unmapped category under the fallback layer rather than dropping it", async () => {
     // Arrange
-    // `category` is an open string so next year's exhibition category is a Mongo edit. A booth
-    // nobody can see is not a reportable bug, so it lands somewhere visible.
     arrange([place({ category: "전시" })]);
 
     // Act
@@ -330,8 +274,6 @@ describe("MapEventService.getEventOverlays", () => {
 
   it("taps through to the place itself, not to a plot", async () => {
     // Arrange
-    // Two booths sharing one plot used to resolve to one `placeId` and one
-    // stack. They are two documents now, so a tap names exactly one of them.
     arrange([place({ _id: "nightbar-nareun" }), place({ _id: "nightbar-f1" })]);
 
     // Act
@@ -352,8 +294,6 @@ describe("MapEventService.getEventOverlays", () => {
     const { overlays: markers } = await getEventOverlays();
 
     // Assert
-    // One document now, so campus and position cannot disagree — which is what
-    // the old "take the plot's campus, not the session's copy" rule was for.
     expect(markers[0]!.campus).toBe("hssc");
   });
 
@@ -377,8 +317,6 @@ describe("MapEventService.getEventOverlays", () => {
     const { overlays: markers } = await getEventOverlays();
 
     // Assert
-    // Resolving server-side would lose Chinese booth names on a map whose layer
-    // labels ARE translated to Chinese.
     expect(markers[0]!.text).toEqual({ ko: "우끼끼친", en: "Ukkikki", zh: "乌key" });
   });
 
@@ -395,8 +333,6 @@ describe("MapEventService.getEventOverlays", () => {
 
   it("keeps card fields in their authored order, with their labels", async () => {
     // Arrange
-    // Ordering and the human label ("Menu" in Korean) are the only two things the deleted
-    // cardTemplates bought. As data they cost nothing and survive a release.
     arrange([
       place({
         fields: [
@@ -425,9 +361,6 @@ describe("MapEventService.getEventOverlays", () => {
             id: "timetable",
             label: { ko: "타임테이블 보기", en: "Timetable" },
             actionType: "webview",
-            // Root-relative is the PREFERRED authoring spelling. It must never
-            // reach the client that way: a relative string handed to a URL
-            // opener is the shape of an open redirect.
             actionValue: "/eskara/timetable",
             style: "primary",
           },
@@ -449,7 +382,6 @@ describe("MapEventService.getEventOverlays", () => {
   describe("action validation — one bad button, not one lost booth", () => {
     async function actionsFor(action: Record<string, unknown>) {
       arrange([place({ actions: [action] })]);
-      // Some cases call this twice with different documents; start each cold.
       clearEventOverlaysCache();
       const { overlays: markers } = await getEventOverlays();
       return markers[0]!.actions;
@@ -471,8 +403,6 @@ describe("MapEventService.getEventOverlays", () => {
 
     it("drops a value carrying whitespace, which a spreadsheet paste supplies", async () => {
       // Act & Assert
-      // The external URL pattern refuses whitespace anywhere, so a pasted
-      // trailing newline drops the button rather than reaching the client.
       expect(
         await actionsFor({
           id: "sponsor",
@@ -514,8 +444,6 @@ describe("MapEventService.getEventOverlays", () => {
 
       // Assert
       expect(kept).toHaveLength(1);
-      // Not resolved to a URL: the device resolves the path against the startUrl
-      // it fetched, so the wire carries the target exactly as authored.
       expect(kept[0]!.actionValue).toBe("eskara-2026/eskara/wristband");
     });
 
@@ -583,22 +511,14 @@ describe("MapEventService.getEventOverlays", () => {
       const { overlays: markers } = await getEventOverlays();
 
       // Assert
-      // Losing one button is recoverable; losing the booth is not.
       expect(markers[0]!.actions.map((a) => a.id)).toEqual(["ok"]);
     });
   });
 
   describe("an unusable document must not take the festival down", () => {
-    // The posture the old join had for a dangling placeId, restored: skip it,
-    // count it, log once. A projection with no per-document tolerance turns one
-    // bad row into a 500 for all 61 markers, for the whole festival.
 
     it("skips a legacy document from the pre-collapse schema", async () => {
       // Arrange
-      // The real hazard. Prod holds 62 of these — `_id: "nsc-daybooth-01"`,
-      // `name` instead of `title`, no `hours` — and the new ids are layer-set
-      // prefixed, so the importer never overwrites them. They come back from
-      // `find({layerSetId})` and would throw on `doc.title.ko`.
       const legacy = {
         _id: "nsc-daybooth-01",
         layerSetId: "eskara-2026",
@@ -613,7 +533,6 @@ describe("MapEventService.getEventOverlays", () => {
       const { overlays: markers } = await getEventOverlays();
 
       // Assert
-      // The skip is counted and logged where the place is parsed: map.repository.spec.ts.
       expect(markers.map((m) => m.id)).toEqual(["eskara-2026-booth-01"]);
     });
 
@@ -641,8 +560,6 @@ describe("MapEventService.getEventOverlays", () => {
 
     it("skips a blank title rather than drawing an invisible pin", async () => {
       // Arrange
-      // An empty label still occupies a tap target and a client collision slot.
-      // The buildings producer refuses the same case and cites this one.
       arrange([place({ _id: "blank", title: { ko: "" } }), place()]);
 
       // Act
@@ -654,8 +571,6 @@ describe("MapEventService.getEventOverlays", () => {
 
     it("keeps a title that exists only in a language the reader does not use", async () => {
       // Arrange
-      // `ko` is declared required on the wire, so it has to be filled from
-      // whatever the author DID write rather than shipped as undefined.
       arrange([place({ title: { ko: "", zh: "乌key" } })]);
 
       // Act
@@ -685,7 +600,6 @@ describe("MapEventService.getEventOverlays", () => {
       const { overlays: markers } = await getEventOverlays();
 
       // Assert
-      // Failing soft is only recoverable if somebody can find out it happened.
       expect(markers[0]!.actions).toEqual([]);
       expect(mockLogger.warn).toHaveBeenCalled();
     });
@@ -714,11 +628,6 @@ describe("MapEventService.getEventOverlays", () => {
   });
 });
 
-/**
- * A zone is a place whose geometry happens to be an area. Nothing about the
- * pipeline is special-cased for it — same collection, same activation, same
- * cursor, same category table — which is the property these cases pin.
- */
 describe("MapEventService.getEventOverlays — zones and route lines", () => {
   const RING: [number, number][] = [
     [126.9714, 37.2944],
@@ -744,14 +653,11 @@ describe("MapEventService.getEventOverlays — zones and route lines", () => {
     // Assert
     expect(overlays.map((o) => o.kind).sort()).toEqual(["marker", "polygon"]);
     const zone = overlays.find((o) => o.kind === "polygon")!;
-    // Verbatim. The server converts nothing, so this is identity.
     expect(zone.geometry).toEqual({ type: "Polygon", coordinates: [RING] });
   });
 
   it("rewinds a clockwise ring on the way to the wire", async () => {
     // Arrange
-    // Authored or hand-edited the wrong way round. Mongo accepts it silently,
-    // so the projection is the only place this can be caught.
     const backwards = [...RING].reverse();
     arrange([
       place({
@@ -802,10 +708,6 @@ describe("MapEventService.getEventOverlays — zones and route lines", () => {
 
   it("skips a structurally broken ring instead of 500ing the festival", async () => {
     // Arrange
-    // `coordinates: [null]` satisfies "is an array" and then dereferences
-    // null.length inside the winding pass. This route has no try/catch, so
-    // without a structural guard one hand-edited document takes the whole
-    // festival down for every client for as long as the row exists.
     arrange([
       place(),
       place({
@@ -837,9 +739,6 @@ describe("MapEventService.getEventOverlays — zones and route lines", () => {
 
   it("skips a geometry this build has no renderer for, and counts it", async () => {
     // Arrange
-    // A MultiPolygon typed straight into Mongo. Fail SOFT: it is content, so
-    // one bad row must not take the other sixty with it — but it must not be
-    // silent either, or a booth goes missing with nothing saying why.
     arrange([
       place(),
       place({
@@ -852,7 +751,6 @@ describe("MapEventService.getEventOverlays — zones and route lines", () => {
     const { overlays } = await getEventOverlays();
 
     // Assert
-    // The count is logged where the place is parsed: map.repository.spec.ts.
     expect(overlays).toHaveLength(1);
     expect(overlays[0]!.id).toBe("eskara-2026-booth-01");
   });
@@ -866,7 +764,6 @@ describe("MapEventService.getEventOverlays — list facets", () => {
     } as Awaited<ReturnType<MapRepository["findActiveActivation"]>>);
   });
 
-  /** KST wall-clock → a window starting then, one hour long. */
   const at = (kst: string) => {
     const startAt = new Date(`${kst}+09:00`);
     return { startAt, endAt: new Date(startAt.getTime() + 3_600_000) };
@@ -896,7 +793,6 @@ describe("MapEventService.getEventOverlays — list facets", () => {
 
   it("keeps a window running past midnight on the night it opened", async () => {
     // Act
-    // 23:00 → 02:00 overlaps day2's window; only the START decides.
     const o = await facetsFor({
       hours: [{ startAt: new Date("2026-10-01T23:00:00+09:00"), endAt: new Date("2026-10-02T02:00:00+09:00") }],
     });

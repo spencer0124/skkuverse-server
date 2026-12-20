@@ -1,19 +1,5 @@
-/**
- * GET /map/overlays/transit and the route layers of GET /map/config through
- * the production pipeline (buildTestApp), the real bus route path service
- * and the map controllers, over an in-memory `jongro_route_paths` holding the
- * lines stored on 2026-10-18 (ADR 0012, D3). What it guards: the three Jongno lines as path overlays on the map
- * overlay wire, read from the store, shared-cacheable for an hour with no
- * `meta.lang` and every language in the body; a route with no stored line
- * left out, cached a minute; a 503 with an error body when the store cannot be
- * read and nothing is cached; the three opt-in layers in /map/config, all in the map's one
- * route-line green with a dark edge, whatever a route's stored card color, 08 listed before 07 so 07 draws on top
- * where the two share a road; the HSSC shuttle's loop from the `hssc-route-line`
- * dataset as one more path on its own opt-in layer in SKKU green, drawn last, and
- * the Jongno lines served without it, cached a minute and without waiting,
- * while no line was ever read or the read fails (ADR 0013, D6); and the route spending the
- * general rate-limit class once per request (RATE_LIMIT_POLICY faked to count).
- */
+// docs/decisions/0012-runtime-roles.md (D3)
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
 
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -43,7 +29,6 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 import { RateLimitPolicy } from "../../../src/perimeter/perimeter.ports";
 import { FakeRateLimitPolicy } from "../../helpers/fakes/perimeter/rate-limit-policy.fake";
 
-// WHY: one fixed instant, so a synced `syncedAt` does not depend on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-18T03:00:00.000Z") };
 const CLIENT_IP = "203.0.113.7";
 
@@ -143,7 +128,6 @@ describe("GET /map/overlays/transit from the stored lines", () => {
     expect(res.status).toBe(200);
     expectWire(mapConfig, res.body.data);
     const layers = res.body.data.layers as Array<{ id: string; style: { color: string } }>;
-    // 08 before 07: the app adds a layer's lines in this order, so 07 lands above the 08 it shares most of its path with.
     expect(layers.map((l) => l.id)).toEqual(["building_numbers", "building_labels", "campus_geometry", "jongro02_route", "jongro08_route", "jongro07_route", "hssc_route"]);
     expect(layers[5]).toEqual({
       id: "jongro07_route",
@@ -158,8 +142,6 @@ describe("GET /map/overlays/transit from the stored lines", () => {
     expect(layers.slice(3, 6).map((l) => l.style)).toEqual([layers[5]!.style, layers[5]!.style, layers[5]!.style]);
   });
 
-  // WHY: the line color is the map's own constant, never a route's stored themeColor, so /map/config reads no
-  // bus dataset.
   it("Every route is drawn in the village-bus green: draws each route's line in 4CAF50 with outline 1B5E20", async () => {
     // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);
@@ -271,7 +253,6 @@ describe("GET /map/overlays/transit with the HSSC loop", () => {
     });
   });
 
-  // WHY: a layer in a chip group is festival content, and a route line is not.
   it("keeps the HSSC layer out of every chip group, as the Jongno route layers are", async () => {
     // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);

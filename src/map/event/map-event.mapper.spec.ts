@@ -1,9 +1,3 @@
-/**
- * A place as an event overlay: its layer, priority and tap from the category
- * table, its geometry served as stored (a polygon's rings rewound), its
- * windows as ISO instants, and its sheet buttons with the bad ones dropped
- * into the context's log.
- */
 import { z } from "zod";
 import { hasAnyText } from "../../infra/i18n";
 import { WEBVIEW_ORIGIN } from "../../shared/webview-origin.constants";
@@ -91,8 +85,6 @@ describe("toEventOverlay", () => {
   });
 });
 
-// The overlay read's checks before PR E2, frozen here as the baseline: a place they accepted reached
-// toEventOverlay, so it was served, unless drawing it threw and failed the whole route.
 const BASELINE_PLACE = z.looseObject({
   title: z.custom<I18n>((title) => hasAnyText(title as I18n | null)),
   location: z.custom(isDrawableGeometry),
@@ -105,7 +97,6 @@ const STORED = { ...place(), fields: [{ label: { ko: "운영" }, value: { ko: "�
 const BUTTON = { id: "map", label: { ko: "지도" }, actionType: "webview", actionValue: `${WEBVIEW_ORIGIN}/eskara/map` };
 const RING = [[126.97, 37.29], [126.971, 37.29], [126.971, 37.291], [126.97, 37.29]];
 
-// [case, document, accepted before, accepted now]: every row the baseline accepts and the read now refuses throws below.
 const EQUIVALENCE: Array<[string, unknown, boolean, boolean]> = [
   ["a valid place", STORED, true, true],
   ["no title", { ...STORED, title: undefined }, false, false],

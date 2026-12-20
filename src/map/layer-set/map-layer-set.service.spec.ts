@@ -1,26 +1,3 @@
-/**
- * MapLayerSetService.liveLayerSet: "Which layer set is live, and can it be
- * served?" — the one answer both `/map/config` and the event routes read.
- * The activation comes from the eventmap database (FakeMapRepository), the
- * layer set from the stored `map-layer-sets` dataset (FakeMapLayerSetRepository,
- * seeded with its fixture), and the time from a fake Clock, so the activation
- * read and the window check see the same instant.
- *
- * No live activation reads no layer set. A live one serves its set from the
- * dataset, and a push serves within the dataset TTL. The cases worth having
- * are the ones that are NOT "no festival today": an activation naming a set
- * the dataset lacks, one whose set was left out as invalid, and a dataset
- * that was never read. Each answers null without failing the request, so the
- * base map serves, and says so in the log: the unservable activation once per
- * activation and revision (a warn per request at the map's rate limit would
- * bury the one line that matters), the unavailable dataset at error, at most
- * once a minute. Then the origin cache over the activation read:
- * single-flight, the TTL, the window closing on time, and the stale window
- * that covers a database blip.
- *
- * The dataset loader's cache reads `Date.now()`, so its TTL is crossed with
- * Jest's fake system time.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -45,7 +22,6 @@ const errorsOf = (event: string) => mockLogger.error.mock.calls.filter(([fields]
 let now = NOW;
 const fakeClock: Clock = { now: () => now };
 
-/** The fixture's eskara-2026 set, renamed, with a chip naming a layer it does not define. */
 function badSet(layerSetId: string): Record<string, any> {
   const set = fixtureLayerSets().layerSets[0] as Record<string, any>;
   set.layerSetId = layerSetId;
@@ -53,10 +29,8 @@ function badSet(layerSetId: string): Record<string, any> {
   return set;
 }
 
-// The activation read and the layer sets are cached per service; each test starts cold.
 let service: MapLayerSetService;
 let layerSets: FakeMapLayerSetRepository;
-/** The live layer set as the service answers at `at`. */
 const activeEventAt = (at: Date) => {
   now = at;
   return service.liveLayerSet();
@@ -246,7 +220,6 @@ describe("MapLayerSetService.liveLayerSet — origin cache", () => {
 
     // Act
     const config = await activeEventAt(NOW);
-    // The expired activation answers at once; the failed reload logs behind it.
     await new Promise((resolve) => setImmediate(resolve));
 
     // Assert
@@ -273,7 +246,6 @@ describe("MapLayerSetService.liveLayerSet — origin cache", () => {
     // Arrange
     mockFindActiveActivation.mockResolvedValueOnce(activation("eskara-2026"));
     await activeEventAt(NOW);
-    // A database that never answers: the old activation still answers now.
     mockFindActiveActivation.mockReturnValue(new Promise(() => undefined));
     clock += EVENT_CACHE_TTL_MS;
 

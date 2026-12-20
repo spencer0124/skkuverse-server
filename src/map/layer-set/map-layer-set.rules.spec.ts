@@ -1,20 +1,5 @@
-/**
- * The layer-set checks that span more than one value: a facet option's window
- * (instants with an offset, from before until, none on a tag option, days that
- * do not overlap) and the references between layers, facets, lists, chips and
- * the category table, each reported with the path a push prints. And the
- * chip validator with chipGroupOf: every rule exercised with deliberately
- * broken input, because a correct stored row proves nothing about whether a
- * wrong one would be caught. Its catalogue is the base map's layers plus two
- * festival layers in one chip group, as a live festival adds them; the row of
- * revision 1 of map-layer-sets is checked in map-layer-set.mapper.spec.ts.
- *
- * A link chip's value is checked when Nest builds the layer-set service, so
- * the import-time validator leaves it alone and assertValidLinkChips reports
- * every broken one together. A code-held chip may not name a mini app, which
- * is data (ADR 0013, D2): a `miniapp` link chip is refused, even
- * to a registered one, and the base chips pass.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D2)
+
 import { fixtureLayerSet } from "../../../__tests__/helpers/map/layer-sets-fixture";
 import { BASE_LAYERS } from "../map.constants";
 import { BASE_CHIPS } from "./map-layer-set.constants";
@@ -115,7 +100,6 @@ const festivalLayer = (id: string): LayerSpec => ({
 
 const CATALOGUE: readonly LayerSpec[] = [...BASE_LAYERS, festivalLayer("eskara26_booth"), festivalLayer("eskara26_bar")];
 
-/** Broken input has to bypass the type on purpose. */
 const asSpecs = (specs: unknown): Parameters<typeof validateChipSpecs>[0] => specs as Parameters<typeof validateChipSpecs>[0];
 
 describe("validateChipSpecs — every rule, reported together", () => {
@@ -140,7 +124,6 @@ describe("validateChipSpecs — every rule, reported together", () => {
 
   it("rejects a layer no chip may reach", () => {
     // Act
-    // building_numbers is chipGroupId: null — the whole point of the flag.
     const errors = validateChipSpecs(asSpecs([focusSpec(["building_numbers"])]), CATALOGUE);
 
     // Assert
@@ -148,10 +131,6 @@ describe("validateChipSpecs — every rule, reported together", () => {
   });
 
   it("rejects layer ids straddling two chip groups", () => {
-    // Nothing shares a group with a festival layer today, so the cross-group
-    // case is built by pairing one with a null-group layer: the null rule fires
-    // for the building layer. Once a second group exists the straddle message
-    // must name it specifically.
     // Act
     const errors = validateChipSpecs(
       asSpecs([focusSpec(["eskara26_booth", "building_labels"])]),
@@ -176,9 +155,6 @@ describe("validateChipSpecs — every rule, reported together", () => {
   });
 
   it("rejects a webview URL whose fragment never reaches the origin", () => {
-    // `/eskara#/entry` keeps a real pathname, so an origin-and-path check waves
-    // it through while the user lands on the wrong page. toWebviewUrl is the
-    // one place that rule lives; this proves chips go through it.
     // Act
     const errors = validateChipSpecs(
       asSpecs([
@@ -204,7 +180,6 @@ describe("validateChipSpecs — every rule, reported together", () => {
 
   it("accumulates rather than stopping at the first problem", () => {
     // Act
-    // One boot per mistake is the failure mode this exists to avoid.
     const errors = validateChipSpecs(
       asSpecs([focusSpec(["eskara26_ghost"], "a"), focusSpec(["building_numbers"], "b")]),
       CATALOGUE,

@@ -1,13 +1,6 @@
-/**
- * The shared map schemas: the place schemas MapRepository parses each read
- * through (one for the overlay route, one for the sheets; the same renderable
- * rules, kept in step with the places importer, scripts/lib/map-places-file.js,
- * boundary 4.3), and the live activation.
- */
 import { liveActivation, overlayPlaceDoc, sheetPlaceDoc } from "./map.schema";
 import { fixtureMiniAppIds } from "../../__tests__/helpers/miniapps/registry-fixture";
 
-// The importer is CommonJS and outside tsconfig, so it is required.
 const { parsePlacesFile } = require("../../scripts/lib/map-places-file");
 
 type Row = Record<string, unknown>;
@@ -33,7 +26,6 @@ const DOC = imported(ROW)[0] as Row;
 
 const THREE_POSITION_RING = { type: "Polygon", coordinates: [[[126.97, 37.29], [126.971, 37.29], [126.97, 37.29]]] };
 
-// Each renderable rule broken once: [rule, the importer row, the stored document].
 const BROKEN: Array<[string, Row, Row]> = [
   ["a blank title", { ...ROW, title: "  " }, { ...DOC, title: { ko: "  " } }],
   [
@@ -102,7 +94,6 @@ const STORED: Row = {
   detail: { kind: "booth", blocks: "not checked here", actions: [] },
 };
 
-// Every reason a place is not renderable: each refused by both place schemas.
 const UNRENDERABLE: Array<[string, Row]> = [
   ["no title", { ...STORED, title: undefined }],
   ["a title that is not text", { ...STORED, title: "우끼끼친" }],
@@ -154,7 +145,6 @@ describe("overlayPlaceDoc and sheetPlaceDoc", () => {
   });
 });
 
-// What drawing a place's fields and buttons would throw on: the overlay read leaves the place out instead.
 const UNDRAWABLE: Array<[string, Row]> = [
   ["a field that is null", { ...STORED, fields: [null] }],
   ["a field that is not an object", { ...STORED, fields: [7] }],

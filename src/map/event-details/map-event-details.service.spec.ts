@@ -1,16 +1,3 @@
-/**
- * The place-detail projection — `GET /map/overlays/event/details`, through
- * MapEventDetailsService over FakeMapRepository; the sheet read's query is
- * pinned in map.repository.spec.ts.
- *
- * The importer refuses a malformed detail, so on the happy path every check in
- * the producer passes. These tests are about the other path: a hand edit in
- * Mongo, which has no reader in front of it. The failure worth fearing there is
- * not a wrong sheet but a 500 — `toI18nText` reads `.ko`, so one block with a
- * missing body would take every sheet of the festival down with it. Every drop
- * below is therefore one block, one action, or at worst one detail.
- */
-
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -30,21 +17,17 @@ import { logText } from "../../../__tests__/helpers/log-text";
 import { FakeMapRepository } from "../../../__tests__/helpers/fakes/map/map.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 
-// scripts/ is plain CommonJS excluded from tsconfig, so this is a require.
 const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
 const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
 
 const CLOCK: Clock = { now: () => new Date("2026-10-01T03:00:00.000Z") };
 
-// The live activation, stated per test; the fake answers with it.
 const mockFindActiveActivation = jest.fn<ReturnType<MapRepository["findActiveActivation"]>, [Date]>();
 const findActiveActivation = mockFindActiveActivation;
 
 let repository: FakeMapRepository;
-// The sheet read, so a test can say no place was read.
 let mockPlaces: jest.SpyInstance<ReturnType<MapRepository["listPlacesWithDetailByLayerSetId"]>, [string]>;
 
-// Each service caches the event read path; each test starts with fresh ones.
 let detailsService: MapEventDetailsService;
 let eventService: MapEventService;
 beforeEach(() => {
@@ -101,7 +84,6 @@ function truckDetail(over: Record<string, unknown> = {}) {
   };
 }
 
-/** The one warning line, when a drop is expected. */
 function warned(): string {
   expect(mockLogger.warn).toHaveBeenCalledTimes(1);
   return logText(mockLogger.warn.mock.calls[0]);
@@ -143,7 +125,6 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
     await getEventPlaceDetails();
 
     // Assert
-    // The `detail: { $ne: null }` filter is pinned in map.repository.spec.ts.
     expect(find).toHaveBeenCalledWith("eskara-2026");
   });
 
@@ -184,7 +165,6 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
       "eskara-2026-truck-x": {
         placeId: "eskara-2026-truck-x",
         kind: "foodTruck",
-        // `en` falls back to `ko`; `zh` ships only when authored — the overlay's rule.
         org: { ko: "뉴플레이스컴퍼니", en: "뉴플레이스컴퍼니", zh: "新地方公司" },
         isUnion: true,
         locationLabel: { ko: "푸드트럭존 1번", en: "Food truck 1" },
@@ -329,13 +309,11 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
     const { details } = await getEventPlaceDetails();
 
     // Assert
-    // The place is left out, and logged, where it is parsed: map.repository.spec.ts.
     expect(details).toEqual({});
   });
 
   it("gives no detail to a place on an inert category, which nothing can tap", async () => {
     // Arrange
-    // `control_entry_label` is stored `interactive: false` in revision 1 of map-layer-sets.
     arrange([place(truckDetail(), { category: "control_entry_label" })]);
 
     // Act
@@ -348,7 +326,6 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
 
   it("gives no detail to a place whose tap runs a chip, which opens no sheet", async () => {
     // Arrange
-    // `food_zone` carries `tapChip: eskara26_view_food` in revision 1 of map-layer-sets.
     arrange([place(truckDetail(), { category: "food_zone" })]);
 
     // Act
@@ -361,9 +338,6 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
 });
 
 describe("the committed sheet, importer to wire", () => {
-  // The importer and this producer each hold a copy of every rule. This runs the
-  // REAL sheet through both, so a rule the importer lets through and the
-  // producer would drop fails here rather than as a missing photo on a phone.
   it("serves every authored detail whole, each on a pin the overlay route taps", async () => {
     // Arrange
     jest.clearAllMocks();
@@ -375,7 +349,6 @@ describe("the committed sheet, importer to wire", () => {
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
-    // The fake applies the one filter the producer relies on Mongo for.
     repository.places = docs;
 
     // Act
@@ -397,8 +370,6 @@ describe("the committed sheet, importer to wire", () => {
     );
     for (const id of Object.keys(details)) expect([id, tapped.has(id)]).toEqual([id, true]);
 
-    // The trucks' pins name an area, not a spot — the app opens their sheets tall
-    // for it. Every other pin on the map is exact.
     const accuracy = (overlays as Array<{ id: string; kind: string; locationAccuracy?: string }>)
       .filter((o) => o.kind === "marker")
       .map((o) => [o.id, o.locationAccuracy]);

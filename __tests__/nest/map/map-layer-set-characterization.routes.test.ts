@@ -1,44 +1,5 @@
-/**
- * Characterization of GET /map/config, GET /map/overlays/event and GET
- * /map/overlays/event/details (ADR 0011, D6):
- * the bytes, `Cache-Control`, `Vary` and weak `ETag` each answers for the
- * eskara-2026 layer set, through the production pipeline with only `Clock`
- * overridden. The app boots the modules `src/app.module.ts` imports under
- * `src/map/layer-set/` and the three flows that read it (`config/`, `event/`,
- * `event-details/`), over a real `mongod`.
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The
- * expected values were pinned while the layer set was read from a committed
- * file, of which fixtures/map-layer-sets.dataset.json, revision 1 of the
- * stored dataset, is a copy; moving it to the content database changed no
- * byte here.
- *
- * The layer set is stored in the real `mongod`'s content database the way
- * `npm run data` stores it: the fixture's data pushed through the tool's own
- * scripts/lib/datasets/store.js, as revision 1 of `map-layer-sets`. The mini
- * app registry is stored beside it the same way, as revision 1 of `miniapps`
- * (__tests__/nest/miniapps/fixtures/miniapps.dataset.json), which the
- * festival's `miniapp` buttons are checked against.
- *
- * The eventmap database holds what its scripts write: the 77 places of
- * scripts/data/eskara-2026-places.json, parsed by the importer's parseSheet
- * (scripts/import-eventmap-places.js) against the stored registry and written
- * by scripts/lib/eventmap-db.js, the eskara-2026 activation open
- * from 00:00 KST on 2026-10-01 to 06:00 KST on 2026-10-03, and an activation
- * for `spring-2027`, a layer set the server does not have, open in March 2027.
- * `/map/config` names the Naver map style, so the test serves production's
- * (`NAVER_MAP_STYLE_ID`, restored after). Three clocks pin the routes:
- * - at the production capture (2026-10-19T15:30:49Z, source commit 5c0ee5a9),
- *   no activation is live: each body and ETag equals what production served
- *   (fixtures/map-production.capture.json), the base map only;
- * - at 21:00 KST on 2026-10-01, inside the eskara-2026 window: the festival's
- *   layers and chips, its 77 overlays and 59 sheets
- *   (fixtures/map-festival.expected.json, what today's code answered, since no
- *   festival was live to capture);
- * - at 12:00 KST on 2027-03-05, the spring-2027 activation is live but names
- *   no layer set: the base map, as at the capture.
- */
+// docs/decisions/0011-test-strategy.md (D6)
+
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -49,7 +10,6 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import captured from "./fixtures/map-production.capture.json";
 import festival from "./fixtures/map-festival.expected.json";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
 const { enableActivation, ensureActivation, upsertPlaces } = require("../../../scripts/lib/eventmap-db");
@@ -73,7 +33,6 @@ const IMPORTED_AT = new Date("2026-09-30T00:00:00.000Z");
 const ESKARA_WINDOW = { from: new Date("2026-09-30T15:00:00.000Z"), until: new Date("2026-10-02T21:00:00.000Z") };
 const SPRING_WINDOW = { from: new Date("2027-03-01T15:00:00.000Z"), until: new Date("2027-03-09T15:00:00.000Z") };
 
-/** What today's code answered inside the eskara-2026 window, by its weak ETag: the bytes of each expected body. */
 const FESTIVAL_ETAGS = {
   config: { ko: 'W/"234f-CoGsIIt/fBo4FzFPW/8hTZRzwd4"', en: 'W/"2320-19TNp3DPISiE/lUvwq3FgQwA0ZI"', zh: 'W/"2354-uzBOB8qT0CW3QMVaEtU8zmpgHqw"' },
   event: 'W/"c727-fVwEys0vAIoqll7o4lBJnn9FoaI"',
@@ -88,7 +47,6 @@ interface Expected {
 
 const PRODUCTION_STYLE_ID = captured.config.ko.body.data.naver.styleId;
 
-/** The layer sets fixtures/map-layer-sets.dataset.json holds, without its provenance note. */
 function fixtureLayerSets(): Record<string, unknown> {
   const dataset = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/map-layer-sets.dataset.json"), "utf8")) as Record<string, unknown>;
   delete dataset._about;
@@ -153,7 +111,6 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-/** Asserts an answer is the expected bytes: the body text, its weak ETag and the shared headers. */
 function expectAnswer(res: request.Response, expected: Expected, cacheControl: string | undefined): void {
   expect(res.status).toBe(expected.status);
   expect(res.body).toEqual(expected.body);

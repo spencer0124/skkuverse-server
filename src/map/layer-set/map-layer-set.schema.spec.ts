@@ -1,33 +1,21 @@
-/**
- * The layer-set shape and its checks. `layerSetFile`: revision 1 of the stored
- * set parses, every top-level field is required, and the defaults a field left
- * out reads as. `checkedLayerSet`: what the push and the read refuse in one
- * set, each issue at its path, every rejection the
- * deleted committed-file loader made ported here, and what an explicit null, a
- * false or an omitted optional field reads as. `layerSetsDataset`: the `map-layer-sets` dataset a push checks,
- * one set per `layerSetId`. `storedLayerSets`: the stored envelope the read
- * parses, each set on its own, so a bad or repeated set is left out with its
- * issues and the others serve (ADR 0010 D5's fail-soft, per set).
- */
+// docs/decisions/0010-server-architecture.md (D5)
+
 import fs from "fs";
 import path from "path";
 import { checkedLayerSet, i18nTextFile, layerSetFile, layerSetsDataset, mapCamera, storedLayerSets, toOptionWindow } from "./map-layer-set.schema";
 
 const FIXTURE = fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/map/fixtures/map-layer-sets.dataset.json"), "utf8");
 
-/** The map-layer-sets fixture without its provenance note: revision 1 of the dataset. */
 function fixtureDataset(): { layerSets: Array<Record<string, any>> } {
   const dataset = JSON.parse(FIXTURE) as { _about?: string; layerSets: Array<Record<string, any>> };
   delete dataset._about;
   return dataset;
 }
 
-/** A fresh deep copy of the fixture's one layer set, eskara-2026. */
 function fixtureSet(): Record<string, any> {
   return fixtureDataset().layerSets[0]!;
 }
 
-/** Each issue `checkedLayerSet` finds in `set`, as its dotted path and message. */
 function issuesOf(set: unknown): Array<{ path: string; message: string }> {
   const parsed = checkedLayerSet.safeParse(set);
   return parsed.success ? [] : parsed.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
@@ -123,11 +111,6 @@ describe("mapCamera", () => {
 type Mutation = (set: Record<string, any>) => void;
 const chipById = (set: Record<string, any>, id: string): Record<string, any> => set.chips.find((c: { id: string }) => c.id === id);
 
-/**
- * Every rejection of the deleted committed-file loader's spec, by its old title: the edit it made, the path the
- * issue now stands at, and the words of a message this repository writes (zod's own words for a type or enum are
- * not pinned).
- */
 const PORTED_REJECTIONS: Array<[title: string, mutate: Mutation, path: string, message: RegExp | null]> = [
   ["rejects an itemDefaults entry pointing at a layer that does not exist", (s) => { s.itemDefaults.byCategory.bar.layerId = "nope"; }, "", /byCategory\["bar"\]\.layerId "nope" is not in config\.layers/],
   ["rejects a fallback pointing at a layer that does not exist", (s) => { s.itemDefaults.fallback.layerId = "nope"; }, "", /fallback\.layerId "nope" is not in config\.layers/],
@@ -270,7 +253,6 @@ describe("checkedLayerSet, on the values a set may write or leave out", () => {
 
   it("keeps a scheduled layer's windows as written, a wrap past midnight included", () => {
     // Arrange
-    // 18:00 after 00:00 says "past midnight" rather than being a swapped pair.
     const set = fixtureSet();
     set.layers[0].defaultVisibleWhen = { kind: "scheduled", windows: [{ start: "18:00", end: "00:00" }, { start: "11:00", end: "14:00" }] };
 
@@ -283,7 +265,6 @@ describe("checkedLayerSet, on the values a set may write or leave out", () => {
 
   it("reads an explicit null interactive as tappable, and carries an explicit false through", () => {
     // Arrange
-    // A null must not fail closed and silently take every tap off the category.
     const set = fixtureSet();
     set.itemDefaults.fallback.interactive = null;
     set.itemDefaults.byCategory.bar.interactive = false;

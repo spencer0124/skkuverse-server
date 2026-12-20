@@ -1,11 +1,3 @@
-/**
- * The layer set's projections: festival layers and chips as the specs
- * /map/config serves (fresh objects, never the frozen config's own), a facet
- * option's window as instants. The chip row of revision 1 of the stored
- * `map-layer-sets` dataset is checked against the chip rules, and the reset chip,
- * authored nowhere, is synthesised from the festival's name, emoji and the
- * layers that come on by themselves, so it cannot drift from the layer list.
- */
 import { fixtureLayerSet } from "../../../__tests__/helpers/map/layer-sets-fixture";
 import { BASE_LAYERS } from "../map.constants";
 import { BASE_CHIPS, EVENT_LAYER_STYLE, EVENT_SHAPE_STYLE } from "./map-layer-set.constants";
@@ -15,7 +7,6 @@ import type { LayerSet } from "./map-layer-set.schema";
 
 const CONFIG = fixtureLayerSet();
 
-/** What /map/config serves while this festival is live. */
 const CATALOGUE = [...BASE_LAYERS, ...eventLayerSpecs(CONFIG)];
 const SERVED = [...BASE_CHIPS, ...eventChipSpecs(CONFIG)];
 
@@ -45,10 +36,6 @@ describe("eventLayerSpecs", () => {
 describe("the event styles eventLayerSpecs stamps on every festival layer", () => {
   it("draw no outline and send no shape", () => {
     // Act & Assert
-    // Named apart from the wire tests in map-config.service.spec.ts: these constants
-    // are where a border or a shape comes back for every festival layer at once, and a
-    // failure here says which constant was edited instead of pointing at a projected
-    // response object. Opting ONE layer out stays legal, on its own style literal.
     expect(EVENT_SHAPE_STYLE.outlineWidth).toBe(0);
     expect(Object.keys(EVENT_LAYER_STYLE)).not.toContain("shape");
     expect(Object.keys(EVENT_SHAPE_STYLE)).not.toContain("shape");
@@ -81,14 +68,11 @@ describe("resetChip and eventChipSpecs", () => {
 describe("chip lists", () => {
   it("ships at least one festival chip", () => {
     // Act & Assert
-    // Guards every `for (const chip of ...)` below against vacuous truth.
     expect(eventChipSpecs(CONFIG).length).toBeGreaterThan(0);
   });
 
   it("serves the four permanent link chips off-season, in the row's order", () => {
     // Act & Assert
-    // The four buttons that left the campus sheet for the chip row. Asserting the
-    // whole row means adding, dropping or reordering a permanent chip has to be deliberate.
     expect(BASE_CHIPS).toEqual([
       {
         id: "building_map",
@@ -156,29 +140,17 @@ describe("the reset chip", () => {
 
     // Assert
     if (all.action.kind !== "focus") throw new Error("expected a focus chip");
-    // Always-on AND scheduled: a scheduled layer comes on by itself when its
-    // window opens, so it belongs to the set the reset chip is scoped to. Only
-    // an opt-in layer is outside it.
     const expected = CONFIG.layers
       .filter((l) => l.defaultVisibleWhen.kind !== "never")
       .map((l) => l.id);
     expect([...all.action.layerIds].sort()).toEqual([...expected].sort());
 
-    // The bug this guards: naming every festival layer makes the reset chip
-    // scope reach a layer that ships opt-in. The stored set has such a
-    // layer, so the guard is not vacuous.
     const optIn = CONFIG.layers.find((l) => l.defaultVisibleWhen.kind === "never");
     expect(optIn).toBeDefined();
     expect(all.action.layerIds).not.toContain(optIn!.id);
   });
 
   it("is the one chip that says outright it is a reset", () => {
-    // `layerIds` still declares the GROUP the chip is scoped to — that is how
-    // any chip does it, and how a second festival's reset chip would stay off
-    // this one's layers. What it can no longer do is describe the resulting
-    // view, because a scheduled layer's default depends on the time of day.
-    // `isReset` carries that meaning instead: stop narrowing, do not "show
-    // these".
     // Act & Assert
     expect(resetChip(CONFIG).isReset).toBe(true);
 
@@ -204,8 +176,6 @@ describe("the reset chip", () => {
 describe("authored chips", () => {
   it("inherit the label of their one layer when none is authored", () => {
     // Arrange
-    // The stored set authors every label (its chips read singular where the
-    // layers read plural), so the convenience is exercised on a synthetic one.
     const unlabelled: LayerSet = {
       ...CONFIG,
       chips: [{ id: "x", emoji: "🍻", layerIds: ["eskara26_bar"] }],
@@ -234,10 +204,6 @@ describe("authored chips", () => {
 
   it("each fly to their own camera, or the config's when they author none", () => {
     // Arrange
-    // This test used to read "all point the camera where the config says" —
-    // every chip shared one camera. Chips may now carry their own, so the rule is
-    // per chip: the authored camera wins, the config's is the fallback, and the
-    // reset chip (authored nowhere) is always the config's.
     const authoredById = new Map(CONFIG.chips.map((c) => [c.id, c]));
 
     // Act & Assert
@@ -250,9 +216,6 @@ describe("authored chips", () => {
 
   it("fall back to the config's camera when a chip authors none", () => {
     // Arrange
-    // The stored set authors a camera on every chip, so the fallback is
-    // exercised on a synthetic one — it is what makes the field additive for a
-    // config written before it existed.
     const bare: LayerSet = {
       ...CONFIG,
       chips: [{ id: "x", emoji: "🍻", layerIds: ["eskara26_bar"] }],
@@ -263,7 +226,6 @@ describe("authored chips", () => {
     // Assert
     if (spec.action.kind !== "focus") throw new Error("expected focus");
     expect(spec.action.camera).toEqual(CONFIG.camera);
-    // A copy, never the config's own frozen object.
     expect(spec.action.camera).not.toBe(CONFIG.camera);
   });
 
@@ -288,8 +250,6 @@ describe("authored chips", () => {
     // Assert
     if (spec.action.kind !== "focus") throw new Error("expected focus");
     expect(spec.action.camera).toEqual(authored);
-    // The config is shared across every request, so a response must never
-    // alias it: a caller mutating one reply would move every later one.
     expect(spec.action.camera).not.toBe(authored);
   });
 });

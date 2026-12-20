@@ -1,9 +1,3 @@
-/**
- * The event overlay's decisions: which sheet buttons are valid for their
- * type, which list-facet options a place is in (by the start of its windows,
- * or as authored for a tag), and which per-option orders survive, with every
- * value the config does not offer reported rather than thrown.
- */
 import type { MapPlaceDoc, PlaceAction } from "../map.document";
 import { actionDropReason, facetsOf, isValidActionValue, orderByOptionOf } from "./map-event.rules";
 import { fixtureLayerSet } from "../../../__tests__/helpers/map/layer-sets-fixture";
