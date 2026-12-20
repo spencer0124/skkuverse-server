@@ -12,7 +12,6 @@ export interface HsscFeedEventTiming {
 }
 
 export interface HsscStopEvent {
-  /** the feed's line_no; one line is one vehicle. */
   vehicleId: string;
   seq: number;
   inout: string;

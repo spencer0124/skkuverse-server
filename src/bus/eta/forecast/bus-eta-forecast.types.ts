@@ -1,6 +1,5 @@
 export interface TmapFeature {
   type: "Feature";
-  /** [lng, lat]. */
   geometry: { type: "Point"; coordinates: [number, number] } | { type: "LineString"; coordinates: Array<[number, number]> };
   properties: {
     index?: number;

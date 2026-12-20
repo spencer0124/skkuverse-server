@@ -7,14 +7,12 @@ export function toStationsVersion(stations: readonly ObservedStation[], turnarou
   return crypto.createHash("sha256").update(canonical).digest("hex").slice(0, STATIONS_VERSION_LENGTH);
 }
 
-// The arrival list names every stop of the route on every tick, each row with its ord.
 export function toObservedStations(rows: readonly ArrivalRowStation[]): ObservedStation[] {
   return [...rows]
     .sort((a, b) => Number(a.sequence) - Number(b.sequence))
     .map((row) => ({ topisId: row.stationId, arsId: row.stationNumber, stationName: row.stationName }));
 }
 
-// Each position row names the route's turnaround stop (`trnstnid`); no bus running names none, and a row without one is no observation.
 export function toAgreedTurnaroundTopisId(sightingTurnaroundIds: ReadonlyArray<string | undefined>): string | null {
   const [first] = sightingTurnaroundIds;
   const isAgreed = first !== undefined && first !== "" && sightingTurnaroundIds.every((id) => id === first);

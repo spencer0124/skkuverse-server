@@ -4,7 +4,6 @@ import { linkAction } from "../../shared/link-action.wire";
 export const scheduleNotice = z.object({
   style: z.string(),
   text: z.string(),
-  /** "service" for the service's own notice, "override" for one a date override carries. */
   source: z.string().optional(),
   /** Where a tap on the notice goes, on a service whose term the school has not posted: the page it posts on. */
   link: linkAction.optional(),
@@ -34,7 +33,6 @@ export const scheduleDay = z.object({
   schedule: z.array(scheduleEntry),
 });
 
-/** The deprecated week view; installed builds before the smart view still call it. */
 export const scheduleWeek = z.object({
   serviceId: z.string(),
   requestedFrom: z.string().nullable(),

@@ -74,7 +74,6 @@ export function toProgress(sectDist: number, fullSectDist: number): number {
   return fullSectDist > 0 ? Math.min(1, Math.max(0, sectDist / fullSectDist)) : 0;
 }
 
-// mkTm is a KST wall clock, "yyyy-MM-dd HH:mm:ss.S", with no offset.
 export function toMadeAtMs(mkTm: string): number | null {
   const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(mkTm.trim());
   return match ? Date.parse(`${match[1]}T${match[2]}+09:00`) : null;

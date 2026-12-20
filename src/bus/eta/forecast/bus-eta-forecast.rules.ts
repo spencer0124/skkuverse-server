@@ -43,7 +43,6 @@ function checkStopsAtMarks(marks: ReadonlyArray<[number, number]>, stops: readon
   });
 }
 
-// a route opens with its start (S) Point, which carries the route's total time.
 function routeStart(features: TmapFeature[] | undefined): { features: TmapFeature[]; start: TmapFeature; totalTime: number } {
   const start = features?.[0];
   const totalTime = start?.properties.pointType === "S" ? start.properties.totalTime : undefined;

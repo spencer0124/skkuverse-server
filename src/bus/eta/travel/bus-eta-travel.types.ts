@@ -14,7 +14,6 @@ export interface NaverDirectionsResponse {
   route?: {
     traoptimal?: Array<{
       summary: { duration: number; distance: number; [k: string]: unknown };
-      /** [lng, lat]. */
       path: Array<[number, number]>;
       guide: NaverDirectionsGuide[];
       [k: string]: unknown;

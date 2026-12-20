@@ -12,7 +12,6 @@ import type { FetchedRoutePath } from "./bus-route-path.types";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// "0" is data; "4" (no result) is no answer for a route that exists, so it fails like any other code.
 const DATA_HEADER_CD = "0";
 
 type RouteInfoOperation = "getRoutePath" | "getStaionByRoute";

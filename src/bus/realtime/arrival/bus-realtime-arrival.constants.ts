@@ -15,7 +15,6 @@ export const TIMED_TEXT_PATTERN = /(?<!\d)(?:(\d{1,3})\s*ë¶„(?:\s*(\d{1,3})\s*ì´
 
 export const NO_VEHICLE_ID = "0";
 
-// rerdie_Div 2 makes reride_Num the on-board passenger count, 4 a congestion code.
 export const PASSENGER_COUNT_TYPE = 2;
 export const CONGESTION_CODE_TYPE = 4;
 

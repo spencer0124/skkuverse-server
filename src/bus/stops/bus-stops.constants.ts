@@ -8,7 +8,6 @@ export const TOPIS_STATION_ID_PATTERN = /^\d{9}$/;
 
 export const MAX_WALK_M = 500;
 
-// One NAVER directions call covers a run: start, up to five waypoints, goal.
 export const MAX_ETA_STOPS = 7;
 
 export const STOP_END = "stop";

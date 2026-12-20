@@ -78,7 +78,6 @@ export function toOccupancy({ crowding, passengerCount }: Pick<RealtimeArrival, 
   return crowding === null ? null : { level: crowding, passengerCount };
 }
 
-// a plate comes padded with spaces, and a single space when there is none.
 export function toPlateNumber(plainNo: string): string | null {
   return plainNo.trim() || null;
 }

@@ -4,7 +4,6 @@ export interface HsscApiBus {
   stop_no: string;
   seq: string;
   stop_name: string;
-  /** Korean-locale local time, its AM/PM marker in Korean. */
   get_date: string;
 }
 
@@ -31,7 +30,6 @@ export interface JongroArrivalBus {
   isLast: boolean;
   plainNo: string;
   vehId: string;
-  /** 2 makes rerideNum the on-board passenger count, 4 a congestion code. */
   rerideDiv: number | null;
   rerideNum: number | null;
   busType?: JongroBusType;
@@ -47,7 +45,6 @@ export interface JongroArrivalDoc {
   eta: string;
   buses: JongroArrivalBus[];
   term?: number;
-  /** The station's first and last run of the service day at +09:00; a last run after midnight is the next day's. */
   firstTm?: string;
   lastTm?: string;
 }
@@ -56,7 +53,6 @@ export interface JongroBusPositionDoc {
   sequence: string;
   stationName: string;
   carNumber: string;
-  /** The full plate as TOPIS sent it, padded with spaces. */
   plainNo: string;
   eventDate: string;
   estimatedTime: number;

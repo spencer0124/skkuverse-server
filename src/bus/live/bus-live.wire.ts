@@ -18,7 +18,6 @@ export const liveGroup = z.object({
   groupId: z.string(),
   /** a Jongno route's stations version, as /bus/config's; null for HSSC. */
   stationsVersion: z.string().nullable(),
-  /** when its poller last wrote what this answer is built from; null when it has not written within a minute. */
   updatedAt: instant.nullable(),
   operation,
   vehicles: z.array(vehicle),

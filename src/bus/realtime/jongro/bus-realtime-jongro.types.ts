@@ -9,12 +9,10 @@ export interface JongroBusSighting {
   turnaroundStationId?: string;
   vehicleId: string;
   sectOrd: number;
-  /** km into the section toward the next stop, three decimals. */
   sectDist: number;
   fullSectDist: number;
   isAtStop: boolean;
   observedAt: string;
-  /** seconds to the terminal, 0 only at sectOrd 1; absent when the row carries no number. */
   lastStTm?: number;
   busType?: JongroBusType;
 }

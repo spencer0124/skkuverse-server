@@ -9,7 +9,6 @@ const jongroRoute = (code: string, busRouteId: string): JongroRoute =>
 
 export const JONGRO_ROUTES: ReadonlyArray<JongroRoute> = Object.freeze([jongroRoute("02", "100900008"), jongroRoute("07", "100900004"), jongroRoute("08", "100900005")]);
 
-// A Gyeonggi route answers by its GBIS route id and sends no load.
 const REGIONAL_CAPABILITIES: JongroRouteCapabilities = Object.freeze({ positionSource: "gps", occupancy: false, plateNumber: true, lastBus: true, lowFloor: true });
 export const REGIONAL_ROUTES: ReadonlyArray<JongroRoute> = Object.freeze([Object.freeze({ id: "gyeonggi7800", code: "7800", busRouteId: "200000150", capabilities: REGIONAL_CAPABILITIES, isListed: false, pollIntervalMs: 30_000 })]);
 

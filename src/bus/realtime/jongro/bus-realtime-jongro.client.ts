@@ -21,7 +21,6 @@ const REFUSAL_LINES: Partial<Record<UpstreamFailure["kind"], { event: string; me
   auth: { event: "bus.topis.key_refused", message: "TOPIS refused the service key" },
 };
 
-// the envelope both endpoints answer with; itemList is null on "4" (no result).
 interface TopisEnvelope<TRow> {
   msgHeader?: { headerCd?: string; headerMsg?: string };
   msgBody?: { itemList?: TRow[] | null };
@@ -30,7 +29,6 @@ interface TopisEnvelope<TRow> {
 type BusSlot = "1" | "2";
 type TopisBusField = "vehId" | "plainNo" | "sectOrd" | "traTime" | "isLast" | "rerdie_Div" | "reride_Num" | "arrmsg" | "busType";
 
-// each row names its first and second bus in fields suffixed 1 and 2, every value a string.
 type TopisArrivalRow = { [K in `${TopisBusField}${BusSlot}`]: string } & {
   stId: string;
   staOrd: string;
@@ -46,8 +44,6 @@ type TrackedPositionField = "vehId" | "sectOrd" | "sectDist" | "fullSectDist" | 
 type TopisOperation = "getArrInfoByRouteAllList" | "getBusPosByRtidList";
 interface TopisCall { url: string; what: string; operation: TopisOperation; code: string }
 
-// a getBusPosByRtid row; its coordinates are gpsX/gpsY (tmX/tmY come null), its turnaround stop
-// trnstnid, sectDist and fullSectDist km, stopFlag "1" at a stop, dataTm a KST yyyyMMddHHmmss, lastStTm seconds.
 interface TopisPositionRow {
   lastStnId: string | null;
   trnstnid?: string | null;

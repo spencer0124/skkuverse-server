@@ -7,7 +7,6 @@ export interface RegistryStation {
 
 export interface StationServiceHours {
   sequence: number;
-  /** At +09:00, dated by TOPIS's own service day, so only the time of day is read. */
   firstTm: string;
   lastTm: string;
 }

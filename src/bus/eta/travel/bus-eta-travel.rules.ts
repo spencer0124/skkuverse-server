@@ -11,8 +11,6 @@ const CORRIDOR_LEG_INDEX = 1;
 
 const implausible = (message: string): BusEtaDirectionsError => new BusEtaDirectionsError("naver", "implausible", message);
 
-// a waypoint is one `type: 87` guide entry and the goal the `type: 88` one, so the running sum of
-// durations up to each is that point's travel time; the durations sum to the route total.
 function toGuideMarks(guide: readonly NaverDirectionsGuide[]) {
   const marks = { offsetsMs: [0], pointIndexes: [0], waypoints: 0, goals: 0 };
   let running = 0;

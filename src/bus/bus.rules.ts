@@ -6,10 +6,7 @@ import type { ServiceConfigEntry, StopAliases, StopAreaMembership, TopisAnswer }
 const AUTH_STATUSES: ReadonlySet<number> = new Set([401, 403]);
 const TOO_MANY_REQUESTS_STATUS = 429;
 const QUOTA_CODE_NAME = "LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR";
-// data.go.kr reports a spent daily quota as code 22 (LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR) in its own XML or JSON
-// envelope, so any text of the answer is read. Code 23, the per-second limit, is not the daily quota.
 const QUOTA_CODE_PATTERN = /LIMITED[ _]NUMBER[ _]OF[ _]SERVICE[ _]REQUESTS[ _]EXCEEDS|"headerCd":"22"|<returnReasonCode>22</;
-// A gateway refuses a missing or unknown key as a 401 JSON `{ error, message, status }`; a 429 or its words for a limit count as the quota.
 const GATEWAY_LIMIT_PATTERN = /한도|초과|limit|quota|too many requests/i;
 
 export function toTopisFailure({ body, status, reason, timedOut }: TopisAnswer): UpstreamFailure | null {
@@ -42,7 +39,6 @@ export function serviceConfigOf(serviceId: string): ServiceConfigEntry | undefin
   return Object.hasOwn(SERVICE_CONFIG, serviceId) ? SERVICE_CONFIG[serviceId] : undefined;
 }
 
-// The Hyehwa Rotary is passed twice (seq 10 and 1), where the shuttle boards no one.
 const HSSC_PASS_THROUGH_STATION_INDEXES: readonly number[] = [5, 7];
 
 export function isHsscPassThrough(stationIndex: number): boolean {
@@ -81,7 +77,6 @@ export function deepFreeze<T>(value: T, seen: WeakSet<object> = new WeakSet()): 
   return value;
 }
 
-// A virtual stop carries the ARS number 0 or none, and no pole stands there.
 export function toServedArsId(arsId: string | null): string | null {
   return arsId !== null && ARS_ID_PATTERN.test(arsId) && Number(arsId) !== 0 ? arsId : null;
 }

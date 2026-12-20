@@ -15,7 +15,6 @@ export const SEGMENTS_BY_SEQ: readonly HsscSegment[] = [
   { dwellSeconds: 12, travelSeconds: 81 },
 ];
 
-// seq 5 is the turnaround, where a lap starts and a bus lays over for an unpredictable time.
 export const TURNAROUND_SEQ = 5;
 
 export const MAX_OVERDUE_SECONDS = 120;

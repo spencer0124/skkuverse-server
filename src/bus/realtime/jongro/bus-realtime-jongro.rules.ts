@@ -12,7 +12,6 @@ export function toPositionsKey(code: string): BusCacheKey & `jongro_locations_${
   return `jongro_locations_${code}`;
 }
 
-// "0" is data and "4" no result (overnight); any other code is an upstream error.
 export function isUsableHeaderCd(headerCd: string | undefined): boolean {
   return !headerCd || headerCd === "0" || isNoResultHeaderCd(headerCd);
 }
@@ -41,7 +40,6 @@ export function toTopisDecimal(text: string | null | undefined): number | null {
   return /^\d+(?:\.\d+)?$/.test(trimmed) ? Number(trimmed) : null;
 }
 
-// dataTm is a KST wall clock, yyyyMMddHHmmss, with no offset.
 export function toObservedAt(dataTm: string | null | undefined): string | null {
   const match = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(dataTm?.trim() ?? "");
   if (!match) return null;

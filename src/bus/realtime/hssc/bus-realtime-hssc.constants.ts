@@ -1,6 +1,5 @@
 export const HSSC_EVENT_DATE_FORMAT = "YYYY-MM-DD HH:mm:ss";
 
-// get_date is Korean-locale local time, its AM/PM marker in Korean.
 export const HSSC_API_DATE_FORMAT = "YYYY-MM-DD a h:mm:ss";
 
 export const TURNAROUND_STATION_NAME = "농구장 (셔틀버스정류소)";

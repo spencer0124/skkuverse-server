@@ -20,7 +20,6 @@ export const HSSC_DIRECTIONS = [
   { id: "toCampus", labelKey: "busconfig.lineDirection.toCampus", fromIndex: 6, toIndex: 10 },
 ] as const;
 
-// A direction's label wraps TOPIS's terminal name, which TOPIS has in Korean only.
 export const TOWARDS_LABEL_KEY = "busconfig.lineDirection.towards";
 export const TERMINAL_PLACEHOLDER = "{terminal}";
 

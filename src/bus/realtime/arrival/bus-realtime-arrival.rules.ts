@@ -85,8 +85,6 @@ export function toRealtimeArrival(bus: JongroArrivalBus, seatCount: number | nul
   };
 }
 
-// staOrd − sectOrd also counts the stations between that the bus passes without stopping (7800's toll gate
-// (staOrd 31) reads `[5번째 전]` for a bus with two stops between).
 export function toStoppingStopsAway(bus: JongroArrivalBus, passThroughOrds: ReadonlySet<number>): number | null {
   const stopsAway = toStopsAway(bus);
   if (stopsAway === null) return null;
