@@ -90,7 +90,7 @@ flowchart LR
 - `degraded` never reaches the wire. The campus fallback is sent with `DEGRADED_CACHE_CONTROL` (`no-store`), the transit answer with a route left out with `DEGRADED_TRANSIT_CACHE_CONTROL` (a minute), so the line shows within a minute of its first sync.
 - A transit overlay is the stored line as stored on its route line layer (a Jongno line unclosed as TOPIS draws it, the HSSC loop closed as measured); the route line layers are off by default.
 - The HSSC loop comes after the Jongno lines and changes none of them. With no good `hssc-route-line` ever read, the transit overlay serves the Jongno lines alone, degraded, logged at error by the bus module ([ADR 0013, D6](../decisions/0013-runtime-data-in-mongodb.md#d6-the-read-contract)), never a `503` of its own; a Jongno read failure still answers the Jongno `503`.
-- The Jongno route line layers share one style, the map's own village-bus green in `ROUTE_LINE_LAYER`, never a route's stored card color; `hssc_route` takes SKKU green (`003626`) with a white edge, a constant too, so `/map/config` reads no bus dataset. Their order in `BASE_LAYERS` is their draw order: the app adds them in that order and the later one lies on top, so `jongro07_route` comes after `jongro08_route`, and `hssc_route` last ([Draw order](../reference/map-overlays-api.md#draw-order)).
+- The Jongno route line layers share one style, the map's own village-bus green in `ROUTE_LINE_LAYER`, never a route's stored card color; `hssc_route` takes SKKU green (`003626`) with a white edge, a constant too, so `/map/config` reads no bus dataset. Their order in `BASE_LAYERS` is their draw order: the app adds them in that order and the later one lies on top, so `jongro07_route` comes after `jongro08_route`, and `hssc_route` last ([ADR 0028, D8](../decisions/0028-map-overlays-one-schema-one-route-per-source.md)).
 - `/map/overlays/campus`, `/map/overlays/transit` and both event routes are publicly cacheable, and a shared cache keys without `Accept-Language`, so their bodies carry every language and their `meta` names none: `ResponseInterceptor` leaves `lang` out of any response with a `public` or `s-maxage` `Cache-Control`.
 - Only `MapModule` binds the general limiter on `/map/config` and `/map/overlays`; the sub-modules bind nothing.
 - The `.wire` files publish what is served today, including the campus overlay's string `placeId`.
@@ -105,8 +105,8 @@ flowchart LR
 
 ## Related
 
-- [Map code map](../reference/map-code-map.md): where each part of `src/map/` lives, boot versus request time, and what to touch for each change
 - [Configure map overlays](../how-to/configure-map-overlays.md): what the map can draw and how to add or change it
-- [Map overlays API](../reference/map-overlays-api.md): the routes and the overlay contract
-- [Event places](../reference/event-places.md): the `places` and `activations` storage contract
+- [ADR 0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md): one overlay schema, one route per data source, geometry and caching
+- [ADR 0029](../decisions/0029-festival-places-and-hours.md): festival places, their hours and the pin ladder
+- [ADR 0030](../decisions/0030-map-layers-and-chips.md): layer flags, chips and list facets
 - [ADR 0010](../decisions/0010-server-architecture.md): the module shape

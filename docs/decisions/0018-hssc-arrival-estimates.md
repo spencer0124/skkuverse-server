@@ -3,13 +3,13 @@ title: HSSC Arrival Estimates — What We Measured and Rely On
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-10-27
+last-updated: 2026-12-20
 audience: internal
 ---
 
 # 0018. HSSC Arrival Estimates — What We Measured and Rely On
 
-> The measured behavior of the HSSC shuttle feed that the HSSC ETA engine (`src/bus/realtime/hssc-eta/`) and the HSSC poller are built on, the route line and stop locations measured from its GPS, the route line redrawn on NAVER's roads, and the choices that follow from them. Read it before you change how a bus is anchored, the dwell and travel table, how the layover is treated, which feed row a bus is anchored on, the HSSC route line on the map or where an HSSC stop's coordinates come from. Accepted 2026-10-22, D7 and D8 added 2026-10-23, D9 and D10 later that day, D11 that evening; the rules are in [bus architecture](../explanation/bus-architecture.md), the wire in [bus-live-api.md](../reference/bus-live-api.md).
+> The measured behavior of the HSSC shuttle feed that the HSSC ETA engine (`src/bus/realtime/hssc-eta/`) and the HSSC poller are built on, the route line and stop locations measured from its GPS, the route line redrawn on NAVER's roads, and the choices that follow from them. Read it before you change how a bus is anchored, the dwell and travel table, how the layover is treated, which feed row a bus is anchored on, the HSSC route line on the map or where an HSSC stop's coordinates come from. Accepted 2026-10-22, D7 and D8 added 2026-10-23, D9 and D10 later that day, D11 that evening; the rules are in [bus architecture](../explanation/bus-architecture.md), the wire in `src/bus/live/bus-live.wire.ts`.
 
 ## Context
 
@@ -59,7 +59,7 @@ The GPS traces and the operator's stop points are not in this repository, and th
 - **The stop locations.** The operator's stop list has points for seq 0 and 2 to 7, none for 올림픽기념국민생활관 (seq 8), 혜화동우체국 (seq 9) or the rotary (seq 1 and 10). Each was checked against where buses stand; D10 records the outcome per stop.
 - **The line on NAVER's roads.** NAVER's road runs up to about 12 m from the lane the buses drive, NAVER will not route the 올림픽기념국민생활관 rotary's south exit, and its paths meet at sharp corners. The drawn line of D11 stays within 7.3 m of a moving fix everywhere, leaves no stretch more than 10 m from all of them, and passes every stop within 13.5 m on its own pass.
 
-The tables do not restate the wire: [bus-live-api.md](../reference/bus-live-api.md) does.
+The tables do not restate the wire: `src/bus/live/bus-live.wire.ts` does.
 
 ## Decision
 
@@ -118,7 +118,7 @@ The map draws each Jongno route's line from TOPIS, synced daily (`src/bus/route-
 - **Its own dataset, not a field of `bus-stops`.** A different source and cadence (a measurement redone when the route changes, against a catalog edited by hand with every stop change), a different reader (the map, against the config, the pollers and the stop index), and a size (a few hundred points) the stop readers would parse on every reload for nothing; and a `bus-stops` push would have to carry it unchanged.
 - **Degraded, never a 503 for the Jongno lines.** With no good line ever read, the transit overlay serves the Jongno lines alone with the minute's `Cache-Control` and the cause logged at error ([ADR 0013, D6](0013-runtime-data-in-mongodb.md)); a Jongno read failure still answers its own 503.
 
-Rejected: a line through the stop points or a directions API asked stop to stop alone (the campus roads, the turnaround loop and the 혜화역 U-turn are not what a router draws unasked; D11 asks with via points); the first GPS-derived line as it was (it backtracks on the spine); and the stations on the overlay (the Jongno lines serve none: a stop layer waits for the app change [map-overlays-api.md](../reference/map-overlays-api.md) describes).
+Rejected: a line through the stop points or a directions API asked stop to stop alone (the campus roads, the turnaround loop and the 혜화역 U-turn are not what a router draws unasked; D11 asks with via points); the first GPS-derived line as it was (it backtracks on the spine); and the stations on the overlay (the Jongno lines serve none: a stop layer waits for the app change [ADR 0028, D8](0028-map-overlays-one-schema-one-route-per-source.md) describes).
 
 ### D10. An HSSC stop's coordinates are the operator's first, GPS where the operator has none or is clearly wrong
 

@@ -3,7 +3,7 @@ title: Logging
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-15
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -65,14 +65,7 @@ A `bus_overrides` document that fails its schema is left out of the read, so its
 
 ## Pollers
 
-A poller reports by resolving or rejecting; it does not log its own failures. The registry (`src/scheduling/poller-registry.service.ts`) turns outcomes into state changes, so an upstream outage costs a few lines rather than one per tick:
-
-| Event | Level | When |
-| --- | --- | --- |
-| `poller.tick_failed` | debug | Any failed tick before the poller is declared failing, and between reminders |
-| `poller.failing` | error | Declared: after three failed ticks in a row for a poller ticking more often than once a minute, after two for one ticking every 1 to 15 minutes, after one for slower ones. Also one Sentry Issue, tagged `poller` |
-| `poller.still_failing` | warn | Every 15 minutes while it stays down |
-| `poller.recovered` | info | The first success after being declared, with `failures` and `downMs` |
+A poller reports by resolving or rejecting; it does not log its own failures. The registry (`src/scheduling/poller-registry.service.ts`) turns outcomes into state changes, so an upstream outage costs a few lines rather than one per tick: `poller.failing` (error, and one Sentry Issue tagged `poller`) when it declares a poller failing, `poller.still_failing` (warn) every 15 minutes while it stays down, and `poller.recovered` (info) at the first success after. How many failed ticks declare a poller failing depends on its interval (`src/scheduling/poller-registry.service.ts`).
 
 Every 5 minutes the poller process pings the URL in `HEALTHCHECKS_POLLER_PING_URL`, except while a fast poller (under a minute between ticks) is declared failing. Unset, nothing is sent. A poller ticking a minute or more apart reports only through its own Issue: withholding the ping for its whole interval would hide the fast pollers. A ping that fails, answers non-2xx or takes over 5 seconds logs `poller.healthchecks_ping_failed` (warn) with the HTTP `status` or the error's `reason` (its name only), never the URL, which is the check's credential.
 
@@ -90,65 +83,15 @@ The message opens with the same kind: `TOPIS outage (jongro 07 list, 503)`.
 
 A Jongro realtime poller (`jongro-<code>`) whose route has no `jongro_routes` document rejects with a `BusRegistryBootstrappingError` (`src/bus/registry/bus-registry.error.ts`), naming the route and the identical observations counted so far, until the tick that inserts the route from TOPIS resolves. A bootstrap while buses run inserts at the third tick, before the poller is declared failing; a route that stays missing (overnight on a fresh database, or TOPIS disagreeing) is declared failing, and the insert logs `poller.recovered`.
 
-The TOPIS pollers' own lines (`src/bus/realtime/jongro/`, `src/bus/route-path/`):
+The GBIS seat poller (`gbis-seats-<code>`, `src/bus/realtime/gbis/`) rejects with an `UpstreamError` that keeps the status, the GBIS result code or the gateway's reason code, and never the service key, a query parameter.
 
-| Event | Level | When |
-| --- | --- | --- |
-| `bus.regional.disabled` | info | At boot with `REGIONAL_BUS=off`: a regional route's poller (`jongro-7800`, `jongro-path-7800`) is not registered; one line per poller, named in `poller` |
-| `bus.topis.quota_exceeded` | error | TOPIS or the data.go.kr gateway refused a call over the key's daily quota (code 22, an HTTP 429, or the gateway's words for a limit), with the data.go.kr `operation` (`getArrInfoByRouteAllList`, `getBusPosByRtidList`) and the route's `code`; at most once a minute per operation, with `suppressed`; the tick still rejects, and every route of that operation fails until the quota resets. |
-| `bus.topis.key_refused` | error | The gateway in front of TOPIS refused the service key (HTTP 401 or 403 with its JSON `message`: a missing or unregistered key), with the data.go.kr `operation` and the route's `code`; at most once a minute per operation, with `suppressed`; the tick still rejects, and every TOPIS route fails until the key is fixed. |
+The arrival-estimate pollers (`shuttle-eta-live`, `shuttle-eta-baseline`, `src/bus/eta/`) reject with a `DirectionsError` (NAVER, TMAP), an `UpstreamError` (the bus-lane probe's TOPIS positions, with its `failure` as above) or a `DailyCapError`. Each carries only the upstream, a kind and what tells it apart, never the axios error, whose config holds the API keys. A tick writes what it got before rejecting, and keeps rejecting on later ticks until a call succeeds, so an outage reads as one failing spell.
 
-The GBIS seat poller (`gbis-seats-<code>`, `src/bus/realtime/gbis/`) rejects with an `UpstreamError` that keeps the status, the GBIS result code or the gateway's reason code, and never the service key, a query parameter. Its own lines, and the live route's read of what it stores:
-
-| Event | Level | When |
-| --- | --- | --- |
-| `bus.gbis.disabled` | info | At boot with `GBIS=off`: a regional route's seat poller (`gbis-seats-7800`) is not registered; one line per poller, named in `poller` |
-| `bus.gbis.quota_exceeded` | warn | The data.go.kr gateway refused a call over the key's daily quota (code 22), with the `operation` (`getBusLocationListv2`) and the route's `code`; at most once a minute, with `suppressed`; the tick rejects, and the route serves no seats until the quota resets. |
-| `bus.gbis.read_failed` | warn | The live route could not read `bus_seats` (a timeout, an unreachable database), with the `routeId` and `err`; at most once a minute per route, with `suppressed`. The answer is served with every `seatsLeft` null, never failed |
-
-The arrival-estimate pollers (`shuttle-eta-live`, `shuttle-eta-baseline`, `src/bus/eta/`) reject with a `DirectionsError` (NAVER, TMAP), an `UpstreamError` (the bus-lane probe's TOPIS positions, with its `failure` as above) or a `DailyCapError`. Each carries only the upstream, a kind and what tells it apart, never the axios error, whose config holds the API keys. A tick writes what it got before rejecting, and keeps rejecting on later ticks until a call succeeds, so an outage reads as one failing spell. Their own lines:
-
-| Event | Level | When |
-| --- | --- | --- |
-| `bus.eta.disabled` | info | At boot with `SHUTTLE_ETA=off`: the pollers are not registered; one line per poller, named in `poller` |
-| `bus.eta.indexes.failed` | warn | The `shuttle_eta` indexes could not be ensured at boot; the pollers still run |
-| `bus.eta.read_failed` | warn | A smart schedule was served without estimates because the store read failed; at most once an hour per service, with `suppressed` |
-| `bus.eta.stops_unavailable` | warn | A smart schedule was served without estimates because no `bus-stops` revision was ever read (`BUS_STOPS_UNAVAILABLE` in `err`); at most once an hour per service, with `suppressed` |
-| `bus.eta.estimates_dropped` | info | A tick's write left out estimates fetched for a sequence whose stop count a `bus-stops` push changed during the tick, with `revision` and `droppedCount`; the next tick refetches them |
-
-The api reads what the pollers wrote from `bus_cache` (`src/bus/cache/bus-cache.repository.ts`), which MongoDB empties a minute after a key's last write:
-
-| Event | Level | When |
-| --- | --- | --- |
-| `bus.cache.missing` | warn | A `bus_cache` key is missing, so every role serves no bus for it ([ADR 0012](../decisions/0012-runtime-roles.md), D1); a stopped poller or a key typo. At most once a minute per `key`, with `suppressed` |
-
-The subway pollers (`subway-seoul` every 10 s, `subway-trainmap` every 15 s, `src/subway/seoul/`) reject with a `SubwaySeoulApiError`, a `SubwaySeoulTrainmapError` or a `DailyCapError`. Each carries only its source, a status and a code, never the request URL, in whose path the API key sits. Each poller fails on its own while the other keeps the arrivals current, and outside the service window a tick calls nothing and resolves. Within a tick each call settles apart: the tracker gets what answered, then the tick rejects with the first failure, so one line's broken page still leaves the other line tracked; a tick whose every call failed tracks nothing. A train-map line whose page holds no train is not a failure until it has had none for over 30 minutes, since each line is empty for a while after the window opens; then `subway-trainmap` rejects with `seoul-trainmap: line N: no train since <ISO instant>` (`unexpected_shape`). Their own lines:
-
-| Event | Level | When |
-| --- | --- | --- |
-| `subway.seoul.disabled` | info | At boot with `SUBWAY=off`: neither poller is registered |
-| `subway.tracking.countdown_diverged` | info | A published countdown is over 120 s from the train's estimate; the countdown is still served while it counts ([ADR 0017](../decisions/0017-subway-arrivals.md), D5). At most once every 10 minutes per station and train, with `suppressed` |
-| `subway.tracking.countdown_rejected` | info | A served train does not count its published countdown, with `reason`: `spent` (its instant has passed), `at_station` (the train is seen approaching or at the station) or `out_of_range` (it implies a delay outside −120…+2,700 s, as for a train not running yet), and `liveArrivalAt`, `estimatedArrivalAt`. At most once every 10 minutes per station and train, apart from the divergence lines, with `suppressed` |
-| `subway.matching.unmatched` | info | A 신분당선 trainset event matched no timetable run (none of its direction within −120…+2,700 s, or a destination and row naming no direction) and was dropped, with `lineCode`, `unmatchedCount` and `trainsets`. At most once every 10 minutes per line, with `suppressed` |
-| `subway.history.write_failed` | warn | A write of the accuracy history (`records`: `events`, `predictions`, `arrivals` or `unresolved`) failed; the tick still resolves and the served arrivals are unaffected. At most once every 10 minutes, with `suppressed` |
+The subway pollers (`subway-seoul` every 10 s, `subway-trainmap` every 15 s, `src/subway/seoul/`) reject with a `SubwaySeoulApiError`, a `SubwaySeoulTrainmapError` or a `DailyCapError`. Each carries only its source, a status and a code, never the request URL, in whose path the API key sits. Each poller fails on its own while the other keeps the arrivals current, and outside the service window a tick calls nothing and resolves. Within a tick each call settles apart: the tracker gets what answered, then the tick rejects with the first failure, so one line's broken page still leaves the other line tracked; a tick whose every call failed tracks nothing. A train-map line whose page holds no train is not a failure until it has had none for over 30 minutes, since each line is empty for a while after the window opens; then `subway-trainmap` rejects with `seoul-trainmap: line N: no train since <ISO instant>` (`unexpected_shape`).
 
 The mini app manifest pollers (`miniapp-manifest-<hostname>`, one per first-party origin, every 4 minutes, `src/miniapps/manifest/`) reject with a plain `Error` that names only the origin and what went wrong (`manifest 503 from <origin>`, `manifest redirected from <origin>`, a size cap, an abort or a `SyntaxError`), and store nothing on that tick. At 4 minutes each is declared on its second failed tick in a row, so a single timeout or reset that the next tick recovers from stays a `poller.tick_failed` debug line; a second is `poller.failing` and one Sentry event per failing spell. Sentry groups those events by error kind, not by origin, since every manifest poller throws from the same lines; the event's `poller` tag names the origin. They write no line of their own.
 
-`GET /miniapps/:id` reads what they stored (`MiniappsManifestService.shellFieldsFor`), one cached read for every origin:
-
-| Event | Level | When |
-| --- | --- | --- |
-| `miniapps.manifest.read_failed` | warn | The stored manifests could not be read and none was read before, so each detail serves the registry's own shell (`{}` merged); at most once every 10 minutes, with `suppressed`. A failed reload after a good read logs `cache.reload_failed` instead and serves the last read |
-
 Every reader of the mini app registry, the `miniapps` dataset, takes it through `MiniappsService.current` (`src/miniapps/`), with the read contract of every dataset: a failed reload after a good read logs `cache.reload_failed` and serves the last good revision.
-
-| Event | Level | When |
-| --- | --- | --- |
-| `miniapps.registry.missing` | error | The content database holds no `miniapps` document, so the routes that need the registry answer `503 MINIAPP_REGISTRY_UNAVAILABLE`; at most once a minute, with `suppressed` |
-| `miniapps.registry.invalid` | error | The stored registry fails its schema and is not served, with `revision` and `issues`; at most once a minute per revision |
-| `miniapps.registry.read_failed` | error | The registry could not be read and none was read before; at most once a minute, with `suppressed` |
-| `miniapps.registry.owner_mismatch` | error | A revision read disagrees with the first-party owners in `src/infra/origins.ts`, with `revision`, `path` and `reason`; once per revision per process, and the registry still serves |
-| `map.event_overlays.registry_unavailable` | error | A live festival's places were served with no registry ever read, every `miniapp` button dropped, with `layerSetId`; at most once a minute, with `suppressed` |
 
 A ui item left out because the registry revision read does not hold its mini app (`ui.home_layout.item_left_out`, `ui.campus_banners.item_left_out`, `ui.transit_layout.item_left_out`) carries `revision` and `registryRevision`, and is logged once per pair.
 

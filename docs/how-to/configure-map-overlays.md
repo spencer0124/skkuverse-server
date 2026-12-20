@@ -9,7 +9,7 @@ audience: internal
 
 # Configure Map Overlays
 
-> Everything the map can draw, and how to add or change one — which tier you edit, whether it needs a deploy, and what to check when a shape does not appear. The wire contract is [reference/map-overlays-api.md](../reference/map-overlays-api.md); why the module is shaped this way is [explanation/map-architecture.md](../explanation/map-architecture.md).
+> Everything the map can draw, and how to add or change one — which tier you edit, whether it needs a deploy, and what to check when a shape does not appear. The wire is `src/map/map.wire.ts` and `src/map/config/map-config.wire.ts`; how the module works is [explanation/map-architecture.md](../explanation/map-architecture.md), and why it is shaped this way is ADRs [0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md), [0029](../decisions/0029-festival-places-and-hours.md) and [0030](../decisions/0030-map-layers-and-chips.md).
 
 ## Overview
 
@@ -32,7 +32,7 @@ pins and shapes together — so a client draws the whole map with one fetch.
 | `groundImage` | No | No | an image pinned to a bounding box |
 
 The first three are real end to end. The rest are **reserved** — written down in
-[map-overlays-api.md §2.3](../reference/map-overlays-api.md), with the arm, the
+[ADR 0028, D3](../decisions/0028-map-overlays-one-schema-one-route-per-source.md), with the arm, the
 producer branch and the client component all still to build. See [Add a new overlay
 kind](#add-a-new-overlay-kind) for what that costs.
 
@@ -367,7 +367,7 @@ trusted answer; no line is committed
   the route test pins `4CAF50` for every route layer. A deploy.
 - **Which line lies on top:** the layer order in `BASE_LAYERS`; a later layer
   draws over an earlier one, so `jongro07_route` comes after
-  `jongro08_route` ([Draw order](../reference/map-overlays-api.md#draw-order)).
+  `jongro08_route` ([ADR 0028, D8](../decisions/0028-map-overlays-one-schema-one-route-per-source.md)).
 - **On by default:** set `defaultVisibleWhen` to `{ kind: "always" }` on the
   layer. It is served with the next `/map/config`.
 - **A line that did not update:** look for `bus.jongro.path_change_held` in the
@@ -407,13 +407,13 @@ sheet. Set `tapChip` to a chip id on its **category**:
 The wire carries `tap: { "kind": "chip", "chipId": … }`, and the app runs that
 chip exactly as the chip row would. The details route serves no sheet for the
 category. A push is refused for a `tapChip` naming no authored chip, and one on an
-`interactive: false` category. Contract: [map-overlays-api.md §2.6](../reference/map-overlays-api.md).
+`interactive: false` category. Contract: `overlayTap` in `src/map/map.wire.ts`.
 
 ### Say a category's pins name an area, not a spot
 
 When a category's places have no spot of their own — placed on the day,
 stacked on one point for an area — set `locationAccuracy: "area"` on the
-category. Absent means `"exact"`. Contract: [map-overlays-api.md §2.7](../reference/map-overlays-api.md).
+category. Absent means `"exact"`. Contract: `locationAccuracy` in `src/map/map.wire.ts`.
 
 ### Style a layer
 
@@ -475,7 +475,7 @@ edits:
 
 The three that cannot be geometry-tagged (`circle`, `multiPath`, `groundImage`)
 are the reason the union is tagged on the renderer at all; the argument is in
-[map-overlays-api.md §2.3](../reference/map-overlays-api.md).
+[ADR 0028, D3](../decisions/0028-map-overlays-one-schema-one-route-per-source.md).
 
 ## Troubleshooting
 
@@ -502,7 +502,8 @@ Work top-down — the earlier entries are far more common.
 
 ## Related
 
-- [reference/map-overlays-api.md](../reference/map-overlays-api.md) — the wire contract: the overlay schema, the `kind` rules, the ring guarantees
-- [reference/event-places.md](../reference/event-places.md) — the festival's storage and the window kill-switch runbook
+- [decisions/0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md) — the overlay schema, the `kind` rules, the ring guarantees
+- [decisions/0029](../decisions/0029-festival-places-and-hours.md) — festival places, hours and the pin ladder
+- [decisions/0030](../decisions/0030-map-layers-and-chips.md) — layer flags, chips and list facets
 - [explanation/map-architecture.md](../explanation/map-architecture.md) — why `src/map/` is shaped this way, and the order to read it in
 - [docs/README.md](../README.md) — writing rules

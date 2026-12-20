@@ -47,7 +47,7 @@ The ESKARA 2026 festival closed on 2026-10-09, so `BRIDGE_ORIGINS` leaves its or
 
 ### The first-party games
 
-A game is hosted like a mini app, one origin per game at `<id>.game.skkuverse.com`, but trusted apart. The app grants a page on a game origin only the game methods, checked per message against that game's id, and never opens it in a mini app's shell. So `GAME_ID_BY_FIRST_PARTY_ORIGIN` feeds none of the lists a mini app is trusted through: not the bridge, not CORS, not the manifest pollers. A game serves no manifest and reads no API. Which games are listed, and whether each is enabled, is the `games` dataset ([Games API](../reference/games-api.md)); which origin a game owns stays in code, and a push whose `entryUrl` is off that origin is refused.
+A game is hosted like a mini app, one origin per game at `<id>.game.skkuverse.com`, but trusted apart. The app grants a page on a game origin only the game methods, checked per message against that game's id, and never opens it in a mini app's shell. So `GAME_ID_BY_FIRST_PARTY_ORIGIN` feeds none of the lists a mini app is trusted through: not the bridge, not CORS, not the manifest pollers. A game serves no manifest and reads no API. Which games are listed, and whether each is enabled, is the `games` dataset ([List a hosted game](../how-to/edit-runtime-data.md#list-a-hosted-game)); which origin a game owns stays in code, and a push whose `entryUrl` is off that origin is refused.
 
 ## Rationale / trade-offs
 
@@ -76,6 +76,5 @@ Authored content is typed by hand, so without an allowlist any pasted URL (a sig
 ## Related
 
 - [how-to/register-a-miniapp.md](../how-to/register-a-miniapp.md) — adding a first-party origin
-- [reference/miniapps-api.md](../reference/miniapps-api.md) — `GET /app/config` `miniapps.origins`
-- [reference/games-api.md](../reference/games-api.md) — `GET /games` and the game origins a push checks against
-- [reference/map-overlays-api.md](../reference/map-overlays-api.md) — `webview` actions and image blocks
+- [how-to/edit-runtime-data.md](../how-to/edit-runtime-data.md#list-a-hosted-game) — listing a game and its origin
+- [decisions/0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md) — why a `webview` action ships absolute

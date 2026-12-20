@@ -3,13 +3,13 @@ title: Bus Live API — One Arrival Shape for Every Source
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
 # 0019. Bus Live API — One Arrival Shape for Every Source
 
-> Why `GET /bus/live/:groupId` and the stop page serve every realtime line, Jongno and HSSC alike, and every timetabled shuttle run in one arrival and one vehicle shape, and how the old realtime route is retired. Read it before you add a source, a field or an enum value to either route. Accepted 2026-10-22, D13 to D16 added 2026-10-23, D17 on 2026-10-24; the wire and the client rules are in [bus-live-api.md](../reference/bus-live-api.md), the flows in [bus architecture](../explanation/bus-architecture.md).
+> Why `GET /bus/live/:groupId` and the stop page serve every realtime line, Jongno and HSSC alike, and every timetabled shuttle run in one arrival and one vehicle shape, and how the old realtime route is retired. Read it before you add a source, a field or an enum value to either route. Accepted 2026-10-22, D13 to D16 added 2026-10-23, D17 on 2026-10-24; the wire is `src/bus/live/bus-live.wire.ts`, the flows in [bus architecture](../explanation/bus-architecture.md).
 
 ## Context
 

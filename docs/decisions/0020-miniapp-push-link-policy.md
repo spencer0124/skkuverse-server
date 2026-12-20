@@ -3,13 +3,13 @@ title: Mini-App Push Link Policy
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-10-26
+last-updated: 2026-12-20
 audience: internal
 ---
 
 # 0020. Mini-App Push Link Policy
 
-> Where a mini-app push may send the person who taps it, who may send one, and what a repeated send does. Read it before you change what the push route (`POST /miniapps/:id/notifications`, signed) accepts, its credentials or its retries. Accepted 2026-10-22; the 400 texts are in [miniapps-api.md](../reference/miniapps-api.md) ("5.2 `POST /miniapps/:id/notifications` (signed)").
+> Where a mini-app push may send the person who taps it, who may send one, and what a repeated send does. Read it before you change what the push route (`POST /miniapps/:id/notifications`, signed) accepts, its credentials or its retries. Accepted 2026-10-22; the 400 texts are the route's error messages in `src/miniapps/notifications/`.
 
 ## Status
 
@@ -46,7 +46,7 @@ A send may carry an `Idempotency-Key`. The key is stored on the row it writes, a
 
 ### D6. Each mini app signs its own calls
 
-Amended 2026-10-26. A mini app's backend sends on `POST /miniapps/:id/notifications` and reads its history on `GET /miniapps/:id/notifications/history`, signing each call with an Ed25519 key whose public half its registry entry's `sender` lists, beside its `status` and `scopes` ([miniapps-api.md](../reference/miniapps-api.md), "5.4 Signed calls"). The signature covers the `Idempotency-Key`, which a signed send must carry, so a captured send cannot be replayed under a new key, and a replay under its own key answers the stored outcome (D5). The server stores only public keys; `suspended` stops a sender within the registry cache TTL, without a deploy. Each send counts against configured per-app and global quotas. `MINIAPP_PUSH_AUTHORIZER` verifies ([ADR 0023](0023-perimeter-ports.md)) and takes no shared token. Rejected: a per-app HMAC secret, which the server would have to store and protect; it stays the fallback if a sender cannot sign Ed25519.
+Amended 2026-10-26. A mini app's backend sends on `POST /miniapps/:id/notifications` and reads its history on `GET /miniapps/:id/notifications/history`, signing each call with an Ed25519 key whose public half its registry entry's `sender` lists, beside its `status` and `scopes` ([miniapps-api.md](../reference/miniapps-api.md), "Signed calls"). The signature covers the `Idempotency-Key`, which a signed send must carry, so a captured send cannot be replayed under a new key, and a replay under its own key answers the stored outcome (D5). The server stores only public keys; `suspended` stops a sender within the registry cache TTL, without a deploy. Each send counts against configured per-app and global quotas. `MINIAPP_PUSH_AUTHORIZER` verifies ([ADR 0023](0023-perimeter-ports.md)) and takes no shared token. Rejected: a per-app HMAC secret, which the server would have to store and protect; it stays the fallback if a sender cannot sign Ed25519.
 
 There is no shared send token and no internal push route: `/internal/miniapps/*` answers 404. Every send carries an `Idempotency-Key`; rows stored before that rule carry none, so `SentNotificationDoc.idempotencyKey` stays optional.
 

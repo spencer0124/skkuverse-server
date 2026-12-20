@@ -28,7 +28,7 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 | Folder | Need | Contents |
 | --- | --- | --- |
 | `how-to/` | Get it done (a task) | Runbooks: the steps to reach one goal |
-| `reference/` | Look it up (information) | The authoritative facts: API contracts, specs, error codes |
+| `reference/` | Look it up (information) | Facts no code states: the logging conventions and the mini-app signing protocol. An API's shape is its `src/**/*.wire.ts` file |
 | `explanation/` | Understand it (context) | Why it is the way it is: the design rationale |
 | `decisions/` | — | ADR (`NNNN-kebab-title.md`) |
 | `plans/` | — | Work queues (`type: plan`); an item is deleted when it lands |
@@ -56,19 +56,11 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 
 Production configuration and data are kept outside this repository.
 
-### reference (contracts and specs)
+### reference
 
 | Document | Summary |
 | --- | --- |
-| [notices-api.md](reference/notices-api.md) | The `/notices/*`, `/v2/notices/*` and `/internal/notices/*` request and response contracts, error codes and file map |
-| [event-places.md](reference/event-places.md) | How festival places are stored, written and run: the `places` and `activations` collections, their indexes, the sheet importer, a place's `detail` (the sheet's body) and the media-origin photo rule, and the runbook for the window kill switch |
-| [map-code-map.md](reference/map-code-map.md) | Where each part of `src/map/` lives, boot-time vs request-time work, which test pins what, and a change map |
-| [map-overlays-api.md](reference/map-overlays-api.md) | The one overlay schema every map layer draws — pins, zones and route lines tagged by `kind` — the `defaultVisibleWhen`/`userConfigurable` layer flags, and `GET /map/config` + `/map/overlays/{campus,transit,event}` + `/map/overlays/event/details` |
-| [miniapps-api.md](reference/miniapps-api.md) | `GET /miniapps` + `/miniapps/:id` — index and detail fields, the `shell` merge order (default < registry < the mini app's own manifest), first-party manifest fetch rules, push validation, and the broadcast feed endpoints |
-| [bus-live-api.md](reference/bus-live-api.md) | `GET /bus/live/:groupId` — a realtime line's vehicles and each station's next arrivals in one shape for Jongno and the HSSC shuttle: arrivals as instants, statuses, stops away, vehicles and positions, stop ids and pole numbers, open-enum fallbacks and the client's clock, minute and marker rules |
-| [bus-stops-api.md](reference/bus-stops-api.md) | `GET /bus/stops` + `/bus/stops/:stopId/arrivals` — stop ids (a Jongno pole's nine-digit station id, with `seoul-<ARS number>` as a legacy alias; slugs for the shuttle and HSSC stops; aliases and stop areas), the stop list, the stop block, the live and timetable entries in configuration order, the next runs as scheduled arrivals, error codes, freshness and cost |
-| [subway-api.md](reference/subway-api.md) | `GET /subway/stations/:stationId/arrivals` — the served stations, each field, what `source` means, counting down from `arrivalAt` with the device clock, `stopsAway` and the previous and next stations, the stale fallback and what `SUBWAY=off` stops, error codes and upstream data notes — and `GET /internal/subway/accuracy`, the error report by station, direction, horizon and source |
-| [games-api.md](reference/games-api.md) | `GET /games` + `/games/:id` — the registry the app resolves a game id against before it opens a hosted game, what a push of the `games` dataset is checked for, and the first-party game origins |
+| [miniapps-api.md](reference/miniapps-api.md) | How a mini app's backend signs a push send and a history read: the headers, the string to sign, the refusals and a known-answer vector the server's tests read |
 | [logging.md](reference/logging.md) | What a log line contains (`event`, `reqId` = client id or CF-Ray), how to write one (lint-enforced), which lines become Sentry Issues, and what is never logged |
 | [cicd-and-branch-protection.md](cicd-and-branch-protection.md) | This repository's GitHub workflows, what CI checks, where deploys run instead (outside this repository), and the rules that protect `main` |
 
@@ -160,7 +152,7 @@ title: <Title Case title>
 type: how-to | reference | explanation | tutorial | adr | plan | postmortem
 status: draft | accepted | superseded | deprecated
 owner: spencer0124
-last-updated: YYYY-MM-DD
+last-updated: 2026-12-20
 audience: internal | public
 ---
 ```
@@ -198,6 +190,6 @@ After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. 
 
 ### 6. Lifecycle
 
-- When you split a legacy doc into Diátaxis, move the settled knowledge to `reference/` or `explanation/` and shrink the original to a `status: superseded` stub (a table of pointers). Do not delete it: that keeps its git history and inbound links.
+- When you split a legacy doc into Diátaxis, move the settled knowledge to `explanation/`, an ADR or a how-to and shrink the original to a `status: superseded` stub (a table of pointers). Do not delete it: that keeps its git history and inbound links.
 - A structural decision gets one ADR in `decisions/` (Context, Decision, Consequences).
 - When you find a doc that disagrees with the code, fix it on the spot, or at least leave a `> [!WARNING]` stale banner.

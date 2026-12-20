@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic, 2026-10-26: a sender's history as docs/reference/miniapps-api.md (5.3) describes it, one delivered row and one whose call was refused, written by hand when the signed history route made the shape public; no user data",
+  "_about": "Synthetic, 2026-10-26: a sender's history as miniAppNotificationHistory in src/miniapps/notifications/miniapps-notifications.wire.ts declares it, one delivered row and one whose call was refused, written by hand when the signed history route made the shape public; no user data",
   "data": [
     {
       "id": "5b0f3f5e-8a8c-4a63-9a43-1f1a4f3c2d10",

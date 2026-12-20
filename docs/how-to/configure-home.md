@@ -62,7 +62,7 @@ Try it on `_dev` first, then make the same edit in production with `--prod` on e
 ### Add a banner image
 
 1. **Prepare the image** at the slot's aspect ratio, because the app crops with `cover`. About 2160 px wide is enough; the slot is roughly 1030 px wide on a 3x phone.
-2. **Upload it first** to the media origin (`MEDIA_ORIGIN` in `src/infra/origins.ts`), under a key such as `home/banners/<slug>-<first 8 hex of its sha256>.jpg`. A push refuses an `imageUrl` off that origin (`isMediaUrl`), but nothing fetches the URL, so a key with no object behind it becomes a blank page on every phone. Never overwrite an object; a new image takes a new key (same rules as [event-places.md §5](../reference/event-places.md)). Check that `curl -sI <imageUrl>` answers 200 with the image's type before you push.
+2. **Upload it first** to the media origin (`MEDIA_ORIGIN` in `src/infra/origins.ts`), under a key such as `home/banners/<slug>-<first 8 hex of its sha256>.jpg`. A push refuses an `imageUrl` off that origin (`isMediaUrl`), but nothing fetches the URL, so a key with no object behind it becomes a blank page on every phone. Never overwrite an object; a new image takes a new key (same rules as [festival photos](configure-map-overlays.md#author-a-festivals-places-sheet)). Check that `curl -sI <imageUrl>` answers 200 with the image's type before you push.
 
 3. **Add the item** to the carousel's `items` in the working file:
 
@@ -153,7 +153,7 @@ Add a `miniapp_feed` section where the card should sit:
 }
 ```
 
-The entries come from `GET /miniapps/:id/notifications` (cached per replica, see [miniapps-api.md](../reference/miniapps-api.md) §5.1), not from the layout. `miniAppId` must be registered; `title` is optional; `limit` is 1–10 and defaults to 3. Remove the section to take the card down; no deploy is needed.
+The entries come from `GET /miniapps/:id/notifications` (cached per replica), not from the layout. `miniAppId` must be registered; `title` is optional; `limit` is 1–10 and defaults to 3. Remove the section to take the card down; no deploy is needed.
 
 ## Troubleshooting
 

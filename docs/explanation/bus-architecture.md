@@ -3,7 +3,7 @@ title: Bus Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-12-18
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -151,14 +151,14 @@ What the app reads, from `skkuverse-app/packages/shared/src/bus/parser.ts`:
 | realtime `buses`, `stationEtas` | Bus markers by `stationIndex` and the arrival text per station (`eta`, published as deprecated in favor of `arrivals[].message` and served unchanged until installed builds from before the arrivals OTA are gone) |
 | realtime `stationEtas[].arrivals`, `buses[].kind`, `buses[].tracked` | Not read yet; the app OTAs that show minutes, the second bus and crowding, and that move tracked buses between stations (falling back to `stationIndex` on an unknown kind or status) will |
 | realtime `tracked.trajectory`, `meta.serverNow` | Not read yet; the app OTA that animates tracked buses will move each along its trajectory against `serverNow` |
-| realtime `stationsVersion`, `/bus/config` Jongro `screen.stationsVersion` | Not read yet; the app OTA will refetch `/bus/config/:groupId` with `Cache-Control: no-cache` when the live route's differs, a revalidation the config's `ETag` answers ([bus-live-api.md](../reference/bus-live-api.md#stations-version)) |
+| realtime `stationsVersion`, `/bus/config` Jongro `screen.stationsVersion` | Not read yet; the app OTA will refetch `/bus/config/:groupId` with `Cache-Control: no-cache` when the live route's differs, a revalidation the config's `ETag` answers |
 | realtime `meta.currentTime`, `meta.totalBuses` | The screen header |
-| `GET /bus/live/:groupId` | Not read yet; the app OTA moves each realtime line screen to it, keeping its clock offset, minute and marker rules ([bus-live-api.md](../reference/bus-live-api.md)) |
+| `GET /bus/live/:groupId` | Not read yet; the app OTA moves each realtime line screen to it, keeping its clock offset, minute and marker rules ([ADR 0019](../decisions/0019-bus-live-api.md)) |
 | smart `days`, `selectedDate`, `status` | The schedule screen, opened on `selectedDate` |
 | smart entry `stopTimes`, `eta` | Times per stop, marked as estimated with their source |
 | `/bus/config` `screen.stops[].map` | The stop's map card, drawn only when the stop has `map` and `coords` |
 | `/bus/config` `screen.stops[].subwayStation` | Not read yet; the schedule screen's link to that station's arrivals (`/subway?station=<id>`), labeled with `title` as served |
-| `/bus/config` realtime stations' `stopId`, `GET /bus/stops/:stopId/arrivals`, `GET /bus/stops` | Not read yet; the app OTA that opens a stop page from a line's station list will, reading a `404` as "stop gone", and the shared map OTA will draw stop pins from the stop list and open each one's page by `id` ([bus-stops-api.md](../reference/bus-stops-api.md)) |
+| `/bus/config` realtime stations' `stopId`, `GET /bus/stops/:stopId/arrivals`, `GET /bus/stops` | Not read yet; the app OTA that opens a stop page from a line's station list will, reading a `404` as "stop gone", and the shared map OTA will draw stop pins from the stop list and open each one's page by `id` |
 
 ## Invariants
 

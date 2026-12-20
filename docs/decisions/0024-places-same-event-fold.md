@@ -3,7 +3,7 @@ title: The Places Map Folds One Event Posted in Several Notices
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-18
+last-updated: 2026-12-20
 audience: public
 ---
 
@@ -104,6 +104,6 @@ The rule misses 14 same-event pairs:
 
 ## Related
 
-- [notices-api.md](../reference/notices-api.md) ("GET /v2/notices/places"): the route's contract.
+- [ADR 0031, D4](0031-notice-v2-reads.md): why one cached read answers every window of the route.
 - [0005-notice-dispatch-content-group.md](0005-notice-dispatch-content-group.md): why push grouping is exact.
 - Umbrella ADRs 0001, 0012 and 0014 (`skkuverse/docs/decisions/`): who writes `dupOf`, and its exact keys.

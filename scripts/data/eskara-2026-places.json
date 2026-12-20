@@ -291,7 +291,7 @@
     "11:00-16:00, 10/2 14:00-19:00), not placeholders. The 부스 layer still",
     "shows itself 11:00-18:00 and hands over to 주점 at 18:00: goods on 10/2",
     "18:00-19:00 stay one 부스 chip away, which is what the layer window is for",
-    "(docs/reference/map-overlays-api.md §7, \"How to author the schedules\").",
+    "(docs/how-to/configure-map-overlays.md, \"Author a festival's layer windows\").",
     "",
     "Coordinates are the council's, stored at FULL precision as sent. Six 10/1",
     "plots are 10/2 plots too, and two are pub plots: 10/1 plot 1 is pub plot 6",
