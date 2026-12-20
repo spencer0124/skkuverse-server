@@ -1,8 +1,3 @@
-/**
- * The tests themselves stay honest (ADR 0011, D8): no focused,
- * skipped or todo test is ever committed, and every test body asserts
- * something.
- */
 import { numberedKeys } from "../helpers/architecture/comments";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { readSource } from "../helpers/architecture/tree";
@@ -24,7 +19,7 @@ export function assertionViolations(file: string, text: string): string[] {
   );
 }
 
-describe("test hygiene rules apply as specified", () => {
+describe("ADR 0011 D8: test hygiene rules apply as specified", () => {
   it.each([
     ['it.only("a", () => { expect(1).toBe(1); });', ["x.spec.ts: it.only"]],
     ['describe.skip("s", () => {});', ["x.spec.ts: describe.skip"]],
@@ -49,7 +44,7 @@ describe("test hygiene rules apply as specified", () => {
   });
 });
 
-describe("test hygiene", () => {
+describe("ADR 0011 D8: test hygiene", () => {
   const files = testFiles();
 
   it("commits no focused, skipped or todo test", () => {

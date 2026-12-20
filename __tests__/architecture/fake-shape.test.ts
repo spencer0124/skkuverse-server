@@ -1,12 +1,3 @@
-/**
- * Every fake follows one real class (ADR 0011, D3; tests.md). A file
- * under `__tests__/helpers/fakes/` is named `<module>/<name>.<role>.fake.ts`,
- * exactly one `src/<module>/**\/<name>.<role>.ts` exists and exports the class
- * `<Name>`, and the fake exports `class Fake<Name> implements PublicOf<<Name>>`.
- * `PublicOf` is what makes `npm run typecheck` fail when the real class gains
- * or renames a public member, so a fake without it drifts unnoticed.
- * `naming.test.ts` covers only `src/`.
- */
 import ts from "typescript";
 import { isExported } from "../helpers/architecture/ast";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -92,7 +83,7 @@ export function fakeShapeViolations(file: string, source: string, src: SrcTree):
   return [];
 }
 
-describe("fake shape rule applies as specified", () => {
+describe("ADR 0011 D3: fake shape rule applies as specified", () => {
   const FAKE = "__tests__/helpers/fakes/building/building.repository.fake.ts";
   const REAL = "src/building/building.repository.ts";
   const REAL_SOURCE = "export class BuildingRepository implements OnModuleInit {}";
@@ -187,7 +178,7 @@ describe("fake shape rule applies as specified", () => {
   });
 });
 
-describe("fake shape rule applies to perimeter port fakes", () => {
+describe("ADR 0011 D3: fake shape rule applies to perimeter port fakes", () => {
   const PORTS = "src/perimeter/perimeter.ports.ts";
   const PORTS_SOURCE = "export abstract class OriginTrust {}\nexport abstract class OutboundPolicy {}";
   const FAKE = "__tests__/helpers/fakes/perimeter/origin-trust.fake.ts";
@@ -205,7 +196,7 @@ describe("fake shape rule applies to perimeter port fakes", () => {
   });
 });
 
-describe("fake shape", () => {
+describe("ADR 0011 D3: fake shape", () => {
   it("names every fake after the one src/ class it implements through PublicOf", () => {
     const src: SrcTree = { files: sourceFiles(), read: readSource };
 

@@ -1,20 +1,6 @@
 /**
- * Every route is rate-limited or explicitly exempt (ADR 0010, D7).
- *
- * Limiters are middleware bound in a module's `configure()`:
- * `consumer.apply(XRateLimitMiddleware).forRoutes(...)`. A middleware counts as
- * a limiter when its class name ends in `RateLimitMiddleware`. A `forRoutes`
- * argument is a path string (Nest mounts it with app.use, so it covers that
- * path and everything below it), a `{ path, method }` object (mounted as
- * app.<method>: that exact path only), or a controller class. `.exclude()` is
- * rejected: the rule does not model it.
- *
- * Exempt: `health` and `internal/*` (machine callers behind the internal token).
- *
- * A limiter is one shared instance, so a route that two bindings of the same
- * limiter cover is counted twice per request: only the module that owns a URL
- * prefix binds it, and a sub-module under that prefix binds nothing. Two
- * different limiters on one route (general, then a stricter one) are fine.
+ * A `forRoutes` argument is a path string (Nest mounts it with app.use, so it covers that path and everything
+ * below it), a `{ path, method }` object (mounted as app.<method>: that exact path only), or a controller class.
  */
 import ts from "typescript";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -106,7 +92,7 @@ export function uncovered(routes: readonly Route[], bindings: readonly LimiterBi
     .map((r) => `${r.method} ${r.path}`);
 }
 
-describe("limiter coverage rule applies as specified", () => {
+describe("ADR 0010 D7: limiter coverage rule applies as specified", () => {
   const CONTROLLER = `
 @Controller("notices")
 export class NoticesController {
@@ -206,7 +192,7 @@ export class OverviewModule {
   });
 });
 
-describe("rate limiting", () => {
+describe("ADR 0010 D7: rate limiting", () => {
   it("covers every route that is not exempt", () => {
     const files = sourceFiles();
     const routes = files.flatMap((f) => routesIn(f, readSource(f)));

@@ -1,16 +1,3 @@
-/**
- * Every rate-limit class is bound by a route and driven to its refusal by a test (PR 232 F3, ADR 0023 D7). The limits
- * live in PERIMETER_SETTINGS, out of the code, so no test can name them; what the code holds is the class each binding
- * asks RATE_LIMIT_POLICY for. For each value of RATE_LIMIT_CLASSES:
- *
- *   - a limiter middleware in src/http/ asks `handlerFor("<class>")` and a module's configure() applies it, so a
- *     class no route binds, or a binding no module applies, fails here;
- *   - the RATE_LIMIT_POLICY contract drives every class to 429 (`it.each(RATE_LIMIT_CLASSES)` over a `toBe(429)`),
- *     and a spec in every implementation folder runs that contract: the LocalDev classes', and the overlay's when
- *     this checkout carries it (`implementationFolders`).
- *
- * `rate-limit-coverage` checks that each route is bound to a limiter; this checks that each class is.
- */
 import ts from "typescript";
 import { RATE_LIMIT_CLASSES } from "../../src/perimeter/perimeter.ports";
 import { parseSource } from "../helpers/architecture/ast";
@@ -65,7 +52,7 @@ export function drivesEveryClassTo429(file: string, source: string): boolean {
   });
 }
 
-describe("rate-limit class rule applies as specified", () => {
+describe("ADR 0023 D7: rate-limit class rule applies as specified", () => {
   const MIDDLEWARE = `
 export class NoticesRateLimitMiddleware {
   private readonly limiter = this.policy.handlerFor("notices");
@@ -96,7 +83,7 @@ const unrelated = map.handlerFor(name);`;
   });
 });
 
-describe("rate-limit classes", () => {
+describe("ADR 0023 D7: rate-limit classes", () => {
   it("are each asked for by a limiter middleware that a module applies", () => {
     const middlewares = filesUnder("src/http").filter((f) => f.endsWith("-rate-limit.middleware.ts"));
     const bindings = middlewares.flatMap((f) => handlerBindings(f, readSource(f)));

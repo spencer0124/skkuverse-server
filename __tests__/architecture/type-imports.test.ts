@@ -1,24 +1,3 @@
-/**
- * A type one feature takes from another comes from a file that declares
- * types (ADR 0010, D4): a type-only binding (`import type { … }`, or
- * `import { type X }`) whose specifier leaves its feature for another one
- * (`src/<a>/…` importing `src/<b>/…`) names a `.types`, `.document`,
- * `.schema` or `.wire` file. The feature's door, its `.module` and
- * `.service`, may be imported as a type too: a class injected by DI is
- * named by its own file. Shared folders (config, http, infra, scheduling,
- * shared) are not features. Specs are checked like sources.
- *
- * Type-only re-exports (`export type { X } from`), `export * from` and
- * `import("…").X` types count as type bindings too, and a folder import
- * (`"../../miniapps"`) names no type file.
- *
- * A value import across features is the ESLint feature boundary's
- * (eslint.config.js, `boundaries/feature/…`), which lets every type import
- * through; this rule says where those types come from.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
 import { importsOf, isSharedLayer, parseSource } from "../helpers/architecture/ast";
 import { parse } from "../helpers/architecture/names";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -48,7 +27,7 @@ export function typeImportViolations(file: string, source: string): string[] {
   return [...byTarget].map(([target, names]) => `${file} → ${target}: ${names.join(", ")}`);
 }
 
-describe("type import rule applies as specified", () => {
+describe("ADR 0010 D4: type import rule applies as specified", () => {
   const file = "src/ui/home/ui-home.mapper.ts";
 
   it.each([
@@ -87,7 +66,7 @@ describe("type import rule applies as specified", () => {
   });
 });
 
-describe("src/ type imports across features", () => {
+describe("ADR 0010 D4: src/ type imports across features", () => {
   it("come from a type file, or the feature's service or module", () => {
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 

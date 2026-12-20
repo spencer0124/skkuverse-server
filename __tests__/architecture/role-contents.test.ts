@@ -1,32 +1,3 @@
-/**
- * A role file holds what its role names (ADR 0010, D4): a `.rules` file
- * decides or computes, so it exports at least one function; a `.constants`
- * file holds values, so it exports no function; a `.schema` file holds zod
- * schemas, their types and parse helpers, so it exports no predicate (a
- * function named `is…`, `has…`, `can…`, `needs…` or `should…`, or one
- * declared to return a boolean or a type predicate). A decision a schema
- * needs is a refinement inside it or a function in `.rules`.
- *
- * A function is a `function` declaration, or a `const` bound to an arrow or
- * function expression, exported in place or through `export { … }`;
- * parentheses, `as` and `satisfies` around it are seen through, and so is a
- * call that wraps it (`memoize((x) => …)`). A `.constants` export also fails
- * when it is a class, holds code (an object of functions,
- * `Object.freeze(() => …)`) or is named as a predicate; a `.schema` export
- * fails when it re-exports a predicate by name or is an object with a
- * predicate member. Specs are not checked.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- *
- * A class role holds its class: in a module scope, a `.service`,
- * `.controller`, `.repository`, `.client` or `.poller` file declares no
- * top-level function, exported or not: no `function`, and no constant that
- * holds code (an arrow, an object of methods, a lookup table of arrows, a call
- * wrapping a function), and no second class. A decision goes to `.rules`, a reshape
- * to `.mapper`, Mongo syntax to `.query`, and a helper only the class uses
- * becomes its private method. Constants and types may sit beside the class.
- */
 import ts from "typescript";
 import { collect, exportsOf, isExported, isFunctionExpression, parseSource, skipOuter, type ExportedBinding } from "../helpers/architecture/ast";
 import { expectExempted } from "../helpers/architecture/exemptions";
@@ -135,7 +106,7 @@ export function classRoleFunctionViolations(file: string, source: string): strin
   return out;
 }
 
-describe("role contents rule applies as specified", () => {
+describe("ADR 0010 D4: role contents rule applies as specified", () => {
   it.each([
     ["a .rules function declaration", "src/x/x.rules.ts", "export function toX(n: number): number { return n; }"],
     ["a .rules arrow", "src/x/x.rules.ts", "export const isX = (n: number): boolean => n > 1;"],
@@ -191,7 +162,7 @@ describe("role contents rule applies as specified", () => {
   });
 });
 
-describe("src/ .rules, .constants and .schema files", () => {
+describe("ADR 0010 D4: src/ .rules, .constants and .schema files", () => {
   it("hold what their role names", () => {
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
@@ -199,7 +170,7 @@ describe("src/ .rules, .constants and .schema files", () => {
   });
 });
 
-describe("class role rule applies as specified", () => {
+describe("ADR 0010 D4: class role rule applies as specified", () => {
   it.each([
     ["a function declaration beside a service", "src/x/x.service.ts", "function reasonOf(): string { return ''; }\nexport class XService {}", ["reasonOf"]],
     ["an exported arrow beside a controller", "src/x/x.controller.ts", "export const parseId = (raw: string) => Number(raw);\nexport class XController {}", ["parseId"]],
@@ -227,7 +198,7 @@ describe("class role rule applies as specified", () => {
   });
 });
 
-describe("class-role files in the module scopes", () => {
+describe("ADR 0010 D4: class-role files in the module scopes", () => {
   it("declare no function beside their class", () => {
     const files = filesUnder("src").filter((f) => f.endsWith(".ts") && moduleScopes().some((scope) => inScope(f, scope)));
 

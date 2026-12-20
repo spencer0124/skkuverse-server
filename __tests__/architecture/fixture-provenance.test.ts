@@ -1,11 +1,3 @@
-/**
- * Every fixture says where its data came from (ADR 0011, D7). A JSON file under a
- * `fixtures/` folder is an object whose `_about` string either names the date
- * it was captured (`YYYY-MM-DD`, next to the source and what was trimmed) or
- * says it is synthetic or hand-written (and why it was never captured). Without
- * that, a stale capture and an invented payload look the same once the upstream
- * changes. Whether `_about` names the right endpoint is a reviewer's call.
- */
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource } from "../helpers/architecture/tree";
 
@@ -34,7 +26,7 @@ export function provenanceViolations(file: string, text: string): string[] {
   return [];
 }
 
-describe("fixture provenance rule applies as specified", () => {
+describe("ADR 0011 D7: fixture provenance rule applies as specified", () => {
   const FILE = "__tests__/nest/bus/fixtures/hssc-realtime.json";
 
   it.each([
@@ -81,7 +73,7 @@ describe("fixture provenance rule applies as specified", () => {
   });
 });
 
-describe("fixture provenance", () => {
+describe("ADR 0011 D7: fixture provenance", () => {
   it("gives every JSON fixture an _about that names its capture date or says it is synthetic", () => {
     const fixtures = filesUnder(".").filter(isFixture);
 

@@ -1,17 +1,3 @@
-/**
- * A service in a module scope has its spec (ADR 0011, D1): `x.service.ts`
- * → `x.service.spec.ts` in the same folder, over fakes. A service that only
- * delegates (a door that forwards to its repository, a call into a mapper the
- * mapper's spec covers) is exempt instead, in
- * `exemptions/service-specs.json` with the reason (helpers/architecture/
- * exemptions.ts). An exempt service keeps the shape its reason claims
- * (`delegationProblems`): no branch (`if`, `?:`, `switch`, `&&`, `||`, `??`)
- * and no loop in any method, and at most MAX_DELEGATION_STATEMENTS
- * statements per method. A service that grows a decision fails here until it
- * gets its spec, whatever its reason says.
- *
- * Every module scope is checked, and there is no allowlist.
- */
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -58,7 +44,7 @@ export function delegationProblems(file: string, source: string): string[] {
     );
 }
 
-describe("service spec rule applies as specified", () => {
+describe("ADR 0011 D1: service spec rule applies as specified", () => {
   it("asks a spec of each service in a scope, next to it, and nothing outside the scopes", () => {
     const files = [
       "src/a/a.service.ts",
@@ -116,7 +102,7 @@ describe("service spec rule applies as specified", () => {
   });
 });
 
-describe("delegation shape applies as specified", () => {
+describe("ADR 0011 D1: delegation shape applies as specified", () => {
   it("passes a service that forwards, and flags a branch, a loop or a long method", () => {
     const source = `
 export class XService {
@@ -140,7 +126,7 @@ export class XService {
   });
 });
 
-describe("services in the module scopes", () => {
+describe("ADR 0011 D1: services in the module scopes", () => {
   it("have a sibling spec or a reasoned exemption", () => {
     expectExempted(RULE, servicesWithoutSpecs(filesUnder("src"), moduleScopes()));
   });

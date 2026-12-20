@@ -1,15 +1,8 @@
 /**
- * A static route is registered before a parameter route that would catch it
- * (ADR 0010, D3).
- *
- * Express answers with the first route that matches, and Nest registers
- * routes module by module in scan order: depth first from `AppModule`, a
- * module before its imports, each module once (`scanForModules` in
- * `@nestjs/core/scanner.js`), then each module's controllers in order and each
- * controller's handlers in declaration order. So when a sub-module shares its
- * parent's URL prefix, `/building/:skkuId` registered first would answer
- * `GET /building/search` with a 400. This rule replays that order from the
- * source and fails when an earlier route's pattern matches a later route.
+ * Express answers with the first route that matches, and Nest registers routes module by module in scan order:
+ * depth first from `AppModule`, a module before its imports, each module once (`scanForModules` in
+ * `@nestjs/core/scanner.js`), then each module's controllers in order and each controller's handlers in
+ * declaration order.
  */
 import ts from "typescript";
 import { routesIn, type Route } from "../helpers/architecture/routes";
@@ -88,7 +81,7 @@ export function shadowedRoutes(ordered: readonly Route[]): string[] {
   return out;
 }
 
-describe("route order rule applies as specified", () => {
+describe("ADR 0010 D3: route order rule applies as specified", () => {
   const CONTROLLERS = `
 @Controller("building")
 export class BuildingController {
@@ -126,7 +119,7 @@ export class BuildingSearchController {
   });
 });
 
-describe("routes", () => {
+describe("ADR 0010 D3: routes", () => {
   it("register static paths before the parameter paths that would catch them", () => {
     const files = sourceFiles();
     const read = (f: string) => ({ file: f, source: readSource(f) });

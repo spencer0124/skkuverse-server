@@ -1,11 +1,3 @@
-/**
- * The drift check of the produced contracts (ADR 0010, D13). The `*.json` files directly in
- * `contracts/produced/` must equal what the `.wire` files export today:
- * `index.json` and one `<id>.schema.json` per zod export. `npm test` runs
- * this, so CI fails on a stale artifact; `npm run contracts:export` runs this
- * file alone with `CONTRACTS_WRITE=1`, which rewrites the files that differ
- * and deletes an orphaned `<id>.schema.json`. `fixtures/` is never touched.
- */
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -19,7 +11,7 @@ import {
   writeProduced,
 } from "../helpers/contracts/produced";
 
-describe("drift check applies as specified", () => {
+describe("ADR 0010 D13: drift check applies as specified", () => {
   let dir: string;
 
   beforeEach(() => {
@@ -101,7 +93,7 @@ describe("drift check applies as specified", () => {
   });
 });
 
-describe("contracts/produced/", () => {
+describe("ADR 0010 D13: contracts/produced/", () => {
   it("matches what the .wire files export (CONTRACTS_WRITE=1 rewrites it)", () => {
     const expectedFiles = producedFiles(wireSchemas(wireModules()), sourceRoutes());
     if (process.env.CONTRACTS_WRITE === "1") {

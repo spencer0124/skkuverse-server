@@ -1,8 +1,3 @@
-/**
- * Every handler of an `internal/` route asks INTERNAL_AUTHORIZER before it runs (ADR 0023, D8): it carries
- * `@InternalRoute(<scope>)` with a scope of `INTERNAL_SCOPES` on the handler itself, which sets the scope and binds
- * `InternalScopeGuard` in one decorator, so a new internal route without it fails here instead of answering anyone.
- */
 import ts from "typescript";
 import { INTERNAL_SCOPES } from "../../src/perimeter/perimeter.ports";
 import { routeHandlersIn } from "../helpers/architecture/routes";
@@ -24,7 +19,7 @@ export function unscopedInternalHandlers(file: string, source: string): string[]
     .map(({ method, path }) => `${file}: ${method} /${path}`);
 }
 
-describe("internal scopes", () => {
+describe("ADR 0023 D8: internal scopes", () => {
   it("put @InternalRoute on every internal handler under src/", () => {
     const unscoped = sourceFiles()
       .filter((file) => file.endsWith(".controller.ts"))

@@ -1,18 +1,3 @@
-/**
- * Inside a feature, dependencies point from a sub-module to its parent
- * (ADR 0010, D3):
- *
- *   - a child imports anything of its ancestors (their module, providers,
- *     documents, types, rules, mappers, schemas);
- *   - a parent never imports a child: `app.module.ts` registers sub-modules;
- *   - siblings and cousins meet only through a `.module` or `.service`, or
- *     `import type`.
- *
- * A spec follows its subject's direction too, in the module scopes: a root
- * spec that imports a child is testing the child, so it moves to the child's
- * folder. JSON assets are not checked. Imports that leave the feature are the ESLint feature boundaries'
- * job.
- */
 import path from "path";
 import { importsOf, isSharedLayer, parseSource, resolveRelative } from "../helpers/architecture/ast";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";
@@ -47,7 +32,7 @@ export function subModuleViolations(file: string, source: string, scopes: readon
   return [...new Set(out)];
 }
 
-describe("sub-module direction rule applies as specified", () => {
+describe("ADR 0010 D3: sub-module direction rule applies as specified", () => {
   it("lets a child import its ancestors, and siblings meet through a module, a service or a type", () => {
     const file = "src/building/search/building-search.service.ts";
     const source = [
@@ -112,7 +97,7 @@ describe("sub-module direction rule applies as specified", () => {
   });
 });
 
-describe("sub-modules", () => {
+describe("ADR 0010 D3: sub-modules", () => {
   it("depend on their parents, never the reverse, and meet siblings through providers or types", () => {
     const specs = filesUnder("src").filter((f) => f.endsWith(".spec.ts"));
     expectAllowlisted(

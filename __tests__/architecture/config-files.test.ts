@@ -1,15 +1,3 @@
-/**
- * A committed config file fails the boot with every issue (ADR 0010, D5): a
- * `.config.ts` in a module scope that reads a file (`readFileSync`, or an
- * import or `require` of a `.json`) parses it through `parseConfigFile`
- * (`src/infra/config-file.ts`), imported from there, so every issue is
- * thrown with its path in one line. A `.config.ts` that holds TypeScript
- * values only reads no file and is not checked.
- *
- * A file that keeps its own parse for a reason is exempt in
- * `exemptions/config-files.json` (helpers/architecture/exemptions.ts).
- * Every module scope is checked, and there is no allowlist.
- */
 import ts from "typescript";
 import { calleeName, collect, importsOf, parseSource } from "../helpers/architecture/ast";
 import { expectExempted } from "../helpers/architecture/exemptions";
@@ -63,7 +51,7 @@ export function unparsedConfigFiles(files: readonly string[], scopes: readonly s
     .sort();
 }
 
-describe("config file rule applies as specified", () => {
+describe("ADR 0010 D5: config file rule applies as specified", () => {
   const PARSES = [
     'import fs from "fs";',
     'import { parseConfigFile } from "../../infra/config-file";',
@@ -110,7 +98,7 @@ describe("config file rule applies as specified", () => {
   });
 });
 
-describe(".config files in the module scopes", () => {
+describe("ADR 0010 D5: .config files in the module scopes", () => {
   it("read files only in a .config.ts, each parsed through parseConfigFile, or are exempt with a reason", () => {
     expectExempted(RULE, unparsedConfigFiles(filesUnder("src"), moduleScopes(), readSource));
   });

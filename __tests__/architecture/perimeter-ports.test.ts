@@ -1,11 +1,3 @@
-/**
- * Every perimeter port has what ADR 0023 (D2 and D7) promises a reader of the public code: a fake a route test
- * passes (`__tests__/helpers/fakes/perimeter/<port>.fake.ts`, `Fake<Port>`), a contract suite every implementation
- * runs (`__tests__/helpers/perimeter/<port>.contract.ts`, `describe<Port>Contract`), and a local-development class
- * (`src/perimeter/local-dev/<port>.ts`, `LocalDev<Port>`). Each contract suite runs over the LocalDev classes and,
- * when this checkout carries the overlay, over it too (`implementationFolders`). The records below are typed by the
- * port names, so a new port fails the type check here until all three exist.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { contractRunnersIn, implementationFolders } from "../helpers/architecture/perimeter-runners";
@@ -65,7 +57,7 @@ const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLo
 const pascal = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
 const exists = (file: string): boolean => fs.existsSync(path.join(ROOT, file));
 
-describe("perimeter ports", () => {
+describe("ADR 0023 D2, ADR 0023 D7: perimeter ports", () => {
   it.each(PORT_NAMES)("give %s a fake named after the port", (name) => {
     const fake = FAKES[name][`Fake${pascal(name)}`];
 

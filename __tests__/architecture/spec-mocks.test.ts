@@ -1,35 +1,3 @@
-/**
- * Only a boundary spec doubles the process boundary itself (ADR 0011, D1;
- * `.claude/rules/tests.md`, "What to double"). A service spec runs over the
- * repository and client fakes, so the query a fake copies is pinned once, in
- * the repository spec, and a service spec never depends on how the driver is
- * called.
- *
- * In a module scope, these appear only in a `*.repository.spec.ts` or
- * `*.client.spec.ts`:
- *
- *   - `jest.mock` (or `doMock`, `setMock`, `unstable_mockModule`) of a seam that leaves the process: the
- *     Mongo client (`src/infra/db`), the collections over it
- *     (`src/infra/mongo`), the driver itself (`mongodb`), the FCM call
- *     (`src/infra/fcm`) and `axios`. The seams' own specs
- *     (`src/infra/db.spec.ts`, `src/infra/mongo.spec.ts`,
- *     `src/infra/fcm.spec.ts`) may mock what they wrap;
- *   - `jest.spyOn(<X>Repository.prototype, …)` or
- *     `jest.spyOn(<X>Client.prototype, …)`, a cast around it included: a spy
- *     on the real class instead of its fake (`jest.replaceProperty` counts
- *     as a spy);
- *   - `jest.spyOn(axios, …)` on the axios import (or its `.default`), and an
- *     assignment to one of its members (`axios.get = jest.fn()`);
- *   - `new <X>Repository(…)` or `new <X>Client(…)`: the real class, spied on
- *     or not, where its fake (`Fake<X>…`) belongs.
- *
- * A class is read by the name it is exported under, so an alias
- * (`import { MapRepository as Repo }`) is no way around the rule.
- *
- * Mocking the logger, or a module that is not a seam, is not checked here.
- * There is no allowlist; a test that has no fake to use instead is exempt with
- * its reason in `exemptions/spec-mocks.json`.
- */
 import ts from "typescript";
 import { importsOf, parseSource, resolveSpecifier, skipOuter } from "../helpers/architecture/ast";
 import { expectExempted } from "../helpers/architecture/exemptions";
@@ -104,7 +72,7 @@ function testFilesInScopes(scopes: readonly string[]): string[] {
     .filter((f) => scopes.some((scope) => inScope(f, scope)));
 }
 
-describe("spec mock rule applies as specified", () => {
+describe("ADR 0011 D1, ADR 0011 D2: spec mock rule applies as specified", () => {
   it.each([
     ["the Mongo collections, relative", "src/x/y/x-y.service.spec.ts", 'jest.mock("../../infra/mongo", () => ({}));', ["jest.mock(src/infra/mongo)"]],
     ["the Mongo client, through doMock", "src/x/x.service.spec.ts", 'jest.doMock("../infra/db");', ["jest.mock(src/infra/db)"]],
@@ -148,7 +116,7 @@ describe("spec mock rule applies as specified", () => {
   });
 });
 
-describe("specs in the module scopes", () => {
+describe("ADR 0011 D1, ADR 0011 D2: specs in the module scopes", () => {
   it("double Mongo, axios and real repositories or clients only in repository and client specs", () => {
     const violations = testFilesInScopes(moduleScopes()).flatMap((f) => specMockViolations(f, readSource(f)));
 

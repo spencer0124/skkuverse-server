@@ -1,27 +1,3 @@
-/**
- * The ESLint blocks that hold the module scopes cover all of them (ADR 0010
- * D9: "a new module is bound from its first file"; PR 255 F1). Nothing else
- * checks a block's `files` or a glob in its `ignores`, so one narrowed glob
- * would free a whole module from its role caps, its TypeScript rules or a
- * boundary while every other architecture test passes.
- *
- * For the blocks named `size/<role>`, `size-ratchets/migrated`,
- * `migrated/…`, `naming/generic-names`, `specs/fixed-clock` and
- * `boundaries/…`:
- *
- *   - `files` holds each glob rebuilt here from `moduleScopes()`, the way
- *     eslint.config.js builds it, not read back from the config: a scope
- *     block covers every scope's files of its role, a `src/**` boundary block
- *     all of `src/`, and the feature boundaries every depth of every feature
- *     that holds a file;
- *   - `ignores` holds only a role glob over all of `src/` (`**\/*.<role>.ts`
- *     or `src/**\/*.<role>.ts`), the two Mongo owners or a vendored source
- *     (`.contracts.lock.json`).
- *
- * The root module's size is the one file whose cap rises with the module
- * count; it keeps its role block and takes its own `size-caps.json` entry, so
- * no block ignores it.
- */
 import { Linter } from "eslint";
 import { SHARED_LAYERS } from "../helpers/architecture/ast";
 import { vendoredSources } from "../helpers/architecture/comments";
@@ -114,7 +90,7 @@ export function tooDeep(srcFiles: readonly string[]): string[] {
   return srcFiles.filter((f) => f.endsWith(".ts") && f.split("/").length - 2 > FEATURE_DEPTHS && !SHARED_LAYERS.includes(f.split("/")[1] ?? ""));
 }
 
-describe("scope block rule applies as specified", () => {
+describe("ADR 0010 D9: scope block rule applies as specified", () => {
   const scopes = ["src/app.module.ts", "src/building/", "src/infra/", "src/notices/"];
   const none = new Set<string>();
   const block = (name: string, files: string[], ignores?: string[]): Linter.Config => ({ name, files, ...(ignores ? { ignores } : {}) });
@@ -187,7 +163,7 @@ describe("scope block rule applies as specified", () => {
   });
 });
 
-describe("the ESLint scope blocks", () => {
+describe("ADR 0010 D9: the ESLint scope blocks", () => {
   it("cover every module scope, and ignore no scope's file but by role", () => {
     const scopes = moduleScopes();
 

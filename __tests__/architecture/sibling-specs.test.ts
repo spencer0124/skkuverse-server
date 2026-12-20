@@ -1,19 +1,3 @@
-/**
- * A role file whose test sits next to it has that test (ADR 0011, D1):
- * `x.rules.ts` → `x.rules.spec.ts` in the same folder. The roles are the pure
- * ones, `.rules`, `.mapper`, `.schema` and the shared `.util`, and the
- * adapters, `.repository`, `.client` and `.poller`. A `.rules` file always
- * holds a function (role-contents.test.ts), so it always needs a spec.
- *
- * The other roles are tested elsewhere or by judgment: a controller and a
- * module by the route and architecture tests, a `.wire` by
- * `__tests__/contracts/`, a `.query` through its repository's spec (no new
- * structure pins), and a `.service` by a spec only when it composes more than
- * a delegation.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
 import { EXEMPT, parse } from "../helpers/architecture/names";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { filesUnder } from "../helpers/architecture/tree";
@@ -37,7 +21,7 @@ export function missingSpecs(files: readonly string[]): string[] {
     .sort();
 }
 
-describe("sibling spec rule applies as specified", () => {
+describe("ADR 0011 D1: sibling spec rule applies as specified", () => {
   it.each([...SPEC_ROLES])("fails a .%s file without its spec", (role) => {
     const file = `src/x/x.${role}.ts`;
 
@@ -97,7 +81,7 @@ describe("sibling spec rule applies as specified", () => {
   });
 });
 
-describe("src/ role files", () => {
+describe("ADR 0011 D1: src/ role files", () => {
   it("have a sibling spec", () => {
     expectAllowlisted(RULE, missingSpecs(filesUnder("src")));
   });

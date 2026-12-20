@@ -1,9 +1,3 @@
-/**
- * The raw body is captured only on the paths in `RAW_BODY_ROUTE_PATHS` (ADR 0023, D6), and a handler that hands
- * `rawBody` to a push call reads undefined anywhere else, so every POST would be unverifiable. Every handler under
- * src/ that reads `rawBody` is on a listed path, and every listed path has such a handler, so the list neither
- * misses a signed route nor keeps bytes no handler reads.
- */
 import ts from "typescript";
 import { RAW_BODY_ROUTE_PATHS } from "../../src/miniapps/notifications/miniapps-notifications.constants";
 import { collect } from "../helpers/architecture/ast";
@@ -21,7 +15,7 @@ export function rawBodyHandlers(file: string, source: string): string[] {
 
 const pathOf = (route: string): string => route.slice(route.indexOf(" ") + 1);
 
-describe("raw body routes", () => {
+describe("ADR 0023 D6: raw body routes", () => {
   const routes = sourceFiles()
     .filter((file) => file.endsWith(".controller.ts"))
     .flatMap((file) => rawBodyHandlers(file, readSource(file)));

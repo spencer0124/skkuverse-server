@@ -1,50 +1,4 @@
-/**
- * Every Mongo read in a `*.repository.ts` is bounded or cached (ADR 0010, D2).
- * An unbounded hot read is a cost and an outage risk at once.
- *
- * A read is a call to `find`, `findOne`, `aggregate`, `countDocuments`,
- * `estimatedDocumentCount` or `distinct`. It is:
- *
- *   - bounded when its options object literal has a `maxTimeMS` property, or
- *     a `.maxTimeMS(...)` call follows it in the cursor chain;
- *   - cached when it sits inside a `createCachedLoader(...)` call, or inside a
- *     method or function that the loader's `load` callback calls
- *     (`load: () => this.loadAll()`, `load: loadAll`).
- *
- * `maxTimeMS: 0` means no limit, so it does not count.
- *
- * `find`/`findOne` whose first argument is a function are Array methods, not
- * reads. The check is syntactic: an options object passed through a variable
- * does not count, so write the literal at the call.
- *
- * Data written outside src/ is parsed where it is read (ADR 0010, D2;
- * `.claude/rules/architecture.md`). A document type is written outside src/
- * when a repository reads it and no `src/` repository creates a document of
- * it: no `insertOne` or `insertMany`, and no write whose arguments, or the
- * locals they name, hold `upsert: true`. A type src/ only updates stays
- * written outside src/, as the push fields the dispatch stamps on a crawler
- * notice leave `NoticeDoc` the crawler's. An upsert the check cannot see
- * leaves its type checked, so a miss fails loudly rather than switching the
- * check off. A read that D2 types instead of parsing is a reasoned entry in
- * `exemptions/repository-reads.json`.
- * In a module scope a repository opens a collection only in a private
- * accessor declared to return `Collection<Type>` whose whole body returns
- * `mongoCollection(…)`. A repository read of a collection of that type
- * (`this.<accessor>().find(…)`, or through a local `const` assigned from the
- * accessor) must:
- *
- *   - pass a `projection` of at least one included field in its options
- *     object literal (written there, a top-level `const` it names, or a
- *     `const` a `.query` file exports, which a fake can share), so it loads
- *     only what the flow uses; and
- *   - parse the read's result through a schema imported from a `.schema` file
- *     (`parseEach(docs, schema, …)`, `schema.parse(…)`, `schema.safeParse(…)`):
- *     the read itself or the local it is assigned to, in the member that
- *     reads, or handed to a member that parses its parameter.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
+// MongoDB reads `maxTimeMS: 0` as no limit, so it does not bound a read.
 import ts from "typescript";
 import {
   MONGO_READ_OPTIONS_ARG,
@@ -400,7 +354,7 @@ export function externalReadViolations(
   return out;
 }
 
-describe("external read rule applies as specified", () => {
+describe("ADR 0010 D2: external read rule applies as specified", () => {
   const REPOSITORY = `
 import { placeDoc } from "./x.schema";
 import { parseEach } from "../shared/zod-list.util";
@@ -443,7 +397,7 @@ export class XRepository {
   });
 });
 
-describe("repository read rule applies as specified", () => {
+describe("ADR 0010 D2: repository read rule applies as specified", () => {
   const FIXTURE = `
 import { createCachedLoader } from "../infra/cached-loader";
 import { HOT_READ_MAX_TIME_MS } from "../infra/db";
@@ -517,7 +471,7 @@ export class R {
   });
 });
 
-describe("repository reads", () => {
+describe("ADR 0010 D2: repository reads", () => {
   it("are bounded by maxTimeMS or served through createCachedLoader", () => {
     expectAllowlisted(
       "repository-reads",
@@ -528,7 +482,7 @@ describe("repository reads", () => {
   });
 });
 
-describe("external read rule reads every shape of a read (PR 229)", () => {
+describe("ADR 0010 D2: external read rule reads every shape of a read (PR 229)", () => {
   const T = new Set(["PlaceDoc"]);
   const repository = (body: string): string => `
 import { placeDoc } from "./x.schema";
@@ -586,7 +540,7 @@ export class XRepository {
 
 });
 
-describe("external read rule finds the types written outside src/", () => {
+describe("ADR 0010 D2: external read rule finds the types written outside src/", () => {
   it("counts a type as written outside src/ when src/ reads it and no repository creates a document of it", () => {
     const repositories = new Map([
       [
@@ -628,7 +582,7 @@ describe("external read rule finds the types written outside src/", () => {
   });
 });
 
-describe("external read rule checks a type src/ only updates (PR 249 F9)", () => {
+describe("ADR 0010 D2: external read rule checks a type src/ only updates (PR 249 F9)", () => {
   it("asks the projection and the parse of a read whose type src/ stamps but never creates", () => {
     const source = `
 export class XRepository {
@@ -647,7 +601,7 @@ export class XRepository {
   });
 });
 
-describe("repository reads of documents written outside src/", () => {
+describe("ADR 0010 D2: repository reads of documents written outside src/", () => {
   it("open collections only through a private Collection<T> accessor, in the module scopes", () => {
     const files = sourceFiles().filter((f) => f.endsWith(".repository.ts") && moduleScopes().some((scope) => inScope(f, scope)));
 

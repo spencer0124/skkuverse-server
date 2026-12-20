@@ -1,17 +1,3 @@
-/**
- * A name means one schema in a module (ADR 0010, D13): no `.schema.ts` and
- * `.wire.ts` of the same top-level module (`src/<module>/`, its sub-modules
- * included) export the same identifier. A `.schema` that wraps a wire schema
- * names the wrapper apart (`homeLayoutFile` wraps the wire's `homeLayout`), so
- * an import never picks one where the other was meant.
- *
- * Names exported in place, through `export { … }`, destructured or
- * re-exported count, types included; an `export * from` a file of this
- * repository counts as all of that file's names.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
 import { exportedNamesDeep, exportsOf, parseSource } from "../helpers/architecture/ast";
 import { parse } from "../helpers/architecture/names";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -42,7 +28,7 @@ export function schemaWireNameViolations(files: readonly string[], read: (file: 
     .sort();
 }
 
-describe("schema/wire name rule applies as specified", () => {
+describe("ADR 0010 D13: schema/wire name rule applies as specified", () => {
   it("reads names exported in place, through export { … } and re-exported, types included", () => {
     const source = [
       'import { z } from "zod";',
@@ -98,7 +84,7 @@ describe("schema/wire name rule applies as specified", () => {
   });
 });
 
-describe("src/ .schema and .wire files", () => {
+describe("ADR 0010 D13: src/ .schema and .wire files", () => {
   it("export no identifier twice within a module", () => {
     expectAllowlisted(RULE, schemaWireNameViolations(filesUnder("src"), readSource));
   });

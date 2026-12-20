@@ -1,15 +1,3 @@
-/**
- * A `.constants` export is a value production code reads (ADR 0010, D4). A
- * constant that only its own file reads needs no export, and one that only a
- * test reads lets the code that should derive from it restate it instead:
- * adding a block type to `PLACE_BLOCK_TYPES` compiled, while the readers kept
- * their own lists and dropped the new type as unknown.
- *
- * In a module scope, each export of a `.constants.ts` file is imported by
- * name by a non-spec `src/` file other than its own (a relative import that
- * resolves to the constants file). A reasoned exemption is in
- * `exemptions/constants-read.json`.
- */
 import ts from "typescript";
 import { exportsOf, importsOf, parseSource } from "../helpers/architecture/ast";
 import { expectExempted } from "../helpers/architecture/exemptions";
@@ -55,7 +43,7 @@ export function unreadConstants(sources: ReadonlyMap<string, string>, scopes: re
     });
 }
 
-describe("constants-read rule applies as specified", () => {
+describe("ADR 0010 D4: constants-read rule applies as specified", () => {
   const sources = new Map([
     ["src/x/x.constants.ts", "export const READ = 1;\nexport const OWN = 2;\nconst LOCAL = 3;\nexport const TYPED = 4;\nexport { LOCAL };\nexport const ALIASED = 5;\nconst USES = OWN;"],
     ["src/x/y/x-y.mapper.ts", 'import { READ, ALIASED as A } from "../x.constants";\nimport type { TYPED } from "../x.constants";'],
@@ -81,7 +69,7 @@ describe("constants-read rule applies as specified", () => {
   });
 });
 
-describe("constants in the module scopes", () => {
+describe("ADR 0010 D4: constants in the module scopes", () => {
   it("are exported only when other production code reads them", () => {
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 

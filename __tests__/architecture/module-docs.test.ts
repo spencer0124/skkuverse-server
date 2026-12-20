@@ -1,19 +1,3 @@
-/**
- * Every feature module has one architecture doc in one fixed shape
- * (ADR 0010, D14): `docs/explanation/<m>-architecture.md`,
- * linked from the explanation table of docs/README.md and loaded for agents by
- * `.claude/rules/<m>.md`.
- *
- * A doc has the six frontmatter keys, one H1 equal to its title and a `> `
- * summary, exactly the six H2 sections and nothing deeper, `None.` in an empty
- * section, the context table and the glossary once each, no other table but
- * at most one `Field | App use` table in Structure, which no doc needs (ADR
- * 0026, D4), one flowchart in Structure, no digit outside code spans, fences,
- * links and frontmatter, no history phrase, at most 200 lines, and links that
- * resolve. docs/_module-template.md passes the
- * same structure checks, and the MD043 override in docs/.markdownlint-cli2.jsonc
- * names the template and exactly the feature modules' docs.
- */
 import path from "path";
 import ts from "typescript";
 import { HISTORY_PHRASES } from "../helpers/architecture/history";
@@ -329,7 +313,7 @@ const problems = (text: string, opts: Partial<DocOptions> = {}) =>
   docViolations(text, { ...OPTIONS, ...opts }).map((v) => v.replace(`${OPTIONS.file}: `, ""));
 const TEMPLATE_DOC = swap(swap(swap(DOC, "title: Bus Architecture", `title: ${TEMPLATE_TITLE}`), "# Bus Architecture", `# ${TEMPLATE_TITLE}`), "last-updated: 2026-10-11", `last-updated: ${TEMPLATE_DATE}`);
 
-describe("module-docs rule applies as specified", () => {
+describe("ADR 0010 D14: module-docs rule applies as specified", () => {
   it("passes a conforming doc, index entry and rules file", () => {
     const violations = moduleDocViolations(INPUT);
 
@@ -463,7 +447,7 @@ describe("module-docs rule applies as specified", () => {
     expect(problems(twice)).toEqual(['2 "System | Gives | Enters at" tables in Context, expected one']);
   });
 
-  it("requires no Field | App use table, and allows at most one in Structure", () => {
+  it("ADR 0026 D4: requires no Field | App use table, and allows at most one in Structure", () => {
     const table = "| Field | App use |\n| --- | --- |\n| `eta` | `BusScreen` |\n";
     const without = swap(DOC, table, "");
     const twice = swap(DOC, table, `${table}\n${table}`);
@@ -552,7 +536,7 @@ describe("module-docs rule applies as specified", () => {
   });
 });
 
-describe("module docs", () => {
+describe("ADR 0010 D14: module docs", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 

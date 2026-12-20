@@ -1,28 +1,3 @@
-/**
- * The size ratchets (eslint.config.js, block "size-ratchets"; ADR 0010, D9)
- * stay tight. ESLint already fails anything over a limit; this fails a limit
- * that has drifted above the worst file or function, which would let new code
- * grow into the slack. Lines may sit within MARGIN of the worst so that a
- * small edit to the worst file does not force a config change; `complexity`
- * and `max-params` must equal the worst.
- *
- * The worst values are measured by linting src/ with each limit at its
- * minimum and reading the sizes ESLint reports.
- *
- * The per-role caps (blocks "size/<role>") are held the
- * same way: each `max-lines` within 10 of the largest file it covers, measured
- * with the block's own options (comment lines count, D9), none covering no
- * file, and every role with a file under src/ capped. So are their function caps (block "size-ratchets/migrated"): lines
- * within 10 of the longest function, `max-depth`, `max-params` and
- * `complexity` at the worst, over every module scope's files.
- *
- * A file over its role's cap with no domain seam to split along carries a
- * per-file cap, `exemptions/size-caps.json` (ADR 0010 D9), applied by a
- * `size-exemption/<file>` block after the role blocks. Its file is left out of
- * its role's largest-file measure; the entry fails when its file is gone, is
- * no longer covered by a role cap, is back under that cap, or sits more than
- * 10 lines below its own `max`.
- */
 import { Linter } from "eslint";
 import { readSizeCapExemptions, type SizeCapExemption } from "../helpers/architecture/exemptions";
 import { ROLES, parse } from "../helpers/architecture/names";
@@ -144,7 +119,7 @@ export function sizeCapProblems(
   });
 }
 
-describe("size ratchet measurement", () => {
+describe("ADR 0010 D9: size ratchet measurement", () => {
   it("reads the size from each rule's message", () => {
     expect(reportedSize("File has too many lines (440). Maximum allowed is 1.")).toBe(440);
     expect(reportedSize("Method 'run' has too many lines (122). Maximum allowed is 1.")).toBe(122);
@@ -154,7 +129,7 @@ describe("size ratchet measurement", () => {
   });
 });
 
-describe("size ratchets", () => {
+describe("ADR 0010 D9: size ratchets", () => {
   it("sit at the worst file and function (lines within 10, complexity and max-params exact)", () => {
     const worst = worstSizes();
     const loose = RULES.flatMap((rule) => {
@@ -221,7 +196,7 @@ describe("size ratchets", () => {
   });
 });
 
-describe("size cap exemption rule applies as specified", () => {
+describe("ADR 0010 D9: size cap exemption rule applies as specified", () => {
   const file = "src/building/building.rules.ts";
   const linter = new Linter({ configType: "flat" });
   const lines = countedLines(file, linter, { skipBlankLines: true, skipComments: false });

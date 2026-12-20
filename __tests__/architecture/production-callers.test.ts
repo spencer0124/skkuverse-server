@@ -1,19 +1,3 @@
-/**
- * A public method is public because production code calls it (ADR 0010, D4).
- * A fake implements every public member (`PublicOf`, fake-shape.test.ts), so a
- * method made public only for a spec spreads into the fakes and the contract.
- *
- * In a module scope, each public method or getter of a class in a `.service.ts`,
- * `.repository.ts` or `.client.ts` (Nest lifecycle hooks aside) is named, as
- * `<expression>.<method>`, in a non-spec `src/` file other than its own. The
- * type checker resolves each access, so a method sharing a name with another
- * class's (`this.cache.get()` for `XRepository.get`) is not a call of it.
- *
- * A method that only a spec calls is made private, and its spec drives the
- * behavior through the public one; a reasoned exemption
- * (`exemptions/production-callers.json`) is for a method that is public for
- * something other than a spec.
- */
 import path from "path";
 import ts from "typescript";
 import { NEST_LIFECYCLE, isNonPublic } from "../helpers/architecture/ast";
@@ -101,7 +85,7 @@ export function uncalledMethods(sources: ReadonlyMap<string, string>, scopes: re
     });
 }
 
-describe("production caller rule applies as specified", () => {
+describe("ADR 0010 D4: production caller rule applies as specified", () => {
   const SERVICE = `
 @Injectable()
 export class XService {
@@ -151,7 +135,7 @@ export class XService {
   });
 });
 
-describe("production caller rule reads lib types and accessors", () => {
+describe("ADR 0010 D4: production caller rule reads lib types and accessors", () => {
   const X_SERVICE = 'export class XService { isX(value: string): boolean { return value !== ""; } orphan(): void {} }';
 
   it.each([
@@ -180,7 +164,7 @@ describe("production caller rule reads lib types and accessors", () => {
   });
 });
 
-describe("production caller rule resolves the receiver", () => {
+describe("ADR 0010 D4: production caller rule resolves the receiver", () => {
   it("does not count another class's method of the same name", () => {
     const sources = new Map([
       ["src/x/x.repository.ts", "export class XRepository { get(): number { return 1; } clear(): void {} }"],
@@ -197,7 +181,7 @@ describe("production caller rule resolves the receiver", () => {
   });
 });
 
-describe("services, repositories and clients in the module scopes", () => {
+describe("ADR 0010 D4: services, repositories and clients in the module scopes", () => {
   it("expose only methods that production code calls", () => {
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 

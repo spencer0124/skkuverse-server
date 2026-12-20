@@ -1,11 +1,3 @@
-/**
- * No module loses tests silently (ADR 0011, D8). Each module's
- * test calls and `expect(…)` calls (its `src/<module>/**\/*.spec.ts` and
- * `__tests__/nest/<module>/**`) may not drop below `test-floors.json`. A move
- * within a module changes nothing; a deletion or merge lowers the floor in the
- * same diff, which is the review signal. A rise passes; rewrite the file to
- * raise the floors.
- */
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -53,7 +45,7 @@ export function floorsWriteRefusal(root: string): string | undefined {
   return "[architecture:test-floors] Refusing to rewrite the floors while src/private/ holds the perimeter overlay: remove it first.";
 }
 
-describe("test floor rules apply as specified", () => {
+describe("ADR 0011 D8: test floor rules apply as specified", () => {
   it.each([
     ["src/building/sync/building-sync.client.spec.ts", "building"],
     ["__tests__/nest/building/building.routes.test.ts", "building"],
@@ -99,7 +91,7 @@ describe("test floor rules apply as specified", () => {
   });
 });
 
-describe("test floors", () => {
+describe("ADR 0011 D8: test floors", () => {
   it("hold in every module", () => {
     const actual = countTests(testFiles().map((f) => [f, readSource(f)] as const));
     if (process.env.TEST_FLOORS_WRITE === "1") {

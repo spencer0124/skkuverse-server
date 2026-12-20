@@ -1,20 +1,3 @@
-/**
- * A module doc's glossary and flowchart cannot drift from the code
- * (ADR 0010, D14). For each feature module:
- *
- *   - every brand declared under `src/<m>/` (`Brand<…, "X">`) is in a Term cell;
- *   - every collection in `config.<m>.collections` (src/infra/config.ts) and
- *     every route of the module's controllers, `<METHOD> <path>`, is in the
- *     flowchart;
- *   - the backticked identifiers of the Not column are exactly the names of the
- *     ESLint block `glossary/<m>`, which bans them in `src/<m>/**`;
- *   - a Term cell that names its code, `term (`Name`)`, says the term in the
- *     name: each word of the term opens a word of the name (`scroll card`
- *     and `ScrollCards`), so the glossary cannot make a mismatch official.
- *
- * And no module keeps its glossary in .claude/rules/naming.md. The template is
- * not a module, so it is not checked here.
- */
 import type { Linter } from "eslint";
 import ts from "typescript";
 import {
@@ -222,7 +205,7 @@ const INPUT: GlossaryInput = {
   config: [{ name: "boundaries/get-client", files: ["src/**/*.ts"] }, BLOCK],
 };
 
-describe("glossary-coverage rule applies as specified", () => {
+describe("ADR 0010 D14: glossary-coverage rule applies as specified", () => {
   it("passes a doc that names every brand, collection and route, with a matching id-denylist", () => {
     const violations = glossaryViolations(INPUT);
 
@@ -327,7 +310,7 @@ describe("glossary-coverage rule applies as specified", () => {
   });
 });
 
-describe("module glossaries", () => {
+describe("ADR 0010 D14: module glossaries", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 

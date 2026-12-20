@@ -1,39 +1,3 @@
-/**
- * File and class names under src/ (ADR 0010, D4):
- *
- *   - suffix: `<name>.<role>.ts` with a role from the closed vocabulary below.
- *     `.spec` and `.generated` wrap a valid name (`foo.service.spec.ts`).
- *     `.util` is allowed only in src/shared/, `.ports` only for
- *     src/perimeter/perimeter.ports.ts. Files in src/infra/ are named by
- *     the resource they wrap (`db.ts`, `logger.ts`) and need no role, as
- *     are the LocalDev perimeter implementations in src/perimeter/local-dev/
- *     by the port they implement.
- *   - kebab-case: every dot-separated part of the name.
- *   - class name: an exported class in a file whose role is a class role is
- *     PascalCase(name) + PascalCase(role): `notice-dispatch.repository.ts`
- *     exports `NoticeDispatchRepository`. A `.error.ts` file may export several
- *     classes; each starts with PascalCase(name) and ends with `Error`.
- *   - exported types: only a `.types`, `.document`, `.schema`, `.wire` or
- *     `.ports` file exports an interface or type alias; a type used inside one file stays
- *     there, unexported. src/infra/ files, named by resource, are not checked.
- *   - main export: a class-role, `.decorator` or `.bootstrap` file exports
- *     something named after the file, so either can be found from the other:
- *     a class `NoStoreMiddleware`, a function `noStoreMiddleware`, a decorator
- *     `CacheControl`. A `.bootstrap` file builds the app or applies the
- *     app-wide pipeline, so its function opens with the verb:
- *     `http-app.bootstrap.ts` exports `bootstrapHttpApp`.
- *   - type files: a `.types` or `.document` file holds no runtime code. A
- *     `.wire` file is not one: it holds zod schemas and their `z.input` types.
- *   - brands: a brand type (an alias of `Brand<…>` in a `.types` file) gets
- *     its brand only from its one minter, a top-level function in the `.rules`
- *     file of the folder that declares it: `is<Brand>`, a type predicate, or
- *     `to<Brand>`, the only place `as <Brand>` appears. `brand-casts` reports a
- *     cast, a type predicate, `z.custom<Brand>` or zod's `.brand<` anywhere
- *     else in a non-spec source; specs may cast. `brand-minters` reports a
- *     brand whose folder's `.rules` holds no minter, or more than one. Both
- *     read syntax only, so a cast through an alias (`type X = SkkuId`) or a
- *     generic `as T` is not seen.
- */
 import ts from "typescript";
 import { exportsOf, parseSource } from "../helpers/architecture/ast";
 import { numberedKeys } from "../helpers/architecture/comments";
@@ -234,7 +198,7 @@ export function brandMinterViolations(
   });
 }
 
-describe("naming rules apply as specified", () => {
+describe("ADR 0010 D4: naming rules apply as specified", () => {
   it.each([
     "src/building/building.service.ts",
     "src/notices/notice-dispatch.repository.ts",
@@ -495,7 +459,7 @@ describe("naming rules apply as specified", () => {
   });
 });
 
-describe("src/ file and class names", () => {
+describe("ADR 0010 D4: src/ file and class names", () => {
   const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
   it("use a role from the suffix vocabulary", () => {

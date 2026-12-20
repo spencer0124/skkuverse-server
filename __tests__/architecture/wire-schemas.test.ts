@@ -1,24 +1,6 @@
 /**
- * A `.wire` file publishes what a server deployable writes to another
- * repository, so each schema in it exports to JSON Schema without losing a
- * constraint (ADR 0010, D13). Five checks,
- * no allowlist, since the rule binds the first wire file:
- *
- *   - banned calls: no `.transform`, `.refine`, `.superRefine`, `.check`,
- *     `.brand`, `.pipe`, `.overwrite` or `.strict`, and no `z.preprocess`,
- *     `z.custom`, `z.date`, `z.strictObject`, `z.instanceof` or `z.lazy`. The
- *     export cannot be trusted to catch them: it drops a refinement or a
- *     brand, and exports only the input side of a transform or a pipe.
- *   - exports: every runtime export is a zod schema, and every exported type
- *     is a `z.input<…>` alias.
- *   - export: `z.toJSONSchema` succeeds in input and output mode (draft-07).
- *     The output mode throws on a transform buried in an imported piece.
- *   - open objects: the input-mode JSON holds no `additionalProperties: false`
- *     at any depth, so a consumer holding an older copy accepts a new field.
- *   - timestamps: a property named for an instant (`<event>At`, naming.md) is
- *     a `date-time` string, as `z.iso.datetime()` exports it. The server
- *     sends dates through `toISOString()`. An object so named is a structured
- *     date served as one (a notice badge's `{ date, time }`), not an instant.
+ * The JSON Schema export drops a refinement or a brand, and exports only the input side of a transform or a pipe.
+ * Its output mode throws on a transform buried in an imported piece.
  */
 import path from "path";
 import ts from "typescript";
@@ -197,7 +179,7 @@ const PLAIN = [
   "export type XList = z.input<typeof xList>;",
 ].join("\n");
 
-describe("wire schema rules apply as specified", () => {
+describe("ADR 0010 D13: wire schema rules apply as specified", () => {
   it.each([
     ["z.string().transform((s) => s.length)", ".transform"],
     ["z.number().refine((n) => n > 0)", ".refine"],
@@ -323,7 +305,7 @@ describe("wire schema rules apply as specified", () => {
   });
 });
 
-describe("src/ wire files", () => {
+describe("ADR 0010 D13: src/ wire files", () => {
   const files = sourceFiles().filter((f) => f.endsWith(".wire.ts"));
   const load = (file: string): WireExports => require(path.join(ROOT, file)) as WireExports;
 

@@ -1,34 +1,3 @@
-/**
- * The root of a module with sub-modules holds the code several flows share
- * (ADR 0010, D3): an export of a root `.rules`, `.mapper`, `.schema`,
- * `.types` or `.constants` file is used by the root (another root file, or
- * its own file's other code), imported (value or type) by two or more
- * sub-modules, or imported by another module. One that only a single flow
- * imports belongs in that flow's folder.
- *
- * A brand's minter (`is<Brand>`/`to<Brand>` in the root `.rules` of a brand
- * the root's `.types` declares) stays with its brand (brand-minters,
- * naming.test.ts) and passes. So does a root declaration's own guard or
- * derived type: an `is<T>` type guard whose `T` the root's `.types` or
- * `.constants` declares (`isCampus` for `Campus`), or a type alias built from
- * them (`(typeof BASE_LAYERS)[number]`). A use in its own file is resolved by
- * symbol, so a parameter that shadows the export's name is not one; a
- * namespace import counts the members it reads.
- *
- * A sub-module that has sub-modules of its own (`src/bus/eta/`, whose flows
- * are `live/`, `baseline/` and `smart/`) is a root too, held the same way: its
- * flows are its own sub-folders, and any file outside it is another module.
- *
- * The data tool's catalog (scripts/lib/datasets/catalog.js) loads server
- * modules by their path under src/ (`load("ui/transit/ui-transit.rules")`)
- * and runs their exports at push, so each name it destructures from a load is
- * a use by another module.
- *
- * Where an export goes when its flow's role file is at its size cap is ADR
- * 0010 D9's: the file splits along a domain seam, never overflowing into
- * another role file or the module root, and a file with no seam takes a
- * reasoned per-file cap in `exemptions/size-caps.json`.
- */
 import ts from "typescript";
 import { exportsOf, importsOf, parseSource, type ExportedBinding } from "../helpers/architecture/ast";
 import { readSource, sourceFiles } from "../helpers/architecture/tree";
@@ -197,7 +166,7 @@ export function unsharedRootExports(sources: ReadonlyMap<string, string>): strin
   });
 }
 
-describe("root-exports-shared rule applies as specified", () => {
+describe("ADR 0010 D3: root-exports-shared rule applies as specified", () => {
   it("passes an export the root (its own file included), two flows or another module reads, and a brand's minter; flags the rest", () => {
     const sources = new Map([
       ["src/x/x.types.ts", 'export type XId = Brand<number, "XId">;\nexport type Shared = 1;'],
@@ -218,7 +187,7 @@ describe("root-exports-shared rule applies as specified", () => {
   });
 });
 
-describe("root-exports-shared rule reads uses by symbol and keeps guards with their type", () => {
+describe("ADR 0010 D3: root-exports-shared rule reads uses by symbol and keeps guards with their type", () => {
   it("does not count a shadowing local as a use, and counts a namespace import's members", () => {
     const sources = new Map([
       ["src/x/x.rules.ts", "export const ONE_FLOW = 1;\nfunction g(ONE_FLOW: number): number { return ONE_FLOW; }\nexport const NS_ONLY = 2;"],
@@ -250,7 +219,7 @@ describe("root-exports-shared rule reads uses by symbol and keeps guards with th
   });
 });
 
-describe("root-exports-shared rule applies to nested module roots", () => {
+describe("ADR 0010 D3: root-exports-shared rule applies to nested module roots", () => {
   it("holds a sub-module with sub-modules of its own to the same rule, its flows being its own sub-folders", () => {
     const sources = new Map([
       ["src/x/y/x-y.types.ts", 'export type YId = Brand<number, "YId">;'],
@@ -271,7 +240,7 @@ describe("root-exports-shared rule applies to nested module roots", () => {
   });
 });
 
-describe("root-exports-shared rule counts the data tool's catalog as another module", () => {
+describe("ADR 0010 D3: root-exports-shared rule counts the data tool's catalog as another module", () => {
   it("passes an export that only scripts/lib/datasets/catalog.js loads, by its path under src/", () => {
     const sources = new Map([
       ["src/x/x.rules.ts", "export const CATALOG_ONLY = 1;\nexport const RENAMED = 2;\nexport const ONE_FLOW = 3;\nexport const OTHER_PATH = 4;"],
@@ -289,7 +258,7 @@ describe("root-exports-shared rule counts the data tool's catalog as another mod
   });
 });
 
-describe("root exports of modules with sub-modules", () => {
+describe("ADR 0010 D3: root exports of modules with sub-modules", () => {
   it("are shared by two flows, the root or another module", () => {
     const sources = new Map([...sourceFiles(), CATALOG].map((f) => [f, readSource(f)]));
 

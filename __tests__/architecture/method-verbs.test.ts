@@ -1,28 +1,3 @@
-/**
- * Method verbs carry a return contract (ADR 0010, D4), checked against the
- * declared return type:
- *
- *   - a public method of a `*.repository.ts` class starts with a verb from
- *     REPOSITORY_VERBS and returns what that verb promises: `find*` one or
- *     `null`, `list*` an array, Set or Map, `count*` a number, `exists*` a
- *     boolean. There is no `get*`.
- *   - a public method or exported function of a `*.client.ts` starts with
- *     `fetch`, `post` or `send`.
- *   - an exported function of a `.rules` or `.mapper` file starts with `is`,
- *     `has`, `can`, `needs` or `should` exactly when it returns a boolean.
- *
- * A repository or client method without a return type is a violation: the
- * contract is read from the annotation, not inferred.
- *
- * In every non-spec src/ file, a top-level function named `assert…` returns
- * `void` or an `asserts …` predicate: it throws or passes, and one that hands
- * back what it read is a `parse…` or `load…`.
- *
- * A repository returns data, never a response (ADR 0010, D2): no public
- * repository method names a type that an exported `.mapper` function returns
- * (document types and brands aside). Response shapes are what mappers make,
- * so a repository that returns one has done the service's job.
- */
 import ts from "typescript";
 import { NEST_LIFECYCLE, isExported, isNonPublic } from "../helpers/architecture/ast";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -207,7 +182,7 @@ export function repositoryReturnViolations(file: string, source: string, mapperO
   return out;
 }
 
-describe("method verb rule applies as specified", () => {
+describe("ADR 0010 D4: method verb rule applies as specified", () => {
   const repo = "src/x/x.repository.ts";
 
   it("accepts each repository verb with the return type it promises", () => {
@@ -274,7 +249,7 @@ export { isGeometry, isOpen, openNow, toKey, withLabel };`;
   });
 });
 
-describe("assert verb rule applies as specified", () => {
+describe("ADR 0010 D4: assert verb rule applies as specified", () => {
   it("passes an assert that returns void or asserts, and fails one that returns what it read", () => {
     const source = [
       "export function assertValid(raw: unknown): void {}",
@@ -290,7 +265,7 @@ describe("assert verb rule applies as specified", () => {
   });
 });
 
-describe("repository return rule applies as specified", () => {
+describe("ADR 0010 D2: repository return rule applies as specified", () => {
   const mapper = {
     file: "src/x/x.mapper.ts",
     source: `
@@ -321,7 +296,7 @@ export class XRepository {
   });
 });
 
-describe("repositories", () => {
+describe("ADR 0010 D2: repositories", () => {
   it("return no type a mapper produces", () => {
     const files = sourceFiles();
     const read = (f: string) => ({ file: f, source: readSource(f) });
@@ -336,7 +311,7 @@ describe("repositories", () => {
   });
 });
 
-describe("method verbs", () => {
+describe("ADR 0010 D4: method verbs", () => {
   it("match their declared return types (find → T | null, list → collection, no get; fetch/post/send in clients; is/has/can/needs/should ⇔ boolean)", () => {
     const files = sourceFiles();
     expectAllowlisted(
@@ -346,7 +321,7 @@ describe("method verbs", () => {
   });
 });
 
-describe("assert functions", () => {
+describe("ADR 0010 D4: assert functions", () => {
   it("return void or an asserts predicate", () => {
     const violations = sourceFiles().flatMap((f) => assertVerbViolations(f, readSource(f)));
 
