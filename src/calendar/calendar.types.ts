@@ -27,7 +27,6 @@ export interface AcademicPeriod {
   source: "crawled" | "rule";
 }
 
-/** WHY: the school posts one shuttle timetable per period it names by academic year and kind (the 2026 winter vacation). */
 export type AcademicPeriodKind = "semester1" | "summer" | "semester2" | "winter";
 
 export interface AcademicPeriodName {
@@ -35,13 +34,11 @@ export interface AcademicPeriodName {
   kind: AcademicPeriodKind;
 }
 
-/** WHY: where the label came from, so a reader can rank a public holiday between the dataset and the crawl. */
 export interface SchoolRestDay {
   label: string;
   source: "dataset" | "crawled";
 }
 
-/** WHY: every date question a feature asks, answered for one KST date (YYYY-MM-DD). */
 export interface CalendarDay {
   date: string;
   publicHoliday: string | null;
@@ -50,7 +47,6 @@ export interface CalendarDay {
   academicPeriodName: AcademicPeriodName;
 }
 
-/** WHY: one read of every source a calendar day folds in but the public holidays, keyed by `revisionKey`. */
 export interface CalendarSnapshot {
   revisionKey: string;
   dayOf(dateStr: string): Promise<CalendarDay>;

@@ -14,8 +14,6 @@ import { lookupRestDay, toAcademicPeriod, toAcademicPeriodName, toAcademicYear, 
 import type { AcademicCalendarDoc } from "./calendar.document";
 import type { CalendarDay, CalendarSnapshot, RestDays, RestDaysRevision, SchoolRestDay, Semester } from "./calendar.types";
 
-// SEE: docs/decisions/0010-server-architecture.md (D1): the door for other features, which import only a
-// .module or a .service.
 @Injectable()
 export class CalendarService {
   private readonly rulesFallbackThrottle: LogThrottle;
@@ -47,8 +45,6 @@ export class CalendarService {
     return publicHolidayOn(dateStr);
   }
 
-  // WHY: one read of the rest days and the crawled years answers every day a caller asks, so a cache built from its
-  // days under `revisionKey` never mixes two revisions; the key changes with either but a public holiday.
   async current(): Promise<CalendarSnapshot> {
     const [{ revision, restDays }, academicYears] = await Promise.all([this.restDays.get(), this.listAcademicYears()]);
     const crawledVersions = [...academicYears].sort((a, b) => a.year - b.year).map((doc) => `${doc.year}@${doc.contentHash}`);
@@ -58,8 +54,6 @@ export class CalendarService {
     };
   }
 
-  // WHY: a failed read with nothing cached is answered by the rule, never an error to a rider (ADR 0021, D2), and is
-  // retried once ACADEMIC_READ_RETRY_MS passes rather than on every request.
   private async listAcademicYears(): Promise<readonly AcademicCalendarDoc[]> {
     if (this.clock.now().getTime() < this.academicReadHeldUntilMs) return [];
     try {
@@ -77,8 +71,6 @@ export class CalendarService {
     }
   }
 
-  // WHY: the public holiday is asked first, so a date it cannot take throws its RangeError even on a rest day. The
-  // dataset's rest day wins over the crawled one, so an operator can correct or add one.
   private async dayOf(dateStr: string, restDays: RestDays, academicYears: readonly AcademicCalendarDoc[]): Promise<CalendarDay> {
     const publicHoliday = await this.publicHolidayName(dateStr);
     const academicYear = toAcademicYear(dateStr);
@@ -112,7 +104,6 @@ export class CalendarService {
     return toRuleSemesters(academicYear, (day) => publicHolidayOn(day) !== null);
   }
 
-  // WHY: a year with no stored calendar warns only when a date of it is asked, so the rule never warns for a day it skips.
   private async publicHolidaysOf(year: number): Promise<(dateStr: string) => string | null> {
     const stored = (await this.repository.listPublicHolidayYears()).find((doc) => doc._id === year);
     if (stored) return (dateStr) => stored.holidays.find((holiday) => holiday.date === dateStr)?.name ?? null;
