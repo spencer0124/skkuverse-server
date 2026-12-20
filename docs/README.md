@@ -120,6 +120,10 @@ Production configuration and data are kept outside this repository.
 | [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | accepted |
 | [0026-keep-no-record-of-app-api-use.md](decisions/0026-keep-no-record-of-app-api-use.md) | accepted |
 | [0027-adopt-pstack-comment-rule.md](decisions/0027-adopt-pstack-comment-rule.md) | accepted (supersedes 0010's D10) |
+| [0028-map-overlays-one-schema-one-route-per-source.md](decisions/0028-map-overlays-one-schema-one-route-per-source.md) | accepted (backfilled) |
+| [0029-festival-places-and-hours.md](decisions/0029-festival-places-and-hours.md) | accepted (backfilled) |
+| [0030-map-layers-and-chips.md](decisions/0030-map-layers-and-chips.md) | accepted (backfilled) |
+| [0031-notice-v2-reads.md](decisions/0031-notice-v2-reads.md) | accepted (backfilled) |
 
 ### plans (work queues)
 
