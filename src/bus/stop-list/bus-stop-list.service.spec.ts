@@ -1,11 +1,6 @@
 /**
- * BusStopListService over the stop index built from in-memory stores (revision 1 of `bus-stops`, the stored
- * registry and route lines): every stop named in every language as a request in it is served, a public answer
- * cached five minutes, one minute while a registry route is unread, an ETag over the body that moves with a push
- * (a catalog stop's campus, or the stop area that holds a stop),
- * and the stops' 503 when they were never read. A shuttle service that has ended (ADR 0015, D9) is left out of every
- * stop's routes, and a stop only it served is left out of the list; a service between two periods, or whose subject
- * has not published, stays.
+ * docs/decisions/0015-campus-shuttles.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
@@ -20,7 +15,6 @@ import { BusStopIndexService } from "../stop-index/bus-stop-index.service";
 import { BusStopListService } from "./bus-stop-list.service";
 
 const NOW = new Date("2026-10-23T05:00:00.000Z");
-// WHY: past the dataset loader's TTL (DATASET_CACHE_TTL_MS, 60 s), so the next read sees a new revision.
 const PAST_DATASET_TTL_MS = 61_000;
 
 function setup(...termVersions: Array<Record<string, any>>) {
@@ -40,7 +34,6 @@ beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
 });
 
-// WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18).
 const AFTER_COMMUTE_PILOT = new Date("2026-12-21T01:00:00.000Z");
 const serviceIdsOf = (list: { data: { stops: Array<{ routes: Array<{ kind: string; serviceId?: string }> }> } }) => [
   ...new Set(list.data.stops.flatMap((stop) => stop.routes.flatMap((route) => (route.kind === "timetable" ? [route.serviceId] : [])))),
@@ -61,7 +54,6 @@ describe("BusStopListService.listStops", () => {
     // Assert
     const nameOf = (stopId: string) => data.stops.find((stop) => stop.id === stopId)?.name;
     expect(nameOf("jeongja-exit3")).toEqual({ ko: "정자역 3번 출구", en: "Jeongja Stn. Exit 3", zh: "亭子站 3号出口" });
-    // WHY: the HSSC stops have no Chinese name, and a zh request is served the English one.
     expect(nameOf("hssc-hyehwa-exit1")).toEqual({ ko: "혜화역 1번출구", en: "Hyehwa Station (Shuttle Bus Stop)", zh: "Hyehwa Station (Shuttle Bus Stop)" });
     expect(nameOf("100900204")).toEqual({ ko: "성균관대학교", en: "성균관대학교", zh: "성균관대학교" });
   });

@@ -1,16 +1,7 @@
 /**
- * BusStopsService, the door to the stored `bus-stops` dataset (ADR 0013, D6),
- * read over an in-memory store and a fixed clock. `current()` answers one revision as `{ revision, catalog, hssc,
- * stopIdByArsId }`: the catalog's stops and sequences and the HSSC line, frozen and built once per revision, cached
- * for DATASET_CACHE_TTL_MS so a push is served within a minute, and kept through a failed reload for
- * DATASET_STALE_WINDOW_MS. A revision the catalog, subway, HSSC line or alias checks refuse is never served. With no
- * good value it throws the 503 BusStopsUnavailableError. `servedSequences` resolves
- * a snapshot's sequences in one language, as the config groups serve them.
- *
- * Ported from src/bus/stops/bus-stops.config.spec.ts (old → new): "returns the committed catalog, frozen, against
- * the served stations" → "answers the stored revision, frozen".
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
@@ -35,7 +26,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeBusStopsRepository();
   const stops = new BusStopsService(asReal<BusStopsRepository>(repository), new SubwayStationsService(), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);
@@ -230,9 +220,7 @@ describe("BusStopsService.current with a revision the catalog checks refuse", ()
   });
 });
 
-// WHY: a revision stored past the push checks (by hand, or by an older tool) must not reach the stop index: an HSSC
-// position naming no stop breaks the stop page with a 500, and an alias claimed twice serves whichever stop is last.
-describe("BusStopsService.current with a revision the HSSC line or alias checks refuse", () => {
+describe("BusStopsService.current with a revision the HSSC line or alias checks refuse, which must not reach the stop index", () => {
   const invalidEvents = () => jest.mocked(logger.error).mock.calls.filter((call) => (call[0] as { event?: string }).event === "bus.stops.invalid");
 
   const withHsscStop = (stopId: string): BusStopsData => {
@@ -350,8 +338,7 @@ describe("BusStopsService.etaOptIns", () => {
   });
 });
 
-// WHY: a stop page serves a stop as its config record, so the two cannot drift.
-describe("BusStopsService.servedStop", () => {
+describe("BusStopsService.servedStop, the config record a stop page and /bus/config share", () => {
   it.each(["en", "zh"] as const)("serves a stop as the commute group's record of it in %s, without its map", async (lang) => {
     // Arrange
     const { repository, stops } = setup();

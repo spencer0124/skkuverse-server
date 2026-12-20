@@ -1,11 +1,3 @@
-/**
- * A located stop of the index as the stop list serves it: a TOPIS pole named by its stored Korean name in every
- * language with its ARS number, a catalog stop by the names its config record serves, missing coordinates, aliases
- * and campus as null, a realtime line's station as a live route with its label in every language and where it heads,
- * and a shuttle sequence stop as a timetable route with its action and no towards. A live route heads and boards as
- * the stop page's entry does in each language: a Jongno station towards its next station's Korean name, an HSSC
- * station towards the next stop as its catalog stop is named, and alight at a drop-off-only HSSC station.
- */
 import type { HsscLineStation } from "../stops/bus-stops.document";
 import type { ScheduleStop } from "../stops/bus-stops.types";
 import type { LocatedStop } from "../stop-index/bus-stop-index.types";

@@ -1,12 +1,7 @@
 /**
- * BusStopIndexService, the door to the stop index: built
- * from the current `bus-stops` snapshot and every stored Jongno route over in-memory stores, kept while the
- * revision and every stations version stay, and rebuilt when one changes. An alias no stored station has is warned
- * once per revision. `findStop` resolves a stop id, an aliased pole's to its local stop, with the stop's own
- * coordinates or its pole's on the stored route line; an unread registry route is left out, and a pole only it
- * could name, or a local stop aliasing a pole that no readable route serves, is that route's 503, not a 404. With the stops never read, the index is the stops' 503.
- *
- * The registry's cached loader reads `Date.now()`, so its TTL is crossed with Jest's fake system time.
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
@@ -21,7 +16,6 @@ import type { BusRoutePathService } from "../route-path/bus-route-path.service";
 import { BusStopIndexService } from "./bus-stop-index.service";
 
 const NOW = new Date("2026-10-21T13:52:00.000Z");
-// WHY: past the registry's 30 s TTL (REGISTRY_TTL_MS), which a sibling's spec may not import.
 const PAST_REGISTRY_TTL_MS = 31_000;
 type FixtureStop = { id: string; arsIds?: string[] };
 
@@ -226,8 +220,6 @@ describe("BusStopIndexService.findStop", () => {
   });
 });
 
-// WHY: the owner's decision of 2026-10-25: a pole's stop id is its national nine-digit station id; `seoul-<arsId>`
-// is a legacy alias that never retires, answered as the canonical stop with the same 503 and 404 (ADR 0019, D5).
 describe("BusStopIndexService.findStop by national station id and by legacy id", () => {
   it("finds a pole by its station id, and by its legacy id as that same stop", async () => {
     // Arrange
@@ -309,8 +301,7 @@ describe("BusStopIndexService.servedRecordOf", () => {
   });
 });
 
-// WHY: a registry outage must not cost a MongoDB read and an error line per stop page.
-describe("BusStopIndexService.findStop while the registry cannot be read", () => {
+describe("BusStopIndexService.findStop while the registry cannot be read, costing no MongoDB read or error line per stop page", () => {
   const events = (level: "warn" | "error", event: string) => jest.mocked(logger[level]).mock.calls.filter((call) => (call[0] as { event?: string }).event === event);
 
   it("answers a pole the 503 JONGRO_REGISTRY_UNAVAILABLE on a database error, logs the unread routes, and finds the local stops", async () => {
@@ -374,8 +365,7 @@ describe("BusStopIndexService.findStop while the registry cannot be read", () =>
     expect(stop?.routes.map((route) => route.groupId)).toEqual(["campus", "campus"]);
   });
 
-  // WHY: 404 tells a client the stop is gone; a local stop only an unread route serves is that route's 503, as its pole is.
-  it("answers the 503 for a local stop only its aliased pole's unread route serves, by its id and by its pole's", async () => {
+  it("answers the 503, not the 404 that means gone, for a local stop only its aliased pole's unread route serves, by its id and by its pole's", async () => {
     // Arrange
     const { service, stopsRepository, registryRepository, data } = setup();
     data.stops.push({ id: "hssc-jongro-only", name: { ko: "종로 전용", en: "Jongno only", zh: "钟路专用" }, arsIds: ["01616"] } as FixtureStop);
@@ -411,7 +401,6 @@ describe("BusStopIndexService stop areas", () => {
     return context;
   }
 
-  /** A new stations version of jongro08 the registry serves once its TTL has passed. */
   function syncJongro08(registryRepository: ReturnType<typeof setup>["registryRepository"], version: string): void {
     registryRepository.routes.get("jongro08")!.stationsVersion = version;
   }
@@ -480,7 +469,6 @@ describe("BusStopIndexService.listStops", () => {
     expect(ids.slice(0, HSSC_LINE_STOP_IDS.length)).toEqual(HSSC_LINE_STOP_IDS);
     expect(ids[HSSC_LINE_STOP_IDS.length]).toBe("hssc-bus-lot");
     expect(new Set(ids).size).toBe(ids.length);
-    // WHY: 02's loop lists its terminal 01881 twice; 07 and 08 share 01592, which 07 reaches first.
     expect(ids.filter((id) => id === "100900204")).toHaveLength(1);
     expect(ids.indexOf("100900204")).toBeLessThan(ids.indexOf("100900075"));
     expect(list.stops.find((stop) => stop.id === "100900075")!.routes.map((route) => route.groupId)).toEqual(["jongro07", "jongro08"]);
@@ -572,8 +560,6 @@ describe("BusStopIndexService.listStops", () => {
   });
 });
 
-// WHY: 7800 is unlisted (docs/archive/7800-unified-arrivals-2026-10.md, section 6): until its poller stores its stations it is
-// not a failing route, and once stored it adds only the poles a local stop aliases.
 describe("BusStopIndexService with 7800 unlisted", () => {
   const SKKU_TO_SADANG = { id: "nsc-skku-to-sadang", name: { ko: "성균관대학교" }, coords: { lat: 37.297198, lng: 126.9710096 }, topisIds: ["200000162"], campus: "nsc" };
 

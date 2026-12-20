@@ -12,14 +12,12 @@ function toPoleBlock(stop: FoundStop): StopBlock {
   return { id, name: pole.stationName, ...(coords && { coords }), arsIds: poles.flatMap((each) => each.arsId ?? []), stopAreaId: stop.stopAreaId ?? null };
 }
 
-/** WHY: a local stop is its config record, drawn at its pole when it has no coordinates; a TOPIS pole is its stored station. */
 export function toStopBlock(stop: FoundStop, record: ServedStop | null): StopBlock {
   if (record === null) return toPoleBlock(stop);
   const arsIds = stop.localStop?.arsIds;
   return { ...record, ...(record.coords === undefined && stop.coords && { coords: stop.coords }), ...(arsIds && { arsIds: [...arsIds] }), stopAreaId: stop.stopAreaId ?? null };
 }
 
-// WHY: the live route lists only the stations its source states something for; any other is no data (ADR 0019, D8).
 export function toLiveEntry(
   { groupId, stationIndex }: Pick<StopRoute, "groupId"> & { stationIndex: number },
   group: LiveGroup,
@@ -47,7 +45,6 @@ export function toTimetableEntry(
   return { kind: "timetable", groupId, label, serviceId, routeType, action, operation, vehicles: [], arrivals: headed };
 }
 
-/** WHY: a run keeps its departure from the origin on the wire, so a run with no time at this stop still sorts and labels. */
 export function toTimetableArrival(call: RunCall): TimetableArrival {
   return { ...toCall(call), runDepartureAt: toKstInstant(call.runDepartureAt.getTime()) };
 }

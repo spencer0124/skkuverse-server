@@ -12,12 +12,10 @@ export interface GuidePlace {
   id: string;
   kind: "subwayExit";
   number: number;
-  /** WHY: per language, since t() has no templating. */
   name: I18n;
   coords: LatLng;
 }
 
-/** WHY: in walking order: boarding stops walk to `"stop"`, drop-offs walk from it. */
 export interface GuideWalk {
   from: string;
   to: string;
@@ -34,19 +32,15 @@ export interface ScheduleStop {
   photo?: StopPhoto;
   panorama?: StopPanorama;
   guide?: StopGuide;
-  /** WHY: the subway registry's slug; a push refuses one the registry does not serve. */
   subwayStationId?: string;
   arsIds?: string[];
-  /** WHY: the TOPIS station ids of the poles it stands for that carry no ARS number (ADR 0019, D5). */
   topisIds?: string[];
-  /** WHY: the campus the stop serves, which a stop list files it under; left out, the list serves none. */
   campus?: Campus;
 }
 
 export interface SequenceStop {
   stopId?: string;
   label?: I18n;
-  /** WHY: the timetable's notes column at this stop, here because schedule responses are not localized. */
   note?: I18n;
   detail?: I18n;
   action: "board" | "alight";
@@ -55,7 +49,6 @@ export interface SequenceStop {
 
 export interface ScheduleStopCatalog {
   stops: ScheduleStop[];
-  /** WHY: serviceId → routeType → the stops of every run, in order; an entry's `stopTimes` follows it index for index. */
   sequences: Record<string, Record<string, SequenceStop[]>>;
 }
 

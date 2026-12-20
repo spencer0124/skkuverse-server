@@ -1,19 +1,6 @@
 /**
- * The stop index: which served routes stop at each
- * stop, derived from one `bus-stops` snapshot and the stored Jongno registry, and never stored. A TOPIS pole's stop
- * id is the national station id of its stored station (it was `seoul-<arsId>` until the owner's decision of 2026-10-25,
- * now a legacy alias), a virtual stop (ARS `0` or empty) has none, a pole two routes share is
- * one stop, a route that lists a pole twice serves it at its first index, an alias makes a pole part of its local
- * stop, each HSSC position and sequence stop maps to its entry, and the routes follow the order of `/bus/config`.
- *
- * Built over revision 1 of `bus-stops` and the registry production stored on 2026-10-17
- * (__tests__/helpers/bus/), with a copy changed where a case needs other data. A pole's stop id is the bus root's
- * `toPoleStopId`, which `/bus/config` serves too; ported (old → new): `toTopisStopId` "prefixes the ARS
- * number" → src/bus/bus.rules.spec.ts `toPoleStopId`.
- *
- * Each stop names the stop area that holds it (ADR 0022, D4): a member is the stop the index serves under its id, a
- * pole's station id or `seoul-` member the stop its pole is (a local stop when one aliases it), and a member the index cannot find is left
- * out and named, never failing the build.
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops";
@@ -418,8 +405,6 @@ describe("toStopIndex stop areas", () => {
   });
 });
 
-// WHY: the owner's decision of 2026-10-25: a pole's stop id is its national nine-digit station id, never reused and kept
-// through a rename; `seoul-<arsId>` stays a legacy alias that never retires (ADR 0019, D5).
 describe("toStopIndex by national station id", () => {
   it("names a pole no local stop aliases by its station id, and maps its ARS number and station id to it", async () => {
     // Arrange

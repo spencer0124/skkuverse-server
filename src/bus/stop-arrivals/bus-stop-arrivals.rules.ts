@@ -9,7 +9,6 @@ import type { RunCall, TimetableArrival } from "./bus-stop-arrivals.types";
 
 const MINUTE_MS = 60_000;
 
-/** WHY: a direction-bearing route type says which way a run goes; any other keeps its service's label (ADR 0022, D2). */
 export function toRunHeadsign(routeType: string, serviceLabel: string, lang: SupportedLang): string {
   const headsignKey = HEADSIGN_KEY_BY_ROUTE_TYPE[routeType];
   return headsignKey === undefined ? serviceLabel : t(headsignKey, lang);
@@ -18,8 +17,6 @@ export function toRunHeadsign(routeType: string, serviceLabel: string, lang: Sup
 type RunStop = Pick<ShuttleStopRoute, "routeType" | "sequenceIndex" | "action">;
 type ListedCall = { listedAtMs: number; call: RunCall };
 
-// WHY: where the stop shows no timetable time, the run's latest estimate, even one too old to serve, keeps it listed
-// until it arrives, and never drops it before the served time it shows (ADR 0019, D12).
 function toListedAtMs(departureAt: Date, { shownAt, isEstimated, latestEstimateAt }: RunStopTime): number {
   const shownAtMs = (shownAt ?? departureAt).getTime();
   const isTimetableTime = shownAt !== null && !isEstimated;
@@ -35,11 +32,6 @@ function toListedCall(run: ShuttleRun, stop: RunStop): ListedCall {
   return { listedAtMs: toListedAtMs(run.departureAt, stopTime), call };
 }
 
-/**
- * WHY: the next runs of the stop's route type at one stop, each listed until its time here passes, where the stop
- * shows none the later of its latest estimate's arrival and the served estimate shown, else its departure; a run still
- * counts in its own minute, as the timetable gives minutes (ADR 0019, D12).
- */
 export function toTimetableArrivals(runs: readonly ShuttleRun[], stop: RunStop, now: Date): TimetableArrival[] {
   const fromMs = Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS;
   return runs

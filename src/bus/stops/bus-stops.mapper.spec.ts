@@ -1,9 +1,3 @@
-/**
- * The stops as one language's client sees them: the stop-sequence helper
- * (catalog stop or label, each referenced stop listed once, optional fields
- * only when set, the photo variant in the request language) and the street
- * view link, verified on a phone.
- */
 import type { SupportedLang } from "../../infra/types";
 import { resolveStopSequences, toStreetViewUrl } from "./bus-stops.mapper";
 import type { ScheduleStopCatalog } from "./bus-stops.types";

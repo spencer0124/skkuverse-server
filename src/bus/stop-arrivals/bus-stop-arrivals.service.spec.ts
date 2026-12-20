@@ -1,19 +1,4 @@
-/**
- * BusStopArrivalsService over the stop index (real, over in-memory stores) and a scripted live route and run read:
- * an unknown stop is null; each served route at a
- * stop gets its entry, in the index's order and labeled in the request language, with the server's clock in meta
- * (ADR 0019, D12); one page reads each group's live answer
- * and each service's runs of the shown week once, and of the week after it only when the shown week holds fewer than
- * three runs (review F2), never the smart view; a run at a drop-off is listed until the arrival of its latest estimate,
- * which the same read carries, while the page shows only the served one (ADR 0019, D12); and a route whose read fails is left out of the page, logged at
- * error at most once a minute per route, while the rest is served. A live entry's action is alight at an HSSC
- * position the data flags drop-off only and board elsewhere, and an HSSC entry's towards is the next stop's catalog
- * name in the request language, as that stop's own page names it, never the line row's name with its marker; the
- * HSSC entry served in zh therefore heads towards "SKKU Junction", the stop's English name, since it has no Chinese one.
- * Each live entry names the direction the live route's door answers for its station, asked with the request
- * language and, on Jongno, the stations version the index placed it by (null on the HSSC line), and none where it
- * answers none, the entry still served.
- */
+/** docs/decisions/0019-bus-live-api.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { storedBusRegistryService, storedJongroRouteDocuments } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops";
@@ -56,7 +41,6 @@ function setup({ aliases = {} as Record<string, string[]>, alightOnlyIndexes = [
 
 const kst = (date: string, time: string) => new Date(`${date}T${time}:00+09:00`);
 
-/** The run read's runs of a service on a date: each time as a regular and a hakbu run, no time at the drop-off. */
 function runsOn(serviceId: string, date: string, times: string[], routeTypes = ["regular", "hakbu"]): ShuttleRun[] {
   return times.flatMap((time) =>
     routeTypes.map((routeType) => ({
@@ -144,8 +128,7 @@ describe("BusStopArrivalsService.findStopArrivals", () => {
     expect(live.readGroupIds).toEqual(["jongro07"]);
   });
 
-  // WHY: the page is no-store, so the smart view's ETag would be a JSON.stringify and an md5 per service per request (review F5).
-  it("reads each smart schedule without the smart view's ETag", async () => {
+  it("reads each smart schedule without the smart view's ETag, which a no-store page would pay a JSON.stringify and an md5 for per request", async () => {
     // Arrange
     const { service, smart } = setup();
     smart.runLists.set("campus-inja", activeRuns("campus-inja", ["14:30"]));
@@ -246,7 +229,6 @@ describe("BusStopArrivalsService.findStopArrivals", () => {
     expect(smart.followingReadServiceIds).toEqual([]);
   });
 
-  // WHY: the smart view stops serving a live value 15 minutes after its fetch, while the bus is still on the road.
   it("lists a run at a drop-off until its latest estimate's arrival, reading it once per service, and shows no time", async () => {
     // Arrange
     const { service, smart } = setup();
@@ -327,7 +309,6 @@ describe("BusStopArrivalsService.findStopArrivals", () => {
   });
 });
 
-// WHY: a stop page stands alone (ADR 0019, D5), so it names the direction its /bus/config station lies on, as NAVER Map does.
 describe("BusStopArrivalsService live entry directions", () => {
   it("names each Jongno entry's direction as the live door answers it for the index's stations version", async () => {
     // Arrange

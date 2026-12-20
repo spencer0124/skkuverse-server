@@ -1,15 +1,6 @@
 /**
- * What a stop page decides (ADR 0019, D12): a shuttle stop's next three runs as scheduled arrivals, from the run read's
- * instants (review F1): a run of the stop's route type is listed while its time at the stop (the estimate at an
- * estimated stop, else the timetable's), or its departure when no time is known there, is not before the current
- * minute in Asia/Seoul; a boarding stop fills the departure pair and an alighting stop the arrival pair, the
- * estimate's when the run read served one there, beside the timetable's own time there (ADR 0022, D2); each run keeps
- * its departure and its run id, and the run read's first and last runs of the day are its first and last run, with no
- * vehicle, express flag or headsign, which the entry gives. Where the stop shows no timetable time, a run is listed until the later of its latest estimate's
- * arrival (the newest fetched, served or not) and the served estimate it shows, else by its departure, while the page
- * shows only the served estimate. How a stop time past midnight is read is the run read's (toStopAt in
- * src/bus/eta/smart/bus-eta-smart.rules.spec.ts); the HSSC line's next station with a stop moved with toTowards to
- * src/bus/bus.rules.spec.ts, since GET /bus/stops heads its stations the same way.
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 import type { RunStopTime, ShuttleRun } from "../eta/smart/bus-eta-smart.types";
 import { toRunHeadsign, toTimetableArrivals } from "./bus-stop-arrivals.rules";
@@ -18,7 +9,6 @@ const kst = (date: string, time: string) => new Date(`${date}T${time}:00+09:00`)
 const timetable = (at: Date | null): RunStopTime => ({ shownAt: at, isEstimated: false, latestEstimateAt: null, timetableAt: at });
 const estimated = (at: Date, latestEstimateAt: Date | null = at, timetableAt: Date | null = null): RunStopTime => ({ shownAt: at, isEstimated: true, latestEstimateAt, timetableAt });
 
-/** A campus-inja regular run on a date: boarding at its departure, then the drop-off as given (none by default). */
 function run(date: string, time: string, extra: Partial<ShuttleRun> & { dropOff?: RunStopTime } = {}): ShuttleRun {
   const { dropOff = timetable(null), ...fields } = extra;
   return {
@@ -210,7 +200,6 @@ describe("toTimetableArrivals", () => {
   });
 });
 
-// WHY: a commute run's service label names its station, not which way it goes; up and down say that (ADR 0022, D2).
 describe("toRunHeadsign", () => {
   it.each([
     ["up", "ko", "등교"],
@@ -227,8 +216,7 @@ describe("toRunHeadsign", () => {
   });
 });
 
-// WHY: the smart view stops serving a live value 15 minutes after its fetch, while the bus is still on the road.
-describe("toTimetableArrivals with each run's latest estimate", () => {
+describe("toTimetableArrivals with each run's latest estimate, kept past the 15 minutes the smart view serves a live value", () => {
   const at = (time: string) => kst("2026-10-20", time);
   const arrivalsAt = (dropOff: RunStopTime, now: Date) => toTimetableArrivals([run("2026-10-20", "14:00", { dropOff })], ALIGHT, now);
 

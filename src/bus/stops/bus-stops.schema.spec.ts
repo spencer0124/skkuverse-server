@@ -1,39 +1,8 @@
-/**
- * busStopsDataset is the shape of the `bus-stops` dataset: a push is refused on it and the read parses with it.
- * Revision 1 (the fixture) passes as it is; a copy that is not the catalog's
- * structure fails at its path, a stop id outside the stop id grammar or under
- * the TOPIS prefix fails, the HSSC line holds exactly HSSC_POSITION_COUNT
- * positions, an HSSC position's subtitle may be left out but is never empty
- * (the owner dropped the HSSC subtitles on 2026-10-23, so "fails an HSSC
- * position without subtitle" is gone on purpose), and every alias and overlay
- * key is a five-digit ARS number. An HSSC position's isAlightOnly (drop-off
- * only, owner 2026-10-23) is optional, so revision 2 as production stores it
- * (no subtitles, no isAlightOnly) parses unchanged and gains no key, a
- * present one must be a boolean, and a pass-through position (no stop) is
- * never drop-off only. The
- * catalog's own checks run at push (toBusStopsIssues, bus-stops.rules.spec.ts).
- * storedBusStops, the stored document as the repository reads it, needs its
- * revision and data. The optional stop areas (ADR 0022, D4) each hold an id
- * in the stop id grammar outside the TOPIS prefix that no stop and no earlier
- * area holds, a name with a Korean text and no blank English or Chinese one,
- * and at least two member stop ids; whether the members resolve and lie close
- * together needs the stop index, so the push checks it
- * (src/bus/stop-index/area/bus-stop-index-area.rules.spec.ts).
- *
- * Ported from this file's stopCatalogFile cases, which went with the
- * committed stop catalog: "passes the
- * committed catalog through as it is" → "passes revision 1 as it is"; "fails a
- * broken catalog with the check's words" → "fails a copy that is not the
- * catalog's structure" here and "rejects a malformed root" in
- * bus-stops.rules.spec.ts; the subway station cases → "Unknown station stops
- * the boot" and "reports a catalog issue beside a station issue" of
- * toBusStopsIssues.
- */
+/** docs/decisions/0022-journey-and-call-spec.md */
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
 import { HSSC_POSITION_COUNT } from "../bus.constants";
 import { busStopsDataset, storedBusStops } from "./bus-stops.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const fixture = (): Record<string, any> => busStopsFixture();
 
 function messagesOf(pushed: unknown): string[] {
@@ -201,9 +170,7 @@ describe("busStopsDataset", () => {
   });
 });
 
-// WHY: production stored revision 2 before the field existed, and every replica parses it again at read.
 describe("busStopsDataset isAlightOnly on an HSSC position", () => {
-  // Revision 2 as production stores it: revision 1 with every HSSC subtitle removed, and no isAlightOnly.
   const revision2 = (): Record<string, any> => {
     const data = fixture();
     for (const station of data.hssc.stations) delete station.subtitle;
@@ -333,9 +300,7 @@ describe("busStopsDataset: stop area ids", () => {
   });
 });
 
-// WHY: a TOPIS pole's stop id is its nine-digit station id (owner, 2026-10-25), so a slug that holds a letter can never
-// take one; the read parses the same schema, so a stored revision breaking the rule is refused there too.
-describe("busStopsDataset: a slug holds a letter", () => {
+describe("busStopsDataset: a slug holds a letter, which a nine-digit pole id can never take", () => {
   const LETTER_MESSAGE = "must hold a letter, so it is never a TOPIS pole's numeric stop id";
 
   it.each([["100900075"], ["01592"], ["2026-10"]])("fails a stop id %j with no letter, naming its path", (id) => {

@@ -1,9 +1,4 @@
-/**
- * The decisions of the stop list: which campus a stop is filed under (its catalog field, else HSSC for a stop at a
- * Jongno pole, else none), and an ETag that follows the body. Where a station heads and whether riders board there
- * are the stop page's rules in src/bus/bus.rules.ts. A stop leaves the list when every route that stopped at it was a
- * shuttle service that has ended (ADR 0015, D9); a live route never ends.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import type { IndexedStop, StopRoute } from "../stop-index/bus-stop-index.types";
 import { toCampusPoles, toShuttleServiceIds, toStopCampus, toStopListEtag, withoutEndedServices } from "./bus-stop-list.rules";
 
@@ -44,7 +39,6 @@ describe("toStopListEtag", () => {
   });
 });
 
-// WHY: 7800 also stops at aliased poles (docs/archive/7800-unified-arrivals-2026-10.md, section 6), and Sadang is on neither campus.
 describe("toCampusPoles", () => {
   const jongroRoute = (groupId: string) => ({ kind: "jongro" as const, groupId, stationIndex: 0, towards: null, stationsVersion: "v" });
 
@@ -67,7 +61,6 @@ describe("toCampusPoles", () => {
     expect([sadang, hyehwa].map((stop) => toStopCampus({ localStop: stop.localStop, poles: toCampusPoles(stop) }))).toEqual([null, "hssc"]);
   });
 });
-
 
 const shuttle = (serviceId: string): StopRoute => ({ kind: "shuttle", groupId: "commute", serviceId, routeType: "up", sequenceIndex: 0, action: "board" });
 const live: StopRoute = { kind: "hssc", groupId: "hssc", stationIndex: 0 };

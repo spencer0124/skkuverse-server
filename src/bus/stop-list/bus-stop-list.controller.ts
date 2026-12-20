@@ -8,7 +8,6 @@ import type { BusStopList } from "./bus-stop-list.wire";
 export class BusStopListController {
   constructor(private readonly stopList: BusStopListService) {}
 
-  // WHY: Cache-Control depends on the answer, which @CacheControl cannot express, so withEtag carries it.
   @Get()
   @UseInterceptors(EtagInterceptor)
   listStops(): Promise<WithEtag<BusStopList>> {

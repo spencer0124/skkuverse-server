@@ -1,11 +1,6 @@
 /**
- * How a stop page is assembled: the stop block, from its
- * config record for a local stop (coordinates from its pole when it has none, aliases as arsIds) or from its pole
- * for a TOPIS one; a live entry carrying the live route's station entry at its index and the vehicles it names
- * (ADR 0019, D12) with the direction (right after towards) and the action given (board, or alight at a drop-off-only
- * station); and a timetable entry carrying its runs, each a run's stop call served with its departure from the
- * origin and headed by the headsign it is given (ADR 0022, D2). The HSSC line named by its catalog stops moved with
- * toCatalogNamedLine to src/bus/bus.mapper.spec.ts.
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 import type { BusStopsSnapshot } from "../stops/bus-stops.types";
 import type { FoundStop } from "../stop-index/bus-stop-index.types";

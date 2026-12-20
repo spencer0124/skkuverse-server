@@ -1,7 +1,3 @@
-/**
- * stopIdParam: a stop id, lower-case letters and digits in words joined by single hyphens (a slug or a TOPIS pole's
- * `seoul-<arsId>`), passes as it is; anything else is refused, which the route answers as a stop it does not serve.
- */
 import { stopIdParam } from "./bus-stop-arrivals.schema";
 
 describe("stopIdParam", () => {

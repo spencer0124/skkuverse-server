@@ -1,39 +1,6 @@
 /**
- * The boarding-stop catalog validator (stops and stop sequences): one case per rule,
- * each asserting the error names its stop or
- * service. Revision 1 of the bus-stops dataset (the fixture) passes it; the
- * stored revision itself is checked at push and at read.
- *
- * Ported: the catalog these cases
- * pass is revision 1 instead of the committed stop catalog, which was
- * deleted; its root message names the dataset instead of the file.
- *
- * toBusStopsIssues is every check a `bus-stops` push runs after its schema:
- * the catalog checks that stopped the boot of the
- * committed file, in their own words, the stop subway stations, the estimate
- * opt-ins, the lane strategies against the sequences the data estimates, the
- * HSSC line, and the aliases and overlay. Each issue names its path in the
- * dataset. Revision 1 (the fixture) has none.
- *
- * Ported from src/bus/stops/bus-stops.config.spec.ts (old → new): "throws on a
- * stop naming a station the registry does not serve, naming the stop and the
- * value" → "Unknown station stops the boot", and from bus-stops.schema.spec.ts
- * "fails the committed catalog with jeongja-exit2 naming the station jeongja2"
- * and "reports the station issue beside the other catalog issues, in one
- * parse" → the same scenario and "reports a catalog issue beside a station
- * issue"; the startup checks of `assertLaneStrategies` → "Strategy for an
- * unknown sequence".
- *
- * Moved from src/bus/stops/check/bus-stops-check.rules.spec.ts unchanged,
- * when the push checks came back into this file.
- *
- * Stop area members (ADR 0022, D4), checked at push only, through the stop
- * index the data tool builds from the stored TOPIS registry and route lines:
- * each member resolves to a catalog stop or a pole a listed route serves (a
- * pole a local stop aliases is that stop), a stop belongs to one area once,
- * and each member lies within MAX_STOP_AREA_RADIUS_M of its area's centroid.
- * Without that index no member check runs; the area's id and name are its
- * schema's (bus-stops.schema.spec.ts).
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
 import { SERVICE_CONFIG as serviceConfig } from "../bus.constants";
@@ -74,12 +41,10 @@ function exitPlace(): Record<string, unknown> {
   return { id: "exit3", kind: "subwayExit", number: 3, name: { ko: "3번 출구", en: "Exit 3" }, coords: { ...EXIT } };
 }
 
-/** The valid stop with its guide replaced. */
 function withGuide(guide: unknown, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { ...validStop(), guide, ...extra };
 }
 
-/** The valid stop's single walk with some fields replaced. */
 function walk(fields: Record<string, unknown>) {
   return { from: "exit3", to: "stop", path: [{ ...EXIT }, { ...STOP }], ...fields };
 }
@@ -95,7 +60,6 @@ function catalog(stop: Record<string, unknown> = validStop(), sequences?: unknow
   };
 }
 
-/** One route type's sequence for commute-jeongja. */
 function seq(...stops: unknown[]) {
   return { "commute-jeongja": { up: stops } };
 }
@@ -108,8 +72,6 @@ describe("validateStopCatalog", () => {
   });
 
   it("the committed catalog loaded without errors, estimates opt-ins included", () => {
-    // The config would have thrown at import on any error; the file is checked
-    // through the built config elsewhere.
 
     // Arrange
     const config = serviceConfig;
@@ -302,7 +264,7 @@ describe("validateStopCatalog", () => {
 
   it("rejects a walk longer than 500 m (620 m)", () => {
     // Arrange
-    const far = { lat: 37.371498, lng: EXIT.lng }; // 620 m north of the exit
+    const far = { lat: 37.371498, lng: EXIT.lng };
 
     // Act
     const guide = { places: [exitPlace()], walks: [walk({ path: [{ ...EXIT }, far] })] };
@@ -575,7 +537,6 @@ describe("toBusStopsIssues", () => {
     laneStrategies: LANE,
   };
 
-  // The fixture as untyped JSON, so a test can break it.
   const fixture = (): Record<string, any> => busStopsFixture();
 
   const indexOfStop = (data: Record<string, any>, id: string): number => data.stops.findIndex((stop: { id: string }) => stop.id === id);
@@ -798,8 +759,6 @@ describe("toBusStopsIssues", () => {
     expect(toBusStopsIssues(data as BusStopsData, context)).toEqual([{ path: ["hssc", "stations", 9, "stopId"], message: 'names the stop "hssc-main-gate-out", which position 2 names too' }]);
   });
 
-  // WHY: a null stopId is served as a pass-through on /bus/config while the HSSC estimates count stops by the code's pass-through
-  // positions, so the two must agree (ADR 0019 D4).
   it("Position 4 left null: names its path, since the estimates count it as a stop", () => {
     // Arrange
     const data = fixture();
@@ -989,7 +948,6 @@ describe("toBusStopsIssues stop area members", () => {
   const fixtureStops = (): Array<{ id: string; coords?: Coords }> => busStopsFixture().stops as Array<{ id: string; coords?: Coords }>;
   const withAreas = (...stopAreas: Array<{ id: string; stopIds: string[] }>): BusStopsData => ({ ...busStopsFixture(), stopAreas: stopAreas.map((area) => ({ name: { ko: "정류장" }, ...area })) }) as BusStopsData;
 
-  /** The stop index as the data tool builds it: hssc-bus-lot aliases the pole 01618, 01592 is a listed route's pole, and a catalog stop is itself. */
   function resolution(coordsByStopId: Record<string, Coords | null> = {}) {
     const poleStopIds: Record<string, string> = { "seoul-01618": "hssc-bus-lot", "seoul-01592": "seoul-01592" };
     const coordsOf = (stopId: string): Coords | null => {

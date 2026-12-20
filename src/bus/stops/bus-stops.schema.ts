@@ -14,8 +14,6 @@ const stopId = z
   .regex(SLUG_LETTER_PATTERN, "must hold a letter, so it is never a TOPIS pole's numeric stop id")
   .refine((id) => !id.startsWith(LEGACY_POLE_ID_PREFIX), `must not start with "${LEGACY_POLE_ID_PREFIX}", which a TOPIS pole's stop id takes`);
 
-// WHY: the catalog checks name each stop and sequence in their own words at push (bus-stops.rules.ts), so the
-// structure here stops at what they need: a stop keeps every field it has, and a sequence stop is any value.
 const stop = z.looseObject({ id: stopId, arsIds: z.array(arsId).optional(), topisIds: z.array(topisStationId).optional(), campus: campus.optional() }).transform((checked: unknown) => checked as ScheduleStop);
 
 const hsscStation = z.strictObject({
@@ -39,8 +37,6 @@ const topisOverlay = z.strictObject({
 
 const nonBlankText = z.string().regex(/\S/, "must not be blank");
 
-// WHY: whether a member resolves, and how far apart the members lie, need the stop index, so only the push checks them
-// (src/bus/stop-index/area); the name takes a stop's shape: Korean required, `OPTIONAL_LANGS` never blank.
 const stopArea = z.strictObject({
   id: stopId,
   name: z.strictObject({ ko: nonBlankText, en: nonBlankText.optional(), zh: nonBlankText.optional() }),
