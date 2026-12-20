@@ -1,13 +1,5 @@
-/**
- * BuildingSearchService over in-memory repositories. What it guards: the
- * keyword and campus reach both searches (ranking is the query's job), each
- * room group is joined to its building's skkuId, and the meta carries row
- * counts in the documented key order. A search inside one building
- * (ADR 0025, D3) resolves the building from the cached list, searches only its
- * rooms and reads only its facilities, lists no building, answers null for an
- * id no building has and nothing for a building with no number, and holds the
- * campus as a filter beside the building.
- */
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
+
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { FakeBuildingRepository } from "../../../__tests__/helpers/fakes/building/building.repository.fake";
 import { FakeBuildingSearchRepository } from "../../../__tests__/helpers/fakes/building/building-search.repository.fake";

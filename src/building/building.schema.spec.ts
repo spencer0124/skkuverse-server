@@ -1,28 +1,3 @@
-/**
- * The shared building schemas. What it guards:
- *  - `campusFilter`: an absent or empty campus means no filter, and anything
- *    but hssc/nsc is rejected with the message the 400 shows;
- *  - `campusShapeDoc`: a shape document missing any field the overlay reads is
- *    rejected (the repository then leaves it out and logs it), a geometry the
- *    overlay cannot draw is rejected, unknown fields are dropped, and a skkuId
- *    is either null or a building id (a positive safe integer).
- *  - `cafeteriaDoc`: every cafeteria skkuverse-crawler wrote to skkumap_dev
- *    passes with the fields it reads, a missing spaceCd or location as null;
- *    a row missing any field the readers use, of another kind, or with an
- *    empty buildNo or spaceCd is rejected (the readers then leave it out).
- *  - `facilityDoc`: the registry's other facility the crawler wrote to
- *    skkumap_dev passes with the fields the readers use, a row with no
- *    buildNo (null) or no floor (null or missing) included; a row missing any
- *    other field, of another kind, with an empty id, buildNo or spaceCd, or
- *    with a name, category or keywords of the wrong shape is rejected (the
- *    readers then leave it out).
- *  - `buildingDoc` and `storedSpace`: the buildings and spaces captured from
- *    skkumap_dev pass with the fields the readers use, the writer's
- *    bookkeeping dropped and `displayNo` derived from `buildNo`; a document
- *    missing a required field, or with an id or code the brands reject, fails.
- * That every real campus shape passes is checked where the importer writes
- * them: __tests__/nest/map/campus-shapes-import.test.ts.
- */
 import { capturedSkkumap } from "../../__tests__/helpers/building/buildings";
 import { storedFacilities } from "../../__tests__/helpers/building/facilities";
 import { buildingDoc, cafeteriaDoc, campusFilter, campusShapeDoc, facilityDoc, storedBuilding, storedSpace } from "./building.schema";
@@ -46,7 +21,6 @@ const SHAPE = {
   order: 0,
 };
 
-/** The fields a shape may leave out. Every other field of the schema is required. */
 const OPTIONAL_FIELDS = new Set(["subtitle"]);
 
 describe("campusFilter", () => {
@@ -125,7 +99,6 @@ describe("campusShapeDoc reads skkuId as a building id", () => {
 
     // Assert
     expect(result.success).toBe(false);
-    // The repository logs a dropped shape by its issue paths, so the log names the field.
     expect([...new Set(result.error?.issues.map((issue) => issue.path.join(".")))]).toEqual(["skkuId"]);
   });
 

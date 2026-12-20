@@ -1,12 +1,3 @@
-/**
- * BuildingPlaceRepository: the synced spaces the place index is built from,
- * read whole behind a single-flight cache. What it guards: one read of the
- * spaces with a spaceCd, only the fields the index reads, in the order of the
- * spaces' unique index and within the hot-read bound, which
- * FakeBuildingPlaceRepository follows; a space skkuverse-crawler wrote that
- * does not parse is left out and logged by its spaceCd; the TTL forces a
- * re-read; and a failed read reaches the caller instead of an empty index.
- */
 const toArray = jest.fn();
 const sort = jest.fn(() => ({ toArray }));
 const find = jest.fn(() => ({ sort }));

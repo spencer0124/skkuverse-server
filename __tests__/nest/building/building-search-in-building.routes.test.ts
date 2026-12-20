@@ -1,24 +1,7 @@
-/**
- * GET /building/search with and without `skkuId` (ADR 0025, D3), through the
- * production pipeline as an api replica over a real `mongod` (ADR 0011, D6), no
- * repository overridden: what the ranked search and the facility read match
- * and in what order is MongoDB's and the rules', so only a real query shows it.
- * The documents are fixtures/building-search-in-building.fixture.json, stored
- * as skkuverse-crawler stores them.
- *
- * What it guards:
- *  - with `skkuId` the rooms are that building's alone, ranked by the room
- *    code and room name tiers of ADR 0006, and a room of another building
- *    whose code starts with the query (61101A) is not returned;
- *  - inside a building the building's own name matches no room, though every
- *    room carries it (the global search still finds them by it);
- *  - the facility hits: a match by label or by keyword, no PC room, no row
- *    with no floor, no other building's row, no cafeteria, a row that fails
- *    the schema left out, ordered by kind;
- *  - an unknown `skkuId` is 404 NOT_FOUND and a malformed one 400 INVALID_ID;
- *  - `campus` still applies beside `skkuId`;
- *  - without `skkuId` the answer is the global search's, with no facility.
- */
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
+// docs/decisions/0011-test-strategy.md (D6)
+// docs/decisions/0006-building-search-relevance-ranking.md
+
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -48,7 +31,6 @@ const HOAM = 62;
 const ENGINEERING = 63;
 const MAIN_GATE = 90;
 
-/** A `buildings` document as the writer stores it: the fixture's fields over placeholders for the rest. */
 function storedBuildingDoc(fields: Record<string, unknown>): Record<string, unknown> {
   return {
     type: "building",
@@ -66,7 +48,6 @@ let mongod: TestMongod;
 let db: Db;
 let app: NestExpressApplication;
 
-/** GET /building/search for a keyword, percent-encoded, and the rest of the query string as given. */
 function searchFor(keyword: string, query = "") {
   return request(app.getHttpServer()).get(`/building/search?q=${encodeURIComponent(keyword)}${query}`);
 }
@@ -159,7 +140,6 @@ describe("GET /building/search with skkuId", () => {
     const globalByEnglishName = await searchFor("Suseon Hall");
 
     // Assert
-    // 61301's own name is 수선관 대강당 (no English name stored), so only the Korean query finds it.
     expect(byKoreanName.body.data.spaces[0].items.map((item: { spaceCd: string }) => item.spaceCd)).toEqual(["61301"]);
     expect(byEnglishName.body.data.spaces).toEqual([]);
     expect(globalByEnglishName.body.meta.spaceCount).toBe(4);
@@ -200,9 +180,7 @@ describe("GET /building/search with skkuId", () => {
     const everyRow = await searchFor("all-rows", `&skkuId=${SUSEON}`);
 
     // Assert
-    // 프린트 is a keyword of the PC room, the row with no floor and the other building's printer too.
     expect(res.body.data.facilities.map((hit: { id: string }) => hit.id)).toEqual(["F-PRINTER"]);
-    // all-rows is a keyword of every row of the fixture (in any case), and the three that stay are shown by kind.
     expect(everyRow.body.data.facilities.map((hit: { id: string }) => hit.id)).toEqual(["F-PRINTER", "F-CAFE", "F-VENDING"]);
   });
 

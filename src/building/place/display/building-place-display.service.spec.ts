@@ -1,12 +1,3 @@
-/**
- * BuildingPlaceDisplayService, the door a notice flow shows its places
- * through by the place ids a notice stores, over in-memory repositories: each
- * id gets its `장소명 장소코드` pair (a name and a code) and the building sheet
- * the campus map opens it on from the current index,
- * in the order given, nothing for an id that is unresolved, malformed or that
- * skkumap no longer holds, and a failed read rejects; and each id's place sheet, the building or facility that
- * sheet names, in the same order and with nothing where skkumap lists none.
- */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeBuildingPlaceRepository } from "../../../../__tests__/helpers/fakes/building/building-place.repository.fake";

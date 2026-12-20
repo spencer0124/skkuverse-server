@@ -1,8 +1,3 @@
-/**
- * BuildingCafeteriaListService, the door other features list building's
- * cafeterias through, over an in-memory repository: it lists only the
- * requested campus, in conspaceCd order, and a failed read rejects.
- */
 import { FakeBuildingCafeteriaListRepository } from "../../../__tests__/helpers/fakes/building/building-cafeteria-list.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { CafeteriaDoc } from "../building.document";

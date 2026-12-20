@@ -1,13 +1,3 @@
-/**
- * The building rules every sub-module shares: which buildings are facilities,
- * the building number users see (buildNo without its campus digit), and the
- * one minter of each root building brand: a skkuId is a positive safe integer
- * that every production id passes, and buildNo and spaceCd are any non-empty
- * string. And isCampus, the guard of the root Campus over CAMPUSES. And
- * toFacilityKind: a facility row's SKKU category becomes one of the fixed
- * kinds with its own bilingual label, a category the table does not name
- * falls to `other` with SKKU's label, and the PC room category is left out.
- */
 import { FACILITY_KINDS } from "./building.constants";
 import type { BuildNo, FacilityKind } from "./building.types";
 import { hasBuildNo, isBuildNo, isCampus, isSkkuId, isSpaceCd, toDisplayNo, toFacilityKind } from "./building.rules";
@@ -51,7 +41,6 @@ describe("building brand minters", () => {
 
   it("isSkkuId accepts every production id, 1 to 88", () => {
     // Arrange
-    // A business rule such as "at least 100" in the minter would reject them all and stop the sync (ADR 0010, D4).
     const productionIds = Array.from({ length: 88 }, (_, i) => i + 1);
 
     // Act

@@ -1,16 +1,6 @@
-/**
- * The search aggregation BuildingSearchRepository sends, pinned as structure:
- * campus filters only inside the facet (the counts must span both campuses for
- * the app's campus toggle), the score is computed once before the facet, and
- * the strong and weak bands partition the match set under their own caps.
- * These say what the pipeline object looks like, not which documents match or
- * in what order; that query meaning is for a real-mongod spec
- * (ADR 0011, D6), so add no new structure pins here. Each search is
- * also pinned to the pipeline its query file builds, under the search bound.
- * The facility read of a search inside one building (ADR 0025, D3) is pinned by
- * its filter and projection and parsed where it is read: a row that fails
- * is left out and logged, at most hourly.
- */
+// docs/decisions/0011-test-strategy.md (D6)
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
+
 const mockCollection = {
   aggregate: jest.fn(),
   find: jest.fn(),
@@ -72,7 +62,6 @@ describe("BuildingSearchRepository.searchSpaces pipeline assembly", () => {
     expect(facet.strong?.[0]).toEqual({ $match: { campus: "nsc" } });
     expect(facet.weak?.[0]).toEqual({ $match: { campus: "nsc" } });
     expect(facet.total?.[0]).toEqual({ $match: { campus: "nsc" } });
-    // counts must span both campuses.
     expect(JSON.stringify(facet.counts)).not.toContain("nsc");
   });
 
@@ -108,7 +97,6 @@ describe("BuildingSearchRepository.searchSpaces pipeline assembly", () => {
     // Assert
     expect(facet.strong).toContainEqual({ $limit: SPACE_SEARCH_LIMIT });
     expect(facet.weak).toContainEqual({ $limit: SPACE_WEAK_LIMIT });
-    // Bands must partition the match set — no row counted twice, none dropped.
     expect(facet.strong).toContainEqual({
       $match: { _score: { $gte: SPACE_STRONG_MIN_SCORE } },
     });

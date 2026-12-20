@@ -1,10 +1,3 @@
-/**
- * The place index the display reads, built from the synced skkumap buildings
- * and spaces and the committed lexicon: facility ids pinned by SKKU id (never
- * derived from a name), a facility with no pinned slug left out and reported
- * instead of guessed, and a building only its spaces name, which no
- * `buildings` document gives a SKKU id.
- */
 import type { BuildNo, Campus, SkkuId, SpaceCd } from "../building.types";
 import { placeLexicon } from "./building-place.config";
 import type { PlaceBuilding, PlaceSpace } from "./building-place.document";

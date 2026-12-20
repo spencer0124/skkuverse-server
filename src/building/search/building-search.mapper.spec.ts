@@ -1,19 +1,5 @@
-/**
- * toBuildingSearch: GET /building/search's body from the two ranked results.
- * What it guards:
- *  - rooms are grouped by building in row order, so the relevance ranking the
- *    pipeline produced survives the grouping;
- *  - each group is joined to its building's skkuId through the building list,
- *    and a room whose building is not listed keeps a null skkuId;
- *  - an empty English name shows the Korean one, and labels follow the lang;
- *  - spaceCount counts rooms, not groups, and the limits carry each result's
- *    own total and truncation;
- *  - the inputs (the building list is cached) are not modified;
- *  - the facility hits of a search inside one building (ADR 0025, D3): only a
- *    row the keyword matches, of a kind the detail shows and with a floor,
- *    ordered by kind, floor and name, with the English side falling back to
- *    the Korean one; a search with no facilities lists none.
- */
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
+
 import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../building.document";
 import { toBuildingSearch } from "./building-search.mapper";
 import { BUILDING_SEARCH_LIMIT, SPACE_SEARCH_LIMIT } from "./building-search.rules";

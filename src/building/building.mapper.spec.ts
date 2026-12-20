@@ -1,13 +1,3 @@
-/**
- * The building mappers that list, detail and search share. What they guard:
- *  - campusLabel and withCampusLabel: each campus's label in each lang, added
- *    to an item without changing its other fields or the item itself;
- *  - toBuildingCard: the stored building plus campusLabel, with updatedAt as
- *    the ISO string JSON makes of the Date (absent when the document has
- *    none), and a card that parses as the buildingCard wire schema;
- *  - withEnFallback: an empty or missing English text shows the Korean one,
- *    and anything else, the given text included, is left as it is.
- */
 import type { SupportedLang } from "../infra/types";
 import type { BuildingDoc } from "./building.document";
 import { campusLabel, toBuildingCard, withCampusLabel, withEnFallback } from "./building.mapper";

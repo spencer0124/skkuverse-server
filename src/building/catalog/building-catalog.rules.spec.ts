@@ -1,14 +1,5 @@
-/**
- * floorSortKey: SKKU's Korean floor names in building order, basement first and
- * rooftop last, and every name it does not recognize (including "") after all
- * of them.
- *
- * toFloorDepartments (ADR 0025 D1): the department names a floor's room names
- * carry, as `<letters>학과` or `<letters>학부` with one letter enough and the
- * shortest match taken; a room counts a name once; the names rank by room
- * count, a tie by the lowest room code (compared as text, a null code last);
- * at most two are kept.
- */
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D1)
+
 import type { SpaceCd } from "../building.types";
 import { floorSortKey, toFloorDepartments } from "./building-catalog.rules";
 import type { FloorSpace } from "./building-catalog.types";

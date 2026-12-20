@@ -1,10 +1,3 @@
-/**
- * listedCafeteria: the fields a cafeteria listing serves, parsed from what
- * skkuverse-crawler wrote. What it guards: every captured cafeteria passes and
- * comes out with exactly the listed fields (no floorCode, buildingName or
- * crawler-only field), and a cafeteria missing any of them is rejected, so
- * the list repository leaves it out.
- */
 import { storedFacilities } from "../../../__tests__/helpers/building/facilities";
 import { listedCafeteria } from "./building-cafeteria-list.schema";
 

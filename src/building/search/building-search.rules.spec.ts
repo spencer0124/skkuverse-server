@@ -1,20 +1,3 @@
-/**
- * Building and room search matching and relevance ranking. Ranking is asserted
- * through scoreLocally, the JS twin of the Mongo $switch compiled from the same
- * tier table via the same tierRegex(), so ordering is pinned without a live
- * MongoDB. The Mongo compiler and the facet decoding are pinned in
- * building-search.query.spec.ts, the pipeline assembly in
- * building-search.repository.spec.ts.
- *
- * Two regression queries (issue #91: a `{ spaceCd: query }` equality shipped
- * instead of a regex), chosen because they fail differently:
- *   q=27  — the 168 rooms of Engineering Building II, wing 27, are already in the match set today
- *           (their building NAME contains "27"); they just lost the unsorted
- *           20-row window to dormitory noise. Pins ORDERING.
- *   q=204 — the Law building has no digits in its name, so its rooms (20401, 20404, ...)
- *           are unreachable by any prefix of their own code. Pins RECALL.
- */
-
 import type { Document } from "mongodb";
 import type { FacilityDoc } from "../building.document";
 import type { BuildNo } from "../building.types";
@@ -30,7 +13,6 @@ import {
   scoreLocally,
 } from "./building-search.rules";
 
-/** Minimal room shape for scoring — only the paths the tier table reads. */
 function room(
   spaceCd: unknown,
   nameKo: string,
@@ -65,16 +47,12 @@ describe("room ranking (q=27) — the reported bug", () => {
     const noise = [dormCode, dormNameOnly].map((r) => scoreLocally(SPACE_TIERS, "27", r));
 
     // Assert
-    // The property that matters: the WHOLE prefix tier outranks the WHOLE rest,
-    // so no dormitory row can ever appear between two of building 27's rooms.
     expect(new Set(building27)).toEqual(new Set([50]));
     expect(Math.min(...building27)).toBeGreaterThan(Math.max(...noise));
   });
 
   it("is not satisfied by the OLD equality predicate (regression guard)", () => {
     // Arrange
-    // The bug was `{ spaceCd: query }`. Reproduce it and assert it fails to find
-    // the room, so this test would go red if the equality ever came back.
     const oldPredicateMatches = (q: string, cd: string): boolean => cd === q;
 
     // Act
@@ -96,7 +74,6 @@ describe("room ranking (q=27) — the reported bug", () => {
 });
 
 describe("room reachability (q=204) — rooms in a digit-free building", () => {
-  // The Law building's name contains no digits, so 20401 is reachable ONLY via its own code.
   const law = room("20401", "법학전문대학원열람실", "법학관");
 
   it("finds the room by a prefix of its code", () => {
@@ -110,7 +87,6 @@ describe("room reachability (q=204) — rooms in a digit-free building", () => {
     const spaceCdClause = or.find((c) => "spaceCd" in c);
 
     // Assert
-    // The bug was `{ spaceCd: "204" }` — an equality that 20401 never satisfies.
     expect(spaceCdClause).toEqual({
       spaceCd: { $regex: "204", $options: "i" },
     });
@@ -120,7 +96,6 @@ describe("room reachability (q=204) — rooms in a digit-free building", () => {
 describe("scoring edge cases from real production rows", () => {
   it("does not throw on spaceCd: null and still scores via name", () => {
     // Arrange
-    // Two such rows exist: the 600th Anniversary Hall (buildNo 101) and the Medicine building (buildNo 271).
     const orphan = room(null, "숙실(271)", "기숙사신관");
 
     // Act & Assert
@@ -130,18 +105,11 @@ describe("scoring edge cases from real production rows", () => {
 
   it("treats a non-string spaceCd as empty rather than matching it", () => {
     // Arrange
-    // If SKKU ever emits `"spaceCd": 27101` as a JSON number, sync passes it
-    // straight through. The Mongo guard coerces it to "" ($regexMatch would
-    // otherwise throw and 500 every request); readPath must agree, or the JS
-    // twin would silently score a row the pipeline scores differently.
     const numeric = room(27101, "측량기기성능검사실", "제2공학관27동");
     const stringy = room("27101", "측량기기성능검사실", "제2공학관27동");
 
     // Act & Assert
     expect(() => scoreLocally(SPACE_TIERS, "27", numeric)).not.toThrow();
-    // Falls back to the buildingName SUBSTRING tier (10) — the wing 27 building's name does
-    // not start with "27" — instead of the spaceCd prefix tier (50) it would
-    // have earned as a string. Demoted, never crashing.
     expect(scoreLocally(SPACE_TIERS, "27", numeric)).toBe(10);
     expect(scoreLocally(SPACE_TIERS, "27", stringy)).toBe(50);
   });
@@ -226,13 +194,9 @@ describe("building tiers", () => {
 describe("row caps", () => {
   it("sizes the strong cap above the largest building and cuts the weak tail", () => {
     // Assert
-    // The new dormitory (buildNo 298) holds 801 rooms — the strong band must never
-    // truncate a building. The weak band is what keeps `q=실` (6173 matches) from
-    // reaching a non-virtualized ScrollView.
     expect(SPACE_SEARCH_LIMIT).toBeGreaterThan(801);
     expect(SPACE_WEAK_LIMIT).toBeLessThanOrEqual(100);
     expect(BUILDING_SEARCH_LIMIT).toBeGreaterThan(78);
-    // The strong cut must land on the spaceCd-prefix tier.
     expect(SPACE_STRONG_MIN_SCORE).toBe(50);
   });
 });

@@ -1,13 +1,3 @@
-/**
- * BuildingCatalogService over in-memory repositories. What it guards: the
- * campus filter and labels of the list; for the detail, which reads it skips
- * (nothing after an unknown building, no spaces for a facility, one read for
- * all connection targets), how connections are labelled, that the floor
- * list's English fallback leaves the repository's objects as they were, and
- * that the detail lists the cafeterias and the facilities in its own building
- * only, places the facilities with the floor list it serves, and reads no
- * facility for a place with no buildNo.
- */
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { FakeBuildingCatalogRepository } from "../../../__tests__/helpers/fakes/building/building-catalog.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";

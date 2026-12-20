@@ -1,17 +1,5 @@
-/**
- * BuildingCatalogRepository's driver calls: each read's filter and projection
- * (which FakeBuildingCatalogRepository follows; the building read's projection
- * and parse are what keep the writer's `sync` out of /building/:skkuId), and
- * each read parsed so a malformed document is left out and logged, at most
- * hourly: buildings, spaces, cafeterias and facilities (skkuverse-crawler
- * writes them) and connections (hand-authored); a building's displayNo is
- * derived from its buildNo, and a facility's row is read by its building
- * and kind alone, in conspaceCd order. A building's connections are found from either end and read
- * without their _id, and the boot indexes cover the
- * catalog's reads (a building's spaces by buildNo, a connection from either
- * end, a building's cafeterias by buildNo). These pin the query objects; what they match against real data is for
- * a mongod spec (ADR 0011, D6).
- */
+// docs/decisions/0011-test-strategy.md (D6)
+
 const find = jest.fn(() => ({ toArray: jest.fn().mockResolvedValue([]) }));
 const findOne = jest.fn((..._args: unknown[]) => Promise.resolve(null));
 const createIndex = jest.fn((..._args: unknown[]) => Promise.resolve("ok"));

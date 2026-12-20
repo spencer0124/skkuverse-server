@@ -1,15 +1,3 @@
-/**
- * How a resolved place is shown and which one a session shows: the stored id
- * of a pinned place, its `장소명 장소코드` pair derived from skkumap (never
- * stored) with the building sheet the campus map opens it on (the skkumap
- * id of its building or facility, and its room), the session's primary place (a room over a building over a
- * facility, ties by list order, never an unpinned one), one primary per
- * campus with the count of the campus's other pinned places, the building
- * a place stands in, by which a building's notices are found, the place sheet
- * a pinned place opens (its building's or facility's skkumap id, name,
- * displayNo and campus, nothing when skkumap lists no sheet for it), and the
- * stored id read back into the place it names (nothing for an id that is no place).
- */
 import { skkumapPlaces } from "../../../../__tests__/helpers/building/places";
 import type { BuildNo, Campus, SpaceCd } from "../../building.types";
 import { placeLexicon } from "../building-place.config";

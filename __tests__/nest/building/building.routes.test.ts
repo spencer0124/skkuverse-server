@@ -1,10 +1,5 @@
-/**
- * The /building routes through the real controllers, services, rules and
- * mappers, with an in-memory fake per repository (ADR 0011, D2 and D3). What
- * it guards: query validation and its error bodies, the campus filter and labels per language, the English fallback, search
- * grouping and meta, the detail's floors, connections and cafeterias, an internal error's
- * body, and the Cache-Control a response may or may not carry.
- */
+// docs/decisions/0011-test-strategy.md (D2, D3)
+
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { BuildingDoc, SpaceDoc } from "../../../src/building/building.document";
@@ -54,7 +49,6 @@ beforeAll(async () => {
   catalog = new FakeBuildingCatalogRepository();
   search = new FakeBuildingSearchRepository();
   app = await buildTestApp({
-    // app.module.ts order: search registers /building/search before catalog's /building/:skkuId.
     imports: [BuildingSearchModule, BuildingCatalogModule],
     overrides: [
       { provide: BuildingRepository, useValue: buildings },
@@ -219,7 +213,6 @@ describe("GET /building/search", () => {
 
   it("counts rooms, not groups, in spaceCount", async () => {
     // Arrange
-    // The app shows spaceCount in the section header over the grouped list.
     search.spaces = { items: [room("10001", "100", "hssc"), room("10002", "100", "hssc")] };
 
     // Act
@@ -367,12 +360,6 @@ describe("GET /building/:skkuId at the safe-integer limit", () => {
   });
 });
 
-/**
- * A building response may be cached by clients for 300 s, matching the
- * repository's in-process cache TTL, and varies by language. An error is never
- * cacheable. CACHE=off turning this into no-store is no-store.middleware.spec's
- * case: this builder does not mount that middleware.
- */
 describe("Cache-Control on /building/*", () => {
   it.each(["/building/list", "/building/list?campus=hssc", "/building/1", "/building/search?q=law"])(
     "lets the client alone cache %s for five minutes, since it is in the request's language",
@@ -411,11 +398,6 @@ describe("Cache-Control on /building/*", () => {
   });
 });
 
-/**
- * Each served body against its wire schema (PR 219 F2): the contract fixtures were captured once,
- * so a field the mappers start to serve without a wire declaring it shows only here. The documents
- * carry every stored field, the sync bookkeeping and enrichVersion included.
- */
 describe("/building bodies against their wire schemas", () => {
   const STORED: BuildingDoc = {
     ...building(1, "100", "hssc", "법학관", "Law"),
@@ -494,7 +476,6 @@ describe("/building bodies against their wire schemas", () => {
 
   it("serves /building/search as buildingSearchData and buildingSearchMeta declare", async () => {
     // Arrange
-    // The fake returns its rows as seeded, so they are seeded as the search pipeline's $project leaves them.
     const ranked = Object.fromEntries(Object.entries(STORED).filter(([field]) => !(field in BUILDING_SEARCH.projection)));
     search.buildings = { items: [ranked as unknown as BuildingDoc] };
     search.spaces = { items: [room("100-A101", "100", "hssc")] };

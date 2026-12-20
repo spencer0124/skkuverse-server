@@ -1,16 +1,3 @@
-/**
- * The building list and the campus shapes are read on every map open and every
- * /building/* request, so both sit behind a single-flight cache. What matters:
- * concurrent requests cost one scan, the TTL forces the next read back to the
- * database, a buildings failure still reaches the caller (that is what marks
- * the campus overlay degraded), and a shapes failure serves the last good
- * shapes rather than an outline-less map cached for a day. Both collections
- * are written outside src/ (buildings by skkuverse-crawler), so each read is
- * parsed: a document that fails is left out and logged, and a building's
- * displayNo is derived from its buildNo. Also the indexes the repository
- * creates at boot, on the right collection, and each read's projection, sort
- * and parse, which FakeBuildingRepository follows.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../infra/logger", () => mockLogger);
 
@@ -25,7 +12,6 @@ for (const name of Object.keys(toArrayFor)) {
   findFor[name] = jest.fn(() => ({ sort: sortFor[name] }));
 }
 
-// Records which COLLECTION each index was created on (see "onModuleInit").
 const createIndex = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../infra/db", () => ({
@@ -250,27 +236,11 @@ describe("BuildingRepository.listCampusShapes", () => {
 
     // Act & Assert
     await expect(listCampusShapes()).resolves.toEqual([SHAPE]);
-    // Answered from the old shapes at once; the failed reload logs behind it.
     await new Promise((resolve) => setImmediate(resolve));
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
   });
 });
 
-/**
- * The building DB's indexes, and specifically the two on `campus_shapes`.
- *
- * The 2dsphere is the reason this file exists. It is NOT a query index — no geo
- * query is ever run against campus geometry — it is there because Mongo refuses
- * an unclosed ring, a self-intersecting loop and a hole outside its exterior AT
- * INSERT. That is the cheapest guard available against geometry that would fail
- * to draw, and it is completely silent when missing: the import succeeds, the
- * shape stores, and the campus map draws nothing where the outline should be.
- *
- * The mock records which COLLECTION each index was created on, because one
- * shared spy cannot tell `campus_shapes.createIndex({campus: 1})` from the same
- * call against `buildings` — and an index on the wrong collection is exactly
- * the mistake that is silent in production.
- */
 describe("BuildingRepository.onModuleInit", () => {
   it("creates a 2dsphere on campus_shapes.geometry — the insert-time ring guard", async () => {
     // Act
@@ -287,8 +257,6 @@ describe("BuildingRepository.onModuleInit", () => {
     await repository.onModuleInit();
 
     // Assert
-    // `listCampusShapes` is `find({}).sort({order: 1, _id: 1})` — no campus
-    // predicate anywhere — so this is the sort, not a filter.
     expect(createIndex).toHaveBeenCalledWith("campus_shapes", { order: 1, _id: 1 });
     expect(createIndex).not.toHaveBeenCalledWith("campus_shapes", { campus: 1 });
   });
@@ -298,9 +266,6 @@ describe("BuildingRepository.onModuleInit", () => {
     await repository.onModuleInit();
 
     // Assert
-    // Regression guard for the one-line mistake this file is shaped to catch:
-    // hanging an index off the wrong handle. The buildings 2dsphere guards the
-    // crawler's writes, so it is the crawler's; nothing reads buildings or spaces by campus.
     expect(createIndex.mock.calls.map(([collection]) => collection)).toEqual(["campus_shapes", "campus_shapes"]);
   });
 

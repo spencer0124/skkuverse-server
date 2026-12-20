@@ -1,8 +1,5 @@
-/**
- * GET /building/search's query schema: q is trimmed and a blank or repeated q is
- * rejected (the 400 MISSING_QUERY), campus is read like the list's, and the
- * optional skkuId is read like the detail route's `:skkuId` (ADR 0025, D3).
- */
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
+
 import { buildingSearchQuery } from "./building-search.schema";
 
 describe("building search schema", () => {
@@ -10,8 +7,6 @@ describe("building search schema", () => {
     // Act & Assert
     expect(buildingSearchQuery.parse({ q: "  도서 " })).toEqual({ q: "도서", campus: undefined });
     expect(buildingSearchQuery.safeParse({ q: "   " }).success).toBe(false);
-    // A repeated q arrives as an array; it must be a 400 MISSING_QUERY, not reach
-    // .trim() and answer 500.
     expect(buildingSearchQuery.safeParse({ q: ["a", "b"] }).success).toBe(false);
   });
 
@@ -19,7 +14,6 @@ describe("building search schema", () => {
     // Act & Assert
     expect(buildingSearchQuery.parse({ q: "수선" }).skkuId).toBeUndefined();
     expect(buildingSearchQuery.parse({ q: "수선", skkuId: "27" }).skkuId).toBe(27);
-    // parseInt is the detail route's contract: "12abc" reads as 12.
     expect(buildingSearchQuery.parse({ q: "수선", skkuId: "12abc" }).skkuId).toBe(12);
     expect(buildingSearchQuery.parse({ q: "수선", campus: "nsc", skkuId: "27" })).toEqual({ q: "수선", campus: "nsc", skkuId: 27 });
   });

@@ -1,13 +1,3 @@
-/**
- * The catalog's request schemas: GET /building/list reads campus as optional
- * (an empty value is no filter, a repeated one is rejected), and
- * /building/:skkuId reads the id with parseInt and rejects anything that does
- * not read as a positive safe integer, with the message the 400 shows. A
- * stored connection parses with both ends, each a valid skkuId and a floor in
- * Korean and English, kept as stored. A facility row parses to the five
- * fields the detail serves, a missing floor read as null, and a row missing
- * any other of them is rejected.
- */
 import { storedFacilities } from "../../../__tests__/helpers/building/facilities";
 import { buildingListQuery, connectionEnds, facilitySummary, skkuIdParam } from "./building-catalog.schema";
 
@@ -91,8 +81,6 @@ describe("connectionEnds", () => {
 });
 
 describe("connectionEnds against what scripts/seed-connections.js writes", () => {
-  // The seed is CommonJS outside tsconfig, so it is required. Its skkuIds come from the buildings
-  // collection; production's 11 seeded rows hold 2, 3, 9, 10, 11, 12, 13 and 14 (2026-10-14).
   const { CONNECTIONS, toConnectionDoc } = require("../../../scripts/lib/connections-seed");
   const SEEDED: Array<[string, unknown]> = CONNECTIONS.map((row: { a: string; b: string }) => [`${row.a} ↔ ${row.b}`, row]);
 
@@ -107,7 +95,6 @@ describe("connectionEnds against what scripts/seed-connections.js writes", () =>
     },
   );
 });
-
 
 describe("facilitySummary", () => {
   it("keeps the five fields the detail serves of the row the crawler wrote, and no other", () => {

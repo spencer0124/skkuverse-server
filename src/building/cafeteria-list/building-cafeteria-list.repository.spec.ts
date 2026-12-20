@@ -1,12 +1,3 @@
-/**
- * BuildingCafeteriaListRepository: the cafeterias other features list (the
- * meals screen), read on every request, so they sit behind a single-flight
- * cache. What it guards: one read serves both campuses, filtered by campus;
- * the read's filter, projection, sort and time bound, which
- * FakeBuildingCafeteriaListRepository follows; a cafeteria skkuverse-crawler
- * wrote that does not parse is left out and logged; the TTL forces a re-read;
- * and a failed read reaches the caller instead of an empty list.
- */
 const toArray = jest.fn();
 const sort = jest.fn(() => ({ toArray }));
 const find = jest.fn(() => ({ sort }));

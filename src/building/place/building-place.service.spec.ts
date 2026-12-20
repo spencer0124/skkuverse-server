@@ -1,10 +1,3 @@
-/**
- * BuildingPlaceService, the place index the display flow reads, over
- * in-memory repositories: the index joins the synced buildings and spaces
- * with the committed lexicon, is rebuilt only when a read returns new data,
- * reports a facility with no pinned slug, and a failed read rejects instead
- * of serving an empty index.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 

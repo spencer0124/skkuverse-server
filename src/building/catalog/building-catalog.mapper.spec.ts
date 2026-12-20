@@ -1,23 +1,3 @@
-/**
- * The building detail's floor list and connections. What it guards:
- *  - floors sort basement → ground → rooftop numerically, and floors with no
- *    number (an empty name, a lobby) follow in the order they first appear;
- *  - spaces keep their input order within a floor and carry only the fields
- *    the floor list shows;
- *  - a connection is read from whichever end is this building, so `fromFloor`
- *    is always this building's floor, and a target missing from the read
- *    leaves the target's number and name empty;
- *  - the English fallback fills empty English names without touching the
- *    repository's objects;
- *  - a cafeteria is served by its conspaceCd with its Korean floor name, and a
- *    missing floor or spaceCd stays null;
- *  - each floor carries the departments of its own rooms;
- *  - a facility is served by its conspaceCd with its kind, label and Korean
- *    floor name; a PC room is left out, an unnamed category is kept as "other"
- *    under SKKU's name, a missing floor stays null; the facilities come in the
- *    order of the kinds, then of the floor's place in the floor list (a floor
- *    that is not listed, or none, last), then by name.
- */
 import type { SpaceCd, SkkuId } from "../building.types";
 import type { FloorGroup } from "./building-catalog.types";
 import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FacilitySummary, FloorSpaceDoc } from "./building-catalog.document";

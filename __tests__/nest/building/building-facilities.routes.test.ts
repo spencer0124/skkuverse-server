@@ -1,18 +1,5 @@
-/**
- * GET /building/:skkuId serves a floor's departments and the building's
- * facilities (ADR 0025 D1 and D2), through the real controller, service, rules
- * and mapper with an in-memory fake per repository. What it guards:
- *  - a floor lists the departments its room names carry, the most common
- *    first, at most two, and none for a floor that names no department;
- *  - a printer on 1층 is served with that floor name, the key `floors[].floor.ko`
- *    groups by;
- *  - a PC room is left out, a category the server does not name is kept as
- *    "other" under SKKU's own label, a row with no floor is served with a null
- *    floor, a row of another building is not served, and a row that does not
- *    parse is left out while the rest is served;
- *  - the facilities come in the order of the kinds, then of the floors;
- *  - the body is what buildingDetail declares.
- */
+// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D1, D2)
+
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../../../src/building/building.document";
