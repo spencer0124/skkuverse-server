@@ -1,9 +1,3 @@
-/**
- * Where PERIMETER_MODE and HOST are set (ADR 0023, D2): per execution context, like NODE_ENV and ROLE, and never
- * in a rendered .env. The containers run `overlay` on every interface and probe their health on IPv4
- * loopback, because `0.0.0.0` does not listen on `::1`; `npm run dev` runs `local-dev` on loopback; Jest runs
- * `test`. The server listens on the configured host, not on every interface.
- */
 import fs from "fs";
 import path from "path";
 
@@ -18,7 +12,7 @@ const pollerEnv = compose.match(/\n {2}poller:\n[\s\S]*?\n {4}environment:\n((?:
 const verifyApiEnv = verify.match(/x-api-dev-env: &api-dev-env\n((?: {2}- .*\n)+)/)?.[1];
 const verifyPollerEnv = verify.match(/\n {2}poller:\n {4}environment:\n((?: {6}- .*\n)+)/)?.[1];
 
-describe("PERIMETER_MODE and HOST per execution context", () => {
+describe("PERIMETER_MODE and HOST per execution context (ADR 0023, D2)", () => {
   it.each([
     ["docker-compose.yml, the api replicas", apiEnv],
     ["docker-compose.local-verify.yml, the api replicas", verifyApiEnv],

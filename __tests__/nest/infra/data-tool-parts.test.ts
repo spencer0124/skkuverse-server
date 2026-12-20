@@ -1,27 +1,3 @@
-/**
- * Parted datasets in `npm run data` (scripts/lib/datasets/parts.js; ADR 0013,
- * D1), over a real `mongod`:
- *
- *   - a parted dataset is its `datasets` header, whose data is a manifest
- *     naming each part by its key and a content-derived id, plus one
- *     `dataset_parts` document per part, stored once and never changed;
- *   - every part is written before the header, so a push that stops in
- *     between leaves the served revision unchanged and naming only parts that
- *     exist;
- *   - a part is deleted only when neither the current header nor a retained
- *     revision names it, and only an hour after it was last saved: a push that
- *     finds a part already stored saves it again, so a garbage collection
- *     running before that push's header names it keeps it.
- *
- * The command line (scripts/data.js, scripts/lib/datasets/working-dir.js) runs
- * over a two-part test catalog, `test-tables`: one part per line and day type,
- * and a coverage check that every line has a weekday table. A parted dataset
- * is pulled into a directory and pushed back from it, keyed by `keyOf`, with a
- * report of every part and the same safety rules as a single document.
- *
- * A dataset's check may return a warning (`warning: true`): it is printed in
- * the push report and in `check`, and refuses nothing.
- */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -30,7 +6,6 @@ import type { Db } from "mongodb";
 import { z } from "zod";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const parts = require("../../../scripts/lib/datasets/parts");
 const store = require("../../../scripts/lib/datasets/store");
 const { run } = require("../../../scripts/data");
@@ -57,7 +32,6 @@ const DATASET = "test-tables";
 const table = (line: string, dayType: string, trains: string[]): Table => ({ line, dayType, trains });
 const partOf = (t: Table) => ({ key: `${t.line}-${t.dayType}`, data: t, summary: { trainCount: t.trains.length } });
 
-/** JSON with every object's keys sorted, the form a part's hash is taken over. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value !== null && typeof value === "object") {
@@ -79,7 +53,6 @@ const USER = "partstool";
 const BASE = "parts_content";
 const DEV = "parts_content_dev";
 
-/** A parted dataset: one table per line and day type, every line with a weekday table. */
 const tablesCatalog = {
   sources: {},
   datasets: {
@@ -108,7 +81,6 @@ beforeAll(async () => {
   dbModule = require("../../../src/infra/db") as DbModule;
   assertConfigReaches(mongod, (require("../../../src/infra/config") as { mongo: { url: string } }).mongo.url);
   db = dbModule.getClient().db("data_tool_parts_dev");
-  // WHY: a password the tool must never print; a mongod without --auth still checks credentials it is sent.
   await dbModule.getClient().db("admin").command({ createUser: USER, pwd: SENTINEL, roles: ["root"] });
   mongoUrl = mongod.uri.replace("mongodb://", `mongodb://${USER}:${SENTINEL}@`) + "?authSource=admin";
 }, MONGOD_START_TIMEOUT_MS);
@@ -138,7 +110,6 @@ const prodDb = (): Db => dbModule.getClient().db(BASE);
 const storedParts = (dataset = DATASET) => db.collection("dataset_parts").find({ dataset }).sort({ _id: 1 }).toArray();
 const manifestOf = async (): Promise<ManifestEntry[]> => (await store.readDataset(db, DATASET)).data.parts;
 
-/** A Db whose `datasets` writes throw, as a process that dies after the parts and before the header. */
 function crashingAtHeader(real: Db): Db {
   const crash = () => Promise.reject(new Error("process killed"));
   return new Proxy(real, {
@@ -155,7 +126,7 @@ function crashingAtHeader(real: Db): Db {
   });
 }
 
-describe("parts.create and parts.push", () => {
+describe("parts.create and parts.push (ADR 0013, D1)", () => {
   it("stores each part under `<dataset>/<key>@<sha256 prefix>` and a header manifest ordered by key", async () => {
     // Act
     const result = await parts.create(db, DATASET, [partOf(weekday2), partOf(weekday1)], { by: ALICE, now: NOW, note: "import" });
@@ -239,7 +210,6 @@ describe("parts.create and parts.push", () => {
 describe("parts garbage collection", () => {
   it("deletes a pruned revision's part once no retained revision names it, and keeps every part a retained one names", async () => {
     // Arrange
-    // Revision 1 names weekday2; revisions 2 to 51 each name their own line-2 table, and all name weekday1.
     await parts.create(db, DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     const later = new Date(NOW.getTime() + 2 * HOUR_MS);
     for (let revision = 2; revision <= 50; revision++) {
@@ -295,7 +265,6 @@ describe("parts garbage collection", () => {
 });
 
 describe("parts.push over a part an earlier run left unnamed", () => {
-  /** A Db that runs a garbage collection at `at` just before the header is written, as a concurrent push's would. */
   function collectingAtHeader(real: Db, at: Date): Db {
     return new Proxy(real, {
       get(target, property, receiver) {
@@ -335,7 +304,6 @@ describe("parts.push over a part an earlier run left unnamed", () => {
 });
 
 describe("a garbage collection that fails after the header is written", () => {
-  // WHY: an index under the name step 3 creates, with other options, makes its createIndex throw after the header.
   async function breakGarbageCollection(target: Db): Promise<void> {
     await target.collection("dataset_parts").dropIndex("dataset_1");
     await target.collection("dataset_parts").createIndex({ dataset: 1 }, { name: "dataset_1", sparse: true });
@@ -367,7 +335,6 @@ interface Ran {
   err: string;
 }
 
-/** Runs the tool as `npm run data -- <argv>` would, over the test catalog and the test mongod. */
 async function data(argv: string[], options: { isTTY?: boolean; answer?: string; catalog?: unknown } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
@@ -463,7 +430,6 @@ describe("npm run data, a parted dataset", () => {
     const entry = tablesCatalog.datasets[DATASET];
     const changesOf = (was: Table, is: Table) => [`trains ${was.trains.length} -> ${is.trains.length}`];
     const describing = { ...tablesCatalog, datasets: { [DATASET]: { ...entry, parts: { ...entry.parts, changesOf } } } };
-    // WHY: stored before `dayType` was required, so this checkout's schema rejects it.
     const older = { key: "2-weekday", data: { line: "2", trains: ["05:31"] }, summary: { trainCount: 1 } };
     await parts.create(devDb(), DATASET, [partOf(weekday1), older], { by: ALICE, now: NOW });
     await data(["pull", DATASET], { catalog: describing });
@@ -555,7 +521,6 @@ describe("npm run data, a parted dataset", () => {
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:45"]));
-    // WHY: an index under the name step 3 creates, with other options, makes its createIndex throw after the header.
     await devDb().collection("dataset_parts").dropIndex("dataset_1");
     await devDb().collection("dataset_parts").createIndex({ dataset: 1 }, { name: "dataset_1", sparse: true });
 
@@ -792,7 +757,6 @@ describe("npm run data, a parted dataset's history", () => {
 });
 
 describe("npm run data, a dataset whose check reads a parted one", () => {
-  // WHY: the test catalog plus `test-routes`, one document that reads the stored test-tables and refuses a line none of them runs.
   const ROUTES = "test-routes";
   const routesCatalog = {
     ...tablesCatalog,
@@ -833,7 +797,6 @@ describe("npm run data, a dataset whose check reads a parted one", () => {
 });
 
 describe("npm run data, warnings", () => {
-  // WHY: the test catalog with one more check that only warns: a line with no holiday table.
   const entry = tablesCatalog.datasets[DATASET];
   const holidayWarnings = (tables: Table[]) => LINES.filter((line) => !tables.some((t) => t.line === line && t.dayType === "holiday")).map((line) => ({ path: [line], message: `line ${line} has no holiday table`, warning: true }));
   const warningCatalog = { ...tablesCatalog, datasets: { [DATASET]: { ...entry, issuesOf: (tables: Table[]) => [...entry.issuesOf(tables), ...holidayWarnings(tables)] } } };

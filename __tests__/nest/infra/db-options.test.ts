@@ -1,8 +1,3 @@
-/**
- * The MongoDB client options per role: server selection and connect are
- * bounded everywhere, the pool wait only on the api role, nothing cuts long
- * work, and hot reads are capped within the server-selection budget.
- */
 import {
   closeClient,
   getClient,
@@ -26,7 +21,6 @@ describe("mongoClientOptions", () => {
   it("bounds the pool wait only on the api role", () => {
     // Act & Assert
     expect(mongoClientOptions("api").waitQueueTimeoutMS).toBe(2_000);
-    // Both run the building sync, whose bulk writes legitimately hold the pool.
     expect(mongoClientOptions("poller")).not.toHaveProperty("waitQueueTimeoutMS");
     expect(mongoClientOptions("combined")).not.toHaveProperty("waitQueueTimeoutMS");
   });

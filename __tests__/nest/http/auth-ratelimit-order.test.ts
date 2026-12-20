@@ -1,16 +1,3 @@
-/**
- * Authentication runs before the notices rate limit, on the assembled app.
- *
- * A review found that binding the principal-keyed limiters as route MIDDLEWARE while auth was a controller GUARD ran
- * auth after the limiter (Nest lifecycle: middleware → guards → handler), so the limiter keyed every request by its IP
- * and answered a bad token over the limit with 429, not 401. Auth is middleware (RequestAuthenticationMiddleware),
- * bound in NoticesModule before NoticesRateLimitMiddleware.
- *
- * Proved here on fakes: REQUEST_AUTHENTICATOR scripted per Bearer token, and RATE_LIMIT_POLICY counting each class's
- * requests and the principal each carried when its handler ran. A signed-in request reaches the limiter with its
- * user already set; a rejected credential answers 401 and the limiter never counts it; a signed-out request reaches
- * it as anonymous. GET /notices/tabs is the subject: it reads no notice.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
@@ -30,7 +17,6 @@ authenticator.answer = answerByBearer(["bad"]);
 
 beforeEach(async () => {
   rateLimitPolicy = new FakeRateLimitPolicy();
-  // ROLE=api keeps the dispatch sweep poller from starting.
   app = await buildTestApp({
     imports: [SchedulingModule, NoticesModule, NoticesTabsModule],
     overrides: [

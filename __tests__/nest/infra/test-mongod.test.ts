@@ -1,9 +1,3 @@
-/**
- * The real `mongod` test helper (`__tests__/helpers/mongod.ts`, ADR 0011, D6):
- * it starts the pinned binary on loopback, the app's own Mongo client
- * (src/infra/db.ts) reaches it through MONGO_URL when loaded after the start, and
- * a document written through that client reads back.
- */
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
@@ -34,7 +28,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("startMongod", () => {
+describe("startMongod (ADR 0011, D6)", () => {
   it("serves on loopback, through the app's own client", () => {
     // Assert
     expect(mongod.uri).toMatch(/^mongodb:\/\/127\.0\.0\.1:\d+\/$/);

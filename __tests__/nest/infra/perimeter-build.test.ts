@@ -1,9 +1,3 @@
-/**
- * How the build carries the perimeter overlay (ADR 0023, D4): the build empties dist/ before it compiles, so an
- * entry left by an earlier build (a removed overlay, a stale private one) can never load; knip names no overlay
- * entry, which a public checkout does not hold; and the package is private, so no publish can ship a build that
- * carries a production overlay.
- */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -13,7 +7,7 @@ const root = path.join(__dirname, "../../..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { private?: boolean; scripts: Record<string, string> };
 const knip = JSON.parse(fs.readFileSync(path.join(root, "knip.json"), "utf8")) as { entry: string[] };
 
-describe("the perimeter build", () => {
+describe("the perimeter build (ADR 0023, D4)", () => {
   it("empties dist/ first, so a stale overlay entry from an earlier build cannot load", () => {
     // Arrange
     const [clean, ...rest] = pkg.scripts.build!.split(" && ");
@@ -34,8 +28,6 @@ describe("the perimeter build", () => {
     }
   });
 
-  // WHY: the overlay compiles only at src/private/, which git ignores and knip never reads; an entry there or in the
-  // retired src/perimeter/current/ would name a file a public checkout does not hold.
   it("names no overlay entry for knip", () => {
     // Act & Assert
     expect(knip.entry.filter((entry) => /^src\/(?:private|perimeter\/current)\//.test(entry))).toEqual([]);
@@ -47,7 +39,6 @@ describe("the perimeter build", () => {
   });
 });
 
-/** Each `build:` block of a compose file, its more-indented lines with the block's own indent removed. */
 function buildBlocks(yaml: string): string[] {
   return [...yaml.matchAll(/^( *)build:\n((?:\1 {2}.*\n)*)/gm)].map((m) => m[2]!.replace(new RegExp(`^${m[1]!} {2}`, "gm"), ""));
 }
@@ -83,8 +74,6 @@ describe("the overlay build context", () => {
     expect(overlay).toBeLessThan(build);
   });
 
-  // WHY: with a stage of that name standing in, a build without the context could take a cached overlay layer
-  // and still label the image `none`; without one, it fails at the copy.
   it("declares no stage the perimeter-overlay context could fall back to", () => {
     // Act
     const stages = [...read("Dockerfile").matchAll(/^FROM\s.*\bAS\s+(\S+)\s*$/gim)].map((m) => m[1]!.toLowerCase());
@@ -137,7 +126,6 @@ describe("the overlay build context", () => {
   });
 });
 
-// WHY: after a deploy, the boot line is where an operator reads which overlay commit the running image carries.
 describe("the boot lines", () => {
   it("name the overlay build in both roles' boot events", () => {
     // Arrange

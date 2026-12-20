@@ -1,25 +1,3 @@
-/**
- * CI and the local hooks run one entry point, `npm run check:ci` (scripts/check-ci.sh), so what they check cannot
- * drift apart:
- *
- *   - ci.yml runs on a pull request to main or dev and on a push to dev, one run per ref, and has one job, `ci`,
- *     that only calls ./.github/workflows/checks.yml with `toolchain: node`, `check-cmd: "npm run check:ci"` and
- *     `public: true`. That workflow checks out full history (list-growth fails in CI without its base), installs
- *     with `sfw npm ci` and lints the workflows; the ruleset requires its `ci / gate`. A call of any other
- *     workflow, local or remote, fails;
- *   - package.json's `check:ci` runs scripts/check-ci.sh, which stops at the first failing step and runs CI's steps
- *     in order, the mongod binary check first: mongodb-memory-server's postinstall exits 0 when its download
- *     fails, so without it a failed download surfaces later as test files that find no binary;
- *   - scripts/check-ci.sh runs the same way everywhere: no line reads CI, GITHUB_* or RUNNER_*, except the lines
- *     that open and close a log group on GitHub Actions and do nothing else;
- *   - the only way to leave a step out is an explicit argument, `--skip <step>` (repeatable), which the local push
- *     gate passes for `test`: the script says which step it skipped, and refuses a step it does not have, or any
- *     other argument, before it runs anything. CI never passes `--skip`.
- *
- * Patterns rather than a YAML parser: the repo avoids the dependency. The rules are tested on the mutants they exist
- * to catch, then on the real files. The script's arguments are tested by running it with npm, node and python3
- * replaced by stubs that only record what they were asked to run.
- */
 import { spawnSync } from "node:child_process";
 import fs from "fs";
 import os from "node:os";
@@ -31,7 +9,6 @@ const readIfPresent = (rel: string) => (fs.existsSync(path.join(root, rel)) ? fs
 const CHECKS_WORKFLOW = "./.github/workflows/checks.yml";
 const CALLER_WITH = { toolchain: "node", "check-cmd": "npm run check:ci", public: "true" };
 
-/** Two-space-indented keys under `jobs:`, each with its indented body. */
 function jobBlocks(yaml: string): Map<string, string> {
   const jobs = yaml.slice(yaml.indexOf("\njobs:\n"));
   const blocks = new Map<string, string>();
@@ -65,7 +42,6 @@ const RUNNER_VARIABLE = String.raw`(?:CI|GITHUB_\w+|RUNNER_\w+)\b`;
 const READS_RUNNER_VARIABLE = new RegExp(String.raw`\$\{?!?${RUNNER_VARIABLE}|-v\s+${RUNNER_VARIABLE}|printenv\s+${RUNNER_VARIABLE}`);
 const LOG_GROUP_LINE = /^\s*if \[ -n "\$\{GITHUB_ACTIONS:-\}" \]; then echo "::(?:end)?group::[^"]*"; fi\s*$/;
 
-/** `<line>: <text>` for each line of a shell script that reads where it runs, other than a log-group line. */
 export function runnerBranches(script: string): string[] {
   return script.split("\n").flatMap((line, i) => {
     if (/^\s*#/.test(line) || !READS_RUNNER_VARIABLE.test(line) || LOG_GROUP_LINE.test(line)) return [];
@@ -73,7 +49,6 @@ export function runnerBranches(script: string): string[] {
   });
 }
 
-/** The `step <name> <command>` lines of a check script, in order. */
 export const checkSteps = (script: string): Array<[string, string]> =>
   [...script.matchAll(/^step (\S+) (.+?)\s*$/gm)].map((m) => [m[1]!, m[2]!]);
 
@@ -267,10 +242,6 @@ describe("scripts/check-ci.sh", () => {
   });
 });
 
-/**
- * Runs scripts/check-ci.sh with npm, node and python3 replaced by stubs that record one line per call: the tool,
- * its first argument and the first line of its second (`node -e` gets a multi-line script).
- */
 function runWithStubs(args: string[]): { status: number | null; stdout: string; stderr: string; ran: string[] } {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "check-ci-"));
   try {

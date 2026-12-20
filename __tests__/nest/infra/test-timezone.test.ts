@@ -1,9 +1,4 @@
-/**
- * Every Jest worker runs in UTC whatever the host's zone (`jest.config.js`,
- * ADR 0011, D5), so code that needs KST has to name
- * `Asia/Seoul` itself.
- */
-describe("the test time zone", () => {
+describe("the test time zone (ADR 0011, D5)", () => {
   it("puts the epoch at offset zero", () => {
     // Act
     const offsetMinutes = new Date(0).getTimezoneOffset();

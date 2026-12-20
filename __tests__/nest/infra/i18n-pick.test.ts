@@ -1,9 +1,3 @@
-/**
- * The inline-I18n resolver in src/infra/i18n, on its own: `pick` resolves
- * `{ko, en?, zh?}` text through text[lang] → en → ko with blanks treated as
- * absent, and `hasAnyText` sees every language. The map, bus config and home
- * layout all resolve their labels with it.
- */
 import { hasAnyText, pick } from "../../../src/infra/i18n";
 
 describe("pick — text[lang] → en → ko, blank treated as absent", () => {
@@ -20,7 +14,6 @@ describe("pick — text[lang] → en → ko, blank treated as absent", () => {
 
   it("treats a blank string as absent rather than rendering an empty label", () => {
     // Act & Assert
-    // `??` alone would accept ops' `en: "   "` and ship a nameless caption.
     expect(pick({ ko: "주점", en: "   " }, "en")).toBe("주점");
   });
 

@@ -1,29 +1,3 @@
-/**
- * The server's .env is rendered from the maintainers' secret store by
- * scripts/render_env.py, which writes exactly the names in
- * config/env.{prd,dev}.keys and fails if the store holds one name more or
- * less. Those two lists are the contract between this code and the store, and
- * this file keeps them honest:
- *
- *   - a .env holding only the listed names passes the bootstrap validation, so
- *     a rendered file always boots;
- *   - every listed name is read somewhere in src/, so no dead key is rendered,
- *     except a name kept for rollback: one release after the code stops reading
- *     it, a name stays in both lists, read nowhere, so the image a failed deploy
- *     restarts against the new .env still finds a value it requires;
- *   - no listed name is also set inline in docker-compose.yml, where the inline
- *     value would silently win over the rendered one;
- *   - config.ts and the Nest bootstrap both check the one required list in
- *     src/infra/required-env.ts, so the two fail-loud layers cannot drift apart;
- *   - with every poller-scoped name gone, an api replica passes the check,
- *     boots every module and serves the bus, subway and map read routes from
- *     fakes (ADR 0012, D4), so no import, boot or read path needs a poller key;
- *   - README's Quick start .env, which an outsider writes by hand without the
- *     secret store, names exactly what `npm run dev` requires and boots as written.
- *
- * Files are read with patterns rather than parsers: their shape is fixed and
- * the repo avoids the dependency.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -47,21 +21,15 @@ function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return sourceFiles(full);
-    // A spec may name a variable without the app reading it.
     return entry.name.endsWith(".ts") && !entry.name.endsWith(".spec.ts") ? [full] : [];
   });
 }
 
 const PRD = allowlist("config/env.prd.keys");
 const DEV = allowlist("config/env.dev.keys");
-// WHY: the deploy restarts the previous image against the newly rendered .env when a deploy fails health, so a
-// name that image requires stays listed for one release after the code stops reading it; the next release deletes
-// the entry, the name in both lists and the secret-store key.
 const KEPT_FOR_ROLLBACK: Readonly<Record<string, string>> = {};
-// Production adds SENTRY_DSN, and its overlay mode PERIMETER_SETTINGS, so its list is the longest.
 const REQUIRED = requiredValues({ NODE_ENV: "production", PERIMETER_MODE: "overlay" }).map((v) => v.env);
 
-/** Run describeMissingRequired() with exactly `names` set, under `nodeEnv` and, when given, `role` and `mode`. */
 function missingWithOnly(names: string[], nodeEnv: string, role?: string, mode?: string): string[] {
   const touched = new Set([...REQUIRED, ...names, "NODE_ENV", "USE_PROD_API", "API_HSSC_NEW_DEV", "ROLE", "PERIMETER_MODE"]);
   const saved = new Map([...touched].map((k) => [k, process.env[k]]));
@@ -101,7 +69,6 @@ describe("config/env.*.keys — the names render_env.py writes", () => {
     expect(missingWithOnly(names, nodeEnv)).toEqual([]);
   });
 
-  // WHY: production runs the overlay, which reads its limits from PERIMETER_SETTINGS in every role (ADR 0023, D4).
   it.each(["api", "poller"])("a .env with only the prd names passes in overlay mode, ROLE=%s, and fails without PERIMETER_SETTINGS", (role) => {
     // Arrange
     const withoutSettings = PRD.filter((n) => n !== "PERIMETER_SETTINGS");
@@ -111,7 +78,6 @@ describe("config/env.*.keys — the names render_env.py writes", () => {
     expect(missingWithOnly(withoutSettings, "production", role, "overlay")).toEqual(["  perimeter.settings (env: PERIMETER_SETTINGS)"]);
   });
 
-  // WHY: each settings section the overlay reads is a name of its own in the prd list, so render_env.py renders it.
   it.each(["api", "poller"])("a .env with only the prd names fails in overlay mode, ROLE=%s, without PERIMETER_SETTINGS_QUOTAS", (role) => {
     // Arrange
     const withoutQuotas = PRD.filter((n) => n !== "PERIMETER_SETTINGS_QUOTAS");
@@ -264,8 +230,6 @@ describe("an api replica without the pollers' keys", () => {
 });
 
 describe("README's Quick start .env", () => {
-  // WHY: development reads API_HSSC_NEW_DEV before the required API_HSSC_NEW_PROD (apiUrl() in
-  // src/infra/required-env.ts), so the README sets both and a reader sees which one development uses.
   const OPTIONAL_IN_README = ["API_HSSC_NEW_DEV"];
   const LOCAL_DEV_BOOT = { NODE_ENV: "development", PERIMETER_MODE: "local-dev", HOST: "127.0.0.1" };
 

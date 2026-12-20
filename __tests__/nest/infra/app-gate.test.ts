@@ -1,11 +1,3 @@
-/**
- * scripts/lib/app-gate.js, the comparison behind `npm run app-gate:check`: the
- * App Store's live iOS listing against the `ios` gate /app/config serves. It
- * fails when the store build is older than `minVersion` (a gated user could not
- * update), when the store's minimum OS differs from `minOsVersion` (the gate
- * would trap or wrongly free users), and when any field is missing.
- */
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { compareVersions, iosGateProblems } = require("../../../scripts/lib/app-gate");
 
 const STORE = { version: "3.6.2", minimumOsVersion: "16.4" };

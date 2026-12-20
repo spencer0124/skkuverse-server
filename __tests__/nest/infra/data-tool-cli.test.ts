@@ -1,21 +1,3 @@
-/**
- * The `npm run data` command line (scripts/data.js and
- * scripts/lib/datasets/working-file.js; ADR 0013, D3 and D4), run in this process over a real
- * `mongod` with the catalog loaded over `src/`:
- *
- *   - `_dev` is the target unless `--prod` is given;
- *   - `pull` writes a working file under `.data/<target>/` with the revision
- *     the edit is based on, and a file pulled from one target is never pushed
- *     to the other;
- *   - a production write needs a confirmation on a TTY or `--yes`, and
- *     `--dry-run` writes nothing;
- *   - the tool refuses to run without the compiled `dist/src`;
- *   - nothing it prints contains MONGO_URL or any part of it;
- *   - `push bus-stops` and `check` read `bus_campus.bus_schedules` of the
- *     target environment, never the other, and refuse sequences the stored
- *     stop times do not fit; `--against <timetable file>` checks against that
- *     file instead and prints the `npm run schedule` command that applies it.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -23,7 +5,6 @@ import type { Db, MongoClient } from "mongodb";
 import { busStopsFixture } from "../../helpers/bus/bus-stops";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, freeLoopbackPort, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { run } = require("../../../scripts/data");
 const store = require("../../../scripts/lib/datasets/store");
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
@@ -59,7 +40,6 @@ let root: string;
 const devDb = (): Db => client.db(DEV);
 const prodDb = (): Db => client.db(BASE);
 
-/** Runs the tool as `npm run data -- <argv>` would, against the test mongod. */
 async function data(argv: string[], options: { isTTY?: boolean; answer?: string; env?: Record<string, string>; load?: unknown } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
@@ -81,7 +61,6 @@ async function data(argv: string[], options: { isTTY?: boolean; answer?: string;
 const workingFile = (target: "dev" | "prod") => path.join(root, ".data", target, "home-layout.json");
 const readWorkingFile = (target: "dev" | "prod") => JSON.parse(fs.readFileSync(workingFile(target), "utf8"));
 
-/** Retitles the first tile grid's first tile in the working file. */
 function editWorkingFile(target: "dev" | "prod", title: string): void {
   const file = readWorkingFile(target);
   const grid = file.data.sections.find((section: { type: string }) => section.type === "tile_grid");
@@ -96,7 +75,6 @@ beforeAll(async () => {
   dbModule = require("../../../src/infra/db") as DbModule;
   assertConfigReaches(mongod, (require("../../../src/infra/config") as { mongo: { url: string } }).mongo.url);
   client = dbModule.getClient();
-  // WHY: a password the tool must never print; a mongod without --auth still checks credentials it is sent.
   await client.db("admin").command({ createUser: USER, pwd: SENTINEL, roles: ["root"] });
   mongoUrl = mongod.uri.replace("mongodb://", `mongodb://${USER}:${SENTINEL}@`) + "?authSource=admin";
 }, MONGOD_START_TIMEOUT_MS);
@@ -119,7 +97,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("npm run data", () => {
+describe("npm run data (ADR 0013, D3 and D4)", () => {
   it("creates a dataset in the _dev database only, without --prod", async () => {
     // Arrange
     const file = path.join(root, "home-layout.json");
@@ -279,7 +257,6 @@ describe("npm run data", () => {
 
   it("with --prod, records a missing history entry only in a confirmed write", async () => {
     // Arrange
-    // A push that stopped after storing revision 2 left it without its history entry.
     await store.create(prodDb(), "home-layout", homeLayout, { by: OPERATOR, now: NOW });
     const edited = structuredClone(homeLayout) as { sections: unknown[] };
     await store.push(prodDb(), "home-layout", { ...edited, sections: edited.sections.slice(1) }, { baseRevision: 1, by: OPERATOR, now: NOW });
@@ -433,7 +410,7 @@ describe("npm run data", () => {
   it("never prints the host of a MONGO_URL it cannot reach", async () => {
     // Arrange
     // The driver names the host it failed to reach (`connect ECONNREFUSED <host>:<port>`, or
-    // `querySrv ENOTFOUND <cluster host>` on Atlas), so this is the message the redaction is for.
+    // `querySrv ENOTFOUND <cluster host>` on Atlas).
     const closed = `127.0.0.1:${await freeLoopbackPort()}`;
     const env = { MONGO_URL: `mongodb://${USER}:${SENTINEL}@${closed}/?authSource=admin`, MONGO_CONTENT_DB_NAME: BASE };
 
@@ -495,7 +472,6 @@ describe("npm run data bus-stops against the stored timetables", () => {
   const COMMUTE_FILE = path.join(REPO, "scripts/data/commute-schedule.json");
   const commuteTimetable = () => JSON.parse(fs.readFileSync(COMMUTE_FILE, "utf8"));
   const timetableDocs = (raw: unknown): Array<Record<string, any>> => buildDocuments(parseTimetableFile(raw));
-  // The commute timetable with one more time on every 강남·양재 하교 run, for a fourth stop.
   const withFourthDownTime = () => {
     const raw = commuteTimetable();
     for (const pattern of raw.patterns.filter((p: { serviceIds: string[] }) => p.serviceIds.includes("commute-gangnam-yangjae"))) {
@@ -647,9 +623,6 @@ describe("npm run data bus-stops against the stored timetables", () => {
     expect(other.err).toContain("home-layout reads no collection a timetable file replaces");
   });
 
-  // `npm run schedule` never deletes a pattern, so an old semester's stays stored. One that serves
-  // no date from today on (2026-10-19 in KST at NOW) is left out of the check, or a new semester's pattern with a new
-  // sequence length could never be pushed beside it. A pattern ending today still serves today, so it is checked.
   it.each([
     ["2026-10-18", 0],
     ["2026-10-19", 1],
@@ -713,7 +686,6 @@ describe("npm run data bus-stops against the stored timetables", () => {
     expect(pushed.out).not.toContain("skipped    commute-gangnam-yangjae/pilot");
   });
 
-  // After a length change reaches production, copying it into _dev meets _dev's old timetable.
   it("Copy of a length change: refuses production's four-stop revision against _dev's three-time entries, and copies it --against the file that lists four", async () => {
     // Arrange
     await seed(`${BUS_CAMPUS}_dev`, commuteTimetable());

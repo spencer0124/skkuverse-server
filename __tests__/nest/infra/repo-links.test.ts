@@ -1,19 +1,3 @@
-/**
- * Every link to a skkuverse repository on GitHub names the owner that
- * repo-links.json holds and a repository on its `public` list. Moving the
- * repositories to another owner is one edit to that file, and the failure
- * prints the command that rewrites each link to match.
- *
- * The scan reads each text file `git ls-files` lists and finds the https form
- * of a repository link, the `git@` clone form and the `github.io` Pages form,
- * where the repository name starts with `skkuverse`. A link to a repository
- * outside `public` fails under any owner, because a public repository must
- * not send its readers to a private one.
- *
- * Every case builds its URLs around a variable owner. A literal URL that the
- * scan rejects would sit in this tracked file and fail the scan on its own
- * cases.
- */
 import { execFileSync } from "node:child_process";
 import fs from "fs";
 import os from "os";
@@ -48,7 +32,6 @@ const PAGES_LINK = /([A-Za-z0-9-]+)\.github\.io\/(skkuverse[\w.-]*)/gi;
 const repoName = (token: string) => token.replace(/\.+$/, "").replace(/\.git$/i, "").toLowerCase();
 
 function linkHits(text: string): Hit[] {
-  // Most files hold no link, so two tests of the whole text spare splitting them into lines.
   if (!/skkuverse/i.test(text) || !/github\.(?:com|io)/i.test(text)) return [];
   return text.split("\n").flatMap((lineText, i) =>
     [GITHUB_LINK, PAGES_LINK].flatMap((pattern) =>
@@ -57,10 +40,6 @@ function linkHits(text: string): Hit[] {
   );
 }
 
-/**
- * No backslash: Jest prints a failure with each backslash doubled, and a copied `\\.` matches nothing.
- * A name ends where `repoName` ends the token: at an optional `.git` and sentence dots, never at a dot that leads into more name.
- */
 function rewriteCommand(links: RepoLinks, oldOwners: readonly string[]): string {
   const old = oldOwners.length === 1 ? oldOwners[0]! : `(?:${oldOwners.join("|")})`;
   const names = `(${links.public.join("|")})(?=(?:[.]git)?[.]*(?![A-Za-z0-9_.-]))`;
@@ -242,7 +221,6 @@ describe("the printed rewrite command", () => {
       for (const [file, text] of Object.entries(before)) fs.writeFileSync(path.join(dir, file), text);
 
       // Act
-      // A spawn costs about 130 ms inside Jest, so the repository setup and the printed command share one shell.
       execFileSync("sh", ["-c", `git init -q && git add -- ${Object.keys(before).join(" ")} && ${printed!.slice(REWRITE.length)}`], { cwd: dir });
       const after = Object.fromEntries(Object.keys(before).map((file) => [file, fs.readFileSync(path.join(dir, file), "utf8")]));
 

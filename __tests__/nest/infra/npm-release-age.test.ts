@@ -1,8 +1,3 @@
-/**
- * `.npmrc` sets `min-release-age` to at least 5 days, so every npm that resolves versions in a checkout of this
- * repository skips a release younger than that, whatever the user's own npm config says. `npm ci` installs the
- * lockfile as it is and is not affected.
- */
 import fs from "fs";
 import path from "path";
 

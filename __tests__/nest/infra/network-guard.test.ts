@@ -1,10 +1,3 @@
-/**
- * The Jest network guard (`__tests__/helpers/network-guard.ts`, ADR 0011, D5):
- * every door to a host outside loopback refuses and names the host,
- * loopback stays open for supertest and real local sockets, a server listens on
- * loopback only, and a refusal fails the test file whose code made it, never the
- * file a worker runs next.
- */
 import { spawnSync } from "node:child_process";
 import dns from "node:dns";
 import fs from "node:fs";
@@ -31,7 +24,7 @@ function thrownBy(act: () => unknown): unknown {
   return undefined;
 }
 
-describe("network guard: hosts outside loopback", () => {
+describe("network guard: hosts outside loopback (ADR 0011, D5)", () => {
   it.each([
     ["net.connect", () => net.connect(443, EXTERNAL_HOST), "example.com:443"],
     ["net.Socket#connect", () => new net.Socket().connect({ host: EXTERNAL_HOST, port: 25 }), "example.com:25"],
@@ -236,8 +229,6 @@ interface JestJsonReport {
   testResults: { name: string; assertionResults: { title: string; status: string; failureMessages: string[] }[] }[];
 }
 
-// Three files run in one worker, in name order. The first leaves an interval
-// running that makes its calls only once the second file's test has started.
 const WORKER_FIXTURES: Record<string, string> = {
   "sequencer.js":
     "module.exports = class { sort(tests) { return [...tests].sort((a, b) => a.path.localeCompare(b.path)); } cacheResults() {} };",

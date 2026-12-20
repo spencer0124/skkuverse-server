@@ -1,15 +1,3 @@
-/**
- * What reaches Sentry, pinned.
- *
- * Runs the real SDK with the production options (infra/sentry-options.ts) and a
- * transport that records envelopes instead of sending them, then requires:
- *  - no token, cookie or service key in an error event (built by the SDK from
- *    the request and from outgoing-call breadcrumbs);
- *  - no log line at all: Sentry is for errors, the log pipeline for logs;
- *  - only unknown errors become Issues: an AppError is an answer, not a fault;
- *  - no trace header on an outgoing call: the data.go.kr gateway refuses a
- *    request whose header holds `environment=`, which `baggage` does.
- */
 import pino from "pino";
 import * as Sentry from "@sentry/nestjs";
 import axios, { AxiosError, AxiosHeaders } from "axios";
@@ -57,7 +45,6 @@ beforeEach(() => {
 
 const sentText = () => JSON.stringify(sent);
 
-/** Event payloads of a given envelope item type ("event", "log", ...). */
 function items(type: string): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [];
   for (const envelope of sent as [unknown, [{ type: string }, unknown][]][]) {
@@ -144,8 +131,6 @@ describe("error events", () => {
     expect(JSON.stringify(events[0]!.exception)).toContain("kaboom");
   });
 
-  // WHY: the release stays the server commit, so source maps and release history keep their meaning; the overlay
-  // compiled into the image rides along as a tag.
   it("are tagged with the perimeter overlay the image carries, `none` for a build without one", async () => {
     // Act
     Sentry.captureEvent({ message: "boom" });

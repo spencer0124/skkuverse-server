@@ -1,12 +1,3 @@
-/**
- * What a log line may contain, pinned. These tests run the production
- * request-logging stack (infra/http-logging.ts) and the production logger
- * options against a buffer and require that no secret value (a Firebase token,
- * X-Internal-Token, a cookie, a query service key) appears anywhere in the
- * output, so a new serializer or a new log call cannot quietly leak one. They
- * also pin request ids, the per-request log context, error serialization, the
- * Nest logger adapter and the compose hostnames that name each line's host.
- */
 import fs from "fs";
 import path from "path";
 import express from "express";
@@ -45,7 +36,6 @@ function capture(): { logger: pino.Logger; lines: Line[]; raw: string[] } {
   };
 }
 
-/** Lets pino-http's `finish` listener write the access line. */
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 function buildApp(logger: pino.Logger) {
@@ -53,8 +43,6 @@ function buildApp(logger: pino.Logger) {
   app.set("trust proxy", 1);
   mountRequestLogging(app, logger);
   app.get("/ok", (_req, res) => {
-    // Stands in for a service logging through the shared logger: no req, no
-    // request id passed down.
     logger.info({ event: "test.service" }, "service line");
     res.json({ ok: true });
   });
@@ -169,8 +157,6 @@ describe("request logging", () => {
 });
 
 describe("access line route", () => {
-  // The access line names the matched route template, so /items/1 and /items/2
-  // share one route and no id reaches that field.
   const servers = new LoopbackServers();
   afterEach(() => servers.closeAll());
 
@@ -218,9 +204,6 @@ describe("access line route", () => {
 });
 
 describe("log context", () => {
-  // pino's default merge writes each line's fields into the request's context,
-  // so every later line of the request (the access line included) would carry
-  // them: one event counted twice, an `err` on a 200.
   it("does not carry one line's fields into the next line of the same request", () => {
     // Arrange
     const out = capture();
@@ -347,8 +330,6 @@ describe("PinoNestLogger", () => {
 });
 
 describe("docker-compose hostnames", () => {
-  // The `hostname` field of a line is os.hostname(); without an explicit
-  // hostname it is a container id that changes on every deploy.
   it("names every service's host after the service", () => {
     // Arrange
     const compose = fs.readFileSync(path.join(__dirname, "../../../docker-compose.yml"), "utf8");

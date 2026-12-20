@@ -1,7 +1,3 @@
-/**
- * The image runs the Node major that CI and the tests run on. CI takes its Node from .nvmrc, while the Dockerfile runs
- * `npm ci` before .npmrc is copied in, so engine-strict never checks the image: a stage left on an older tag still builds.
- */
 import fs from "node:fs";
 import path from "node:path";
 

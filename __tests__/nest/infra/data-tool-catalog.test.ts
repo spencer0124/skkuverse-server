@@ -1,85 +1,3 @@
-/**
- * The `npm run data` catalog (scripts/lib/datasets/catalog.js; ADR 0013, D5): the datasets the tool knows
- * and the server code that validates each one. The command line loads it over
- * `dist/src`; this test loads the same catalog over `src/` through ts-jest, so
- * the catalog covered here is the catalog the tool runs.
- *
- * The tool picks its database from `--prod`, never from NODE_ENV, so loading
- * the catalog must not load src/infra/config.ts, which exits on a missing value
- * and picks `_dev` on its own.
- *
- * The code-held sources (`busGroups`, `subwayStations`, `busServices`) list
- * the identities the compiled checkout serves, the same lists the server
- * checks against (ADR 0013, D5).
- *
- * The mini app registry is the `miniapps` dataset (ADR 0013, D5):
- * its push runs the server's registry schema and the first-party owner check,
- * it lists its ids for others to reference, and the three ui datasets check
- * their mini app ids and targets against the `miniapps` the target database
- * stores (`storedOf`), refused as not stored when it holds none.
- *
- * The `campus-banners` and `transit-layout` datasets are checked at push with
- * the checks the boot refused a committed file on, through the tool's own
- * checkData. So is `map-layer-sets`, with the checks the layer-set loader
- * refused a file on and one set per `layerSetId`. `bus-service-notices` names
- * only services the checkout defines, and `skku-rest-days` keys only calendar
- * month-days and dates.
- *
- * The `bus-lane-corridor` dataset (ADR 0013, D2) is checked with
- * the server's corridor schema and `corridorIssues`, the geometry checks the
- * boot refused the committed corridor file on; the lane hours and strategies
- * are code.
- *
- * The `jongro-route-attributes` dataset (ADR 0013, D2) is
- * checked with the server's attributes schema and against the `jongroRoutes`
- * code-held source, the route ids JONGRO_ROUTES holds: one entry per route the
- * checkout serves, no more.
- *
- * The `hssc-route-line` dataset (ADR 0013, D2; ADR 0018, D9) is checked with
- * the server's line schema and `toRouteLineIssues`: a closed loop with no
- * segment past MAX_ROUTE_LINE_SEGMENT_M. It names no identity.
- *
- * The `bus-stops` dataset is checked with the server's
- * stops schema and `toBusStopsIssues` against the checkout's services, their
- * estimate opt-ins, the served subway stations and the lane strategies; it
- * references the `subwayStations` and `busServices` code-held sources, and
- * others may reference its stop ids and its stop area ids. It is the one dataset that declares
- * collections outside the content database: `busSchedules`, whose entries refuse its sequences when their stop times do not
- * fit them, naming the service, the route type and the entry time; and `jongroRoutes` and `jongroRoutePaths`, the
- * TOPIS registry and route lines the stop index is built from, through which each stop area member resolves (ADR
- * 0022, D4): a catalog stop, or a pole a listed TOPIS route serves, which a local stop's ARS or TOPIS alias makes
- * that stop; one stop in one area once; each member within MAX_STOP_AREA_RADIUS_M of its area's centroid, a pole at
- * its stored route line's coordinates. With either unread, the areas pass with a warning.
- *
- * The `subway-topology` dataset (ADR 0013, D2) is checked
- * with the server's topology schema and `toTopologyIssues` against the
- * checkout's SUBWAY_LINES and SUBWAY_STATIONS: one entry per served platform
- * (the `subwayPlatforms` code-held source), no more, and every named stop
- * resolvable; a checkout whose own identities clash refuses every push. A
- * topology whose stops resolve is then checked against the checkout's
- * committed timetable routes (`toRouteIssues`): upstream, watched and next
- * platforms in route order, and every stop the tracker follows named.
- *
- * The `app-platform-gates` dataset (the force-update floor on /app/config) is
- * checked with the server's schema alone: a gate per platform whose versions
- * the app can compare and whose update URL is https, no unknown key, and it
- * names no other dataset.
- *
- * The `subway-station-coords` dataset (ADR 0013, D2) is checked with the
- * server's coords schema (each point inside South Korea) and against the
- * `subwayStations` code-held source: one entry per station the checkout
- * serves, no more.
- *
- * The `subway-timetables` dataset (ADR 0013, D1 and D3) is
- * stored in parts, one per table: each part runs the server's `timetableFile`
- * schema and is keyed by `toTimetableKey` (`<operator>-<line>-<dayType>`),
- * two tables of one key are refused, and the set is refused while a platform
- * the checkout serves has no table for a day type its source declares. Its
- * routes are then checked against the target's stored `subway-topology`, and
- * the stops the tracker follows against the run properties
- * (`toTrackedStopIssues`), as warnings: a coverage change pushes its tables
- * first, and the topology push stays the gate that refuses.
- */
 import path from "node:path";
 import { appPlatformGatesDataset } from "../../../src/app-config/app-config.schema";
 import { JONGRO_ROUTES, SERVICE_CONFIG } from "../../../src/bus/bus.constants";
@@ -102,7 +20,6 @@ import { toTimetableKey } from "../../../src/subway/timetable/subway-timetable.r
 import { timetableFile } from "../../../src/subway/timetable/subway-timetable.schema";
 import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
 const { checkContent, checkData, checkParts } = require("../../../scripts/lib/datasets/checks");
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
@@ -115,7 +32,6 @@ const fixture = require("../ui/fixtures/home-layout.dataset.json") as Record<str
 const { _about, ...homeLayout } = fixture;
 void _about;
 
-/** A dataset fixture's data, as the push imports it: a fresh copy without `_about`. */
 function datasetFixture(relativePath: string): Record<string, unknown> {
   const { _about: note, ...data } = structuredClone(require(relativePath)) as Record<string, unknown>;
   void note;
@@ -194,7 +110,6 @@ describe("loadCatalog", () => {
 });
 
 describe("loadCatalog code-held sources", () => {
-  // BusConfigService.listGroupIds reads neither of its providers.
   const busConfig = new BusConfigService(null as never, null as never, null as never, null as never);
   const servedIds = {
     busGroups: () => busConfig.listGroupIds(),
@@ -361,7 +276,6 @@ describe("loadCatalog ui datasets against the stored miniapps", () => {
   function layoutWithWaveRunTile(): { layout: Layout; path: Array<string | number> } {
     const layout = structuredClone(homeLayout) as Layout;
     const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
-    // The game tile wave-run gives way: tile ids are one namespace.
     const tiles = layout.sections[grid]!.tiles!.filter((tile) => tile.id !== "wave-run");
     tiles.push({ kind: "miniapp", id: "wave-run" });
     layout.sections[grid]!.tiles = tiles;
@@ -937,7 +851,6 @@ describe("loadCatalog subway-topology", () => {
   type Files = Array<{ file: string; data: any }>;
   const topology = () => datasetFixture("../subway/fixtures/subway-topology.dataset.json") as Topology;
   const timetableFiles = (): Files => subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
-  // WHY: the target's stored subway-timetables as readStored hands them to a check that reads them: the manifest, each part's data added.
   const storedTimetables = (files: Files = timetableFiles()) => ({
     "subway-timetables": { parts: files.map(({ file, data }) => ({ key: file.replace(/\.json$/, ""), data })) },
   });
@@ -1060,7 +973,6 @@ describe("loadCatalog subway-topology", () => {
     // Arrange
     const catalog = loadCatalog(srcLoader);
     const data = topology();
-    // WHY: 회기 ends the down stretch of every line 1 platform, so each one drops it.
     for (const id of ["KR-1-P153", "KR-1-P149", "S1-1-154"]) data.platforms[id]!.down.watchedPlatformIds.pop();
     delete data.neighbors["KR-1-123"];
 
@@ -1205,7 +1117,6 @@ describe("loadCatalog subway-timetables against the stored subway-topology", () 
   type Files = Array<{ file: string; data: any }>;
   const files = (): Files => subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
   const stored = () => ({ "subway-topology": datasetFixture("../subway/fixtures/subway-topology.dataset.json") });
-  // WHY: 혜화 down's nearest upstream station dropped from every line 4 table, as a converter run that lost it would.
   const withoutS14419 = (): Files =>
     files().map(({ file, data }) =>
       file.startsWith("S1-4-")
@@ -1344,7 +1255,6 @@ describe("loadCatalog bus-stops", () => {
     const lines = issueLines(checkData(catalog, "bus-stops", data, {}));
 
     // Assert
-    // The opt-in check names the same path first, and the tool keeps one issue per path.
     expect(lines).toEqual(["bus-stops: sequences.campus-inja.regular: sequences campus-inja.regular: opted in to estimates but has no stop sequence"]);
   });
 
@@ -1490,7 +1400,6 @@ describe("loadCatalog bus-stops stop areas against the target's stored TOPIS reg
     expect(linesOf(data)).toEqual([]);
   });
 
-  // WHY: a pole's stop id is its national station id (owner, 2026-10-25), which a member may name as it may the legacy id.
   it("resolves a member named by a pole's station id, and refuses one no stored listed route serves", () => {
     // Arrange
     const only7800 = registryDoc7800().stations.find((station) => /^\d{5}$/.test(station.arsId) && Number(station.arsId) !== 0 && !station.stationName.includes("미정차"))!;

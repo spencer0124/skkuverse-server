@@ -1,10 +1,3 @@
-/**
- * GET /health and /health/ready answer raw JSON, not the { meta, data }
- * envelope: liveness is always 200; readiness is 200 only when the database
- * pings and, outside ROLE=api, the pollers have started, and 503 with the
- * reason otherwise. A database outage logs `health.db_unreachable` once per
- * minute, however often it is probed.
- */
 import { Global, Module } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -19,7 +12,6 @@ jest.mock("../../../src/infra/db", () => ({ ping: jest.fn() }));
 const mockPing = ping as jest.MockedFunction<typeof ping>;
 const pollers = { isReady: jest.fn<boolean, []>() };
 
-// Stands in for the @Global SchedulingModule, which provides the registry in main.ts.
 @Global()
 @Module({
   providers: [{ provide: PollerRegistryService, useValue: pollers }],

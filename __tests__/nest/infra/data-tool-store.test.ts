@@ -1,19 +1,6 @@
-/**
- * The MongoDB protocol of `npm run data` (scripts/lib/datasets/store.js;
- * ADR 0013, D4), over a real `mongod`:
- *
- *   - a dataset is one `datasets` document whose revision only moves forward
- *     from the revision an edit was based on, so a stale edit writes nothing;
- *   - every stored version has a `dataset_revisions` entry, written by the
- *     winner after the dataset with no transaction, and repaired on the next
- *     run when a writer died in between;
- *   - the newest 50 revisions are kept, never pruning the current one;
- *   - a rollback and a copy from production are new revisions, never a rewrite.
- */
 import type { Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type DbModule = typeof import("../../../src/infra/db");
@@ -54,7 +41,6 @@ beforeEach(async () => {
 const revisionsOf = (db: Db, dataset: string) =>
   db.collection("dataset_revisions").find({ dataset }).sort({ revision: 1 }).toArray();
 
-/** Stores revisions 1..`last` of `dataset`, each a distinct title. */
 async function storeRevisions(db: Db, dataset: string, last: number): Promise<void> {
   await store.create(db, dataset, layout("r1"), { by: ALICE, now: NOW });
   for (let revision = 2; revision <= last; revision++) {
@@ -62,7 +48,7 @@ async function storeRevisions(db: Db, dataset: string, last: number): Promise<vo
   }
 }
 
-describe("store.create", () => {
+describe("store.create (ADR 0013, D4)", () => {
   it("stores revision 1 with its data, time, author and history entry", async () => {
     // Act
     const result = await store.create(dev, "home-layout", layout("a"), { by: ALICE, now: NOW, note: "import" });
@@ -312,7 +298,6 @@ describe("store.copy", () => {
     // Arrange
     await storeRevisions(prod, "home-layout", 2);
     await storeRevisions(dev, "home-layout", 1);
-    // The tool checked and showed revision 2; production then moved to 3 before the copy.
     await store.push(prod, "home-layout", layout("unchecked"), { baseRevision: 2, by: ALICE, now: LATER });
     const prodEntries = await revisionsOf(prod, "home-layout");
 

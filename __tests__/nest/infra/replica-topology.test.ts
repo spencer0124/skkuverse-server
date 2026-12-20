@@ -1,20 +1,3 @@
-/**
- * The api replicas are named in two files here, and a replica missing from
- * either fails quietly:
- *
- *   - docker-compose.yml runs it;
- *   - docker-compose.local-verify.yml points it at _dev databases (missing:
- *     `npm run verify:serve` boots it against PRODUCTION data).
- *
- * Tooling outside this repository reads the replicas from docker-compose.yml
- * by the shape pinned below, and the reverse proxy, configured outside this
- * repository, balances exactly the map below.
- *
- * This requires the two files to name the same set, and pins every ROLE a
- * compose file sets to the roles the server boots with. The files are parsed
- * with patterns rather than a YAML parser: their shape is fixed and the repo
- * avoids a dependency for it.
- */
 import fs from "fs";
 import path from "path";
 import { ROLES, requiredValues } from "../../../src/infra/required-env";
@@ -25,7 +8,6 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8");
 const compose = read("docker-compose.yml");
 const verify = read("docker-compose.local-verify.yml");
 
-/** Service blocks: two-space-indented keys under `services:`. */
 function serviceBlocks(yaml: string): Map<string, string> {
   const services = yaml.slice(yaml.indexOf("\nservices:\n"));
   const blocks = new Map<string, string>();
@@ -34,12 +16,9 @@ function serviceBlocks(yaml: string): Map<string, string> {
   return blocks;
 }
 
-/** A loopback port mapping anywhere on a line, as the deploy finds it. */
 const MAPPING = /"127\.0\.0\.1:(\d+):3000"/;
-/** The one shape such a line may have here. */
 const ANCHORED = /^ {6}- "127\.0\.0\.1:\d+:3000"$/;
 
-/** api-N service → every non-comment line of its block that maps a loopback port, from docker-compose.yml. */
 const replicaMappings = new Map(
   [...serviceBlocks(compose)]
     .filter(([name]) => /^api-\d+$/.test(name))
@@ -47,10 +26,6 @@ const replicaMappings = new Map(
 );
 const portOf = (line: string) => Number(MAPPING.exec(line)![1]);
 
-/**
- * Every database name the server reads, as required-env.ts lists them: the values whose name gains `_dev` in development.
- * A database added there is required here too, so local verify cannot boot against its production name.
- */
 const DB_NAME_PROBE = "probe";
 const probeEnv = new Proxy({} as NodeJS.ProcessEnv, {
   get: (_env, key) => (key === "NODE_ENV" ? "development" : typeof key === "string" ? DB_NAME_PROBE : undefined),
@@ -60,8 +35,6 @@ const dbNameVariables = requiredValues(probeEnv)
   .map(({ env }) => env);
 
 describe("api replica topology", () => {
-  // WHY: the deploy rolls each `api-N` under `services:` on the port of its one
-  // "127.0.0.1:<port>:3000" mapping, and aborts on none, two, or a shared port.
   it("each replica maps exactly one loopback port, on its own line, on a port no other replica uses", () => {
     // Act
     const lines = [...replicaMappings];
@@ -72,8 +45,6 @@ describe("api replica topology", () => {
     expect(new Set(lines.map(([, mapped]) => portOf(mapped[0]!))).size).toBe(lines.length);
   });
 
-  // WHY: the reverse proxy, configured and tested outside this repository, balances across exactly
-  // these ports; change both together.
   it("runs exactly the replicas the reverse proxy balances", () => {
     // Assert
     expect(Object.fromEntries([...replicaMappings].map(([name, mapped]) => [name, mapped.map(portOf)]))).toEqual({
@@ -106,7 +77,6 @@ describe("api replica topology", () => {
     expect(missing).toEqual([]);
   });
 
-  // The api reads the datasets; a later stage may write them from the poller.
   it("local verify points the api replicas and the poller at the _dev content database", () => {
     // Arrange
     const apiEnv = verify.match(/x-api-dev-env: &api-dev-env\n((?: {2}- .*\n)+)/)?.[1];

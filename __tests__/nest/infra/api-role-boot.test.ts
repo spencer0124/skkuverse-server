@@ -1,22 +1,3 @@
-/**
- * An api replica writes nothing at boot (ADR 0012, D3): booted with ROLE=api on an
- * empty `mongod`, every module `src/app.module.ts` imports leaves the server
- * with no database, so no document, index or collection, and no seed. A poller
- * booted the same way ensures the indexes its repositories declare, which shows
- * the check can see a boot write within the same wait.
- *
- * Only `Clock` is overridden. The poller boot runs under a spy on
- * PollerRegistryService#registerPoller that registers nothing, so no tick calls
- * an upstream. An api boot fetches nothing (ADR 0012, D1): a stubbed
- * `fetch` records every URL it is asked for, and any other upstream call fails
- * the test through the network guard.
- *
- * The mirror for the poller (ADR 0012, D4): booted with ROLE=poller and every
- * api-scoped value deleted, each poller it registers runs once, its upstream
- * clients replaced by fakes, and none reads a value only api requires, which
- * src/infra/config.ts throws at that read. A poller may reject for another
- * reason (a fake answering nothing, an empty database).
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { MongoClient } from "mongodb";
 import { Clock } from "../../../src/infra/clock";
@@ -32,7 +13,6 @@ type Registry = typeof import("../../../src/scheduling/poller-registry.service")
 
 const CLOCK = { now: (): Date => new Date("2026-10-20T01:00:00Z") };
 const SYSTEM_DATABASES = new Set(["admin", "config", "local"]);
-// WHY: an index setup still running when the boot returns finishes in the background (src/infra/mongo.ts).
 const SETTLE_MS = 1_000;
 
 let mongod: TestMongod;
@@ -93,7 +73,7 @@ async function bootAndSettle(role: "api" | "poller"): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
-describe("booting every module on an empty database", () => {
+describe("booting every module on an empty database (ADR 0012, D1, D3 and D4)", () => {
   it("as an api replica creates no database, so no document, index or collection", async () => {
     // Act
     await bootAndSettle("api");

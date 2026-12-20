@@ -1,10 +1,3 @@
-/**
- * `config/indexes.json` lists the indexes the code creates: every repository's index
- * setup runs against the pinned `mongod`, and each collection's `listIndexes` answer is
- * the file's content. It fails when the two differ; rewrite the file with
- * `INDEXES_WRITE=1 NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/nest/infra/index-specs.test.ts`.
- * A repository that creates indexes must be in REPOSITORIES, which a second test checks.
- */
 import fs from "node:fs";
 import path from "node:path";
 import type { Db } from "mongodb";

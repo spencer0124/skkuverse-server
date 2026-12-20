@@ -1,18 +1,3 @@
-/**
- * PUSH_DELIVERY / CACHE / SHUTTLE_ETA / SUBWAY / REGIONAL_BUS / GBIS
- * (src/infra/runtime-switches.ts).
- *
- * Two halves. The resolver table pins what each mode defaults to and which
- * combinations refuse to boot. The file checks pin where the switches may and
- * may not be set: production's compose file and secret-store key lists never carry
- * one (production must run on the defaults), and local verify — which runs the
- * production image on a laptop holding the real Cloud Function URL — always
- * suppresses push, the directions calls, the subway pollers, the regional
- * bus pollers and the GBIS seat pollers. NOTICE_OVERVIEW is no switch: the
- * route answers a fixed stub, and an environment that still sets it is read by nothing.
- *
- * RATE_LIMIT is no switch (ADR 0023): the perimeter mode chooses the limiter, and every implementation limits.
- */
 import fs from "fs";
 import path from "path";
 import {
@@ -21,7 +6,7 @@ import {
   runtimeMode,
 } from "../../../src/infra/runtime-switches";
 
-describe("runtimeMode", () => {
+describe("runtimeMode (ADR 0023)", () => {
   it.each([
     ["production", "production"],
     ["test", "test"],
@@ -199,7 +184,6 @@ describe("resolveRuntimeSwitches overrides", () => {
 describe("validateEnv refuses an invalid switch", () => {
   const touched = ["NODE_ENV", "PERIMETER_MODE", "SENTRY_DSN", ...RUNTIME_SWITCH_NAMES];
 
-  /** validateEnv() under exactly `env` (NODE_ENV is read at module load). */
   function validateWith(env: Record<string, string>): () => void {
     return () => {
       const saved = new Map(touched.map((k) => [k, process.env[k]]));

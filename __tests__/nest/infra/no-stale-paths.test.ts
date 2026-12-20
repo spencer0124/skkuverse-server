@@ -1,14 +1,3 @@
-/**
- * No line in src/ or __tests__/ may cite a file that does not exist. A comment
- * that points at a missing file sends a reader, or an agent, looking for code
- * that is not there, with claims about it nobody can check.
- *
- * Flagged: an index.js / index.ts entrypoint (with or without a line number),
- * a path that starts at lib/ or features/ (neither exists), and a
- * __tests__/…test.ts path that does not resolve. A path with a prefix
- * (scripts/lib/, another repo's apps/mobile/src/features/) is a different
- * directory and passes.
- */
 import fs from "fs";
 import path from "path";
 

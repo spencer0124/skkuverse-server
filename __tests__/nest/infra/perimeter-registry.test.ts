@@ -1,10 +1,3 @@
-/**
- * The perimeter registry in Nest (ADR 0023, D4): every port token resolves to one implementation per process from
- * the mode's source, overlay to the entry this build carries and local-dev to the LocalDev classes; the poller
- * constructs every class too, with no internal token to read and no host, and test mode resolves stubs. Through the
- * overlay's ports the retired internal push routes answer 404. The root module imports the registry first, and every
- * route test app gets it from buildTestApp. What the production entry decides is tested beside it, in the overlay.
- */
 import { Controller, Get, Module } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import fs from "node:fs";
@@ -47,7 +40,6 @@ import {
 const NOW = new Date("2026-10-19T16:30:00Z");
 const DISPATCH_TOKEN = config.notices.dispatch.internalToken;
 
-/** The registry's providers compiled under `role`, its counters stubbed: nothing here reaches Mongo. */
 async function compileRegistry(mode: "overlay" | "local-dev", role: string): Promise<(name: PortName) => unknown> {
   const previous = process.env.ROLE;
   process.env.ROLE = role;
@@ -65,7 +57,7 @@ async function compileRegistry(mode: "overlay" | "local-dev", role: string): Pro
   }
 }
 
-describe("perimeterProviders", () => {
+describe("perimeterProviders (ADR 0023, D4)", () => {
   it.each<[string, "overlay" | "local-dev", () => PerimeterClasses]>([
     ["the overlay entry's classes", "overlay", () => loadOverlayEntry().classes],
     ["the LocalDev classes", "local-dev", () => LOCAL_DEV_CLASSES],
@@ -84,8 +76,6 @@ describe("perimeterProviders", () => {
     });
   });
 
-  // WHY: the ESKARA push console, the internal push routes' only caller, is retired and the routes with it (ADR 0020,
-  // D6); a request it or anyone else sends there finds no route, whatever token it carries.
   it.each<[string, Record<string, string>]>([
     ["the retired push token", { "X-Internal-Token": "retired-miniapp-push-token" }],
     ["the notice dispatch token", { "X-Internal-Token": DISPATCH_TOKEN }],

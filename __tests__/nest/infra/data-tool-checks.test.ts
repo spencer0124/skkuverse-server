@@ -1,51 +1,8 @@
-/**
- * What `npm run data` refuses before a write, and what `check` reports on
- * stored data (scripts/lib/datasets/checks.js; ADR 0013, D5). Four checks, every issue
- * collected with its dataset and path:
- *
- *   1. the dataset's schema;
- *   2. its `issuesOf`, the checks a schema cannot hold;
- *   3. outgoing references: every identity it names resolves, in a stored
- *      dataset's `idsOf` or a code-held source;
- *   4. incoming references: every stored dataset that names this one still
- *      resolves against the data being pushed.
- *
- * No dataset of this stage declares `idsOf`, so the incoming check runs on a
- * two-dataset catalog built here. `check` reads stored data over a real
- * `mongod` and must write nothing.
- *
- * `issuesOf(data, { storedOf })` gets the other datasets' content, not only
- * their ids (ADR 0013, D5): `storedOf(name)` is the pushed data for
- * the dataset being checked, the parsed stored data of any other, and null
- * when nothing is stored. A reference resolves against the copy stored in the
- * database the push targets, so two databases can answer differently.
- *
- * A parted dataset's stored data is its manifest. A dataset whose check needs
- * another's parts declares it in `reads`: `readStored` then adds each part's
- * data to that manifest, read from the same database, and `storedOf` hands
- * the parts over, parsed and ordered by key. No other check reads a part, so a
- * push of any other dataset fetches none.
- *
- * A dataset whose check reads a collection outside the content database
- * declares it in `collections`: `checkStored` and `readCollections` read each declared
- * collection through the caller's reader, which picks the target environment,
- * and `issuesOf` gets it from `collectionOf(key)`, null when it was not read.
- * A check never reads a collection its dataset does not declare, and no other
- * dataset's check reads one.
- *
- * Deleting an id another stored dataset cites is refused by the incoming
- * check. A dataset that needs more of another's content than its ids (an
- * alias that must stay, ADR 0022 D4) declares it in `recheckTriggers`: a push
- * or check of that one runs the declaring dataset's `issuesOf` again over its
- * stored data, against the content being checked and with its own collections
- * and parts read, and its refusing issues refuse the push as its own.
- */
 import path from "node:path";
 import type { Db } from "mongodb";
 import { z } from "zod";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { checkContent, checkData, checkStored, readCollections, readStored } = require("../../../scripts/lib/datasets/checks");
 const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
 const parts = require("../../../scripts/lib/datasets/parts");
@@ -70,7 +27,6 @@ interface Board {
   colors: string[];
 }
 
-/** `board` pins `registry` ids and names colours from a code-held source; `registry` declares its ids. */
 const twoDatasets = {
   sources: { colors: { owner: "src/colors", has: (id: string) => ["red", "blue"].includes(id) } },
   datasets: {
@@ -101,7 +57,6 @@ interface Routes {
   lines: string[];
 }
 
-/** `routes` reads the parted `tables` and refuses a line no stored table runs; `notes` reads nothing. */
 const readingCatalog = {
   sources: {},
   datasets: {
@@ -142,7 +97,6 @@ interface TimetableDoc {
 }
 type CollectionOf = (key: string) => TimetableDoc[] | null;
 
-/** `runs` checks its stop count against the declared `timetables` collection; `notes` declares none. */
 const collectionCatalog = {
   sources: {},
   collections: { timetables: { database: "MONGO_DB_NAME_TIMETABLES", name: "timetables" } },
@@ -166,7 +120,6 @@ const collectionCatalog = {
   },
 };
 
-/** collectionCatalog with a `notes` check that reads `timetables`, which `notes` does not declare. */
 const undeclaredReadCatalog = {
   ...collectionCatalog,
   datasets: {
@@ -188,11 +141,6 @@ interface Journeys {
 }
 type StoredOf = (name: string) => unknown;
 
-/**
- * `stops` lists stops, each pole only through a stop's alias, and declares its ids; `journeys` cites stop ids, and
- * names poles that must stay some stop's alias in `storedOf("stops")`, so it declares `recheckTriggers: ["stops"]`
- * and the `timetables` collection, whose absence it reports as a warning.
- */
 const recheckCatalog = {
   sources: {},
   collections: { timetables: { database: "MONGO_DB_NAME_TIMETABLES", name: "timetables" } },
@@ -373,7 +321,6 @@ describe("checkData", () => {
 });
 
 describe("checkData's issuesOf context", () => {
-  /** `pinboard`'s issuesOf records what storedOf answers; `registry` parses its ids upper-cased. */
   function recordingCatalog(asked: string[]): { seen: Record<string, unknown>; catalog: unknown } {
     const seen: Record<string, unknown> = {};
     const catalog = {
@@ -615,7 +562,6 @@ describe("checkStored", () => {
     await clearCollections(db);
   });
 
-  /** `real`, counting each time a read opens `dataset_parts`. */
   function countingPartReads(real: Db): { db: Db; reads: () => number } {
     let count = 0;
     const counted = new Proxy(real, {

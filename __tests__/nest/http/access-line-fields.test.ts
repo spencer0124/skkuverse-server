@@ -1,11 +1,3 @@
-/**
- * The fields an authentication result carries reach the request's access line (ADR 0023, D1). A bare Express app runs
- * the production request logging and the production RequestAuthenticationMiddleware over a scripted authenticator, on
- * the access line of a 200 and of a 401. A route that does not run the middleware logs none of the fields, the
- * request's other log lines never carry them, and a field never replaces one the access line already has. A field
- * named like a key the logger writes itself (level, time, the base fields, the request id) is dropped, so no key is
- * written twice.
- */
 import express from "express";
 import pino from "pino";
 import request from "supertest";
@@ -31,7 +23,6 @@ function capture(): { logger: pino.Logger; raw: string[]; lines: Line[] } {
   };
 }
 
-/** Lets pino-http's `finish` listener write the access line. */
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 const FIELDS = { sample_kind: "member", sample_ref: "ref-1" } as const;
@@ -55,7 +46,7 @@ function buildApp(logger: pino.Logger, authenticator: FakeRequestAuthenticator) 
   return app;
 }
 
-describe("access line fields from an authentication", () => {
+describe("access line fields from an authentication (ADR 0023, D1)", () => {
   const servers = new LoopbackServers();
   afterEach(() => servers.closeAll());
 
@@ -178,7 +169,6 @@ describe("access line fields from an authentication", () => {
 
     // Assert
     const raw = out.raw.find((l) => l.includes('"msg":"request completed"')) ?? "";
-    // A JSON reader keeps the last of two equal keys, so a key written twice would let the field win.
     expect(loggerKeys.filter((key) => raw.split(`"${key}":`).length > 2)).toEqual([]);
     expect(raw).not.toContain('"spoofed"');
     expect(accessLineFor(out.lines, "/guarded/7")).toMatchObject({ sample_kind: "member", level: "info" });
