@@ -1,33 +1,5 @@
-/**
- * CalendarService over an in-memory repository (the typed fake in
- * __tests__/helpers/fakes/calendar/) and a fixed Clock. What it guards:
- *  - publicHolidayName: a stored year is answered from the calendar alone,
- *    its substitute, temporary and election-day holidays included; a year
- *    with no stored document is answered by the rule-based lookup, with one
- *    warning naming the year per hour, not one per call; a date the lookup
- *    cannot take (year 0) throws a RangeError, whether or not years are
- *    stored, and is not answered from rules.
- *  - dayOf: a date's public holiday and school rest day, the rest day from
- *    the `skku-rest-days` dataset (an exact date before a yearly one), read
- *    as every dataset is (ADR 0013, D6): cached for DATASET_CACHE_TTL_MS,
- *    kept through an invalid reload, and CALENDAR_UNAVAILABLE (503) when no
- *    good revision was ever read; the RangeError comes first, even on a rest
- *    day. A date the dataset does not name takes the crawled year's rest day
- *    on it, less its class-day count. The academic period: the crawled
- *    document of the date's academic year answers it (`source: "crawled"`);
- *    with no valid one the default rule does, over the stored or rule-based
- *    public holidays, warning `academic_calendar.rule_fallback` once an hour
- *    per academic year.
- *  - revisionKey: changes with the rest days' revision and with any crawled
- *    year's content hash.
- * How often the stored years are read is calendar.repository.spec.ts's, and
- * skkuverse-crawler writes them. The
- * crawled documents are the crawler's own output (fixtures/academic-calendars.json
- * of calendar).
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../infra/logger", () => mockLogger);
 
@@ -45,7 +17,6 @@ import { ACADEMIC_READ_RETRY_MS } from "./calendar.constants";
 import type { AcademicPeriod, PublicHoliday } from "./calendar.types";
 
 const HOUR_MS = 60 * 60_000;
-// 01:30 KST on 2026-10-17, still the 16th in UTC.
 const NOW = new Date("2026-10-16T16:30:00Z");
 const CALENDAR_2026: PublicHoliday[] = [
   { date: "2026-03-01", name: "삼일절" },
@@ -54,7 +25,6 @@ const CALENDAR_2026: PublicHoliday[] = [
 ];
 const ACADEMIC_FIXTURE = path.join(__dirname, "../../__tests__/nest/calendar/fixtures/academic-calendars.json");
 
-/** A fresh copy of the crawler's `academic_calendars` document for `year`. */
 function crawledYear(year: string): Record<string, any> {
   return (JSON.parse(fs.readFileSync(ACADEMIC_FIXTURE, "utf8")) as Record<string, Record<string, any>>)[year]!;
 }
@@ -239,8 +209,6 @@ describe("CalendarService.current dayOf", () => {
   });
 });
 
-// QUIRK(date-holidays): isHoliday never returns for an Invalid Date or a year-0 or year-1 day, and reads an
-// impossible day (2026-02-29) as the next real one, so the day refuses those before asking it.
 describe("CalendarService.current dayOf on a date the holiday lookup cannot take", () => {
   it.each(["2026-13-01", "2026-02-31", "2026-02-29", "2026-04-31", "0000-01-03", "0001-01-01", "1899-12-31", "3000-01-01", "10000-01-01", "2026-1-01", "Invalid date"])(
     "throws on %s",

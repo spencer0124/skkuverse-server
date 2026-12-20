@@ -1,19 +1,3 @@
-/**
- * The calendar's rules.
- *
- * The school rest days of the `skku-rest-days` dataset: which keys a push may
- * store (a calendar month-day a leap year has, recurring yearly, or a calendar
- * date from 1900 to 2999, applying once), how the keys are filed, and which
- * label a date gets (an exact date before the yearly rule).
- *
- * The academic year: a date's academic year (March 1 to the last day of
- * February), whether a crawled year's two semesters are usable, the default
- * rule that answers a year no valid crawled document covers, checked against
- * the semesters SKKU published for 2024 to 2026 (the crawler's captured pages,
- * __tests__/nest/calendar/fixtures/academic-calendars.json), and whether a
- * date falls in a semester or a vacation, and which of the four periods the
- * school names a shuttle timetable by (a semester, or the vacation after it).
- */
 import fs from "fs";
 import path from "path";
 import { lookupKoreanPublicHoliday } from "../shared/korean-public-holiday.util";

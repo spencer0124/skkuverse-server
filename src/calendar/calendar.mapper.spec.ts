@@ -1,8 +1,3 @@
-/**
- * The label a crawled school rest day is shown with: SKKU's own title, less a
- * parenthetical that counts class days (2025's `공부자탄강일(수업일수 1/4)`),
- * which riders have no use for; any other parenthetical stays.
- */
 import { toSchoolRestDayLabel } from "./calendar.mapper";
 
 describe("toSchoolRestDayLabel", () => {

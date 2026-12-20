@@ -1,28 +1,15 @@
-/**
- * The shapes the calendar reads.
- * `skkuRestDaysDataset`: SKKU's rest days, each key a calendar month-day
- * (one a leap year has) or a calendar date from 1900 to 2999, each label
- * non-empty, read as `RestDays`.
- * `storedRestDays`: its stored envelope.
- * `academicCalendarDoc`: one `academic_calendars` document as skkuverse-crawler
- * writes it (its own output over its captured pages, fixtures/academic-calendars.json
- * of calendar): keyed by its year, its two semesters usable (`isSemesterPair`),
- * each rest day a calendar date with a title.
- */
 import fs from "fs";
 import path from "path";
 import { academicCalendarDoc, skkuRestDaysDataset, storedRestDays } from "./calendar.schema";
 
 const REST_DAYS_FIXTURE = path.join(__dirname, "../../__tests__/nest/calendar/fixtures/skku-rest-days.dataset.json");
 
-/** Revision 1 of skku-rest-days, without its provenance note. */
 function fixtureRestDays(): Record<string, string> {
   const dataset = JSON.parse(fs.readFileSync(REST_DAYS_FIXTURE, "utf8")) as Record<string, string>;
   delete dataset._about;
   return dataset;
 }
 
-/** Each issue `skkuRestDaysDataset` finds in `data`, as its dotted path. */
 function restDayIssuesOf(data: unknown): string[] {
   const parsed = skkuRestDaysDataset.safeParse(data);
   return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));
@@ -93,7 +80,6 @@ describe("storedRestDays", () => {
 
 const ACADEMIC_FIXTURE = path.join(__dirname, "../../__tests__/nest/calendar/fixtures/academic-calendars.json");
 
-/** A fresh copy of the crawler's document for `year`. */
 function crawledYear(year: string): Record<string, any> {
   return (JSON.parse(fs.readFileSync(ACADEMIC_FIXTURE, "utf8")) as Record<string, Record<string, any>>)[year]!;
 }

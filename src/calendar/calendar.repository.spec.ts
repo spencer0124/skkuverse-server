@@ -1,28 +1,5 @@
-/**
- * CalendarRepository's reads.
- *
- * `public_holidays`, which skkuverse-crawler writes, one document per year
- * keyed by the year: every stored year, projected and bounded, each parsed
- * with `publicHolidaysDoc` so one that fails is left out and logged and its
- * dates fall back to the rule (which FakeCalendarRepository follows), read at
- * most once every ten minutes and waiting for that read once the ten minutes
- * pass, and served stale for a day when a reload fails.
- *
- * The `skku-rest-days` dataset, which `npm run data` writes and the server
- * only parses (ADR 0013, D6): one document by `_id`, projecting only the
- * revision and the data, bounded by `maxTimeMS`, on the content database's
- * `datasets`. A missing document and one that fails the schema both read as
- * `null`, each logged at error so a person looks, at most once a minute (an
- * invalid one once a minute per revision): the service then serves its last
- * good rest days or a 503. A failed read rejects as CalendarReadError.
- *
- * `academic_calendars`, which skkuverse-crawler writes in its base database
- * (the notices database here) and the server only reads: every document,
- * projected to the fields the calendar uses and bounded, each parsed with
- * `academicCalendarDoc`; one that fails is left out and logged, so its year
- * falls back to the rule. Cached like the stored years. The documents are the
- * crawler's own output (fixtures/academic-calendars.json of calendar).
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 import fs from "fs";
 import path from "path";
 
@@ -43,7 +20,6 @@ import { HOT_READ_MAX_TIME_MS } from "../infra/db";
 import { logText } from "../../__tests__/helpers/log-text";
 import { CalendarRepository } from "./calendar.repository";
 
-// A copy of revision 1 of the skku-rest-days dataset as stored on 2026-10-19.
 const REST_DAYS_FIXTURE = path.join(__dirname, "../../__tests__/nest/calendar/fixtures/skku-rest-days.dataset.json");
 const REST_DAYS = JSON.parse(fs.readFileSync(REST_DAYS_FIXTURE, "utf8")) as Record<string, string>;
 delete REST_DAYS._about;
@@ -64,7 +40,6 @@ let repository: CalendarRepository;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // The cached loader reads Date.now; only the clock is faked, never the promise queue.
   jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
   toArray.mockResolvedValue([YEAR_2026]);
   findOne.mockReset();
