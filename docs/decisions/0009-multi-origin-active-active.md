@@ -1,20 +1,14 @@
----
-title: Multiple Origins, Active-Active
-type: adr
-status: deprecated
-owner: spencer0124
-last-updated: 2026-11-06
-audience: internal
----
+# 0009. poller는 리더 선출 전까지 하나만 실행
 
-# 0009. Multiple Origins, Active-Active
+- 문제: api replica를 늘릴 때 poller 수를 정하는 규칙 없음
+- 결정: poller 1개가 모든 api replica에 제공, 둘째 poller는 리더 선출 뒤
 
-> Withdrawn: a multi-origin setup was tried and removed. Production topology is kept outside this repository; a future scale-out starts from a new decision. What remains is the one constraint other decisions rely on.
+## 결정
 
-## Status
+### D1. poller는 리더 선출 전까지 하나만 실행
 
-Deprecated. Its every-role seeding is superseded by [ADR 0012](0012-runtime-roles.md), D3.
-
-## What still holds
-
-- **One poller until leader election.** Every api replica reads the shared `bus_cache`, so one poller serves them all, and [ADR 0012](0012-runtime-roles.md) assumes exactly one. A second poller, on any host, needs leader election first, such as a lease document in MongoDB that expires by the database clock.
+- 결정: 어느 호스트에서든 poller는 1개
+  - 모든 api replica가 공유 `bus_cache`를 읽음
+  - 둘째 poller는 리더 선출이 먼저
+  - 예: DB 시계로 만료되는 MongoDB lease 문서
+- 근거: ADR 0012가 poller 정확히 1개를 전제
