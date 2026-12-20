@@ -1,37 +1,40 @@
----
-title: FCM Dispatch Age Gate — the Notice's Own Date, not a Crawl Timestamp
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-10-28
-audience: internal
----
+# 0008. 공지 push는 게시일 기준 14일 안에서만
 
-# 0008. FCM Dispatch Age Gate — the Notice's Own Date, not a Crawl Timestamp
+- 문제: age gate가 30분마다 바뀌는 `crawledAt` 기준, crawl 주기에 묶임
+- 결정: 공지의 `date`를 `Asia/Seoul`로 계산, 14일 이내만 push
 
-> Why a notice is pushed only while its publication `date` is within 14 days in `Asia/Seoul`, and never by a crawl timestamp. Decided 2026-09-13.
+| ID | 결정 |
+| --- | --- |
+| D1 | age gate는 공지의 게시 `date` 기준 |
+| D2 | 기간은 14일 (`maxAgeDays`) |
+| D3 | 날짜 하한은 `Asia/Seoul`로 계산 |
+| D4 | dispatch partial index는 `date`로 시작 |
 
-## Context
+## 결정
 
-The gate was `crawledAt` within the last 24 hours. The crawler rewrites `crawledAt` on every unchanged page-0 notice every 30 minutes ([ADR 0007](0007-notice-ordering-key.md)), so the gate really asked "is this notice still on page 0?", for weeks on a quiet board. That accident was load-bearing: a notice is claimable only once it has a summary (`aiSummaryAt` is a date), and the touch held the window open until the summarizer reached it.
+### D1. age gate는 공지의 게시 `date` 기준
 
-Measured for notices inserted in September 2026 (n = 313): summary lag (`aiSummaryAt` − `_id` time) averaged 5.8 h, peaked at 71.9 h, and exceeded 24 h for 28 (8.9%). Without the touch, all 28 would have aged out before their summary and never pushed, silently: the sweep simply does not select them.
+- 결정: claim 조건의 나이는 공지 `date`로만 판단, `crawledAt` 제외
+  - gate 목적: 장애 뒤 오래된 "새" 공지 push 폭주 방지
+  - 오래됨은 crawl 일정이 아닌 공지의 속성
+  - `date`는 불변, crawl 주기·page 0 변동과 무관
+  - 다시 켠 source의 옛 backlog도 자체 날짜로 영구 제외
+- 근거: crawler가 page 0 공지의 `crawledAt`을 30분마다 갱신 (ADR 0007 D1)
+- 감수: 14일보다 전에 게시된 공지는 새로 발견돼도 push 없음
 
-## Decision
+### D2. 기간은 14일 (`maxAgeDays`)
 
-**Gate on the notice's publication `date`, computed in `Asia/Seoul`, with a 14-day window** (`maxAgeDays`). `crawledAt` is out of the filter.
+- 결정: `date`가 14일 이내인 공지만 claim
+- 근거: 2026-08-01 이후 전 push의 `pushedAt − date` 최대 10.6일
 
-- It answers the actual question: the gate exists so that an outage does not end in a burst of stale "new" pushes, and staleness belongs to the notice, not to our crawl schedule.
-- It is immutable: summary lag, crawl cadence and page-0 churn cannot move it.
-- A reactivated source's old backlog stays out by its own dates, permanently. The epoch-`pushedAt` suppression procedure (skkuverse-crawler `docs/known-issues.md` §13) stays valid and matters less.
+### D3. 날짜 하한은 `Asia/Seoul`로 계산
 
-**Why 14 days.** Replayed against every push since 2026-08-01 (`pushedAt` − `date`): ≤ 2 d 98.8%, ≤ 3 d 99.4%, ≤ 7 d 99.7%, ≤ 14 d 100% (max 10.6 d). The exact predicate holds for 2,498 of 2,498 pushes, so it changed nothing on the day it shipped. The window can tighten later against the same replay.
+- 결정: 하한 `YYYY-MM-DD`를 `Asia/Seoul` 날짜로 계산
+  - crawler가 `date`를 KST로 기록
+- 근거: UTC 하한은 하루 중 9시간 동안 하루 빠름
 
-**Timezone.** `date` is a `YYYY-MM-DD` the crawler writes in KST. A UTC floor agrees for 15 hours a day and is a day early for the other nine; the spec pins an instant where the two differ.
+### D4. dispatch partial index는 `date`로 시작
 
-## Consequences
-
-- The window no longer depends on crawl cadence, so the crawler is free to stop rewriting `crawledAt`, and a summary backlog can no longer swallow a push.
-- A notice published more than 14 days ago never pushes, even if newly discovered. That is the anti-spam rule, now a hard one.
-- The dispatch partial index leads with `date` (`DISPATCH_PENDING_INDEX` in `src/notices/dispatch/notices-dispatch.query.ts`; it holds only the unpushed notices). Without it the planner scans the collection on every sweep, as the repository's `EVIDENCE` comment records; an index change ships one deploy ahead of the code that needs it ([ADR 0012](0012-runtime-roles.md), D3).
-- `scripts/archive/migrate-notices-dispatch-init.js` must not be rerun: its backfill stamps `pushedAt` on every notice without one, and a stamped notice never pushes.
+- 결정: 미발송 공지만 담는 partial index, key는 claim 정렬과 같고 `date`로 시작
+  - index 변경은 필요한 코드보다 한 배포 먼저 (ADR 0012 D3)
+- 근거: index가 없으면 planner가 sweep마다 collection 전체 scan
