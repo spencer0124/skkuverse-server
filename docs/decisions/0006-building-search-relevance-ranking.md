@@ -1,63 +1,105 @@
----
-title: Building Search — Relevance Ranking over a Declarative Tier Table
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-10-22
-audience: internal
----
+# 0006. 건물 검색은 SKKU 방 번호 체계의 등급 표로 순위를 매김
 
-# 0006. Building Search — Relevance Ranking over a Declarative Tier Table
+- 문제: `spaceCd` 일치 검색, `27`로 `27101`을 못 찾고 정렬 없음
+- 결정: 선언형 등급 표로 점수, `$facet` 하나로 행과 개수 반환
 
-> Why `GET /building/search` ranks by SKKU's own room numbering, why the row caps are split into two bands, and the limits of a ranked scan. Decided 2026-08-06.
+| ID | 결정 |
+| --- | --- |
+| D1 | 순위 신호는 SKKU 방 번호 체계 |
+| D2 | 등급 표는 선언 데이터, Mongo와 JS 두 곳으로 컴파일 |
+| D3 | 정렬은 전순서 |
+| D4 | 건물은 `displayNo`로 매칭, `buildNo` 미사용 |
+| D5 | 행과 개수는 `$facet` 하나에서 반환 |
+| D6 | 행 상한은 strong·weak 두 구간 |
+| D7 | 한 자리 숫자 검색은 앱의 목록 가상화로 감당 |
+| D8 | 점수 경로는 문자열만 매칭 |
+| D9 | 순위 검색은 색인 없이 일치 집합 전체 스캔 |
 
-## Context
+## 결정
 
-The search matched `spaceCd` by equality, so `27` never found room `27101`, and it had no sort: which 20 of 209 matches a user saw was physical order, which the weekly sync reshuffled by deleting and re-inserting `spaces`. Counts were a second hand-written copy of the predicate, and counted rows the list did not return.
+### D1. 순위 신호는 SKKU 방 번호 체계
 
-## Decision
+- 결정: `spaceCd`가 검색어로 시작하면 정확 일치 다음 등급
+  - 방 번호는 `displayNo` + 층 + 호실 (`27101`, `27422`)
+  - `spaceCd` 접두 일치는 곧 "N번 건물의 방"
+  - `displayNo`는 `buildNo`에서 캠퍼스 자릿수 제거 (`toDisplayNo`)
+  - 등급과 점수는 `SPACE_TIERS`, `BUILDING_TIERS`
+- 근거: SKKU가 건물의 모든 방을 `displayNo` 접두로 번호 매김
 
-### The ranking signal comes from SKKU's numbering, not a heuristic
+### D2. 등급 표는 선언 데이터, Mongo와 JS 두 곳으로 컴파일
 
-The user-facing building number is `displayNo` (`toDisplayNo`: `buildNo` without its campus digit, `227` on nsc → `27`), and SKKU numbers every room in a building as `displayNo` + floor + room (`27101`, `27422`; on hssc, 62 → `627xx`). So "`spaceCd` starts with the query" is literally "rooms in building N", and that is the top tier after an exact match. The tiers and their scores are `building-search.rules.ts`.
+- 결정: 등급 표 하나를 Mongo `$switch`와 JS `scoreLocally`로 변환
+  - 두 변환 모두 `tierRegex()` 하나에서 패턴 생성
+  - 패턴은 이스케이프한 리터럴과 선택적 앵커만
+- 근거: MongoDB PCRE2와 V8은 이 형태의 패턴에서만 같은 결과
+- 감수: 자유 형식 패턴 추가 전 두 엔진의 일치 재확인 필요
 
-### Tiers are declarative data, compiled two ways
+### D3. 정렬은 전순서
 
-The tier table compiles to a Mongo `$switch` (`building-search.query.ts`) and to a JS predicate for specs (`scoreLocally`), both from one `tierRegex()`. They share the pattern, not the engine: MongoDB matches with PCRE2, the JS twin with V8. That is safe only because a tier emits an escaped literal with optional anchors, where the two agree; re-check before adding a free-form pattern.
+- 결정: `_score` 다음 방은 `spaceCd`, 건물은 `_id`로 정렬
+  - 주간 동기화 뒤에도 결과 순서 동일
+  - 건물 `_id`는 SKKU 정수 id, 동기화가 건물 삭제 안 함
+  - `spaces` ObjectId는 삭제 후 재삽입으로 재생성, 정렬 키 부적합
+- 근거: 2026-08, 일치 209건 중 보이는 20건이 동기화마다 바뀜
 
-The sort is a total order (`_score`, then `spaceCd` for rooms and `_id` for buildings), so results are stable across syncs. `_id` is safe for buildings because it is SKKU's integer id and the sync never deletes a building; it would not be for `spaces`, whose ObjectIds the delete-and-reinsert regenerates.
+### D4. 건물은 `displayNo`로 매칭, `buildNo` 미사용
 
-### Buildings match `displayNo`, never `buildNo`
+- 결정: 건물 등급과 필터는 `displayNo`만 사용
+- 근거: `buildNo` 첫 자리는 캠퍼스 (1 hssc, 2 nsc)
+- 기각: `buildNo: /^27/`
+  - `270` 대강당, `271` 의학관, `272` 체육관까지 일치
 
-`buildNo`'s first digit is the campus prefix (1 hssc, 2 nsc), so `buildNo: /^27/` would surface `270` 대강당, `271` 의학관 and `272` 체육관 to someone who meant building 27.
+### D5. 행과 개수는 `$facet` 하나에서 반환
 
-### Rows and counts come from one `$facet`
+- 결정: 파이프라인 하나가 행과 개수를 함께 반환
+  - 행과 개수가 같은 조건, 서로 어긋날 수 없음
+  - `counts`는 `campus` 파라미터와 무관하게 두 캠퍼스 집계
+  - `campus`는 행과 `total` facet에만 적용
+- 근거: `counts`는 앱 캠퍼스 토글 배지, 두 캠퍼스를 항상 표시
+- 기각: `{campus}`를 첫 `$match`로 올려 `IXSCAN campus_1` 사용
+  - 배지가 오류 없이 틀린 값 표시
 
-One pipeline returns rows and counts, so they cannot disagree. **Counts stay campus-agnostic on purpose**: they feed the app's campus toggle badge, which shows both campuses whatever the `campus` param. So `campus` applies inside the rows facet only. Rejected: hoisting `{campus}` into the top `$match` for an `IXSCAN campus_1`; it silently breaks the badge.
+### D6. 행 상한은 strong·weak 두 구간
 
-### Row caps are split into two bands
+- 결정: 검색어가 코드 접두인 strong과 그 밖의 weak를 따로 자름
+  - 방 strong: `_score >= SPACE_STRONG_MIN_SCORE`, `SPACE_SEARCH_LIMIT`까지
+  - `SPACE_SEARCH_LIMIT`는 가장 큰 건물의 방 수 이상
+  - 방 weak: `SPACE_WEAK_LIMIT`까지
+  - 건물: 이름 부분 일치 미만이 weak, `BUILDING_WEAK_LIMIT`까지
+  - strong 다음 weak, 관련도 순서 유지
+  - `meta.limits`가 잘림 보고, 잘린 목록이 전체로 보이지 않음
+  - 상한 아래·`campus` 없음: `meta.spaceCount` = `meta.counts.space.total`
+- 근거: 2026-08 실측, 가장 큰 건물(`298`) 방 801개, `q=실` 일치 6173행
+- 기각: 상한 없음
+  - `q=실`이 6173행, 약 1.5 MB를 폰에 전송
+- 기각: 한 가지 상한 1000행
+  - `q=연구`가 1765행 일치, 1000행 전송
 
-Measured on prod: the largest building (기숙사신관 `298`) has 801 rooms, `q=29` matches 895, `q=연구` 1765, `q=실` 6173; a row averages ~247 B. Keeping every building whole needs ~1000 rows, but a flat 1000 would ship 1000 rows for `q=연구`, and the app had no minimum query length.
+### D7. 한 자리 숫자 검색은 앱의 목록 가상화로 감당
 
-- **Strong** (`_score >= SPACE_STRONG_MIN_SCORE`, the query is a prefix of the room's code): returned up to 1000, above the 801-room maximum.
-- **Weak** (the query only appears inside): capped at 100. Buildings cut the same way below the name-substring tier, so description-only matches (a field the list never shows) cap at 10.
+- 결정: 서버는 한 자리 숫자 검색을 따로 자르지 않음, 앱이 목록 가상화
+  - `q=2`는 "27101" 입력 중에도, 2번 건물 검색에도 발생
+  - 서버가 두 의도를 구분 불가
+  - 구간 상한은 무의미한 행 제거, 가상화는 정당한 행의 비용 제거
+- 근거: 2026-08 실측, `^2` 일치 방 1839개, 모두 strong
 
-Strong then weak keeps relevance order for free, since every strong score is above every weak one. `meta.limits` reports the cut, so a capped list never poses as the whole result.
+### D8. 점수 경로는 문자열만 매칭
 
-Rejected: no cap at all. `q=실` would ship ~1.5 MB and 6,173 rows to a phone.
+- 결정: 점수 경로마다 `$type` 검사, 문자열 아니면 `""`로 대체
+  - `$regexMatch`는 문자열 아닌 입력에 예외, 모든 검색이 500
+  - `$ifNull` 미사용, 숫자 값을 그대로 통과
+    - 동기화가 SKKU JSON 값을 그대로 저장
+  - JS 판정도 `typeof === "string"` 같은 규칙
+  - 매칭은 대소문자 무시, 대문자 정규화 없음
+    - 소문자 포함 방 코드 `712115b` 존재
+- 근거: 2026-08 실측, `spaces`에 `spaceCd: null` 행 2개
 
-Buildings number 78, so only the weak cap binds: it trims description-only hits, `q=관` returning 29 of 69. The search reads `spaces` with a longer `maxTimeMS` than a hot point read, because one full scan measured about 20 ms.
+### D9. 순위 검색은 색인 없이 일치 집합 전체 스캔
 
-**The bands do not bound a one-digit numeric query, and cannot**: `^2` matches 1,839 rooms, all strong, and `q=2` is what fires while someone types "27101". The server cannot tell that from someone who means building 2, so the client must virtualize its result list. The two are complementary: the bands drop pointless rows, virtualization drops the cost of legitimate ones. **Open (skkuverse-app):** its `SearchScreen` still mounts every row in a `ScrollView` with an eager `.map()` on `dev` (2026-10-22); the virtualized list sits unmerged on its branch `feat/search-virtualized-list`.
-
-Under the cap and without `campus`, `meta.spaceCount` equals `meta.counts.space.total`, so the section header and the campus tab agree. With `campus` they differ by design.
-
-## Consequences
-
-**A ranked search scans.** You cannot rank a set you have not enumerated, and no index removes the scan: a `$or` uses index union only if every branch is indexed, `name.*` and `buildingName.*` are not, and `$options: "i"` defeats prefix anchoring anyway. Measured: one scan examines about six times the documents it did, still a net win over the six scans before. If `spaces` grows about tenfold, Atlas Search with an `autocomplete`/`edgeGram` mapping on `spaceCd` is what removes the scan.
-
-**`$regexMatch` throws on a non-string input** (`$regexMatch needs 'input' to be of type string`, verified on the cluster), and two production rows have `spaceCd: null`. Every scored path is coerced with a `$type` test, not `$ifNull`: `$ifNull` would still pass a number, and the sync passes SKKU's JSON values through, so one numeric `spaceCd` would make every search 500, for every query. The JS twin uses the same `typeof === "string"` rule.
-
-Exactly one room code has a lowercase letter (`712115b`), so matching is case-insensitive rather than uppercase-normalized.
-
-**The `$facet` ceiling**: each facet is capped at 100 MB in memory with no spill to disk, and the result document at 16 MB. 1000 rows × ~247 B is far from it, but it breaks first if `spaces` grows.
+- 결정: 일치 집합 전체를 스캔해 점수와 정렬
+  - 색인으로 스캔 제거 불가
+    - `$or` 색인 합집합은 모든 분기에 색인 필요
+    - `name.*`·`buildingName.*` 색인 없음
+    - `$options: "i"`가 접두 앵커 색인 사용 무력화
+  - `spaces` 검색은 hot read보다 긴 `maxTimeMS`
+- 감수: `$facet`마다 메모리 100 MB, 디스크 유출 없음, 결과 문서 16 MB

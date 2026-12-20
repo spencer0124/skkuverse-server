@@ -1,69 +1,86 @@
----
-title: Festival Places — One Document per Place, Hours Judged on the Device
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-20
-audience: public
----
+# 0029. 축제 장소는 장소마다 문서 하나, 영업 여부는 기기가 판정
 
-# 0029. Festival Places — One Document per Place, Hours Judged on the Device
+- 문제: 하루 단위 문서로 이틀 여는 부스가 목록에 두 번, 한 좌표에 구획 여럿
+- 결정: 장소 하나가 문서 하나, 영업 시간은 시각 목록, 판정은 기기
 
-> Why a festival booth is one `places` document with a list of opening windows, why the server sends no open or closed status, how the app picks one pin when places share a coordinate, why an unknown category still draws, and why the festival's on/off window lives in its own collection. Read it before you change `MapPlaceDoc`, the hours, the pin ladder or the activation. The storage types are `src/map/map.document.ts`; authoring and the window are [configure map overlays](../how-to/configure-map-overlays.md#run-a-festival).
+| ID | 결정 |
+| --- | --- |
+| D1 | 문서 하나가 장소 하나 |
+| D2 | `hours`는 시각 목록, 상태는 저장·전송 안 함 |
+| D3 | 영업 시간은 무엇을 그릴지 결정 안 함 |
+| D4 | 좌표마다 핀 하나, 영업 중이 우선 |
+| D5 | 매핑 없는 분류는 fallback 레이어로 |
+| D6 | activation 창은 별도 컬렉션 |
 
-## Status
+## 결정
 
-Accepted, backfilled 2026-12-20. The decisions shipped before this record. Their reasons moved here from the event places and map overlays references when `docs/reference/` was deleted. The importer (`scripts/import-eventmap-places.js`, `scripts/lib/map-places-file.js`) and the window script (`scripts/eventmap-window.js`) keep their own reasons in their headers.
+### D1. 문서 하나가 장소 하나
 
-## Context
+- 결정: `places` 문서 하나가 부스·주점·화장실 하나, 날짜는 `hours`
+  - `_id`는 레이어 세트 id로 시작
+    - 두 축제가 각각 `bar-01` 보유 가능
+    - 딥링크의 id만으로 축제 식별
+- 근거: 첫 축제 지도, 실제 주점 18곳이 `bar` 문서 28개로 중복 표시
+- 기각: 점유 기간마다 문서 하나 (`places` + `sessions` + snapshot)
+  - 같은 장소가 목록에 두 번, 카드로 구분 불가
+  - 하루 단위 구획이 한 좌표에 겹쳐 시계 필터 필요
 
-- The first festival map had three tiers and a publish pipeline: `places` (plots) joined to `sessions` (one occupancy interval each) and `activations`, materialized every 60 s into versioned, per-language snapshots served as immutable.
-- One session per interval made a booth open on both festival days two documents, so the app listed every place twice with nothing on the card to tell the rows apart: 28 `bar` documents over 18 real bars. The plots were scoped to a day as well (`nsc-daybooth-01`, `nsc-nightbar-d1-02` and `nsc-nightbar-d2-03` sat on one coordinate), so the map needed a clock filter to stay legible.
-- A coordinate is shared on this map for one reason: one spot is used by different occupants at different times. The west strip held booths from 11:00 and bars from 18:00 on the same stalls.
+### D2. `hours`는 시각 목록, 상태는 저장·전송 안 함
 
-## Decision
+- 결정: `hours`는 장소의 영업 창 전부, 절대 시각
+  - 빈 목록은 항상 영업, 그 의미 하나
+  - 모든 창에 시작 시각 필수
+  - 미발표 종료는 `endAt: null`, 앱은 `14:00~` 표시, 시작은 판정에 사용
+  - 서버는 종료 시각을 만들지 않음, activation이 축제 전체를 내림
+  - `status` 저장·전송 없음
+    - 상태는 `hours` 계산의 캐시, 형제 필드에 따라 null 두 개가 반대 의미
+    - 예: 항상 여는 화장실, 우천 취소 트럭
+  - 취소된 장소는 표시 대신 시트에서 삭제, `--delete-missing`으로 import
+  - 절대 시각, 기기 시간대 설정과 무관한 판정
+- 근거: 네트워크가 끊겨도 기기가 맞는 영업 여부 판정
+- 감수: 기기 시계가 틀리면 판정도 틀림
 
-### D1. One document is one place
+### D3. 영업 시간은 무엇을 그릴지 결정 안 함
 
-One `places` document is one booth, one bar or one toilet, not a thing on a day. The days are its `hours`. The snapshot tier, the materializer, their routes and the idea of a plot apart from its occupant are gone. A place's `_id` starts with its layer set, so two festivals may each hold a `bar-01`, and an id read off a deep link says which festival it belongs to.
+- 결정: 앱은 영업 창 밖이어도 마커를 숨기지 않음
+  - 영업 시간은 표시와 필터에만 사용
+  - 무엇을 켤지는 레이어와 칩이 결정 (ADR 0030)
+  - 딥링크는 영업 시간과 무관하게 장소를 엶
+- 기각: 시계로 핀 숨기기
+  - 하루 단위 구획 시절의 우회책
 
-### D2. `hours` is a list of instants, and no status is stored or served
+### D4. 좌표마다 핀 하나, 영업 중이 우선
 
-`hours` is every window the place is open, as absolute instants. An empty list means always open, and only that. Every window has a start. Its end is `null` while unannounced (a wristband booth closes when the artist stage does), which the app prints as `14:00~`; the start still gates it. The server never invents an end: the activation takes the whole festival off the map.
+- 결정: 서버는 시계로 버리거나 합치거나 거르지 않음, 앱이 좌표마다 핀 하나 선택
+  - 1순위: 지금 영업 중
+  - 2순위: 가장 높은 `pinPriority`
+    - 동시에 여는 두 장소 사이 결정, 화장실보다 무대
+  - 3순위: 다음에 여는 장소
+    - 밤사이 지도는 다음에 열 구획을 가리킴
+  - 4순위: 가장 낮은 `order`, 다음 `id`
+  - 핀을 잃은 장소도 목록 행 유지
+  - 같은 좌표에 영업 시간이 겹친 두 장소는 데이터 오류
+    - import 테스트가 커밋된 시트에서 거부
+  - 허용된 겹침은 head 아래 그룹 하나
+    - head는 `pinPriority`가 더 높고 영업 창이 모든 구성원을 덮음
+    - 핀은 늘 구역 이름, 확정 안 된 자리의 판매자 하나가 아님
+    - head 탭은 그룹 칩 실행 (`tapChip`)
+    - 목록에서 고른 구성원은 앱이 순위보다 우선, 자기 좌표에 그림
+- 근거: 한 좌표 공유는 시간대가 다른 점유자, 서쪽 구역은 11:00 부스와 18:00 주점
+- 기각: `pinPriority` 우선
+  - 11:00~18:00 운영 본부가 닫힌 주점 뒤에 가림
 
-No `status` is stored or served. A status was a cache of the arithmetic over `hours`, and caching it made two null bounds mean opposite things depending on a sibling field: an always-open toilet and a rain-cancelled truck. A cancelled place is deleted from the sheet, not flagged, which leaves `[]` free to mean one thing.
+### D5. 매핑 없는 분류는 fallback 레이어로
 
-Instants mean a device's time zone setting cannot change the answer. A device whose clock is wrong gets a wrong answer, and that is accepted. The map keeps telling the truth on a dead network.
+- 결정: 장소 `category`는 열린 문자열, 레이어 세트가 분류를 레이어로 매핑
+  - 매핑 없는 분류는 `itemDefaults.fallback.layerId`로, 사라지지 않음
+  - 새 분류는 배포 없이 데이터 수정
+- 근거: 지도에서 빠진 부스는 아무도 못 봄, 잘못 분류된 부스는 보이고 수정 가능
 
-### D3. Hours never decide what is drawn
+### D6. activation 창은 별도 컬렉션
 
-The app does not hide a marker outside its windows. Hours are shown and filtered on. Hiding pins by the clock was the old map's workaround for the day-scoped plots; layers and chips ([ADR 0030](0030-map-layers-and-chips.md)) now decide what is on. A deep link opens a place whatever its hours.
-
-### D4. One pin per coordinate, and open comes first
-
-The server drops, merges and filters nothing by the clock. It sends every place of the live set, and the app keeps one pin per coordinate, choosing by:
-
-1. open now;
-2. then the highest `pinPriority`;
-3. then the next to open;
-4. then the lowest `order`, then `id`.
-
-Openness comes first because a shared coordinate means occupants at different times. With `pinPriority` first, the operations desk would spend 11:00 to 18:00 hidden behind a bar that is shut, because `bar` outranks `booth` on a number that cannot see the clock. `pinPriority` still decides between two places open at once, a stage over a toilet. Step 3 points an overnight map at the stall that opens next. A place that loses the pin keeps its list row.
-
-The ladder cannot resolve two places open at the same moment on the same point: the loser would never be drawn. That is a data error, so `never puts two places with overlapping hours on one coordinate` in `__tests__/nest/map/map-places-import.test.ts` refuses it in the committed sheet. It fired in 2025, when the booth sheet numbered two booths "2" and two "4", each pair surveyed as one point with identical hours; the fix was two coordinates about 1.3 m apart.
-
-The one sanctioned stack is a group under a head. The 2026 food trucks had no plots: the student council places them along one road on the day and sent one point. All 17 share it with a head place whose `pinPriority` is higher and whose windows cover every truck's, so the pin always names the area, never one vendor on a spot it may not hold. A tap on the head runs the food-truck chip. A truck chosen from the list is drawn on its point, because the app ranks the selected place above the ladder.
-
-### D5. A category the layer set does not map lands on the fallback layer
-
-A place's `category` is an open string, so a new category next year is a data edit, not a deploy. The layer set maps categories to layers. A category it does not map resolves to `itemDefaults.fallback.layerId` instead of vanishing, because a booth missing from the map is not a failure anyone can see or report, while a booth in the wrong bucket is visible and fixable. The importer prints the distinct categories it is about to write for that comparison.
-
-### D6. The activation window keeps its own collection
-
-`activations` holds each layer set's window, apart from the `map-layer-sets` dataset. Rejected: moving the window into the layer set, which would make the live layer set a pure read and delete the error handling at the `/map/config` seam. A window in its own collection is a kill switch that needs neither a deploy nor a dataset push.
-
-## Consequences
-
-- A place shown twice, or a place that never wins its pin, is a sheet error that the import tests catch, not a rendering bug.
-- A cancelled place must be removed from the sheet and imported with `--delete-missing`; there is no retired state.
-- The server's window closes on the activation's clock, but a device keeps a fetched event body for up to a minute, so turning the map off takes about a minute to reach every device.
+- 결정: `activations`가 레이어 세트마다 창 보관, `map-layer-sets` dataset과 분리
+  - 배포도 dataset push도 필요 없는 kill switch
+- 감수: 기기가 받은 event 본문을 최대 1분 보관, 끄기 반영에 약 1분
+- 기각: 창을 레이어 세트 안으로 이동
+  - 끄기에 dataset push 필요

@@ -1,109 +1,153 @@
----
-title: Map Overlays — One Schema, One Route per Data Source
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-20
-audience: public
----
+# 0028. 지도 오버레이는 스키마 하나, 데이터 출처마다 라우트 하나
 
-# 0028. Map Overlays — One Schema, One Route per Data Source
+- 문제: 축제가 기본 지도와 별개의 manifest·snapshot·캐시·마커 컴포넌트 보유
+- 결정: 모든 레이어가 오버레이 스키마 하나를 그림, 출처마다 라우트 하나
 
-> Why every map layer draws one overlay schema, why each data source is one route that carries its pins, zones and lines together, how geometry and text reach the app, and how the wire stays readable by older app builds. Read it before you add an overlay kind, a field, a route or a cache rule under `src/map/`. The wire is `src/map/map.wire.ts`; how the module works is [map architecture](../explanation/map-architecture.md).
+| ID | 결정 |
+| --- | --- |
+| D1 | 모든 producer가 오버레이 스키마 하나 사용 |
+| D2 | 데이터 출처마다 라우트 하나, 핀과 도형 함께 |
+| D3 | `kind`는 renderer 이름, 열린 enum |
+| D4 | 도형은 RFC 7946, 저장된 그대로 제공 |
+| D5 | 텍스트는 가진 언어 전부, 액션은 완성된 값으로 전송 |
+| D6 | 시트 본문은 별도 라우트 |
+| D7 | 라우트 캐시는 출처의 변경 주기를 따름 |
+| D8 | 노선 선은 초록 하나, 그리는 순서대로 나열 |
+| D9 | 스타일 값은 클라이언트 기본값 쪽으로 실패 |
 
-## Status
+## 결정
 
-Accepted, backfilled 2026-12-20. The decisions shipped before this record. Their reasons moved here from the map overlays reference when `docs/reference/` was deleted.
+### D1. 모든 producer가 오버레이 스키마 하나 사용
 
-## Context
+- 결정: campus, transit, event producer 모두 `mapOverlay` 타입으로 생성
+  - 필드를 한 producer에만 추가하고 나머지에 빠뜨릴 수 없음
+  - 한 종류에만 의미 있는 필드는 그 종류의 union 분기에만
+  - `pinPriority`, `locationAccuracy`는 marker 전용
+    - 겹친 zone은 디자인 선택, zone은 원래 영역
+  - 할 말 없는 필드는 빈 값 (`subtitle: null`, `fields: []`), 생략 없음
+    - 생략은 클라이언트 분기 하나 추가
+  - `placeId`는 모든 tap 종류에서 문자열, 건물 숫자 id 포함
+  - 건물 번호는 번호 레이어 오버레이의 `text`, 별도 `displayNo` 없음
+  - event 오버레이 `placeId`는 장소 자체 id, 한 구획의 부스 둘은 탭 둘
+  - 딥링크는 `<kind>:<placeId>`, `tap`의 두 필드
+- 근거: umbrella ADR 0004 불변식 1, 건물과 부스는 같은 종류, 같은 주소 체계
 
-- Before this contract, the festival shipped its own manifest, snapshot, cache and marker component beside the base map's: a second rendering system for the same picture. Umbrella ADR 0004, invariant 1, says a building and a booth are the same kind of thing, addressed the same way.
-- The app's map SDK has four overlay components that draw one coordinate sequence in different ways: path, polyline, arrowhead path and multi-path. Three more have no RFC 7946 form at all: GeoJSON has no circle and no raster, and a `MultiLineString` has one properties bag, so per-part colors have nowhere to live.
-- MongoDB's `2dsphere` index refuses an unclosed ring, a self-intersecting loop and a hole outside its exterior at insert. It stores a reversed ring without complaint.
-- The app keys its overlay cache on the endpoint string, so two layers over one URL share one fetch and one cache entry.
+### D2. 데이터 출처마다 라우트 하나, 핀과 도형 함께
 
-## Decision
+- 결정: 한 출처의 핀·폴리곤·선을 `kind`로 구분한 컬렉션 하나로 전송
+  - zone은 도형이 영역인 장소
+  - 한 출처 위 레이어들은 그 출처 endpoint 하나를 가리킴
+  - 레이어는 자기 `layerId`의 오버레이만 사용
+  - 토글 둘이 fetch 하나, 둘째 레이어의 네트워크 비용 없음
+- 근거: RFC 7946에 컬렉션 동질성 요구 없음, Mapbox·Leaflet·NAVER `Data` 모두 혼합 수용
+- 감수: 끈 레이어의 오버레이까지 출처 전체 다운로드
+- 기각: 도형마다 라우트 하나
+  - 축제 하나에 fetch 둘, 서로 어긋날 수 있는 activation 읽기 둘
+  - 탭 가능한 zone이 상세 시트 쿼리 밖에 위치
+- 기각: `?layers=`·`?category=` 필터
+  - 토글 조합마다 edge cache 분할
+  - 한 출처의 두 레이어가 같은 문서를 두 번 다운로드
 
-### D1. One overlay schema for every producer
+### D3. `kind`는 renderer 이름, 열린 enum
 
-The campus, transit and event producers all build the types in `map.wire.ts`, so a field cannot be added to one and forgotten in the others. Each combination of fields must mean something:
+- 결정: `kind`는 도형이 아닌 클라이언트 renderer를 지칭
+  - 도형 태그로는 선 컴포넌트 4개 구분 불가 (path, polyline, arrowhead path, multi-path)
+  - 예약 kind: `polyline`, `arrowheadPath`, `circle`, `multiPath`, `groundImage`
+  - kind 추가는 호환, 삭제·용도 변경은 호환 깨짐
+  - 열린 enum임을 명시 (Google AIP-180)
+  - 클라이언트는 모르는 kind를 건너뛰고 경고 로그, 화면 실패 없음
+  - 그 오버레이만 건너뜀, 레이어와 형제 유지
+  - 클라이언트는 `default:`에서 null 반환, `never` 단정 exhaustive switch 금지
+    - 그 단정은 서버의 kind 추가를 옛 빌드의 crash로 전환
+- 근거: Mapbox·KML·MapKit도 GeoJSON에 없는 도형을 feature 모델 밖에 둠
+- 기각: 도형 태그 + `renderAs` 필드
+  - 같은 union을 검증 없는 곳에 숨김
 
-- A field only one kind can mean sits on that kind's arm of the union. `pinPriority` and `locationAccuracy` are marker-only: two overlapping zones are a design choice, not a collision, and a zone is an area by construction.
-- A field with nothing to say is sent empty (`subtitle: null`, `fields: []`), never left out. An absent field is one more branch for the client.
-- `placeId` is a string for every tap kind, a building's numeric id included, so there is one addressing scheme. The client narrows it to a number inside its building branch. A building number is the overlay's `text` on the number layer, not a separate `displayNo`.
-- An event overlay's `placeId` is the place's own id, so two booths on one plot are two taps.
+### D4. 도형은 RFC 7946, 저장된 그대로 제공
 
-### D2. One route per data source, pins and shapes together
+- 결정: 운영 시트, MongoDB, wire 모두 같은 WGS 84 `[경도, 위도]` 객체
+  - 서버에 좌표 변환기 없음
+    - 축 뒤바뀐 서울 좌표는 오류 없이 서해에 찍힘, 변환 제거가 검사보다 강한 보장
+  - 폴리곤 고리는 읽을 때 닫고 RFC 7946 §3.1.6 방향으로 정렬 (`toWirePolygon`)
+    - MongoDB 직접 수정도 읽기에서 보정
+    - 스크립트는 `tsconfig` 밖 CommonJS, import 시 보정은 shoelace 복사본 하나 추가
+  - 재정렬은 위치 순서만 변경, 축 뒤바뀜 유발 불가
+  - 기성 GeoJSON validator를 양쪽 끝에서 사용 가능
+- 근거: `2dsphere`는 닫히지 않은 고리·자기 교차·외곽 밖 구멍을 거부, 뒤집힌 고리는 그대로 저장
+- 감수: 클라이언트가 SDK에 맞춰 고리 방향 재정렬
+- 기각: SDK 방향(외곽 시계 방향)으로 전송
+  - `"type": "Polygon"` 이름 아래 잘못된 GeoJSON
+  - 반전은 `[lng, lat]` 변환 옆 클라이언트 어댑터 하나에 위치
+- 기각: payload를 `FeatureCollection`으로 명명
+  - 예약 kind 3개는 도형 없음, 유효한 RFC 7946 불가
+  - 키는 `overlays`
 
-A zone is a place whose geometry is an area. A source's pins, polygons and lines ship in one collection tagged by `kind`. RFC 7946 puts no homogeneity constraint on a collection, and Mapbox, Leaflet, the Google Data Layer and NAVER's JS `Data` layer all take a mixed collection and dispatch per feature.
+### D5. 텍스트는 가진 언어 전부, 액션은 완성된 값으로 전송
 
-Layers over one source point at its one endpoint, and each layer keeps the overlays whose `layerId` names it. Two toggles over one source cost one fetch, so turning on a second layer is free at the network layer.
+- 결정: `text`에 출처가 가진 언어 전부 포함
+  - 건물은 `ko`·`en`, 작성된 부스는 `zh` 추가 가능
+  - 서버에서 한 언어를 고르면 나머지 손실, public cache가 언어별로 분할
+  - 빈 문자열 `en`은 `ko`로 대체
+    - buildings 컬렉션의 두 writer가 빠진 영어 이름을 `""`로 저장
+  - `webview` 값은 루트 상대로 작성, 전송 전 `WEBVIEW_ORIGIN` 기준 절대 URL
+    - 상대 문자열을 URL opener에 넘기면 open redirect 형태
+  - `route` 값은 루트 상대 유지, 앱 navigator로 전달
+  - `miniapp` target은 작성 그대로 전송
+  - 타입에 맞지 않는 값의 버튼은 버리고 장소는 제공
+- 근거: 잃은 버튼은 복구 가능, 빠진 부스는 복구 불가
 
-The cost: a client downloads a whole source even for the layers it has switched off. Campus is one fetch a day and the festival payload is small, so the trade holds. If a source grows heavy, split the source.
+### D6. 시트 본문은 별도 라우트
 
-Rejected:
+- 결정: `GET /map/overlays/event/details`가 탭한 장소의 시트 제공
+  - 오버레이는 지도·목록·핀 순위가, 시트 본문은 시트만 읽음
+  - `/map/overlays` 아래, 핀과 같은 activation 판정과 1분 캐시
+  - 메뉴 정정이 핀 정정과 함께 반영
+  - 블록 `type`은 열린 enum, 클라이언트가 모르는 블록만 버림
+  - 시트 `kind`는 닫힌 enum, 앱 빌드가 읽은 뒤에만 새 kind 전송 (ADR 0026 D3)
+  - 깨진 블록·액션은 그것만 버리고 로그
+  - 축제 시트 전체를 막는 500 없음
+- 기각: 시트 본문을 오버레이에 포함
+  - 핀만 그리는 클라이언트에 메뉴·사진 전송
+  - 모든 renderer가 쓰는 타입 확대
 
-- **One route per geometry.** Two fetches to draw one festival, two activation reads that can disagree, and a tappable zone outside the query that backs the detail sheet.
-- **A `?layers=` or `?category=` filter.** It splits the edge cache across every combination of toggles, and two layers over one source would download the same documents twice.
+### D7. 라우트 캐시는 출처의 변경 주기를 따름
 
-### D3. `kind` names the renderer, and it is an open enum
+- 결정: 라우트마다 `Cache-Control`을 출처 변경 주기에 맞춤
+  - `/map/config`: `Cache-Control` 없음, 본문 ETag
+  - `/map/config` activation 읽기 실패: 기본 레이어 제공, 건물 레이어 포함
+  - `/map/overlays/campus`: 하루
+    - 학교의 건물 이름·번호 변경은 세션 중 발생 안 함
+  - campus 대체 지도(빈 buildings 읽기): `no-store`
+    - buildings 읽기는 `[]`도 5분 캐시, 고정 URL에 대체 지도가 하루 고정될 위험
+  - `/map/overlays/event`: 1분
+    - 고정 URL, immutable 불가
+    - 축제 당일 몰림 흡수, 운영 정정은 현장 도착 전 반영
+    - 여닫는 시각은 payload에 포함, 짧은 TTL 불필요
+    - 라우트 이름은 축제가 아닌 메커니즘, 다음 축제에 라우트·클라이언트 변경 없음
+  - `/map/overlays/transit`: 1시간, 노선이 하나라도 빠지면 1분
+  - transit을 읽은 적 없으면 빈 본문 대신 `503`
+    - 공유 캐시가 빈 본문을 보관
 
-A tag that named the geometry could not tell the four line components apart. It would need a `renderAs` field beside the geometry, which is this union again, hidden where nothing validates it. Mapbox (an image is a source type), KML (`<GroundOverlay>`) and MapKit (a separate class) keep the shapes GeoJSON lacks outside the feature model for the same reason.
+### D8. 노선 선은 초록 하나, 그리는 순서대로 나열
 
-These kinds are reserved, not built, and each is an addition: `polyline` (dashes, cap and join), `arrowheadPath`, `circle` (a center and a radius), `multiPath` (per-part color) and `groundImage` (bounds and an image).
+- 결정: 종로 노선 선은 모두 지도의 마을버스 초록, 저장된 카드 색 미사용
+  - 진한 초록 테두리, 공원·캠퍼스 위에서도 선 식별
+    - 흰 테두리나 테두리 없음은 묻힘
+  - 겹친 노선은 톤, 테두리, 방향 화살표로 구분
+  - `BASE_LAYERS`가 쌓는 순서대로 레이어 나열, 앱이 그 순서로 추가
+  - `jongro07_route`를 `jongro08_route` 뒤에 나열, 07이 위
+    - 종로07과 08이 07 선의 약 60% 공유
+  - TOPIS가 노선과 함께 주는 정류장은 저장만, 그리지 않음
+    - place-dot 마커가 레이어 `zIndex` 무시, 정류장 캡션이 건물 이름을 가림
+- 근거: NAVER는 `zIndex`가 같은 두 오버레이 중 나중 것을 위에 그림
+- 기각: 노선마다 다른 색
+  - owner가 시험 후 기각
 
-The rules for a client, which make adding a kind safe:
+### D9. 스타일 값은 클라이언트 기본값 쪽으로 실패
 
-1. Skip an unknown kind and log a warning. Never fail the screen.
-2. Skip only that overlay. Keep its layer and every sibling.
-3. Adding a kind is not breaking; removing or repurposing one is. Google AIP-180 asks an open enum to say that it is open, and this sentence says so.
-4. Model the kind with a `default:` that returns null, never an exhaustive switch that asserts `never`: that assertion turns an additive server change into a crash on an old build.
-
-### D4. Geometry is RFC 7946, served as stored
-
-A geometry is the same object in the ops sheet, in MongoDB and on the wire: `[longitude, latitude]` in WGS 84. No converter exists on the server. An axis swap can only come from a conversion, and swapped Seoul coordinates land in the Yellow Sea without an error, so removing the conversion is a stronger guarantee than guarding one. An off-the-shelf GeoJSON validator works at either end.
-
-Polygon rings are closed and wound per RFC 7946 §3.1.6 on the way out (`toWirePolygon`). The rewind runs on read because `2dsphere` stores a reversed ring, because a read covers a hand edit in MongoDB that an import-time fix would miss, and because `scripts/` is CommonJS outside `tsconfig`, so an import-time fix would be a second copy of the shoelace. A rewind reorders positions and never changes one, so it cannot introduce a swap.
-
-Rejected:
-
-- **The SDK's winding on the wire.** The app's polygon overlay wants the opposite order, exterior clockwise, and warns that a wrongly wound ring may not receive taps. Sending that order under `"type": "Polygon"` would label invalid GeoJSON as GeoJSON. The reversal belongs in one tested client adapter, beside the `[lng, lat]` to `{ latitude, longitude }` rename it already does.
-- **Calling the payload a `FeatureCollection`.** Three reserved kinds have no geometry, so the document could never be valid RFC 7946, and a generic consumer that trusted the label would draw it wrong. The key is `overlays`.
-
-### D5. Text carries every language held, and actions ship complete
-
-`text` carries every language the source holds. A building holds `ko` and `en`, an authored booth may add `zh`, and resolving one on the server would discard the rest and split the public cache by language. `en` falls back to `ko` on an empty string, because both writers of the buildings collection store a missing English name as `""`.
-
-A `webview` action value is authored root-relative and resolved against `WEBVIEW_ORIGIN` before it ships: a relative string handed to a URL opener is the shape of an open redirect. A `route` value stays root-relative, because it reaches the app's own navigator, and a `miniapp` target ships as authored. A button whose value is wrong for its type is dropped and the place is served without it: a lost button is recoverable, a missing booth is not.
-
-### D6. The sheet body is its own route
-
-`GET /map/overlays/event/details` serves each tapped place's sheet. The overlay is read by the map, the list and the pin ladder; the sheet body by the sheet alone. Folding it into the overlay would ship every menu and photo to a client that only draws pins, and widen a type every renderer touches. It sits under `/map/overlays` on the same gate and minute as the pins, so a menu correction is live with a pin correction, and the module's rate limit covers it with no new entry.
-
-Its two enums differ on purpose. A block `type` is open: a client drops a block type it does not know, alone, so a new type can ship here first. A sheet `kind` is closed, so a new kind ships only once the app's builds read it ([ADR 0026, D3](0026-keep-no-record-of-app-api-use.md)). A broken block or action is dropped alone and logged; the one outcome ruled out is a 500 that would take every sheet of the festival down.
-
-### D7. Each route's cache follows how its source changes
-
-- `/map/config` sets no `Cache-Control` and answers with the body's ETag. Its activation read is contained: a failed read serves the base layers, so a MongoDB error never fails the map's config, building layers included.
-- `/map/overlays/campus` is cached a day: the university renames or renumbers a building, never during a session. Its fallback, served when the buildings read comes back empty, is `no-store`. The buildings read caches whatever it got, `[]` included, for five minutes, so a brief empty read during a reseed would otherwise pin the fallback map into every client and edge cache for a day, on a stable URL nothing can bust.
-- `/map/overlays/event` is cached a minute. Its URL is stable, so it can never be immutable. A minute absorbs a festival-day burst and still puts an ops correction live before anyone walks there. Opening and closing times ride in the payload, so the window arithmetic needs no short TTL. The route is named for the mechanism, not the festival, so next year's festival changes no route and no client.
-- `/map/overlays/transit` is cached an hour, a minute while a line is missing, and answers `503` when nothing was ever read, rather than an empty body a shared cache would keep.
-
-### D8. Route lines share one green and are listed in draw order
-
-Every Jongno route line is drawn in the map's village-bus green, never its stored card color. A color per route was tried and rejected by the owner. The dark-green edge keeps the line legible over parks and the campus, where a white edge or none washes out. Overlapping routes are told apart by tone, edge and direction arrows, as NAVER Map tells a route's two directions apart.
-
-종로07 and 08 share about 60% of 07's line, and 07 must lie on top. A line carries no draw order, so `BASE_LAYERS` lists the layers in the order they stack, and the app adds them in that order. NAVER draws the later of two overlays with equal `zIndex` on top. Unverified on a device.
-
-The stops TOPIS returns with each line are stored but not drawn: the place-dot marker ignores a layer's `zIndex`, so a stop caption could win over a building name. A stop layer waits for that app change.
-
-### D9. A style knob fails toward the client's default
-
-Every member of a layer's `style` is optional, and the client's parsers ignore keys they do not know. A layer that sends a knob an older build cannot read draws with that build's defaults; a layer that sends none draws exactly as one that never had the field. That symmetry makes a mixed fleet of app builds safe. This repository records only that direction of failure, never which knobs a given app build reads: that inventory belongs to the app and goes stale without this repository being opened.
-
-## Consequences
-
-- Adding an overlay kind, a field on one arm, or a block type is safe for older builds. Removing or repurposing any of them breaks builds in the field.
-- The marker routes (`/map/markers/campus`, `/map/markers/event`) and the legacy `/map/overlays/:overlayId` handler are gone, not deprecated. The handler's `:overlayId` would have matched `/map/overlays/campus` and answered 404.
-- The deep link is `<kind>:<placeId>`, the two fields of `tap`, so it cannot disagree with the marker it came from. Umbrella ADR 0004 still names the bare `?place=<id>` form, and its invariant 2 still speaks of a predicate node that no longer exists. Both need an umbrella amendment. The app owns which kinds its deep link accepts.
-- A client must rewind polygon rings for its SDK.
+- 결정: 레이어 `style`의 모든 멤버는 선택, 클라이언트는 모르는 키 무시
+  - 옛 빌드가 못 읽는 값은 그 빌드의 기본값으로 그림
+  - 값을 안 보낸 레이어는 필드가 없던 때와 같게 그림
+  - 이 저장소는 실패 방향만 기록, 앱 빌드별로 읽는 값 목록 미기록
+    - 그 목록은 앱 소유, 이 저장소를 열지 않아도 낡음
+- 근거: 여러 앱 빌드가 섞여도 안전
