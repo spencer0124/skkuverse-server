@@ -7,8 +7,7 @@ import type { CountdownPlatform, PositionPlatformIds } from "./subway-seoul-api.
 
 const RECPTN_DT_FORMAT = "YYYY-MM-DD HH:mm:ss";
 
-// WHY: `3` (left the previous station) names the station a train is heading for, not one it has reached;
-// the tracker orders a train by the station a state happened at, which that row does not say.
+// Train status `3` (left the previous station) names the station a train is heading for, not one it has reached.
 const STATE_BY_TRAIN_STTUS: Readonly<Record<SeoulPositionRow["trainSttus"], TrainState | null>> = {
   "0": "approaching",
   "1": "arrived",
@@ -16,8 +15,8 @@ const STATE_BY_TRAIN_STTUS: Readonly<Record<SeoulPositionRow["trainSttus"], Trai
   "3": null,
 };
 
-// QUIRK(seoul-subway-api): a position row's `updnLine` is `0` for an up train and `1` for a down one, but a train
-// leaving a terminus keeps its old value for a minute or more while its destination has already turned (2026-10-17).
+// A position row's `updnLine` is `0` for an up train and `1` for a down one, but a train leaving a terminus keeps its
+// old value for a minute or more while its destination has already turned.
 const DIRECTION_BY_UPDN_LINE: Readonly<Record<SeoulPositionRow["updnLine"], SubwayDirection>> = { "0": "up", "1": "down" };
 
 export function toTrainEvents(
@@ -35,8 +34,6 @@ export function toTrainEvents(
   });
 }
 
-// WHY: one call answers every line at the station, each row carrying its line's `statnId` there, so a row counts for
-// its own platform alone and is dropped for a line the station does not serve.
 export function toCountdownRows(
   rows: readonly SeoulArrivalRow[],
   platformByStatnId: ReadonlyMap<string, CountdownPlatform>,

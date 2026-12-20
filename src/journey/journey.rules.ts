@@ -18,7 +18,6 @@ export function toLegEnds(leg: JourneyLeg): LegEnds {
   return { from: leg.board.place, to: leg.alight.place };
 }
 
-/** WHY: every place the dataset cites, with where it sits and the role that limits its kind (ADR 0022, D4). */
 export function toCitedPlaces({ routes }: JourneyRoutesData): CitedPlace[] {
   return routes.flatMap((route, routeIndex) => [
     { ref: route.from, path: ["routes", routeIndex, "from"], role: "routeEnd" as const, platformId: null },
@@ -34,7 +33,6 @@ export function toCitedPlaces({ routes }: JourneyRoutesData): CitedPlace[] {
   ]);
 }
 
-// WHY: the stops and stop areas cited are bus-stops identities, so its incoming-reference check refuses deleting one.
 export function journeyRoutesReferences(data: JourneyRoutesData): JourneyReference[] {
   return toCitedPlaces(data).flatMap(({ ref, path }) => {
     const place = toPlaceRef(ref);
@@ -59,7 +57,6 @@ function chainIssues(data: JourneyRoutesData): JourneyIssue[] {
   );
 }
 
-// WHY: a shuttle boards at a boarding stop and alights at an alighting one after it; each path is the ride leg's relative.
 function busRideIssues({ board, alight }: RideLeg, line: JourneyLine, { sequencesByService }: JourneyCatalog): JourneyIssue[] {
   if (sequencesByService === null) return [{ path: ["line"], message: "no stored bus-stops, so the ride's stop order was not checked", warning: true }];
   const [boardId, alightId] = [toPlaceRef(board.place)?.id ?? "", toPlaceRef(alight.place)?.id ?? ""];
@@ -98,7 +95,6 @@ function rideIssues(data: JourneyRoutesData, catalog: JourneyCatalog): JourneyIs
   );
 }
 
-/** WHY: what the dataset must hold together whatever its places resolve to: unique ids, chained legs, known lines, ordered rides. */
 export function toJourneyRoutesIssues(data: JourneyRoutesData, catalog: JourneyCatalog): JourneyIssue[] {
   const optionIdIssues = data.routes.flatMap((route, routeIndex) => duplicateIssues(route.options.map((option) => option.id), (index) => ["routes", routeIndex, "options", index, "id"]));
   const lineAndRouteIdIssues = [...duplicateIssues(data.lines.map((line) => line.id), (index) => ["lines", index, "id"]), ...duplicateIssues(data.routes.map((route) => route.id), (index) => ["routes", index, "id"])];

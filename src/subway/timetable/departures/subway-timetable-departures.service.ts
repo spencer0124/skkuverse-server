@@ -14,11 +14,8 @@ import type { RideStopsOf } from "./subway-timetable-departures.types";
 
 type Ride = Pick<DepartureQuery, "lineId" | "boardStopId"> & { alightStopId: string };
 
-// SEE: docs/decisions/0022-journey-and-call-spec.md (D6): the subway's door, over the service day's stored timetables.
 @Injectable()
 export class SubwayTimetableDeparturesService implements DepartureSource {
-  // WHY: by ride, for one service day: after the last train every poll needs the next day's first, whose tables a
-  // read for another day would evict and read again (SubwayTimetableService holds one day type per line).
   private readonly nextServiceByRide = new Map<string, { serviceDate: string; nextServiceAt: Promise<Date | null> }>();
 
   constructor(
@@ -28,7 +25,6 @@ export class SubwayTimetableDeparturesService implements DepartureSource {
     private readonly stationCoords: SubwayStationCoordsService,
   ) {}
 
-  // WHY: a train the board platform's station board lists live boards by that board's call (ADR 0022 PR (h)).
   async listDepartures(query: DepartureQuery): Promise<DepartureBoard> {
     const { alightStopId } = query;
     if (alightStopId === null) throw new DepartureUnavailableError(`subway line ${query.lineId} takes its direction from an alight platform`);
@@ -55,7 +51,6 @@ export class SubwayTimetableDeparturesService implements DepartureSource {
     }
   }
 
-  // WHY: a ride lists no stops with no topology read; the board still serves (SubwayTopologyService logs why).
   private async findStopsOf({ boardStopId, alightStopId }: Ride, lang: SupportedLang): Promise<RideStopsOf | undefined> {
     const registry = (await this.topology.findCurrent())?.registry;
     if (registry === undefined) return undefined;

@@ -58,14 +58,12 @@ const networkPlatform = z.strictObject({
 
 const subwayPlatformFile = networkPlatform.extend({ directions: z.strictObject({ up: platformDirection, down: platformDirection }) });
 
-// WHY: a station a journey boards or alights at with no campus of its own is null (ADR 0022 D7).
 const stationFields = { id: z.string().regex(SLUG, { error: "must be a lowercase slug" }), name: localizedName, seoulName: z.string().min(1), campus: campus.nullable() };
 
 const subwayStationFile = z.strictObject({ ...stationFields, platforms: z.array(subwayPlatformFile).min(1) });
 
 export const subwayNeighbor = z.strictObject({ line: z.string().min(1), seoulName: z.string().min(1), trainMapName: z.string().min(1).optional(), name: localizedName.optional(), stationId: z.string().regex(SLUG, { error: "must be a lowercase slug" }).optional(), coords: z.strictObject({ lat: z.number(), lng: z.number() }).optional() });
 
-// WHY: the identities and labels the code holds (ADR 0013, D2); directions and neighbors are subway-topology's.
 export const subwayNetwork = z.strictObject({
   lines: z.array(subwayLineFile).min(1),
   stations: z.array(z.strictObject({ ...stationFields, platforms: z.array(networkPlatform).min(1) })).min(1),

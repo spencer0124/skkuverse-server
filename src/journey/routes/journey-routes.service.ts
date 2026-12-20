@@ -27,11 +27,9 @@ type PlanInput = { data: StoredJourneyRoutes["data"]; now: Date; lang: Supported
 
 const UNAVAILABLE: PlannedOption = { status: "notRunning", reason: "unavailable", nextServiceAt: null };
 
-// SEE: docs/explanation/journey-architecture.md ("Structure"): the dataset, the doors and the catalogs, read only, planned per route.
 @Injectable()
 export class JourneyRoutesService {
   private readonly dataset: DatasetLoader<StoredJourneyRoutes>;
-  // WHY: keyed by route id and language, both bounded by the dataset and SUPPORTED_LANGS.
   private readonly plans = new Map<string, CachedLoader<ServedRoute | null>>();
   private readonly failureThrottle = createLogThrottle(PLAN_LOG_INTERVAL_MS, () => this.clock.now().getTime());
 
@@ -83,7 +81,6 @@ export class JourneyRoutesService {
     return option.legs.flatMap(toLegPlaces).every((cited) => places.has(toPlaceKey(cited)));
   }
 
-  // WHY: one door read per distinct line and stop pair, shared by every option of the route that rides it.
   private readBoards(route: JourneyRoute, lineById: ReadonlyMap<string, JourneyLine>, input: PlanInput): Promise<LegBoards[]> {
     const reads = new Map<string, Promise<DepartureBoard | Error>>();
     const boardOf = (leg: RideLeg, line: JourneyLine): Promise<DepartureBoard | Error> => {
@@ -113,7 +110,6 @@ export class JourneyRoutesService {
     });
   }
 
-  // WHY: a place its catalog no longer resolves leaves out what cites it, never the whole response.
   private async resolvePlaces(route: JourneyRoute, lang: SupportedLang): Promise<ReadonlyMap<string, Place>> {
     const cited: CitedLegPlace[] = [route.from, route.to].map((ref) => ({ ref, platformId: null }));
     const all = [...cited, ...route.options.flatMap((option) => option.legs.flatMap(toLegPlaces))];

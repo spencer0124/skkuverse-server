@@ -38,16 +38,12 @@ interface ServiceDay {
   now: Date;
 }
 
-// SEE: docs/explanation/subway-architecture.md ("Invariants"): the door the tracking flow and the pollers read
-// timetables through; a table is read when a platform of its line is scheduled, once per stored content.
 @Injectable()
 export class SubwayTimetableService {
   private readonly manifest: DatasetLoader<ManifestSnapshot>;
-  // WHY: a reload every TTL finds the same revision; its part ids are mapped, and its gaps logged, once.
   private snapshot: ManifestSnapshot | null = null;
   private readonly heldByKey = new Map<string, HeldTimetable>();
   private readonly readsByPartId = new Map<string, Promise<Timetable | null>>();
-  // WHY: a part that failed is read again after a TTL, not on every request that needs it.
   private readonly failedUntilByPartId = new Map<string, number>();
   private readonly readFailedThrottle = createLogThrottle(TIMETABLES_LOG_INTERVAL_MS, () => this.clock.now().getTime());
 
@@ -106,8 +102,6 @@ export class SubwayTimetableService {
     return toPlatformTimetableKey(platform, toDayType(platform.timetable.source, serviceDate, isPublicHoliday));
   }
 
-  // WHY: a tick converts tens of thousands of stops, so a table's routes and trains are converted once per call and
-  // shared by its platforms, not once per platform; consumers sort only arrays they derive.
   private toTableSchedule(table: Timetable, { serviceDate }: ServiceDay): TableSchedule {
     return { lineRoutes: toLineRoutes(table), trains: toScheduledTrains(table, serviceDate) };
   }
@@ -117,7 +111,6 @@ export class SubwayTimetableService {
     return { platform, serviceDate, dayType, ...tableSchedule };
   }
 
-  // WHY: eviction runs per call, so a process holds at most one day type per line.
   private async findTables(keys: readonly string[], day: ServiceDay): Promise<Map<string, Timetable | null>> {
     const snapshot = await this.currentManifest();
     const neededKeys = new Set(listSubwayPlatforms().map((platform) => this.keyOf(platform, day)));
@@ -127,8 +120,6 @@ export class SubwayTimetableService {
     return new Map(uniqueKeys.map((key, i) => [key, tables[i] ?? null]));
   }
 
-  // WHY: a held table keeps serving while its replacement cannot be read, up to a day after the manifest first named
-  // that replacement (ADR 0013, D6); a key the manifest does not name has no table.
   private async findTable(key: string, snapshot: ManifestSnapshot | null, { serviceDate, now }: ServiceDay): Promise<Timetable | null> {
     const held = this.heldByKey.get(key);
     const partId = snapshot?.partIdByKey.get(key);

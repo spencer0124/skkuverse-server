@@ -15,9 +15,6 @@ import type { AccuracyGroup, AccuracyRange, ObservedArrival } from "./subway-his
 const DIRECTIONS: readonly SubwayDirection[] = ["up", "down"];
 const WRITE_FAILURE_KEY = "subway.history";
 
-// WHY: written only where the tracker ticks, the poller process (ADR 0012, D1). What was recorded lives in memory for
-// one service date, so a restart only skips the horizons crossed before it. A failed write is logged, never thrown:
-// it must not fail the tick that already wrote the served arrivals.
 @Injectable()
 export class SubwayHistoryService implements OnModuleInit {
   private serviceDate: string | null = null;
@@ -63,8 +60,6 @@ export class SubwayHistoryService implements OnModuleInit {
     this.observedStateKeys.clear();
   }
 
-  // WHY: only the served platform's own events are stored: the stops the
-  // tracker also observes there would multiply the writes for no report that reads them.
   private toNewEvents(source: string, platform: TrackedPlatform): SubwayEventDoc[] {
     return platform.events.flatMap((event) => {
       if (event.platformId !== platform.platformId) return [];
@@ -94,7 +89,6 @@ export class SubwayHistoryService implements OnModuleInit {
         const leadMs = train.arrivalAt.getTime() - madeAt.getTime();
         const horizons = toCrossedHorizons(this.leadMsByTrain.get(key), leadMs);
         this.leadMsByTrain.set(key, leadMs);
-        // WHY: a horizon first crossed once the train is seen arrived was crossed by that row (F6): nothing is left to predict.
         if (this.observedStateKeys.has(`${key} arrived`)) return [];
         return horizons.map((horizonMin) => toPredictionDoc({ serviceDate, platformId, direction, horizonMin, train, madeAt }));
       }),

@@ -7,7 +7,6 @@ import type { ObservedArrival, PredictionMade } from "./subway-history.types";
 const MINUTE_MS = 60_000;
 const SECOND_MS = 1000;
 
-// WHY: a train first seen inside a horizon has no prediction made at that horizon, so it gets no record there.
 export function toCrossedHorizons(previousLeadMs: number | undefined, leadMs: number): number[] {
   if (previousLeadMs === undefined) return [];
   return PREDICTION_HORIZONS_MIN.filter((horizonMin) => previousLeadMs > horizonMin * MINUTE_MS && leadMs <= horizonMin * MINUTE_MS);
@@ -33,8 +32,6 @@ export function toPredictionDoc(made: PredictionMade): SubwayPredictionDoc {
   return { ...prediction, status: "open", observedAt: null, observedState: null, resolvedAt: null, errorSec: null };
 }
 
-// WHY: an arrived row is the arrival itself; an approaching row 30 s on stands in for it only until one is seen.
-// EVIDENCE: at KR-1-P153 on 2026-10-17 the arrived row came about 10 s after the approaching row's 30 s.
 const REPLACEABLE_OBSERVED_STATES: Readonly<Record<TrainState, readonly (TrainState | null)[]>> = {
   approaching: [null],
   arrived: [null, "approaching"],
@@ -45,8 +42,6 @@ export function toReplaceableObservedStates(observedState: TrainState): readonly
   return REPLACEABLE_OBSERVED_STATES[observedState];
 }
 
-// WHY: a record made at or after the tick that first saw a row was predicted from that row (F6), so only a row first
-// seen after it may resolve it; the row's own time may be earlier, as upstream lag delivers it late.
 export function isResolvableBy(
   record: Pick<SubwayPredictionDoc, "status" | "observedState" | "madeAt" | "predictedAt">,
   arrival: Pick<ObservedArrival, "observedState">,

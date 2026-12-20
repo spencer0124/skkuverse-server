@@ -21,7 +21,6 @@ export class SubwayArrivalsService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: the topology comes first, so its 503 needs no read of the state.
   async findStationArrivals(stationId: string, lang: SupportedLang): Promise<WithMeta<SubwayStationArrivals, SubwayStationArrivalsMeta> | null> {
     const { registry } = await this.topology.current();
     const station = findSubwayStation(stationId, registry);
@@ -32,7 +31,6 @@ export class SubwayArrivalsService {
     return withMeta(arrivals, { serverNow: toKstInstant(this.clock.now().getTime()) });
   }
 
-  // WHY: the calls this route serves at one platform, so a journey ride boards a stored train by the same call (ADR 0022, D6).
   async listPlatformCalls(platformId: string): Promise<StopCall[]> {
     const { registry } = await this.topology.current();
     const platform = registry.stations.flatMap((station) => station.platforms).find((candidate) => candidate.id === platformId);

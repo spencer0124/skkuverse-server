@@ -10,7 +10,6 @@ export function isEmptyTooLong(spell: EmptySpell): boolean {
   return spell.lastAt.getTime() - spell.since.getTime() > MAX_EMPTY_LINE_MS;
 }
 
-// WHY: a branch train runs off the circle, and the map numbers it `26xx`, a number no circle trip of the timetable keeps.
 export function isBranchTrain(directionDigit: string): boolean {
   return Number(directionDigit) >= MIN_BRANCH_DIRECTION_DIGIT;
 }

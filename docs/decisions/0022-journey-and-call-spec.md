@@ -3,7 +3,7 @@ title: Journey and Call Spec
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -196,6 +196,8 @@ A stored field a new release adds is optional on read, because api replicas depl
 - **Language and taxi.** Labels come in ko, en and zh, like the stop catalog. Taxi stays out of the PoC.
 - **Fares.** None in the PoC. Summing leg fares would be wrong under 수도권 통합환승, so a per-option `fare` is added later as data.
 - **New subway stations are listed.** 사당, 금정 and 종로5가 appear in `/subway/stations` and app search like any served station, with no campus.
+- **Margins.** A transfer under 120 s (`TIGHT_TRANSFER_SEC`) is tight: TOPIS predictions 0–3 min out miss by 60–80 s at p90 (ADR 0014), and walks are TMAP times rounded to whole minutes that leave out the walk inside a station (`journey-routes` revision 3, Sadang), so one such miss beyond the 60 s catch margin loses the connection. An estimated ride is uncertain by 150 s (`ESTIMATE_UNCERTAINTY_SEC`), the p90 error at the longest measured horizon: TOPIS 1.5–2.5 min at 3–10 min (ADR 0014), the HSSC engine 142 s three stops ahead (ADR 0018). Longer rides are unmeasured, so the figure is a floor.
+- **Night.** 7800's last bus reaches 호매실 about 02:00 (ADR 0019), so every PoC line's night ends before the service day starts at 03:00.
 - **Accuracy.** Not logged yet; the estimates stay rule-based.
 
 ## Related

@@ -11,14 +11,13 @@ import {
   type SeoulPositionRow,
 } from "./subway-seoul-api.schema";
 
-// QUIRK(seoul-subway-api): swopenapi.seoul.go.kr serves HTTP only (a TLS connect to port 443 timed out, probed
-// 2026-10-26), so the key in the path travels in cleartext until Seoul offers HTTPS.
+// swopenapi.seoul.go.kr serves HTTP only: a TLS connect to port 443 times out, so the key in the path travels in cleartext.
 const API_ROOT = "http://swopenapi.seoul.go.kr/api/subway";
 const REQUEST_TIMEOUT_MS = 5_000;
 const MAX_POSITION_ROWS = 400;
 const MAX_ARRIVAL_ROWS = 50;
 const SUCCESS_CODE = "INFO-000";
-// QUIRK(seoul-subway-api): "no data" is a code, not an empty list; a station answers it at night.
+// "No data" is a code, not an empty list; a station answers it at night.
 const NO_DATA_CODE = "INFO-200";
 const UNEXPECTED_SHAPE = "unexpected_shape";
 const OK_STATUS = 200;
@@ -37,7 +36,6 @@ export class SubwaySeoulApiClient {
     return this.parseRows("realtimeStationArrival", body, seoulArrivalBody)?.realtimeArrivalList ?? [];
   }
 
-  // QUIRK(seoul-subway-api): the key travels in the path, so a failure keeps only its status and code.
   private async fetchBody(endpoint: Endpoint, maxRows: number, name: string): Promise<unknown> {
     const key = encodeURIComponent(config.subway.seoulApiKey);
     try {

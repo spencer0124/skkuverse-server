@@ -17,8 +17,6 @@ export class SubwaySeoulPoller implements OnModuleInit {
     private readonly tracking: SubwayTrackingService,
   ) {}
 
-  // WHY: SUBWAY=off (the development default) registers nothing, so no upstream is called (ADR 0012, D5); the
-  // tracker observes an upstream only in the service window.
   onModuleInit(): void {
     if (!config.subway.enabled) return logger.info({ event: "subway.seoul.disabled" }, "SUBWAY=off: subway pollers not registered");
     this.registerUpstream("subway-seoul", API_POLL_INTERVAL_MS, { observe: () => this.seoul.observeApi() });
@@ -29,7 +27,6 @@ export class SubwaySeoulPoller implements OnModuleInit {
     this.registry.registerPoller(() => this.trackSettled(upstream), intervalMs, name);
   }
 
-  // WHY: what answered is tracked first; the tick then rejects with a failed call, so the registry reports it.
   private async trackSettled(upstream: SettledProvider): Promise<void> {
     const failures: unknown[] = [];
     await this.tracking.track({ observe: () => upstream.observe().then((settled) => { failures.push(...settled.failures); return settled; }) });

@@ -3,7 +3,7 @@ title: Subway Arrivals and Public Holidays — Sources, Budget and Accuracy Poli
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -60,6 +60,22 @@ Amended 2026-10-24: skkuverse-crawler mirrors 특일 정보 into `public_holiday
 ### D10. A line marker's color is for the light background
 
 `marker.color` is chosen for the app's white row; in dark mode the app adapts that one color. No dark-mode color is served: one color cannot serve both modes, and the bus badges need the same adaptation.
+
+## Measurements
+
+What the constants and rules of `src/subway/` were set from. Each line is a capture or a probe, not a promise.
+
+- **Frozen and future arrival rows** (2026-10-17, 21:05–21:24 KST): every line 2 and line 3 arrival row was 27–50 s old, while one Suin–Bundang row kept its `recptnDt` for 663 s as its text advanced, so a row older than 180 s is frozen. The same evening 123 Shinbundang rows were dated 180–276 s ahead of the fetch, so a row dated more than 30 s ahead is not a reading of now.
+- **Line 2 train numbers** (2026-10-17, 21:07 KST): 16 of 33 position rows led with another digit than the timetable's `2` (`3361` for `2361`), the last three digits and parity alike. Branch trains led with `1` or `5`, and `9` marks a temporary branch train in DarkTornado/subway's `topis.py`.
+- **Repeated countdowns** (Hyehwa, 2026-10-09): each countdown (240, 150, 120 s) repeated for one to three minutes while the row's generation time advanced. Read from that time, an arrival drifted up to 125 s late (`kroad0129/metro`, `paceTable`).
+- **Train map** (2026-10-16 20:45): each "moving" train was at the station before the one named, by the API at the same moment, and each "nearing" train was nearing or at the named station. On 2026-10-17 line 4's page had no train from 05:16 KST for 120 s (the window opens 05:00, the first train at a covered station is 05:34), so an empty line is tolerated for 30 min before it reads as changed markup.
+- **Departures against estimates** (2026-10-17): every departure at Hyehwa came at most 82 s past the estimated one (96 trains). At Sungkyunkwan Univ., where Korail reports none, 17 of 85 trains were missing from the train map and lingered.
+- **Accuracy record** (KR-1-P153, 2026-10-17): the arrived row came about 10 s after the approaching row's 30 s.
+- **Scheduled runs without a row stop between**: the longest in `subway-timetables` revision 1 is 510 s, an express from Geumjeong to Sungkyunkwan Univ., which no upstream reliably reports in between. In revision 2 it is 600 s, the line 1 express from Gasan Digital Complex to Anyang (weekday 1909 and 1911, 2026-08-28 Korail xlsx).
+- **Service window**: the official timetables hold each served platform's first and last trains from 05:07 to 25:00 on weekdays and 24:22 on holidays, in seconds after 00:00 KST of the service date, so a close past midnight is past 86400.
+- **Two incidents behind the estimate rules** (the rules spec pins both):
+  - 2026-10-17: no source reported express 1935 before it approached Sungkyunkwan Univ. at 16:38:53, 12.5 min late. It had been dropped at 16:29 and its estimates were 633 to 766 s early.
+  - 2026-10-18: 2132 arrived at Jamsil at 10:21:18 and left at 10:22:49, 222 s early. With its sighting dropped as a likely number mismatch it borrowed 2130's delay, stayed listed at Jamsil and was served at Gangnam at 10:44:45 while it arrived there at 10:34:40.
 
 ## Consequences
 

@@ -5,7 +5,6 @@ import { SubwayStationsService } from "../stations/subway-stations.service";
 import { toListedStation } from "./subway-station-list.mapper";
 import type { SubwayStationList } from "./subway-station-list.wire";
 
-// SEE: docs/explanation/subway-architecture.md ("Invariants"): a station without coords is listed with null, never a 503.
 @Injectable()
 export class SubwayStationListService {
   constructor(

@@ -7,12 +7,10 @@ import type { TrainMapStatus, TrainMapTrain } from "./subway-seoul-trainmap.type
 const UNEXPECTED_SHAPE = "unexpected_shape";
 const OK_STATUS = 200;
 const LINE_BLOCK_START = /<div class="(\d+)line_(?:metro|korail)">/g;
-// QUIRK(seoul-trainmap): the page's own script takes every `div` whose class starts with `T` for a train.
+// The page's own script takes every `div` whose class starts with `T` for a train.
 const TRAIN_DIV = /<div class="(T[^"]*)"\s+title="([^"]*)"/g;
 const TRAIN_TITLE = /^[A-Z]?(\d{4})열차\s+(.+?)\s+(진입|접근|도착|출발|이동)\s+(?:(.+)행|(내선순환|외선순환))$/;
 
-// EVIDENCE: on the 2026-10-16 20:45 page, each "moving" train was at the station before the one named, by
-// the API at the same moment; each "nearing" train was nearing or at the named station by the API.
 const STATE_BY_STATUS: Readonly<Record<TrainMapStatus, TrainState | null>> = {
   진입: "approaching",
   접근: "approaching",

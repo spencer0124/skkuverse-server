@@ -26,7 +26,6 @@ function toNamedStops(at: IssuePath, { upstreamPlatformIds, watchedPlatformIds, 
   ];
 }
 
-// WHY: a served platform named as a neighbor stop takes its station's name, so only a neighbor needs one of its own.
 function namedPlatformIssues(topology: SubwayTopologyData, network: SubwayNetwork): NetworkIssue[] {
   const servedLineById = new Map(network.stations.flatMap((station) => station.platforms.map((platform) => [platform.id, platform.line] as const)));
   return [...servedLineById].flatMap(([platformId, platformLine]) => {
@@ -56,7 +55,6 @@ function neighborIssues({ neighbors }: SubwayTopologyData, network: SubwayNetwor
   });
 }
 
-/** WHY: the stored topology must place exactly the platforms the checked-out code serves. */
 export function toTopologyIssues(topology: SubwayTopologyData, network: SubwayNetwork): NetworkIssue[] {
   const platformIds = network.stations.flatMap((station) => station.platforms.map((platform) => platform.id));
   return [
@@ -70,8 +68,6 @@ export function toTopologyIssues(topology: SubwayTopologyData, network: SubwayNe
   ];
 }
 
-// WHY: the stops the arrivals mapper serves as null, named as it names them: a topology pushed ahead of a deploy may
-// promote a neighbor to a platform the running code does not serve yet, dropping the entry that named it.
 export function toUnnamedStopIds(registry: SubwayRegistry): string[] {
   const servedIds = new Set(SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => platform.id)));
   const stopIds = registry.stations.flatMap((station) =>
@@ -93,8 +89,6 @@ function directionRouteIssues(at: IssuePath, direction: PlatformDirection, { rou
     .map((key) => ({ path: [...at, key], message: `must be ${JSON.stringify(expected[key])}, ${ROUTE_PLACES[key]} "${platformId}" on its timetable route, nearest first` }));
 }
 
-// WHY: the tracker follows every stop on the route before a served platform, and the pollers name a stop's rows only by
-// a served platform or a neighbor. Each route is one day type's.
 export function toRouteIssues(topology: SubwayTopologyData, routesByPlatformId: Readonly<Record<string, readonly LineRoutes[]>>): NetworkIssue[] {
   const isNamedStop = (id: string): boolean => Object.hasOwn(routesByPlatformId, id) || Object.hasOwn(topology.neighbors, id);
   const issues = Object.entries(routesByPlatformId).flatMap(([platformId, routes]) =>

@@ -11,10 +11,8 @@ import { SubwayStationsService } from "../../subway/stations/subway-stations.ser
 import { toPlaceRef } from "../journey.rules";
 import type { PlaceRef } from "../journey.types";
 
-// WHY: `id` is the one the catalog serves, a stop's canonical id for a `seoul-<arsId>` alias, as /bus/stops serves it.
 type Located = { id: string; name: string; coords: LatLng };
 
-// SEE: docs/explanation/journey-architecture.md ("Glossary"): a place ref resolves through its owning catalog at plan time, never copied.
 @Injectable()
 export class JourneyPlacesService {
   constructor(
@@ -24,7 +22,6 @@ export class JourneyPlacesService {
     private readonly stationCoords: SubwayStationCoordsService,
   ) {}
 
-  // WHY: null for a ref its catalog no longer holds or holds without coords; a place is served only with both (ADR 0022, D4).
   async findPlace(ref: string, platformId: string | null, lang: SupportedLang): Promise<Place | null> {
     const placeRef = toPlaceRef(ref);
     const located = placeRef && (await this.locate(placeRef, lang));

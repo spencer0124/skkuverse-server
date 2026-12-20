@@ -9,7 +9,6 @@ export function toUnknownStationIds({ stations }: SubwayStationCoordsData, stati
   return Object.keys(stations).filter((stationId) => !served.has(stationId));
 }
 
-/** WHY: the stored coords must place exactly the stations the checked-out code serves. */
 export function toStationCoordsIssues(coords: SubwayStationCoordsData, stationIds: readonly string[]): StationCoordsIssue[] {
   return [
     ...toMissingStationIds(coords, stationIds).map((stationId) => ({

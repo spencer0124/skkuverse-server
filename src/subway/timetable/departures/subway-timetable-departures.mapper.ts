@@ -4,8 +4,6 @@ import { SUBWAY_STATIONS } from "../../subway.constants";
 import type { ScheduledTrain } from "../subway-timetable.types";
 import type { RideStopCatalog } from "./subway-timetable-departures.types";
 
-// WHY: a served station keeps its slug and tap action; a neighbor its station id and no action. A neighbor without a name is no
-// place, so the ride lists no stops rather than a Korean Seoul name in another language.
 export function toRideStopPlace(platformId: string, { registry, coordsOf, lang }: RideStopCatalog): Place | null {
   const served = SUBWAY_STATIONS.find((station) => station.platforms.some((platform) => platform.id === platformId));
   if (served) {
@@ -17,7 +15,6 @@ export function toRideStopPlace(platformId: string, { registry, coordsOf, lang }
   return { kind: "subway_station", id: neighbor.stationId, name: neighbor.name[lang], coords: neighbor.coords, platformId, action: null };
 }
 
-// WHY: the train's own row, so an express lists only the platforms it calls at (ADR 0022, D5); never a partial list.
 export function toRideStops(train: ScheduledTrain, [boardPlatformId, alightPlatformId]: readonly [string, string], placeOf: (platformId: string) => Place | null): Place[] | null {
   const platformIds = train.stops.map((stop) => stop.platformId);
   const boardIndex = platformIds.indexOf(boardPlatformId);

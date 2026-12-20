@@ -11,10 +11,8 @@ import { SubwayStationCoordsRepository } from "./subway-station-coords.repositor
 import { toMissingStationIds, toUnknownStationIds } from "./subway-station-coords.rules";
 import type { StationCoordsSnapshot } from "./subway-station-coords.types";
 
-// SEE: docs/explanation/subway-architecture.md ("Invariants"): the arrivals route serves a station without coords, never a 503.
 @Injectable()
 export class SubwayStationCoordsService {
-  // WHY: a reload every TTL re-finds the same gap; it is logged once per revision this process loads.
   private loggedRevision: number | null = null;
   private readonly loader: DatasetLoader<StationCoordsSnapshot>;
 
@@ -33,7 +31,6 @@ export class SubwayStationCoordsService {
     });
   }
 
-  // WHY: null for coords never read (the loader and repository log why at error) or a station the revision lacks.
   async findCoords(stationId: string): Promise<LatLng | null> {
     try {
       return (await this.loader.get()).coordsOf(stationId) ?? null;

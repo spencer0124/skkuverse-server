@@ -8,7 +8,6 @@ import type { PlatformSchedule, ScheduledStop, Timetable } from "../subway-timet
 import type { LegTrain, RideStopsOf, SubwayRide } from "./subway-timetable-departures.types";
 
 const HOUR_SEC = 3600;
-// WHY: a Monday, a Saturday and a Sunday, so toDayType picks every table a platform's source declares for the push check.
 const SAMPLE_SERVICE_DATES = ["2026-01-05", "2026-01-10", "2026-01-11"] as const;
 
 type Run = Pick<StopCall, "runId" | "headsign" | "isFirstRun" | "isLastRun" | "isExpress">;
@@ -22,8 +21,6 @@ function isAfter(alight: ScheduledStop | undefined, board: ScheduledStop): aligh
   return !!alightAt && !!boardAt && alightAt > boardAt;
 }
 
-// WHY: one table holds a train in one row, joined by its index (a trainset line reuses a number within a day); two
-// tables share only the number, and a train they number apart still serves the ride, with no alight stop.
 export function toLegTrains(board: PlatformSchedule, alight: PlatformSchedule): LegTrain[] {
   const isOneTable = toPlatformTimetableKey(board.platform, board.dayType) === toPlatformTimetableKey(alight.platform, alight.dayType);
   const alightRowByTrainNo = new Map(alight.trains.map((row) => [row.trainNo, row]));
@@ -39,7 +36,6 @@ export function toLegTrains(board: PlatformSchedule, alight: PlatformSchedule): 
   return served.sort((a, b) => (boardTimeOf(a.boardStop)?.getTime() ?? 0) - (boardTimeOf(b.boardStop)?.getTime() ?? 0));
 }
 
-// SEE: docs/decisions/0022-journey-and-call-spec.md ("D2. The call"): the call the subway board serves for a timetable train.
 function toTimetableCall(stop: ScheduledStop, run: Run): StopCall {
   return {
     ...{ status: "scheduled", expectedArrivalAt: null, expectedDepartureAt: null, scheduledArrivalAt: stop.arrivalAt, scheduledDepartureAt: stop.departureAt },
@@ -47,7 +43,6 @@ function toTimetableCall(stop: ScheduledStop, run: Run): StopCall {
   };
 }
 
-// WHY: a stored train boards by the station board's call, the ride's flags kept; its delay there carries to the alight (ADR 0017, D5).
 function withLiveBoard(departure: Departure, live: StopCall | undefined): Departure {
   const { board, alight } = departure;
   if (live === undefined || live.basis === "timetable") return departure;
@@ -58,7 +53,6 @@ function withLiveBoard(departure: Departure, live: StopCall | undefined): Depart
 
 type BoardWindow = Pick<DepartureQuery, "lineId" | "from" | "until"> & { liveCalls?: readonly StopCall[]; stopsOf?: RideStopsOf };
 
-/** WHY: the ride's trains boarding from the query's instant to its end, a stored one by its live call (withLiveBoard). */
 export function toTimetableDepartureBoard(board: PlatformSchedule, alight: PlatformSchedule, query: BoardWindow): DepartureBoard {
   const legTrains = toLegTrains(board, alight);
   const liveByRunId = new Map((query.liveCalls ?? []).map((call) => [call.runId, call]));
@@ -92,7 +86,6 @@ function toPlatformIssue(platformId: string, lineId: string): NetworkPlatform | 
   return platform.line === lineId ? platform : `${platformId} is a platform of line ${platform.line}, not of line ${lineId}`;
 }
 
-/** WHY: at push, a ride's platforms are on its line and every day type's tables run a train from one to the other (ADR 0022, D4). */
 export function toRideTimetableIssue(tables: readonly Timetable[], { lineId, boardPlatformId, alightPlatformId }: SubwayRide): string | null {
   const [board, alight] = [toPlatformIssue(boardPlatformId, lineId), toPlatformIssue(alightPlatformId, lineId)];
   if (typeof board === "string" || typeof alight === "string") return typeof board === "string" ? board : (alight as string);
