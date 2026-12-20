@@ -19,16 +19,14 @@
  *
  * Data written outside src/ is parsed where it is read (ADR 0010, D2;
  * `.claude/rules/architecture.md`). A document type is written outside src/
- * when its declaration in a `.document` file carries a `CONTRACT(<writer>):`
- * comment (attached: no blank line between), and a type that a repository
- * reads and no `src/` repository writes must carry one: deleting the tag, or
- * detaching it with a blank line, fails instead of switching the check off.
- * A tag a `.document` file holds detached from any type fails too, so a type
- * that a `src/` repository also writes (the push fields of `NoticeDoc`)
- * cannot drop out of the check by detaching its tag. A written type that
- * carries an attached tag stays checked: the writer clause only waives the
- * tag's requirement, never an attached tag. A read that D2 types instead of
- * parsing is a reasoned entry in `exemptions/repository-reads.json`.
+ * when a repository reads it and no `src/` repository creates a document of
+ * it: no `insertOne` or `insertMany`, and no write whose arguments, or the
+ * locals they name, hold `upsert: true`. A type src/ only updates stays
+ * written outside src/, as the push fields the dispatch stamps on a crawler
+ * notice leave `NoticeDoc` the crawler's. An upsert the check cannot see
+ * leaves its type checked, so a miss fails loudly rather than switching the
+ * check off. A read that D2 types instead of parsing is a reasoned entry in
+ * `exemptions/repository-reads.json`.
  * In a module scope a repository opens a collection only in a private
  * accessor declared to return `Collection<Type>` whose whole body returns
  * `mongoCollection(…)`. A repository read of a collection of that type
@@ -182,50 +180,6 @@ export function unboundedReads(file: string, source: string): string[] {
     });
 }
 
-/** The document types a `.document` source declares with an attached `CONTRACT(…)` comment. */
-export function contractDocTypes(file: string, source: string): string[] {
-  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const attached = (node: ts.Node): string[] => {
-    const ranges = ts.getLeadingCommentRanges(source, node.getFullStart()) ?? [];
-    const out: string[] = [];
-    let next = node.getStart(sf);
-    for (const range of [...ranges].reverse()) {
-      if (/\n[ \t]*\n/.test(source.slice(range.end, next))) break;
-      out.push(source.slice(range.pos, range.end));
-      next = range.pos;
-    }
-    return out;
-  };
-  return sf.statements
-    .filter((st): st is ts.InterfaceDeclaration | ts.TypeAliasDeclaration => ts.isInterfaceDeclaration(st) || ts.isTypeAliasDeclaration(st))
-    .filter((st) => attached(st).some((c) => /\bCONTRACT\([^)]+\):/.test(c)))
-    .map((st) => st.name.text);
-}
-
-/** `<file>:<line> CONTRACT tag attached to no type` for each `CONTRACT(<writer>):` comment no declaration carries. */
-export function detachedContractTags(file: string, source: string): string[] {
-  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const attachedAt = new Set<number>();
-  for (const st of sf.statements) {
-    let next = st.getStart(sf);
-    for (const range of [...(ts.getLeadingCommentRanges(source, st.getFullStart()) ?? [])].reverse()) {
-      if (/\n[ \t]*\n/.test(source.slice(range.end, next))) break;
-      if (ts.isInterfaceDeclaration(st) || ts.isTypeAliasDeclaration(st)) attachedAt.add(range.pos);
-      next = range.pos;
-    }
-  }
-  const tags = sf.statements.flatMap((st) => ts.getLeadingCommentRanges(source, st.getFullStart()) ?? []);
-  return tags
-    .filter((range) => /\bCONTRACT\([^)]+\):/.test(source.slice(range.pos, range.end)) && !attachedAt.has(range.pos))
-    .map((range) => `${file}:${sf.getLineAndCharacterOfPosition(range.pos).line + 1} CONTRACT tag attached to no type`);
-}
-
-/** The document types whose reads must project and parse: every tagged type, and every untagged one only outside src/ writes. */
-export function contractReadTypes(repositories: ReadonlyMap<string, string>, tagged: ReadonlySet<string>): Set<string> {
-  const untagged = untaggedOutsideWrites(repositories, tagged).map((v) => v.slice(0, v.indexOf(":")));
-  return new Set([...tagged, ...untagged]);
-}
-
 const PARSE_METHODS = new Set(["parse", "safeParse", "parseAsync", "safeParseAsync"]);
 
 function schemaImports(sf: ts.SourceFile): Set<string> {
@@ -330,17 +284,40 @@ function collectionCalls(sf: ts.SourceFile): Array<{ cls: ts.ClassDeclaration; c
   });
 }
 
-/** The document types a repository source reads, and those it writes. */
-export function collectionUse(file: string, source: string): { reads: Set<string>; writes: Set<string> } {
+const INSERTS: ReadonlySet<string> = new Set(["insertOne", "insertMany"]);
+
+const isUpsertFlag = (n: ts.Node): boolean =>
+  ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && n.name.text === "upsert" && n.initializer.kind === ts.SyntaxKind.TrueKeyword;
+
+/** An insert, or a write whose arguments, or the locals they name, hold `upsert: true`. */
+function createsDocuments(c: CollectionCall): boolean {
+  if (INSERTS.has(c.method)) return true;
+  return MONGO_WRITES.has(c.method) && c.call.arguments.some((a) => derivesFrom(a, isUpsertFlag, c.memberNode));
+}
+
+/** The document types a repository source reads, and those it creates a document of. */
+export function collectionUse(file: string, source: string): { reads: Set<string>; creates: Set<string> } {
   const reads = new Set<string>();
-  const writes = new Set<string>();
+  const creates = new Set<string>();
   for (const { calls } of collectionCalls(parseSource(file, source))) {
     for (const c of calls) {
       if (c.method in MONGO_READ_OPTIONS_ARG) reads.add(c.type);
-      if (MONGO_WRITES.has(c.method)) writes.add(c.type);
+      if (createsDocuments(c)) creates.add(c.type);
     }
   }
-  return { reads, writes };
+  return { reads, creates };
+}
+
+/** The document types a repository reads and no `src/` repository creates a document of: written outside src/. */
+export function externallyWrittenTypes(repositories: ReadonlyMap<string, string>): Set<string> {
+  const reads = new Set<string>();
+  const creates = new Set<string>();
+  for (const [file, source] of repositories) {
+    const use = collectionUse(file, source);
+    for (const t of use.reads) reads.add(t);
+    for (const t of use.creates) creates.add(t);
+  }
+  return new Set([...reads].filter((t) => !creates.has(t)));
 }
 
 /** `<file>: <member> mongoCollection outside a Collection<T> accessor` for each collection a repository opens any other way. */
@@ -396,11 +373,11 @@ function parsedArguments(node: ts.Node, schemas: ReadonlySet<string>): ts.Expres
   });
 }
 
-/** `<file>: <member> <read> of <Type>: no projection` / `: no .schema parse`, for each read of a contract type. */
-export function contractReadViolations(
+/** `<file>: <member> <read> of <Type>: no projection` / `: no .schema parse`, for each read of an externally written type. */
+export function externalReadViolations(
   file: string,
   source: string,
-  contractTypes: ReadonlySet<string>,
+  externalTypes: ReadonlySet<string>,
   readModule: ModuleReader = readIfPresent,
 ): string[] {
   const sf = parseSource(file, source);
@@ -436,7 +413,7 @@ export function contractReadViolations(
       });
     };
     for (const c of calls) {
-      if (!(c.method in MONGO_READ_OPTIONS_ARG) || !contractTypes.has(c.type)) continue;
+      if (!(c.method in MONGO_READ_OPTIONS_ARG) || !externalTypes.has(c.type)) continue;
       const read = `${file}: ${c.member} ${c.method} of ${c.type}`;
       if (!hasProjection(c.call.arguments[MONGO_READ_OPTIONS_ARG[c.method]!], sf, readModule)) out.push(`${read}: no projection`);
       if (!parsesRead(c)) out.push(`${read}: no .schema parse`);
@@ -445,52 +422,7 @@ export function contractReadViolations(
   return out;
 }
 
-/**
- * `<type>: read in src/, written by no src/ repository, and carries no attached CONTRACT(<writer>): tag` for each
- * document type a repository reads that only something outside src/ can have written.
- */
-export function untaggedOutsideWrites(
-  repositories: ReadonlyMap<string, string>,
-  tagged: ReadonlySet<string>,
-): string[] {
-  const reads = new Set<string>();
-  const writes = new Set<string>();
-  for (const [file, source] of repositories) {
-    const use = collectionUse(file, source);
-    for (const t of use.reads) reads.add(t);
-    for (const t of use.writes) writes.add(t);
-  }
-  return [...reads]
-    .filter((t) => !writes.has(t) && !tagged.has(t))
-    .sort()
-    .map((t) => `${t}: read in src/, written by no src/ repository, and carries no attached CONTRACT(<writer>): tag`);
-}
-
-describe("contract read rule applies as specified", () => {
-  it("finds the document types with an attached CONTRACT comment", () => {
-    // Arrange
-    const source = [
-      'import type { X } from "./x";',
-      "",
-      "// CONTRACT(scripts): a file-level note, apart from the next declaration.",
-      "",
-      "export interface Plain { a: number }",
-      "",
-      "/** CONTRACT(scripts): scripts/a.js writes these. */",
-      "export interface Written { a: number }",
-      "",
-      "// CONTRACT(skkuverse-crawler): the crawler writes these. Why a collection",
-      "// of its own: docs/x.md.",
-      "export type AlsoWritten = { a: number };",
-      "",
-      "/** WHY: not a contract. */",
-      "export interface Ours { a: number }",
-    ].join("\n");
-
-    // Act & Assert
-    expect(contractDocTypes("src/x/x.document.ts", source)).toEqual(["Written", "AlsoWritten"]);
-  });
-
+describe("external read rule applies as specified", () => {
   const REPOSITORY = `
 import { placeDoc } from "./x.schema";
 import { parseEach } from "../shared/zod-list.util";
@@ -517,7 +449,7 @@ export class XRepository {
 
   it("passes a projected read parsed in its member or a member it calls, and leaves other types alone", () => {
     // Act
-    const violations = contractReadViolations("src/x/x.repository.ts", REPOSITORY, new Set(["PlaceDoc"]));
+    const violations = externalReadViolations("src/x/x.repository.ts", REPOSITORY, new Set(["PlaceDoc"]));
 
     // Assert
     expect(violations).toEqual([
@@ -531,7 +463,7 @@ export class XRepository {
     const source = REPOSITORY.replace('import { placeDoc } from "./x.schema";', 'import { placeDoc } from "./x.wire";');
 
     // Act
-    const violations = contractReadViolations("src/x/x.repository.ts", source, new Set(["PlaceDoc"]));
+    const violations = externalReadViolations("src/x/x.repository.ts", source, new Set(["PlaceDoc"]));
 
     // Assert
     expect(violations.filter((v) => v.endsWith("no .schema parse"))).toHaveLength(4);
@@ -623,7 +555,7 @@ describe("repository reads", () => {
   });
 });
 
-describe("contract read rule reads every shape of a read (PR 229)", () => {
+describe("external read rule reads every shape of a read (PR 229)", () => {
   const T = new Set(["PlaceDoc"]);
   const repository = (body: string): string => `
 import { placeDoc } from "./x.schema";
@@ -639,7 +571,7 @@ ${body}
     ["a parse of something other than the read", "async listOther() { placeDoc.safeParse({}); return this.places().find({}, { projection: { a: 1 }, maxTimeMS: 1 }).toArray(); }", ["listOther find of PlaceDoc: no .schema parse"]],
   ])("flags %s", (_case, body, problems) => {
     // Act & Assert
-    expect(contractReadViolations("src/x/x.repository.ts", repository(body), T)).toEqual(problems.map((p) => `src/x/x.repository.ts: ${p}`));
+    expect(externalReadViolations("src/x/x.repository.ts", repository(body), T)).toEqual(problems.map((p) => `src/x/x.repository.ts: ${p}`));
   });
 
   it.each([
@@ -651,7 +583,7 @@ ${body}
     const source = `const FIELDS = { a: 1 } as const;\n${repository(body)}`;
 
     // Act & Assert
-    expect(contractReadViolations("src/x/x.repository.ts", source, T)).toEqual([]);
+    expect(externalReadViolations("src/x/x.repository.ts", source, T)).toEqual([]);
   });
 
   it("passes a projection a sibling .query file exports, and flags one it cannot find there", () => {
@@ -661,8 +593,8 @@ ${body}
     const queries = new Map([["src/x/x.query.ts", "export const X_FIELDS = { a: 1 } as const;"]]);
 
     // Act
-    const found = contractReadViolations("src/x/x.repository.ts", source, T, (f) => queries.get(f));
-    const missing = contractReadViolations("src/x/x.repository.ts", source, T, () => undefined);
+    const found = externalReadViolations("src/x/x.repository.ts", source, T, (f) => queries.get(f));
+    const missing = externalReadViolations("src/x/x.repository.ts", source, T, () => undefined);
 
     // Assert
     expect(found).toEqual([]);
@@ -687,98 +619,76 @@ export class XRepository {
     ]);
   });
 
-  it("asks a tag of a type src/ reads and never writes, however its tag went missing", () => {
+});
+
+describe("external read rule finds the types written outside src/", () => {
+  it("counts a type as written outside src/ when src/ reads it and no repository creates a document of it", () => {
     // Arrange
     const repositories = new Map([
       [
         "src/x/x.repository.ts",
         `export class XRepository {
   list() { return this.places().find({}, { maxTimeMS: 1 }).toArray(); }
-  listOurs() { const c = this.ours(); return c.find({}, { maxTimeMS: 1 }).toArray(); }
-  save(doc: OurDoc) { return this.ours().insertOne(doc); }
+  listNotices() { return this.notices().find({}, { maxTimeMS: 1 }).toArray(); }
+  claim() { return this.notices().findOneAndUpdate({ a: 1 }, { $set: { b: 1 } }, { returnDocument: "after" }); }
+  stamp(id: string) { return this.notices().updateOne({ id }, { $set: { b: 1 } }); }
+  listCache() { return this.cache().find({}, { maxTimeMS: 1 }).toArray(); }
+  put(id: string) { return this.cache().updateOne({ _id: id }, { $set: { b: 1 } }, { upsert: true }); }
+  listArrivals() { return this.arrivals().find({}, { maxTimeMS: 1 }).toArray(); }
+  async putArrivals(docs: ArrivalDoc[]) {
+    const ops = docs.map((doc) => ({ replaceOne: { filter: { _id: doc._id }, replacement: doc, upsert: true } }));
+    await this.arrivals().bulkWrite(ops, { ordered: false });
+  }
+  listSent() { return this.sent().find({}, { maxTimeMS: 1 }).toArray(); }
   private places(): Collection<PlaceDoc> { return mongoCollection<PlaceDoc>("db", "places"); }
-  private shapes(): Collection<ShapeDoc> { return mongoCollection<ShapeDoc>("db", "shapes"); }
-  private ours(): Collection<OurDoc> { return mongoCollection<OurDoc>("db", "ours"); }
-  listShapes() { return this.shapes().find({}, { maxTimeMS: 1 }).toArray(); }
+  private notices(): Collection<NoticeDoc> { return mongoCollection<NoticeDoc>("db", "notices"); }
+  private cache(): Collection<CacheDoc> { return mongoCollection<CacheDoc>("db", "cache"); }
+  private arrivals(): Collection<ArrivalDoc> { return mongoCollection<ArrivalDoc>("db", "arrivals"); }
+  private sent(): Collection<SentDoc> { return mongoCollection<SentDoc>("db", "sent"); }
+}`,
+      ],
+      [
+        "src/y/y.repository.ts",
+        `export class YRepository {
+  save(doc: SentDoc) { return this.sent().insertOne(doc); }
+  saveLane(doc: LaneDoc) { return this.lanes().replaceOne({ _id: doc._id }, doc, { upsert: true }); }
+  private sent(): Collection<SentDoc> { return mongoCollection<SentDoc>("db", "sent"); }
+  private lanes(): Collection<LaneDoc> { return mongoCollection<LaneDoc>("db", "lanes"); }
 }`,
       ],
     ]);
-    const detached = contractDocTypes("src/x/x.document.ts", "// CONTRACT(scripts): scripts/a.js writes these.\n\nexport interface PlaceDoc { a: number }");
-    const tagged = contractDocTypes("src/x/x.document.ts", "// CONTRACT(scripts): scripts/b.js writes these.\nexport interface ShapeDoc { a: number }");
 
     // Act
-    const violations = untaggedOutsideWrites(repositories, new Set([...detached, ...tagged]));
+    const external = externallyWrittenTypes(repositories);
 
     // Assert
-    expect(violations).toEqual(["PlaceDoc: read in src/, written by no src/ repository, and carries no attached CONTRACT(<writer>): tag"]);
+    expect([...external].sort()).toEqual(["NoticeDoc", "PlaceDoc"]);
   });
 });
 
-describe("contract read rule keeps a written type's tag (PR 249 F9)", () => {
-  it("flags a CONTRACT tag that a blank line or a non-type separates from every type", () => {
+describe("external read rule checks a type src/ only updates (PR 249 F9)", () => {
+  it("asks the projection and the parse of a read whose type src/ stamps but never creates", () => {
     // Arrange
-    const source = [
-      "// CONTRACT(crawler): the crawler writes these.",
-      "",
-      "export interface Detached { a: number }",
-      "",
-      "// CONTRACT(crawler): above a value, not a type.",
-      "export const X = 1;",
-      "",
-      "// QUIRK(crawler): an attached block may open with another tag.",
-      "// CONTRACT(crawler): still attached.",
-      "export interface Attached { a: number }",
-    ].join("\n");
-
-    // Act
-    const violations = detachedContractTags("src/x/x.document.ts", source);
-
-    // Assert
-    expect(violations).toEqual(["src/x/x.document.ts:1 CONTRACT tag attached to no type", "src/x/x.document.ts:5 CONTRACT tag attached to no type"]);
-  });
-
-  it("keeps a tagged type that a src/ repository also writes in the parse check", () => {
-    // Arrange
-    const repositories = new Map([
-      [
-        "src/x/x.repository.ts",
-        `export class XRepository {
+    const source = `
+export class XRepository {
   list() { return this.notices().find({}, { maxTimeMS: 1 }).toArray(); }
   stamp(id: string) { return this.notices().updateOne({ id }, { $set: { a: 1 } }); }
   private notices(): Collection<NoticeDoc> { return mongoCollection<NoticeDoc>("db", "notices"); }
-}`,
-      ],
-    ]);
+}`;
+    const external = externallyWrittenTypes(new Map([["src/x/x.repository.ts", source]]));
 
     // Act
-    const tagged = contractReadTypes(repositories, new Set(["NoticeDoc"]));
-    const untagged = contractReadTypes(repositories, new Set());
+    const violations = externalReadViolations("src/x/x.repository.ts", source, external);
 
     // Assert
-    expect([...tagged]).toEqual(["NoticeDoc"]);
-    expect([...untagged]).toEqual([]);
+    expect(violations).toEqual([
+      "src/x/x.repository.ts: list find of NoticeDoc: no projection",
+      "src/x/x.repository.ts: list find of NoticeDoc: no .schema parse",
+    ]);
   });
 });
 
 describe("repository reads of documents written outside src/", () => {
-  it("leave no CONTRACT tag in a .document file detached from its type", () => {
-    // Arrange
-    const documents = sourceFiles().filter((f) => f.endsWith(".document.ts"));
-
-    // Act & Assert
-    expect(documents.flatMap((f) => detachedContractTags(f, readSource(f)))).toEqual([]);
-  });
-
-  it("are of types that carry their writer's CONTRACT tag", () => {
-    // Arrange
-    const files = sourceFiles();
-    const tagged = new Set(files.filter((f) => f.endsWith(".document.ts")).flatMap((f) => contractDocTypes(f, readSource(f))));
-    const repositories = new Map(files.filter((f) => f.endsWith(".repository.ts")).map((f) => [f, readSource(f)]));
-
-    // Act & Assert
-    expectAllowlisted("repository-contract-tags", untaggedOutsideWrites(repositories, tagged));
-  });
-
   it("open collections only through a private Collection<T> accessor, in the module scopes", () => {
     // Arrange
     const files = sourceFiles().filter((f) => f.endsWith(".repository.ts") && moduleScopes().some((scope) => inScope(f, scope)));
@@ -789,13 +699,11 @@ describe("repository reads of documents written outside src/", () => {
 
   it("project and parse through a .schema", () => {
     // Arrange
-    const files = sourceFiles();
-    const tagged = new Set(files.filter((f) => f.endsWith(".document.ts")).flatMap((f) => contractDocTypes(f, readSource(f))));
-    const repositories = new Map(files.filter((f) => f.endsWith(".repository.ts")).map((f) => [f, readSource(f)]));
-    const contractTypes = contractReadTypes(repositories, tagged);
+    const repositories = new Map(sourceFiles().filter((f) => f.endsWith(".repository.ts")).map((f) => [f, readSource(f)]));
+    const externalTypes = externallyWrittenTypes(repositories);
 
     // Act
-    const violations = files.filter((f) => f.endsWith(".repository.ts")).flatMap((f) => contractReadViolations(f, readSource(f), contractTypes));
+    const violations = [...repositories].flatMap(([f, source]) => externalReadViolations(f, source, externalTypes));
 
     // Assert
     expectExempted("repository-reads", violations);
