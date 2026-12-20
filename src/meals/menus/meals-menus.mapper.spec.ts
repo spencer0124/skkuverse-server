@@ -1,12 +1,3 @@
-/**
- * toDailyMeals: a campus's cafeterias, in the order given, each with the
- * meals the crawler wrote for the date. What it guards: a cafeteria with no
- * menu serves `meals: []`; meals come in B, L, D, S, R order and only with a
- * corner left; junk and closed cells are dropped; an item restricted to other
- * weekdays is dropped, and a corner it empties is dropped unless it needs
- * review; an option without a price is dropped; each item and corner serves
- * only the wire's fields; the building serves its skkuId and name.
- */
 import type { CafeteriaList } from "../catalog/meals-catalog.wire";
 import type { MenuCell, MenuDoc, MenuItem } from "./meals-menus.document";
 import { toDailyMeals } from "./meals-menus.mapper";

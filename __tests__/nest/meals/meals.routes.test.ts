@@ -1,12 +1,3 @@
-/**
- * GET /meals/cafeterias through the real controller, service and mapper, with
- * building's two repositories faked (meals reads only through building's
- * doors, BuildingCafeteriaListService and BuildingService).
- * What it guards: the campus query is required and validated, the body is
- * the campus's cafeterias joined to their buildings and matches its wire, the
- * envelope carries no `meta.lang` (the response is shared-cacheable), the
- * Cache-Control, and a failed read answering 500 instead of an empty list.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { CafeteriaDoc } from "../../../src/building/building.document";

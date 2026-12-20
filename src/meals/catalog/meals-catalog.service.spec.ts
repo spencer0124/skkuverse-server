@@ -1,9 +1,3 @@
-/**
- * MealsCatalogService over building's doors (BuildingCafeteriaListService and
- * BuildingService, each on an in-memory repository). What it guards: only the
- * requested campus's cafeterias are listed, in conspaceCd order, each joined
- * to its building, and a failed read rejects.
- */
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { FakeBuildingCafeteriaListRepository } from "../../../__tests__/helpers/fakes/building/building-cafeteria-list.repository.fake";
 import { FakeBuildingRepository } from "../../../__tests__/helpers/fakes/building/building.repository.fake";

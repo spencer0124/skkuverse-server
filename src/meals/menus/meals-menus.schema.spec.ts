@@ -1,11 +1,3 @@
-/**
- * The menus schemas. dailyMealsQuery: campus is required as for
- * /meals/cafeterias, and date is optional but, when given, a real calendar
- * date in `YYYY-MM-DD`. menuDoc: every document the crawler wrote for
- * 2026-10-14 passes, fields this server does not read are dropped, and a copy
- * missing any field it reads, or with a meal code or parse status the server
- * does not know, fails.
- */
 import fixture from "../../../__tests__/nest/meals/fixtures/crawler-meal-docs-2026-10-14.json";
 import { dailyMealsQuery, menuDoc } from "./meals-menus.schema";
 

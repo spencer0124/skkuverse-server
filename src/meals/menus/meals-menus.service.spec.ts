@@ -1,10 +1,3 @@
-/**
- * MealsMenusService over building's in-memory repositories (through
- * MealsCatalogService) and an in-memory menus repository. What it guards: no
- * date means today in KST, not in UTC; the menus asked for are the campus's
- * cafeterias' on that date; and a failed menus read rejects rather than
- * serving cafeterias without menus.
- */
 import { FakeBuildingCafeteriaListRepository } from "../../../__tests__/helpers/fakes/building/building-cafeteria-list.repository.fake";
 import { FakeBuildingRepository } from "../../../__tests__/helpers/fakes/building/building.repository.fake";
 import { FakeMealsMenusRepository } from "../../../__tests__/helpers/fakes/meals/meals-menus.repository.fake";
@@ -16,7 +9,6 @@ import type { Clock } from "../../infra/clock";
 import { MealsCatalogService } from "../catalog/meals-catalog.service";
 import { MealsMenusService } from "./meals-menus.service";
 
-// WHY: 01:30 KST on Monday the 19th is still Sunday the 18th in UTC, and Sunday has no menu.
 const MONDAY_IN_KST = new Date("2026-10-18T16:30:00Z");
 
 function cafeteria(id: string, campus: "hssc" | "nsc"): CafeteriaDoc {

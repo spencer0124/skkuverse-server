@@ -1,7 +1,3 @@
-/**
- * cafeteriaListQuery: the campus is required and is one of building's two
- * campus codes; anything else fails with the message the route answers.
- */
 import { cafeteriaListQuery } from "./meals-catalog.schema";
 
 describe("cafeteriaListQuery", () => {

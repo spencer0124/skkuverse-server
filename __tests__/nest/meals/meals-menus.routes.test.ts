@@ -1,14 +1,3 @@
-/**
- * GET /meals through the real controller, service, mapper and catalog, with
- * building's two repositories, the menus repository and the clock faked.
- * What it guards: the crawler's 2026-10-14 documents and that day's
- * cafeterias serve exactly the bodies the app is coded against (the
- * meals-menus.dailyMeals contract fixtures) and match the wire; no date
- * serves today in KST; a date without menus still lists every cafeteria;
- * the campus and date are validated with their own codes; the envelope
- * carries no `meta.lang`; the Cache-Control; and a failed menus read
- * answering 500 instead of empty menus.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import catalogHssc from "../../../contracts/produced/fixtures/meals-catalog.cafeteriaList/hssc.json";
@@ -32,7 +21,6 @@ import { FakeMealsMenusRepository } from "../../helpers/fakes/meals/meals-menus.
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 import crawlerDocs from "./fixtures/crawler-meal-docs-2026-10-14.json";
 
-// WHY: 01:30 KST on Monday the 19th is still Sunday the 18th in UTC.
 const CLOCK: Clock = { now: () => new Date("2026-10-18T16:30:00Z") };
 
 type ListedCafeteria = (typeof catalogHssc.data.cafeterias)[number];

@@ -1,10 +1,3 @@
-/**
- * The menu rules: a menu's `_id` is the crawler's key, every cafeteria × meal
- * code of a date is asked for, a date's weekday is the calendar's whatever the
- * process time zone, a junk or closed cell is not served, an item with a
- * weekday restriction is served only on those weekdays, a corner left without
- * items shows only when it needs review, and meals rank B, L, D, S, R.
- */
 import type { MenuCell, MenuItem } from "./meals-menus.document";
 import { isServedCell, isServedOn, isShownCorner, toMealRank, toMenuId, toMenuIds, toWeekday } from "./meals-menus.rules";
 

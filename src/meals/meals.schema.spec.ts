@@ -1,8 +1,3 @@
-/**
- * cafeteriaCampus, the campus every meals route takes: one of building's two
- * campus codes, and anything else fails with the message the routes answer
- * under INVALID_CAMPUS.
- */
 import { cafeteriaCampus } from "./meals.schema";
 
 describe("cafeteriaCampus", () => {

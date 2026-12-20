@@ -1,10 +1,3 @@
-/**
- * toCafeteriaList: each cafeteria joined to its stored building by buildNo,
- * in the order given. What it guards: the conspaceCd is the id, the building
- * is the one with the same buildNo (or null when none is stored), an empty
- * English name or floor shows the Korean one without touching the inputs, and
- * a missing floor, room or location stays null.
- */
 import type { BuildingDoc } from "../../building/building.document";
 import type { ListedCafeteria } from "../../building/cafeteria-list/building-cafeteria-list.document";
 import type { BuildNo, DisplayNo, SkkuId, SpaceCd } from "../../building/building.types";

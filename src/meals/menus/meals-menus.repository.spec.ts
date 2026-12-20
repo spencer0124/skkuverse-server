@@ -1,12 +1,3 @@
-/**
- * MealsMenusRepository over the crawler's `meals` collection. What it guards:
- * the read asks for every cafeteria × meal code of the date by `_id` (the key
- * the crawler writes, so no index of ours is needed), with only the fields
- * the menus use and the hot-read time bound, which FakeMealsMenusRepository
- * follows; a document the crawler's shape does not fit is left out and
- * logged by `_id`; one read serves a date for the cache TTL, and a failed
- * read reaches the caller.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
