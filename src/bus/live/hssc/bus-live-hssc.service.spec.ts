@@ -1,11 +1,5 @@
-/**
- * BusLiveHsscService over the HSSC buses cached in an in-memory bus_cache, the engine and the stored stops: each
- * cached bus anchored on its latest event and estimated at every stop of the line, the rotary passes never listed,
- * a bus standing at a stop arriving there with no departure instant until it leaves (ADR 0019, D14), its marker held there
- * for the rest of its dwell, and the line without data when no bus is cached.
- * A bus whose feed said it left the turnaround (seq 5) stays there, waiting to depart, until its next stop's event (ADR 0018, D7), and
- * a bus the poller holds on an earlier row is served there, a cache entry without that row read as the feed's (D8).
- */
+// docs/decisions/0018-hssc-arrival-estimates.md
+// docs/decisions/0019-bus-live-api.md
 import { FakeBusCacheRepository } from "../../../../__tests__/helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusRealtimeHsscClient } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-hssc.client.fake";
 import { FakeBusRealtimeHsscRepository } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-hssc.repository.fake";
@@ -34,7 +28,6 @@ describe("BusLiveHsscService.findLiveGroup", () => {
   it("estimates each cached bus at every stop of the line, leaving out the rotary passes", async () => {
     // Arrange
     const busCache = new FakeBusCacheRepository();
-    // Hyehwa Station exit 1 (seq 0, the line's station 6), entered 100 s ago.
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "0", inout: "ENTERED", sequence: "7", get_date: "2026-10-20 오전 9:58:20", eventDate: "2026-10-20 09:58:20" })]);
 
     // Act
@@ -58,9 +51,7 @@ describe("BusLiveHsscService.findLiveGroup", () => {
   });
 });
 
-// WHY: Seoul BIS signage: a bus standing at a stop reads arriving until it leaves, then the next bus takes the stop (ADR 0019, D14).
-describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop", () => {
-  // Hyehwa Station exit 1 (seq 0) is the line's station 6; 32150 left the Hyehwa-dong post office stop (seq 9) 10 s ago, on its way there.
+describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop, which reads arriving until it leaves and then the next bus takes the stop", () => {
   const comingUp = hsscBusDoc({ line_no: "32150", seq: "9", inout: "LEFT", sequence: "5", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" });
   const atHyehwa = (inout: string, getDate: string) => hsscBusDoc({ line_no: "32149", seq: "0", inout, sequence: "7", get_date: `2026-10-20 오전 ${getDate}`, eventDate: "2026-10-20 09:58:20" });
   const liveArrivals = (group: Awaited<ReturnType<BusLiveHsscService["findLiveGroup"]>>) => group.stations.flatMap(({ arrivals }) => arrivals);
@@ -129,7 +120,6 @@ describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", (
   it("serves a bus stalled mid-route as unknown at every station, kept where it was last seen with no trajectory", async () => {
     // Arrange
     const busCache = new FakeBusCacheRepository();
-    // The Olympic Memorial Hall stop (seq 8, the line's station 3), left 300 s ago against a 94 s median.
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "8", inout: "LEFT", get_date: "2026-10-20 오전 9:55:00", eventDate: "2026-10-20 09:54:30" })]);
 
     // Act
@@ -143,8 +133,7 @@ describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", (
   });
 });
 
-// WHY: a parked bus's LEFT fires off the stop's geofence, so moving on it took buses back past a bound (ADR 0018, D7).
-describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장", () => {
+describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장, whose LEFT fires off the geofence of a parked bus, so only the next stop's event confirms the departure", () => {
   const leftTurnaround = (getDate: string, firstSeenAt: string) =>
     hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", sequence: "1", get_date: `2026-10-20 오전 ${getDate}`, eventDate: `2026-10-20 ${firstSeenAt}` });
 
@@ -173,7 +162,6 @@ describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구
   it("moves it once its next stop reports, with ETAs from that event", async () => {
     // Arrange
     const busCache = new FakeBusCacheRepository();
-    // The 600th Anniversary Hall stop going down (seq 6, the line's station 1), left 10 s ago: 44 s more of its 54 s.
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "6", inout: "LEFT", sequence: "2", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:40" })]);
 
     // Act
@@ -185,8 +173,7 @@ describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구
   });
 });
 
-// WHY: the feed reports seq 10 for a bus past seq 1, the same rotary, on about 27% of passes (ADR 0018, D8).
-describe("BusLiveHsscService.findLiveGroup with a held anchor row", () => {
+describe("BusLiveHsscService.findLiveGroup with a held anchor row, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
   const confused = { line_no: "32149", seq: "10", inout: "LEFT_LAST", sequence: "6", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" };
 
   it("serves the bus at the held row's station, never two stations back", async () => {

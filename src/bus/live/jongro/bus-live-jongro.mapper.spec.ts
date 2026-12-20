@@ -1,13 +1,5 @@
-/**
- * A Jongno group's reading in the live shape (ADR 0019, D1, D5, D6, D8): one vehicle per bus, a
- * position from its tracked state with TOPIS's observation as positionAt and the poller's write as checkedAt, a
- * vehicle an arrival names without a position, each placed row a station with its stop id (aliases resolved), its
- * pole's number, its operation and at most two arrivals, a bus standing at the station first and arriving (D14), and the
- * group fresh as its staler key. A vehicle is low-floor by one row: its position's bus type when it has a position, else
- * the arrival row its plate comes from; its last-run flag is its calls', never its own (ADR 0022, D2). Every vehicle's
- * seats left is null from the reading; `withSeatsLeft` joins the
- * seats a fresh GBIS answer gives by vehicle id, changing nothing else (ADR 0019, D17).
- */
+// docs/decisions/0019-bus-live-api.md
+// docs/decisions/0022-journey-and-call-spec.md
 import arrivals7800 from "../../../../__tests__/nest/bus/fixtures/topis-7800-arrivals.json";
 import { jongroArrivalBus, jongroPositionDoc, noArrivalBus } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import { storedRouteAttributesService } from "../../../../__tests__/helpers/bus/route-attributes";
@@ -166,7 +158,6 @@ describe("toLiveJongroGroup", () => {
 
   it("serves a bus's last-run flag on every call naming it when any of its rows says so, and none on the vehicle", () => {
     // Arrange
-    // QUIRK(topis): the arriving-soon text never carries the last-bus marker, so a bus's rows can disagree; here the nearest reads false.
     const nextStop = { bus: jongroArrivalBus({ staOrd: 2, sectOrd: 2, traTime: 40, arrmsg: "곧 도착" }), arrival: running({ state: "arriving", stopsAway: 0, message: "곧 도착" }), travelSeconds: 40 };
     const later = { bus: jongroArrivalBus({ staOrd: 3, sectOrd: 2, traTime: 180, arrmsg: "[막차] 3분후[1번째 전]" }), arrival: running({ isLastBus: true, message: "[막차] 3분후[1번째 전]" }), travelSeconds: 180 };
     const rows = [
@@ -188,7 +179,6 @@ describe("toLiveJongroGroup", () => {
 
   it("serves a bus its position shows standing at the station a row names it at as there, 0 stops away", () => {
     // Arrange
-    // WHY: the position (stopFlag 1 at station index 1) is newer than the row, which still reads arriving soon there.
     const atStop = { ...tracking, status: "atStop" as const, progress: 0, nextStopInSec: null };
     const positions = [{ position: jongroPositionDoc({ sequence: "2", isAtStop: true }), tracking: atStop, checkedAt: POSITIONS_AT }];
     const slot = { bus: jongroArrivalBus({ staOrd: 2, sectOrd: 2, traTime: 10, arrmsg: "곧 도착" }), arrival: running({ state: "arriving", stopsAway: 0, message: "곧 도착" }), travelSeconds: 10 };
@@ -202,7 +192,6 @@ describe("toLiveJongroGroup", () => {
 
   it("serves a bus standing at a station TOPIS dropped from its row first there, arriving, then the row's first slot, each vehicle once", () => {
     // Arrange
-    // QUIRK(topis): a row stops naming a bus once it stands at the row's station, so this row names only the bus behind it.
     const atStop = { ...tracking, status: "atStop" as const, progress: 0, nextStopInSec: null };
     const positions = [{ position: jongroPositionDoc({ sequence: "2", isAtStop: true }), tracking: atStop, checkedAt: POSITIONS_AT }];
     const behind = { bus: jongroArrivalBus({ vehId: "100000104", plainNo: "서울74사5600", staOrd: 2, sectOrd: 1, traTime: 180, arrmsg: "3분후[1번째 전]" }), arrival: running(), travelSeconds: 180 };
@@ -284,8 +273,7 @@ describe("toLiveJongroGroup", () => {
   });
 });
 
-// WHY: low-floor is the vehicle's, so one row decides it and the vehicle never carries two answers (ADR 0019, D6).
-describe("toLiveJongroGroup low floor", () => {
+describe("toLiveJongroGroup low floor, which the vehicle's position row alone decides so it never carries two answers", () => {
   const slotOf = (bus: Parameters<typeof jongroArrivalBus>[0], extra: Partial<RealtimeArrival> = {}) => ({ bus: jongroArrivalBus({ staOrd: 2, ...bus }), arrival: running(extra), travelSeconds: 180 });
   const rowsOf = (...slots: ReturnType<typeof slotOf>[]) => [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots }];
   const positionsOf = (busType?: "lowFloor" | "general") => [{ position: jongroPositionDoc({ sequence: "1", ...(busType && { busType }) }), tracking, checkedAt: POSITIONS_AT }];
@@ -353,17 +341,13 @@ describe("toLiveJongroGroup low floor", () => {
   });
 });
 
-// WHY: 7800 as TOPIS answered it on 2026-10-24 (topis-7800-arrivals.json), each row read slot by slot as the realtime
-// view reads it, on a route stated as the TOPIS list will state it (unlisted, GPS, no load): it runs through the Jongno
-// path unchanged except that stops away leave out its 19 `…(미정차)` stations and no vehicle serves an occupancy.
-describe("toLiveJongroGroup on 7800's captured rows", () => {
+describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongno path unchanged but for stops away skipping its virtual stations and no occupancy", () => {
   const rows7800 = arrivals7800.msgBody.itemList;
   const MADE_AT_7800_MS = Date.parse("2026-10-24T17:51:03+09:00");
   const CHECKED_AT_7800 = new Date("2026-10-24T08:51:10Z");
   const CAPABILITIES_7800 = { positionSource: "gps", occupancy: false, plateNumber: true, lastBus: true, lowFloor: true } as const;
   const arrivalService = new BusRealtimeArrivalService(storedRouteAttributesService());
 
-  // The test's own reading of a captured row's two slots, as BusRealtimeJongroClient reads them.
   const capturedBuses = (row: (typeof rows7800)[number]): JongroArrivalBus[] =>
     (["1", "2"] as const).map((slot) => {
       const field = (name: string) => (row as Record<string, string>)[`${name}${slot}`]!;

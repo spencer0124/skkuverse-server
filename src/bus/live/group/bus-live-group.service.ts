@@ -27,8 +27,6 @@ export class BusLiveGroupService {
     return withMeta(group, { serverNow: toKstInstant(this.clock.now().getTime()) });
   }
 
-  // WHY: the one live answer of a group, which the live route and the stop page both serve (ADR 0019, D12), each call
-  // headed where its station's /bus/config direction is (ADR 0022, D2).
   async findLiveGroup(groupId: string, lang: SupportedLang): Promise<LiveGroup> {
     const group = groupId === HSSC_GROUP_ID ? await this.hssc.findLiveGroup() : await this.jongro.findLiveGroup(groupId);
     if (group) return withHeadsigns(group, await this.config.listStationDirections(groupId, group.stationsVersion, lang));
@@ -36,8 +34,6 @@ export class BusLiveGroupService {
     throw new AppError("GROUP_NOT_FOUND", `Unknown groupId: ${groupId}`, 404);
   }
 
-  // WHY: the stop page names each live entry's direction, a /bus/config attribute the live route never repeats
-  // (ADR 0019, D15), through this door, which already holds the config.
   async findStationDirection(groupId: string, station: PlacedStation, lang: SupportedLang): Promise<StationDirection | null> {
     return this.config.findStationDirection(groupId, station, lang);
   }

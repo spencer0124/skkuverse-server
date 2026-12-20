@@ -13,8 +13,6 @@ export class BusLiveJongroService {
     private readonly seats: BusRealtimeGbisService,
   ) {}
 
-  // WHY: from the realtime view's own reads (ADR 0019); the bus-stops aliases name each pole's stop (ADR 0019, D5), so
-  // stops never read answer their 503, and GBIS's seats join by vehicle id (D17). Null for a group that is no Jongno route.
   async findLiveGroup(groupId: string): Promise<LiveGroup | null> {
     const reading = await this.realtime.findJongroReading(groupId);
     if (!reading) return null;

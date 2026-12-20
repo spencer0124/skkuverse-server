@@ -1,8 +1,5 @@
-/**
- * The HSSC line in the live shape (ADR 0019, D2, D5, D6, D8): one vehicle per fresh bus with no plate, occupancy, seats
- * or low-floor flag the feed never gives, and no last-bus flag, which is the call's (ADR 0022, D2), a position from its latest stop event checked when the poller wrote, each stop
- * a station named by its stop id with no pole number, running while a bus is fresh, and no data without one.
- */
+// docs/decisions/0019-bus-live-api.md
+// docs/decisions/0022-journey-and-call-spec.md
 import type { HsscEta } from "../../realtime/hssc-eta/bus-realtime-hssc-eta.types";
 import { toLiveHsscGroup } from "./bus-live-hssc.mapper";
 import type { HsscLiveBus } from "./bus-live-hssc.types";

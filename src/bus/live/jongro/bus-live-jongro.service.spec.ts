@@ -1,9 +1,4 @@
-/**
- * BusLiveJongroService over the realtime view built on an in-memory bus_cache and the stored registry, attributes
- * and stops: a Jongno route's cached rows and positions become its live group, its stations named by the stops'
- * aliases; a group that is no Jongno route is none of its. 7800's vehicles take the seats left a GBIS answer at most
- * 200 s old gives their ids (ADR 0019, D17), and none past that; a Jongno route reads no seats at all.
- */
+// docs/decisions/0019-bus-live-api.md
 import { FakeBusCacheRepository } from "../../../../__tests__/helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusRealtimeGbisClient } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-gbis.client.fake";
 import { FakeBusRealtimeGbisRepository } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-gbis.repository.fake";
@@ -101,7 +96,6 @@ describe("BusLiveJongroService.findLiveGroup", () => {
 });
 
 describe("BusLiveJongroService.findLiveGroup seats on 7800", () => {
-  // 17:51:10 KST, ten seconds after the TOPIS capture the 7800 poller stored.
   const NOW = new Date("2026-10-24T08:51:10Z");
   const at: Clock = { now: () => NOW };
   const SEATS = [

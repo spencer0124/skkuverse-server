@@ -1,16 +1,5 @@
-/**
- * GET /bus/live/gyeonggi7800 through the production pipeline, from what the 7800 poller stores: one tick of
- * BusRealtimeJongroService over TOPIS's 2026-10-24 17:51 KST capture (fixtures/topis-7800-*.json, through a scripted
- * client), on the registry the poller's bootstrap stores, with route attributes that hold no 7800 (it is on no card)
- * and the stops of revision 1. It answers in the one live shape (ADR 0019) at 17:51:10 KST: 80 stations, both slots of
- * the origin waiting to depart, TOPIS's `[0번째 전]` one stop away, stops away counting only the stations a bus stops
- * at, no occupancy, no low-floor answer for TOPIS's busType 2, and no stop id at any pole no local stop aliases. With
- * its stations stored but no bus_cache key (a stopped poller, or REGIONAL_BUS off after one stored them), it answers
- * noData. The frozen realtime route serves no 7800. With GBIS's 2026-10-24 20:22 answer stored by one seat poller tick
- * (fixtures/gbis-location-7800.json, through a scripted client), each vehicle GBIS names by the same vehId serves its
- * seats left, every other vehicle null, and once that answer is past its 200 s bound, every vehicle null again; when
- * bus_seats cannot be read, it still answers 200 with every arrival, its vehicles' seats null.
- */
+// docs/decisions/0019-bus-live-api.md
+// docs/decisions/0022-journey-and-call-spec.md
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusModule } from "../../../src/bus/bus.module";
@@ -68,7 +57,6 @@ let httpServer: import("http").Server;
 beforeAll(async () => {
   const registryRepository = storedBusRegistryRepository();
   registryRepository.routes.set("gyeonggi7800", registryDoc7800());
-  // WHY: each call's headsign is its station's direction, which the stored route line gives (ADR 0022, D2).
   const routePathRepository = storedBusRoutePathRepository();
   routePathRepository.routePaths.set("gyeonggi7800", routePathDoc7800());
   app = await buildTestApp({
@@ -114,7 +102,6 @@ afterAll(async () => {
 
 const withoutLang = ({ lang: _lang, ...meta }: { lang?: string }) => meta;
 
-// One tick of the 7800 poller over the capture, which writes both bus_cache keys at NOW.
 async function pollCapture(): Promise<void> {
   busCache.writtenAt = NOW;
   client.arrivals = arrivalDocs7800();
@@ -207,7 +194,6 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
   });
 });
 
-// One seat poller tick at NOW over GBIS's answer, as the test reads it: each bus's vehId and remainSeatCnt.
 async function pollSeats(): Promise<void> {
   gbisClient.seats = gbisCapture.response.msgBody.busLocationList.map(({ vehId, remainSeatCnt }) => ({ vehicleId: String(vehId), seatsLeft: remainSeatCnt }));
   await app.get(BusRealtimeGbisService).refresh(ROUTE_7800);

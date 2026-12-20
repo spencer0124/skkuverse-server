@@ -1,14 +1,5 @@
-/**
- * A Jongno stop call, the live arrival before it is served (ADR 0019, D1): TOPIS's state becomes the status, its time an instant
- * from the row's mkTm (its travel time, else the time in its text, else unknown), and its end-of-service and no-information texts become
- * the station's operation instead of an arrival. Its stops away count the bus's next stop as 1 (ADR 0019, D4), one more
- * than TOPIS's staOrd − sectOrd, since an arrival row's sectOrd is the next stop's own staOrd. A bus the positions show
- * standing at the station comes first there, arriving and 0 stops away, whether or not TOPIS dropped it from the row, and
- * the row's slots follow without it, two at most (ADR 0019, D14). A vehicle's occupancy comes from the arrival row nearest ahead of it,
- * its plate is TOPIS's full plate, and a bus's last-run flag, from any row that names it, is carried by every call naming it
- * (ADR 0022, D2); a live call has no run, headsign, first-run or express flag of its own.
- * Its low-floor flag is read from TOPIS's bus type: true for a low-floor bus, false for a general one, null otherwise.
- */
+// docs/decisions/0019-bus-live-api.md
+// docs/decisions/0022-journey-and-call-spec.md
 import { jongroArrivalBus, jongroPositionDoc } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import type { StopCall } from "../../../shared/call.types";
 import type { JongroBusTracking, TrackedPosition } from "../../realtime/group/bus-realtime-group.types";
@@ -96,8 +87,6 @@ describe("toJongroCall", () => {
 });
 
 describe("toJongroCall stops away", () => {
-  // EVIDENCE: TOPIS's own pairs, 2026-10-17 (topis-jongro-arrivals.json) and 2026-10-22 production: the arriving-soon text has
-  // sectOrd == staOrd while the positions put the bus one section behind, and the "N stops before" text has staOrd − sectOrd == N.
   it.each([
     [{ staOrd: 3, sectOrd: 3, arrmsg: "곧 도착" }, 0, 1],
     [{ staOrd: 12, sectOrd: 11, arrmsg: "2분19초후[1번째 전]" }, 1, 2],
@@ -148,8 +137,7 @@ describe("withVehicleState", () => {
   });
 });
 
-// WHY: Seoul BIS signage: a bus standing at a stop reads arriving until it leaves, and TOPIS drops it from that stop's row (ADR 0019, D14).
-describe("toStationCalls", () => {
+describe("toStationCalls, where a bus standing at a station is arriving until it leaves and TOPIS drops it from that station's row", () => {
   const standingCall = { status: "arriving", expectedArrivalAt: null, expectedDepartureAt: null, scheduledArrivalAt: null, scheduledDepartureAt: null, basis: "provider", stopsAway: 0, runId: null, headsign: null, isFirstRun: null, isExpress: null };
   const behind = named({ status: "enRoute", expectedArrivalAt: new Date("2026-10-20T10:02:00+09:00"), stopsAway: 3, vehicleId: "100000104", providerText: "3분후[2번째 전]" });
   const waitingSlot = named({ status: "waitingToDepart", expectedArrivalAt: null, stopsAway: null, vehicleId: null, providerText: "출발대기" });
@@ -331,9 +319,7 @@ describe("toLowFloor", () => {
   it.each([
     ["lowFloor", true],
     ["general", false],
-    // WHY: TOPIS's articulated type says nothing about the floor, so it is no answer rather than false.
     ["articulated", null],
-    // WHY: a row a poller older than the field wrote, or one TOPIS sent no documented type for.
     [undefined, null],
   ] as const)("%j → %j", (busType, expected) => {
     // Act & Assert

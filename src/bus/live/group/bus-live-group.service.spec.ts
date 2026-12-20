@@ -1,9 +1,4 @@
-/**
- * BusLiveGroupService: the live route of a realtime group, the HSSC line's or a Jongno route's, with the server's
- * clock in meta; a schedule group has none (404 GROUP_NOT_LIVE) and an unknown group is not found (404 GROUP_NOT_FOUND).
- * The stop page reads a station's direction through it, as /bus/config names it, and each call it serves is headed
- * where its station's direction is, in the request language (ADR 0022, D2).
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import { FakeBusLiveHsscService } from "../../../../__tests__/helpers/fakes/bus/bus-live-hssc.service.fake";
 import { FakeBusLiveJongroService } from "../../../../__tests__/helpers/fakes/bus/bus-live-jongro.service.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";

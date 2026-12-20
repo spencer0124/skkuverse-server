@@ -1,11 +1,5 @@
-/**
- * GET /bus/live/:groupId (ADR 0019) through the production pipeline, over an in-memory bus_cache, the stored
- * registry, route attributes and stops, and a clock at 10:00 KST on Tuesday 2026-10-20: a Jongno route's buses and
- * station arrivals, the HSSC line running, laying over, wrapping its loop and with no bus, each in the one live shape
- * with `no-store` and `meta.serverNow`; a schedule group answers 404 GROUP_NOT_LIVE and an unknown one GROUP_NOT_FOUND.
- * Each vehicle's low-floor flag comes from TOPIS's bus type on the cached rows, null over rows a poller older than the
- * field wrote and on the HSSC line, and the deprecated realtime route never serves the bus type.
- */
+// docs/decisions/0012-runtime-roles.md
+// docs/decisions/0019-bus-live-api.md
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusModule } from "../../../src/bus/bus.module";
@@ -92,7 +86,6 @@ afterEach(() => {
 
 const withoutLang = ({ lang: _lang, ...meta }: { lang?: string }) => meta;
 
-// An HSSC bus as the poller caches it: the feed's row, its linear sequence and its first sighting.
 function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
   const [hour, minute, second] = kstTime.split(":");
   return hsscBusDoc({
@@ -151,8 +144,6 @@ describe("GET /bus/live/:groupId for a Jongno route", () => {
 describe("GET /bus/live/:groupId counts Jongno stops away as ADR 0019 D4 does", () => {
   it("serves the station a bus heads to as 1 stop away and arriving on TOPIS's 곧 도착, the one after its [2번째 전] as 3", async () => {
     // Arrange
-    // WHY: TOPIS's own pair for 서울70사5538 on 2026-10-17 (topis-jongro-positions.json at 19:11:45, topis-jongro-arrivals.json
-    // jongro07Running at 19:12:10), moved to 09:59 KST on the 20th: the position has it past 학생회관 (index 1) toward 비천당.
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({ sequence: "2", stationId: "100900221", vehicleId: "100000114", plainNo: "서울70사5538", sectDist: 0.06, fullSectDist: 0.289, observedAt: "2026-10-20T09:59:35+09:00" }),
     ]);
@@ -190,13 +181,11 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
     expectWire(liveGroupMeta, withoutLang(res.body.meta));
     expect(res.body.data).toMatchObject({ groupId: "hssc", stationsVersion: null, operation: "running" });
     expect(res.body.data.stations.map((station: { stationIndex: number }) => station.stationIndex)).toEqual([0, 1, 2, 3, 4, 6, 8, 9, 10]);
-    // WHY: 성균관대입구사거리 (station 8) is 20 s of travel to the rotary, then its 12 s and 70 s, away: its next stop.
     expect(res.body.data.stations.find((station: { stationIndex: number }) => station.stationIndex === 8)).toMatchObject({
       stopId: "hssc-skku-junction",
       arsId: null,
       arrivals: [{ status: "enRoute", expectedArrivalAt: "2026-10-20T10:01:42+09:00", basis: "estimate", stopsAway: 1, vehicleId: "32149" }],
     });
-    // WHY: 혜화역 1번출구, which it just left, is a lap away across the layover.
     expect(res.body.data.stations.find((station: { stationIndex: number }) => station.stationIndex === 6).arrivals).toMatchObject([{ status: "waitingToDepart", stopsAway: 9 }]);
   });
 
@@ -229,7 +218,6 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
 
     // Assert
     expectWire(liveGroup, res.body.data);
-    // WHY: 47 s more to 600주년(등교), its 33 s there, then 30 s to 농구장, which ends the lap at s = 11 (station 0 again).
     const [vehicle] = res.body.data.vehicles;
     expect(vehicle.trajectory.map((knot: { s: number }) => knot.s)).toEqual([9, 10, 10, 11]);
     expect(vehicle.trajectory.at(-1)).toEqual({ at: "2026-10-20T10:01:50+09:00", s: 11 });
@@ -260,7 +248,6 @@ describe("GET /bus/live/:groupId for a group with no live route", () => {
   });
 });
 
-// WHY: an api replica can read rows an older poller wrote during a deploy (ADR 0012), and the old route is frozen (ADR 0019, D11).
 describe("GET /bus/live/:groupId low floor", () => {
   const seedJongro07 = (positionBusType?: "lowFloor", arrivalBusType?: "general") => {
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", ...(positionBusType && { busType: positionBusType }) })]);

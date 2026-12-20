@@ -1,10 +1,5 @@
-/**
- * An HSSC bus in the live shape (ADR 0019, D1, D6, D7, D14): an engine ETA is an estimated stop call (standing at the
- * stop as arriving with no departure instant, en route with when it comes, or waiting behind the layover), with no run,
- * flag or headsign of its own (ADR 0022, D2; the live group heads it), a bus laying over waits to
- * depart, and a moving bus's trajectory runs through each stop's arrival and departure to the turnaround, s passing
- * the last index on the way back to station 0.
- */
+// docs/decisions/0019-bus-live-api.md
+// docs/decisions/0022-journey-and-call-spec.md
 import type { HsscLiveBus } from "./bus-live-hssc.types";
 import { toHsscCall, toHsscPositionStatus, toHsscTrajectory } from "./bus-live-hssc.rules";
 
@@ -35,7 +30,6 @@ describe("toHsscCall", () => {
 
   it("serves a bus standing at the stop as arriving, 0 stops away, with no departure instant", () => {
     // Act & Assert
-    // WHY: Seoul BIS signage shows a standing bus as arriving until it leaves (ADR 0019, D14); the dwell median is no departure time.
     expect(toHsscCall({ ...common, status: "arriving", stopsAway: 0, departsAt: at("2026-10-20T01:00:40Z") })).toEqual({
       ...empty,
       status: "arriving",

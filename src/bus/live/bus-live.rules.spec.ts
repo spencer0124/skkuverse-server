@@ -1,7 +1,4 @@
-/**
- * A live group's operation from its stations' (ADR 0019, D8): ended when every station's is, running when
- * any is, and noData when the source stated nothing or nothing but no data.
- */
+// docs/decisions/0019-bus-live-api.md
 import { toGroupOperation } from "./bus-live.rules";
 
 describe("toGroupOperation", () => {

@@ -1,8 +1,4 @@
-/**
- * withHeadsigns heads each call of a live group where its station's direction is (ADR 0022, D2): the direction's
- * label at the station's index, null where the station has none or the list stops short, the call's key order and
- * everything but the headsign unchanged.
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import type { LiveGroup } from "../bus-live.wire";
 import { withHeadsigns } from "./bus-live-group.mapper";
 
