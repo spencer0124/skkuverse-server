@@ -1,4 +1,3 @@
-/** ADR 0022 D6. */
 import { storedJongroRouteDocuments } from "../../../__tests__/helpers/bus/bus-registry";
 import { jongroArrivalDoc } from "../../../__tests__/helpers/bus/bus-cache-docs";
 import { topisDepartures } from "../../../__tests__/helpers/bus/topis-departures";
@@ -35,7 +34,7 @@ function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBus
   return new JourneyDeparturesService(timetable, subway, topisDepartures({ live, cache, clock: CLOCK }));
 }
 
-describe("JourneyDeparturesService.listDepartures", () => {
+describe("ADR 0022 D6: JourneyDeparturesService.listDepartures", () => {
   it("answers a busTimetable line from the timetabled-shuttle door", async () => {
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("14:30"), run("18:00")] });

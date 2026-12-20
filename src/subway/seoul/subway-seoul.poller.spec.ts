@@ -1,4 +1,3 @@
-/** ADR 0017 D3; ADR 0022 D4. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -132,7 +131,7 @@ describe("SubwaySeoulPoller ticks only in the service window", () => {
   });
 });
 
-describe("SubwaySeoulPoller daily ceilings", () => {
+describe("ADR 0017 D3: SubwaySeoulPoller daily ceilings", () => {
   beforeEach(() => {
     subway.enabled = true;
   });
@@ -179,7 +178,7 @@ describe("SubwaySeoulPoller daily ceilings", () => {
   });
 });
 
-describe("SubwaySeoulPoller daily ceilings against a weekday's calls", () => {
+describe("ADR 0017 D3: SubwaySeoulPoller daily ceilings against a weekday's calls", () => {
   it("counts a weekday's calls from the registry: 7,260 API ticks and 4,840 crawls in the 72,600 s window", () => {
     expect([WEEKDAY_WINDOW_SEC, WEEKDAY_API_CALLS / API_CALLS_PER_TICK, WEEKDAY_CRAWLS]).toEqual([72_600, 7_260, 4_840]);
   });
@@ -262,7 +261,7 @@ describe("SubwaySeoulPoller tracks what answered before it reports a failure", (
   });
 });
 
-describe("SubwaySeoulPoller over the 2026-10-25 captures at 사당, 금정 and 종로5가", () => {
+describe("ADR 0022 D4: SubwaySeoulPoller over the 2026-10-25 captures at 사당, 금정 and 종로5가", () => {
   const CAPTURED_AT = "2026-10-25T03:23:20Z";
 
   function setupCaptured() {

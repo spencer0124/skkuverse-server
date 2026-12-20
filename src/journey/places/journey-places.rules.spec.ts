@@ -1,4 +1,3 @@
-/** ADR 0022 D4. */
 import { journeyRoutesFixture } from "../../../__tests__/helpers/journey/journey-routes";
 import type { JourneyRoutesData } from "../journey.document";
 import type { JourneyCatalog } from "../journey.types";
@@ -37,7 +36,7 @@ function boardingAt(ref: string, platformId?: string): JourneyRoutesData {
   return data;
 }
 
-describe("toPlaceIssues", () => {
+describe("ADR 0022 D4: toPlaceIssues", () => {
   it("finds nothing in revision 1", () => {
     expect(messages(fixture())).toEqual([]);
   });

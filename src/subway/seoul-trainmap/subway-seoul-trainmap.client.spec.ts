@@ -1,4 +1,3 @@
-/** ADR 0017 D2. */
 import fs from "fs";
 import path from "path";
 import axios from "axios";
@@ -31,7 +30,7 @@ beforeEach(() => {
   mockedPost.mockReset();
 });
 
-describe("SubwaySeoulTrainmapClient.fetchLinePage", () => {
+describe("ADR 0017 D2: SubwaySeoulTrainmapClient.fetchLinePage", () => {
   it("POSTs for one line with a 5 s timeout, a skkuverse User-Agent and no redirect", async () => {
     mockedPost.mockResolvedValue({ status: 200, data: LINE_1_PAGE });
 

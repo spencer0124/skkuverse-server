@@ -1,4 +1,3 @@
-/** ADR 0022 D2. */
 import type { TrainArrival } from "../estimate/subway-estimate.types";
 import { toArrivalsDoc } from "./subway-tracking.mapper";
 import type { DocumentedArrival } from "./subway-tracking.types";
@@ -24,7 +23,7 @@ function arrival(overrides: Partial<TrainArrival> = {}): TrainArrival {
 
 const documented = (train: TrainArrival, passedPlatformIds: readonly string[] = []): DocumentedArrival => ({ arrival: train, passedPlatformIds });
 
-describe("toArrivalsDoc", () => {
+describe("ADR 0022 D2: toArrivalsDoc", () => {
   it("keys the document by the station id and stamps it with the tick's time and service day", () => {
     const doc = toArrivalsDoc({ _id: "KR-1-P153", generatedAt: NOW, serviceDate: "2026-10-16" }, { up: [], down: [documented(arrival())] });
 

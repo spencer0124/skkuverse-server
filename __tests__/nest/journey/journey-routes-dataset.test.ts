@@ -1,4 +1,3 @@
-/** ADR 0013 D5; ADR 0022 D4. */
 import path from "path";
 import { storedJongroRouteDocuments } from "../../helpers/bus/bus-registry";
 import { storedJongroRoutePathDocuments } from "../../helpers/bus/bus-route-path";
@@ -29,7 +28,7 @@ type Issue = { dataset: string; path: Array<string | number>; message: string };
 const issueLines = (issues: Issue[]): string[] => issues.map((issue) => `${issue.dataset}: ${issue.path.join(".")}: ${issue.message}`);
 const check = (data: unknown, buildings: unknown[] = BUILDINGS) => issueLines(checkData(loadCatalog(srcLoader), "journey-routes", data, stored(), { buildings }));
 
-describe("loadCatalog journey-routes", () => {
+describe("ADR 0013 D5, ADR 0022 D4: loadCatalog journey-routes", () => {
   it("is owned by src/journey and accepts revision 1, naming its four stops as bus-stops references", () => {
     const catalog = loadCatalog(srcLoader);
     const entry = catalog.datasets["journey-routes"];
@@ -126,7 +125,7 @@ describe("loadCatalog journey-routes", () => {
     expect(lines).toEqual(expect.arrayContaining(["journey-routes: routes.1.options.0.legs.1: campus-jain has no sequence that boards at nsc-opposite and then alights at hssc-600th"]));
   });
 
-  describe("an unlisted route's pole, cited by its station id, which only the alias of a catalog stop lets into the stop index (ADR 0022, D4)", () => {
+  describe("ADR 0022 D4: an unlisted route's pole, cited by its station id, which only the alias of a catalog stop lets into the stop index", () => {
     const proposal = (require("../bus/fixtures/bus-stops-7800-proposal.json") as { stops: Array<Record<string, unknown>> }).stops;
     const withPoles = () => ({ ...stored(), "bus-stops": { ...stored()["bus-stops"], stops: [...stored()["bus-stops"].stops, ...structuredClone(proposal)] } });
     const topis = () => ({ jongroRoutes: [...storedJongroRouteDocuments(), registryDoc7800()], jongroRoutePaths: storedJongroRoutePathDocuments(), buildings: BUILDINGS });
@@ -143,7 +142,7 @@ describe("loadCatalog journey-routes", () => {
       expect(lines).toEqual([]);
     });
 
-    it("still accepts the pole's legacy seoul-<ARS> alias (ADR 0019, D5)", () => {
+    it("ADR 0019 D5: still accepts the pole's legacy seoul-<ARS> alias", () => {
       const lines = issueLines(checkData(loadCatalog(srcLoader), "journey-routes", citingPole("seoul-20253"), withPoles(), topis()));
 
       expect(lines).toEqual([]);
@@ -173,7 +172,7 @@ describe("loadCatalog journey-routes", () => {
   });
 });
 
-describe("loadCatalog journey-routes with the subway options", () => {
+describe("ADR 0013 D5, ADR 0022 D4: loadCatalog journey-routes with the subway options", () => {
   const revision2 = () => datasetFixture("./fixtures/journey-routes-revision-2.dataset.json");
   const storedTables = (tables = subwayTimetablesFixture()) => ({ parts: tables.map((table) => ({ key: `${table.operator}-${table.line}-${table.dayType}`, data: table })) });
   const withTimetables = () => ({ ...stored(), "subway-timetables": storedTables() });
@@ -228,7 +227,7 @@ describe("loadCatalog journey-routes with the subway options", () => {
   });
 });
 
-describe("loadCatalog journey-routes with the TOPIS options", () => {
+describe("ADR 0013 D5, ADR 0022 D4: loadCatalog journey-routes with the TOPIS options", () => {
   const revision3 = () => datasetFixture("./fixtures/journey-routes-revision-3.dataset.json");
   const proposal = (require("../bus/fixtures/bus-stops-7800-proposal.json") as { stops: Array<Record<string, unknown>> }).stops;
   const storedTables = () => ({ parts: subwayTimetablesFixture().map((table) => ({ key: `${table.operator}-${table.line}-${table.dayType}`, data: table })) });
@@ -280,7 +279,7 @@ describe("loadCatalog journey-routes with the TOPIS options", () => {
   });
 });
 
-describe("loadCatalog journey-routes revision 4", () => {
+describe("ADR 0013 D5, ADR 0022 D4: loadCatalog journey-routes revision 4", () => {
   const revision4 = () => datasetFixture("./fixtures/journey-routes-revision-4.dataset.json");
   const proposal = (require("../bus/fixtures/bus-stops-7800-proposal.json") as { stops: Array<Record<string, unknown>> }).stops;
   const storedTables = () => ({ parts: subwayTimetablesFixture().map((table) => ({ key: `${table.operator}-${table.line}-${table.dayType}`, data: table })) });

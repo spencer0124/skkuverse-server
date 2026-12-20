@@ -1,4 +1,3 @@
-/** ADR 0013 D1, D3, D6. */
 import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
@@ -66,7 +65,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the subway timetables stored by npm run data", () => {
+describe("ADR 0013 D1, ADR 0013 D3: the subway timetables stored by npm run data", () => {
   it("Revision 1: names 18 tables, one part per key, each read back equal to its table", async () => {
     const checked = checkedFixture();
 
@@ -104,7 +103,7 @@ describe("the subway timetables stored by npm run data", () => {
   }, ROUND_TRIP_TIMEOUT_MS);
 });
 
-describe("the subway timetables stored by npm run data, read by SubwayTimetableRepository", () => {
+describe("ADR 0013 D1, ADR 0013 D6: the subway timetables stored by npm run data, read by SubwayTimetableRepository", () => {
   it("reads revision 1's manifest, then each table by its part id, equal to the table pushed", async () => {
     const checked = checkedFixture();
     await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });

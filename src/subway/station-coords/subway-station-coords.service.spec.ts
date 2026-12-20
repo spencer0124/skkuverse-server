@@ -1,4 +1,3 @@
-/** ADR 0013 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeSubwayStationCoordsRepository } from "../../../__tests__/helpers/fakes/subway/subway-station-coords.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -36,7 +35,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("SubwayStationCoordsService.findCoords", () => {
+describe("ADR 0013 D6: SubwayStationCoordsService.findCoords", () => {
   it("answers each served station's stored point", async () => {
     const { repository, coords } = setup();
     repository.storeCoords(stationCoordsFixture());

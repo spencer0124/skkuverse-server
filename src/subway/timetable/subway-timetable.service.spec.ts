@@ -1,4 +1,3 @@
-/** ADR 0017 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeCalendarService } from "../../../__tests__/helpers/fakes/calendar/calendar.service.fake";
 import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topology";
@@ -175,7 +174,7 @@ describe("SubwayTimetableService.isInServiceWindow", () => {
   });
 });
 
-describe("SubwayTimetableService.listPlatformSchedules over the tracked stations", () => {
+describe("ADR 0017 D6: SubwayTimetableService.listPlatformSchedules over the tracked stations", () => {
   const HORIZON_SEC = 10 * 60;
   const MAX_UNOBSERVED_RUN_SEC = 600;
   const RUN_STARTS = ["DX-D1-D04", "DX-D1-4319", "DX-D1-4311", "DX-D1-4312", "S1-2-212"];

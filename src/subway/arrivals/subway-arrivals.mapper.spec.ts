@@ -1,4 +1,3 @@
-/** ADR 0022. */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { Call } from "../../shared/call.wire";
 import type { StoredTrainArrival, SubwayArrivalsDoc } from "../subway.document";
@@ -80,7 +79,7 @@ const call = (status: Call["status"], basis: Call["basis"], instants: Partial<Ca
   ...instants,
 });
 
-describe("toSubwayStationArrivals", () => {
+describe("ADR 0022 D2, ADR 0022 D3: toSubwayStationArrivals", () => {
   it("names the station by its slug, its line, each direction and its neighbors in Korean, and serves each train as a call", () => {
     const response = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
 
@@ -308,7 +307,7 @@ describe("toSubwayStationArrivals", () => {
   });
 });
 
-describe("toPlatformCalls", () => {
+describe("ADR 0022 D1: toPlatformCalls", () => {
   it("is every train of the platform's document, up then down, as the call the station board serves for it, by its run", () => {
     const served = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
     const boardCalls = served.lines[0]!.directions.flatMap((direction) => direction.trains.map(({ trainNo: _trainNo, ...train }) => train));

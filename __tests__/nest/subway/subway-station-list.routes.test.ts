@@ -1,4 +1,3 @@
-/** ADR 0013 D6. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
@@ -169,7 +168,7 @@ describe("GET /subway/stations", () => {
   });
 });
 
-describe("GET /subway/stations with stored coords that lack a station", () => {
+describe("ADR 0013 D6: GET /subway/stations with stored coords that lack a station", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
@@ -194,7 +193,7 @@ describe("GET /subway/stations with stored coords that lack a station", () => {
   });
 });
 
-describe("GET /subway/stations while the stored coords cannot be read", () => {
+describe("ADR 0013 D6: GET /subway/stations while the stored coords cannot be read", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

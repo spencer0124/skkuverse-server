@@ -1,4 +1,3 @@
-/** ADR 0022 D5. */
 import { subwayRegistryFixture } from "../../../../__tests__/helpers/subway/topology";
 import type { Place } from "../../../shared/place.wire";
 import type { ScheduledTrain } from "../subway-timetable.types";
@@ -14,7 +13,7 @@ const rowOf = (direction: "up" | "down", platformIds: readonly string[], express
 const placeOf = (platformId: string): Place | null =>
   platformId === "KR-1-P999" ? null : { kind: "subway_station", id: platformId.toLowerCase(), name: platformId, coords: { lat: 37.3, lng: 126.9 }, platformId, action: null };
 
-describe("toRideStops", () => {
+describe("ADR 0022 D5: toRideStops", () => {
   it.each([
     ["Local: every platform its row calls at between the two", rowOf("down", [GEUMJEONG, GUNPO, DANGJEONG, UIWANG, SKKU]), [GEUMJEONG, SKKU], [GUNPO, DANGJEONG, UIWANG]],
     ["Express: only the platforms its own row calls at", rowOf("down", [GEUMJEONG, UIWANG, SKKU], true), [GEUMJEONG, SKKU], [UIWANG]],
@@ -37,7 +36,7 @@ describe("toRideStops", () => {
   });
 });
 
-describe("toRideStopPlace", () => {
+describe("ADR 0022 D5: toRideStopPlace", () => {
   const registry = subwayRegistryFixture();
   const coordsOf = (stationId: string) => (stationId === "sadang" ? { lat: 37.476746, lng: 126.981597 } : null);
 

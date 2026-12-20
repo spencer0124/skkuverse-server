@@ -1,4 +1,3 @@
-/** ADR 0022 D2. */
 import type { TrainEvent } from "../subway.types";
 import type { LineRoutes } from "../timetable/subway-timetable.types";
 import {
@@ -55,7 +54,7 @@ function history(overrides: Partial<TrainHistory> = {}): TrainHistory {
 
 const latestOf = (histories: ReadonlyMap<string, TrainHistory>, trainNo = "0493") => histories.get(trainNo)?.latest;
 
-describe("toTrainNo", () => {
+describe("ADR 0022 D2: toTrainNo", () => {
   it.each([
     ["K0493", "0493"],
     ["S0491", "0491"],
@@ -432,7 +431,7 @@ describe("toLiveCountdownRows", () => {
   });
 });
 
-describe("toPassedPlatformIds", () => {
+describe("ADR 0022 D2: toPassedPlatformIds", () => {
   const SOUTHBOUND = ["KR-1-P147", "KR-1-P148", "KR-1-P149", "KR-1-P150", "KR-1-P151", "KR-1-P152", "KR-1-P153", "KR-1-P154"];
 
   it.each([

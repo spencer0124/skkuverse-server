@@ -1,4 +1,3 @@
-/** ADR 0017 D7. */
 import { subwayTimetablesFixture } from "../../../__tests__/helpers/subway/timetables";
 import { APPROACH_LEAD_MS } from "../subway.constants";
 import type { SubwayDirection, TrainEvent } from "../subway.types";
@@ -47,7 +46,7 @@ function tick(overrides: Partial<MatchingTick> & Pick<MatchingTick, "events" | "
 
 const matched = (runNo: string, direction: SubwayDirection, platformId: string, lastSeenAt: Date): RunMatch => ({ runNo, direction, platformId, lastSeenAt });
 
-describe("toOneDirectionDestinations", () => {
+describe("ADR 0017 D7: toOneDirectionDestinations", () => {
   it("keeps the destinations the table runs in one direction and leaves out one it names both ways", () => {
     const trains = [...TRAINS, run("1037", "up", "21:20:00", "정자", [GWANGGYO, MIGEUM, JEONGJA])];
 
@@ -60,7 +59,7 @@ describe("toOneDirectionDestinations", () => {
   });
 });
 
-describe("toOneDirectionDestinations over the stored 신분당선 tables", () => {
+describe("ADR 0017 D7: toOneDirectionDestinations over the stored 신분당선 tables", () => {
   const tableTrains = (dayType: string) =>
     subwayTimetablesFixture().find((table) => table.line === "D1" && table.dayType === dayType)!.trains as unknown as ScheduledTrain[];
 
@@ -71,7 +70,7 @@ describe("toOneDirectionDestinations over the stored 신분당선 tables", () =>
   });
 });
 
-describe("matchRuns", () => {
+describe("ADR 0017 D7: matchRuns", () => {
   it.each([
     [-121, []],
     [-120, ["1031"]],

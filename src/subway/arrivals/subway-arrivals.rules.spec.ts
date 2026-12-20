@@ -1,4 +1,3 @@
-/** ADR 0022 D2. */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { SubwayPlatform } from "../subway.types";
 import { findPlatformName, findSubwayStation, toCallStatus, toCallStopsAway } from "./subway-arrivals.rules";
@@ -72,7 +71,7 @@ describe("findPlatformName", () => {
   });
 });
 
-describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
+describe("ADR 0022 D2: toCallStopsAway, the call's stops away", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });
@@ -111,7 +110,7 @@ describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
   });
 });
 
-describe("toCallStatus", () => {
+describe("ADR 0022 D2: toCallStatus", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });

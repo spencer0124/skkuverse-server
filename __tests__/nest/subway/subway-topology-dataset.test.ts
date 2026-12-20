@@ -1,4 +1,3 @@
-/** ADR 0013 D3, D6. */
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
 import type { SubwayTopologyRepository } from "../../../src/subway/topology/subway-topology.repository";
@@ -42,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the subway topology stored by npm run data, read by SubwayTopologyRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: the subway topology stored by npm run data, read by SubwayTopologyRepository", () => {
   it("reads back revision 1 equal to the fixture, every platform and neighbor in its order", async () => {
     await store.create(content, "subway-topology", subwayTopologyFixture(), { by: AUTHOR, now: NOW });
 

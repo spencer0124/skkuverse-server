@@ -1,4 +1,3 @@
-/** ADR 0022 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { journeyRoutesFixture } from "../../../__tests__/helpers/journey/journey-routes";
@@ -48,7 +47,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("JourneyRoutesService.listRoutes", () => {
+describe("ADR 0022 D6: JourneyRoutesService.listRoutes", () => {
   it("serves every stored route in data order, with serverNow", async () => {
     const { service } = setup();
 

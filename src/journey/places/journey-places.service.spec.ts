@@ -1,4 +1,3 @@
-/** ADR 0022 D4. */
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
@@ -22,7 +21,7 @@ function placesService(routePaths = new FakeBusRoutePathService()): JourneyPlace
   return new JourneyPlacesService(index, new BuildingService(asReal<ConstructorParameters<typeof BuildingService>[0]>(buildings)), new SubwayStationsService(), storedStationCoordsService());
 }
 
-describe("JourneyPlacesService.findPlace", () => {
+describe("ADR 0022 D4: JourneyPlacesService.findPlace", () => {
   it("resolves a bus stop through the stop index, named as its stop page names it", async () => {
     const place = await placesService().findPlace("bus_stop:hssc-bus-lot", null, "en");
 

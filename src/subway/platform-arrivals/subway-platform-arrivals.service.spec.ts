@@ -1,4 +1,3 @@
-/** ADR 0012 D5. */
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { FakeSubwayRepository } from "../../../__tests__/helpers/fakes/subway/subway.repository.fake";
 import { storedSubwayTimetableService } from "../../../__tests__/helpers/subway/timetables";
@@ -63,7 +62,7 @@ describe("SubwayPlatformArrivalsService.listPlatformArrivals", () => {
     expect(sourcesOf(served?.doc)).toEqual(Array(6).fill("scheduled"));
   });
 
-  it("serves a fresh stored state with SUBWAY=off, which stops only the poller", async () => {
+  it("ADR 0012 D5: serves a fresh stored state with SUBWAY=off, which stops only the poller", async () => {
     subway.enabled = false;
     const { service, repository } = setup();
     repository.docs.set("S1-4-420", storedAgo(5_000, "S1-4-420"));

@@ -1,4 +1,3 @@
-/** ADR 0022. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { CalendarModule } from "../../../src/calendar/calendar.module";
@@ -80,7 +79,7 @@ function getAt(kst: string, url: string): request.Test {
   return request(httpServer).get(url);
 }
 
-describe("GET /subway/stations/:stationId/arrivals", () => {
+describe("ADR 0022 D3: GET /subway/stations/:stationId/arrivals", () => {
   it("answers hyehwa with its 4호선 line entry and one entry per direction, as the wire publishes it", async () => {
     await trackAt("20:41:00", "seoul-subway-api", []);
 

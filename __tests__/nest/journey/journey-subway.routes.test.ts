@@ -1,4 +1,3 @@
-/** ADR 0022. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingModule } from "../../../src/building/building.module";
@@ -155,7 +154,7 @@ async function stationBoardCall(stationId: string, platformId: string, call: Cal
   return served as Call;
 }
 
-describe("GET /journey/routes with the subway options", () => {
+describe("ADR 0022 D1: GET /journey/routes with the subway options", () => {
   it("rides 4호선 from 혜화 to 금정, transfers, and rides 1호선 to 성균관대 on the first catchable trains", async () => {
     const server = await boot(AT_07_40_KST);
 
@@ -175,7 +174,7 @@ describe("GET /journey/routes with the subway options", () => {
     ]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
-  it("A subway ride's board and alight calls equal the station boards' calls for the same run at both platforms", async () => {
+  it("ADR 0022 D2: A subway ride's board and alight calls equal the station boards' calls for the same run at both platforms", async () => {
     const server = await boot(AT_07_40_KST);
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
     const [line4, line1] = option.legs.filter((leg) => leg.kind === "ride") as Array<Leg & { board: Call; alight: Call }>;
@@ -191,7 +190,7 @@ describe("GET /journey/routes with the subway options", () => {
     expect(line4!.alight).toMatchObject({ runId: line4!.board.runId, basis: "timetable", status: "scheduled", scheduledArrivalAt: "2026-10-20T08:46:00+09:00" });
   }, COLD_APP_TEST_TIMEOUT_MS);
 
-  it("Stops: the 4호선 ride lists 사당 and the 과천선 stations to 금정, and the 1호선 express only 의왕, where it stops", async () => {
+  it("ADR 0022 D5: Stops: the 4호선 ride lists 사당 and the 과천선 stations to 금정, and the 1호선 express only 의왕, where it stops", async () => {
     const server = await boot(AT_07_40_KST);
 
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
@@ -205,7 +204,7 @@ describe("GET /journey/routes with the subway options", () => {
     expect([line1!.board.isExpress, line1!.stops.map(({ place }) => [place.id, place.name, place.platformId, place.action])]).toEqual([true, [["uiwang", "의왕", "KR-1-P152", null]]]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
-  it("Upcoming: the 1호선 ride after 4호선 lists the next two trains at 금정 from now, long before the one the connection boards", async () => {
+  it("ADR 0022 D5: Upcoming: the 1호선 ride after 4호선 lists the next two trains at 금정 from now, long before the one the connection boards", async () => {
     const server = await boot(AT_07_40_KST);
 
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
@@ -220,7 +219,7 @@ describe("GET /journey/routes with the subway options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 });
 
-describe("GET /journey/routes with 혜화's line 4 platform tracked live", () => {
+describe("ADR 0022 D1: GET /journey/routes with 혜화's line 4 platform tracked live", () => {
   const LATE_4305 = {
     ...{ trainNo: "4305", destination: "안산", express: false, arrivalAt: new Date("2026-10-20T07:55:00+09:00"), source: "live" as const, isFirstTrain: false },
     ...{ position: { stationId: "S1-4-418", state: "departed" as const }, isLastRun: false },

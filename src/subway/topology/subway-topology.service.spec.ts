@@ -1,4 +1,3 @@
-/** ADR 0013 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeSubwayTopologyRepository } from "../../../__tests__/helpers/fakes/subway/subway-topology.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -40,7 +39,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("SubwayTopologyService.current", () => {
+describe("ADR 0013 D6: SubwayTopologyService.current", () => {
   it("answers the stored revision with the network joined to its directions and neighbors", async () => {
     const { repository, topology } = setup();
     repository.storeTopology(subwayTopologyFixture());
@@ -174,7 +173,7 @@ describe("SubwayTopologyService.current", () => {
   });
 });
 
-describe("SubwayTopologyService.findCurrent", () => {
+describe("ADR 0013 D6: SubwayTopologyService.findCurrent", () => {
   it("answers the revision current() answers", async () => {
     const { repository, topology } = setup();
     repository.storeTopology(subwayTopologyFixture());

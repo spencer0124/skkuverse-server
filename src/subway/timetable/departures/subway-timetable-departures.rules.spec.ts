@@ -1,4 +1,3 @@
-/** ADR 0022 D2, D6. */
 import type { StopCall } from "../../../shared/call.types";
 import { SUBWAY_STATIONS } from "../../subway.constants";
 import type { NetworkPlatform } from "../../subway.types";
@@ -52,7 +51,7 @@ const LINE4 = table("S1", "4", [HYEHWA, SADANG, GEUMJEONG_4], [
 const query = (from: Date, until = new Date(from.getTime() + 3 * 3_600_000)) => ({ lineId: "4", boardStopId: HYEHWA, alightStopId: GEUMJEONG_4, from, until, lang: "ko" as const });
 const LINE4_RIDE = [scheduleOf(LINE4, HYEHWA), scheduleOf(LINE4, GEUMJEONG_4)] as const;
 
-describe("toLegTrains", () => {
+describe("ADR 0022 D6: toLegTrains", () => {
   it("lists the trains that call at the board platform and then at the alight one, by board time", () => {
     const legTrains = toLegTrains(scheduleOf(LINE4, HYEHWA), scheduleOf(LINE4, GEUMJEONG_4));
 
@@ -97,7 +96,7 @@ describe("toLegTrains", () => {
   });
 });
 
-describe("toTimetableDepartureBoard", () => {
+describe("ADR 0022 D2, ADR 0022 D6: toTimetableDepartureBoard", () => {
   it("serves each train's board and alight calls as the subway board serves a timetable train", () => {
     const board = toTimetableDepartureBoard(...LINE4_RIDE, query(kst(SERVICE_DATE, "08:00:00")));
 
@@ -157,7 +156,7 @@ describe("toTimetableDepartureBoard", () => {
   });
 });
 
-describe("toTimetableDepartureBoard with the board platform's stored calls", () => {
+describe("ADR 0022 D2, ADR 0022 D6: toTimetableDepartureBoard with the board platform's stored calls", () => {
   const RUN_4501 = "4/2026-10-20/4501";
   const live = (expectedAt: string, extra: Partial<StopCall> = {}): StopCall => ({
     ...{ status: "enRoute", expectedArrivalAt: kst(SERVICE_DATE, expectedAt), expectedDepartureAt: null },
@@ -206,7 +205,7 @@ describe("toTimetableDepartureBoard with the board platform's stored calls", () 
   });
 });
 
-describe("toTimetableDepartureBoard with the stops each train passes", () => {
+describe("ADR 0022 D6: toTimetableDepartureBoard with the stops each train passes", () => {
   it("Stops: lists on each departure the stops its door gives for that train's own row, and none without a door's stops", () => {
     const stopsOf = (row: { trainNo: string }) => (row.trainNo === "4501" ? [] : null);
 
