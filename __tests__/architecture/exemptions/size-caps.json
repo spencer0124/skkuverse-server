@@ -32,7 +32,7 @@
     "reason": "ADR 0010 D9, no domain seam: `busGroup` is the one /bus/config body installed apps parse (skkuverse-app/packages/shared/src/bus/parser.ts), its realtime and schedule screens pieces of it rather than flows; the realtime screen's live route fields (`liveEndpoint`, `isLoop`, `capabilities`, ADR 0019) took it past the role cap, and a sibling never imports another sub-module's wire (sub-modules.test.ts)."
   },
   "src/bus/realtime/group/bus-realtime-group.rules.ts": {
-    "max": 138,
+    "max": 137,
     "reason": "ADR 0010 D9, no reachable seam: the trajectory (`toTrajectory`) is built from the same joined position and vehicle rows as the tracked status and the next-stop countdown (`toProgress`, `toNextStopInSec`, `toNamedBuses`, `toStopArrivalMs`), and a sibling sub-module cannot hold them, since `BusRealtimeGroupService` is at the four-dependency constructor cap in eslint.config.js and a parent never imports a child (sub-modules.test.ts)."
   },
   "src/bus/realtime/group/bus-realtime-group.types.ts": {
