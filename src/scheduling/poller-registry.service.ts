@@ -191,8 +191,8 @@ export class PollerRegistryService
     if (!down) void this.pingHealthchecks();
   }
 
-  // WHY: the Healthchecks.io URL is the check's credential, so neither it nor an error message that
-  // may quote it is logged.
+  // WHY: the ping URL is the check's credential, so neither it nor an error message that may quote it
+  // is logged.
   private async pingHealthchecks(): Promise<void> {
     const url = config.healthchecks.pollerPingUrl();
     if (!url) return;
@@ -202,11 +202,11 @@ export class PollerRegistryService
       const res = await fetch(url, { signal: controller.signal });
       await res.body?.cancel();
       if (!res.ok) {
-        logger.warn({ event: "poller.healthchecks_ping_failed", status: res.status }, "Healthchecks.io ping failed");
+        logger.warn({ event: "poller.healthchecks_ping_failed", status: res.status }, "Heartbeat ping failed");
       }
     } catch (err) {
       const reason = err instanceof Error ? err.name : typeof err;
-      logger.warn({ event: "poller.healthchecks_ping_failed", reason }, "Healthchecks.io ping failed");
+      logger.warn({ event: "poller.healthchecks_ping_failed", reason }, "Heartbeat ping failed");
     } finally {
       clearTimeout(timer);
     }

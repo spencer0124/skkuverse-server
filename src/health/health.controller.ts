@@ -6,8 +6,8 @@ import { createLogThrottle } from "../shared/log-throttle.util";
 import logger from "../infra/logger";
 import { PollerRegistryService } from "../scheduling/poller-registry.service";
 
-// WHY: every container's healthcheck (30 s) and the uptime monitors probe /health/ready,
-// so a database outage logs once a minute instead of once per probe.
+// WHY: probes from outside this repository ask /health/ready often, so a database outage logs
+// once a minute instead of once per probe.
 const DB_DOWN_LOG_INTERVAL_MS = 60_000;
 
 // WHY: raw JSON through @Res(), not the { meta, data } envelope (ADR 0010, D6): the container

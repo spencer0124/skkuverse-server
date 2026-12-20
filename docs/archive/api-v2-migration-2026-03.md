@@ -609,7 +609,7 @@ headers['X-Platform'] = Platform.operatingSystem;
 | `X-Request-Id` | UUID (e.g., `6a0d4d28-7279-4be6-a2d7-82988baf8026`) | Unique per request. Store for error reporting. |
 | `X-Response-Time` | `12.3ms` | Server processing time |
 
-**Optional Flutter usage**: Store `X-Request-Id` from the last failed request. When user reports "앱이 안 돼요", show/copy the request ID for BetterStack log searching.
+**Optional Flutter usage**: Store `X-Request-Id` from the last failed request. When user reports "앱이 안 돼요", show/copy the request ID for log searching.
 
 ```dart
 // In ApiClient response handling
