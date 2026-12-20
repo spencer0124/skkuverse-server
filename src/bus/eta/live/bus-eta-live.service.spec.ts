@@ -1,28 +1,4 @@
-/**
- * `shuttle-eta-live`: the window, the 10-minute cadence, one call
- * per window, fixing at departure, the fallback, fixed values never changing,
- * failure reporting and the daily cap. Ticks take an explicit `now`, over an
- * in-memory store with writeEtas' frozen-skip rule.
- *
- * By travel model (ADR 0015, D7): a bus-lane run's value is the
- * route forced through the corridor with the probe's corridor time in place
- * of the car time; it falls back to the car route when the probe cannot
- * answer or fails; one call per model; the probe primed once, ten minutes
- * before a bus-lane window opens; and a TOPIS failure reported until a
- * position request succeeds, whatever NAVER does.
- *
- * Over the stored corridor: the tick reads it once,
- * only when a bus-lane run is due or a corridor failure is held, and hands its
- * snapshot to the travel model; never read, a bus-lane run is served the
- * unforced route marked `car` with no position request, and the tick rejects
- * after storing, until the first tick after a push, while car runs are
- * unaffected.
- *
- * Over the stored schedule content, through the
- * real BusEtaService and BusScheduleService: content never read rejects the
- * tick with no directions call, which the poller registry reports as failing,
- * and a suspension stored in the content plans no run.
- */
+// docs/decisions/0015-campus-shuttles.md
 import moment from "moment-timezone";
 import { DailyCapError } from "../../../shared/daily-cap.error";
 import { UpstreamError } from "../../../infra/upstream.error";
@@ -48,7 +24,7 @@ import type { BusEtaRepository } from "../bus-eta.repository";
 import { BusEtaService } from "../bus-eta.service";
 import type { LiveTravel } from "./bus-eta-live.types";
 
-const DATE = "2026-10-12"; // a Monday
+const DATE = "2026-10-12";
 const SEQ: EtaSequence = {
   serviceId: "campus-inja",
   routeType: "regular",
@@ -60,7 +36,6 @@ const SEQ: EtaSequence = {
 };
 const OFFSETS = [0, 4500, 4620];
 
-// A car-only travel model: a lane or probe call fails the test.
 function carTravel(fetchOffsets: LiveTravel["fetchOffsets"]): LiveTravel {
   const noLaneCall = () => Promise.reject(new Error("no lane or probe call expected"));
   return { strategyOfRun: () => ({ strategy: "car" }), fetchOffsets, corridor: noLaneCall, fetchCorridorRoute: noLaneCall, legTime: noLaneCall, prime: noLaneCall };
@@ -111,7 +86,6 @@ describe("BusEtaLiveService.tick", () => {
 
     // Act
     for (let m = 0; m <= 30; m++) await poller.tick(at("09:00", m * 60));
-    // 09:00, 09:10, 09:20, 09:30: a 9.5-minute-old value is refreshed on the next minute tick.
 
     // Assert
     expect(fetchOffsets).toHaveBeenCalledTimes(4);
@@ -164,7 +138,6 @@ describe("BusEtaLiveService.tick", () => {
     for (let m = 0; m < 10; m++) await expect(poller.tick(at("10:00", m * 60))).rejects.toThrow("timed out");
     expect(fetchOffsets).toHaveBeenCalledTimes(11);
 
-    // 10:10: no more calls for it; the 09:50 value (10 minutes before departure) is fixed.
     await expect(poller.tick(at("10:10"))).rejects.toThrow("timed out");
     expect(fetchOffsets).toHaveBeenCalledTimes(11);
     expect(doc("10:00")).toMatchObject({ frozen: true, fetchedAt: at("09:50"), frozenAt: at("10:10"), offsetsSec: OFFSETS });
@@ -205,9 +178,7 @@ describe("BusEtaLiveService.tick", () => {
     await expect(poller.tick(at("09:00"))).rejects.toBe(down);
     expect(doc("10:00")).toBeUndefined();
 
-    // 09:00:30 makes the retry call (no value yet) and succeeds: the outage is over.
     await expect(poller.tick(at("09:00", 30))).resolves.toEqual({ calls: 1, written: 1 });
-    // A tick that needs no call while healthy resolves.
     await expect(poller.tick(at("09:01"))).resolves.toEqual({ calls: 0, written: 0 });
   });
 
@@ -219,7 +190,6 @@ describe("BusEtaLiveService.tick", () => {
 
     // Act & Assert
     await expect(poller.tick(at("09:00"))).rejects.toBe(down);
-    // Outside any window: no call is needed, but nothing has proven NAVER back.
     await expect(poller.tick(at("12:00"))).rejects.toBe(down);
   });
 
@@ -260,7 +230,6 @@ const BUS_LANE_TRAVEL = { model: "busLane", corridorCarSec: 1920, corridorSec: 1
 const TOPIS_DOWN = new UpstreamError("TOPIS outage (getBusPosByRtid 228000175, 503)", "topis", { failure: { kind: "outage", status: 503 } });
 const CORRIDOR = corridorSnapshot();
 
-// The lane config's rule: campus-inja southbound and campus-jain northbound in lane hours, 07:00 to 21:00.
 function laneHours(r: Pick<EtaRun, "serviceId" | "time">): SequenceStrategy {
   if (r.time < "07:00" || r.time >= "21:00") return { strategy: "car" };
   return { strategy: "busLane", direction: r.serviceId === "campus-inja" ? "southbound" : "northbound" };
@@ -406,12 +375,9 @@ describe("BusEtaLiveService.tick failures by travel model", () => {
     await live.tick(at("13:00")).catch(() => undefined);
 
     // Act & Assert
-    // 13:05: no call is due.
     await expect(live.tick(at("13:05"))).rejects.toBe(TOPIS_DOWN);
-    // 20:30: only the 21:30 car run is due, and its NAVER call succeeds.
     await expect(live.tick(at("20:30"))).rejects.toBe(TOPIS_DOWN);
     expect(travel.fetchOffsets).toHaveBeenCalledTimes(2);
-    // 14:00: fixing the run at departure asks the probe again, which answers.
     await expect(live.tick(at("14:00"))).resolves.toMatchObject({ calls: 1 });
     await expect(live.tick(at("14:01"))).resolves.toEqual({ calls: 0, written: 0 });
   });
@@ -479,7 +445,6 @@ describe("BusEtaLiveService.tick priming", () => {
 
 const COMMUTE: EtaSequence = { serviceId: "commute-jamsil", routeType: "down", stops: [SEQ.stops[0]!, SEQ.stops[2]!] };
 
-// The commute shuttle is a car sequence; the campus shuttle follows the lane hours.
 const commuteByCar = (r: EtaRun): SequenceStrategy => (r.serviceId === COMMUTE.serviceId ? { strategy: "car" } : laneHours(r));
 
 describe("BusEtaLiveService.tick over the stored corridor", () => {
@@ -556,7 +521,6 @@ describe("BusEtaLiveService.tick over the stored corridor", () => {
 
   it("keeps rejecting while no corridor reads, and resolves at the first tick after a push, with no bus-lane run due", async () => {
     // Arrange
-    // 18:10: the 18:15 run is in its window; at 18:40 it is past departure, so no bus-lane call is due.
     const { live, travel } = laneSetup(["18:15"]);
     travel.corridor.mockResolvedValueOnce(null);
     await expect(live.tick(at("18:10"))).rejects.toBeInstanceOf(BusEtaLaneUnavailableError);
@@ -572,7 +536,6 @@ describe("BusEtaLiveService.tick over the stored corridor", () => {
 });
 
 describe("BusEtaLiveService.tick over the stored schedule content", () => {
-  // Monday 2026-10-12, 09:30 KST: the 10:00 run is inside its live window.
   const NOW = at("09:30");
   const clock = { now: () => NOW };
   const WEEKDAYS = [
@@ -638,7 +601,6 @@ describe("BusEtaLiveService.tick after the schedule content recovers", () => {
 
   it("resolves the first tick after the content is pushed, with no NAVER call to clear the failure", async () => {
     // Arrange
-    // 07:00 KST: the 10:00 run's live window opens at 09:00, so no tick here calls NAVER.
     let now = at("07:00");
     const clock = { now: () => now };
     const content = new FakeBusScheduleContentRepository();
@@ -660,7 +622,6 @@ describe("BusEtaLiveService.tick after the schedule content recovers", () => {
     for (const [name, doc] of pushed.datasets) content.datasets.set(name, doc);
 
     // Act
-    // One dataset TTL later, the next read sees the pushed content.
     now = at("07:02");
     const tick = await live.tick(now);
 

@@ -1,14 +1,3 @@
-/**
- * BusEtaProbeService over a scripted TOPIS client and an in-memory span store,
- * on revision 1 of the stored corridor, which each call is handed as a
- * snapshot: at most one request per probe route and minute,
- * shared by both directions; no corridor time without a snapshot 5 to 15
- * minutes older; a corridor time once a prime ten minutes earlier gives every
- * bus a partner, with its spans recorded once; every client failure,
- * the daily cap included, rejecting for the live tick to handle; and a new
- * corridor revision starting the pairing over, since along-distances of two
- * revisions do not compare.
- */
 import { corridorFixture, corridorSnapshot } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
 import { FakeBusEtaProbeClient } from "../../../../__tests__/helpers/fakes/bus/bus-eta-probe.client.fake";
 import { FakeBusEtaProbeRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta-probe.repository.fake";
@@ -21,7 +10,6 @@ import { BusEtaProbeService } from "./bus-eta-probe.service";
 import type { LanePosition } from "./bus-eta-probe.types";
 
 const MINUTE_MS = 60_000;
-// Friday 2026-10-16 20:44 KST.
 const NOW = new Date("2026-10-16T11:44:00.000Z");
 const minutesBefore = (minutes: number) => new Date(NOW.getTime() - minutes * MINUTE_MS);
 
@@ -29,7 +17,6 @@ const CORRIDOR = corridorSnapshot();
 const { centerline } = CORRIDOR.corridor;
 const PROBE_ROUTE_IDS = ["200000205", "228000174", "228000175"];
 
-// 8800 southbound runs through sections 45–56; the centerline has a vertex about every 200 m.
 function southbound8800(vertices: number[], seenAt: Date): LanePosition[] {
   const dataTm = new Date(seenAt.getTime() - 45_000);
   return vertices.map((vertex, k) => ({ vehId: `bus-${k}`, ...centerline[vertex]!, sectOrd: 50, dataTm }));
@@ -78,7 +65,6 @@ describe("BusEtaProbeService.legTime", () => {
     const leg = await probe.legTime(CORRIDOR, "southbound", NOW);
 
     // Assert
-    // Each bus covered about 8 km in ten minutes, about 48 km/h, over most of the 26.4 km leg.
     expect(leg).toMatchObject({ kind: "probe", spanCount: 3 });
     if (leg.kind !== "probe") throw new Error("expected a corridor time");
     expect(leg.coverage).toBeGreaterThan(0.85);
@@ -192,7 +178,6 @@ describe("BusEtaProbeService.legTime after a corridor push", () => {
     await probe.legTime(pushed, "southbound", NOW);
 
     // Assert
-    // Revision 1's fixes are ten minutes old, the partner age a span prefers; only revision 2's five-minute-old ones may pair.
     const fromAts = [...spans.spans.values()].map((span) => span.fromAt);
     expect(fromAts).toEqual(Array.from({ length: 3 }, () => new Date(minutesBefore(5).getTime() - 45_000)));
   });

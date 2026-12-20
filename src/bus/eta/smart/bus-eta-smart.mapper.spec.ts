@@ -1,14 +1,4 @@
-/**
- * applyEstimates fills an entry's estimated stops from a served estimate and
- * names its source, and leaves an entry as stored when its route type is not
- * opted in, its stopTimes do not fit the sequence, or no estimate fits. A
- * scheduled stop after the first holds the bus until its stored time.
- * toDayRuns reads each entry of a day as a run once: its departure and stop
- * times as instants, the served estimate and the latest one at its estimated
- * stops, and whether it is the day's last run of its route type.
- * withStatusMessage gives a status other than active its reason in the request
- * language; an ended service is an active view with an ended day, so it needs none (ADR 0015, D9).
- */
+// docs/decisions/0015-campus-shuttles.md
 import type { SmartSchedule } from "../../schedule/bus-schedule.wire";
 import type { SequenceStop } from "../../stops/bus-stops.types";
 import { applyEstimates, toDayRuns, withStatusMessage } from "./bus-eta-smart.mapper";
@@ -60,7 +50,6 @@ describe("applyEstimates", () => {
 });
 
 describe("applyEstimates with a second scheduled boarding stop", () => {
-  // The Gangnam-Yangjae morning run: Gangnam 07:40, Yangjae 07:45 on the timetable, then campus.
   const UP: Record<string, SequenceStop[]> = {
     up: [
       { stopId: "gangnam-exit5", action: "board", timing: "scheduled" },
@@ -85,7 +74,6 @@ describe("applyEstimates with a second scheduled boarding stop", () => {
     const stopTimes = run([0, 120, 3000]);
 
     // Assert
-    // 07:45 + (3000 − 120) s = 08:33, not 07:40 + 3000 s = 08:30.
     expect(stopTimes).toEqual(["07:40", "07:45", "08:33"]);
   });
 

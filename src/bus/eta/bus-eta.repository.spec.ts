@@ -1,10 +1,3 @@
-/**
- * BusEtaRepository over a mocked Mongo seam (src/infra/db): the frozen skip,
- * the offsets-length guard, the reads' filters and bounds, and the indexes it
- * ensures at boot, only with SHUTTLE_ETA on. A live value's travel model is
- * stored with it and never outlives it, and a document from before the model
- * existed reads as it was stored.
- */
 jest.mock("../../infra/db", () => ({ getClient: jest.fn(), HOT_READ_MAX_TIME_MS: 3_000 }));
 jest.mock("../../infra/config", () => ({ mongo: { dbName: "bus_campus_test" }, shuttleEta: { enabled: true } }));
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
@@ -28,8 +21,6 @@ const RUN: EtaRun = {
 };
 const FETCHED = new Date("2026-10-12T00:20:00.000Z");
 
-// WHY: a live document as the live poller writes it (live/bus-eta-live.mapper.ts); a root spec does not import
-// a child flow.
 function liveEstimate(run: EtaRun, { offsetsSec, fetchedAt }: { offsetsSec: number[]; fetchedAt: Date }): ShuttleEtaDoc {
   const expiresAt = new Date(run.departAt.getTime() + 8 * 24 * 60 * 60_000);
   return { _id: etaDocId(run, "live"), kind: "live", ...run, offsetsSec, source: "naver", fetchedAt, expiresAt };
@@ -196,7 +187,6 @@ describe("BusEtaRepository travel model", () => {
 });
 
 describe("BusEtaRepository.listFixedEstimates", () => {
-  // 04:00 KST on Tuesday 2026-10-20.
   const NOW = new Date("2026-10-19T19:00:00.000Z");
   const FIXED = {
     _id: "campus-inja|regular|2026-10-13|13:30|live",

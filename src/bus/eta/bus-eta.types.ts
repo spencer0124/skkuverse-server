@@ -3,9 +3,7 @@ import type { LatLng } from "../../shared/lat-lng.types";
 export interface EtaRun {
   serviceId: string;
   routeType: string;
-  /** WHY: YYYY-MM-DD in KST. */
   date: string;
-  /** WHY: HH:mm, the departure from the first stop. */
   time: string;
   departAt: Date;
 }
@@ -39,6 +37,4 @@ export interface OffsetCheck {
 
 export type DirectionsProvider = "naver" | "tmap";
 
-// WHY: "auth" is a revoked or wrong key (401/403), which no retry fixes; "api" an HTTP 200 whose body reports a
-// failure; "implausible" a route the clients' plausibility checks refuse.
 export type DirectionsFailure = "auth" | "http" | "timeout" | "reset" | "network" | "api" | "implausible";

@@ -8,10 +8,6 @@ import type { EtaRun, EtaSequence, OffsetCheck, SequenceLength, SequenceRef } fr
 
 const MAX_STOP_DISTANCE_M = 150;
 
-/**
- * WHY: a resolved day's runs of one route type. An entry counts only when its `stopTimes` has one item per sequence
- * stop; two entries at the same time are one run: the estimate is a travel time, the same for every bus then.
- */
 export function runsOfDay(day: ScheduleDay, { serviceId, routeType, sequenceLength }: SequenceRef): EtaRun[] {
   if (day.display !== "schedule") return [];
   const seen = new Set<string>();
@@ -24,8 +20,6 @@ export function runsOfDay(day: ScheduleDay, { serviceId, routeType, sequenceLeng
   });
 }
 
-// WHY: a bus-stops push refuses an opted-in sequence that is missing, holds a label or lacks coordinates, so a
-// throw here means the push checks and this disagree.
 export function toEtaSequences(catalog: Readonly<ScheduleStopCatalog>, optIns: EtaOptIns): EtaSequence[] {
   const coords = new Map(catalog.stops.map((s) => [s.id, s.coords]));
   const coordsOf = (stopId: string | undefined): LatLng => {
@@ -47,7 +41,6 @@ export function toSequenceLength(sequences: readonly EtaSequence[]): SequenceLen
   return (serviceId, routeType) => lengths.get(`${serviceId}|${routeType}`);
 }
 
-/** WHY: a router's stop times never run backwards and add up to its own route total, within a tolerance. */
 export function orderAndTotalIssue(offsets: readonly number[], { routeTotal, maxMismatch, unit }: OffsetCheck): string | null {
   for (const [index, offset] of offsets.entries()) {
     const previous = offsets[index - 1];
@@ -58,7 +51,6 @@ export function orderAndTotalIssue(offsets: readonly number[], { routeTotal, max
   return `the stop times add up to ${total} ${unit} but the route total is ${routeTotal} ${unit}`;
 }
 
-// WHY: a router that avoids campus roads drops a stop on an outside road, which shows as a stop far from its point.
 export function stopDistanceIssue(stop: LatLng, point: LatLng, index: number): string | null {
   const meters = haversineM(point, stop);
   if (meters <= MAX_STOP_DISTANCE_M) return null;

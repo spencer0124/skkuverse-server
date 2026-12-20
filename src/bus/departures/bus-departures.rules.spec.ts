@@ -1,7 +1,4 @@
-/**
- * The stops a bus ride passes between its board and alight stops (ADR 0022, D5, amended 2026-10-26): in travel order,
- * never either end, and none the run passes without stopping, which the caller names.
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import { toStopsBetween } from "./bus-departures.rules";
 
 const STOPS = ["a", "b", "c", "d", "e"];

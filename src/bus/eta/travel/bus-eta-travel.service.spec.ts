@@ -1,12 +1,3 @@
-/**
- * BusEtaTravelService, the live flow's door to the travel model, over a
- * scripted NAVER client, the lane strategies, the stored corridor
- * and the probe on a scripted TOPIS client: a
- * run's strategy from the lane strategies, the stored corridor's snapshot, the
- * car route through the stops only, the bus-lane route forced through the
- * snapshot's corridor ends with the corridor's own car time, and the probe's
- * leg time and priming over the snapshot.
- */
 import { corridorFixture, corridorSnapshot } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
 import { FakeBusEtaLaneRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta-lane.repository.fake";
 import { FakeBusEtaProbeClient } from "../../../../__tests__/helpers/fakes/bus/bus-eta-probe.client.fake";
@@ -28,7 +19,6 @@ import { BusEtaProbeService } from "../probe/bus-eta-probe.service";
 import type { BusEtaTravelClient } from "./bus-eta-travel.client";
 import { BusEtaTravelService } from "./bus-eta-travel.service";
 
-// Friday 2026-10-16 13:00 KST.
 const NOW = new Date("2026-10-16T04:00:00.000Z");
 const STOPS: LatLng[] = [
   { lat: 37.587367, lng: 126.993643 },

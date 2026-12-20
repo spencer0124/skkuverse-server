@@ -16,15 +16,13 @@ export class BusEtaTravelClient extends BusEtaClient {
     return toNaverOffsets(await this.fetchDirections(stops, credentials, opts), stops);
   }
 
-  // QUIRK(naver): Directions 5 takes at most 5 waypoints, so a longer route is refused before the call.
+  // NAVER Directions 5 takes at most 5 waypoints, so a longer route is refused before the call.
   async fetchRouteTimes(points: readonly RoutePoint[], credentials: NaverCredentials, opts: { retryDelayMs?: number } = {}): Promise<RouteTimes> {
     if (points.length - 2 > MAX_WAYPOINTS) throw new Error(`a route takes at most ${MAX_WAYPOINTS} points between its ends, got ${points.length - 2}`);
     const res = await this.fetchDirections(points.map((point) => point.at), credentials, opts);
     return toNaverRouteTimes(res, points);
   }
 
-  // QUIRK(naver): one Directions 5 call for a whole route, as start, waypoints and goal; the keys travel in
-  // headers only. Retries once, 3 s later, on a timeout, a reset or a 5xx.
   private async fetchDirections(points: readonly LatLng[], credentials: NaverCredentials, opts: { retryDelayMs?: number }): Promise<NaverDirectionsResponse> {
     const [first] = points;
     const last = points.at(-1);

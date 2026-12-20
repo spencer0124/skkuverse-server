@@ -1,9 +1,3 @@
-/**
- * toNaverOffsets reads the travel time to each stop from a NAVER Directions 5
- * response, over the live response captured on 2026-10-09 for
- * campus-inja.regular, and rejects implausible routes; and the route a bus-lane run is forced through: the corridor ends
- * as vias after the first stop, and the corridor's own leg.
- */
 import fs from "fs";
 import path from "path";
 import { BusEtaDirectionsError } from "../bus-eta.error";
@@ -11,11 +5,9 @@ import type { LatLng } from "../../../shared/lat-lng.types";
 import { toCorridorRoute, toCorridorRoutePoints, toNaverOffsets, toNaverRouteTimes } from "./bus-eta-travel.rules";
 import type { NaverDirectionsResponse, RoutePoint } from "./bus-eta-travel.types";
 
-
 const FIXTURE: NaverDirectionsResponse = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../../../../__tests__/nest/bus/fixtures/naver-directions-inja.json"), "utf8"),
 );
-// Student center bus lot → N Center → Welfare Hall
 const STOPS: LatLng[] = [
   { lat: 37.587367, lng: 126.993643 },
   { lat: 37.292298, lng: 126.975057 },
@@ -72,7 +64,7 @@ describe("toNaverOffsets", () => {
   it("Drop-off snapped to an outside road: rejects a stop more than 150 m from where the route places it", () => {
     // Arrange
     const moved = [...STOPS];
-    moved[2] = { lat: 37.293999 + 0.00225, lng: 126.973183 }; // about 250 m north
+    moved[2] = { lat: 37.293999 + 0.00225, lng: 126.973183 };
 
     // Act
     const err = rejection(() => toNaverOffsets(fixture(), moved));
@@ -102,7 +94,6 @@ describe("toNaverOffsets", () => {
     expect(err.retryable).toBe(false);
   });
 });
-
 
 describe("toNaverOffsets characterization: stops-only output pinned before the parser takes via points", () => {
   it("pins the offsets of a two-stop sequence, whose guide has a goal and no waypoint", () => {
@@ -139,11 +130,6 @@ describe("toNaverOffsets characterization: stops-only output pinned before the p
   });
 });
 
-/**
- * A synthetic forced route (stop, via, via, stop) along a straight path north,
- * never captured: the guide's 87, 87 and 88 entries sit on path points 2, 4
- * and 6, at 100, 700 and 820.5 s.
- */
 const PATH: Array<[number, number]> = [0, 1, 2, 3, 4, 5, 6].map((k) => [127.0, 37.3 + k * 0.01]);
 const pathPoint = (k: number): LatLng => ({ lat: PATH[k]![1], lng: PATH[k]![0] });
 const FORCED_POINTS: RoutePoint[] = [

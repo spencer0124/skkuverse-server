@@ -1,8 +1,3 @@
-/**
- * The live shuttle_eta document: a NAVER value expires 8 days
- * after its departure, and a fixed one says when it was fixed; a bus-lane run's
- * value records its travel model, and any other carries no `travel` key.
- */
 import type { EtaRun } from "../bus-eta.types";
 import { liveDoc } from "./bus-eta-live.mapper";
 

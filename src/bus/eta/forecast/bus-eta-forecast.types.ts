@@ -1,6 +1,6 @@
 export interface TmapFeature {
   type: "Feature";
-  /** QUIRK(tmap): [lng, lat]. */
+  /** [lng, lat]. */
   geometry: { type: "Point"; coordinates: [number, number] } | { type: "LineString"; coordinates: Array<[number, number]> };
   properties: {
     index?: number;

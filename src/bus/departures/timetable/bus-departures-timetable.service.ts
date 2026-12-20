@@ -11,7 +11,6 @@ import { toStopPlace } from "../bus-departures.mapper";
 import { toKstDayStart, toLegStopIds, toLegStops, toTimetableBoard } from "./bus-departures-timetable.rules";
 import type { LegStopsByRouteType } from "./bus-departures-timetable.types";
 
-// SEE: docs/decisions/0022-journey-and-call-spec.md (D6): the door for timetabled shuttles, read through the smart view's caches.
 @Injectable()
 export class BusDeparturesTimetableService implements DepartureSource {
   constructor(
@@ -29,8 +28,6 @@ export class BusDeparturesTimetableService implements DepartureSource {
     return stops === null ? board : { ...board, stops };
   }
 
-  // WHY: read from the start of the KST day, so a run's first and last flags see the runs that already left; the
-  // following week is read only when nothing follows the window, as the stop page reads it.
   private async listRunBoard(query: DepartureQuery, legStops: LegStopsByRouteType): Promise<DepartureBoard> {
     const headsign = t(`busconfig.service.${query.lineId}`, query.lang);
     const from = toKstDayStart(query.from);
@@ -41,7 +38,6 @@ export class BusDeparturesTimetableService implements DepartureSource {
     return toTimetableBoard(withFollowing.runs, query, { legStops, headsign });
   }
 
-  // WHY: a stop with no coords cannot be drawn, so the leg lists none rather than some (ADR 0022, D4).
   private toStopPlaces({ catalog }: BusStopsSnapshot, stopIds: readonly string[] | null, lang: SupportedLang): Place[] | null {
     const places = (stopIds ?? []).map((id) => {
       const stop = catalog.stops.find((candidate) => candidate.id === id);

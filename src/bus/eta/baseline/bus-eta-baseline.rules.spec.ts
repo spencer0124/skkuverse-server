@@ -1,6 +1,3 @@
-/**
- * The baseline rules: refreshCutoff is the latest 04:00 KST at or before now.
- */
 import moment from "moment-timezone";
 import { refreshCutoff } from "./bus-eta-baseline.rules";
 

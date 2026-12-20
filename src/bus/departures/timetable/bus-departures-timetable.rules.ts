@@ -25,7 +25,6 @@ function toLegStopsOf(sequence: readonly SequenceStop[], boardStopId: string, al
   return alightStop === undefined ? null : { board, alight: { index: alightIndex, action: alightStop.action } };
 }
 
-/** WHY: a route type serves a leg only when its sequence calls at the board stop and, after it, at the alight stop. */
 export function toLegStops(sequences: Sequences | undefined, boardStopId: string, alightStopId: string | null): LegStopsByRouteType {
   const entries = Object.entries(sequences ?? {}).flatMap(([routeType, sequence]) => {
     const legStops = toLegStopsOf(sequence, boardStopId, alightStopId);
@@ -34,7 +33,6 @@ export function toLegStops(sequences: Sequences | undefined, boardStopId: string
   return new Map(entries);
 }
 
-/** WHY: a leg's stops between its two, listed only when every route type serving it calls at the same catalog stops. */
 export function toLegStopIds(sequences: Sequences | undefined, legStops: LegStopsByRouteType): string[] | null {
   const idLists = [...legStops].map(([routeType, { board, alight }]) =>
     alight === null ? null : toStopsBetween(sequences?.[routeType] ?? [], { boardIndex: board.index, alightIndex: alight.index }).map((stop) => stop.stopId ?? null),
@@ -48,7 +46,6 @@ export function toKstDayStart(at: Date): Date {
   return moment(at).tz(KST_TIME_ZONE).startOf("day").toDate();
 }
 
-// WHY: every route type of the service is one line here (ADR 0022, D7), so a run's first and last are its day's across them.
 function toDayEnds(runs: readonly ShuttleRun[]): ReadonlyMap<string, DayEnds> {
   const endsByDate = new Map<string, DayEnds>();
   for (const { date, departureAt } of runs) {
@@ -59,14 +56,12 @@ function toDayEnds(runs: readonly ShuttleRun[]): ReadonlyMap<string, DayEnds> {
   return endsByDate;
 }
 
-// WHY: an alight with no time there cannot be placed, so the planner falls back to the leg's ride minutes.
 function toDeparture(run: ShuttleRun, { board, alight }: LegStops, identity: RunIdentity): Omit<Departure, "lineId"> {
   const alightCall: StopCall | null = alight && toTimetabledCall(run.stopTimes[alight.index] ?? NO_STOP_TIME, alight.action, identity);
   const boardCall = toTimetabledCall(run.stopTimes[board.index] ?? NO_STOP_TIME, board.action, identity);
   return { board: boardCall, alight: alightCall && toCallTime(alightCall) ? alightCall : null, observedAt: run.estimate?.updatedAt ?? null };
 }
 
-/** WHY: the runs that call at both stops, joined by run, by board time; listed from the current minute, as the stop page lists them. */
 export function toTimetableBoard(runs: readonly ShuttleRun[], query: DepartureQuery, { legStops, headsign }: { legStops: LegStopsByRouteType; headsign: string }): DepartureBoard {
   const served = runs.flatMap((run) => {
     const stops = legStops.get(run.routeType);

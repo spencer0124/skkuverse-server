@@ -1,8 +1,3 @@
-/**
- * toCorridorSnapshot: one stored `bus-lane-corridor` revision as the live tick reads it:
- * the revision, the centerline with its boundaries, the probe routes in their stored order, each direction's entry
- * and exit, and each direction's leg bounds, the entry and the exit projected onto the centerline.
- */
 import { corridorFixture } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
 import { toCorridorSnapshot } from "./bus-eta-lane.mapper";
 import { toLegBounds } from "./bus-eta-lane.rules";

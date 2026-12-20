@@ -1,8 +1,3 @@
-/**
- * The bus_lane_spans document: one id per bus and pair of GPS times, so a
- * span recorded again is the same document, and a life of 90 days after
- * its later fix.
- */
 import { spanDoc } from "./bus-eta-probe.mapper";
 import type { LaneSpan } from "./bus-eta-probe.types";
 

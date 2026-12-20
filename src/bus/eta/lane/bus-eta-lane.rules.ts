@@ -5,8 +5,6 @@ import type { EtaRun } from "../bus-eta.types";
 import { LANE_HOURS, MAX_ENTRY_EXIT_OFFSET_M } from "./bus-eta-lane.constants";
 import type { CorridorEnds, LaneConfigIssue, LaneCorridor, LaneCorridorData, LaneDirection, LaneHours, LaneStrategies, LegBounds, ProbeRoute, SequenceKey, SequenceStrategy } from "./bus-eta-lane.types";
 
-// WHY: the corridor script writes the last boundary as the length rounded to the meter; a larger gap means the
-// centerline changed without its boundaries.
 const MAX_END_MISMATCH_M = 1;
 
 const CAR: SequenceStrategy = { strategy: "car" };
@@ -34,7 +32,6 @@ function laneHoursIssues(hours: LaneHours): LaneConfigIssue[] {
   return hours.from < hours.to ? [] : [{ path: ["laneHours"], message: `from ${hours.from} must be before to ${hours.to}` }];
 }
 
-/** WHY: the strategies and lane hours are code, checked against each bus-stops revision's sequences, naming every issue. */
 export function assertLaneStrategies(strategies: LaneStrategies, sequences: readonly SequenceKey[], hours: LaneHours = LANE_HOURS): void {
   const issues = [...strategyIssues(strategies, sequences), ...laneHoursIssues(hours)];
   if (issues.length > 0) throw new Error(`bus-eta-lane.constants.ts: ${issues.map(({ path, message }) => `${path.join(".")}: ${message}`).join("; ")}`);
@@ -91,7 +88,6 @@ export function corridorIssues(data: LaneCorridorData): LaneConfigIssue[] {
   return [...boundaryIssues(data.corridor), ...routes, ...entryExitIssues(data, "southbound"), ...entryExitIssues(data, "northbound")];
 }
 
-/** WHY: lane hours compare the run's KST departure, `from` inclusive and `to` exclusive, so a 21:00 run is a car run. */
 export function strategyOfRun(config: { strategies: LaneStrategies; laneHours: LaneHours }, run: SequenceKey & Pick<EtaRun, "time">): SequenceStrategy {
   const strategy = strategyOf(config.strategies, run);
   const { from, to } = config.laneHours;

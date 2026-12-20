@@ -1,8 +1,3 @@
-/**
- * BusEtaTravelClient over a mocked axios and the captured response: the call it
- * sends (start, waypoints and goal as lng,lat, the keys in headers only) and
- * its one retry.
- */
 import fs from "fs";
 import path from "path";
 import { BusEtaDirectionsError } from "../bus-eta.error";
@@ -22,7 +17,6 @@ const mockedGet = axios.get as jest.Mock;
 const FIXTURE: NaverDirectionsResponse = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../../../../__tests__/nest/bus/fixtures/naver-directions-inja.json"), "utf8"),
 );
-// Student center bus lot → N Center → Welfare Hall
 const STOPS: LatLng[] = [
   { lat: 37.587367, lng: 126.993643 },
   { lat: 37.292298, lng: 126.975057 },
@@ -107,10 +101,6 @@ describe("BusEtaTravelClient.fetchOffsets", () => {
   });
 });
 
-/**
- * A synthetic forced route, never captured: start, two via points and goal on
- * a straight path north, reached at 0, 100, 700 and 820 s.
- */
 const PATH: Array<[number, number]> = [
   [127.0, 37.3],
   [127.0, 37.31],

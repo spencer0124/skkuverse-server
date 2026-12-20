@@ -1,9 +1,3 @@
-/**
- * BusEtaClient, the base of the two directions clients: one retry after a
- * timeout, a reset or a 5xx, none after an authentication error, and every
- * failure leaving as a BusEtaDirectionsError with the provider, a kind and a
- * status, never the axios error that holds the request config.
- */
 import axios from "axios";
 import { BusEtaClient } from "./bus-eta.client";
 import { BusEtaDirectionsError } from "./bus-eta.error";

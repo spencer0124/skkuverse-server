@@ -1,13 +1,4 @@
-/**
- * What the timetabled-shuttle door decides (ADR 0022, D6; docs/archive/transit-route-planner-2026-10.md "Producers"): where a
- * service's sequence places a leg's board and alight stops for each route type, with the alight after the board; the
- * departures of every route type that calls at both, joined by run, a board call and an alight call of the same run
- * filled as the stop page fills them (toTimetabledCall), listed from the current minute to the window's end by board
- * time; a run's first and last flags taken across every route type on its day, so a hakbu run after the last
- * regular one is the day's last; a run with no time at the board left out, and an alight with none answered as null;
- * and the first departure after the window as the next service; the stops a leg passes between its two, listed only
- * when every route type serving it calls at the same ones, each a catalog stop (2026-10-26).
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import type { SequenceStop } from "../../stops/bus-stops.types";
 import type { RunStopTime, ShuttleRun } from "../../eta/smart/bus-eta-smart.types";
 import { toKstDayStart, toLegStopIds, toLegStops, toTimetableBoard } from "./bus-departures-timetable.rules";

@@ -13,8 +13,8 @@ const RETRY_DELAY_MS = 3_000;
 
 @Injectable()
 export class BusEtaForecastClient extends BusEtaClient {
-  // QUIRK(tmap): the time-machine forecast for a whole sequence leaving at `departAt` ("arrival" forecasts forward
-  // from the departure); the app key travels in a header only. Retries once, 3 s later, on a timeout, a reset or a 5xx.
+  // the TMAP time-machine forecast for a whole sequence leaving at `departAt` ("arrival" forecasts forward
+  // from the departure).
   async fetchOffsets(stops: readonly LatLng[], departAt: Date, { appKey, retryDelayMs = RETRY_DELAY_MS }: TmapCall): Promise<number[]> {
     const [first] = stops;
     const last = stops.at(-1);

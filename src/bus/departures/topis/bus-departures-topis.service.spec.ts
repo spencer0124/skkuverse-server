@@ -1,17 +1,4 @@
-/**
- * BusDeparturesTopisService, the door for TOPIS routes (ADR 0022, D6), over a scripted live route, the stored arrival
- * rows in an in-memory bus_cache and the real stop index over the stored registry (7800 as its bootstrap stores it)
- * and the `bus-stops` revision 1 with the four proposed 7800 stops: a 7800 leg cited by its poles' station ids
- * (119000302 to 200000159) rides from station index 40 to 57, its calls the live route's for the request language,
- * and boards past them at half the stored headway of the board station's row; it throws DepartureUnavailableError
- * for a line that is no TOPIS route, a stop the route does not call at, a reversed pair, a live group placed by
- * another stations version, and a route with no stored arrival rows. Overnight, when TOPIS stores no rows, the pole's
- * next first run comes from the hours last stated for it on the route's registry document (ADR 0022 PR (h)). Its
- * board lists the stations the ride passes between its two poles, in travel order, leaving out those TOPIS names
- * `(미정차)`: a stop the catalog holds by its catalog id and name, a bare pole by its station id and TOPIS name with the
- * coords of the stored route line; with a pole that has no coords, or no alight pole, it lists none (2026-10-26). A stop
- index that cannot look up a passed station (its registry unread) leaves the board intact with no stops (2026-10-26).
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../../__tests__/helpers/bus/bus-stops";
 import { jongroArrivalDoc } from "../../../../__tests__/helpers/bus/bus-cache-docs";

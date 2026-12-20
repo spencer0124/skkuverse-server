@@ -1,16 +1,8 @@
-/**
- * Which stored estimate a run is served with: frozen > live (at most 15 minutes old) > predicted (unexpired).
- * Which one is its latest, for the stop page's listing cutoff only: the newest fetch among its unexpired documents of
- * any kind, a live value too old to serve included (ADR 0019, D12).
- * And how a run's offsets respect a scheduled stop after the first: the bus
- * never leaves it before its timetable time. A timetable time is KST on its
- * date, and a run's stop time before its departure is past midnight, the next
- * day's; a run is under way until the minute after its last instant passes.
- */
+// docs/decisions/0019-bus-live-api.md
 import type { ShuttleEtaDoc } from "../bus-eta.document";
 import { floorAtScheduledStops, isUnderWayAt, pickEstimates, pickLatestEstimates, runKey, toStopAt, toTimetableAt } from "./bus-eta-smart.rules";
 
-const NOW = new Date("2026-10-12T00:40:00.000Z"); // 09:40 KST, 20 minutes before the 10:00 run
+const NOW = new Date("2026-10-12T00:40:00.000Z");
 const KEY = runKey({ serviceId: "campus-inja", routeType: "regular", date: "2026-10-12", time: "10:00" });
 const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000);
 
@@ -126,7 +118,6 @@ describe("pickLatestEstimates", () => {
 });
 
 describe("floorAtScheduledStops", () => {
-  // Gangnam 07:40, then Yangjae 07:45 (scheduled, 300 s after departure), then campus (estimated).
   const GANGNAM_YANGJAE = [0, 300, null];
 
   it.each([
@@ -168,9 +159,8 @@ describe("floorAtScheduledStops", () => {
   });
 });
 
-// WHY: the timetable stores each stop of a run as "HH:mm" on its departure's date; the run read parses it once.
-describe("toStopAt", () => {
-  const DEPARTURE_AT = new Date("2026-10-22T14:30:00.000Z"); // 23:30 KST on Thursday the 22nd
+describe("toStopAt, which parses the timetable's \"HH:mm\" stop times on the departure's date", () => {
+  const DEPARTURE_AT = new Date("2026-10-22T14:30:00.000Z");
 
   it.each([
     ["one minute before the departure, the next day's", "23:29", "2026-10-23T14:29:00.000Z"],

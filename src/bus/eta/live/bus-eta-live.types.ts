@@ -27,15 +27,12 @@ export interface LiveWork {
   stale: boolean;
 }
 
-/** WHY: where a run stands in its live window: not yet in it or already fixed, before departure, in the fix grace, past it. */
 export type RunPhase = "idle" | "window" | "departed" | "late";
 
-/** WHY: a sequence's due runs that one travel model serves, with one directions call for them all. */
 export interface ModelGroup {
   strategy: SequenceStrategy;
   fix: EtaRun[];
   inWindow: EtaRun[];
 }
 
-/** WHY: the upstream a held tick failure belongs to (`schedule`: the day's runs, `corridor`: the stored corridor); each stays failing until a request to it succeeds. */
 export type LiveUpstream = "naver" | "topis" | "schedule" | "corridor";

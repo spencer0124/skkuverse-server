@@ -1,16 +1,4 @@
-/**
- * scripts/build-bus-lane-corridor.js feeds the `bus-lane-corridor` dataset
- * (ADR 0013, D3): it rebuilds the centerline, its boundaries and the
- * probe routes' section ranges into a working file `npm run data -- pull`
- * wrote, in place, keeping the entry and exit points and the pull's revision,
- * so `push` sends the result. It writes nothing under src/, refuses a file the
- * tool did not write, and its probe and entry-exit checks read the same file.
- *
- * The script runs as a child process over a saved Overpass answer and a
- * directory of TOPIS answers (fixtures/bus-lane-corridor-builder/, synthetic:
- * a straight corridor 25.6 km long), so it fetches nothing. Its output passes
- * the server's own push checks.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,14 +10,10 @@ import { corridorFixture } from "../../helpers/bus/bus-lane-corridor";
 const ROOT = path.join(__dirname, "../../..");
 const SCRIPT = path.join(ROOT, "scripts/build-bus-lane-corridor.js");
 const SOURCES = path.join(__dirname, "fixtures/bus-lane-corridor-builder");
-// WHY: the builder once rewrote a committed file in this folder; a run adds nothing to it.
 const LANE_DIR = path.join(ROOT, "src/bus/eta/lane");
 
 const PULLED = { dataset: "bus-lane-corridor", target: "dev", baseRevision: 3, pulledAt: "2026-10-20T03:00:00.000Z" };
 
-// Entry and exit points on the synthetic corridor (lng 127.0502, 37.52 to 37.29), on each carriageway's side, where
-// revision 1 puts them on the real one: about 1 km past 한남IC and at 신갈JC. Revision 1's own points lie 3 to 5 km
-// off this corridor, which the push refuses.
 const SYNTHETIC_ENTRY_EXIT = {
   southbound: { entry: { lat: 37.5115, lng: 127.05 }, exit: { lat: 37.2925, lng: 127.05 } },
   northbound: { entry: { lat: 37.2925, lng: 127.0504 }, exit: { lat: 37.5115, lng: 127.0504 } },
@@ -45,7 +29,6 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A working file as `pull` writes it, holding revision 1 of the corridor with entry and exit points on the synthetic one; returns its path. */
 function pulledWorkingFile(envelope: Record<string, unknown> = PULLED, data: unknown = { ...corridorFixture(), entryExit: SYNTHETIC_ENTRY_EXIT }): string {
   const file = path.join(dir, "bus-lane-corridor.json");
   fs.writeFileSync(file, `${JSON.stringify({ ...envelope, data }, null, 2)}\n`);

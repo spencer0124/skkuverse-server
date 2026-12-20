@@ -1,12 +1,4 @@
-/**
- * The forecast rules: toTmapOffsets reads the travel time to each stop from a
- * TMAP prediction (a synthetic response shaped after the live probe of
- * 2026-10-09; TMAP's terms forbid keeping real responses past 24 h), ignoring
- * the waypoint echo after E, and rejects implausible
- * routes. reusableFixedDates and toReusableFixedByRun choose the fixed
- * value a bus-lane run's prediction reuses: the latest of the same service,
- * route type, KST weekday and departure time (ADR 0015, D8).
- */
+// docs/decisions/0015-campus-shuttles.md
 import fs from "fs";
 import path from "path";
 import { BusEtaDirectionsError } from "../bus-eta.error";
@@ -18,7 +10,6 @@ import type { TmapPredictionResponse } from "./bus-eta-forecast.types";
 const FIXTURE: TmapPredictionResponse = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../../../../__tests__/nest/bus/fixtures/tmap-prediction-inja.json"), "utf8"),
 );
-// Student center bus lot → N Center → Welfare Hall
 const STOPS: LatLng[] = [
   { lat: 37.587367, lng: 126.993643 },
   { lat: 37.292298, lng: 126.975057 },
@@ -83,7 +74,7 @@ describe("toTmapOffsets", () => {
   it("Drop-off snapped to an outside road: rejects a stop more than 150 m from where the route places it", () => {
     // Arrange
     const moved = [...STOPS];
-    moved[1] = { lat: 37.292298 - 0.00225, lng: 126.975057 }; // about 250 m south
+    moved[1] = { lat: 37.292298 - 0.00225, lng: 126.975057 };
 
     // Act
     const err = rejection(() => toTmapOffsets(fixture(), moved));
@@ -131,7 +122,6 @@ describe("reusableFixedDates", () => {
 
 describe("toReusableFixedByRun", () => {
   const TODAY = "2026-10-20";
-  // Next Tuesday's 13:30 regular run.
   const RUN = { serviceId: "campus-inja", routeType: "regular", date: "2026-10-27", time: "13:30", departAt: new Date("2026-10-27T04:30:00.000Z") };
   const fixed = (date: string, overrides: Partial<FixedEstimate> = {}): FixedEstimate => ({
     _id: `campus-inja|regular|${date}|13:30|live`,

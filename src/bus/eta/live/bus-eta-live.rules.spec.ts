@@ -1,10 +1,3 @@
-/**
- * The live tick's travel-model rules: due runs grouped by travel model, one
- * group per model and direction; a bus-lane value as the forced route's
- * offsets with the corridor's car time replaced by the bus-lane time; the one
- * minute that primes the probe ten minutes before a window opens; and a value
- * fixed from the last live one keeping how it was timed.
- */
 import moment from "moment-timezone";
 import type { ShuttleEtaDoc } from "../bus-eta.document";
 import { etaDocId } from "../bus-eta.mapper";
@@ -13,7 +6,7 @@ import type { SequenceStrategy } from "../lane/bus-eta-lane.types";
 import { liveDoc } from "./bus-eta-live.mapper";
 import { isPrimeMinute, toBusLaneOffsets, toLiveWork, toModelGroups } from "./bus-eta-live.rules";
 
-const DATE = "2026-10-16"; // a Friday
+const DATE = "2026-10-16";
 const at = (hhmm: string, seconds = 0) => moment.tz(`${DATE} ${hhmm}`, "YYYY-MM-DD HH:mm", "Asia/Seoul").add(seconds, "s").toDate();
 const run = (time: string): EtaRun => ({ serviceId: "campus-inja", routeType: "regular", date: DATE, time, departAt: at(time) });
 const SOUTHBOUND: SequenceStrategy = { strategy: "busLane", direction: "southbound" };

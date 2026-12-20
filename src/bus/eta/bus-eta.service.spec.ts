@@ -1,16 +1,4 @@
-/**
- * BusEtaService over an in-memory store and a stub schedule: the runs it reads
- * from the resolved timetable (one date of a week, or the smart view's runs not
- * yet departed, none for a suspended service), and the stored documents it
- * drops when their stop count no longer fits their sequence. Over the real
- * BusScheduleService, a timetable another process writes reaches the runs one
- * week-cache TTL later, so the ETA pollers need no restart (ADR 0012, D6); the
- * schedule content the timetable folds in comes from an in-memory dataset
- * store, so a stored suspension or rest day plans no run and content never read rejects
- * the runs (bus-eta-live.service.spec.ts pins the tick that then rejects). A suspension
- * that starts on the smart view's opening day plans no run of the days after it either,
- * until the smart view leaves `suspended`.
- */
+// docs/decisions/0012-runtime-roles.md
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -65,7 +53,7 @@ describe("BusEtaService runs", () => {
 
   it("upcomingRuns keeps the smart view's runs that have not left yet", async () => {
     // Arrange
-    const now = new Date("2026-10-12T00:30:00.000Z"); // 09:30 KST
+    const now = new Date("2026-10-12T00:30:00.000Z");
 
     // Act
     const runs = await build(schedule).upcomingRuns(SEQUENCE, now);
@@ -88,7 +76,7 @@ describe("BusEtaService.listFitting", () => {
     // Arrange
     const doc = (routeType: string, offsetsSec: number[]) =>
       ({ _id: `${routeType}-${offsetsSec.length}`, serviceId: "campus-inja", routeType, date: "2026-10-12", offsetsSec }) as ShuttleEtaDoc;
-    const stale = doc("regular", [0, 4500, 4620]); // fetched while the sequence had three stops
+    const stale = doc("regular", [0, 4500, 4620]);
     const fresh = doc("regular", [0, 4500]);
     const hakbu = doc("hakbu", [0, 4400]);
     const repository = new FakeBusEtaRepository();
@@ -109,7 +97,6 @@ describe("BusEtaService over the stored stops", () => {
   const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;
   const clock = { now: () => new Date(Date.now()) };
   const inja = (sequences: readonly EtaSequence[]) => sequences.find((s) => s.serviceId === "campus-inja" && s.routeType === "regular");
-  // The campus-inja regular run with a third stop, nsc-opposite, after nsc-n-center.
   const withThirdInjaStop = (): Record<string, any> => {
     const data = busStopsFixture() as Record<string, any>;
     data.sequences["campus-inja"].regular.push({ stopId: "nsc-opposite", action: "alight", timing: "estimated" });
@@ -164,7 +151,6 @@ describe("BusEtaService over the stored stops", () => {
     expect(twoStops.map((d) => d.offsetsSec.length)).toEqual([2]);
     expect(threeStops.map((d) => d.offsetsSec.length)).toEqual([3]);
     expect(written.written).toBe(1);
-    // A document fetched before the push no longer fits, so it is left out rather than failing the whole write.
     await expect(eta.upsertFitting([doc([0, 4500]), doc([0, 4500, 4800])])).resolves.toMatchObject({ written: 1 });
     expect(repository.docs.get(doc([0, 4500, 4800])._id)?.offsetsSec).toEqual([0, 4500, 4800]);
   });
@@ -218,7 +204,6 @@ describe("BusEtaService.listFixedFitting", () => {
         expiresAt: new Date(new Date(`${date}T04:30:00.000Z`).getTime() + 8 * 24 * 3600_000),
       }) as ShuttleEtaDoc;
     const fits = fixed("2026-10-13", [0, 4320]);
-    // fixed while the sequence had three stops
     const stale = fixed("2026-10-12", [0, 4500, 4620]);
     const repository = new FakeBusEtaRepository();
     for (const d of [fits, stale]) repository.docs.set(d._id, d);
@@ -262,7 +247,6 @@ describe("BusEtaService runs over the stored timetable", () => {
 });
 
 describe("BusEtaService runs over the stored schedule content", () => {
-  // Monday 2026-10-12, 09:30 KST: the 10:00 run is inside its live window.
   const NOW = new Date("2026-10-12T00:30:00.000Z");
   const clock = { now: () => NOW };
   const WEEKDAYS = [
@@ -327,7 +311,6 @@ describe("BusEtaService runs over the stored schedule content", () => {
 });
 
 describe("BusEtaService.upcomingRuns before a stored suspension", () => {
-  // Saturday 2026-12-19, 12:00 KST: no weekday run is left this week, so the smart view shows the week of 12-21.
   const SATURDAY = new Date("2026-12-19T03:00:00.000Z");
   const clock = { now: () => SATURDAY };
   const weekdays = (serviceId: string) => ({
@@ -373,7 +356,6 @@ describe("BusEtaService.upcomingRuns before a stored suspension", () => {
 });
 
 describe("BusEtaService.upcomingRuns before a suspension that starts mid-week", () => {
-  // Monday 2026-12-14, 07:00 KST; the suspension runs Thursday 12-17 to Friday 12-18.
   const MONDAY = new Date("2026-12-13T22:00:00.000Z");
   const clock = { now: () => MONDAY };
 
@@ -401,7 +383,6 @@ describe("BusEtaService.upcomingRuns before a suspension that starts mid-week", 
 });
 
 describe("BusEtaService.upcomingRuns around a suspension that starts on the next operating day", () => {
-  // Saturday 2026-12-19, 12:00 KST, and Wednesday 2026-12-23, 07:00 KST (still Tuesday 12-22 in UTC, inside the suspension).
   const SATURDAY = new Date("2026-12-19T03:00:00.000Z");
   const WEDNESDAY = new Date("2026-12-22T22:00:00.000Z");
   const weekdays = {
@@ -426,8 +407,6 @@ describe("BusEtaService.upcomingRuns around a suspension that starts on the next
     const onWednesday = await etaAt(WEDNESDAY).upcomingRuns(SEQUENCE, WEDNESDAY);
 
     // Assert
-    // The Saturday smart view opens on Monday 12-21, inside the suspension, so it answers suspended and no run of
-    // 12-23..12-25 is planned until Wednesday.
     expect(onSaturday).toEqual([]);
     expect(onWednesday.map((r) => r.date)).toEqual(["2026-12-23", "2026-12-24", "2026-12-25"]);
   });

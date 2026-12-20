@@ -1,14 +1,4 @@
-/**
- * What the TOPIS door decides (ADR 0022, D6 and D7; docs/archive/transit-route-planner-2026-10.md "The doors"): which station
- * indexes of a route a stop is at, read only while the live group's stations version is the index's; which board
- * and alight stations a leg rides between, the alight after the board; a stop's service day from TOPIS's first and
- * last run, read by time of day so a last run after midnight belongs to the day before; and the board itself: the
- * predicted vehicles at the board station with a time inside the window, each call as the live route serves it, joined to the same
- * vehicle's call at the alight station; past them, half a headway from `term` while the stop's service day runs, and
- * nothing without `term`; a route TOPIS says has ended, or whose last run has passed, lists no headway and names the
- * next service day's first run; before the first run it lists that run, from the timetable, when it falls in the window.
- * The journey push refuses a ride the door could not place: a stop off the route, or an alight not after the board.
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import type { Call } from "../../../shared/call.wire";
 import type { DepartureQuery } from "../../../shared/departure.types";
 import type { Vehicle } from "../../bus.wire";

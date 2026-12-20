@@ -1,11 +1,4 @@
-/**
- * BusDeparturesTimetableService, the door for timetabled shuttles (ADR 0022, D6), over the scripted run read and
- * revision 1 of `bus-stops`: an INJA shuttle leg from hssc-bus-lot to nsc-n-center lists every run of the shown week from the
- * start of the KST day, regular and hakbu alike, joined by run and headed by the service's label in the request
- * language; it reads the following week only when nothing follows the window, for the next service; a service that
- * does not call at the stops in that order throws DepartureUnavailableError. Its board lists the stops a leg passes
- * between its two as places named in the request language, none for the INJA shuttle's two-stop sequences (2026-10-26).
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import type { BusEtaSmartService } from "../../eta/smart/bus-eta-smart.service";
 import type { RunStopTime, ShuttleRun } from "../../eta/smart/bus-eta-smart.types";
 import { DepartureUnavailableError } from "../../../shared/departure.error";

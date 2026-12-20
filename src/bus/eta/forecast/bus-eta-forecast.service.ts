@@ -9,7 +9,6 @@ import { BusEtaLaneService } from "../lane/bus-eta-lane.service";
 import { BusEtaForecastClient } from "./bus-eta-forecast.client";
 import { reusableFixedDates, toReusableFixedByRun } from "./bus-eta-forecast.rules";
 
-/** WHY: the baseline flow's door to its predictions: the sequences the lane strategies fit, the TMAP forecast, and a bus-lane run's last fixed value. */
 @Injectable()
 export class BusEtaForecastService {
   constructor(
@@ -22,12 +21,10 @@ export class BusEtaForecastService {
     return this.lane.sequences();
   }
 
-  // WHY: config.ts exits at boot without the key while SHUTTLE_ETA is on, the only state in which a call is made.
   fetchOffsets(stops: readonly LatLng[], departAt: Date): Promise<number[]> {
     return this.client.fetchOffsets(stops, departAt, { appKey: config.shuttleEta.tmapAppKey as string });
   }
 
-  // WHY: a car run is always forecast by TMAP; only a bus-lane run reuses a fixed value, which TMAP cannot price.
   async reusableFixedByRun(runs: readonly EtaRun[], now: Date): Promise<Map<string, FixedEstimate>> {
     const busLaneRuns = runs.filter((run) => this.lane.strategyOfRun(run).strategy === "busLane");
     if (busLaneRuns.length === 0) return new Map();

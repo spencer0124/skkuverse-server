@@ -1,7 +1,3 @@
-/**
- * The TOPIS bus position answer: the captured list and each captured bus pass, with numbers and the KST GPS time
- * parsed, and a bus missing any field fails at that field.
- */
 import fs from "fs";
 import path from "path";
 import { topisPosition, topisPositionList } from "./bus-eta-probe.schema";

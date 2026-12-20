@@ -1,10 +1,5 @@
-/**
- * A fixed value as a prediction reuses it: a fixed live document as the live poller writes it, read through the
- * reuse projection, passes; one missing any projected field, or with offsets that are not numbers, fails there.
- */
 import { fixedEstimate } from "./bus-eta.schema";
 
-// WHY: the projection of a live document live/bus-eta-live.mapper.ts writes; a root spec does not import a child flow.
 const captured = (): Record<string, unknown> => ({
   _id: "campus-inja|regular|2026-10-13|13:30|live",
   serviceId: "campus-inja",

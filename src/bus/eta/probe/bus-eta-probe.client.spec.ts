@@ -1,12 +1,3 @@
-/**
- * BusEtaProbeClient over a mocked axios and the captured TOPIS answer: the URL
- * it sends (the stored key as it is, never encoded twice), the buses it
- * returns (empty on "no result", one from a lone object, a bad one left out
- * and logged), its one retry, its daily cap, and no key in any failure. A
- * failure rejects as an UpstreamError with what failed, as the other TOPIS
- * clients do, from what TOPIS answered on 2026-11-03: the gateway's 401 as a
- * refused key and Apache's 503 page as an outage.
- */
 jest.mock("../../../infra/config", () => ({ api: { seoulBusServiceKey: "k3y%2Bsecret%3D%3D" }, shuttleEta: { topisDailyCap: 2 } }));
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 jest.mock("axios", () => {

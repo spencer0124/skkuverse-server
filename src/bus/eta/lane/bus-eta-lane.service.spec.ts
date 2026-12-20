@@ -1,15 +1,4 @@
-/**
- * BusEtaLaneService, the lane's door: the strategies and lane hours are code, checked against each bus-stops
- * revision's estimated sequences, so a revision they do not fit rejects every tick and is
- * logged once (it replaces the check at construction, whose case "fails construction when the lane strategies name a
- * sequence the app does not estimate" is now "Strategy for an unknown sequence"); a run's strategy follows the lane hours. The corridor is the stored
- * `bus-lane-corridor` dataset (ADR 0013, D6), read over an in-memory store and a fixed
- * clock: `corridor()` answers one revision's snapshot (its centerline, probe routes, each direction's ends and leg
- * bounds), cached for DATASET_CACHE_TTL_MS so a push is seen within a minute, kept through a failed reload for
- * DATASET_STALE_WINDOW_MS, and `null` when no good corridor was read, which the live tick answers with the car model.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { corridorFixture } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
@@ -37,7 +26,6 @@ function setup(sequencesOf: BusEtaService = eta) {
   const clock: Clock = { now: () => now };
   const repository = new FakeBusEtaLaneRepository();
   const lane = new BusEtaLaneService(sequencesOf, asReal<BusEtaLaneRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);

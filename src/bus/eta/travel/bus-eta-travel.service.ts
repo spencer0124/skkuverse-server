@@ -10,7 +10,6 @@ import { BusEtaTravelClient } from "./bus-eta-travel.client";
 import { toCorridorRoute, toCorridorRoutePoints } from "./bus-eta-travel.rules";
 import type { CorridorRoute, NaverCredentials } from "./bus-eta-travel.types";
 
-/** WHY: the live flow's door to the travel model: the sequences it fits, a run's strategy, the stored corridor, the NAVER routes per model and the probe's corridor time. */
 @Injectable()
 export class BusEtaTravelService {
   constructor(
@@ -48,7 +47,6 @@ export class BusEtaTravelService {
     return this.probe.prime(corridor, now);
   }
 
-  // WHY: config.ts exits at boot without the keys while SHUTTLE_ETA is on, the only state in which a call is made.
   private credentials(): NaverCredentials {
     const { naver } = config.shuttleEta;
     return { keyId: naver.keyId as string, key: naver.key as string };

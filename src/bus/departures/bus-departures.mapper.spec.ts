@@ -1,8 +1,4 @@
-/**
- * A stop a bus ride passes, as the journey serves it (ADR 0022, D4): a `bus_stop` place with its catalog id, name and
- * coords and no platform, tapped open on the map at it when the stop has a page there, and not tappable when it has
- * none (a pole of an unlisted route that no stop aliases).
- */
+// docs/decisions/0022-journey-and-call-spec.md
 import { toStopPlace } from "./bus-departures.mapper";
 
 const COORDS = { lat: 37.4486082327, lng: 126.994122992 };

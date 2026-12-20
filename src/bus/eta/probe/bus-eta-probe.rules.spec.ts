@@ -1,15 +1,8 @@
-/**
- * The probe's rules: which bus positions lie on the corridor and in which direction, how a bus pairs with its own
- * position about ten minutes earlier into a span, and how spans become a corridor leg time. A failed position
- * request is asked once more after a timeout or an outage that is TOPIS's (a 5xx, or no answer at all), never
- * after a 4xx, a refused key, a spent quota or an answer of the wrong shape.
- */
 import type { UpstreamFailure } from "../../../infra/types";
 import type { LaneCorridor, ProbeRoute } from "../lane/bus-eta-lane.types";
 import { isRetryable, toCorridorFix, toLegTime, toSpans } from "./bus-eta-probe.rules";
 import type { CorridorFix, LaneSpan } from "./bus-eta-probe.types";
 
-// Three vertices 0.01° of latitude apart: about 1,111.95 m each on a 6,371 km sphere.
 const STEP_M = (6_371_000 * 0.01 * Math.PI) / 180;
 
 const CORRIDOR: LaneCorridor = {
@@ -25,7 +18,6 @@ const CORRIDOR: LaneCorridor = {
   ],
 };
 
-// One meter east at 37.49°N, in degrees of longitude.
 const EAST_M = 1 / (STEP_M * 100 * Math.cos((37.49 * Math.PI) / 180));
 const ROUTE_8800: ProbeRoute = { routeId: "200000205", name: "8800", sectOrds: { southbound: { from: 45, to: 56 }, northbound: { from: 15, to: 27 } } };
 const SEEN_AT = new Date("2026-10-16T11:35:00.000Z");
@@ -34,7 +26,6 @@ describe("toCorridorFix", () => {
   const corridor = CORRIDOR;
   const position = (eastM: number, sectOrd: number) => ({ vehId: "v1", lat: 37.49, lng: 127.02 + eastM * EAST_M, sectOrd, dataTm: SEEN_AT });
 
-  // The limit is 60 m; a point placed exactly 60 m east lands a float's width to either side, so the rows straddle it.
   it.each([
     [59.5, true],
     [60.5, false],
@@ -173,7 +164,6 @@ describe("toLegTime", () => {
     const leg = toLegTime(spans, LEG);
 
     // Assert
-    // 20 bins at 50 km/h and 22 at 100 cover 21 km; 6.7 km left take 42 / (20/50 + 22/100) km/h.
     const fillKmh = 42 / (20 / 50 + 22 / 100);
     const expectedSec = (10_000 / 50 + 11_000 / 100 + 6_700 / fillKmh) * 3.6;
     expect(leg).toEqual({ kind: "probe", corridorSec: Math.round(expectedSec), spanCount: 2, coverage: 21_000 / 27_700 });
@@ -204,7 +194,6 @@ describe("toLegTime", () => {
     const leg = toLegTime([spanOver(0, 500, 20), spanOver(0, 500, 80)], { fromAlongM: 0, toAlongM: 500 });
 
     // Assert
-    // The harmonic mean of 20 and 80 is 32 km/h (56 s); the arithmetic mean, 50 km/h, would give 36 s.
     expect(leg).toEqual({ kind: "probe", corridorSec: 56, spanCount: 2, coverage: 1 });
   });
 

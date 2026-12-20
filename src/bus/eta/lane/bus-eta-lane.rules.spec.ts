@@ -1,14 +1,4 @@
-/**
- * The lane config's rules: the travel strategy a sequence takes (`car` unless the config names it), the configured
- * sequences the app does not estimate, and the cross-checks a well-typed corridor must still pass. Then which runs
- * are bus-lane runs, and where a direction's entry and exit lie along the corridor.
- *
- * The strategies and lane hours are code (ADR 0013, D2): `assertLaneStrategies` is the check
- * BusEtaLaneService's construction runs over them against the sequences the app estimates, so a bad constant fails
- * the boot, naming every issue. `corridorIssues` is what a `bus-lane-corridor` push is refused on beyond its schema
- * including each entry and exit point's distance from the centerline
- * and each direction's order along it; the lane hours are no longer corridor data.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md
 import { corridorFixture } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
@@ -21,10 +11,8 @@ import { LANE_HOURS, LANE_STRATEGIES } from "./bus-eta-lane.constants";
 import { assertLaneStrategies, corridorIssues, strategyIssues, strategyOf, strategyOfRun, toLegBounds } from "./bus-eta-lane.rules";
 import type { LaneCorridorData, LaneHours, LaneStrategies } from "./bus-eta-lane.types";
 
-// The strategies and lane hours beside a corridor, as one value the cases below vary.
 type LaneConfig = LaneCorridorData & { laneHours: LaneHours; strategies: LaneStrategies };
 
-// The sequences revision 1 of bus-stops estimates, read once before the cases.
 let estimatedSequences: readonly EtaSequence[] = [];
 
 beforeAll(async () => {
@@ -36,11 +24,8 @@ const STRATEGIES: LaneConfig["strategies"] = {
   "campus-jain": { regular: { strategy: "busLane", direction: "northbound" }, hakbu: { strategy: "car" } },
 };
 
-// Three vertices 0.01° of latitude apart: about 1,111.95 m each on a 6,371 km sphere.
 const STEP_M = (6_371_000 * 0.01 * Math.PI) / 180;
-// The centerline's length rounded to the meter, as the corridor script writes its last boundary.
 const END_M = Math.round(2 * STEP_M);
-// One degree of longitude at 37.48° N, the centerline's south end, on the same sphere, as the projection flattens it there.
 const LNG_DEGREE_M = ((6_371_000 * Math.PI) / 180) * Math.cos((37.48 * Math.PI) / 180);
 
 function config(overrides: Partial<LaneConfig> = {}): LaneConfig {
@@ -340,7 +325,6 @@ describe("corridorIssues", () => {
   ])("checks that an exit lies at most 500 m off the centerline: %s off", (_case, offsetM, passes) => {
     // Arrange
     const base = config();
-    // The southbound exit is the centerline's last vertex, so moving it east moves it straight off the line.
     const exit = { lat: 37.48, lng: 127.02 + offsetM / LNG_DEGREE_M };
     const shifted = config({ entryExit: { ...base.entryExit, southbound: { ...base.entryExit.southbound, exit } } });
 

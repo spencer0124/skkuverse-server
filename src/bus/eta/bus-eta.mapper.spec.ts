@@ -1,6 +1,3 @@
-/**
- * The shuttle_eta document id: keyed by run and source.
- */
 import { etaDocId } from "./bus-eta.mapper";
 import type { EtaRun } from "./bus-eta.types";
 

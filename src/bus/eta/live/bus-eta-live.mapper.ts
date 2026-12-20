@@ -5,12 +5,10 @@ import type { EtaRun } from "../bus-eta.types";
 interface LiveFetch {
   offsetsSec: number[];
   fetchedAt: Date;
-  /** WHY: set when the value is fixed for good. */
   frozenAt?: Date;
   travel?: EtaTravel;
 }
 
-// WHY: a fixed value is served for 7 days after its run, and a week later a bus-lane run's prediction reuses it.
 const LIVE_LIFE_MS = 8 * 24 * 60 * 60_000;
 
 export function liveDoc(run: EtaRun, { offsetsSec, fetchedAt, frozenAt, travel }: LiveFetch): ShuttleEtaDoc {

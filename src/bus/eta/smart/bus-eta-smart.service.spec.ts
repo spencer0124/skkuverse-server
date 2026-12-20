@@ -1,13 +1,4 @@
-/**
- * BusEtaSmartService over in-memory timetable and estimate stores, a fixed
- * clock and revision 1 of the stored bus-stops: the smart view's ETag and
- * Cache-Control, the estimates it applies, read at most once per 30 s, and the
- * stored timetable when the estimates or the stops cannot be read; and the run
- * read the stop page lists from (review F1): each run of the shown week, and of
- * the week after it when asked, still under way, as instants, with the served
- * estimate applied and, for the listing cutoff only, the latest one, from the same
- * read (ADR 0019, D12).
- */
+// docs/decisions/0019-bus-live-api.md
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../../infra/logger", () => mockLogger);
 
@@ -24,7 +15,7 @@ import type { ShuttleEtaDoc } from "../bus-eta.document";
 import type { BusEtaRepository } from "../bus-eta.repository";
 import { BusEtaSmartService } from "./bus-eta-smart.service";
 
-const NOW = new Date("2026-10-12T00:40:00.000Z"); // 09:40 KST on a Monday
+const NOW = new Date("2026-10-12T00:40:00.000Z");
 const clock: Clock = { now: () => NOW };
 const LIVE: ShuttleEtaDoc = {
   _id: "campus-inja|regular|2026-10-12|10:00|live",
@@ -138,8 +129,7 @@ describe("BusEtaSmartService.getSmart", () => {
   });
 });
 
-// WHY: the stop page lists a stop's next runs from instants, never from the smart view's "HH:mm" (review F1).
-describe("BusEtaSmartService.listRuns", () => {
+describe("BusEtaSmartService.listRuns, which gives the stop page instants rather than the smart view's \"HH:mm\"", () => {
   const PREDICTED: ShuttleEtaDoc = {
     ...LIVE,
     _id: "campus-inja|regular|2026-10-19|10:00|baseline",

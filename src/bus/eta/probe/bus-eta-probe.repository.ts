@@ -8,13 +8,11 @@ const COLLECTION = "bus_lane_spans";
 
 @Injectable()
 export class BusEtaProbeRepository implements OnModuleInit {
-  // WHY: SHUTTLE_ETA=off (the development default) touches no collection; the TTL index ends each span's 90 days.
   onModuleInit(): Promise<void> {
     if (!config.shuttleEta.enabled) return Promise.resolve();
     return ensureIndexesAtBoot("bus.eta.probe", () => this.ensureIndexes());
   }
 
-  // WHY: a replace by `_id`, so a span recorded twice (the same pair seen again after a restart) is stored once.
   async recordSpans(spans: BusLaneSpanDoc[]): Promise<number> {
     if (spans.length === 0) return 0;
     await this.spans().bulkWrite(

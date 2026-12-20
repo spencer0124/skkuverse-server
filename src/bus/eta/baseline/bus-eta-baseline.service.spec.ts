@@ -1,11 +1,4 @@
-/**
- * `shuttle-eta-baseline`: the 04:00 KST refresh, no refetch after
- * a restart, the 30-minute backoff, the 250 ms spacing, the daily cap and
- * non-operating days. Ticks take an explicit `now`. A bus-lane run with a
- * fixed value of the same weekday and time reuses it with no TMAP call
- * (ADR 0015, D8); any other run is forecast by TMAP. A sequence whose runs
- * cannot be read fails the tick without holding back the others.
- */
+// docs/decisions/0015-campus-shuttles.md
 import moment from "moment-timezone";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
 import { FakeBusEtaForecastClient } from "../../../../__tests__/helpers/fakes/bus/bus-eta-forecast.client.fake";
@@ -28,8 +21,6 @@ import type { BusEtaLaneRepository } from "../lane/bus-eta-lane.repository";
 import { BusEtaLaneService } from "../lane/bus-eta-lane.service";
 import { BusEtaBaselineService } from "./bus-eta-baseline.service";
 
-
-// The baseline flow reads only the lane strategies, never the stored corridor.
 function laneWithNoCorridor(eta: BusEtaService): BusEtaLaneService {
   return new BusEtaLaneService(eta, asReal<BusEtaLaneRepository>(new FakeBusEtaLaneRepository()), { now: () => new Date("2026-10-20T00:00:00.000Z") });
 }
@@ -153,10 +144,8 @@ describe("BusEtaBaselineService.tick", () => {
     expect(store.size).toBe(2);
     expect(store.has(etaDocId(RUNS[0]!, "baseline"))).toBe(false);
 
-    // 06:29: still backing off, and nothing else is due — the outage is not over.
     await expect(poller.tick(kst("2026-10-12", "06:29"))).rejects.toBe(down);
     expect(fetchOffsets).toHaveBeenCalledTimes(3);
-    // 06:30: tried again, succeeds, and the poller recovers.
     await expect(poller.tick(kst("2026-10-12", "06:30"))).resolves.toEqual({ calls: 1, written: 1 });
   });
 
@@ -234,7 +223,6 @@ describe("BusEtaBaselineService.tick", () => {
 });
 
 describe("BusEtaBaselineService.tick bus-lane runs (ADR 0015, D8)", () => {
-  // 04:00 KST on Tuesday 2026-10-20, still the 19th in UTC.
   const NOW = new Date("2026-10-19T19:00:00.000Z");
   const tuesday = (time: string): EtaRun => run("2026-10-20", time);
 

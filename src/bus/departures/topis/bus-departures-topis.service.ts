@@ -18,7 +18,6 @@ import type { TopisLegStations } from "./bus-departures-topis.types";
 
 type LegRead = { stationsVersion: string | null; lang: SupportedLang };
 
-// SEE: docs/decisions/0022-journey-and-call-spec.md (D6): the door for TOPIS routes, over the live route's calls.
 @Injectable()
 export class BusDeparturesTopisService implements DepartureSource {
   constructor(
@@ -28,8 +27,6 @@ export class BusDeparturesTopisService implements DepartureSource {
     private readonly routePaths: BusRoutePathService,
   ) {}
 
-  // WHY: the live route's own answer, so a ride's calls are the ones /bus/live serves; the stored row adds the headway
-  // and the stop's first and last run, which the live route does not serve.
   async listDepartures(query: DepartureQuery): Promise<DepartureBoard> {
     const route = TOPIS_ROUTES.find((candidate) => candidate.id === query.lineId);
     if (route === undefined) throw new DepartureUnavailableError(`${query.lineId} is no TOPIS route`);
@@ -47,27 +44,20 @@ export class BusDeparturesTopisService implements DepartureSource {
     const row = arrivals.value.find(({ sequence }) => Number(sequence) - 1 === legStations.boardIndex);
     const known = serviceHours.find(({ sequence }) => sequence - 1 === legStations.boardIndex);
     const board = toTopisBoard({ group, row: { ...(known && { firstTm: known.firstTm, lastTm: known.lastTm }), ...row }, legStations, query });
-    // WHY: the stop index logs a registry it cannot read (`bus.stop_index.registry_unread`); the stops are optional to
-    // the board, so a failed lookup leaves them unlisted rather than failing the board.
     const stops = await this.findLegStops(route.id, legStations, { stationsVersion: group.stationsVersion, lang: query.lang }).catch(() => null);
     return stops === null ? board : { ...board, stops };
   }
 
-  // WHY: the registry the live route was placed by, so its station indexes are the leg's; a station TOPIS names `(미정차)`
-  // is passed without stopping (ADR 0019, D4), and a stop with no coords leaves the leg's stops unlisted (ADR 0022, D4).
   private async findLegStops(routeId: string, { boardIndex, alightIndex }: TopisLegStations, { stationsVersion, lang }: LegRead): Promise<Place[] | null> {
     if (alightIndex === null) return null;
     const route = await this.jongro.registryRouteOf(routeId);
     if (route.stationsVersion !== stationsVersion) return null;
     const stations = toStopsBetween(route.registryStations, { boardIndex, alightIndex }, (station) => !route.passThroughOrds.has(station.sequence));
-    // WHY: BusRoutePathService logs a line it cannot read; the stops are optional to the board, so they go unlisted.
     const routePath = await this.routePaths.findRoutePath(routeId).catch(() => null);
     const places = await Promise.all(stations.map((station) => this.toStationPlace(station, routePath, lang)));
     return places.every((place): place is Place => place !== null) ? places : null;
   }
 
-  // WHY: a stop the catalog holds is served as /bus/stops serves it; a pole of an unlisted route no stop aliases has no
-  // page, so it keeps its station id and TOPIS's name, at the coords of the stored route line (ADR 0019, D5).
   private async toStationPlace(station: RegistryStation, routePath: RoutePath | null, lang: SupportedLang): Promise<Place | null> {
     const stop = await this.stopIndex.findStop(station.topisId);
     const coords = stop?.coords ?? toStationCoords(routePath, station.topisId);

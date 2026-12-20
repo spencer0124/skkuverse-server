@@ -5,8 +5,6 @@ import type { DirectionsProvider } from "./bus-eta.types";
 const AUTH_STATUSES = new Set([401, 403]);
 const TIMEOUT_CODES = new Set(["ECONNABORTED", "ETIMEDOUT"]);
 
-// WHY: the directions clients extend this for their one retry and its error translation, so a NAVER or TMAP failure
-// leaves as a BusEtaDirectionsError that carries no request config.
 export class BusEtaClient {
   protected async fetchWithOneRetry<T>(provider: DirectionsProvider, call: () => Promise<T>, retryDelayMs: number): Promise<T> {
     try {

@@ -1,9 +1,3 @@
-/**
- * The TOPIS door's reshaping: a live route's served call read back as a stop call that toCall serves byte for byte,
- * its null instants staying null; TOPIS's first run as a timetable call naming no vehicle; and the shared vehicle of
- * each vehicle the departures name, a vehicle no departure names left out; a pole's coords on the stored route line,
- * none for a pole the line does not hold or with no line read.
- */
 import { toCall } from "../../../shared/call.util";
 import type { Call } from "../../../shared/call.wire";
 import type { Vehicle } from "../../bus.wire";

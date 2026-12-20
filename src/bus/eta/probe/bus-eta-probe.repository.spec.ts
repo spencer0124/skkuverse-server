@@ -1,9 +1,3 @@
-/**
- * BusEtaProbeRepository over a mocked Mongo seam (src/infra/db): spans are
- * written by id, so recording one again changes nothing, an empty batch
- * touches no collection, and the 90-day TTL index on expiresAt is ensured at
- * boot, only with SHUTTLE_ETA on.
- */
 jest.mock("../../../infra/db", () => ({ getClient: jest.fn(), HOT_READ_MAX_TIME_MS: 3_000 }));
 jest.mock("../../../infra/config", () => ({ mongo: { dbName: "bus_campus_test" }, shuttleEta: { enabled: true } }));
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));

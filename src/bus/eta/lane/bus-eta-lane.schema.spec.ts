@@ -1,13 +1,6 @@
-/**
- * laneCorridorDataset, the shape of the `bus-lane-corridor` dataset: the corridor, its
- * entry and exit points and the probe routes, which a push is refused on and the read parses with. Revision 1 (the
- * fixture) passes as it is, and each structure and range case the committed corridor file was refused on is refused
- * at its path. storedLaneCorridor, the stored document as the repository reads it, needs its revision and data.
- */
 import { corridorFixture as storedFixture } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
 import { laneCorridorDataset, storedLaneCorridor } from "./bus-eta-lane.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const corridorFixture = (): Record<string, any> => storedFixture();
 
 const issuePaths = (result: { error?: { issues: Array<{ path: PropertyKey[] }> } }) => result.error?.issues.map((issue) => issue.path);

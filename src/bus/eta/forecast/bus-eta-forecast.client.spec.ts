@@ -1,8 +1,3 @@
-/**
- * BusEtaForecastClient over a mocked axios: the forecast request it sends (an
- * arrival forecast from the KST departure, the app key in a header only) and
- * its one retry.
- */
 import fs from "fs";
 import path from "path";
 import { BusEtaDirectionsError } from "../bus-eta.error";
@@ -22,7 +17,6 @@ const mockedPost = axios.post as jest.Mock;
 const FIXTURE: TmapPredictionResponse = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../../../../__tests__/nest/bus/fixtures/tmap-prediction-inja.json"), "utf8"),
 );
-// Student center bus lot → N Center → Welfare Hall
 const STOPS: LatLng[] = [
   { lat: 37.587367, lng: 126.993643 },
   { lat: 37.292298, lng: 126.975057 },
@@ -34,7 +28,7 @@ const fixture = (): TmapPredictionResponse => JSON.parse(JSON.stringify(FIXTURE)
 
 describe("BusEtaForecastClient.fetchOffsets", () => {
   const KEY = "app-key-secret-789";
-  const DEPART = new Date("2026-10-12T01:00:00Z"); // 10:00 KST
+  const DEPART = new Date("2026-10-12T01:00:00Z");
   beforeEach(() => mockedPost.mockReset());
 
   const axiosError = (fields: { status?: number; code?: string }) => {
