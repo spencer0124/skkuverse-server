@@ -181,6 +181,11 @@
     "export": "campus",
     "routes": []
   },
+  "color.hexColor": {
+    "source": "src/shared/color.wire.ts",
+    "export": "hexColor",
+    "routes": []
+  },
   "fcm.miniAppPushPayload": {
     "source": "src/infra/fcm.wire.ts",
     "export": "miniAppPushPayload",

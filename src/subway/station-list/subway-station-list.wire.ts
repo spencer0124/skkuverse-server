@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { campus } from "../../shared/campus.wire";
+import { hexColor } from "../../shared/color.wire";
 
 /**
- * WHY: one character in the request language, drawn in an outlined circle; `color`, six hex digits with no `#`,
- * is the outline's and the text's on the app's light background, so it may be darker than the line's `color`.
+ * WHY: one character in the request language, drawn in an outlined circle; `color` is the outline's and the text's,
+ * so it may be darker than the line's `color` to read as small text on a light background.
  */
-const lineMarker = z.object({ text: z.string(), color: z.string() });
+const lineMarker = z.object({ text: z.string(), color: hexColor });
 
-/** WHY: the line display data the arrivals serve per line, so the app keeps no line table; `color` is six hex digits, no `#`. */
-const subwayLine = z.object({ code: z.string(), name: z.string(), color: z.string(), marker: lineMarker });
+/** WHY: the line display data the arrivals serve per line. */
+const subwayLine = z.object({ code: z.string(), name: z.string(), color: hexColor, marker: lineMarker });
 
 /** WHY: WGS84 degrees, as the arrivals' `station.coords`; null while the server has none for the station, which is still listed. */
 const stationCoords = z.object({ lat: z.number(), lng: z.number() }).nullable();

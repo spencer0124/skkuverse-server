@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 import { linkActionType } from "../../shared/link-action.wire";
 
 // SEE: docs/reference/map-overlays-api.md ("8.9 Tabs"): absent `tabs` is the map tab, absent `opensIn` the tapped tab.
@@ -11,7 +12,7 @@ const layerVisibility = z.discriminatedUnion("kind", [
 ]);
 const size = z.number().optional();
 const layerStyle = z
-  .object({ color: z.string().optional(), outlineColor: z.string().optional(), outlineWidth: size, fillOpacity: size })
+  .object({ color: hexColor.optional(), outlineColor: hexColor.optional(), outlineWidth: size, fillOpacity: size })
   .extend({ minZoom: size, maxZoom: size, width: size, height: size, size, captionTextSize: size, zIndex: size });
 const layer = z.object({
   id: z.string(),

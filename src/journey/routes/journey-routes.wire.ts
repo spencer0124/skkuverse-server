@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { call } from "../../shared/call.wire";
+import { hexColor } from "../../shared/color.wire";
 import { instant } from "../../shared/instant.wire";
 import { latLng } from "../../shared/lat-lng.wire";
 import { place } from "../../shared/place.wire";
@@ -19,10 +20,10 @@ const legBase = {
   basis: call.shape.basis,
   durationSec: z.int().min(0),
   distanceM: z.int().min(0).nullable(),
-  /** WHY: made by the server, the label in the request language, the icon an open key, the color hex6 or none. */
+  /** WHY: made by the server, the label in the request language, the icon an open key. */
   label: z.string(),
   icon: z.string(),
-  color: z.string().nullable(),
+  color: hexColor.nullable(),
 };
 
 const rideLeg = z.object({

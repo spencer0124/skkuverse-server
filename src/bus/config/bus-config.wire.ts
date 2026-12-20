@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 import { servedSequenceStop, servedStop } from "../bus.wire";
 
 const visibility = z.discriminatedUnion("type", [
@@ -6,7 +7,7 @@ const visibility = z.discriminatedUnion("type", [
   z.object({ type: z.literal("dateRange"), from: z.string(), fromTime: z.string().optional(), until: z.string() }),
 ]);
 
-const card = z.object({ themeColor: z.string(), iconType: z.string(), busTypeText: z.string(), subtitle: z.string() });
+const card = z.object({ themeColor: hexColor, iconType: z.string(), busTypeText: z.string(), subtitle: z.string() });
 
 const station = z.object({
   index: z.int(),
@@ -59,7 +60,7 @@ const scheduleScreen = z.object({
   serviceSelector: z.string().optional(),
   services: z.array(service),
   heroCard: z.null(),
-  routeBadges: z.array(z.object({ id: z.string(), label: z.string(), color: z.string() })),
+  routeBadges: z.array(z.object({ id: z.string(), label: z.string(), color: hexColor })),
   stops: z.array(servedStop).optional(),
   features: z.array(feature),
 });

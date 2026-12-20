@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 
 const busGroupCard = z.object({
   groupId: z.string(),
   card: z.object({
     label: z.string(),
-    themeColor: z.string(),
+    themeColor: hexColor,
     iconType: z.string(),
     busTypeText: z.string(),
     subtitle: z.string().nullable(),
