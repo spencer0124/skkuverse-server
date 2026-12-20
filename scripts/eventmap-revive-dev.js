@@ -25,7 +25,7 @@
  * - Only a local server reads `_dev`. Beta and TestFlight builds call
  *   api.skkuverse.com, which reads production. Point a dev build at the local
  *   server with EXPO_PUBLIC_BASE_URL
- *   (docs/how-to/test-the-app-against-a-local-server.md).
+ *   (docs/how-to/run-the-server-locally.md).
  * - The home layout, campus banners and mini-app registry are datasets in the
  *   content database, not eventmap data. Restore them in `_dev` with
  *   `npm run data` (docs/how-to/edit-runtime-data.md).

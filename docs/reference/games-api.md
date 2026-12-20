@@ -3,7 +3,7 @@ title: Games Registry API Reference
 type: reference
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -26,11 +26,11 @@ audience: internal
 | Envelope | `{ meta, data }` via the global `ResponseInterceptor` |
 | Tests | `__tests__/nest/games/`, `src/games/*.spec.ts` |
 
-The registry says only whether and where the app may open a game. Whether a game is ranked, how its scores are checked, its title, copy, overlay and colors belong to skkuverse-app and its functions, keyed by the same id; the app ignores an entry it has no config for. The dataset is the same for every client and every language: a push reaches every replica within `DATASET_CACHE_TTL_MS`, with no deploy, plus the five-minute `Cache-Control` on the response. A replica that has never read a good revision answers `503 GAME_REGISTRY_UNAVAILABLE` on both routes, with no `Cache-Control`, so a client keeps the copy it cached.
+The registry says only whether and where the app may open a game. Whether a game is ranked, how its scores are checked, its title, copy, overlay and colors belong to skkuverse-app and its functions, keyed by the same id. The dataset is the same for every client and every language: a push reaches every replica within `DATASET_CACHE_TTL_MS`, with no deploy, plus the five-minute `Cache-Control` on the response. A replica that has never read a good revision answers `503 GAME_REGISTRY_UNAVAILABLE` on both routes, with no `Cache-Control`, so a client keeps the copy it cached.
 
 ## `GET /games`: the index
 
-`Cache-Control: public, max-age=300` (`GAMES_CACHE_CONTROL`). `meta` names no language. Every entry is listed, disabled ones included, in the dataset's order: a listed id is never opened from a copy the build bundles, so a disabled entry is how a game is hidden.
+`Cache-Control: public, max-age=300` (`GAMES_CACHE_CONTROL`). `meta` names no language. Every entry is listed, disabled ones included, in the dataset's order: a disabled entry is how a game is hidden.
 
 ```json
 {
@@ -52,8 +52,8 @@ The entry `GET /games` lists for that id, with the same `Cache-Control`. An id t
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | The game's id, in the mini-app id grammar (`REGISTRY_ID_RE`): one namespace with the mini apps, so `/m/<id>` links and analytics item ids name either |
-| `entryUrl` | string | The page the app's game host loads, `https` and on the origin `GAME_ID_BY_FIRST_PARTY_ORIGIN` maps to the id |
-| `enabled` | boolean | `false` hides the game and sends its links home, even in a build that bundles a copy |
+| `entryUrl` | string | The game's page, `https` and on the origin `GAME_ID_BY_FIRST_PARTY_ORIGIN` maps to the id |
+| `enabled` | boolean | `false` hides the game and sends its links home |
 | `minHostProtocol` | integer, at least 1 | The lowest game protocol a host must speak; an older host hides the game. Raised only for a page change a host cannot degrade around |
 
 ## Errors
@@ -73,13 +73,13 @@ The entry `GET /games` lists for that id, with the same `Cache-Control`. An id t
 - the shared id namespace: an id the target database's stored `miniapps` holds. A `miniapps` push is refused the other way, for an id the stored `games` lists;
 - the home layout: a push that drops an id a stored `home-layout` game tile names is refused, naming the tile's path.
 
-A home layout `game` tile must name a game the target database's `games` lists, or one of `BUNDLED_GAME_IDS` (`src/ui/home/ui-home.constants.ts`), the games older builds bundle (≤3.6.2 embedded bundles), which open from the bundled page while unlisted on those builds only; a current build bundles no game, so it shows no tile for an unlisted one ([how-to/configure-home.md](../how-to/configure-home.md)).
+A home layout `game` tile must name a game the target database's `games` lists, or one of `BUNDLED_GAME_IDS` (`src/ui/home/ui-home.constants.ts`) ([how-to/configure-home.md](../how-to/configure-home.md)).
 
 A stored revision the origins in code disagree with, after a deploy that changes them, is still served and logged at error as `games.registry.owner_mismatch`, once per revision; run `npm run data -- check --prod` before such a deploy.
 
 ## Game origins
 
-Each hosted game is served from its own origin, `https://<id>.game.skkuverse.com`, and `GAME_ID_BY_FIRST_PARTY_ORIGIN` maps that origin to the id. The map is code, never data: adding a game is a deploy that adds its origin, then a push that lists it. `GET /app/config` publishes it as `games.origins`, which the app checks each game message's origin against. A game origin is in none of the lists a mini app is trusted through, `BRIDGE_ORIGINS`, the CORS grant (`ORIGIN_TRUST`) or `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN`, so the manifest pollers never fetch one and no game page gets a mini app's grants or shell; `src/infra/origins.spec.ts` and the `/app/config` route test pin the exclusions in this repository.
+Each hosted game is served from its own origin, `https://<id>.game.skkuverse.com`, and `GAME_ID_BY_FIRST_PARTY_ORIGIN` maps that origin to the id. The map is code, never data: adding a game is a deploy that adds its origin, then a push that lists it. `GET /app/config` publishes it as `games.origins`, the origins a game page's messages are checked against. A game origin is in none of the lists a mini app is trusted through, `BRIDGE_ORIGINS`, the CORS grant (`ORIGIN_TRUST`) or `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN`, so the manifest pollers never fetch one and no game page gets a mini app's grants or shell; `src/infra/origins.spec.ts` and the `/app/config` route test pin the exclusions in this repository.
 
 To list a game:
 
@@ -95,7 +95,7 @@ To list a game:
 
 3. Place a tile only after the push: a `game` tile for an unlisted, unbundled id is refused.
 
-The first revision of the dataset is created once with `npm run data -- push games --create --file <file>` from `{ "games": [] }`, which lists no game. Until a game is listed, only a build that still bundles it (≤3.6.2 embedded bundles) opens it, from the bundled page; a current build bundles no game, so it shows no tile for it and its links land on home.
+The first revision of the dataset is created once with `npm run data -- push games --create --file <file>` from `{ "games": [] }`, which lists no game.
 
 ## Related
 

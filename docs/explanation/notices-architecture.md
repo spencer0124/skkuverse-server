@@ -9,7 +9,7 @@ audience: internal
 
 # Notices Architecture
 
-> What `src/notices/` serves: the notice tabs, the lists and details the crawler's documents feed under `/v2/notices`, a week's schedule entries grouped by building for the map tab, the attachment proxy, and the push dispatch the crawler's ping triggers. Read it before you change a notice route, a push field or the tab files.
+> What `src/notices/` serves: the notice tabs, the lists and details the crawler's documents feed under `/v2/notices`, a week's schedule entries grouped by building, the attachment proxy, and the push dispatch the crawler's ping triggers. Read it before you change a notice route, a push field or the tab files.
 
 ## Context
 
@@ -37,7 +37,7 @@ The crawler owns the `notices` collection: it writes every document, and the sum
 | next-version list item | A notice as the `v2` list cell shows it: source, article, title, list title, department, date, views and first image, and no summary, flag or stored id | `toListItemV2` | — |
 | list title (`listTitle`) | The title the crawler shortened for the list row: the `text` of the stored `listTitle`, which the list read projects with its `version` and no more, and the `v2` item serves as it is when the version is `listTitle-1` and the text is a non-empty string, else null; the server derives nothing from the title | `toListTitle` | — |
 | first image (`firstImage`) | A notice's first body image that is no icon: the `$regexFind` of `LIST_PROJECTION` over the stored `cleanMarkdown`, so a list read returns the match and never the body; the `v2` item serves its address as `image.url` with the notice's `sourceUrl` as `image.referer` | `FIRST_IMAGE_PATTERN` | — |
-| next-version detail | One notice as the `v2` detail screen reads it: the list item's fields, the source URL, whether it was edited, the Markdown body, attachments as name and URL, the schedule, the three blocks and the share URL | `toDetailV2` | — |
+| next-version detail | One notice as the `v2` detail serves it: the list item's fields, the source URL, whether it was edited, the Markdown body, attachments as name and URL, the schedule, the three blocks and the share URL | `toDetailV2` | — |
 | share code (`shareCode`) | Eight random characters (`A-Z`, `a-z`, `0-9`, `_`, `-`) the crawler mints for a notice when it first stores it; it never changes and no two notices share one | the crawler's `shareCode` | — |
 | share URL (`shareUrl`) | A notice's page on the web: the first-party web origin, `/p/notices/` and the notice's share code. The `v2` detail serves it, and a stored notice with no share code fails the request | `toDetailV2` | — |
 | public notice (`NoticePublicV2`) | What `GET /v2/notices/:sourceId/:articleNo/public` answers, `access` telling which: `full`, the next-version detail, for a notice whose `legacyShared` flag is set, else `card`, the notice's title and its page on the board and nothing else | `toPublicFull`, `toPublicCard` | — |
@@ -92,10 +92,6 @@ flowchart LR
   crawler -->|ping| ping["POST /internal/notices/dispatch-pending"]
   ping -->|claim and record| coll
   ping -->|NoticesDispatchClient| fcm["push Cloud Function"]
-  tabs --> tabScreen["app: NoticesTabScreen"]
-  listV2 --> rowV2["app: NoticeRow"]
-  detailV2 --> detailScreenV2["app: NoticeDetailScreen"]
-  placesV2 --> mapTab["app: map tab"]
   shareV2 --> sharePage["the share page, outside this repository"]
   publicV2 --> sharePage
 ```
@@ -113,7 +109,7 @@ flowchart LR
 - A notice's stored `brief`, `audience` and `refs` reach a flow only through `NoticesBlocksService`, which parses each with the zod mirror of its stage's output (`storedBrief`, `storedAudience`, `storedRefs`) and serves content only: the evidence a stage keeps (a bullet's quotes, the title's question, the audience quotes, the run record) and any field a later study adds are stripped at the parse. A block that is absent, null, empty or refused is `null` on the detail, and a refused one logs `notices.block.unparsed` with the block and the notice id, at most once a minute per notice and block. The `brief` parses only with a `brief-2` version and at most three bullets, so the brief of the earlier pipeline that old documents still carry is refused. The audience serves each value once, and the server filters no notice by it.
 - Every `v2` detail carries a `shareUrl` built from `WEB_ORIGIN` (passed to `toDetailV2` through its context, since a mapper imports no `infra` file) and the stored `shareCode`; a stored notice with none fails the request instead of serving a link built from nothing.
 - `GET /v2/notices/share/:code` finds a notice only by its stored `shareCode`, not soft-deleted, through the crawler's unique index on it, and answers the detail the article route answers, assembled by the same service method; a code that is not eight characters of `A-Z`, `a-z`, `0-9`, `_` and `-` is `400 INVALID_PARAMS` before any read. `GET /v2/notices/:sourceId/:articleNo/public` reads the notice's row first and assembles the detail (schedule, blocks, previews, copies) only for a `legacyShared` notice, so a `card` costs the one row read.
-- The `v2` wires carry only what the app reads: no summary, stored id, edit history or hash, and no stored evidence field. Each `v2` wire is its own schema in `contracts/produced/`.
+- The `v2` wires carry no summary, stored id, edit history or hash, and no stored evidence field. Each `v2` wire is its own schema in `contracts/produced/`.
 - A link preview reaches the `v2` detail only through `NoticesLinkPreviewsService`: one batched read of the `ok` documents for the refs' distinct link URLs, `MAX_PREVIEW_URLS` at most, each parsed on its own, nothing fetched at request time. Only a document whose status is `ok` and that has a title is served, and a failed read costs the previews and logs `notices.link_previews.unavailable`, never the detail.
 - The cursor, the limit and the search text of a list request are parsed in `v2/list/` (`decodeCursor`, and the limit, cursor and search text of its schema), and `list/` mints the cursor (`encodeCursor`), so a page's cursor is read back by the one flow that serves it.
 - The tab files are parsed at import by `noticesConfig`, and a bad file stops the boot with `notices.tabconfig.invalid`.

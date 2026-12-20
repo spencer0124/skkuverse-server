@@ -3,7 +3,7 @@ title: Map Code Map
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -67,16 +67,16 @@ Read them in this order: each depends only on the ones before it.
 | Change festival dates | `activations` → `activeFrom` / `activeUntil` | No |
 | Add a building footprint, a boundary, a path | `scripts/data/campus-shapes.json` → `npm run campus:shapes` | No |
 | Change a place's menu, photos or notices | upload photos to the media origin (`MEDIA_ORIGIN`) first, then the sheet's `detail` → `npm run eventmap:import` | No |
-| Make a category a backdrop, run a chip on tap, or name an area | the layer set in `map-layer-sets` → `itemDefaults` (`interactive`, `tapChip`, `locationAccuracy`), with `npm run data` | No; a new tap or field needs a deploy and an app release |
+| Make a category a backdrop, run a chip on tap, or name an area | the layer set in `map-layer-sets` → `itemDefaults` (`interactive`, `tapChip`, `locationAccuracy`), with `npm run data` | No; a new tap or field needs a deploy |
 | Add, rename or recolour a festival layer, add a chip, map a category | the layer set in `map-layer-sets` → `layers`, `chips`, `itemDefaults.byCategory`, with `npm run data` | No |
 | Add next year's festival | a new entry in `map-layer-sets` (`npm run data`), its places, then its window ([configure map overlays](../how-to/configure-map-overlays.md#add-or-edit-a-festival)) | No |
 | Remove a festival's layer set | close its window first, then push `map-layer-sets` without it | No |
 | Add a permanent chip | `BASE_CHIPS` in `map-layer-set.constants.ts` | Yes |
-| Show a base layer or chip on the transit tab | its `tabs` in `BASE_LAYERS` or `BASE_CHIPS` (absent is the map tab only) | Yes; installed builds ignore `tabs` |
+| Show a base layer or chip on the transit tab | its `tabs` in `BASE_LAYERS` or `BASE_CHIPS` (absent is the map tab only) | Yes |
 | Change how a pin or zone is drawn | `BASE_LAYERS[].style`, `EVENT_LAYER_STYLE`, `EVENT_SHAPE_STYLE` | Yes |
-| Recolour the Jongno route lines, change which one lies on top, or turn them on by default | `ROUTE_LINE_LAYER` in `map.constants.ts` (one style for every Jongno route, and the default), the order of their `BASE_LAYERS` entries | Yes; the default reaches installed apps with the next `/map/config` |
+| Recolour the Jongno route lines, change which one lies on top, or turn them on by default | `ROUTE_LINE_LAYER` in `map.constants.ts` (one style for every Jongno route, and the default), the order of their `BASE_LAYERS` entries | Yes; the default is served with the next `/map/config` |
 | Fix a Jongno route's geometry | nothing in `src/map/`: `src/bus/route-path/` syncs it from TOPIS daily ([configure map overlays](../how-to/configure-map-overlays.md)) | No |
 | Fix or remeasure the HSSC loop | nothing in `src/map/`: push the `hssc-route-line` dataset ([ADR 0018, D9](../decisions/0018-hssc-arrival-estimates.md)); its color, edge and draw order are its `BASE_LAYERS` entry | No |
-| Add a field to every overlay | `map.wire.ts`, then every producer (`map-campus.mapper.ts`, `map-event.mapper.ts`) | Yes, plus an app release |
-| Add a sheet block type | `map-event-details.wire.ts`, `map-event-details.mapper.ts`, the importer's copy, an app renderer | Yes, plus an app release; older builds drop it |
-| Add an overlay kind | an arm in `mapOverlay`, a producer branch, an app renderer | Yes, plus an app release |
+| Add a field to every overlay | `map.wire.ts`, then every producer (`map-campus.mapper.ts`, `map-event.mapper.ts`) | Yes |
+| Add a sheet block type | `map-event-details.wire.ts`, `map-event-details.mapper.ts`, the importer's copy | Yes |
+| Add an overlay kind | an arm in `mapOverlay`, a producer branch | Yes |

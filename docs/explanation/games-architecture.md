@@ -37,14 +37,12 @@ flowchart LR
   dataset[("games dataset")] -->|findGames, createDatasetLoader| service["GamesService"]
   service -->|GAMES_CACHE_CONTROL| r1["GET /games"]
   service -->|GAMES_CACHE_CONTROL| r2["GET /games/:id"]
-  r1 --> resolve["app: game id resolution"]
-  r2 --> host["app: game host screen"]
 ```
 
 ## Invariants
 
 - The registry is checked at push (`gamesFile`; `toGameOriginIssues` against the origins in code; `toTakenIdIssues` against the stored `miniapps`, and the `miniapps` push against the stored `games`; the home layout's references to its ids) and parsed again at read (`storedGames`). A revision read that disagrees with the origins in code is served and logged as `games.registry.owner_mismatch`, once per revision. `GamesService` keeps the read contract of `createDatasetLoader`: a push serves within `DATASET_CACHE_TTL_MS`, an invalid or failed reload keeps the last good registry, and with none both routes answer `503 GAME_REGISTRY_UNAVAILABLE` without `Cache-Control`, so a client keeps the copy it cached.
-- The index lists every entry, disabled ones included: a listed id is never opened from a copy a build bundles, and an unlisted one is.
+- The index lists every entry, disabled ones included.
 - A served entry is built from its named fields (`toGameEntry`), so no stored value reaches the wire past the schema.
 - An unlisted id answers `404 GAME_NOT_FOUND`, which no shared cache keeps.
 - Only `GamesModule` binds the general limiter, on `/games`.

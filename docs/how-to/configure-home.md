@@ -3,7 +3,7 @@ title: Configure the Home Screen
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -28,17 +28,16 @@ The layout has two kinds of section, drawn in the order they are listed:
   | `kind` | Fields | Name and icon from | Tap |
   | --- | --- | --- | --- |
   | `miniapp` | `id` | The mini-app registry (the `miniapps` dataset) | Opens the mini app |
-  | `game` | `id` | The app's own config for that game (skkuverse-app `features/games`) | Opens the game, hosted or bundled |
+  | `game` | `id` | The app's own config for that game | Opens the game, hosted or bundled |
   | `link` | `id`, `title`, `icon`, `actionType`, `actionValue` | The tile itself | Runs the action |
 
-  - A `miniapp` id must be registered. A `game` id must be listed in the `games` dataset of the database you push to, or be one of the games installed builds ship bundled (`BUNDLED_GAME_IDS` in `src/ui/home/ui-home.constants.ts`), which open bundled while unlisted. A build that does not know the game drops the tile.
+  - A `miniapp` id must be registered. A `game` id must be listed in the `games` dataset of the database you push to, or be in `BUNDLED_GAME_IDS` (`src/ui/home/ui-home.constants.ts`).
   - A `link` tile is for anything that is neither, such as an app screen. `icon` is `{ "kind": "emoji", "emoji": "…" }` or `{ "kind": "media", "url": "…" }`, and the action follows the banner rules below.
   - A tile id may appear only once on the screen, whatever its kind.
-  - The app drops a tile whose `kind` it does not know, so a new kind never breaks a released build.
 
 Text (`alt`, `title`) is written as `{ "ko": ..., "en"?: ..., "zh"?: ... }`, and `ko` is required. The server picks one language per request, and `Vary: Accept-Language` is already set.
 
-**App releases that predate this endpoint never call it.** They still draw a single flat grid from the registry's `order` and `hidden`. So when you move a mini app between sections, keep `hidden` in the `miniapps` dataset meaningful for those older releases.
+**`GET /miniapps` still serves each mini app's `order` and `hidden`.** When you move a mini app between sections, keep its `hidden` in the `miniapps` dataset meaningful.
 
 ## Prerequisites
 
@@ -100,7 +99,7 @@ The rules are the home carousel's (`src/ui/campus/ui-campus.schema.ts`, `src/ui/
 - **Images only.** `{ "type": "default" }` is refused, because the campus sheet has no built-in banner for it to stand for.
 - **No empty slot.** When every image is outside its window, the section is left out of the response, and the sheet has no section at all.
 
-Add a banner the way [Add a banner image](#add-a-banner-image) describes, with keys under `campus/banners/`, then push `campus-banners`. The slot is 6:1. Make banners about 2400 × 400: the app also opens a banner full screen, turned sideways, where its long edge spans the phone's height (about 2400 px on a 3x phone). A push refuses a banner whose `miniapp` target the registry does not hold, naming its `actionValue` path. The response sends a 5-minute `Cache-Control`.
+Add a banner the way [Add a banner image](#add-a-banner-image) describes, with keys under `campus/banners/`, then push `campus-banners`. The slot is 6:1. Make banners about 2400 × 400. A push refuses a banner whose `miniapp` target the registry does not hold, naming its `actionValue` path. The response sends a 5-minute `Cache-Control`.
 
 To take a banner set down, set each banner's `endAt` to the end: an empty `items` is refused at push, a closed window is not. To show closed banners again for a UI test, move `endAt` in `_dev` only.
 
@@ -121,7 +120,7 @@ Bus groups and stations come from the code, so a deploy can change them while th
 
 Edit the `tile_grid` sections: reorder tiles, move a tile to another grid, add a grid, or add or remove a `title`. To add a new mini app, push it to the `miniapps` dataset first and wait a minute (see [register-a-miniapp.md](register-a-miniapp.md)), since a push refuses an id the target database's registry does not have.
 
-The `home_tiles` grid starts with the map's four permanent chips (건물지도, 건물코드, 분실물, 문의하기) from `BASE_CHIPS` in [`src/map/layer-set/map-layer-set.constants.ts`](../../src/map/layer-set/map-layer-set.constants.ts), with the same ids, titles and served actions. This is a convention, not a check: no push refuses a layout where the two differ, so when you change one, change the other. App builds that drop a `link` chip still reach the four links here. The games follow in the same grid, because the app puts a 24 pt gap after every grid: a second grid reads as a new section, while tiles in one grid wrap at the normal row spacing. The Hall of Fame card stays under the first grid that holds a game.
+The `home_tiles` grid starts with the map's four permanent chips (건물지도, 건물코드, 분실물, 문의하기) from `BASE_CHIPS` in [`src/map/layer-set/map-layer-set.constants.ts`](../../src/map/layer-set/map-layer-set.constants.ts), with the same ids, titles and served actions. This is a convention, not a check: no push refuses a layout where the two differ, so when you change one, change the other. The games follow in the same grid: a second grid reads as a new section. The Hall of Fame card stays under the first grid that holds a game.
 
 ### Add a link to an app screen
 
@@ -138,7 +137,7 @@ Add a `link` tile:
 }
 ```
 
-A `route` to a screen that an installed build does not have lands that build on its not-found screen. Link to a new screen only once the release carrying it is out.
+Link only to a route the installed builds have: check the app's tagged builds first ([ADR 0026, D3](../decisions/0026-keep-no-record-of-app-api-use.md)).
 
 ### Show a mini app's live feed
 
@@ -154,7 +153,7 @@ Add a `miniapp_feed` section where the card should sit:
 }
 ```
 
-The app fetches the entries itself from `GET /miniapps/:id/notifications` (cached per replica, see [miniapps-api.md](../reference/miniapps-api.md) §5.1). It always draws the card: an empty feed shows a placeholder line, and for a mini app with push, a device that would not receive it sees the card ask for notifications instead. `miniAppId` must be registered; `title` is optional; `limit` is 1–10 and defaults to 3. Builds that predate the section type drop it, so it is safe to place before every device has the release that draws it. Remove the section to take the card down; no release is needed.
+The entries come from `GET /miniapps/:id/notifications` (cached per replica, see [miniapps-api.md](../reference/miniapps-api.md) §5.1), not from the layout. `miniAppId` must be registered; `title` is optional; `limit` is 1–10 and defaults to 3. Remove the section to take the card down; no deploy is needed.
 
 ## Troubleshooting
 
@@ -170,4 +169,3 @@ The app fetches the entries itself from `GET /miniapps/:id/notifications` (cache
 
 - [edit-runtime-data.md](edit-runtime-data.md): every `npm run data` command, conflicts and rollback.
 - [register-a-miniapp.md](register-a-miniapp.md): the `miniapps` dataset the grids reference.
-- skkuverse-app `apps/mobile/src/features/home/home.schema.ts`: the client parser, which skips section, item and tile types it does not know.

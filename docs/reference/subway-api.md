@@ -3,7 +3,7 @@ title: Subway API Reference
 type: reference
 status: draft
 owner: spencer0124
-last-updated: 2026-11-10
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -59,7 +59,7 @@ A station is one physical station, requested by its slug. Each of its lines stop
 
 사당, 금정 and 종로5가 are served because a journey boards or alights there ([ADR 0022](../decisions/0022-journey-and-call-spec.md), D4); 미금, 복정, 가락시장 and 송파 because the commute shuttle calls there between its ends and its stops link to them. None belongs to a campus: a station with one must be placed in the transit tab's layout, and these four are not rows of it. A platform's timetable is its source's table, whatever its section: Korail's line `1` xlsx times 종로5가 and the Seoul timetable times 금정's line `4` platform.
 
-Lines, with the display data the responses carry. The app draws each line's marker as one character in an outlined circle, the outline and the text in the marker color; the marker color is the line color, darkened where needed so the text reads at 4.5:1 or more on the app's white row background:
+Lines, with the display data the responses carry. A line's marker is one character in an outlined circle, the outline and the text in the marker color; the marker color is the line color, darkened where needed so the text reads at 4.5:1 or more on a white background:
 
 | Code | Name (ko / en / zh) | Marker text (ko / en / zh) | Color | Marker color |
 | --- | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ A digit is the same in every language. A named line keeps its Korean syllable in
 
 ## GET /subway/stations
 
-Every served station in one request, in the order of the table above, with its campus, its lines and its camera point. The app reads it to tell whether the user is within about 1 km of a station before it starts the shared map's camera at the user, and its search filters the stations by campus as it filters the bus stops.
+Every served station in one request, in the order of the table above, with its campus, its lines and its camera point.
 
 `Cache-Control: private, max-age=300`: the titles, line names and marker texts follow `Accept-Language` (ko, en, zh), which a shared cache does not key on, so `meta.lang` is sent. The body changes only with a deploy or a `subway-station-coords` push, which a replica reads within a minute.
 
@@ -211,7 +211,7 @@ The example's `data` is the trimmed fixture `contracts/produced/fixtures/subway-
 | `station.coords` | object \| null | The camera point to open the station's sheet on: `lat` and `lng` in WGS84 degrees, the mean of the station's lines' platform points in the Seoul station master. Null while the replica has no coords for the station (the `subway-station-coords` dataset never read, or its revision lacks the station); the rest of the response is served as usual |
 | `lines` | array | One entry per platform of the station, in the order of the table above |
 | `lines[].line` | object | The line's `code` (`1`, `4`), `name` in the request language, `color`, six hex digits with no `#`, and `marker`; the app needs no line table of its own |
-| `lines[].line.marker` | object | How the app marks the line: `text`, one character in the request language, and `color`, six hex digits with no `#`, for the circle's outline and the text on the app's light background; it may be darker than the line's `color`, which the track keeps |
+| `lines[].line.marker` | object | How a client marks the line: `text`, one character in the request language, and `color`, six hex digits with no `#`, for the circle's outline and the text on a light background; it may be darker than the line's `color`, which the track keeps |
 | `lines[].platformId` | string | The platform's KRIC id |
 | `lines[].generatedAt` | ISO instant at `+09:00` | To the second, when this line's arrivals were computed: the tracker's last tick, or the request time when the timetable alone is served; each line falls back on its own |
 | `lines[].directions` | array | Always two entries, `up` then `down` |

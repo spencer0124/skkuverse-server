@@ -3,7 +3,7 @@ title: Edit Bus Stops
 type: how-to
 status: draft
 owner: spencer0124
-last-updated: 2026-10-27
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -36,9 +36,9 @@ Every stop of a sequence or the HSSC line, and every Jongno pole, has a stop pag
 | A shuttle entry's next runs | The stored timetable and estimates, through the smart schedule; boarding and drop-off stops alike |
 | An HSSC entry's buses | `bus_cache`, as the HSSC realtime route serves them |
 
-Every realtime station of `/bus/config` names its stop page as `stopId`, its last field: an HSSC position its `stopId` here, a Jongno station its pole's station id or the local stop aliasing it, and a position with none (the two non-stop 혜화동로터리 rows) no key ([bus-stops-api.md](../reference/bus-stops-api.md#stop-ids-on-the-realtime-stations)). A position with none is a pass-through: `/bus/config` serves it `isPassThrough: true` and the app shows "미정차" there, so a position's `stopId` is `null` exactly at the positions the code passes through (`isHsscPassThrough`), which the HSSC estimates never count as a stop; a push that leaves another position `null`, or names a stop at one of them, is refused.
+Every realtime station of `/bus/config` names its stop page as `stopId`, its last field: an HSSC position its `stopId` here, a Jongno station its pole's station id or the local stop aliasing it, and a position with none (the two non-stop 혜화동로터리 rows) no key ([bus-stops-api.md](../reference/bus-stops-api.md#stop-ids-on-the-realtime-stations)). A position with none is a pass-through: `/bus/config` serves it `isPassThrough: true`, so a position's `stopId` is `null` exactly at the positions the code passes through (`isHsscPassThrough`), which the HSSC estimates never count as a stop; a push that leaves another position `null`, or names a stop at one of them, is refused.
 
-The same stops, each once, make the stop list, `GET /bus/stops`, which the app's map draws as pins ([bus-stops-api.md](../reference/bus-stops-api.md#get-busstops)): a stop with no `coords` is listed with `coords: null` and gets its pin once a push gives it coordinates, and a stop's `campus` files it under a campus, `null` when left out (a Jongno pole and a stop aliasing one are `hssc` without it). The app's map, its stop pins and its nearest-stop camera open only a stop with coordinates, so a push refuses a stop without `coords` that the HSSC line or a sequence names or that has `arsIds` or `topisIds`, at `stops.<index>.coords`; a Jongno pole's coordinates come from its stored route line, which no push checks.
+The same stops, each once, make the stop list, `GET /bus/stops` ([bus-stops-api.md](../reference/bus-stops-api.md#get-busstops)): a stop with no `coords` is listed with `coords: null` until a push gives it coordinates, and a stop's `campus` files it under a campus, `null` when left out (a Jongno pole and a stop aliasing one are `hssc` without it). A push refuses a stop without `coords` that the HSSC line or a sequence names or that has `arsIds` or `topisIds`, at `stops.<index>.coords`; a Jongno pole's coordinates come from its stored route line, which no push checks.
 
 A push that changes a stop, a sequence or an alias reaches its page within a minute, and an alias the `stopId` of its pole's stations in each Jongro group, whose ETag changes with it. A slug renamed or removed answers `404` on its page, so never rename a served one: the app may hold it.
 
@@ -46,7 +46,7 @@ A push that changes a stop, a sequence or an alias reaches its page within a min
 | --- | --- |
 | A stop's `id` | Lower-case words of `a-z` and `0-9` joined by single hyphens, unique, with at least one letter (a TOPIS pole's id is all digits) and never starting with `seoul-` (a pole's alias). An id on the wire never changes: clients hold it |
 | `name`, `detail`, a label or note | `ko` required, `en` and `zh` never blank when present |
-| `coords` | Inside South Korea; required for a stop the HSSC line or a sequence names or that has `arsIds` or `topisIds` (the app opens only a stop with coordinates, above), and for a stop with a `guide`. Only the push checks it: a stored revision without them still serves, with `coords: null` on the stop list |
+| `coords` | Inside South Korea; required for a stop the HSSC line or a sequence names or that has `arsIds` or `topisIds` (above), and for a stop with a `guide`. Only the push checks it: a stored revision without them still serves, with `coords: null` on the stop list |
 | `photo` | Every URL on `media.skkuverse.com` (upload first); variants only for `ko`, `en` and `zh`, and only beside an original |
 | `panorama` | A 22-character NAVER panorama id, integer `pan` (−180 to 180), `tilt` (−90 to 90) and `fov` (25 to 80) |
 | `guide` | Subway exit places, and walks of at most 500 m that start or end at the stop as the sequences use it |
@@ -83,7 +83,7 @@ A sequence and its timetable are written by two tools, and each refuses a length
    { "id": "jeongja-exit3", "name": { "ko": "정자역 3번 출구" }, "photo": { "original": "https://media.skkuverse.com/stops/jeongja-exit3-v2.jpg" } }
    ```
 
-   An HSSC station's label is its `name` (Korean); its stop's own `name` is what a stop page will show. Leave `subtitle` out of HSSC stations: the realtime screen fills the line under the name with the arrival, as it does for a Jongno station, and `/bus/config` serves `subtitle: null`. A `subtitle` you do store (English, served in every language) shows before the arrival on that line, and an empty one is refused at push.
+   An HSSC station's label is its `name` (Korean); its stop's own `name` is the one `GET /bus/stops` serves. Leave `subtitle` out of HSSC stations, so that `/bus/config` serves `subtitle: null`, as for a Jongno station. A `subtitle` you do store (English) is served in every language, and an empty one is refused at push.
 
 2. Preview, push to `_dev`, and check the stored revision:
 
@@ -93,7 +93,7 @@ A sequence and its timetable are written by two tools, and each refuses a length
    npm run data -- check bus-stops
    ```
 
-3. Read `/bus/config/commute` against the `_dev` data (a local `npm run dev`, [test-the-app-against-a-local-server.md](test-the-app-against-a-local-server.md)).
+3. Read `/bus/config/commute` against the `_dev` data (a local `npm run dev`, [run-the-server-locally.md](run-the-server-locally.md)).
 4. Make the same edit in production and push:
 
    ```bash
@@ -117,7 +117,7 @@ A sequence and its timetable are written by two tools, and each refuses a length
 2. Push to `_dev` with `--dry-run` first, then for real, and `check bus-stops`, as [above](#edit-a-stop-photo-guide-or-hssc-label). Within a minute `/bus/config/hssc` serves `isAlightOnly: true` at indexes 3 and 4 under a new ETag.
 3. Make the same edit in production, from a checkout at the deployed `main` that has the field: an older one refuses the key.
 
-Keep the `[하차전용]` (and `[미정차]`) markers in the names until the app OTA that reads `isAlightOnly`, `isPassThrough` and `action` is adopted: installed bundles still show only the name. Then remove them from each HSSC position's `name` in a later push; the stops' own names already carry none.
+Keep the `[하차전용]` (and `[미정차]`) markers in the names while an installed build may read only the name: check the app's tagged builds for `isAlightOnly`, `isPassThrough` and `action` first ([ADR 0026, D3](../decisions/0026-keep-no-record-of-app-api-use.md)). Then remove them from each HSSC position's `name` in a later push; the stops' own names already carry none.
 
 ### Add an alias
 

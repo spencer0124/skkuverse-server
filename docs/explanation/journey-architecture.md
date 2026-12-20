@@ -9,7 +9,7 @@ audience: internal
 
 # Journey Architecture
 
-> What `src/journey/` plans for the app's route planner: the routes and options it serves on `GET /journey/routes`, the `journey-routes` dataset they come from, and the doors it reads departures through. Read it before adding a route, an option, a line or a source.
+> What `src/journey/` plans: the routes and options it serves on `GET /journey/routes`, the `journey-routes` dataset they come from, and the doors it reads departures through. Read it before adding a route, an option, a line or a source.
 
 ## Context
 
@@ -55,7 +55,6 @@ flowchart LR
   reg --> svc
   cat["stop index, buildings, stations"] -->|JourneyPlacesService| svc
   svc -->|planOption, toServedRoute, cached per route and language| route["GET /journey/routes"]
-  route -->|routes| screen["app: route planner"]
 ```
 
 ## Invariants

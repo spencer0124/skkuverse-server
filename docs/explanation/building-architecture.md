@@ -83,9 +83,6 @@ flowchart LR
   lex["place-lexicon.json"] -->|placeLexicon| index["BuildingPlaceService<br/>toPlaceIndex"]
   bld & spc -->|BuildingRepository, BuildingPlaceRepository, cached| index
   index -->|toPlaceDisplay, toPlaceSheet| display["BuildingPlaceDisplayService"]
-  detail -->|building, floors, connections, cafeterias, facilities| sheet["app: BuildingDetailSheet"]
-  search -->|buildings, spaces, facilities, counts| sscreen["app: SearchScreen"]
-  map -->|pins, footprints| cscreen["app: map tab"]
 ```
 
 ## Invariants
@@ -108,8 +105,8 @@ flowchart LR
 
 ## Open questions
 
-- The places skkumap lacks (`extraFacilities`) and the buildings only their spaces name have no `buildings` document, so no `skkuId` for the campus map to open them by. `NoticesScreenService` gives them no `map` action until they have one.
-- `GET /building/list` has no caller in the app, web or mini sources, and only the response-compare script called it in the logs checked. Removing it waits for several days of logs or per-app-version counts.
+- The places skkumap lacks (`extraFacilities`) and the buildings only their spaces name have no `buildings` document, so no `skkuId` for the campus map to open them by. `toPlaceDisplay` gives them no map target until they have one.
+- `GET /building/list` may have no caller left: only the response-compare script called it in the logs checked. Removing it waits for several days of logs and the check of [ADR 0026, D3](../decisions/0026-keep-no-record-of-app-api-use.md).
 - A version stamp that api replicas check, so a crawler run reaches them before their TTL, is open.
 - Why spaceList stamps a `conspaceCd` on some rooms and not on others. The detail serves it on each space, and nothing joins on it there.
 - buildInfo also sends a floor code (`floor`), which `spaces` does not carry; `floorSortKey` orders floors by the Korean floor name instead.

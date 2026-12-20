@@ -3,7 +3,7 @@ title: Notices API Contract
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-15
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -20,9 +20,9 @@ audience: internal
 | --- | --- | --- | --- |
 | GET | `/notices/tabs` | optional | The server-driven tab layout |
 | GET | `/notices/proxy/attachment` | optional | The attachment proxy |
-| GET | `/v2/notices/source/:sourceId` | optional | One source's notices, cursor-paged, as the app reads them |
+| GET | `/v2/notices/source/:sourceId` | optional | One source's notices, cursor-paged |
 | GET | `/v2/notices` | optional | Several sources merged into one list, each article once (`?sourceIds=`), in the same shape |
-| GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail as the app reads it |
+| GET | `/v2/notices/:sourceId/:articleNo` | optional | One notice's detail |
 | GET | `/v2/notices/:sourceId/:articleNo/schedule.ics` | optional | One notice's schedule as an iCalendar file |
 | GET | `/v2/notices/share/:code` | optional | The same detail, found by a notice's share code |
 | GET | `/v2/notices/:sourceId/:articleNo/public` | optional | The notice's public form: its whole detail as `full`, or its title and board page as `card` |
@@ -40,7 +40,7 @@ The controllers are the source of truth for the routes: one per flow under `src/
 
 ## GET /notices/tabs
 
-The tab layout the app's notices screen renders, built from `categories.json` and `sources.json` (both in `src/notices/`). `src/notices/tabs/notices-tabs.wire.ts` is the source of truth for the shape.
+The notice tab layout, built from `categories.json` and `sources.json` (both in `src/notices/`). `src/notices/tabs/notices-tabs.wire.ts` is the source of truth for the shape.
 
 - `Cache-Control: private, max-age=3600` (`TABS_CACHE_CONTROL`)
 - The array order is the tab order.
@@ -106,7 +106,7 @@ Each event also carries `DTSTAMP` (the request's time), `SUMMARY` (the title) an
 
 ## v2 routes: `/v2/notices`
 
-The notice routes of the app. They serve the fields the app reads and nothing else: no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list, the detail nor the share and public routes below sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
+The notice routes of the app. They serve no `summary`, `id`, `category`, `author`, hash, edit history or stored evidence, and no `type` filter. Each answers in the common `{ meta, data }` envelope with `data` as below. Authentication, the access classes, the rate limit, CORS and caching are those of the matching `/notices` routes: a request without a bearer token is anonymous, a rejected token answers `401 AUTH_INVALID`, the `notices` rate-limit class counts every request once, and neither the list, the detail nor the share and public routes below sets `Cache-Control`; `GET /v2/notices/places` does, in its own section below. The tab layout stays at `GET /notices/tabs` and the attachment proxy at `GET /notices/proxy/attachment`. The calendar export has a `v2` path of its own, `GET /v2/notices/:sourceId/:articleNo/schedule.ics`, which serves an iCalendar file rather than the envelope; it is the section above.
 
 **List** (`GET /v2/notices/source/:sourceId` for one source, `GET /v2/notices?sourceIds=a,b` for several, one to twenty ids in one comma-joined `sourceIds`):
 
@@ -149,7 +149,7 @@ Any other query key, `type` included, is ignored. Notices come newest first, and
 | --- | --- |
 | `sourceId`, `articleNo` | The notice's identity: its board and its number there. Key a row on both, and open the detail with them |
 | `title` | The notice's title |
-| `listTitle` | The title the crawler shortened for the list row, as it stored it, or `null`: the notice has none stored (crawled before the stage existed), the stored one has no text (the stage made none, as for a title with no Hangul), or its version is not `listTitle-1`. The app shows `title` then. The server computes nothing: it reads the stored `listTitle.text` and sends it as it is; the segments, the reason and the run stay in storage. The detail and the push keep `title` |
+| `listTitle` | The title the crawler shortened for the list row, as it stored it, or `null`: the notice has none stored (crawled before the stage existed), the stored one has no text (the stage made none, as for a title with no Hangul), or its version is not `listTitle-1`. The server computes nothing: it reads the stored `listTitle.text` and sends it as it is; the segments, the reason and the run stay in storage. The detail and the push keep `title` |
 | `department` | The board's own name for the department that posted it; `null` when the crawler stored none. The app names a board by its tab, and falls back to this |
 | `date` | The posting day, `YYYY-MM-DD`; a board crawled before 2026-08-06 may append a space and `HH:mm`, so read the first ten characters |
 | `views` | The board's own view count as of the last crawl, `0` when the crawler stored none |
@@ -190,7 +190,7 @@ Any other query key, `type` included, is ignored. Notices come newest first, and
 | Field | Meaning |
 | --- | --- |
 | `sourceId`, `articleNo`, `title`, `department`, `date`, `views` | As on the list item |
-| `sourceUrl` | The notice's page on its board: what the app opens when there is no body, and the referer it gives the attachment proxy |
+| `sourceUrl` | The notice's page on its board, and the referer to give the attachment proxy |
 | `isEdited` | `true` once the crawler has seen the notice's content change after its first save. The edit count and history are not served |
 | `contentMarkdown` | The body as Markdown, `null` when the crawler could not fetch it (the app then opens `sourceUrl`) |
 | `attachments` | `{ name, url }` in page order, `[]` when there are none. The proxy's referer is the notice's `sourceUrl` |
@@ -198,8 +198,8 @@ Any other query key, `type` included, is ignored. Notices come newest first, and
 | `schedule[].places`, `schedule[].parts[].places` | Every place the crawler stored for the entry, in its order, each `{ text, name, mapTarget }` as `place` is. Left out, like `place`, when the entry has none. `place` is the first of them, kept for app versions that read one place |
 | `refs` | The contacts, and each link as `{ url, domain, preview }`, `null` when the notice stores no link, phone or email |
 | `refs.links[].preview` | `{ title, siteName }` when the crawler read the link's page ahead of the request and found a title, else `null`. `siteName` is `null` when the page names none. Nothing is fetched at request time, so a link the crawler has not reached yet is `null`, and so is every link while the preview store cannot be read |
-| `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo, sourceName, date, sourceUrl }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; `sourceName` is the board's name in `sources.json`, so it names `skku-main` too, which `/notices/tabs` does not list; a copy whose source `sources.json` lacks fails the request. `date` and `sourceUrl` are the copy's own, in the same format as the notice's. The app opens each at its own detail. The released detail does not serve it |
-| `shareUrl` | The notice's page on the web, `https://skkuverse.com/p/notices/<shareCode>`: the first-party web origin, `/p/notices/` and the notice's `shareCode`, the 8 random characters (`A-Z`, `a-z`, `0-9`, `_`, `-`) the crawler mints when it first stores the notice. The app shares this link. A stored notice with no `shareCode` fails the request with 500, since a link built from nothing would be wrong. The released detail does not serve it |
+| `alsoPostedOn` | The other undeleted copies of the notice's cluster, each `{ sourceId, articleNo, sourceName, date, sourceUrl }`, ordered by `sourceId` then `_id`, `[]` when the notice is alone. A copy is a notice with the same `dupOf`; `sourceName` is the board's name in `sources.json`, so it names `skku-main` too, which `/notices/tabs` does not list; a copy whose source `sources.json` lacks fails the request. `date` and `sourceUrl` are the copy's own, in the same format as the notice's. The released detail does not serve it |
+| `shareUrl` | The notice's page on the web, `https://skkuverse.com/p/notices/<shareCode>`: the first-party web origin, `/p/notices/` and the notice's `shareCode`, the 8 random characters (`A-Z`, `a-z`, `0-9`, `_`, `-`) the crawler mints when it first stores the notice. A stored notice with no `shareCode` fails the request with 500, since a link built from nothing would be wrong. The released detail does not serve it |
 
 The blocks and the schedule of the detail:
 
@@ -253,7 +253,7 @@ The blocks and the schedule of the detail:
 
 ## GET /v2/notices/places
 
-A window of up to seven days' notice schedule entries, grouped by the campus building their places stand in, for the app's map tab: a marker per building and a sheet that lists its entries. Authentication and the rate limit are those of `/v2/notices`.
+A window of up to seven days' notice schedule entries, grouped by the campus building their places stand in. Authentication and the rate limit are those of `/v2/notices`.
 
 | Query | Rule |
 | --- | --- |
@@ -371,13 +371,13 @@ The choices behind the routes above, kept out of the module doc.
 - **Cursor `(date, _id)`.** `date` is a day (`YYYY-MM-DD`), or a day and a minute (`YYYY-MM-DD HH:mm`) on boards crawled before 2026-08-06, so a tiebreak is required. The cursor carries `date` as stored and `decodeCursor` accepts both shapes; both sides compare it as a string, so the filter and the sort agree across the two shapes; `_id` is unique even inside one crawler batch, never rewritten, and its embedded time orders a day's notices. The cursor wire keeps `{d, c, i}`, and `c` is still emitted and accepted but never read, so a rollback can decode it (ADR 0007). The cursor filter is a two-branch `$or` (earlier date, or the same date and a lower `_id`), and the start-date floor and the cursor sit in separate `$and` clauses so the two `date` bounds never collide.
 - **Inclusion projections.** Lists and the detail name every field they read, so a field the crawler adds later is never served by accident.
 - **One body path.** The detail serves only `contentMarkdown` (the crawler's `cleanMarkdown`), `null` rather than an empty string when there is none, so the app falls back to `sourceUrl`; conversion quality is the crawler's.
-- **No `summary`.** No route serves a stored summary field, and the `type` parameter an earlier list accepted is ignored, not refused, because an installed app version may still send one.
+- **No `summary`.** No route serves a stored summary field, and the `type` parameter an earlier list accepted is ignored, not refused.
 - **Auth before the limiter, as middleware.** Nest runs middleware before guards, and the limiter may read `req.principal`, so a guard would set it too late ([ADR 0010](../decisions/0010-server-architecture.md), D7).
 - **`sources.json` is the server's copy.** It adds the UX metadata (campus, category, availability) the crawler's selector config lacks, so editing it needs no app release.
 - **The calendar export is a file, not the envelope.** The handler returns a `StreamableFile`, which `ResponseInterceptor` passes through, so no handler takes `@Res()`; the iCalendar text is written by hand (`calendar/notices-calendar.rules.ts`, from the items the detail serves, its content lines by `src/shared/icalendar.util.ts`), since the subset is small and no library is a dependency.
 - **The occurrences are expanded by hand.** `schedule/notices-schedule.rules.ts` repeats a stored rule, which is only `daily` or `weekly` with `byDay` and a day `until`, with no interval, count or time zone. Rejected: rrule.js, whose README says it leaves out a `DTSTART` that its rule does not fall on, against RFC 5545, and any iCalendar library, since `exdate` on a plain span, `gaps` and `24:00` have no iCalendar meaning and stay custom either way.
 - **One read serves every window.** No index answers which notices touch a window: the dates that bound an entry sit on its start, end, `latest`, `until`, extra occurrences and parts, and a series with no `until` has no last day. So `GET /v2/notices/places` reads every notice that stores a place id once per cache period, keeps each schedule parsed and each window it answered until the next read, and computes a window in memory. The read examines only those notices: the poller keeps a sparse index on each place-id path, and the planner serves the filter's `$or` from the two with no hint, so a missing index costs a collection scan, never an error. Rejected: one partial index on both paths, which the planner uses only under a hint (tried on MongoDB 8.0), so the read would fail without it and wait a release; and a bound on the posting date, which would drop a long series posted long before the window.
-- **A deleted notice is a 404.** The crawler soft-deletes; lists hide it and the detail answers 404, which clears the app's cache entry.
+- **A deleted notice is a 404.** The crawler soft-deletes; lists hide it and the detail answers 404.
 - **One row per article by scanning past the page.** A read of one source or several scans `CLUSTER_SCAN_FACTOR × (limit + 1)` rows after the cursor, reading only `_id`, `dupOf`, `date` and `crawledAt` (`SCAN_PROJECTION`), and keeps a scanned row only when no copy of its article sorts before it. Copies before it in the batch are in hand; for the others it looks up the copies of the scanned articles in the same scope at or before the cursor, which an earlier page served. Page 1 has no cursor and needs no lookup. It scans again after the last row scanned until it holds `limit + 1` rows or the list ends, at most `MAX_SCANS_PER_PAGE` times. A page that runs out of scans is served short, with `hasMore` true and a cursor after its last scanned row, so the next page resumes there. It then reads the `limit` rows it serves in full with one `_id: { $in }` read. Rejected: a `$group` of the whole scope by `dupOf`, which reads every notice of the scope before it can serve page 1.
 - **The read indexes are the server's.** The crawler owns the unique `articleNo_1_sourceId_1`; the poller creates `sourceId_1_date_-1__id_-1` and `dupOf_1_sourceId_1__id_1` at boot (three attempts, an error-level log on failure). Every list read and scan is hinted to `sourceId_1_date_-1__id_-1`, and the lookup of a scanned batch's earlier copies to `dupOf_1_sourceId_1__id_1`; the read of the served rows by `_id` takes the `_id` index.
 

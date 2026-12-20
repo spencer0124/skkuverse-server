@@ -3,7 +3,7 @@ title: Bus Live API Reference
 type: reference
 status: draft
 owner: spencer0124
-last-updated: 2026-12-14
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -116,7 +116,7 @@ A standing bus has no departure instant (ADR 0019, D14): an HSSC dwell estimate 
 
 The arrival `status` lost `atStop` on 2026-10-23: a standing bus is `arriving`. A client that still knows `atStop` never receives it.
 
-The arrival took ADR 0022's call shape on 2026-10-25, with the matching app OTA: it gained `runId`, `headsign`, `isFirstRun` and `isExpress`, `isLastBus` became `isLastRun`, and the vehicle lost `isLastBus`. A bundle that has not applied the OTA shows no 막차 badge until it does.
+The arrival took ADR 0022's call shape on 2026-10-25: it gained `runId`, `headsign`, `isFirstRun` and `isExpress`, `isLastBus` became `isLastRun`, and the vehicle lost `isLastBus`.
 
 ## Vehicles
 
@@ -173,7 +173,7 @@ Parse each station and each vehicle on its own: one that fails to parse is skipp
 
 ## What the client computes
 
-- **Clock.** `offset` is the largest `serverNow − receipt` over the last five responses (the app's `server-clock.rules.ts`).
+- **Clock.** `offset` is the largest `serverNow − receipt` over the last five responses.
 - **Minutes.** `remaining = expectedArrivalAt − (deviceNow + offset)`. Show `max(1, round(remaining / 60))` minutes; show 곧 도착 when `status` is `arriving` or `remaining ≤ 60 s`, and keep showing it while the arrival is overdue by up to two minutes; past that, drop the arrival until the next poll replaces it. An `arriving` arrival with a null `expectedArrivalAt` (a standing bus) shows 곧 도착 until a poll stops serving it.
 - **No departure countdown.** A live arrival's `expectedDepartureAt` is always null: never show 출발 or a time until the bus leaves. A standing bus is `arriving`.
 - **Markers.** Dim a marker when `checkedAt` is more than 120 s old and freeze it past 180 s, whatever `positionAt` says: a stop-event source repeats its last event until the next stop, so a minutes-old `positionAt` is normal. Move a marker along `trajectory` between knots, linearly, against `serverNow`, and hold it at the last knot. A poll can take a bus back: an estimate that ran ahead of the feed is withdrawn, so a bus is served at an earlier station than before. On the HSSC line the turnaround no longer does (a bus leaves 농구장 only once a later stop reports it, ADR 0018, D7) and a feed row that puts a bus back in its lap is held off (D8), but the rule holds for every line. A client that never moves a driving marker backward still places a standing one (`waitingToDepart`, or `atStop` with no trajectory) on its served station.
@@ -191,7 +191,7 @@ Parse each station and each vehicle on its own: one that fails to parse is skipp
 
 ## In /bus/config
 
-Each realtime group's `screen` in `GET /bus/config` and `GET /bus/config/:groupId` ends with three fields (its `directions` sit right after `stations`, [Directions](#directions)); every other field, `dataEndpoint` included, keeps its value, since installed bundles call whatever `dataEndpoint` says.
+Each realtime group's `screen` in `GET /bus/config` and `GET /bus/config/:groupId` ends with three fields (its `directions` sit right after `stations`, [Directions](#directions)); every other field, `dataEndpoint` included, keeps its value.
 
 | Field | `hssc` | `jongro02`, `jongro07`, `jongro08` | Meaning |
 | --- | --- | --- | --- |
@@ -244,14 +244,14 @@ The realtime ETags and the all-groups ETag changed once when directions shipped,
 
 ## The deprecated realtime route
 
-`GET /bus/realtime/data/:groupId`, which installed bundles call through `screen.dataEndpoint`, is frozen: its body is pinned byte for byte by `__tests__/nest/bus/bus-cache-characterization.routes.test.ts`, and its wire (`bus-realtime-group.realtimeGroup`) is published as deprecated. It answers two headers more:
+`GET /bus/realtime/data/:groupId`, which `screen.dataEndpoint` names, is frozen: its body is pinned byte for byte by `__tests__/nest/bus/bus-cache-characterization.routes.test.ts`, and its wire (`bus-realtime-group.realtimeGroup`) is published as deprecated. It answers two headers more:
 
 | Header | Value |
 | --- | --- |
 | `Deprecation` | `@1792594800` (RFC 9745: 2026-10-22 00:00 KST) |
 | `Link` | `</bus/live/<groupId>>; rel="successor-version"` |
 
-Each call is counted in the log as `bus.realtime.deprecated_route_called` (warn), one line an hour per group, `X-App-Version` and `X-Platform`, with `suppressed` counting the calls in between. The app sends no OTA bundle id, and old and new bundles share a native version, so the counts are per version, which is enough: only bundles from before the migration call this route. `Sunset` is added, and the route removed, once those calls are gone.
+Each call is counted in the log as `bus.realtime.deprecated_route_called` (warn), one line an hour per group, `X-App-Version` and `X-Platform`, with `suppressed` counting the calls in between. A request names no OTA bundle, so the counts are per native version. `Sunset` is added, and the route removed, once those calls are gone and no build at the app's tags calls it ([ADR 0026, D3](../decisions/0026-keep-no-record-of-app-api-use.md)).
 
 ## Errors
 

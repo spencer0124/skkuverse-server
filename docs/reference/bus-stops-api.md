@@ -3,7 +3,7 @@ title: Bus Stops API Reference
 type: reference
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -51,7 +51,7 @@ Each station of a realtime group (`hssc`, `jongro02`, `jongro07`, `jongro08`) in
 { "index": 16, "name": "혜화역1번출구", "subtitle": null, "stationNumber": "01592", "directionId": "100900220", "isFirstStation": false, "isLastStation": false, "isRotationStation": false, "isPassThrough": false, "isAlightOnly": false, "transferLines": [{ "line": "4", "color": "00A5DE" }], "stopId": "100900075" }
 ```
 
-Every other field keeps its value and order, and the schedule groups and `stationEtas[]` gain nothing: removing every `stopId` key leaves the body served before the field, which is what installed apps parse (`parseRealtimeStation` reads named fields only). The field is `stopId` in `busGroup` (`src/bus/config/bus-config.wire.ts`), optional in `contracts/produced/bus-config.busGroup.schema.json`, with the fixtures `realtime-hssc-stop-ids.json` and `realtime-jongro07-stop-ids.json`.
+Every other field keeps its value and order, and the schedule groups and `stationEtas[]` gain nothing: removing every `stopId` key leaves the body served before the field. The field is `stopId` in `busGroup` (`src/bus/config/bus-config.wire.ts`), optional in `contracts/produced/bus-config.busGroup.schema.json`, with the fixtures `realtime-hssc-stop-ids.json` and `realtime-jongro07-stop-ids.json`.
 
 | | |
 | --- | --- |

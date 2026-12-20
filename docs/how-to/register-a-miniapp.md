@@ -3,7 +3,7 @@ title: Register a Mini App
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -43,7 +43,7 @@ its path before anything is written:
 
 Two things stay out of the dataset. A **first-party mini app** (one we host) also needs its origin and
 owner in `src/infra/origins.ts`, a code change: that entry grants its bridge, has the manifest poller
-fetch its shell, and makes the app open links to it in its own shell. A **home screen tile** is a
+fetch its shell, and maps its origin to its id in `/app/config`'s `miniapps.origins`. A **home screen tile** is a
 `miniapp` tile in the `home-layout` dataset ([configure-home.md](configure-home.md)).
 
 ## Prerequisites
@@ -65,10 +65,9 @@ fetch its shell, and makes the app open links to it in its own shell. A **home s
    { "id": "<id>", "name": "Display Name", "shortName": "Tile label", "order": 50, "homeLogo": { "kind": "emoji", "emoji": "😋" } }
    ```
 
-   - `id`: a kebab-case slug (`^[a-z0-9-]+$`), permanent: the deep link (`/m/<id>`), the app's cache
-     key and the analytics id all key off it.
-   - `order`: the ascending position among every entry; builds that predate `GET /ui/home` draw their
-     grid in this order.
+   - `id`: a kebab-case slug (`^[a-z0-9-]+$`), permanent: the deep link (`/m/<id>`) and every
+     client's stored state key off it.
+   - `order`: the ascending position among every entry, served on `GET /miniapps`.
    - `homeLogo` / `shellLogo`: at least one; the absent one is filled from the other. The three logo
      shapes and their allowed hosts are in [reference/miniapps-api.md §2.1](../reference/miniapps-api.md#21-logos).
    - `hidden: true` keeps it out of an old build's grid while a deep link, a map button and its own

@@ -3,7 +3,7 @@ title: Web Origins and URL Rules
 type: explanation
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -41,7 +41,7 @@ Each bridged entry hands every miniapp protocol method to every page its host se
 | `inja.mini.skkuverse.com` | `inja`, the 인자셔틀 timetable; its `/api/*` is served from its own origin | `map.openPlace`, `haptic.impact`, `app.ready` | No |
 | `timetable.mini.skkuverse.com` | `timetable`, the stage schedule; a static page | Nothing beyond what `MiniappRoot` sends | No |
 
-First-party mini apps are hosted one per origin at `<id>.mini.skkuverse.com`. ESKARA keeps `eskara.miniapp.skkuverse.com`, the one exception to that shape, because released builds and share links already name it.
+First-party mini apps are hosted one per origin at `<id>.mini.skkuverse.com`. ESKARA keeps `eskara.miniapp.skkuverse.com`, the one exception to that shape, because share links already name it.
 
 The ESKARA 2026 festival closed on 2026-10-09, so `BRIDGE_ORIGINS` leaves its origin out: no page there may call native code, while nothing addresses it any more. The origin keeps its owner in `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN`, because the `eskara-2026` entry of the `miniapps` dataset still has its `startUrl` there and the registry checks refuse a `skkuverse.com` start URL on no first-party origin. So an old link still opens in the `eskara-2026` shell and the page renders, but the app drops its `link.open` and `map.openPlace` messages. The origin leaves `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN` once `eskara-2026` leaves the dataset.
 

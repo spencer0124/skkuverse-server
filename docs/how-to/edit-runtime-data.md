@@ -3,7 +3,7 @@ title: Edit Runtime Data
 type: how-to
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -241,7 +241,7 @@ A watched or upstream stop must also be a station the converter writes into its 
 
 ### Edit a subway station's coords
 
-`subway-station-coords` holds each served subway station's camera point, keyed by its slug: `{ "stations": { "hyehwa": { "lat": 37.582336, "lng": 127.001844 } } }`, WGS84 degrees, the point the app opens the station's sheet on. A point is the mean of the station's lines' platform points (`LAT`, `LOT`) in the Seoul Open Data station master, `http://openapi.seoul.go.kr:8088/<SEOUL_SUBWAY_API_KEY>/json/subwayStationMaster/1/1000/`, one row per line (`ROUTE`) at the station (`BLDN_NM`), rounded to six decimals: 정자 is the mean of its 분당선 and 신분당선 rows. The stations stay in code (`SUBWAY_STATIONS`). A push that leaves out a station the checkout serves, names one it does not, or places a point outside South Korea (lat 33 to 39, lng 124 to 132, so a swapped pair is refused) is refused at its path. A push reaches the arrivals route within a minute. A replica that never read the dataset, or whose revision lacks a station, serves that station with `coords: null` and logs it, at error for an unread dataset and at warn for a missing station.
+`subway-station-coords` holds each served subway station's camera point, keyed by its slug: `{ "stations": { "hyehwa": { "lat": 37.582336, "lng": 127.001844 } } }`, WGS84 degrees. A point is the mean of the station's lines' platform points (`LAT`, `LOT`) in the Seoul Open Data station master, `http://openapi.seoul.go.kr:8088/<SEOUL_SUBWAY_API_KEY>/json/subwayStationMaster/1/1000/`, one row per line (`ROUTE`) at the station (`BLDN_NM`), rounded to six decimals: 정자 is the mean of its 분당선 and 신분당선 rows. The stations stay in code (`SUBWAY_STATIONS`). A push that leaves out a station the checkout serves, names one it does not, or places a point outside South Korea (lat 33 to 39, lng 124 to 132, so a swapped pair is refused) is refused at its path. A push reaches the arrivals route within a minute. A replica that never read the dataset, or whose revision lacks a station, serves that station with `coords: null` and logs it, at error for an unread dataset and at warn for a missing station.
 
 ```bash
 npm run data -- pull subway-station-coords --prod
@@ -253,7 +253,7 @@ A change that adds a station pushes its coords from that checkout before the dep
 
 ### Raise an app platform gate
 
-`app-platform-gates` holds the force-update gate of each platform, served on `GET /app/config` as `ios` and `android`: `{ "ios": { "minVersion": "3.6.2", "updateUrl": "<the iOS store listing>", "minOsVersion": "16.4" }, "android": { … } }`, where each `updateUrl` must be that platform's `APP_STORE_LISTING_URL` (`src/app-config/app-config.constants.ts`). Below `minVersion` the app blocks on its update screen, unless the device OS is below `minOsVersion`. Follow the checklist in [raise-the-minimum-app-version.md](raise-the-minimum-app-version.md) before a push; the push itself is:
+`app-platform-gates` holds the force-update gate of each platform, served on `GET /app/config` as `ios` and `android`: `{ "ios": { "minVersion": "3.6.2", "updateUrl": "<the iOS store listing>", "minOsVersion": "16.4" }, "android": { … } }`, where each `updateUrl` must be that platform's `APP_STORE_LISTING_URL` (`src/app-config/app-config.constants.ts`). Below `minVersion` a build must update, unless the device OS is below `minOsVersion`. Follow the checklist in [raise-the-minimum-app-version.md](raise-the-minimum-app-version.md) before a push; the push itself is:
 
 ```bash
 npm run data -- pull app-platform-gates --prod

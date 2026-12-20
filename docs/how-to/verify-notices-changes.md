@@ -3,7 +3,7 @@ title: Verify Notices Changes
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-29
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -48,7 +48,7 @@ With the server running (`npm run dev`):
 
 After changing `src/notices/dispatch/` (service, poller, internal controller):
 
-- Call `POST /internal/notices/dispatch-pending`; it answers the sweep counts. Under `PERIMETER_MODE=local-dev` (what `npm run dev` sets) `INTERNAL_AUTHORIZER` allows every internal call. A local run sends nothing: `PUSH_DELIVERY` resolves to `suppressed` in development, so each push is logged as `push.delivery.suppressed` and the claimed `_dev` notices are marked `pushedAt` ([test-the-app-against-a-local-server.md](test-the-app-against-a-local-server.md)).
+- Call `POST /internal/notices/dispatch-pending`; it answers the sweep counts. Under `PERIMETER_MODE=local-dev` (what `npm run dev` sets) `INTERNAL_AUTHORIZER` allows every internal call. A local run sends nothing: `PUSH_DELIVERY` resolves to `suppressed` in development, so each push is logged as `push.delivery.suppressed` and the claimed `_dev` notices are marked `pushedAt` ([run-the-server-locally.md](run-the-server-locally.md)).
 - The claim lease holds: sweeping the same candidates twice sends each notice once.
 - A config change (the dispatch settings, `FCM_FUNCTION_URL`) is caught by the strict config at boot ([decisions/0004](../decisions/0004-strict-config-pre-deploy-dry-load.md)).
 

@@ -3,7 +3,7 @@ title: Map Overlays API Reference
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -211,9 +211,7 @@ layers, camera and list. No sheet opens and none is served: the details route sk
 
 It is authored per category like `interactive`, as `itemDefaults.byCategory[…].tapChip` (absent or
 `null` means an ordinary place tap). The config refuses a `tapChip` that names no authored chip, or
-one set on an `interactive: false` category. A client built before the kind existed parses the tap as
-`null` (`parseMarkerTap`'s fail-soft) and draws the overlay inert, so shipping it breaks no installed
-app.
+one set on an `interactive: false` category.
 
 ### 2.7 `locationAccuracy`: whether a pin is the place's spot
 
@@ -221,12 +219,9 @@ A marker's `locationAccuracy` is `"exact"` unless its point names only the area 
 in. The 2026 food trucks are the case. They are placed along the road in front of dormitory Shin-gwan A on the day and stacked on the
 council's one point, so they carry `"area"`.
 
-It states a fact about the place, not a rendering instruction; the client decides what follows. Today
-that is a place sheet that opens at its tallest detent: the lower detent exists to keep the pin in view
-beside the sheet, and an area pin has nothing to show there. It is authored per category as
+It states a fact about the place, not a rendering instruction; the client decides what follows. It is authored per category as
 `itemDefaults.byCategory[…].locationAccuracy` (absent means `"exact"`). Buildings are always
-`"exact"`. It is marker-only, like `pinPriority`, because a zone is an area by construction. A
-client that predates the field ignores it and opens the sheet low, as before.
+`"exact"`. It is marker-only, like `pinPriority`, because a zone is an area by construction.
 
 ### 2.0 `actionValue` is always complete by the time it ships
 
@@ -242,8 +237,7 @@ drops or encodes the rest, so the page opened would not be the one written. Each
 `miniapp` is the other exception: its value is a **mini-app target**, `<miniAppId>[<root-relative
 path>]` — `eskara-2026` opens that mini app at its registered `startUrl`, and
 `eskara-2026/eskara/wristband` opens that page inside the mini-app shell. It ships exactly as
-authored; the app resolves the path against the `startUrl` it fetched from `GET /miniapps/:id` and
-falls back to `startUrl` if the result leaves that origin. The server drops a target whose id is not
+authored; its path is resolved against the mini app's `startUrl` from `GET /miniapps/:id`. The server drops a target whose id is not
 registered, or whose path could name another host (`//…`, `/\…`). The grammar lives in
 `parseMiniAppTarget` in `src/shared/miniapp-target.util.ts` and is shared with the app's `/m/<target>` deep link and with
 mini-app pushes.
@@ -289,7 +283,7 @@ An **empty list means always open**, and it means only that.
 ### 3.1 An array, because a place is not a day
 
 `hours` replaced a scalar `startAt`/`endAt` pair. With one window per document, a booth open on both
-festival days had to be **two documents** — and the app's list, which renders one row per document,
+festival days had to be **two documents** — and a list of one row per document
 showed every place twice with nothing on the card to tell the rows apart. In prod that was 28 `bar`
 documents over 18 real bars.
 
@@ -510,10 +504,9 @@ nothing else.
 It became `async` when the event marker layers joined the list — they are present only while an
 activation window is open, which is a Mongo read. **That read is contained**: any failure inside
 `map-config.service.ts` logs and returns `[]`, so the route keeps the never-fails property it had when
-it was synchronous. Until the event layers existed this endpoint had no DB dependency at all, and
-the app's fallback for a failed config is a bundled default holding no booth layers **but also no
-building layers** — so letting a Mongo hiccup here propagate would trade a missing festival for a
-blank campus map.
+it was synchronous. Until the event layers existed this endpoint had no DB dependency at all, so
+letting a Mongo hiccup here propagate would trade a missing festival for a failed config, **building
+layers included**.
 
 Response, abridged to one event layer, `lang=ko`, with a window open:
 
@@ -606,19 +599,16 @@ Response, abridged to one event layer, `lang=ko`, with a window open:
 }
 ```
 
-`style.color` is **bare hex with no `#`**, the convention the app's `toCssColor` expects and the one
-the commented-out bus polyline layers already use. `label` is resolved against `meta.lang` through
+`style.color` is **bare hex with no `#`**. `label` is resolved against `meta.lang` through
 `src/infra/i18n.ts` — the labels are the one part of the map that is language-dependent, which is why
 the envelope varies on `Accept-Language` while the marker data does not.
 
 `campuses[].radiusM` is how far from the centre still counts as being on a campus; it belongs to the
 campus reconciliation feature rather than to markers, and its value is `CAMPUS_RADIUS_M` in `map-config.constants.ts`.
 
-`layers[].style` carries the **marker geometry** the app used to hardcode: `size` was `DOT_SIZE`,
-`width`/`height` were `PIN_WIDTH`/`PIN_HEIGHT` (the tintable base icon's natural proportions, so a
-client honouring them does not distort the tint), and `zIndex` was the label layer's `globalZIndex`.
-All four are read from the wire as of app `ced0352`. Every member stays optional, so a server
-sending none of them renders exactly as one that never had the field.
+`layers[].style` carries the **marker geometry**: `size`, `width`/`height` (the tintable base icon's
+natural proportions, so a client honouring them does not distort the tint) and `zIndex`. Every member
+stays optional, so a layer sending none of them draws with the client's defaults.
 
 Sizing, for a layer that wants to depart from the defaults: `width`/`height` size the **selected**
 marker whatever shape it takes — a selected disc uses `width` as its diameter — and `size` sizes the
@@ -631,10 +621,8 @@ marker whatever shape it takes — a selected disc uses `width` as its diameter 
 > is meant to move with the app that draws it, so every festival layer is left saying nothing and
 > `MapLayerStyle` has no such member. Send `shape` only to opt ONE layer OUT — `pin` for a handful of
 > landmark markers, say — and never spell a shape into `markerStyle`, a closed allowlist whose
-> unrecognised members fall through to the building-number rendering and would draw every booth as a
-> green numbered circle on an older build. The axis lives in skkuverse-app
-> `apps/mobile/src/features/map/components/canvas/marker-shape.rules.ts`; `src/map/config/map-config.service.spec.ts` pins that this
-> server sends nothing.
+> unrecognised members fall through to the building-number rendering.
+> `src/map/config/map-config.service.spec.ts` pins that this server sends nothing.
 
 Colour is deliberately **not** moved for the building layers. Their fill and the placeDot tint fall
 back to `SdsColors.brand`, a design token that resolves per theme; a hex from here cannot. Geometry
@@ -843,7 +831,7 @@ The second window of the booth has no announced end (§3.1); the zone is a backd
 
 The sheet body behind each event pin — an operator, a menu, photos, notices — keyed by the id the
 overlay's `tap.placeId` carries. Only places that carry a detail appear; a place without one is simply
-absent, and the app draws its sheet from the overlay alone.
+absent.
 
 ```json
 {
@@ -874,15 +862,12 @@ absent, and the app draws its sheet from the overlay alone.
 }
 ```
 
-The shape is the app's `PlaceDetail` (skkuverse-app `apps/mobile/src/features/map/eventmap/place-detail.types.ts`),
-mirrored one-to-one in `src/map/event-details/map-event-details.wire.ts`. Text follows §2.1: every language, `en`
+The shape is `PlaceSheet`, declared in `src/map/event-details/map-event-details.wire.ts`. Text follows §2.1: every language, `en`
 filled from `ko`, `zh` only when authored.
 
 **A separate route, not a field on the overlay.** The overlay is what the map, the list and the
 collision ladder all read; the detail is read by the sheet alone. Folding it in would ship every menu
-and photo URL to a client that only wanted to draw pins, and widen a type every renderer touches. The
-app fetches this once beside the overlays and looks a place up when its sheet rises. Old builds never
-call it, so adding it changed nothing for them.
+and photo URL to a client that only wanted to draw pins, and widen a type every renderer touches.
 
 **Same gate, same TTL as §5.3.** No live festival is `{ "details": {} }` without a Mongo read, and a
 menu correction is live on the same minute as a pin correction. It sits under `map/overlays` on
@@ -892,8 +877,8 @@ Two enums, deliberately different:
 
 | Field | Openness | Consequence |
 | --- | --- | --- |
-| block `type` (`text`, `list`, `table`, `image`, `notice`) | **open** — the app drops a block type it does not know, alone | a new type can ship here before every installed app draws it |
-| `kind` (`pub`, `booth`, `promo`, `foodTruck`, `goods`, `facility`, `stage`, `etc`) | **closed** — the app's union has no fallback | a new kind ships in the app first |
+| block `type` (`text`, `list`, `table`, `image`, `notice`) | **open** — a client drops a block type it does not know, alone | a new type can ship here first |
+| `kind` (`pub`, `booth`, `promo`, `foodTruck`, `goods`, `facility`, `stage`, `etc`) | **closed** — no fallback | a new kind ships here only once the app's tagged builds read it ([ADR 0026, D3](../decisions/0026-keep-no-record-of-app-api-use.md)) |
 
 **Every image is on `https://media.skkuverse.com`** (`MEDIA_ORIGIN`, `src/infra/origins.ts`). The importer refuses any other host, and this producer re-checks with the server's own
 `isMediaUrl` and drops an off-host image block alone. A `link` action is an absolute https URL; an
@@ -930,10 +915,8 @@ this order:
 
 Every one has `defaultVisibleWhen: { kind: "never" }`, `userConfigurable: true`, `chipGroupId: null` and `tabs: ["transit"]` (§8.9);
 the Jongno ones share the same style, `{ color: "4CAF50", width: 5, outlineWidth: 1.5, outlineColor: "1B5E20",
-minZoom: 12 }`: the opt-in row of §4, so an installed app keeps a tile in its filter sheet and fetches
-this route only once a user turns a line on. The app's `MapRouteOverlay` reads `color`, `width`,
-`outlineWidth`, `outlineColor`, `minZoom` and `maxZoom`, and no `zIndex`; NAVER draws a path beneath
-every marker, so the lines never cover a building label.
+minZoom: 12 }`: the opt-in row of §4. NAVER draws a path beneath every marker, so the lines never cover a
+building label.
 
 **The HSSC loop.** The `hssc` overlay is the shuttle's road as its buses drive it, measured from their
 GPS on 2026-10-20, 22 and 23 and stored as the `hssc-route-line` dataset ([ADR 0018, D9](../decisions/0018-hssc-arrival-estimates.md)):
@@ -949,26 +932,15 @@ a route's card colour (`themeColor` in `jongro-route-attributes`) never moves it
 pins `4CAF50` for every Jongno route layer. A colour per route was tried and rejected by the owner. The dark-green edge (`1B5E20`) keeps the line
 legible over the green of parks and the campus, where a white edge or none washes out. Telling
 overlapping routes apart is the job of tone, edge and direction arrows, as NAVER Map does for a route's
-two directions; a later app change draws the selected route vivid, with direction chevrons and a `zIndex`
-above the others, and the rest pale.
+two directions.
 
 #### Draw order
 
-종로07 and 08 share about 60% of 07's line (02 overlaps neither), and 07 must lie on top. The server
-cannot send a draw order the app reads (`MapRouteOverlay` passes no `zIndex`), so it relies on what
-the installed app (`origin/main`) does:
-
-- `CampusScreen` renders one `MapOverlayLayer` per layer in `/map/config` order, and each draws only
-  the overlays whose `layerId` is its own. The order of overlays in this response decides nothing,
-  since every route has its own layer.
-- `@mj-studio/react-native-naver-map` 2.9 adds an overlay to the native map when it mounts and ignores
-  the child index (iOS `insertReactSubview`, Android `addOverlay`). Both route layers read this one
-  cached response, so when both are on they mount in the same commit, in layer order.
-- NAVER draws the later of two overlays with equal `zIndex` on top. **Unverified** on a device.
-
-So `jongro08_route` is listed before `jongro07_route`, which also puts 08's tile before 07's in the
-filter sheet. A user who turns 07 on first and 08 later still gets 08 on top until the map remounts:
-the order a layer is turned on in is the app's, not the server's.
+종로07 and 08 share about 60% of 07's line (02 overlaps neither), and 07 must lie on top. A route
+line carries no draw order, so the server lists the layers in the order they stack: `jongro08_route`
+before `jongro07_route`, which also orders their toggles. Every route has its own layer, so the order
+of overlays in this response decides nothing. NAVER draws the later of two overlays with equal
+`zIndex` on top. **Unverified** on a device.
 
 **The degraded branch.** No line is committed with the code. When a configured route has no stored
 line (a fresh database before the poller's first daily sync, which runs at its start), the response
@@ -1099,10 +1071,7 @@ server-decided: the app renders a pill and dispatches on `action.kind` without i
 
 They exist because the reorg in this document **orphaned the map's only server-driven chip row**. The
 event map's chips used to filter snapshot *items*; once booths became ordinary marker layers there
-were no snapshot items on the map screen left to filter, so `<EventMapChipRow />` was removed from
-`CampusScreen` as a control that would visibly do nothing. What remained in that spot was
-`CampusChipRow.tsx`, a hardcoded mock whose own header says the list "is what gets deleted" when an
-endpoint lands. This is that endpoint.
+were no snapshot items left to filter. This is the endpoint that replaces that row.
 
 > [!NOTE]
 > `MapChip` is the **wire**. The **authored** form of a festival chip is a `chips[]` entry of the layer
@@ -1160,15 +1129,12 @@ are enforced whenever one returns.
 server-driven link opens: a mini app, an https page, a web view page or an app route. It changes no
 layer and moves no camera. It is checked by the same `isBrokenLinkAction` and served by the same
 `toServedActionValue` (`src/shared/link-action.util.ts`): a `webview` value is authored root-relative
-and ships absolute, every other value ships as written. Older app builds whose chip parser lacks
-`link` drop such a chip, so on them it is invisible rather than broken. Only `BASE_CHIPS` authors
+and ships absolute, every other value ships as written. Only `BASE_CHIPS` authors
 `link` chips; a layer set's chips are `focus` chips.
 
 `layers` turns on every layer it names and touches no other. Unlike `focus` it asks no chip group, so
 it may name base layers such as the route lines, which carry `chipGroupId: null`. A `null` camera
-means the camera does not move. Builds whose chip parser lacks `layers` drop the chip; the current
-app's `chipActionSchema` (`skkuverse-app/apps/mobile/src/features/map/map-config.schema.ts`) lists
-it. Only `BASE_CHIPS` may author one, and none does today.
+means the camera does not move. Only `BASE_CHIPS` may author one, and none does today.
 
 ### 8.2 What a chip tap may change — two rules
 
@@ -1387,19 +1353,14 @@ Option ids are unique across the whole config, not just within a facet, so an `o
 names one option without a facet prefix. A sort scope must be one of the same list's facets. Both
 rules are enforced at push and at read (§8.6).
 
-Everything here is additive. An app that predates it drops `list`, `facets` and `orderByOption` in
-its parsers and keeps listing places unfiltered in `order`.
+Everything here is additive.
 
 ### 8.9 Tabs
 
-The app's map tab and transit tab share one map, and each tab draws it through its own lens
+The map tab and the transit tab share one map, and each tab draws it through its own lens
 (app ADR 0022). A layer's or a chip's `tabs` names the tabs whose lens shows it. A layer is still
-subject to `defaultVisibleWhen` on a tab that lists it. An absent `tabs` means `["map"]`. Builds
-released before app ADR 0022 ignore the field and show every layer and chip in the map tab. A build
-that parses it applies it only under the shared-map shell; a build that still chose its shell by
-`features.sharedMapShell` on `/app/config`, which the server no longer serves, shows them as those
-builds do. A chip's `opensIn` names the
-tab a tap switches to; absent, the tap stays on the tab it was made on.
+subject to `defaultVisibleWhen` on a tab that lists it. An absent `tabs` means `["map"]`. A chip's
+`opensIn` names the tab a tap switches to; absent, the tap stays on the tab it was made on.
 
 A chip runs where its result shows. The transit tab's chips are a billboard for the map tab: a chip
 whose result is on the map lists both tabs and names `opensIn: "map"`, so a tap on the transit tab
@@ -1407,9 +1368,7 @@ switches to the map tab and turns the chip on there. A `link` chip opens a page,
 map, so it names no `opensIn` and runs on the tab it was tapped on. For now the transit tab shows the
 map tab's chips: `building_map`, `lost_found` and `inquiry` list both tabs.
 
-An empty `tabs` means the chip appears in no tab of the shared-map shell. Builds and shells that
-ignore `tabs` keep it in the map tab, so an empty `tabs` retires a chip from the shared-map shell
-alone. The `building_code` chip has one because the shell's search field does its job.
+An empty `tabs` means the chip appears in no tab of the shared-map shell. The `building_code` chip has one because the shell's search field does its job.
 
 | Layer or chip | `tabs` |
 | --- | --- |
@@ -1417,16 +1376,13 @@ alone. The `building_code` chip has one because the shell's search field does it
 | the route line layers (`jongro02_route`, `jongro08_route`, `jongro07_route`, `hssc_route`) | `["transit"]` |
 | the `building_map`, `lost_found` and `inquiry` chips | `["map", "transit"]` |
 | every festival layer and every festival chip | absent: the map tab only |
-| the `building_code` chip | `[]`: no tab of the shared-map shell, the map tab elsewhere |
+| the `building_code` chip | `[]`: no tab of the shared-map shell |
 
-A route line layer keeps `chipGroupId: null` on the transit tab. Installed builds read a grouped
-layer as festival content and hide its toggle, so grouping the route lines would take the Jongno
-route toggles away from them. A chip that turns a route line on is therefore a `layers` chip, which
-asks no group, never a `focus` chip.
+A route line layer keeps `chipGroupId: null` on the transit tab. A chip that turns a route line on
+is a `layers` chip, which asks no group, never a `focus` chip.
 
-No chip turns the route lines on. The app's transit tab draws a picked bus's line by turning its
-`<groupId>_route` layer on from this list, so the route line layers stay on `/map/config` without
-a chip.
+No chip turns the route lines on. Each route line layer is `<groupId>_route`, named for its bus
+group, and stays on `/map/config` without a chip.
 
 ## 9. Known gaps
 
@@ -1440,15 +1396,9 @@ orphaned, and a jongro polyline lookup that no client rendered. Deleting the
 second is what freed this prefix: its `@Get(":overlayId")` would have swallowed `/map/overlays/campus`
 and answered `404 Overlay 'campus' not found`.
 
-**This is not compatible with an app build that reads the marker routes.** The marker routes
+**The marker routes are gone, not deprecated.** The marker routes
 answer 404, `lat`/`lng` left the wire for `geometry`, and `layers[].type` is gone. Chosen knowingly:
 splitting overlays by geometry was the thing to remove.
-
-The client side (done in `skkuverse-app`): parse `data.overlays` and dispatch on
-`kind`; read `geometry.coordinates` as `[lng, lat]` and rename to `{ latitude, longitude }`; reverse
-every polygon ring for the SDK's opposite winding (§2.4); drop `layers[].type` from `MapLayerDef` and
-choose the renderer per overlay instead; and give the `kind` switch a `default:` that returns null,
-per §2.3 rule 4.
 
 ### 9.2 The `<kind>:<placeId>` deep link
 
@@ -1459,8 +1409,7 @@ skkuverse://map?place=event:nsc-truck-05
 skkuverse://map?place=skku_building:2
 ```
 
-The app's deep-link parser (`apps/mobile/app/+native-intent.tsx` in skkuverse-app) owns which kinds it
-accepts, and also takes the bare `?place=<placeId>` form.
+The app owns which kinds its deep link accepts.
 
 **Umbrella ADR 0004 invariant 1 still specifies the bare form and needs amending** to match. The same
 amendment retires invariant 2's "unrecognised predicate node evaluates `false`" — there is no
