@@ -18,7 +18,7 @@ This absorbs the rules once scattered through the legacy flat docs. When two doc
 1. **The code (`src/`)**: the final word on file names, constants and endpoints. A doc points here instead of copying values.
 2. **`README.md`**: the current stack, layout and how to run it (it reflects the 2026-05-31 NestJS migration).
 3. **`docs/` (as this index lists it)**: the Diátaxis docs. `status: accepted` is authoritative; `draft` is a draft.
-4. **`CLAUDE.md`**: the agent guide: commands, the `src/` map and the hard rules, pointing at code and docs instead of copying them. Area-specific agent rules live in `.claude/rules/`.
+4. **`CLAUDE.md`**: the agent guide: commands and the hard rules, pointing at code and docs instead of copying them. Area-specific agent rules live in `.claude/rules/`.
 5. **Legacy pointer stubs** (`notices-api-architecture.md`, `skku-notice-sources.md`): kept for their inbound links. The least trusted.
 
 ## Folder structure (Diátaxis)

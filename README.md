@@ -102,17 +102,17 @@ Tests need no network and no database of yours: they start an in-memory `mongod`
 
 | Read | For |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md) | Commands, the `src/` map and the rules, written for coding agents and humans alike |
+| [CLAUDE.md](CLAUDE.md) | Commands and rules, written for coding agents and humans alike |
 | [docs/decisions/0010-server-architecture.md](docs/decisions/0010-server-architecture.md) | Where code goes: one module shape, `src/building/` is the reference module |
 | [docs/decisions/0011-test-strategy.md](docs/decisions/0011-test-strategy.md) | How the code is tested |
 | [docs/decisions/0012-runtime-roles.md](docs/decisions/0012-runtime-roles.md) | One image, three roles: `poller`, `api` replicas, `combined` |
 | [docs/decisions/0013-runtime-data-in-mongodb.md](docs/decisions/0013-runtime-data-in-mongodb.md) | Runtime data lives in MongoDB as datasets, edited with `npm run data` |
 | [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md) | The ports every access decision sits behind |
-| [docs/README.md](docs/README.md) | The docs index: reference, explanation, how-to and every decision record |
+| [docs/README.md](docs/README.md) | The docs index and every decision record |
 
-In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/` (`bus`, `subway`, `journey`, `notices`, `map`, `building`, `meals`, `miniapps`, `ui` and others), split into one sub-module per flow. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both.
+In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/`, split into one sub-module per flow. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both.
 
-Every success is `{ meta: { lang }, data }` and every error `{ error: { code, message } }`. The module docs under [docs/reference/](docs/reference/) hold the request and response contracts, and `contracts/produced/` holds a JSON Schema for every shape the server sends to another repository.
+Every success is `{ meta: { lang }, data }` and every error `{ error: { code, message } }`. `contracts/produced/` holds a JSON Schema for every shape the server sends to another repository.
 
 ## What is not in this repo
 
