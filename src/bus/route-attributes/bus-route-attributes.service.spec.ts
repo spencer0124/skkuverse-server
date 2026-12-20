@@ -1,4 +1,3 @@
-/** docs/decisions/0013-runtime-data-in-mongodb.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { routeAttributesFixture } from "../../../__tests__/helpers/bus/route-attributes";
 import { FakeBusRouteAttributesRepository } from "../../../__tests__/helpers/fakes/bus/bus-route-attributes.repository.fake";
@@ -36,7 +35,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusRouteAttributesService.current", () => {
+describe("ADR 0013 D6: BusRouteAttributesService.current", () => {
   it("answers the stored revision with each route's attributes, and none for a name it does not hold", async () => {
     const { repository, attributes } = setup();
     repository.storeAttributes(routeAttributesFixture());
@@ -145,7 +144,7 @@ describe("BusRouteAttributesService.current", () => {
   });
 });
 
-describe("BusRouteAttributesService.attributesOf", () => {
+describe("ADR 0013 D6: BusRouteAttributesService.attributesOf", () => {
   it("answers a served route's stored attributes", async () => {
     const { repository, attributes } = setup();
     repository.storeAttributes(routeAttributesFixture());
@@ -178,7 +177,7 @@ describe("BusRouteAttributesService.attributesOf", () => {
   });
 });
 
-describe("BusRouteAttributesService.findCurrent, which readers serving without the Jongro routes take as none rather than a 503", () => {
+describe("ADR 0013 D6: BusRouteAttributesService.findCurrent, which readers serving without the Jongro routes take as none rather than a 503", () => {
   it("answers the stored revision as current() does", async () => {
     const { repository, attributes } = setup();
     repository.storeAttributes(routeAttributesFixture());

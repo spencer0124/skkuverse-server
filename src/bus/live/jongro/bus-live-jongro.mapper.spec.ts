@@ -1,5 +1,3 @@
-// docs/decisions/0019-bus-live-api.md
-// docs/decisions/0022-journey-and-call-spec.md
 import arrivals7800 from "../../../../__tests__/nest/bus/fixtures/topis-7800-arrivals.json";
 import { jongroArrivalBus, jongroPositionDoc, noArrivalBus } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import { storedRouteAttributesService } from "../../../../__tests__/helpers/bus/route-attributes";
@@ -77,7 +75,7 @@ function reading(extra: Partial<JongroReading> = {}): JongroReading {
 }
 
 describe("toLiveJongroGroup", () => {
-  it("serves a tracked bus as one vehicle and its row as a station with its arrivals", () => {
+  it("ADR 0019 D6, ADR 0022 D3: serves a tracked bus as one vehicle and its row as a station with its arrivals", () => {
     const group = toLiveJongroGroup("jongro07", reading(), NO_ALIASES);
 
     expect(group).toEqual({
@@ -143,7 +141,7 @@ describe("toLiveJongroGroup", () => {
     });
   });
 
-  it("serves a bus an arrival names but no position row has, with no position", () => {
+  it("ADR 0019 D6: serves a bus an arrival names but no position row has, with no position", () => {
     const unseen = { bus: jongroArrivalBus({ vehId: "100000200", plainNo: "서울74사5600", staOrd: 2 }), arrival: running({ crowding: null, passengerCount: null, isLastBus: true }), travelSeconds: 300 };
 
     const group = toLiveJongroGroup("jongro07", reading({ rows: [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots: [unseen] }], positions: [] }), NO_ALIASES);
@@ -151,7 +149,7 @@ describe("toLiveJongroGroup", () => {
     expect(group.vehicles).toEqual([{ id: "100000200", plateNumber: "서울74사5600", occupancy: null, seatsLeft: null, isLowFloor: null, position: null, trajectory: null }]);
   });
 
-  it("serves a bus's last-run flag on every call naming it when any of its rows says so, and none on the vehicle", () => {
+  it("ADR 0019 D6, ADR 0022 D2: serves a bus's last-run flag on every call naming it when any of its rows says so, and none on the vehicle", () => {
     const nextStop = { bus: jongroArrivalBus({ staOrd: 2, sectOrd: 2, traTime: 40, arrmsg: "곧 도착" }), arrival: running({ state: "arriving", stopsAway: 0, message: "곧 도착" }), travelSeconds: 40 };
     const later = { bus: jongroArrivalBus({ staOrd: 3, sectOrd: 2, traTime: 180, arrmsg: "[막차] 3분후[1번째 전]" }), arrival: running({ isLastBus: true, message: "[막차] 3분후[1번째 전]" }), travelSeconds: 180 };
     const rows = [
@@ -169,7 +167,7 @@ describe("toLiveJongroGroup", () => {
     ]);
   });
 
-  it("serves a bus its position shows standing at the station a row names it at as there, 0 stops away", () => {
+  it("ADR 0019 D14: serves a bus its position shows standing at the station a row names it at as there, 0 stops away", () => {
     const atStop = { ...tracking, status: "atStop" as const, progress: 0, nextStopInSec: null };
     const positions = [{ position: jongroPositionDoc({ sequence: "2", isAtStop: true }), tracking: atStop, checkedAt: POSITIONS_AT }];
     const slot = { bus: jongroArrivalBus({ staOrd: 2, sectOrd: 2, traTime: 10, arrmsg: "곧 도착" }), arrival: running({ state: "arriving", stopsAway: 0, message: "곧 도착" }), travelSeconds: 10 };
@@ -179,7 +177,7 @@ describe("toLiveJongroGroup", () => {
     expect(group.stations[0]?.arrivals).toMatchObject([{ status: "arriving", stopsAway: 0, expectedArrivalAt: null, expectedDepartureAt: null, vehicleId: "100000103", providerText: "곧 도착" }]);
   });
 
-  it("serves a bus standing at a station TOPIS dropped from its row first there, arriving, then the row's first slot, each vehicle once", () => {
+  it("ADR 0019 D14: serves a bus standing at a station TOPIS dropped from its row first there, arriving, then the row's first slot, each vehicle once", () => {
     const atStop = { ...tracking, status: "atStop" as const, progress: 0, nextStopInSec: null };
     const positions = [{ position: jongroPositionDoc({ sequence: "2", isAtStop: true }), tracking: atStop, checkedAt: POSITIONS_AT }];
     const behind = { bus: jongroArrivalBus({ vehId: "100000104", plainNo: "서울74사5600", staOrd: 2, sectOrd: 1, traTime: 180, arrmsg: "3분후[1번째 전]" }), arrival: running(), travelSeconds: 180 };
@@ -206,7 +204,7 @@ describe("toLiveJongroGroup", () => {
     expect(group.vehicles[0]).toMatchObject({ position: { status: "waitingToDepart", progress: 0, nextStationAt: null }, trajectory: null });
   });
 
-  it("serves 운행종료 at every station as each station's operation and the group's", () => {
+  it("ADR 0019 D8: serves 운행종료 at every station as each station's operation and the group's", () => {
     const ended = { stationIndex: 0, madeAtMs: MADE_AT_MS, slots: [noBus("ended", "운행종료"), noBus("ended", "운행종료")] };
 
     const group = toLiveJongroGroup("jongro07", reading({ rows: [ended], positions: [] }), NO_ALIASES);
@@ -214,7 +212,7 @@ describe("toLiveJongroGroup", () => {
     expect(group).toMatchObject({ operation: "ended", vehicles: [], stations: [{ stationIndex: 0, operation: "ended", arrivals: [] }] });
   });
 
-  it("names an aliased pole by the local stop, and a virtual stop by neither id nor number", () => {
+  it("ADR 0019 D5: names an aliased pole by the local stop, and a virtual stop by neither id nor number", () => {
     const rows = [0, 2].map((stationIndex) => ({ stationIndex, madeAtMs: MADE_AT_MS, slots: [noBus("noInfo", "정보없음")] }));
 
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: [] }), { ...NO_ALIASES, stopIdByArsId: new Map([["01617", "hssc-stadium"]]) });
@@ -226,7 +224,7 @@ describe("toLiveJongroGroup", () => {
     expect(group.operation).toBe("noData");
   });
 
-  it("names a pole a local stop aliases by its TOPIS station, beside one aliased by its ARS number", () => {
+  it("ADR 0019 D5: names a pole a local stop aliases by its TOPIS station, beside one aliased by its ARS number", () => {
     const rows = [0, 1, 2].map((stationIndex) => ({ stationIndex, madeAtMs: MADE_AT_MS, slots: [noBus("noInfo", "정보없음")] }));
 
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: [] }), { stopIdByArsId: new Map([["01617", "hssc-stadium"]]), stopIdByTopisId: new Map([["100900221", "hssc-bus-lot"]]) });
@@ -238,14 +236,14 @@ describe("toLiveJongroGroup", () => {
     ]);
   });
 
-  it("serves no data and no write instant before the poller wrote", () => {
+  it("ADR 0019 D6: serves no data and no write instant before the poller wrote", () => {
     const group = toLiveJongroGroup("jongro07", reading({ rows: [], positions: [], arrivalsCheckedAt: null, positionsCheckedAt: null }), NO_ALIASES);
 
     expect(group).toMatchObject({ operation: "noData", updatedAt: null, vehicles: [], stations: [] });
   });
 });
 
-describe("toLiveJongroGroup low floor, which the vehicle's position row alone decides so it never carries two answers", () => {
+describe("ADR 0019 D13: toLiveJongroGroup low floor, which the vehicle's position row alone decides so it never carries two answers", () => {
   const slotOf = (bus: Parameters<typeof jongroArrivalBus>[0], extra: Partial<RealtimeArrival> = {}) => ({ bus: jongroArrivalBus({ staOrd: 2, ...bus }), arrival: running(extra), travelSeconds: 180 });
   const rowsOf = (...slots: ReturnType<typeof slotOf>[]) => [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots }];
   const positionsOf = (busType?: "lowFloor" | "general") => [{ position: jongroPositionDoc({ sequence: "1", ...(busType && { busType }) }), tracking, checkedAt: POSITIONS_AT }];
@@ -299,7 +297,7 @@ describe("toLiveJongroGroup low floor, which the vehicle's position row alone de
   });
 });
 
-describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongno path unchanged but for stops away skipping its virtual stations and no occupancy", () => {
+describe("ADR 0019 D2, ADR 0019 D4: toLiveJongroGroup on 7800's captured rows, which run through the Jongno path unchanged but for stops away skipping its virtual stations and no occupancy", () => {
   const rows7800 = arrivals7800.msgBody.itemList;
   const MADE_AT_7800_MS = Date.parse("2026-10-24T17:51:03+09:00");
   const CHECKED_AT_7800 = new Date("2026-10-24T08:51:10Z");
@@ -414,14 +412,14 @@ describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongn
     expect(reported.vehicles.find(({ id }) => id === "200011532")?.occupancy).toEqual({ level: "relaxed", passengerCount: 0 });
   });
 
-  it("serves every vehicle's seats left as null from the reading alone", () => {
+  it("ADR 0019 D17: serves every vehicle's seats left as null from the reading alone", () => {
     const group = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), NO_ALIASES);
 
     expect(group.vehicles.filter(({ seatsLeft }) => seatsLeft !== null)).toEqual([]);
   });
 });
 
-describe("withSeatsLeft", () => {
+describe("ADR 0019 D17: withSeatsLeft", () => {
   const unseen = { bus: jongroArrivalBus({ vehId: "100000200", plainNo: "서울74사5600", staOrd: 2 }), arrival: running(), travelSeconds: 300 };
   const group = () => {
     const rows = [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots: [unseen] }];

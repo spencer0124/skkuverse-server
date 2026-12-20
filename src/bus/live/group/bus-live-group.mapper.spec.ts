@@ -1,4 +1,3 @@
-// docs/decisions/0022-journey-and-call-spec.md
 import type { LiveGroup } from "../bus-live.wire";
 import { withHeadsigns } from "./bus-live-group.mapper";
 

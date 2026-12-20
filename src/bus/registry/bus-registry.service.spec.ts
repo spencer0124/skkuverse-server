@@ -1,9 +1,3 @@
-/**
- * docs/decisions/0012-runtime-roles.md
- * docs/decisions/0014-jongro-realtime-from-topis.md
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 jest.mock("../../infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -111,7 +105,7 @@ describe("BusRegistryService.routeOf over the routes stored on 2026-10-17", () =
   });
 });
 
-describe("BusRegistryService.routeOf for a route that stays missing", () => {
+describe("ADR 0012 D3: BusRegistryService.routeOf for a route that stays missing", () => {
   it("logs it at most once per REGISTRY_TTL_MS, counting the lines it left out, while each read still answers the 503", async () => {
     jest.useFakeTimers({ now: NOW });
     service = new BusRegistryService(asReal<BusRegistryRepository>(repository), clock);
@@ -129,7 +123,7 @@ describe("BusRegistryService.routeOf for a route that stays missing", () => {
   });
 });
 
-describe("BusRegistryService.routeOf", () => {
+describe("ADR 0012 D3, ADR 0012 D6: BusRegistryService.routeOf", () => {
   it("rejects a missing route with a 503 JONGRO_REGISTRY_UNAVAILABLE and logs it at error", async () => {
     await expect(service.routeOf("jongro02")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
     expect(callsOf("error", "bus.jongro.registry_missing").map(([fields]) => fields.routeId)).toEqual(["jongro02"]);
@@ -150,7 +144,7 @@ describe("BusRegistryService.routeOf", () => {
   });
 });
 
-describe("BusRegistryService.observe", () => {
+describe("ADR 0014 D4: BusRegistryService.observe", () => {
   const captured08 = () => capturedStationsOf("jongro08");
   const withAddedStop = () => [...captured08().slice(0, 10), { topisId: "NEW", arsId: "09999", stationName: "새 정류장" }, ...captured08().slice(10)];
 
@@ -243,7 +237,7 @@ describe("BusRegistryService.observe", () => {
   });
 });
 
-describe("BusRegistryService.observeServiceHours", () => {
+describe("ADR 0022 D7: BusRegistryService.observeServiceHours", () => {
   const row = (sequence: string, firstTm?: string, lastTm?: string) => ({ sequence, ...(firstTm && { firstTm }), ...(lastTm && { lastTm }) });
   const ROWS = [row("4", "2026-10-20T06:00:00+09:00", "2026-10-20T22:40:00+09:00"), row("5", "2026-10-20T06:01:00+09:00", "2026-10-20T22:41:00+09:00")];
 
@@ -305,7 +299,7 @@ describe("BusRegistryService.findRouteOf", () => {
     expect(route).toEqual(await service.routeOf("jongro07"));
   });
 
-  it("answers null for a missing route and logs no error, since the poller bootstraps it", async () => {
+  it("ADR 0012 D3: answers null for a missing route and logs no error, since the poller bootstraps it", async () => {
     const route = await service.findRouteOf("jongro07");
 
     expect(route).toBeNull();
@@ -319,7 +313,7 @@ describe("BusRegistryService.findRouteOf", () => {
   });
 });
 
-describe("BusRegistryService.bootstrap, taking a fresh database's routes from TOPIS through the poller, not a snapshot", () => {
+describe("ADR 0012 D3: BusRegistryService.bootstrap, taking a fresh database's routes from TOPIS through the poller, not a snapshot", () => {
   const route07 = jongroRoutes.find((route) => route.id === "jongro07")!;
   const captured07 = () => capturedStationsOf("jongro07");
   const TURNAROUND_07 = "100900028";

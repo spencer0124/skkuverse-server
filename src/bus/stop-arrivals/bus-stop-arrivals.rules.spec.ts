@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 import type { RunStopTime, ShuttleRun } from "../eta/smart/bus-eta-smart.types";
 import { toRunHeadsign, toTimetableArrivals } from "./bus-stop-arrivals.rules";
 
@@ -29,7 +25,7 @@ const ALIGHT = { routeType: "regular", sequenceIndex: 1, action: "alight" as con
 const AT_14_10_KST = new Date("2026-10-20T05:10:00.000Z");
 const departuresOf = (arrivals: ReturnType<typeof toTimetableArrivals>) => arrivals.map((arrival) => arrival.runDepartureAt);
 
-describe("toTimetableArrivals", () => {
+describe("ADR 0019 D12, ADR 0022 D2: toTimetableArrivals", () => {
   it("lists the next three runs at 14:10 KST as scheduled departures, and not the one that left at 14:00", () => {
     const runs = ["14:00", "14:30", "15:00", "15:30"].map((time) => run("2026-10-20", time, { isLastOfDay: time === "15:30" }));
 
@@ -183,7 +179,7 @@ describe("toRunHeadsign", () => {
   });
 });
 
-describe("toTimetableArrivals with each run's latest estimate, kept past the 15 minutes the smart view serves a live value", () => {
+describe("ADR 0019 D12: toTimetableArrivals with each run's latest estimate, kept past the 15 minutes the smart view serves a live value", () => {
   const at = (time: string) => kst("2026-10-20", time);
   const arrivalsAt = (dropOff: RunStopTime, now: Date) => toTimetableArrivals([run("2026-10-20", "14:00", { dropOff })], ALIGHT, now);
 

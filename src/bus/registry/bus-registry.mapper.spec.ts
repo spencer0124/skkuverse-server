@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0019-bus-live-api.md
- */
 import { JONGRO_ROUTES } from "../bus.constants";
 import type { JongroRoute } from "../bus.types";
 import type { JongroRouteDocument } from "./bus-registry.document";
@@ -19,7 +15,7 @@ const documentOf = (topisIds: string[], overrides: Partial<JongroRouteDocument> 
 });
 
 describe("toRegistryRoute", () => {
-  it("keeps the committed fields and adds the stored version, turnaround stop and stations", () => {
+  it("ADR 0013 D2: keeps the committed fields and adds the stored version, turnaround stop and stations", () => {
     const route = toRegistryRoute(committed, documentOf(["A", "B", "C"]));
 
     expect(route).toMatchObject({ id: "jongro07", code: "07", busRouteId: "100900004", stationsVersion: "0123456789abcdef", turnaroundTopisId: "B" });
@@ -58,7 +54,7 @@ describe("toRegistryRoute", () => {
     expect(mapping["constructor"]).toEqual({ sequence: 2, stationName: "stop constructor" });
   });
 
-  it("derives the ords of the stored stations a bus passes through, whatever ARS number they carry", () => {
+  it("ADR 0019 D4: derives the ords of the stored stations a bus passes through, whatever ARS number they carry", () => {
     const doc = documentOf(["A", "B", "C", "D", "E"]);
     doc.stations[1]!.stationName = "효행공원(미정차)";
     doc.stations[2]!.stationName = "사당역사거리(미정차)";
@@ -69,7 +65,7 @@ describe("toRegistryRoute", () => {
     expect([...passThroughOrds]).toEqual([2, 3]);
   });
 
-  it("derives no pass-through ord on a route that stops everywhere", () => {
+  it("ADR 0019 D4: derives no pass-through ord on a route that stops everywhere", () => {
     expect(toRegistryRoute(committed, documentOf(["A", "B", "C"])).passThroughOrds.size).toBe(0);
   });
 });

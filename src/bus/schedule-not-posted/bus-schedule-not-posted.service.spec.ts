@@ -1,4 +1,3 @@
-/** docs/decisions/0015-campus-shuttles.md */
 import { campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedScheduleContentRepository, storedScheduleContentService } from "../../../__tests__/helpers/bus/schedule-content";
 import { storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
@@ -29,7 +28,7 @@ function scheduleAt(now: Date, versions: Array<Record<string, any>>, calendar = 
 const notPostedAt = (now: Date, versions: Array<Record<string, any>> = campusTermVersions()): BusScheduleNotPostedService =>
   new BusScheduleNotPostedService(scheduleAt(now, versions));
 
-describe("BusScheduleNotPostedService.listNotPostedServiceIds", () => {
+describe("ADR 0015 D9: BusScheduleNotPostedService.listNotPostedServiceIds", () => {
   it.each([
     ["a weekday", WINTER_MONDAY],
     ["a Sunday", WINTER_SUNDAY],

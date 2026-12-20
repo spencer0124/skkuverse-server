@@ -1,4 +1,3 @@
-/** docs/decisions/0013-runtime-data-in-mongodb.md */
 const findOne = jest.fn();
 const openedCollections: Array<{ dbName: string; name: string }> = [];
 
@@ -36,7 +35,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("BusStopsRepository.findStops", () => {
+describe("ADR 0013 D6: BusStopsRepository.findStops", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "bus-stops", revision: 2, data: busStopsFixture() });
 

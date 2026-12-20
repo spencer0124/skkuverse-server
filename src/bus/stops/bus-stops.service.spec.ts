@@ -1,8 +1,3 @@
-/**
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
 import { FakeBusStopsRepository } from "../../../__tests__/helpers/fakes/bus/bus-stops.repository.fake";
@@ -44,7 +39,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusStopsService.current", () => {
+describe("ADR 0013 D6: BusStopsService.current", () => {
   it("answers the stored revision, frozen: its catalog, its HSSC line and no alias", async () => {
     const { repository, stops } = setup();
     repository.storeStops(fixture());
@@ -163,7 +158,7 @@ describe("BusStopsService.current", () => {
   });
 });
 
-describe("BusStopsService.current with a revision the catalog checks refuse", () => {
+describe("ADR 0013 D6: BusStopsService.current with a revision the catalog checks refuse", () => {
   const withStation = (subwayStationId: string): BusStopsData => {
     const data = fixture();
     data.stops = data.stops.map((stop) => (stop.id === "jeongja-exit2" ? { ...stop, subwayStationId } : stop));
@@ -190,7 +185,7 @@ describe("BusStopsService.current with a revision the catalog checks refuse", ()
   });
 });
 
-describe("BusStopsService.current with a revision the HSSC line or alias checks refuse, which must not reach the stop index", () => {
+describe("ADR 0013 D6, ADR 0019 D5: BusStopsService.current with a revision the HSSC line or alias checks refuse, which must not reach the stop index", () => {
   const invalidEvents = () => jest.mocked(logger.error).mock.calls.filter((call) => (call[0] as { event?: string }).event === "bus.stops.invalid");
 
   const withHsscStop = (stopId: string): BusStopsData => {
@@ -231,7 +226,7 @@ describe("BusStopsService.current with a revision the HSSC line or alias checks 
   });
 });
 
-describe("BusStopsService.current with stop areas", () => {
+describe("ADR 0022 D4: BusStopsService.current with stop areas", () => {
   const withAreas = (stopAreas: unknown[]): BusStopsData => ({ ...fixture(), stopAreas }) as BusStopsData;
   const hyehwa = { id: "hyehwa-exit1", name: { ko: "혜화역 1번 출구" }, stopIds: ["hssc-hyehwa-exit1", "seoul-01592"] };
 

@@ -1,5 +1,3 @@
-// docs/decisions/0018-hssc-arrival-estimates.md
-// docs/decisions/0019-bus-live-api.md
 import { isConfirmedDeparture, isDepartureEvent, isHsscStop, isLayingOver, toHsscEta, toLapTimes, toSeq, toStationIndex, toStopEtas, toStopsAway } from "./bus-realtime-hssc-eta.rules";
 import type { HsscBusAnchor, HsscEta } from "./bus-realtime-hssc-eta.types";
 
@@ -18,7 +16,7 @@ function arrivalSeconds(eta: HsscEta): number | null {
   return eta.status === "enRoute" ? (eta.arrivesAt.getTime() - NOW.getTime()) / 1000 : null;
 }
 
-describe("toHsscEta", () => {
+describe("ADR 0018 D2, ADR 0018 D3: toHsscEta", () => {
   it.each([
     ["at 혜화역 for 100 s, to 사거리: 74 + 30 + 12 + 70", atStop(0, 100), 2, 186],
     ["left 혜화역 10 s ago, to 사거리: 20 + 12 + 70", departed(0, 10), 2, 102],
@@ -71,7 +69,7 @@ describe("toHsscEta", () => {
   });
 });
 
-describe("toStopsAway", () => {
+describe("ADR 0019 D4: toStopsAway", () => {
   it.each([
     [atStop(0), 0, 0],
     [departed(0), 0, 9],
@@ -86,7 +84,7 @@ describe("toStopsAway", () => {
   });
 });
 
-describe("toStopEtas", () => {
+describe("ADR 0019 D9: toStopEtas", () => {
   it("lists a stop's buses nearest first: arriving, en route by instant, then waiting by stops away", () => {
     const buses = [
       { ...atStop(5, 60), vehicleId: "layover" },
@@ -123,7 +121,7 @@ describe("toStopEtas", () => {
   });
 });
 
-describe("toLapTimes", () => {
+describe("ADR 0018 D3: toLapTimes", () => {
   it("runs from the next position to the turnaround: each arrival, then its departure after the dwell", () => {
     const times = toLapTimes(departed(9, 10), NOW);
 
@@ -173,7 +171,7 @@ describe("isHsscStop", () => {
   });
 });
 
-describe("isDepartureEvent", () => {
+describe("ADR 0018 D1: isDepartureEvent", () => {
   it.each([
     ["LEFT", true],
     ["LEFT_LAST", true],
@@ -185,7 +183,7 @@ describe("isDepartureEvent", () => {
   });
 });
 
-describe("isConfirmedDeparture, because the turnaround's LEFT fires about 70 m past the stop, where a bus lays over", () => {
+describe("ADR 0018 D7: isConfirmedDeparture, because the turnaround's LEFT fires about 70 m past the stop, where a bus lays over", () => {
   it.each([
     [6, "LEFT", true],
     [10, "LEFT_LAST", true],
@@ -211,7 +209,7 @@ describe("toStationIndex", () => {
   });
 });
 
-describe("toHsscEta past the overdue bound", () => {
+describe("ADR 0018 D6: toHsscEta past the overdue bound", () => {
   it.each([
     ["left 우체국 143 s ago, 1 s inside the bound (24 + 120)", departed(9, 143), 0, "enRoute"],
     ["left 우체국 144 s ago, at the bound", departed(9, 144), 0, "enRoute"],
@@ -233,7 +231,7 @@ describe("toHsscEta past the overdue bound", () => {
   });
 });
 
-describe("toLapTimes past the overdue bound", () => {
+describe("ADR 0018 D6: toLapTimes past the overdue bound", () => {
   it.each([["stalled mid-route", departed(9, 145)]])("is empty for a bus %s", (_case, bus) => {
     expect(toLapTimes(bus, NOW)).toEqual([]);
   });
@@ -243,7 +241,7 @@ describe("toLapTimes past the overdue bound", () => {
   });
 });
 
-describe("isLayingOver", () => {
+describe("ADR 0018 D7: isLayingOver", () => {
   it.each([
     ["at the turnaround", atStop(5, 1000), true],
     ["stalled mid-route", departed(9, 600), false],
@@ -253,7 +251,7 @@ describe("isLayingOver", () => {
   });
 });
 
-describe("toStopEtas with overdue buses", () => {
+describe("ADR 0018 D6, ADR 0019 D9: toStopEtas with overdue buses", () => {
   it("lists a stalled bus after every other", () => {
     const buses = [
       { ...departed(2, 600), vehicleId: "stalled" },

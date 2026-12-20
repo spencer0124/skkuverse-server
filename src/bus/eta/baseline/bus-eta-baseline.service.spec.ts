@@ -1,4 +1,3 @@
-// docs/decisions/0015-campus-shuttles.md
 import moment from "moment-timezone";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
 import { FakeBusEtaForecastClient } from "../../../../__tests__/helpers/fakes/bus/bus-eta-forecast.client.fake";
@@ -70,7 +69,7 @@ function setup(opts: { runs?: EtaRun[]; cap?: number; store?: Map<string, Shuttl
   return { poller, store, fetchOffsets, sleep, readEtas };
 }
 
-describe("BusEtaBaselineService.tick", () => {
+describe("ADR 0015 D6: BusEtaBaselineService.tick", () => {
   it("fetches every upcoming run once, 250 ms apart, with its own departure time", async () => {
     const { poller, store, fetchOffsets, sleep } = setup();
 
@@ -198,7 +197,7 @@ describe("BusEtaBaselineService.tick", () => {
   });
 });
 
-describe("BusEtaBaselineService.tick bus-lane runs (ADR 0015, D8)", () => {
+describe("ADR 0015 D8: BusEtaBaselineService.tick bus-lane runs", () => {
   const NOW = new Date("2026-10-19T19:00:00.000Z");
   const tuesday = (time: string): EtaRun => run("2026-10-20", time);
 

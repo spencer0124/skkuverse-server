@@ -1,4 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { corridorFixture } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
@@ -42,7 +41,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusEtaLaneService.sequences", () => {
+describe("ADR 0013 D6: BusEtaLaneService.sequences", () => {
   it("answers the estimated sequences of the current bus-stops revision, which the lane strategies fit", async () => {
     const { lane } = setup();
 
@@ -96,7 +95,7 @@ describe("BusEtaLaneService.strategyOfRun", () => {
   });
 });
 
-describe("BusEtaLaneService.corridor", () => {
+describe("ADR 0013 D6: BusEtaLaneService.corridor", () => {
   it("answers the stored revision's centerline and its probe routes, 8800, 5000 and 5005 by their TOPIS route ids", async () => {
     const { repository, lane } = setup();
     repository.storeCorridor(corridorFixture());

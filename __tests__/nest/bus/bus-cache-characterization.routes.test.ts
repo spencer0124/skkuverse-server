@@ -1,8 +1,3 @@
-/**
- * docs/decisions/0012-runtime-roles.md
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0019-bus-live-api.md
- */
 import http from "node:http";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection } from "mongodb";
@@ -188,7 +183,7 @@ function get(path: string): request.Test {
   return request(apiApp.getHttpServer()).get(path);
 }
 
-describe("bus_cache between a poller process and an api replica", () => {
+describe("ADR 0012 D1: bus_cache between a poller process and an api replica", () => {
   it("registers the realtime pollers under the names the registry reports", () => {
     expect([...pollers.keys()].filter((n) => !n.startsWith("shuttle-eta")).sort()).toEqual([
       "gbis-seats-7800",
@@ -375,7 +370,7 @@ describe("bus_cache between a poller process and an api replica", () => {
     expect(upstream.requests).toEqual([]);
   });
 
-  it("keeps a bus_cache read in replica memory for 5 seconds", async () => {
+  it("ADR 0012 D6: keeps a bus_cache read in replica memory for 5 seconds", async () => {
     jest.useFakeTimers({ now: NOW, doNotFake: [...DO_NOT_FAKE] });
     await get("/bus/realtime/data/hssc");
     await tick("hssc");
@@ -390,7 +385,7 @@ describe("bus_cache between a poller process and an api replica", () => {
   });
 });
 
-describe("bus_cache when the upstreams list no bus", () => {
+describe("ADR 0012 D1: bus_cache when the upstreams list no bus", () => {
   const PATHS = ["/bus/realtime/data/hssc", "/bus/realtime/data/jongro02", "/bus/realtime/data/jongro08"];
   const tickAll = async () => {
     for (const name of ["hssc", "jongro-02", "jongro-08"]) await tick(name);
@@ -439,7 +434,7 @@ describe("bus_cache when the upstreams list no bus", () => {
   });
 });
 
-describe("the deprecated realtime route's body, byte for byte", () => {
+describe("ADR 0019 D11: the deprecated realtime route's body, byte for byte", () => {
   const LAYOVER_ITEMS = [
     ...HSSC_ITEMS,
     { line_no: "3", inout: "ENTERED", stop_no: "5", seq: "5", stop_name: "농구장정류소", get_date: "2026-10-20 오전 9:55:00" },

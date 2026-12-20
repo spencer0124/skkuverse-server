@@ -1,4 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -42,7 +41,7 @@ function runBuilder(args: string[]): { status: number | null; stdout: string; st
 
 const buildArgs = (file: string): string[] => ["--file", file, "--osm", path.join(SOURCES, "overpass.json"), "--topis-dir", SOURCES];
 
-describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
+describe("ADR 0013 D3: scripts/build-bus-lane-corridor.js on a pulled working file", () => {
   it("Rebuild from OSM: rewrites data.corridor and data.probeRoutes in place, keeping data.entryExit and the pull's revision", () => {
     const file = pulledWorkingFile();
     const laneFilesBefore = fs.readdirSync(LANE_DIR);

@@ -1,10 +1,9 @@
-// docs/decisions/0018-hssc-arrival-estimates.md
 import { BusRealtimeHsscEtaService } from "./bus-realtime-hssc-eta.service";
 
 const NOW = new Date("2026-10-20T01:00:00Z");
 const service = new BusRealtimeHsscEtaService();
 
-describe("BusRealtimeHsscEtaService.toAnchors", () => {
+describe("ADR 0018 D1: BusRealtimeHsscEtaService.toAnchors", () => {
   it("anchors each stop event", () => {
     const event = { vehicleId: "32149", seq: 0, inout: "LEFT", eventAt: new Date("2026-10-20T00:59:50Z"), firstSeenAt: new Date("2026-10-20T00:57:00Z") };
 
@@ -36,7 +35,7 @@ describe("BusRealtimeHsscEtaService.toStationIndex", () => {
   });
 });
 
-describe("BusRealtimeHsscEtaService.isLayingOver, where a LEFT at the turnaround anchors the bus there with no bound", () => {
+describe("ADR 0018 D7: BusRealtimeHsscEtaService.isLayingOver, where a LEFT at the turnaround anchors the bus there with no bound", () => {
   it.each([
     ["at the turnaround, 10 min after its feed said it left", 5, 10 * 60_000, true],
     ["at 600주년(하교), just left the turnaround", 6, 0, false],

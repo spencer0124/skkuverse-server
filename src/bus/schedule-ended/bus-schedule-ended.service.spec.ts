@@ -1,4 +1,3 @@
-/** docs/decisions/0015-campus-shuttles.md */
 import { campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedScheduleContentRepository, storedScheduleContentService } from "../../../__tests__/helpers/bus/schedule-content";
 import { storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
@@ -27,7 +26,7 @@ function scheduleAt(now: Date, revisions: Array<Record<string, any>>, calendar =
 
 const endedAt = (now: Date, revisions: Array<Record<string, any>> = []): BusScheduleEndedService => new BusScheduleEndedService(scheduleAt(now, revisions));
 
-describe("BusScheduleEndedService.listEndedServiceIds", () => {
+describe("ADR 0015 D9: BusScheduleEndedService.listEndedServiceIds", () => {
   it("lists a fixed-term service with no record covering the date and none ahead", async () => {
     const service = endedAt(AFTER_PILOT, commuteTermVersions("jeongja"));
 

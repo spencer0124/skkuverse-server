@@ -1,9 +1,8 @@
-/** docs/decisions/0013-runtime-data-in-mongodb.md */
 import { JONGRO_ROUTES, REGIONAL_ROUTES, TOPIS_ROUTES } from "./bus.constants";
 
 const JONGRO_ROUTE_ID_PATTERN = /^jongro(0[1-9]|[1-9]\d+)$/;
 
-describe("JONGRO_ROUTES", () => {
+describe("ADR 0013 D2: JONGRO_ROUTES", () => {
   it("holds 02, 07 and 08 in order with their TOPIS route ids", () => {
     expect(JONGRO_ROUTES.map(({ id, busRouteId }) => ({ id, busRouteId }))).toEqual([
       { id: "jongro02", busRouteId: "100900008" },
@@ -78,7 +77,7 @@ describe("JONGRO_ROUTES", () => {
   });
 });
 
-describe("REGIONAL_ROUTES", () => {
+describe("ADR 0013 D2: REGIONAL_ROUTES", () => {
   it("holds 7800 by the GBIS route id TOPIS answers it by, as group gyeonggi7800, unlisted, polled every 30 s", () => {
     expect(REGIONAL_ROUTES.map(({ id, code, busRouteId, isListed, pollIntervalMs }) => ({ id, code, busRouteId, isListed, pollIntervalMs }))).toEqual([
       { id: "gyeonggi7800", code: "7800", busRouteId: "200000150", isListed: false, pollIntervalMs: 30_000 },
@@ -98,7 +97,7 @@ describe("REGIONAL_ROUTES", () => {
   });
 });
 
-describe("TOPIS_ROUTES", () => {
+describe("ADR 0013 D2: TOPIS_ROUTES", () => {
   it("lists the Jongno routes, then the regional ones, each id and code once", () => {
     const ids = TOPIS_ROUTES.map((route) => route.id);
     const codes = TOPIS_ROUTES.map((route) => route.code);

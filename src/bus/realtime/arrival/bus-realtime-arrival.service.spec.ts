@@ -1,4 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md
 import { jongroArrivalBus, noArrivalBus } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import { routeAttributesFixture, storedRouteAttributesRepository, storedRouteAttributesService } from "../../../../__tests__/helpers/bus/route-attributes";
 import { BusRealtimeArrivalService } from "./bus-realtime-arrival.service";
@@ -60,7 +59,7 @@ describe("BusRealtimeArrivalService.toTimedArrivals", () => {
   });
 });
 
-describe("BusRealtimeArrivalService.seatCountOf", () => {
+describe("ADR 0013 D2, ADR 0013 D6: BusRealtimeArrivalService.seatCountOf", () => {
   it("Crowding follows the stored seat count: answers jongro07's stored 18", async () => {
     await expect(arrivalService().seatCountOf("jongro07")).resolves.toBe(18);
   });

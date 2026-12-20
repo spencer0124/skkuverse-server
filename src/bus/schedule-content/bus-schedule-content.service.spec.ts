@@ -1,4 +1,3 @@
-/** docs/decisions/0013-runtime-data-in-mongodb.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -50,7 +49,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusScheduleContentService.current", () => {
+describe("ADR 0013 D6: BusScheduleContentService.current", () => {
   it("answers each service's stored notices, in their order, and its suspension", async () => {
     repository.storeServiceNotices(withService("campus-jain", { notices: [LIVE_TRAFFIC], suspend: { from: "2026-12-21", until: "2027-02-28" } }));
 
@@ -153,7 +152,7 @@ describe("BusScheduleContentService.current", () => {
   });
 });
 
-describe("BusScheduleContentService.current school rest days", () => {
+describe("ADR 0013 D1, ADR 0013 D6: BusScheduleContentService.current school rest days", () => {
   it("answers each date's day from the calendar, its stored rest days yearly and one-off", async () => {
     repository.storeServiceNotices(fixtureNotices());
     calendar.storeRestDays({ ...restDaysFixture(), "2027-03-02": "학사휴교" });

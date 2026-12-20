@@ -1,5 +1,3 @@
-// docs/decisions/0019-bus-live-api.md
-// docs/decisions/0022-journey-and-call-spec.md
 import { jongroArrivalBus, jongroPositionDoc } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import type { StopCall } from "../../../shared/call.types";
 import type { JongroBusTracking, TrackedPosition } from "../../realtime/group/bus-realtime-group.types";
@@ -32,7 +30,7 @@ const realtimeArrival = (extra: Partial<RealtimeArrival> = {}): RealtimeArrival 
 });
 const slot = (arrival: Partial<RealtimeArrival> = {}, travelSeconds: number | null = 185, bus = jongroArrivalBus()) => ({ bus, arrival: realtimeArrival(arrival), travelSeconds });
 
-describe("toJongroCall", () => {
+describe("ADR 0019 D1, ADR 0022 D2: toJongroCall", () => {
   it("serves a running bus en route at mkTm plus its travel time, TOPIS's prediction", () => {
     expect(toJongroCall(slot(), MADE_AT_MS)).toEqual({
       status: "enRoute",
@@ -79,7 +77,7 @@ describe("toJongroCall", () => {
   });
 });
 
-describe("toJongroCall stops away", () => {
+describe("ADR 0019 D4: toJongroCall stops away", () => {
   it.each([
     [{ staOrd: 3, sectOrd: 3, arrmsg: "곧 도착" }, 0, 1],
     [{ staOrd: 12, sectOrd: 11, arrmsg: "2분19초후[1번째 전]" }, 1, 2],
@@ -109,7 +107,7 @@ const vehicleStatesOf = (standing: Array<[string, number]>, lastBusIds: string[]
   namedVehicleIds: new Set(namedVehicleIds),
 });
 
-describe("withVehicleState", () => {
+describe("ADR 0019 D6: withVehicleState", () => {
   it.each([
     ["not the last bus", vehicleStatesOf([], []), { status: "arriving", stopsAway: 1, isLastRun: false }],
     ["the last bus by another row", vehicleStatesOf([], ["100000103"]), { status: "arriving", stopsAway: 1, isLastRun: true }],
@@ -126,7 +124,7 @@ describe("withVehicleState", () => {
   });
 });
 
-describe("toStationCalls, where a bus standing at a station is arriving until it leaves and TOPIS drops it from that station's row", () => {
+describe("ADR 0019 D9, ADR 0019 D14: toStationCalls, where a bus standing at a station is arriving until it leaves and TOPIS drops it from that station's row", () => {
   const standingCall = { status: "arriving", expectedArrivalAt: null, expectedDepartureAt: null, scheduledArrivalAt: null, scheduledDepartureAt: null, basis: "provider", stopsAway: 0, runId: null, headsign: null, isFirstRun: null, isExpress: null };
   const behind = named({ status: "enRoute", expectedArrivalAt: new Date("2026-10-20T10:02:00+09:00"), stopsAway: 3, vehicleId: "100000104", providerText: "3분후[2번째 전]" });
   const waitingSlot = named({ status: "waitingToDepart", expectedArrivalAt: null, stopsAway: null, vehicleId: null, providerText: "출발대기" });
@@ -177,7 +175,7 @@ describe("toStationCalls, where a bus standing at a station is arriving until it
   });
 });
 
-describe("toVehicleStates", () => {
+describe("ADR 0019 D6: toVehicleStates", () => {
   const trackedAs = (status: JongroBusTracking["status"], sequence: string, vehicleId: string): TrackedPosition => ({
     position: jongroPositionDoc({ sequence, vehicleId }),
     tracking: { status, vehicleId } as JongroBusTracking,
@@ -213,7 +211,7 @@ describe("toVehicleStates", () => {
   });
 });
 
-describe("toStationOperation", () => {
+describe("ADR 0019 D8: toStationOperation", () => {
   it.each([
     [["running"], "running"],
     [["ended", "ended"], "ended"],
@@ -228,7 +226,7 @@ describe("toStationOperation", () => {
   });
 });
 
-describe("toNearestSlot", () => {
+describe("ADR 0019 D13: toNearestSlot", () => {
   const at = (staOrd: number) => slot({}, 60, jongroArrivalBus({ staOrd }));
 
   it("takes the row of the vehicle's next stop", () => {
@@ -254,7 +252,7 @@ describe("toOccupancy", () => {
   });
 });
 
-describe("toPlateNumber", () => {
+describe("ADR 0019 D2: toPlateNumber", () => {
   it.each([
     ["서울74사5537", "서울74사5537"],
     [" 서울74사5537 ", "서울74사5537"],
@@ -265,7 +263,7 @@ describe("toPlateNumber", () => {
   });
 });
 
-describe("toOlderInstant", () => {
+describe("ADR 0019 D6: toOlderInstant", () => {
   const [earlier, later] = [new Date("2026-10-20T00:59:30Z"), new Date("2026-10-20T00:59:55Z")];
 
   it.each([
@@ -279,7 +277,7 @@ describe("toOlderInstant", () => {
   });
 });
 
-describe("toLowFloor", () => {
+describe("ADR 0019 D13: toLowFloor", () => {
   it.each([
     ["lowFloor", true],
     ["general", false],

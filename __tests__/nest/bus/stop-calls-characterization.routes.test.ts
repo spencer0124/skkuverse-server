@@ -1,35 +1,3 @@
-/**
- * Characterization of every route that serves the `arrival` shape or the smart view's run times, before the live
- * mappers produce domain stop calls and the stop page reads shuttle runs instead of re-parsing the smart view's
- * "HH:mm" strings (docs/archive/7800-unified-arrivals-2026-10.md §7, PR 5 and PR 6; ADR 0011, D6): GET
- * /bus/schedule/data/:serviceId/smart of every service, GET /bus/stops/:stopId/arrivals of the shuttle stops at both
- * campuses and the commute stations, two HSSC stops, a Jongno pole and the four 7800 stops, and GET /bus/live/jongro02,
- * jongro07, hssc and gyeonggi7800, each in ko, en and zh, answer the status, `Cache-Control`, `ETag` and bytes pinned in
- * fixtures/stop-calls-pinned.json on commit 90146c04, before either change.
- *
- * The api app boots every module `src/app.module.ts` imports under `src/scheduling/` and `src/bus/`, through the
- * production pipeline with only `Clock` overridden, once per instant: Friday 2026-10-23 08:30
- * KST (the UTC date is still Thursday) with the morning runs under way and HSSC buses on the line; Thursday 16:35, with
- * the afternoon commute runs in their estimate window; Thursday 23:40, while an override's 23:30 잠실 run whose
- * arrival is past midnight runs; Friday 00:20, after that midnight; Friday 22:00, after the week's last run; and
- * Saturday 17:51:10, ten seconds after 7800's capture. The `mongod` holds the timetables as committed at that commit
- * (fixtures/*-schedule.frozen.json, byte-identical copies of scripts/data/*-schedule.json, as `npm run schedule`
- * writes them) with that override, estimates of every kind and
- * precedence in `shuttle_eta` (one crossing midnight, one held at a scheduled stop, one too old to serve but newest),
- * the Jongno and 7800 registry and route lines, `bus_cache` rows for the HSSC line, 종로02 (ended) and 종로07 (a bus
- * standing at 비천당, another on its way), and 7800 as one poller tick over its capture stores it, and in the content
- * database revision 1 of `bus-stops` (its frozen copy, fixtures/bus-stops.frozen.dataset.json) with the four proposed
- * 7800 stops appended (fixtures/bus-stops-7800-proposal.json),
- * `jongro-route-attributes`, `bus-service-notices` and `skku-rest-days`, stored through the data tool's
- * scripts/lib/datasets/store.js.
- *
- * A regression pin: a failure is a regression to report, and an expected value changes only with the behavior it pins
- * (`.claude/rules/tests.md`). `bus_cache` is written at a fixed instant in 2099, so mongod's TTL monitor keeps it and
- * every served `updatedAt` and `checkedAt` is that instant.
- *
- * The smart view answers its pinned bytes again: an entry states no `basis` (ADR 0015, D9), the field the wire carried
- * for a while and dropped with the term records.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -328,7 +296,7 @@ function pinOf(instant: InstantName, routePath: string, lang: Lang): Pin {
   return { ...ko, etag: own.etag, body: { ...ko.body, meta: { ...ko.body.meta, lang } } };
 }
 
-describe.each(INSTANT_NAMES)("at %s KST", (instant) => {
+describe.each(INSTANT_NAMES)("ADR 0011 D6, ADR 0015 D9: at %s KST", (instant) => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

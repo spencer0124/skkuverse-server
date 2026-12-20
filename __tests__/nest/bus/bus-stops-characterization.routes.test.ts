@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0015-campus-shuttles.md
- * docs/decisions/0019-bus-live-api.md
- */
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -492,7 +488,7 @@ const REALTIME_BODIES: Record<(typeof REALTIME_IDS)[number], { meta: Record<stri
   },
 };
 
-describe("GET /bus/realtime/data/:groupId", () => {
+describe("ADR 0019 D11: GET /bus/realtime/data/:groupId", () => {
   it.each(LANGS.flatMap((lang) => REALTIME_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the seeded buses, uncached, with production's group id and stations version",
     async (lang, groupId) => {
@@ -560,7 +556,7 @@ async function bootPoller(): Promise<PollerTick> {
 
 const storedEstimates = () => busDb.collection("shuttle_eta").find({}).sort({ _id: 1 }).toArray();
 
-describe("the shuttle ETA ticks", () => {
+describe("ADR 0015 D6: the shuttle ETA ticks", () => {
   beforeEach(async () => {
     await busDb.collection("shuttle_eta").deleteMany({});
   });

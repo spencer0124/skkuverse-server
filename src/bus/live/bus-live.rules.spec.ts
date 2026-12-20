@@ -1,7 +1,6 @@
-// docs/decisions/0019-bus-live-api.md
 import { toGroupOperation } from "./bus-live.rules";
 
-describe("toGroupOperation", () => {
+describe("ADR 0019 D8: toGroupOperation", () => {
   it.each([
     [[], "noData"],
     [["ended", "ended"], "ended"],

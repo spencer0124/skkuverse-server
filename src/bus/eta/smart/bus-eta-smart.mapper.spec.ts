@@ -1,4 +1,3 @@
-// docs/decisions/0015-campus-shuttles.md
 import type { SmartSchedule } from "../../schedule/bus-schedule.wire";
 import type { SequenceStop } from "../../stops/bus-stops.types";
 import { applyEstimates, toDayRuns, withStatusMessage } from "./bus-eta-smart.mapper";
@@ -21,7 +20,7 @@ const smart = (stopTimes: Array<string | null>, routeType = "regular"): SmartSch
 const estimate = (offsetsSec: number[]): Map<string, ServedEstimate> =>
   new Map([[runKey({ serviceId: "campus-inja", routeType: "regular", date: "2026-10-12", time: "10:00" }), { offsetsSec, source: "live", updatedAt: new Date("2026-10-12T00:20:00.000Z") }]]);
 
-describe("applyEstimates", () => {
+describe("ADR 0015 D6: applyEstimates", () => {
   it("fills the estimated stop, rounded to the minute, and names the source", () => {
     const applied = applyEstimates(smart(["10:00", null]), { routeTypes: ["regular"], sequences: SEQUENCES, estimates: estimate([0, 3060]) });
 
@@ -45,7 +44,7 @@ describe("applyEstimates", () => {
   });
 });
 
-describe("applyEstimates with a second scheduled boarding stop", () => {
+describe("ADR 0015 D3: applyEstimates with a second scheduled boarding stop", () => {
   const UP: Record<string, SequenceStop[]> = {
     up: [
       { stopId: "gangnam-exit5", action: "board", timing: "scheduled" },

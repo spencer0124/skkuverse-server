@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0019-bus-live-api.md
- */
 import { storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
 import { routeAttributesFixture } from "../../../__tests__/helpers/bus/route-attributes";
@@ -49,7 +45,7 @@ function scheduleServicesById(): Map<string, ScheduleService> {
   return new Map(services.map((s) => [s.serviceId, s]));
 }
 
-describe("mapStations", () => {
+describe("ADR 0019 D5: mapStations", () => {
   it("lists the stored HSSC line's 혜화역 1번출구 position with its subway line, no stop number and its stop id last", () => {
     const mapped = mapStations(HSSC_LINE, HSSC_DIRECTION_IDS);
 
@@ -165,7 +161,7 @@ describe("toBusGroups refresh", () => {
   });
 });
 
-describe("toBusGroups for a Jongro route", () => {
+describe("ADR 0013 D2: toBusGroups for a Jongro route", () => {
   it("appends the route's stations version to its realtime screen, before the live route's fields", () => {
     const groups = toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: NO_ALIASES, jongroRoutes, webviewOrigin: WEBVIEW_ORIGIN });
 
@@ -225,7 +221,7 @@ describe("toBusGroups for a Jongro route", () => {
   });
 });
 
-describe("toBusGroups stop ids on a Jongro route's stations", () => {
+describe("ADR 0019 D5: toBusGroups stop ids on a Jongro route's stations", () => {
   type Station = { stationNumber: string | null; transferLines: unknown[]; stopId?: string };
   const stationsOf = (routes: AttributedJongroRoute[], id: string, stopIdByArsId: ReadonlyMap<string, string> = NO_ALIASES.stopIdByArsId) =>
     (toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: { ...NO_ALIASES, stopIdByArsId }, jongroRoutes: routes, webviewOrigin: WEBVIEW_ORIGIN })
@@ -265,7 +261,7 @@ describe("toBusGroups stop ids on a Jongro route's stations", () => {
   });
 });
 
-describe("toBusGroups pass-through stations, which the app cannot tell from a missing stopId alone", () => {
+describe("ADR 0019 D4: toBusGroups pass-through stations, which the app cannot tell from a missing stopId alone", () => {
   type Station = Record<string, unknown> & { isPassThrough?: unknown; stationNumber: string | null };
   const stationsOf = (routes: AttributedJongroRoute[], id: string) =>
     (toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: NO_ALIASES, jongroRoutes: routes, webviewOrigin: WEBVIEW_ORIGIN })
@@ -295,7 +291,7 @@ describe("toBusGroups pass-through stations, which the app cannot tell from a mi
   });
 });
 
-describe("toBusGroups drop-off-only stations, which only a name marker used to say", () => {
+describe("ADR 0019 D15: toBusGroups drop-off-only stations, which only a name marker used to say", () => {
   type Station = Record<string, unknown> & { isAlightOnly?: unknown };
   const stationsOf = (hsscStations: BusStopsData["hssc"]["stations"], id: string, routes = jongroRoutes) =>
     (toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations, aliases: NO_ALIASES, jongroRoutes: routes, webviewOrigin: WEBVIEW_ORIGIN })
@@ -328,7 +324,7 @@ describe("toBusGroups drop-off-only stations, which only a name marker used to s
   });
 });
 
-describe("toBusGroups directions", () => {
+describe("ADR 0019 D16: toBusGroups directions", () => {
   type Station = Record<string, unknown> & { directionId?: unknown };
   type Screen = Record<string, unknown> & { stations: Station[]; directions?: unknown };
   const screenOf = (id: string, lang: "ko" | "en" | "zh" = "ko", routes = jongroRoutes) =>
@@ -391,7 +387,7 @@ describe("toBusGroups per-route facts", () => {
   const restated = (id: string, facts: Partial<AttributedJongroRoute["route"]>) =>
     jongroRoutes.map((jongroRoute) => (jongroRoute.route.id === id ? { ...jongroRoute, route: { ...jongroRoute.route, ...facts } } : jongroRoute));
 
-  it("serves a Jongro group the capabilities its route states", () => {
+  it("ADR 0019 D2: serves a Jongro group the capabilities its route states", () => {
     const capabilities = { positionSource: "gps", occupancy: false, plateNumber: true, lastBus: true, lowFloor: true } as const;
 
     const groups = groupsOf(restated("jongro07", { capabilities }));
@@ -407,7 +403,7 @@ describe("toBusGroups per-route facts", () => {
   });
 });
 
-describe("mapStations on a TOPIS route with virtual stations", () => {
+describe("ADR 0019 D4: mapStations on a TOPIS route with virtual stations", () => {
   const rows = arrivals7800.msgBody.itemList;
   const stations7800: AnyStation[] = rows.map((row, index) => ({
     sequence: row.staOrd,

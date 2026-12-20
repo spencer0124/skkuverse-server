@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
 import { SERVICE_CONFIG as serviceConfig } from "../bus.constants";
 import type { LaneStrategies } from "../eta/lane/bus-eta-lane.types";
@@ -668,7 +664,7 @@ describe("toBusStopsIssues", () => {
     ]);
   });
 
-  it("One pole claimed twice: names both paths and 01618", () => {
+  it("ADR 0019 D5: One pole claimed twice: names both paths and 01618", () => {
     const data = withStop("hssc-bus-lot", { arsIds: ["01618"] });
     const owner = indexOfStop(data, "hssc-bus-lot");
     const other = indexOfStop(data, "hssc-student-center");
@@ -685,7 +681,7 @@ describe("toBusStopsIssues", () => {
     expect(toBusStopsIssues(data as BusStopsData, context)).toEqual([]);
   });
 
-  it("One TOPIS station claimed twice: names the second path and 200000162", () => {
+  it("ADR 0019 D5: One TOPIS station claimed twice: names the second path and 200000162", () => {
     const data = withStop("hssc-bus-lot", { topisIds: ["200000162"] });
     const owner = indexOfStop(data, "hssc-bus-lot");
     const other = indexOfStop(data, "hssc-student-center");
@@ -766,7 +762,7 @@ describe("toBusStopsIssues", () => {
   });
 });
 
-describe("storedLineAndAliasErrors", () => {
+describe("ADR 0019 D5: storedLineAndAliasErrors", () => {
   const fixture = (): Record<string, any> => busStopsFixture();
 
   it("finds none in revision 1, whose overlay and lane fit are not its checks", () => {
@@ -795,7 +791,7 @@ describe("storedLineAndAliasErrors", () => {
   });
 });
 
-describe("toBusStopsIssues stop area members", () => {
+describe("ADR 0022 D4: toBusStopsIssues stop area members", () => {
   type Coords = { lat: number; lng: number };
   const POLE_01592 = { lat: 37.5834729904, lng: 127.0017632862 };
   const METERS_PER_DEGREE_LAT = (2 * Math.PI * 6_371_000) / 360;

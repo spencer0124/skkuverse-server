@@ -1,8 +1,3 @@
-/**
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0014-jongro-realtime-from-topis.md
- * docs/decisions/0019-bus-live-api.md
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -88,7 +83,7 @@ describe("BusConfigService.getBusGroups", () => {
     }
   });
 
-  it("realtime groups name their live route, whether they loop and what their source can supply, keeping dataEndpoint", async () => {
+  it("ADR 0019 D2, ADR 0019 D11: realtime groups name their live route, whether they loop and what their source can supply, keeping dataEndpoint", async () => {
     const screens = new Map((await service.getBusGroups("ko")).filter((g) => g.screenType === "realtime").map((g) => [g.id, g.screen]));
 
     expect(screens.get("hssc")).toMatchObject({
@@ -317,7 +312,7 @@ describe("BusConfigService and the registry", () => {
   });
 });
 
-describe("BusConfigService and the stored route attributes", () => {
+describe("ADR 0013 D2, ADR 0013 D6: BusConfigService and the stored route attributes", () => {
   it("leaves out a route the stored attributes lack, and serves the others", async () => {
     const lacking = routeAttributesFixture();
     delete lacking.routes.jongro08;
@@ -446,7 +441,7 @@ describe("BusConfigService stop maps per group", () => {
   });
 });
 
-describe("BusConfigService stop ids on realtime stations", () => {
+describe("ADR 0013 D6, ADR 0019 D5: BusConfigService stop ids on realtime stations", () => {
   type Station = { index: number; stationNumber: string | null; stopId?: string };
   const stationsOf = (group: unknown) => (group as { screen: { stations: Station[] } }).screen.stations;
 
@@ -504,7 +499,7 @@ describe("BusConfigService stop ids on realtime stations", () => {
   });
 });
 
-describe("BusConfigService directions", () => {
+describe("ADR 0014 D8, ADR 0019 D16: BusConfigService directions", () => {
   type Screen = { directions: Array<{ id: string; label: string }>; stations: Array<{ directionId: string | null }> };
   const screenOf = async (id: string, lang: SupportedLang = "ko") => (await service.getGroupById(id, lang))!.screen as unknown as Screen;
 
@@ -580,7 +575,7 @@ describe("BusConfigService directions", () => {
   });
 });
 
-describe("BusConfigService.findStationDirection", () => {
+describe("ADR 0019 D16: BusConfigService.findStationDirection", () => {
   const versionOf = (routeId: string) => registryRepository.routes.get(routeId)!.stationsVersion;
 
   it("names the direction a Jongno station lies on for the stations version it was placed by, in the request language", async () => {
@@ -615,7 +610,7 @@ describe("BusConfigService.findStationDirection", () => {
   });
 });
 
-describe("BusConfigService with 7800 unlisted", () => {
+describe("ADR 0019 D16: BusConfigService with 7800 unlisted", () => {
   const version7800 = registryDoc7800().stationsVersion;
   const store7800 = () => {
     registryRepository.routes.set("gyeonggi7800", registryDoc7800());

@@ -1,4 +1,3 @@
-/** docs/decisions/0012-runtime-roles.md */
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import type { Position } from "../../shared/geojson.types";
 import type { RoutePathStation } from "./bus-route-path.document";
@@ -108,7 +107,7 @@ describe("toPathSyncDecision", () => {
   });
 });
 
-describe("toPathSyncDecision with no stored line, which a fresh database stores on the absolute checks alone", () => {
+describe("ADR 0012 D3: toPathSyncDecision with no stored line, which a fresh database stores on the absolute checks alone", () => {
   const decideFirst = (pointCount: number, stationCount = 22) => toPathSyncDecision(null, { pathVersion: "new", shape: { pointCount, lengthMeters: 1 }, stationCount });
 
   it.each([

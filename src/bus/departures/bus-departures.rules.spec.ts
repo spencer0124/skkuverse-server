@@ -1,9 +1,8 @@
-// docs/decisions/0022-journey-and-call-spec.md
 import { toStopsBetween } from "./bus-departures.rules";
 
 const STOPS = ["a", "b", "c", "d", "e"];
 
-describe("toStopsBetween", () => {
+describe("ADR 0022 D5: toStopsBetween", () => {
   it.each([
     ["the stops strictly between, in travel order", 0, 4, ["b", "c", "d"]],
     ["none when the alight stop follows the board stop", 1, 2, []],

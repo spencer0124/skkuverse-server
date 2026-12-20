@@ -1,4 +1,3 @@
-/** docs/decisions/0012-runtime-roles.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeBusRoutePathClient } from "../../../__tests__/helpers/fakes/bus/bus-route-path.client.fake";
@@ -49,7 +48,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusRoutePathService.listRoutePaths", () => {
+describe("ADR 0012 D6: BusRoutePathService.listRoutePaths", () => {
   it("answers every stored route in the configured order, with its code, from one cached read", async () => {
     storeLines();
     const edited = shifted(seedOf("jongro07"));
@@ -93,7 +92,7 @@ describe("BusRoutePathService.listRoutePaths", () => {
     await expect(service.listRoutePaths()).rejects.toMatchObject({ code: "JONGRO_ROUTE_PATHS_UNAVAILABLE", httpStatus: 503 });
   });
 
-  it("serves a line another process wrote once the TTL has passed, not the expired one (ADR 0012, D6)", async () => {
+  it("ADR 0012 D6: serves a line another process wrote once the TTL has passed, not the expired one", async () => {
     jest.useFakeTimers({ now: NOW });
     storeLines();
     await service.listRoutePaths();
@@ -303,7 +302,7 @@ describe("BusRoutePathService.sync of a line stored before directions", () => {
   });
 });
 
-describe("BusRoutePathService.sync on an empty store", () => {
+describe("ADR 0012 D3: BusRoutePathService.sync on an empty store", () => {
   it("writes the first line, and the read then serves it", async () => {
     client.answers.set("100900004", seedOf("jongro07"));
     await service.listRoutePaths();

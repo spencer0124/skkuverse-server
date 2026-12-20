@@ -1,4 +1,3 @@
-// docs/decisions/0012-runtime-roles.md
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -103,7 +102,7 @@ describe("BusEtaService over the stored stops", () => {
     jest.useRealTimers();
   });
 
-  it("Stop coordinates corrected: sequences() follows a push of nsc-n-center's coordinates once the TTL has passed, and not before", async () => {
+  it("ADR 0012 D6: Stop coordinates corrected: sequences() follows a push of nsc-n-center's coordinates once the TTL has passed, and not before", async () => {
     const stopsRepository = storedBusStopsRepository();
     const eta = new BusEtaService(asReal<BusEtaRepository>(new FakeBusEtaRepository()), {} as BusScheduleService, storedBusStopsService(stopsRepository, clock));
     await eta.sequences();
@@ -192,7 +191,7 @@ describe("BusEtaService.listFixedFitting", () => {
   });
 });
 
-describe("BusEtaService runs over the stored timetable", () => {
+describe("ADR 0012 D6: BusEtaService runs over the stored timetable", () => {
   afterEach(() => {
     jest.useRealTimers();
   });

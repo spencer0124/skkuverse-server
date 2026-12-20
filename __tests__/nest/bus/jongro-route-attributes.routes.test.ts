@@ -1,4 +1,3 @@
-/** docs/decisions/0013-runtime-data-in-mongodb.md */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusCacheModule } from "../../../src/bus/cache/bus-cache.module";
@@ -136,7 +135,7 @@ const pastTtl = (): void => {
   jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS);
 };
 
-describe("GET /bus/config with the stored attributes", () => {
+describe("ADR 0013 D2, ADR 0013 D6: GET /bus/config with the stored attributes", () => {
   it("takes each Jongro card, refresh interval and station's transfer lines from revision 1", async () => {
     const app = await boot(storesHolding(routeAttributesFixture()));
 
@@ -229,7 +228,7 @@ describe("GET /bus/config with the stored attributes", () => {
   });
 });
 
-describe("GET /bus/realtime/data/jongro07 with the stored seat count", () => {
+describe("ADR 0013 D2, ADR 0013 D6: GET /bus/realtime/data/jongro07 with the stored seat count", () => {
   it("Seat count raised: serves a bus with 22 riders as normal on 18 seats, then relaxed within 60 seconds of a push of 25", async () => {
     const stores = storesHolding(routeAttributesFixture());
     const riders = { vehId: "100000103", plainNo: "서울70사5537", rerideDiv: 2, rerideNum: 22 };
@@ -254,7 +253,7 @@ describe("GET /bus/realtime/data/jongro07 with the stored seat count", () => {
   });
 });
 
-describe("a route the code serves with no stored attributes", () => {
+describe("ADR 0013 D6: a route the code serves with no stored attributes", () => {
   const withoutJongro08 = (): JongroRouteAttributesData => {
     const data = routeAttributesFixture();
     delete data.routes.jongro08;
@@ -308,7 +307,7 @@ describe("a route the code serves with no stored attributes", () => {
   });
 });
 
-describe("attributes never read", () => {
+describe("ADR 0013 D6: attributes never read", () => {
   it.each([
     ["/bus/config/jongro02"],
     ["/bus/config/jongro07"],
@@ -376,7 +375,7 @@ describe("attributes never read", () => {
   });
 });
 
-describe("the Jongro realtime poller with no attributes stored", () => {
+describe("ADR 0013 D6: the Jongro realtime poller with no attributes stored", () => {
   it("Pollers start without the dataset: registers one poller per route, and a tick writes the route's bus_cache keys", async () => {
     const stores = storesHolding(null);
     const registered = jest.spyOn(PollerRegistryService.prototype, "registerPoller");

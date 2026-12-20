@@ -1,4 +1,3 @@
-/** docs/decisions/0013-runtime-data-in-mongodb.md */
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
 import type { BusRouteAttributesRepository } from "../../../src/bus/route-attributes/bus-route-attributes.repository";
@@ -42,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the Jongro route attributes stored by npm run data, read by BusRouteAttributesRepository", () => {
+describe("ADR 0013 D2, ADR 0013 D3, ADR 0013 D6: the Jongro route attributes stored by npm run data, read by BusRouteAttributesRepository", () => {
   it("reads back revision 1 equal to the fixture, every route and transfer line in its order", async () => {
     await store.create(content, "jongro-route-attributes", routeAttributesFixture(), { by: AUTHOR, now: NOW });
 

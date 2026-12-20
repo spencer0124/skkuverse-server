@@ -1,4 +1,3 @@
-/** docs/decisions/0019-bus-live-api.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { storedBusRegistryService, storedJongroRouteDocuments } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops";
@@ -77,7 +76,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("BusStopArrivalsService.findStopArrivals", () => {
+describe("ADR 0019 D12: BusStopArrivalsService.findStopArrivals", () => {
   it("answers null for a stop the index does not hold", async () => {
     const { service } = setup();
 
@@ -265,7 +264,7 @@ describe("BusStopArrivalsService.findStopArrivals", () => {
   });
 });
 
-describe("BusStopArrivalsService live entry directions", () => {
+describe("ADR 0019 D16: BusStopArrivalsService live entry directions", () => {
   it("names each Jongno entry's direction as the live door answers it for the index's stations version", async () => {
     const { service, live } = setup();
     live.groups.set("jongro07", liveGroup("jongro07"));

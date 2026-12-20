@@ -1,8 +1,3 @@
-/**
- * docs/decisions/0012-runtime-roles.md
- * docs/decisions/0018-hssc-arrival-estimates.md
- * docs/decisions/0019-bus-live-api.md
- */
 const mockCreateIndex = jest.fn().mockResolvedValue("ttl_updatedAt");
 const mockUpdateOne = jest.fn().mockResolvedValue({ upsertedCount: 1 });
 const mockFindOne = jest.fn();
@@ -99,7 +94,7 @@ describe("BusCacheRepository.upsert", () => {
   });
 });
 
-describe("BusCacheRepository.findValue", () => {
+describe("ADR 0012 D6: BusCacheRepository.findValue", () => {
   it("returns doc.data when document exists", async () => {
     const cached = [{ seq: 1 }];
     mockFindOne.mockResolvedValueOnce({
@@ -283,7 +278,7 @@ describe("BusCacheRepository.findValue on a missing key", () => {
   });
 });
 
-describe("BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
+describe("ADR 0019 D6: BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
   it("returns the value with the instant its poller wrote it", async () => {
     const writtenAt = new Date("2026-10-20T00:59:50Z");
     mockFindOne.mockResolvedValueOnce({ _id: "hssc", data: [hsscBusDoc()], _updatedAt: writtenAt });

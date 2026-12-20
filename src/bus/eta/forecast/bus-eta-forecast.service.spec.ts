@@ -1,4 +1,3 @@
-// docs/decisions/0015-campus-shuttles.md
 import { FakeBusEtaForecastClient } from "../../../../__tests__/helpers/fakes/bus/bus-eta-forecast.client.fake";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
 import { FakeBusEtaLaneRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta-lane.repository.fake";
@@ -57,7 +56,7 @@ function setup(stored: ShuttleEtaDoc[] = []) {
   return { forecast, tmap, repository };
 }
 
-describe("BusEtaForecastService.fetchOffsets", () => {
+describe("ADR 0015 D6: BusEtaForecastService.fetchOffsets", () => {
   it("asks TMAP for the run's forecast with the configured app key", async () => {
     const { forecast, tmap } = setup();
     const departAt = kstInstant("2026-10-27", "13:30");
@@ -69,7 +68,7 @@ describe("BusEtaForecastService.fetchOffsets", () => {
   });
 });
 
-describe("BusEtaForecastService.reusableFixedByRun", () => {
+describe("ADR 0015 D8: BusEtaForecastService.reusableFixedByRun", () => {
   it("gives a Tuesday 13:30 bus-lane run the latest fixed Tuesday 13:30 value, by its prediction's id", async () => {
     const thisTuesday = liveFixed("2026-10-13", "13:30", { offsetsSec: [0, 4320] });
     const weekBefore = liveFixed("2026-10-06", "13:30", { offsetsSec: [0, 5040], expiresAt: new Date(NOW.getTime() + HOUR_MS) });

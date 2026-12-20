@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops";
 import type { RegistryRoute } from "../registry/bus-registry.types";
@@ -25,7 +21,7 @@ async function routesOf(edit: (repository: ReturnType<typeof storedBusRegistryRe
 const versionOf = (routes: RegistryRoute[], routeId: string) => routes.find((route) => route.id === routeId)!.stationsVersion;
 const routesAt = (index: ReturnType<typeof toStopIndex>, stopId: string) => index.stopById.get(stopId)?.routes;
 
-describe("toPoleArsId", () => {
+describe("ADR 0019 D5: toPoleArsId", () => {
   it.each([
     ["seoul-01592", "01592"],
     ["seoul-1592", null],
@@ -37,7 +33,7 @@ describe("toPoleArsId", () => {
   });
 });
 
-describe("hasPoleAliases", () => {
+describe("ADR 0019 D5: hasPoleAliases", () => {
   it.each([
     ["hssc-bus-lot", ["01618"], true],
     ["hssc-bus-lot", [], false],
@@ -63,7 +59,7 @@ describe("hasPoleAliases", () => {
   });
 });
 
-describe("toStopIndex", () => {
+describe("ADR 0019 D5: toStopIndex", () => {
   it("maps each stored station with an ARS number to its route and index, and 07 and 08 share 100900075", async () => {
     const [snapshot, routes] = await Promise.all([snapshotOf(), routesOf()]);
 
@@ -304,7 +300,7 @@ describe("toStopIndex", () => {
   });
 });
 
-describe("toStopIndex stop areas", () => {
+describe("ADR 0022 D4: toStopIndex stop areas", () => {
   async function snapshotWithAreas(stopAreas: Array<{ id: string; stopIds: string[] }>): Promise<BusStopsSnapshot> {
     return snapshotOf((data) => {
       data.stops.find((stop) => stop.id === "hssc-bus-lot")!.arsIds = ["01618"];
@@ -337,7 +333,7 @@ describe("toStopIndex stop areas", () => {
   });
 });
 
-describe("toStopIndex by national station id", () => {
+describe("ADR 0019 D5: toStopIndex by national station id", () => {
   it("names a pole no local stop aliases by its station id, and maps its ARS number and station id to it", async () => {
     const [snapshot, routes] = await Promise.all([snapshotOf(), routesOf()]);
 
@@ -401,7 +397,7 @@ describe("toStopIndex by national station id", () => {
   });
 });
 
-describe("toCanonicalStopId", () => {
+describe("ADR 0019 D5: toCanonicalStopId", () => {
   const aliases = {
     stopIdByArsId: new Map([
       ["01592", "100900075"],

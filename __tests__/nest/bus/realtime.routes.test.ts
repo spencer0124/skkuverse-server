@@ -1,5 +1,3 @@
-// docs/decisions/0019-bus-live-api.md
-
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusCacheModule } from "../../../src/bus/cache/bus-cache.module";
@@ -268,7 +266,7 @@ describe("GET /bus/realtime/data/:groupId and the registry", () => {
   });
 });
 
-describe("GET /bus/realtime/data/:groupId deprecation", () => {
+describe("ADR 0019 D11: GET /bus/realtime/data/:groupId deprecation", () => {
   it("answers Deprecation (RFC 9745) and a Link to its successor, its body unchanged", async () => {
     const res = await request(httpServer).get("/bus/realtime/data/jongro07").set("X-App-Version", "3.6.2").set("X-Platform", "ios");
 

@@ -1,8 +1,3 @@
-/**
- * docs/decisions/0015-campus-shuttles.md
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 import arrivals7800 from "../../__tests__/nest/bus/fixtures/topis-7800-arrivals.json";
 import registryRoutes from "../../__tests__/nest/bus/fixtures/jongro-registry-routes.json";
 import gateway from "../../__tests__/nest/bus/fixtures/topis-gateway-answers.json";
@@ -66,7 +61,7 @@ describe("serviceConfigOf", () => {
   );
 });
 
-describe("serviceConfigOf for the commute services", () => {
+describe("ADR 0015 D2: serviceConfigOf for the commute services", () => {
   const COMMUTE_IDS = ["commute-jeongja", "commute-jamsil", "commute-dogok", "commute-gangnam-yangjae", "commute-gwanggyo"];
 
   it("gives each its own entry, so changing one leaves the others", () => {
@@ -77,7 +72,7 @@ describe("serviceConfigOf for the commute services", () => {
   });
 });
 
-describe("isHsscPassThrough", () => {
+describe("ADR 0019 D4: isHsscPassThrough", () => {
   it.each([
     [4, false],
     [5, true],
@@ -91,7 +86,7 @@ describe("isHsscPassThrough", () => {
   });
 });
 
-describe("isTopisPassThrough", () => {
+describe("ADR 0019 D4, ADR 0022 D5: isTopisPassThrough", () => {
   it.each([
     ["효행공원(미정차)", true],
     [" 사당역사거리(미정차) ", true],
@@ -117,7 +112,7 @@ describe("isTopisPassThrough", () => {
   });
 });
 
-describe("toServedArsId", () => {
+describe("ADR 0019 D5: toServedArsId", () => {
   it.each([
     ["01592", "01592"],
     ["0", null],
@@ -129,7 +124,7 @@ describe("toServedArsId", () => {
   });
 });
 
-describe("toPoleStopId", () => {
+describe("ADR 0019 D5: toPoleStopId", () => {
   const NO_ALIASES = new Map<string, string>();
   const pole = (arsId: string | null, topisId = "100900075") => ({ arsId, topisId });
 
@@ -160,7 +155,7 @@ describe("toPoleStopId", () => {
   });
 });
 
-describe("toStationStopId", () => {
+describe("ADR 0019 D5: toStationStopId", () => {
   const aliases = {
     stopIdByArsId: new Map([
       ["20253", "sadang-exit9"],
@@ -186,7 +181,7 @@ describe("toStationStopId", () => {
   });
 });
 
-describe("toStationStopId by national station id", () => {
+describe("ADR 0019 D5: toStationStopId by national station id", () => {
   const NO_ALIASES = { stopIdByArsId: new Map<string, string>(), stopIdByTopisId: new Map<string, string>() };
 
   it("names an unaliased pole of a listed route by its nine-digit station id, never by its ARS number", () => {
@@ -200,7 +195,7 @@ describe("toStationStopId by national station id", () => {
   });
 });
 
-describe("toTowards", () => {
+describe("ADR 0019 D12: toTowards", () => {
   const station = (name: string, stopId: string | null) => ({ name, stopId });
   const line = [station("농구장", "a"), station("600주년(하교)", "b"), station("혜화동로터리", null), station("혜화역", "c")];
 
@@ -217,7 +212,7 @@ describe("toTowards", () => {
   });
 });
 
-describe("toStationAction", () => {
+describe("ADR 0019 D15: toStationAction", () => {
   it.each([
     ["a drop-off-only station", { isAlightOnly: true }, "alight"],
     ["a station flagged false", { isAlightOnly: false }, "board"],
@@ -228,7 +223,7 @@ describe("toStationAction", () => {
   });
 });
 
-describe("toStopAreaMembership", () => {
+describe("ADR 0022 D4: toStopAreaMembership", () => {
   const stopIdByMemberId = new Map([
     ["hssc-bus-lot", "hssc-bus-lot"],
     ["seoul-01618", "hssc-bus-lot"],

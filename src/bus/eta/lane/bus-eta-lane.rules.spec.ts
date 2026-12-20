@@ -1,4 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md
 import { corridorFixture } from "../../../../__tests__/helpers/bus/bus-lane-corridor";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
@@ -61,7 +60,7 @@ function withBoundaries(boundaries: LaneConfig["corridor"]["boundaries"]): LaneC
   return { ...base, corridor: { ...base.corridor, boundaries } };
 }
 
-describe("strategyOf", () => {
+describe("ADR 0013 D2: strategyOf", () => {
   it("returns a configured bus-lane sequence's strategy with its direction", () => {
     const strategy = strategyOf(STRATEGIES, { serviceId: "campus-jain", routeType: "regular" });
 
@@ -99,7 +98,7 @@ describe("strategyOf", () => {
   });
 });
 
-describe("assertLaneStrategies", () => {
+describe("ADR 0013 D2: assertLaneStrategies", () => {
   const thrown = (run: () => void): string => {
     try {
       run();
@@ -151,7 +150,7 @@ describe("assertLaneStrategies", () => {
   });
 });
 
-describe("strategyIssues", () => {
+describe("ADR 0013 D5: strategyIssues", () => {
   const estimated = [
     { serviceId: "campus-inja", routeType: "regular" },
     { serviceId: "campus-inja", routeType: "hakbu" },
@@ -179,7 +178,7 @@ describe("strategyIssues", () => {
   });
 });
 
-describe("corridorIssues", () => {
+describe("ADR 0013 D5: corridorIssues", () => {
   it("passes a consistent config", () => {
     expect(corridorIssues(config())).toEqual([]);
   });

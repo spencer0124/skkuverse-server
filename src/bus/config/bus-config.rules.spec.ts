@@ -1,4 +1,3 @@
-/** docs/decisions/0022-journey-and-call-spec.md */
 import { storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import { HSSC_POSITION_COUNT } from "../bus.constants";

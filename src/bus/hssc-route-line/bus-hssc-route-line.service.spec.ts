@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0018-hssc-arrival-estimates.md
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { hsscRouteLineFixture } from "../../../__tests__/helpers/bus/hssc-route-line";
 import { FakeBusHsscRouteLineRepository } from "../../../__tests__/helpers/fakes/bus/bus-hssc-route-line.repository.fake";
@@ -36,7 +32,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusHsscRouteLineService.findCurrent", () => {
+describe("ADR 0013 D6, ADR 0018 D9: BusHsscRouteLineService.findCurrent", () => {
   it("answers the stored revision and its line as stored", async () => {
     const { repository, routeLine } = setup();
     repository.storeRouteLine(hsscRouteLineFixture());

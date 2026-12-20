@@ -1,4 +1,3 @@
-/** docs/decisions/0022-journey-and-call-spec.md */
 import { AxiosError, type AxiosResponse } from "axios";
 import { toCatalogNamedLine, toTopisAnswer } from "./bus.mapper";
 

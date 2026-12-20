@@ -1,6 +1,3 @@
-// docs/decisions/0012-runtime-roles.md
-// docs/decisions/0014-jongro-realtime-from-topis.md
-// docs/decisions/0019-bus-live-api.md
 jest.mock("../../../infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -103,7 +100,7 @@ describe("BusRealtimeJongroService.listArrivals", () => {
   });
 });
 
-describe("BusRealtimeJongroService.findArrivalsEntry", () => {
+describe("ADR 0019 D6: BusRealtimeJongroService.findArrivalsEntry", () => {
   it("answers the stored rows with their write instant, and null before a tick", async () => {
     const before = await service.findArrivalsEntry("07");
     busCache.writtenAt = new Date("2026-10-20T00:59:55Z");
@@ -117,7 +114,7 @@ describe("BusRealtimeJongroService.findArrivalsEntry", () => {
   });
 });
 
-describe("BusRealtimeJongroService.findPositionsEntry", () => {
+describe("ADR 0019 D6: BusRealtimeJongroService.findPositionsEntry", () => {
   it("answers the stored positions with their write instant", async () => {
     client.sightings = [jongroSighting({ sectOrd: 6 })];
     await runTickAndFlush();
@@ -171,7 +168,7 @@ describe("BusRealtimeJongroService.listPositions", () => {
   });
 });
 
-describe("BusRealtimeJongroService reads after its own tick, because every role reads bus_cache only", () => {
+describe("ADR 0012 D1: BusRealtimeJongroService reads after its own tick, because every role reads bus_cache only", () => {
   it("serves no arrivals once the bus_cache entry is gone, though a tick filled the process's memory", async () => {
     client.arrivals = [jongroArrivalDoc()];
     await service.refresh(route("07"));
@@ -229,7 +226,7 @@ describe("BusRealtimeJongroService.refresh", () => {
   });
 });
 
-describe("BusRealtimeJongroService.refresh with no bus listed, which keeps the key alive with an empty list so a missing key means a stopped poller", () => {
+describe("ADR 0019 D6: BusRealtimeJongroService.refresh with no bus listed, which keeps the key alive with an empty list so a missing key means a stopped poller", () => {
   it("writes both of the route's keys as empty lists", async () => {
     client.arrivals = [];
     client.sightings = [];
@@ -240,7 +237,7 @@ describe("BusRealtimeJongroService.refresh with no bus listed, which keeps the k
   });
 });
 
-describe("BusRealtimeJongroService.refresh and the registry", () => {
+describe("ADR 0014 D4: BusRealtimeJongroService.refresh and the registry", () => {
   const arrivalsOf = (topisIds: readonly string[]): JongroArrivalDoc[] =>
     topisIds.map((stationId, index) => jongroArrivalDoc({ stationId, sequence: String(index + 1), stationName: `stop ${stationId}`, stationNumber: `0${index}` }));
   const storedIdsOf = (routeId: string) => registryRepository.routes.get(routeId)!.stations.map((station) => station.topisId);
@@ -294,7 +291,7 @@ describe("BusRealtimeJongroService.refresh and the registry", () => {
   });
 });
 
-describe("BusRealtimeJongroService.refresh for a route with no registry document, which a fresh database gets from TOPIS through the poller, not a snapshot", () => {
+describe("ADR 0012 D3: BusRealtimeJongroService.refresh for a route with no registry document, which a fresh database gets from TOPIS through the poller, not a snapshot", () => {
   const TURNAROUND_08 = "100000153";
   const arrivalsOf = (topisIds: readonly string[]): JongroArrivalDoc[] =>
     topisIds.map((stationId, index) => jongroArrivalDoc({ stationId, sequence: String(index + 1), stationName: `stop ${stationId}`, stationNumber: `0${index}` }));
@@ -412,7 +409,7 @@ describe("BusRealtimeJongroService.refresh vehicle tracking", () => {
     expect((await service.listPositions("02"))!.map((p) => p.sequence)).toEqual(["27"]);
   });
 
-  it("marks a vehicle stationary at its second observation without a move", async () => {
+  it("ADR 0014 D3: marks a vehicle stationary at its second observation without a move", async () => {
     client.sightings = [idle18("2026-10-17T19:11:40+09:00")];
     await service.refresh(route("02"));
     client.sightings = [idle18("2026-10-17T19:11:58+09:00")];
@@ -469,7 +466,7 @@ describe("BusRealtimeJongroService.refresh vehicle tracking", () => {
   });
 });
 
-describe("BusRealtimeJongroService.refresh origin idling, where the still-across-two-observations rule alone served an idling bus as running", () => {
+describe("ADR 0014 D3: BusRealtimeJongroService.refresh origin idling, where the still-across-two-observations rule alone served an idling bus as running", () => {
   const { firstAtOrigin, creepingOut, leftOrigin } = originIdling.vehicle100000018;
   const stationaryAcross = async (ticks: JongroBusSighting[]) => {
     const stationary: boolean[] = [];
@@ -506,7 +503,7 @@ describe("BusRealtimeJongroService.refresh origin idling, where the still-across
   });
 });
 
-describe("BusRealtimeJongroService.refresh time at a stop", () => {
+describe("ADR 0014 D9: BusRealtimeJongroService.refresh time at a stop", () => {
   const sighting58 = (sectOrd: number, stationId: string, isAtStop: boolean, observedAt: string, sectDist = 0) =>
     jongroSighting({ stationId, carNumber: "2008", vehicleId: "100000058", sectOrd, sectDist, fullSectDist: 0.135, isAtStop, observedAt });
   const atStopSinceAcross = async (ticks: JongroBusSighting[]) => {

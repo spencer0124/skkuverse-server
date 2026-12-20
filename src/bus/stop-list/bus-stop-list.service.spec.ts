@@ -1,7 +1,3 @@
-/**
- * docs/decisions/0015-campus-shuttles.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
@@ -91,7 +87,7 @@ describe("BusStopListService.listStops", () => {
     expect(after.etag).not.toBe(before.etag);
   });
 
-  it("moves its ETag once a push groups stops into an area, and again when it changes the area's id", async () => {
+  it("ADR 0022 D4: moves its ETag once a push groups stops into an area, and again when it changes the area's id", async () => {
     const { service, stopsRepository } = setup();
     const before = await service.listStops();
     const area = { id: "hyehwa-exit1", name: { ko: "혜화역 1번 출구" }, stopIds: ["hssc-hyehwa-exit1", "seoul-01592"] };
@@ -116,7 +112,7 @@ describe("BusStopListService.listStops", () => {
   });
 });
 
-describe("BusStopListService.listStops with ended shuttle services", () => {
+describe("ADR 0015 D9: BusStopListService.listStops with ended shuttle services", () => {
   it("leaves out an ended service's routes, and a stop only it served, and keeps the other services", async () => {
     jest.setSystemTime(AFTER_COMMUTE_PILOT);
     const { service } = setup(...commuteTermVersions("jeongja"));

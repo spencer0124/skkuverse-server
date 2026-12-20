@@ -1,4 +1,3 @@
-/** docs/decisions/0015-campus-shuttles.md */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusModule } from "../../../src/bus/bus.module";
@@ -70,7 +69,7 @@ afterEach(async () => {
   await app.close();
 });
 
-describe("GET /bus/schedule/data/:serviceId/week while the subject has no term record", () => {
+describe("ADR 0015 D9: GET /bus/schedule/data/:serviceId/week while the subject has no term record", () => {
   it("serves the stored pattern and an override as before", async () => {
     await bootApp(storedShuttleFactsRepository());
     timetable.overrides = [{ serviceId: "campus-inja", date: "2026-12-22", type: "replace", label: "방학", notices: [], entries: [{ time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] }] }];
@@ -85,7 +84,7 @@ describe("GET /bus/schedule/data/:serviceId/week while the subject has no term r
   });
 });
 
-describe("GET /bus/schedule/data/:serviceId/week over published term records", () => {
+describe("ADR 0015 D9: GET /bus/schedule/data/:serviceId/week over published term records", () => {
   it("serves the record of each date's own term, and never the stored pattern", async () => {
     await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
 
@@ -191,7 +190,7 @@ describe("GET /bus/schedule/data/:serviceId/week over published term records", (
   });
 });
 
-describe("GET /bus/schedule/data/:serviceId/smart over published term records", () => {
+describe("ADR 0015 D9: GET /bus/schedule/data/:serviceId/smart over published term records", () => {
   it("opens a continuous service's term the school has not posted on today, active, with the notPosted day", async () => {
     await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
 

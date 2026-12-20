@@ -1,8 +1,3 @@
-/**
- * docs/decisions/0013-runtime-data-in-mongodb.md
- * docs/decisions/0019-bus-live-api.md
- * docs/decisions/0022-journey-and-call-spec.md
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
@@ -51,7 +46,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusStopIndexService.findStop and the index it reads", () => {
+describe("ADR 0013 D6: BusStopIndexService.findStop and the index it reads", () => {
   it("builds the index once while the revision and the stations versions stay", async () => {
     const { service } = setup();
 
@@ -108,7 +103,7 @@ describe("BusStopIndexService.findStop and the index it reads", () => {
   });
 });
 
-describe("BusStopIndexService.findStop", () => {
+describe("ADR 0019 D5: BusStopIndexService.findStop", () => {
   it("finds a TOPIS pole with its route line's coordinates", async () => {
     const { service } = setup();
 
@@ -184,7 +179,7 @@ describe("BusStopIndexService.findStop", () => {
   });
 });
 
-describe("BusStopIndexService.findStop by national station id and by legacy id", () => {
+describe("ADR 0019 D5, ADR 0022 D4: BusStopIndexService.findStop by national station id and by legacy id", () => {
   it("finds a pole by its station id, and by its legacy id as that same stop", async () => {
     const { service } = setup();
 
@@ -322,7 +317,7 @@ describe("BusStopIndexService.findStop while the registry cannot be read, costin
   });
 });
 
-describe("BusStopIndexService stop areas", () => {
+describe("ADR 0022 D4: BusStopIndexService stop areas", () => {
   const memberWarnings = () => jest.mocked(logger.warn).mock.calls.filter((call) => (call[0] as { event?: string }).event === "bus.stop_index.stop_area_member_unmatched");
 
   function setupWithAreas(stopIds: string[]) {
@@ -367,7 +362,7 @@ describe("BusStopIndexService stop areas", () => {
   });
 });
 
-describe("BusStopIndexService.listStops", () => {
+describe("ADR 0019 D5: BusStopIndexService.listStops", () => {
   const HSSC_LINE_STOP_IDS = [
     "hssc-basketball-court",
     "hssc-student-center",
@@ -464,7 +459,7 @@ describe("BusStopIndexService.listStops", () => {
   });
 });
 
-describe("BusStopIndexService with 7800 unlisted", () => {
+describe("ADR 0019 D5: BusStopIndexService with 7800 unlisted", () => {
   const SKKU_TO_SADANG = { id: "nsc-skku-to-sadang", name: { ko: "성균관대학교" }, coords: { lat: 37.297198, lng: 126.9710096 }, topisIds: ["200000162"], campus: "nsc" };
 
   function setup7800({ isStored }: { isStored: boolean }) {

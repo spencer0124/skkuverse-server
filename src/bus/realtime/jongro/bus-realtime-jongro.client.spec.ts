@@ -1,7 +1,3 @@
-// docs/decisions/0012-runtime-roles.md
-// docs/decisions/0014-jongro-realtime-from-topis.md
-// docs/decisions/0019-bus-live-api.md
-// docs/decisions/0022-journey-and-call-spec.md
 jest.mock("axios", () => ({ get: jest.fn() }));
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
@@ -416,7 +412,7 @@ describe("BusRealtimeJongroClient.fetchSightings vehicle fields", () => {
   });
 });
 
-describe("BusRealtimeJongroClient.fetchSightings seconds to the terminal", () => {
+describe("ADR 0014 D3: BusRealtimeJongroClient.fetchSightings seconds to the terminal", () => {
   it("keeps each captured row's lastStTm as a number", async () => {
     respond(positionsFixture.jongro07);
 
@@ -444,7 +440,7 @@ describe("BusRealtimeJongroClient.fetchSightings seconds to the terminal", () =>
   });
 });
 
-describe("BusRealtimeJongroClient outside a polling role", () => {
+describe("ADR 0012 D4: BusRealtimeJongroClient outside a polling role", () => {
   it("refuses to build a TOPIS URL under ROLE=api, naming the key, and sends nothing", async () => {
     const previous = process.env.ROLE;
     process.env.ROLE = "api";
@@ -498,7 +494,7 @@ describe("BusRealtimeJongroClient over 7800's capture, which TOPIS answers exact
   });
 });
 
-describe("BusRealtimeJongroClient bus type, the vehicle's own, which both endpoints name per bus", () => {
+describe("ADR 0014 D7, ADR 0019 D13: BusRealtimeJongroClient bus type, the vehicle's own, which both endpoints name per bus", () => {
   it("keeps each position row's busType as the sighting's bus type", async () => {
     respond(busTypesFixture.positions);
 
@@ -664,7 +660,7 @@ describe("BusRealtimeJongroClient over a failed call, whose log line tells an ou
   });
 });
 
-describe("BusRealtimeJongroClient.fetchArrivals service hours", () => {
+describe("ADR 0022 D7: BusRealtimeJongroClient.fetchArrivals service hours", () => {
   it("keeps each captured row's headway and its station's first and last run, a last run after midnight on the next day", async () => {
     respond(serviceHoursFixture.gyeonggi7800);
 

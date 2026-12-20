@@ -1,4 +1,3 @@
-// docs/decisions/0022-journey-and-call-spec.md
 import { FakeBusLiveHsscService } from "../../../../__tests__/helpers/fakes/bus/bus-live-hssc.service.fake";
 import { FakeBusLiveJongroService } from "../../../../__tests__/helpers/fakes/bus/bus-live-jongro.service.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
@@ -28,7 +27,7 @@ beforeEach(() => {
   service = new BusLiveGroupService(asReal<BusLiveJongroService>(jongro), asReal<BusLiveHsscService>(hssc), config, clock);
 });
 
-describe("BusLiveGroupService.getLiveGroup", () => {
+describe("ADR 0022 D3: BusLiveGroupService.getLiveGroup", () => {
   it("serves a Jongno route's live group with the server's clock at +09:00", async () => {
     jongro.groups.set("jongro07", jongro07);
 

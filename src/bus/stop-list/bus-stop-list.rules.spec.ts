@@ -1,4 +1,3 @@
-/** docs/decisions/0015-campus-shuttles.md */
 import type { IndexedStop, StopRoute } from "../stop-index/bus-stop-index.types";
 import { toCampusPoles, toShuttleServiceIds, toStopCampus, toStopListEtag, withoutEndedServices } from "./bus-stop-list.rules";
 
@@ -66,7 +65,7 @@ describe("toShuttleServiceIds", () => {
   });
 });
 
-describe("withoutEndedServices", () => {
+describe("ADR 0015 D9: withoutEndedServices", () => {
   const stops = [stopWith("both", shuttle("commute-jeongja"), shuttle("commute-jamsil")), stopWith("jeongja-only", shuttle("commute-jeongja")), stopWith("mixed", shuttle("commute-jeongja"), live), stopWith("live-only", live)];
 
   it.each<[string, string[], Array<[string, number]>]>([

@@ -1,4 +1,3 @@
-// docs/decisions/0015-campus-shuttles.md
 import fs from "fs";
 import path from "path";
 import { BusEtaDirectionsError } from "../bus-eta.error";
@@ -30,7 +29,7 @@ function rejection(fn: () => unknown): BusEtaDirectionsError {
   throw new Error("expected a BusEtaDirectionsError");
 }
 
-describe("toTmapOffsets", () => {
+describe("ADR 0015 D6: toTmapOffsets", () => {
   it("reads the travel time to each stop from the running segment times, ignoring the waypoint echo after E", () => {
     expect(features(fixture()).at(-1)!.properties).toEqual({ name: "", pointType: "B1" });
     expect(toTmapOffsets(fixture(), STOPS)).toEqual(OFFSETS);
@@ -90,7 +89,7 @@ describe("toTmapOffsets", () => {
   });
 });
 
-describe("reusableFixedDates", () => {
+describe("ADR 0015 D8: reusableFixedDates", () => {
   it.each([
     ["the run is today: the two weeks before it", "2026-10-20", ["2026-10-13", "2026-10-06"]],
     ["the run is in 6 days: its weekday's last two dates before today", "2026-10-26", ["2026-10-19", "2026-10-12"]],
@@ -103,7 +102,7 @@ describe("reusableFixedDates", () => {
   });
 });
 
-describe("toReusableFixedByRun", () => {
+describe("ADR 0015 D8: toReusableFixedByRun", () => {
   const TODAY = "2026-10-20";
   const RUN = { serviceId: "campus-inja", routeType: "regular", date: "2026-10-27", time: "13:30", departAt: new Date("2026-10-27T04:30:00.000Z") };
   const fixed = (date: string, overrides: Partial<FixedEstimate> = {}): FixedEstimate => ({

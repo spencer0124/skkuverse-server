@@ -1,4 +1,3 @@
-/** docs/decisions/0022-journey-and-call-spec.md */
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
 import { HSSC_POSITION_COUNT } from "../bus.constants";
 import { busStopsDataset, storedBusStops } from "./bus-stops.schema";
@@ -209,7 +208,7 @@ describe("busStopsDataset: a stop's campus", () => {
   });
 });
 
-describe("busStopsDataset: stop areas", () => {
+describe("ADR 0022 D4: busStopsDataset: stop areas", () => {
   const area = (patch: Record<string, unknown> = {}) => ({ id: "hyehwa-exit1", name: { ko: "혜화역 1번 출구", en: "Hyehwa Stn. Exit 1" }, stopIds: ["hssc-hyehwa-exit1", "seoul-01592"], ...patch });
   const withAreas = (...stopAreas: unknown[]): Record<string, any> => ({ ...fixture(), stopAreas });
 
@@ -239,7 +238,7 @@ describe("busStopsDataset: stop areas", () => {
   });
 });
 
-describe("busStopsDataset: stop area ids", () => {
+describe("ADR 0022 D4: busStopsDataset: stop area ids", () => {
   it("fails the second of two areas with one id, naming it", () => {
     const data = { ...fixture(), stopAreas: [0, 1].map(() => ({ id: "hyehwa", name: { ko: "혜화" }, stopIds: ["hssc-hyehwa-exit1", "seoul-01592"] })) };
 
@@ -247,7 +246,7 @@ describe("busStopsDataset: stop area ids", () => {
   });
 });
 
-describe("busStopsDataset: a slug holds a letter, which a nine-digit pole id can never take", () => {
+describe("ADR 0022 D4: busStopsDataset: a slug holds a letter, which a nine-digit pole id can never take", () => {
   const LETTER_MESSAGE = "must hold a letter, so it is never a TOPIS pole's numeric stop id";
 
   it.each([["100900075"], ["01592"], ["2026-10"]])("fails a stop id %j with no letter, naming its path", (id) => {

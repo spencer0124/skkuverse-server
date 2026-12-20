@@ -1,4 +1,3 @@
-/** docs/decisions/0015-campus-shuttles.md */
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -160,7 +159,7 @@ function expectCaptured(res: request.Response, pinned: Captured): void {
   expect(res.headers.etag).toBe(originEtagOf(capture.etag));
 }
 
-describe("GET /bus/schedule/data/:serviceId/smart at the capture", () => {
+describe("ADR 0015 D9: GET /bus/schedule/data/:serviceId/smart at the capture", () => {
   it.each(SERVICE_IDS.flatMap((serviceId) => LANGS.map((lang) => [serviceId, lang] as const)))(
     "answers %s in %s with the bytes and ETag production served",
     async (serviceId, lang) => {
@@ -171,7 +170,7 @@ describe("GET /bus/schedule/data/:serviceId/smart at the capture", () => {
   );
 });
 
-describe("GET /bus/schedule/data/:serviceId/week at the capture", () => {
+describe("ADR 0015 D9: GET /bus/schedule/data/:serviceId/week at the capture", () => {
   it.each(SERVICE_IDS)("answers %s's current week with the bytes and ETag production served", async (serviceId) => {
     const res = await request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week`).set("Accept-Language", "ko");
 
