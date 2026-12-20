@@ -11,15 +11,13 @@ const cafeteriaBuilding = z.object({
 });
 
 const cafeteria = z.object({
-  /** CONTRACT(skkuverse-crawler): SKKU's conspaceCd, the cafeteria id skkuverse-crawler/py/src/skkuverse_crawler/modules/meals/models.py stores. */
   id: z.string(),
   campus: z.enum(CAFETERIA_CAMPUSES),
   name: bilingualText,
-  /** WHY: null when no stored building has the cafeteria's buildNo. */
+  /** null when no stored building has the cafeteria's buildNo. */
   building: cafeteriaBuilding.nullable(),
   floor: bilingualText.nullable(),
   spaceCd: z.string().nullable(),
-  /** QUIRK(mongo): GeoJSON order, [lng, lat]; null when SKKU gives no coordinates. */
   location: z.object({ type: z.literal("Point"), coordinates: z.tuple([z.number(), z.number()]) }).nullable(),
 });
 
