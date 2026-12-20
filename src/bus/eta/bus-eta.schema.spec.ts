@@ -11,33 +11,25 @@ const captured = (): Record<string, unknown> => ({
 
 describe("fixedEstimate", () => {
   it("passes a fixed live document's projection as it is", () => {
-    // Act
     const parsed = fixedEstimate.parse(captured());
 
-    // Assert
     expect(parsed).toEqual(captured());
   });
 
   it.each(Object.keys(fixedEstimate.shape))("fails a document without %s at that field", (field) => {
-    // Arrange
     const doc = captured();
     delete doc[field];
 
-    // Act
     const result = fixedEstimate.safeParse(doc);
 
-    // Assert
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([[field]]);
   });
 
   it("fails offsets that are not numbers", () => {
-    // Arrange
     const doc = { ...captured(), offsetsSec: [0, "4320"] };
 
-    // Act
     const result = fixedEstimate.safeParse(doc);
 
-    // Assert
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([["offsetsSec", 1]]);
   });
 });

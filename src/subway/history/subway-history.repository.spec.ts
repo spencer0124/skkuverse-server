@@ -57,10 +57,8 @@ beforeEach(() => {
 
 describe("SubwayHistoryRepository.onModuleInit", () => {
   it("creates subway_events as a time-series collection on at, meta as its meta field, expiring after 180 days", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
     expect(db).toHaveBeenCalledWith(config.mongo.dbName);
     expect(createCollection).toHaveBeenCalledWith("subway_events", {
       timeseries: { timeField: "at", metaField: "meta", granularity: "seconds" },
@@ -69,10 +67,8 @@ describe("SubwayHistoryRepository.onModuleInit", () => {
   });
 
   it("creates the predictions' unique key, the open records' partial index and the 180-day TTL", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
     expect(mongoCollection).toHaveBeenCalledWith(config.mongo.dbName, "subway_predictions");
     expect(createIndexes).toHaveBeenCalledWith([
       { key: { serviceDate: 1, trainNo: 1, stationId: 1, horizonMin: 1 }, name: "prediction_key", unique: true },
@@ -82,13 +78,10 @@ describe("SubwayHistoryRepository.onModuleInit", () => {
   });
 
   it("leaves an existing subway_events as it is and still creates the predictions' indexes", async () => {
-    // Arrange
     createCollection.mockRejectedValueOnce(Object.assign(new Error("Collection already exists"), { code: 48, codeName: "NamespaceExists" }));
 
-    // Act
     await repository.onModuleInit();
 
-    // Assert
     expect(createIndexes).toHaveBeenCalledTimes(1);
     expect(logger.info).toHaveBeenCalledWith({ event: "subway.history.indexes.ensured" }, expect.any(String));
   });
@@ -96,29 +89,23 @@ describe("SubwayHistoryRepository.onModuleInit", () => {
 
 describe("SubwayHistoryRepository.insertEvents", () => {
   it("inserts a tick's new events in one unordered write", async () => {
-    // Act
     await repository.insertEvents([EVENT]);
 
-    // Assert
     expect(mongoCollection).toHaveBeenCalledWith(config.mongo.dbName, "subway_events");
     expect(insertMany).toHaveBeenCalledWith([EVENT], { ordered: false });
   });
 
   it("writes nothing for no event", async () => {
-    // Act
     await repository.insertEvents([]);
 
-    // Assert
     expect(insertMany).not.toHaveBeenCalled();
   });
 });
 
 describe("SubwayHistoryRepository.upsertPredictions", () => {
   it("inserts each crossed horizon once, keyed by service date, train, station and horizon, in one unordered bulk", async () => {
-    // Act
     await repository.upsertPredictions([PREDICTION]);
 
-    // Assert
     expect(bulkWrite).toHaveBeenCalledWith(
       [
         {
@@ -134,10 +121,8 @@ describe("SubwayHistoryRepository.upsertPredictions", () => {
   });
 
   it("writes nothing for no prediction", async () => {
-    // Act
     await repository.upsertPredictions([]);
 
-    // Assert
     expect(bulkWrite).not.toHaveBeenCalled();
   });
 });
@@ -157,13 +142,11 @@ describe("SubwayHistoryRepository.updateObservedArrival", () => {
   ];
 
   it("resolves, in one update, the train's records at the station made before the tick that saw the arrived row, open or resolved by an approaching row", async () => {
-    // Act
     await repository.updateObservedArrival(
       { serviceDate: "2026-10-16", trainNo: "0692", platformId: "KR-1-P153", observedAt, observedState: "arrived" },
       at("21:05:51"),
     );
 
-    // Assert
     expect(updateMany).toHaveBeenCalledWith(
       {
         serviceDate: "2026-10-16",
@@ -179,13 +162,11 @@ describe("SubwayHistoryRepository.updateObservedArrival", () => {
   });
 
   it("resolves by an approaching row only the open records made before the tick that saw it", async () => {
-    // Act
     await repository.updateObservedArrival(
       { serviceDate: "2026-10-16", trainNo: "0692", platformId: "KR-1-P153", observedAt, observedState: "approaching" },
       at("21:05:51"),
     );
 
-    // Assert
     expect(updateMany.mock.calls[0]?.[0]).toEqual({
       serviceDate: "2026-10-16",
       trainNo: "0692",
@@ -200,10 +181,8 @@ describe("SubwayHistoryRepository.updateObservedArrival", () => {
 
 describe("SubwayHistoryRepository.updateUnresolvedPredictions", () => {
   it("marks the open records predicted before the cutoff unresolved, with no error", async () => {
-    // Act
     await repository.updateUnresolvedPredictions(at("21:05:30"), at("21:35:30"));
 
-    // Assert
     expect(updateMany).toHaveBeenCalledWith(
       { status: "open", predictedAt: { $lt: at("21:05:30") } },
       { $set: { status: "unresolved", resolvedAt: at("21:35:30") } },
@@ -213,15 +192,12 @@ describe("SubwayHistoryRepository.updateUnresolvedPredictions", () => {
 
 describe("SubwayHistoryRepository.listAccuracyGroups", () => {
   it("aggregates the range's resolved and unresolved records by service date, bounded", async () => {
-    // Arrange
     const groups = [{ stationId: "KR-1-P153", count: 1 }];
     toArray.mockResolvedValueOnce(groups);
     const range = { from: "2026-10-10", to: "2026-10-16" };
 
-    // Act
     const result = await repository.listAccuracyGroups(range);
 
-    // Assert
     expect(result).toBe(groups);
     expect(aggregate).toHaveBeenCalledWith(toAccuracyPipeline(range), { maxTimeMS: 30_000 });
     expect((aggregate.mock.calls[0]?.[0] as unknown[])[0]).toEqual({
@@ -230,10 +206,8 @@ describe("SubwayHistoryRepository.listAccuracyGroups", () => {
   });
 
   it("propagates a database error", async () => {
-    // Arrange
     toArray.mockRejectedValueOnce(new Error("maxTimeMS expired"));
 
-    // Act & Assert
     await expect(repository.listAccuracyGroups({ from: "2026-10-10", to: "2026-10-16" })).rejects.toThrow("maxTimeMS expired");
   });
 });

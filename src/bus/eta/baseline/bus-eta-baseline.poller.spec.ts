@@ -33,50 +33,38 @@ describe("BusEtaBaselinePoller.onModuleInit", () => {
   });
 
   it("SHUTTLE_ETA=off says so once, naming the poller it leaves out", () => {
-    // Arrange
     shuttleEta.enabled = false;
 
-    // Act
     new BusEtaBaselinePoller(registry, eta, forecast, clock).onModuleInit();
 
-    // Assert
     expect(logger.info).toHaveBeenCalledTimes(1);
     expect(logger.info).toHaveBeenCalledWith({ event: "bus.eta.disabled", poller: "shuttle-eta-baseline" }, expect.any(String));
   });
 
   it("SHUTTLE_ETA=off registers nothing", () => {
-    // Arrange
     shuttleEta.enabled = false;
 
-    // Act
     new BusEtaBaselinePoller(registry, eta, forecast, clock).onModuleInit();
 
-    // Assert
     expect(registerPoller).not.toHaveBeenCalled();
   });
 
   it("registers shuttle-eta-baseline every 5 min, a tick with no sequence making no call", async () => {
-    // Arrange
     shuttleEta.enabled = true;
 
-    // Act
     new BusEtaBaselinePoller(registry, eta, forecast, clock).onModuleInit();
 
-    // Assert
     expect(registerPoller.mock.calls.map((c) => [c[2], c[1]])).toEqual([["shuttle-eta-baseline", 300_000]]);
     await expect((registerPoller.mock.calls[0]![0] as () => Promise<unknown>)()).resolves.toEqual({ calls: 0, written: 0 });
   });
 
   it("Never read: a tick while the stops were never read rejects, asking TMAP nothing", async () => {
-    // Arrange
     shuttleEta.enabled = true;
     forecastSequences.mockRejectedValueOnce(NEVER_READ);
     new BusEtaBaselinePoller(registry, eta, forecast, clock).onModuleInit();
 
-    // Act
     const tick = (registerPoller.mock.calls[0]![0] as () => Promise<unknown>)();
 
-    // Assert
     await expect(tick).rejects.toBe(NEVER_READ);
     expect(fetchOffsets).not.toHaveBeenCalled();
   });

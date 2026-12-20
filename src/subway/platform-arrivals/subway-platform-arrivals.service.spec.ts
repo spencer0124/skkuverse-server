@@ -44,54 +44,42 @@ describe("SubwayPlatformArrivalsService.listPlatformArrivals", () => {
     ["120 s old", 120_000, "2026-10-16T11:39:00.000Z", ["live"]],
     ["121 s old", 121_000, NOW.toISOString(), ["scheduled", "scheduled", "scheduled", "scheduled", "scheduled", "scheduled"]],
   ])("serves hyehwa's platform from a state %s as the threshold says", async (_label, ageMs, generatedAt, sources) => {
-    // Arrange
     const { service, repository } = setup();
     repository.docs.set("S1-4-420", storedAgo(ageMs, "S1-4-420"));
 
-    // Act
     const [served] = await service.listPlatformArrivals(platformsOf("hyehwa"));
 
-    // Assert
     expect(served?.platform.id).toBe("S1-4-420");
     expect(served?.doc.generatedAt.toISOString()).toBe(generatedAt);
     expect(sourcesOf(served?.doc)).toEqual(sources);
   });
 
   it("serves the timetable alone for a platform with no stored state", async () => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const [served] = await service.listPlatformArrivals(platformsOf("hyehwa"));
 
-    // Assert
     expect(served?.doc.generatedAt).toEqual(NOW);
     expect(sourcesOf(served?.doc)).toEqual(Array(6).fill("scheduled"));
   });
 
   it("serves a fresh stored state with SUBWAY=off, which stops only the poller", async () => {
-    // Arrange
     subway.enabled = false;
     const { service, repository } = setup();
     repository.docs.set("S1-4-420", storedAgo(5_000, "S1-4-420"));
 
-    // Act
     const [served] = await service.listPlatformArrivals(platformsOf("hyehwa"));
 
-    // Assert
     expect(sourcesOf(served?.doc)).toEqual(["live"]);
   });
 
   it("One line stale: serves each platform on its own, in the order asked", async () => {
-    // Arrange
     const { service, repository } = setup();
     repository.docs.set("S1-2-222", storedAgo(5_000, "S1-2-222"));
     repository.docs.set("DX-D1-4307", storedAgo(121_000, "DX-D1-4307"));
 
-    // Act
     const served = await service.listPlatformArrivals(platformsOf("gangnam"));
 
-    // Assert
     expect(served.map(({ platform, doc }) => [platform.id, doc.generatedAt.toISOString(), sourcesOf(doc)[0]])).toEqual([
       ["S1-2-222", "2026-10-16T11:40:55.000Z", "live"],
       ["DX-D1-4307", NOW.toISOString(), "scheduled"],

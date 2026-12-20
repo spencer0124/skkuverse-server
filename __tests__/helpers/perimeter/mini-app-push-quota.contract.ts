@@ -13,14 +13,11 @@ export function describeMiniAppPushQuotaContract(make: (deps: PerimeterDeps) => 
     itConstructsLikeThePoller(make);
 
     it("answers every send of a burst as allowed, or refused with a positive whole Retry-After", async () => {
-      // Arrange
       const quota = make(perimeterTestDeps());
       const decisions: QuotaDecision[] = [];
 
-      // Act
       for (let sent = 0; sent < BURST_SENDS; sent++) decisions.push(await quota.take("mukja"));
 
-      // Assert
       expect(decisions.filter((decision) => !isWellFormed(decision))).toEqual([]);
     });
   });

@@ -67,32 +67,25 @@ const exists = (file: string): boolean => fs.existsSync(path.join(ROOT, file));
 
 describe("perimeter ports", () => {
   it.each(PORT_NAMES)("give %s a fake named after the port", (name) => {
-    // Act
     const fake = FAKES[name][`Fake${pascal(name)}`];
 
-    // Assert
     expect(exists(`__tests__/helpers/fakes/perimeter/${kebab(name)}.fake.ts`)).toBe(true);
     expect(typeof fake).toBe("function");
   });
 
   it.each(PORT_NAMES)("give %s a contract suite, run over the LocalDev classes and the overlay this checkout carries", (name) => {
-    // Arrange
     const suite = `describe${pascal(name)}Contract`;
 
-    // Act
     const unrun = implementationFolders().filter((folder) => contractRunnersIn(folder, suite).length === 0);
 
-    // Assert
     expect(exists(`__tests__/helpers/perimeter/${kebab(name)}.contract.ts`)).toBe(true);
     expect(typeof CONTRACTS[name][suite]).toBe("function");
     expect(unrun).toEqual([]);
   });
 
   it.each(PORT_NAMES)("give %s a LocalDev class in its own file, extending the port", (name) => {
-    // Act
     const localDev = LOCAL_DEV_CLASSES[name];
 
-    // Assert
     expect(exists(`src/perimeter/local-dev/${kebab(name)}.ts`)).toBe(true);
     expect(localDev.name).toBe(`LocalDev${pascal(name)}`);
     expect(localDev.prototype).toBeInstanceOf(PORT_TOKENS[name]);

@@ -44,87 +44,70 @@ beforeEach(() => {
 
 describe("NoticesV2PlacesService.describeWindow", () => {
   it("answers today in Asia/Seoul and the six days after it when no window is asked, not from the UTC date, and the window asked otherwise", async () => {
-    // Arrange
     placed.docs = [notice(1, "2026-12-01"), notice(2, "2026-11-30"), notice(3, "2026-12-07"), notice(4, "2026-12-08")];
 
-    // Act
     const week = await service.describeWindow(null);
     const asked = await service.describeWindow({ from: "2026-11-30", to: "2026-11-30" });
 
-    // Assert
     expect([week.from, week.to]).toEqual(["2026-12-01", "2026-12-07"]);
     expect(week.buildings.flatMap(({ items }) => items.map((item) => item.notice.articleNo))).toEqual([1001, 1003]);
     expect(asked.buildings.flatMap(({ items }) => items.map((item) => item.notice.articleNo))).toEqual([1002]);
   });
 
   it("shows a notice posted on several boards as its earliest copy", async () => {
-    // Arrange
     placed.docs = [notice(9, "2026-12-01", { sourceId: "skku-main", dupOf: new ObjectId((3).toString(16).padStart(24, "0")) }), notice(3, "2026-12-01")];
 
-    // Act
     const day = await service.describeWindow({ from: "2026-12-01", to: "2026-12-01" });
 
-    // Assert
     expect(day.buildings.flatMap(({ items }) => items.map((item) => item.notice))).toEqual([{ sourceId: "skku-notice02", articleNo: 1003, title: "공지 3", department: null }]);
   });
 
   it("parses each stored schedule once per read, not once per request, and again once the read returns new rows", async () => {
-    // Arrange
     placed.docs = [notice(1, "2026-12-01"), notice(2, "2026-12-02")];
     const parse = jest.spyOn(schedules, "parseSchedule");
 
-    // Act
     await service.describeWindow({ from: "2026-12-01", to: "2026-12-01" });
     await service.describeWindow({ from: "2026-12-02", to: "2026-12-02" });
     const parsedPerRead = parse.mock.calls.length;
     placed.docs = [notice(1, "2026-12-01")];
     const day = await service.describeWindow({ from: "2026-12-02", to: "2026-12-02" });
 
-    // Assert
     expect(parsedPerRead).toBe(2);
     expect(parse).toHaveBeenCalledTimes(3);
     expect(day.buildings).toEqual([]);
   });
 
   it("answers a window once per read: asked again, the same answer, and a new one once the read returns new rows", async () => {
-    // Arrange
     placed.docs = [notice(1, "2026-12-01")];
     const first = await service.describeWindow({ from: "2026-12-01", to: "2026-12-01" });
 
-    // Act
     const again = await service.describeWindow({ from: "2026-12-01", to: "2026-12-01" });
     placed.docs = [notice(2, "2026-12-01")];
     const reread = await service.describeWindow({ from: "2026-12-01", to: "2026-12-01" });
 
-    // Assert
     expect(again).toBe(first);
     expect(reread.buildings.flatMap(({ items }) => items.map((item) => item.notice.articleNo))).toEqual([1002]);
   });
 
   it("computes a window two requests ask at once a single time, and keeps no failed computation", async () => {
-    // Arrange
     placed.docs = [notice(1, "2026-12-01")];
     const compute = jest.spyOn(schedules, "describeWindow");
     const window = { from: "2026-12-01", to: "2026-12-07" };
 
-    // Act
     const [first, second] = await Promise.all([service.describeWindow(window), service.describeWindow(window)]);
     compute.mockRejectedValueOnce(new Error("building down"));
     const failed = service.describeWindow({ from: "2026-12-02", to: "2026-12-02" });
     await expect(failed).rejects.toThrow("building down");
     const retried = await service.describeWindow({ from: "2026-12-02", to: "2026-12-02" });
 
-    // Assert
     expect(second).toBe(first);
     expect(compute).toHaveBeenCalledTimes(3);
     expect(retried.buildings).toEqual([]);
   });
 
   it("rejects when the read fails", async () => {
-    // Arrange
     placed.failWith = new Error("cluster unreachable");
 
-    // Act & Assert
     await expect(service.describeWindow({ from: "2026-12-01", to: "2026-12-01" })).rejects.toThrow("cluster unreachable");
   });
 });

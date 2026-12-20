@@ -107,7 +107,6 @@ describe("repo-links.json", () => {
     ["a public name outside the skkuverse family", { owner: OWNER, public: ["example"] }],
     ["an unknown key", { owner: OWNER, public: ["skkuverse-app"], private: ["skkuverse"] }],
   ])("rejects %s", (_case, config) => {
-    // Act & Assert
     expect(() => parseRepoLinks(JSON.stringify(config))).toThrow();
   });
 });
@@ -121,7 +120,6 @@ describe("a link to a skkuverse repository", () => {
     ["the owner and repository in other letter case", `https://github.com/${OWNER.toUpperCase()}/Skkuverse-Server`],
     ["a repository outside the skkuverse family", `https://github.com/${OTHER}/example`],
   ])("passes %s", (_case, text) => {
-    // Act & Assert
     expect(lineFor(text)).toEqual([]);
   });
 
@@ -162,33 +160,26 @@ describe("a link to a skkuverse repository", () => {
       `owner is not ${OWNER}, skkuverse-web is not in public`,
     ],
   ])("fails %s", (_case, text, url, reason) => {
-    // Act
     const report = lineFor(text);
 
-    // Assert
     expect(report[0]).toBe(`a.md:1: ${url} (${reason})`);
   });
 
   it("names the line of each link, across files", () => {
-    // Arrange
     const files = [
       { file: "docs/a.md", text: `fine\nsee https://github.com/${OWNER}/skkuverse-app\nand https://github.com/${OTHER}/skkuverse-app` },
       { file: "b.yml", text: `url: https://${OTHER}.github.io/skkuverse-server/` },
     ];
 
-    // Act
     const hits = linkReport(files, LINKS).filter((line) => /^\S+:\d+: /.test(line));
 
-    // Assert
     expect(hits.map((line) => line.split(" ")[0])).toEqual(["docs/a.md:3:", "b.yml:1:"]);
   });
 
   it("asks for a rewrite when a public repository sits at a wrong owner, and for a removal when a private one does", () => {
-    // Act
     const stale = lineFor(`https://github.com/${OTHER}/skkuverse-app`);
     const privateRepo = lineFor(`https://github.com/${OWNER}/skkuverse`);
 
-    // Assert
     expect(stale.at(-1)).toBe(REWRITE + rewriteCommand(LINKS, [OTHER]));
     expect(stale).not.toContain(REMOVE);
     expect(privateRepo.at(-1)).toBe(REMOVE);
@@ -198,7 +189,6 @@ describe("a link to a skkuverse repository", () => {
 
 describe("the printed rewrite command", () => {
   it("moves every link to a public repository to the configured owner, leaves every other line alone, and leaves nothing to rewrite", () => {
-    // Arrange
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "repo-links-"));
     const before: Record<string, string> = {
       "a.md": [
@@ -220,11 +210,9 @@ describe("the printed rewrite command", () => {
     try {
       for (const [file, text] of Object.entries(before)) fs.writeFileSync(path.join(dir, file), text);
 
-      // Act
       execFileSync("sh", ["-c", `git init -q && git add -- ${Object.keys(before).join(" ")} && ${printed!.slice(REWRITE.length)}`], { cwd: dir });
       const after = Object.fromEntries(Object.keys(before).map((file) => [file, fs.readFileSync(path.join(dir, file), "utf8")]));
 
-      // Assert
       expect(after).toEqual({
         "a.md": [
           `[readme](https://github.com/${OWNER}/skkuverse-server/blob/dev/README.md) and https://${OWNER}.github.io/skkuverse-app/`,
@@ -249,14 +237,11 @@ describe("the printed rewrite command", () => {
 
 describe("the tracked tree", () => {
   it("links to skkuverse repositories only at the configured owner and only to public ones", () => {
-    // Arrange
     const links = parseRepoLinks(fs.readFileSync(path.join(root, "repo-links.json"), "utf8"));
     const files = trackedTextFiles();
 
-    // Act
     const report = linkReport(files, links);
 
-    // Assert
     expect(files.length).toBeGreaterThan(0);
     expect(report).toEqual([]);
   });

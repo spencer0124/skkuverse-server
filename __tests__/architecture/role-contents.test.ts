@@ -156,7 +156,6 @@ describe("role contents rule applies as specified", () => {
     ["another role", "src/x/x.mapper.ts", "export const X = 1;"],
     ["a file outside src/", "scripts/x.constants.ts", "export function f(): void {}"],
   ])("passes %s", (_case, file, source) => {
-    // Act & Assert
     expect(roleContentViolations(file, source)).toEqual([]);
   });
 
@@ -182,25 +181,20 @@ describe("role contents rule applies as specified", () => {
     ["a .schema predicate re-exported", "src/x/x.schema.ts", 'export { isX } from "./x.rules";', ["predicate isX"]],
     ["a .schema object with a predicate member", "src/x/x.schema.ts", "export const checks = { isX: (n: number): boolean => n > 1 };", ["predicate checks.isX"]],
   ])("fails %s", (_case, file, source, problems) => {
-    // Act & Assert
     expect(roleContentViolations(file, source)).toEqual(problems.map((p) => `${file}: ${p}`));
   });
 
   it("counts an overloaded function once", () => {
-    // Arrange
     const source = "export function isX(n: number): boolean;\nexport function isX(n: unknown): boolean { return true; }";
 
-    // Act & Assert
     expect(roleContentViolations("src/x/x.schema.ts", source)).toEqual(["src/x/x.schema.ts: predicate isX"]);
   });
 });
 
 describe("src/ .rules, .constants and .schema files", () => {
   it("hold what their role names", () => {
-    // Arrange
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
-    // Act & Assert
     expectAllowlisted(RULE, files.flatMap((f) => roleContentViolations(f, readSource(f))));
   });
 });
@@ -215,15 +209,12 @@ describe("class role rule applies as specified", () => {
     ["a call-wrapped arrow", "src/x/x.service.ts", "const reasonOf = memoize((doc: unknown) => String(doc));\nexport class XService {}", ["reasonOf"]],
     ["a parenthesised arrow", "src/x/x.client.ts", "const toX = ((n: number) => n);\nexport class XClient {}", ["toX"]],
   ])("fails %s", (_case, file, source, names) => {
-    // Act & Assert
     expect(classRoleFunctionViolations(file, source)).toEqual(names.map((name) => `${file}: top-level function ${name}`));
   });
 
   it("fails a second class beside the role's class", () => {
-    // Arrange
     const source = "class Reason { static of(doc: unknown): string { return String(doc); } }\nexport class XService {}";
 
-    // Act & Assert
     expect(classRoleFunctionViolations("src/x/x.service.ts", source)).toEqual(["src/x/x.service.ts: second class Reason"]);
   });
 
@@ -232,20 +223,16 @@ describe("class role rule applies as specified", () => {
     ["a function in another role", "src/x/x.rules.ts", "export function toX(): number { return 1; }"],
     ["a spec", "src/x/x.service.spec.ts", "function arrange(): void {}"],
   ])("passes %s", (_case, file, source) => {
-    // Act & Assert
     expect(classRoleFunctionViolations(file, source)).toEqual([]);
   });
 });
 
 describe("class-role files in the module scopes", () => {
   it("declare no function beside their class", () => {
-    // Arrange
     const files = filesUnder("src").filter((f) => f.endsWith(".ts") && moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act
     const violations = files.flatMap((f) => classRoleFunctionViolations(f, readSource(f)));
 
-    // Assert
     expectExempted("class-role-functions", violations);
   });
 });

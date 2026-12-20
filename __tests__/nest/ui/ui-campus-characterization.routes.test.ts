@@ -114,10 +114,8 @@ afterAll(async () => {
 
 describe("GET /ui/home/campus at the production capture, every banner closed", () => {
   it.each<Lang>(["ko", "en", "zh"])("answers in %s the bytes and ETag production served, cacheable by the client alone", async (lang) => {
-    // Act
     const res = await request(capturedApp.getHttpServer()).get("/ui/home/campus").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(CAPTURED[lang].text);
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
@@ -128,20 +126,16 @@ describe("GET /ui/home/campus at the production capture, every banner closed", (
 
 describe("GET /ui/home/campus on 2026-10-01, every banner open", () => {
   it("reads 28 banners, each with a Korean-only alt, closing at the end of 2026-10-02 KST", () => {
-    // Act
     const banners = fixtureBanners();
 
-    // Assert
     expect(banners.map((banner) => banner.id)).toEqual(BANNER_IDS);
     expect(banners.every((banner) => Object.keys(banner.alt).join() === "ko")).toBe(true);
     expect(new Set(banners.map((banner) => banner.endAt))).toEqual(new Set(["2026-10-03T00:00:00+09:00"]));
   });
 
   it.each<Lang>(["ko", "en", "zh"])("answers in %s every banner in file order with its Korean alt, cacheable by the client alone", async (lang) => {
-    // Act
     const res = await request(openApp.getHttpServer()).get("/ui/home/campus").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(openSheetBody(lang));
     expect(res.text).toBe(JSON.stringify(openSheetBody(lang)));

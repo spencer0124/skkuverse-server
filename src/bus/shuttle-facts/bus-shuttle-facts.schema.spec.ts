@@ -16,40 +16,31 @@ describe("storedTermVersion", () => {
     ["the campus second semester", campus],
     ["the commute pilot, which states its dates", commute],
   ])("reads %s whole", (_name, build) => {
-    // Arrange
     const doc = build();
 
-    // Act
     const parsed = storedTermVersion.safeParse(doc);
 
-    // Assert
     expect(parsed.success && parsed.data).toEqual(read(doc));
   });
 
   it.each(Object.keys(storedTermVersion.shape))("refuses a term version with no %s", (key) => {
-    // Arrange
     const doc = read(campus());
     delete (doc as Record<string, unknown>)[key];
 
-    // Act & Assert
     expect(issuesOf(doc)).toEqual([key]);
   });
 
   it("refuses a weekday in two patterns of one timetable, at the timetable", () => {
-    // Arrange
     const doc = campus();
     doc.facts.services[0].timetable[1].days = [4, 5];
 
-    // Act & Assert
     expect(issuesOf(doc)).toEqual(["facts.services.0.timetable"]);
   });
 
   it("refuses a service listed twice in one term, at the services", () => {
-    // Arrange
     const doc = campus();
     doc.facts.services.push(structuredClone(doc.facts.services[0]));
 
-    // Act & Assert
     expect(issuesOf(doc)).toEqual(["facts.services"]);
   });
 
@@ -57,34 +48,27 @@ describe("storedTermVersion", () => {
     ["end before they start", { start: "2026-12-18", end: "2026-10-19" }, "facts.dates.end"],
     ["start on a day no calendar has", { start: "2026-02-30", end: "2026-03-31" }, "facts.dates.start"],
   ])("refuses dates that %s", (_name, dates, path) => {
-    // Arrange
     const doc = commute();
     doc.facts.dates = dates;
 
-    // Act & Assert
     expect(issuesOf(doc)).toEqual([path]);
   });
 
   it("accepts dates of one day, and a term that states none", () => {
-    // Arrange
     const oneDay = commute();
     oneDay.facts.dates = { start: "2026-12-18", end: "2026-12-18" };
 
-    // Act & Assert
     expect([issuesOf(oneDay), issuesOf(campus())]).toEqual([[], []]);
   });
 });
 
 describe("storedTermVersionIdentity", () => {
   it("reads the term and number of a version whose facts are refused", () => {
-    // Arrange
     const doc = campus(3);
     doc.facts.services[0].timetable[0].runs[0].time = "25:00";
 
-    // Act
     const identity = storedTermVersionIdentity.safeParse(read(doc));
 
-    // Assert
     expect(identity.success && identity.data).toEqual({ term: { year: 2026, kind: "semester2" }, version: 3 });
   });
 });

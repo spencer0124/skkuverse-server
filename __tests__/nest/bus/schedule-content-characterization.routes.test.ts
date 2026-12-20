@@ -164,10 +164,8 @@ describe("GET /bus/schedule/data/:serviceId/smart at the capture", () => {
   it.each(SERVICE_IDS.flatMap((serviceId) => LANGS.map((lang) => [serviceId, lang] as const)))(
     "answers %s in %s with the bytes and ETag production served",
     async (serviceId, lang) => {
-      // Act
       const res = await request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/smart`).set("Accept-Language", lang);
 
-      // Assert
       expectCaptured(res, captured.smart[serviceId][lang]);
     },
   );
@@ -175,27 +173,21 @@ describe("GET /bus/schedule/data/:serviceId/smart at the capture", () => {
 
 describe("GET /bus/schedule/data/:serviceId/week at the capture", () => {
   it.each(SERVICE_IDS)("answers %s's current week with the bytes and ETag production served", async (serviceId) => {
-    // Act
     const res = await request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week`).set("Accept-Language", "ko");
 
-    // Assert
     expectCaptured(res, captured.week[serviceId]);
   });
 
   it.each(SERVICE_IDS)("answers %s's week of 2027-09-27 with the bytes and ETag production served", async (serviceId) => {
-    // Act
     const res = await request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week?from=2027-09-27`).set("Accept-Language", "ko");
 
-    // Assert
     expectCaptured(res, captured.week2027[serviceId]);
   });
 
   it("serves 2027-09-28 as a no-service day labelled 공자탄신일 on a holiday-respecting service only", async () => {
-    // Act
     const inja = await request(app.getHttpServer()).get("/bus/schedule/data/campus-inja/week?from=2027-09-27");
     const fasttrack = await request(app.getHttpServer()).get("/bus/schedule/data/fasttrack-inja/week?from=2027-09-27");
 
-    // Assert
     expect(inja.body.data.days[1]).toEqual({ date: "2027-09-28", dayOfWeek: 2, display: "noService", label: "공자탄신일", notices: [], schedule: [] });
     expect(fasttrack.body.data.days[1]).toMatchObject({ date: "2027-09-28", display: "hidden", label: null });
   });
@@ -203,15 +195,12 @@ describe("GET /bus/schedule/data/:serviceId/week at the capture", () => {
 
 describe("GET /bus/config at the capture", () => {
   it.each(LANGS)("answers in %s with the bytes production served with only the realtime stations' stop ids and screens' live fields appended, and their ETag", async (lang) => {
-    // Arrange
     const capture = captured.config[lang];
     const groups = (capture.body.data as { groups: Array<{ id: string }> }).groups.map((group) => withLineDirections(withLiveScreen(withStationStopIds(group)), lang, { hasStoredLines: false }));
     const expected = { ...capture, etag: md5EtagOf(groups), body: { ...capture.body, data: { groups } } };
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config").set("Accept-Language", lang);
 
-    // Assert
     expectCaptured(res, expected);
     expect(withoutLineDirections(withoutStationStopIds(withoutLiveScreen(res.body.data)))).toEqual(capture.body.data);
     expect(res.headers.etag).not.toBe(originEtagOf(capture.etag));
@@ -231,19 +220,16 @@ describe("GET /bus/schedule/data/campus-inja/smart inside a suspension", () => {
   });
 
   it.each(LANGS)("answers in %s suspended until the day after the window, with no day", async (lang) => {
-    // Arrange
     const restore = await storeSuspension(SUSPENSION);
     const data = { serviceId: "campus-inja", status: "suspended", resumeDate: "2027-03-01", from: null, selectedDate: null, days: [], message: MESSAGES[lang] };
     let res: request.Response;
 
-    // Act
     try {
       res = await request(suspended.getHttpServer()).get("/bus/schedule/data/campus-inja/smart").set("Accept-Language", lang);
     } finally {
       await restore();
     }
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(JSON.stringify({ meta: { lang }, data }));
     expect(res.headers["cache-control"]).toBe("private, max-age=60");

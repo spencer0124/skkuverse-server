@@ -119,10 +119,8 @@ afterAll(async () => {
 
 describe("GET /ui/home over revision 1 of the stored layout", () => {
   it.each<Lang>(["ko", "en", "zh"])("answers in %s the bytes production served, cacheable by the client alone", async (lang) => {
-    // Act
     const res = await request(app.getHttpServer()).get("/ui/home").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(servedBody(lang));
     expect(res.text).toBe(JSON.stringify(servedBody(lang)));

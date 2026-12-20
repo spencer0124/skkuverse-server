@@ -276,7 +276,6 @@ export { isGeometry, isOpen, openNow, toKey, withLabel };`;
 
 describe("assert verb rule applies as specified", () => {
   it("passes an assert that returns void or asserts, and fails one that returns what it read", () => {
-    // Arrange
     const source = [
       "export function assertValid(raw: unknown): void {}",
       "function assertShape(raw: unknown): asserts raw is X {}",
@@ -286,7 +285,6 @@ describe("assert verb rule applies as specified", () => {
       "export function parseConfig(raw: unknown): Config { return raw as Config; }",
     ].join("\n");
 
-    // Act & Assert
     expect(assertVerbViolations("src/x/x.config.ts", source)).toEqual(["src/x/x.config.ts: assertValidConfig", "src/x/x.config.ts: assertUntyped"]);
     expect(assertVerbViolations("src/x/x.config.spec.ts", source)).toEqual([]);
   });
@@ -350,10 +348,8 @@ describe("method verbs", () => {
 
 describe("assert functions", () => {
   it("return void or an asserts predicate", () => {
-    // Act
     const violations = sourceFiles().flatMap((f) => assertVerbViolations(f, readSource(f)));
 
-    // Assert
     expectAllowlisted("assert-verbs", violations);
   });
 });

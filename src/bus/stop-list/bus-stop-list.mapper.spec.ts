@@ -22,7 +22,6 @@ const sameInEvery = (text: string) => ({ ko: text, en: text, zh: text });
 
 describe("toListedStop", () => {
   it("serves a TOPIS pole by its stored Korean name in every language, its ARS number, 인사캠 and a live route per Jongno route", () => {
-    // Arrange
     const stop: LocatedStop = {
       id: "seoul-01592",
       localStop: null,
@@ -34,10 +33,8 @@ describe("toListedStop", () => {
       coords: { lat: 37.58, lng: 127.0 },
     };
 
-    // Act
     const listed = toListedStop(stop, null, LINE);
 
-    // Assert
     expect(listed).toEqual({
       id: "seoul-01592",
       name: { ko: "혜화역1번출구", en: "혜화역1번출구", zh: "혜화역1번출구" },
@@ -53,7 +50,6 @@ describe("toListedStop", () => {
   });
 
   it("serves a catalog stop without coordinates, aliases or campus with those as null, heading its HSSC station past the rotary to the next stop's catalog names", () => {
-    // Arrange
     const stop: LocatedStop = {
       id: "hssc-basketball-court",
       localStop: { id: "hssc-basketball-court", name: { ko: "농구장", en: "Basketball Court" } },
@@ -63,10 +59,8 @@ describe("toListedStop", () => {
     };
     const names = { ko: "농구장", en: "Basketball Court", zh: "Basketball Court" };
 
-    // Act
     const listed = toListedStop(stop, names, LINE);
 
-    // Assert
     expect(listed).toEqual({
       id: "hssc-basketball-court",
       name: names,
@@ -88,7 +82,6 @@ describe("toListedStop", () => {
   });
 
   it("serves a shuttle sequence stop as a timetable route with its action and service label, and a catalog stop's aliases and campus", () => {
-    // Arrange
     const stop: LocatedStop = {
       id: "hssc-bus-lot",
       localStop: { id: "hssc-bus-lot", name: { ko: "학생회관 버스 주차장" }, arsIds: ["01618"], campus: "hssc", coords: { lat: 37.587367, lng: 126.993643 } },
@@ -97,10 +90,8 @@ describe("toListedStop", () => {
       coords: { lat: 37.587367, lng: 126.993643 },
     };
 
-    // Act
     const listed = toListedStop(stop, sameInEvery("학생회관 버스 주차장"), LINE);
 
-    // Assert
     expect(listed).toMatchObject({ arsIds: ["01618"], campus: "hssc", coords: { lat: 37.587367, lng: 126.993643 } });
     expect(listed.routes).toEqual([
       { kind: "timetable", groupId: "campus", label: { ko: "인사캠 → 자과캠", en: "HSSC → NSC", zh: "人文校区 → 自然校区" }, serviceId: "campus-inja", routeType: "regular", action: "board" },
@@ -108,20 +99,16 @@ describe("toListedStop", () => {
   });
 
   it("copies a catalog stop's aliases, so the served list is not the frozen index's", () => {
-    // Arrange
     const arsIds = Object.freeze(["01618"]) as string[];
     const stop: LocatedStop = { id: "hssc-bus-lot", localStop: { id: "hssc-bus-lot", name: { ko: "학생회관" }, arsIds }, poles: [], routes: [], coords: null };
 
-    // Act
     const listed = toListedStop(stop, sameInEvery("학생회관"), LINE);
 
-    // Assert
     expect(listed.arsIds).toEqual(["01618"]);
     expect(listed.arsIds).not.toBe(arsIds);
   });
 
   it("serves a drop-off-only HSSC station as alight, heading round the loop with the line's last stop names falling back to English", () => {
-    // Arrange
     const stop: LocatedStop = {
       id: "hssc-hyehwa-post-office",
       localStop: { id: "hssc-hyehwa-post-office", name: { ko: "혜화동우체국" } },
@@ -130,10 +117,8 @@ describe("toListedStop", () => {
       coords: null,
     };
 
-    // Act
     const listed = toListedStop(stop, sameInEvery("혜화동우체국"), LINE);
 
-    // Assert
     expect(listed.routes).toEqual([expect.objectContaining({ kind: "live", stationIndex: 2, towards: { ko: "농구장", en: "Basketball Court", zh: "Basketball Court" }, action: "alight" })]);
   });
 });
@@ -152,10 +137,8 @@ describe("toListedStop stop area", () => {
     ["the area that holds it", "hyehwa-exit1", "hyehwa-exit1"],
     ["null when no area holds it", undefined, null],
   ])("serves %s", (_case, stopAreaId, expected) => {
-    // Act
     const listed = toListedStop(pole(stopAreaId), null, LINE);
 
-    // Assert
     expect(listed.stopAreaId).toBe(expected);
   });
 });

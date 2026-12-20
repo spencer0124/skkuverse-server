@@ -75,26 +75,20 @@ async function bootAndSettle(role: "api" | "poller"): Promise<void> {
 
 describe("booting every module on an empty database (ADR 0012, D1, D3 and D4)", () => {
   it("as an api replica creates no database, so no document, index or collection", async () => {
-    // Act
     await bootAndSettle("api");
 
-    // Assert
     expect(await userDatabases(db.getClient())).toEqual([]);
   }, APP_BOOT_TIMEOUT_MS);
 
   it("as an api replica fetches nothing", async () => {
-    // Act
     await bootAndSettle("api");
 
-    // Assert
     expect(fetched).toEqual([]);
   }, APP_BOOT_TIMEOUT_MS);
 
   it("as the poller ensures the indexes the repositories declare", async () => {
-    // Act
     await bootAndSettle("poller");
 
-    // Assert
     const busCacheIndexes = await db.getClient().db(config.mongo.dbName).collection(config.mongo.collections.busCache).indexes();
     expect(busCacheIndexes.map((index) => index.name)).toEqual(expect.arrayContaining(["_id_", expect.not.stringMatching(/^_id_$/)]));
     expect(await userDatabases(db.getClient())).toEqual(expect.arrayContaining([config.mongo.dbName, config.notices.dbName]));
@@ -121,7 +115,6 @@ describe("running every poller once as ROLE=poller without the api-scoped values
   });
 
   it("reads no value only api requires", async () => {
-    // Arrange
     const pollers: Array<{ name: string; fn: () => unknown }> = [];
     jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation((fn, _intervalMs, name) => {
       pollers.push({ name, fn });
@@ -129,12 +122,10 @@ describe("running every poller once as ROLE=poller without the api-scoped values
     const { buildPollerApp } = require("../../helpers/nest/poller-app") as { buildPollerApp: BuildPollerApp };
     app = await buildPollerApp();
 
-    // Act
     const outcomes = await Promise.all(
       pollers.map(async ({ name, fn }) => ({ name, err: await Promise.resolve().then(fn).then(() => null, (err: unknown) => err) })),
     );
 
-    // Assert
     expect(API_NAMES).toEqual(expect.arrayContaining(["INTERNAL_DISPATCH_TOKEN"]));
     expect(pollers.map((poller) => poller.name)).toEqual(
       expect.arrayContaining(["hssc", "jongro-07", "jongro-path-07", "notices-dispatch-sweep", "shuttle-eta-live"]),

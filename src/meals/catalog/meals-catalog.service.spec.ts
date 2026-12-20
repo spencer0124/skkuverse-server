@@ -41,14 +41,11 @@ beforeEach(() => {
 
 describe("MealsCatalogService.listCafeterias", () => {
   it("lists the campus's cafeterias in conspaceCd order, each with its building, and none of the other campus", async () => {
-    // Arrange
     repository.buildings = [STUDENT_CENTER, BUSINESS];
     cafeteriaList.cafeterias = [cafeteria("10201033", "hssc", "133"), cafeteria("20201104", "nsc", "203"), cafeteria("10201031", "hssc", "133")];
 
-    // Act
     const list = await service.listCafeterias("hssc");
 
-    // Assert
     expect(list.cafeterias.map((c) => [c.id, c.building?.skkuId])).toEqual([
       ["10201031", 12],
       ["10201033", 12],
@@ -56,22 +53,17 @@ describe("MealsCatalogService.listCafeterias", () => {
   });
 
   it("lists none for a campus with no cafeteria", async () => {
-    // Arrange
     repository.buildings = [BUSINESS];
     cafeteriaList.cafeterias = [cafeteria("10201033", "hssc", "133")];
 
-    // Act
     const list = await service.listCafeterias("nsc");
 
-    // Assert
     expect(list).toEqual({ cafeterias: [] });
   });
 
   it("rejects when a read fails, so the route answers an error rather than an empty list", async () => {
-    // Arrange
     cafeteriaList.failWith = new Error("mongo down");
 
-    // Act & Assert
     await expect(service.listCafeterias("hssc")).rejects.toThrow("mongo down");
   });
 });

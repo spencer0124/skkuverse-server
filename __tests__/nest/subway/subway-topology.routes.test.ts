@@ -129,13 +129,10 @@ function arrivedAt(stationName: string): SeoulPositionRow {
 
 describe("GET /subway/stations/:stationId/arrivals with the stored topology", () => {
   it("names Sungkyunkwan Univ.'s directions and their previous and next stations from revision 1", async () => {
-    // Arrange
     const app = await boot(storesHolding(subwayTopologyFixture()));
 
-    // Act
     const res = await arrivalsOf(app, "sungkyunkwan", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(directionsOf(res.body, "KR-1-P153")?.map(({ direction, name, previousStation, nextStation }) => [direction, name, previousStation, nextStation])).toEqual([
       ["up", "Toward Seoul", { id: "KR-1-P154", name: "Hwaseo" }, { id: "KR-1-P152", name: "Uiwang" }],
@@ -144,7 +141,6 @@ describe("GET /subway/stations/:stationId/arrivals with the stored topology", ()
   });
 
   it("Neighbor renamed: names KR-1-P154 Hwaseo Stn. in English once the TTL has passed after the push, and not before", async () => {
-    // Arrange
     const stores = storesHolding(subwayTopologyFixture());
     const app = await boot(stores);
     await arrivalsOf(app, "sungkyunkwan", "en");
@@ -152,100 +148,80 @@ describe("GET /subway/stations/:stationId/arrivals with the stored topology", ()
     renamed.neighbors["KR-1-P154"] = { ...renamed.neighbors["KR-1-P154"]!, name: { ko: "화서", en: "Hwaseo Stn.", zh: "华西" } };
     stores.topology.storeTopology(renamed);
 
-    // Act
     const withinTtl = await arrivalsOf(app, "sungkyunkwan", "en");
     pastTtl();
     const after = await arrivalsOf(app, "sungkyunkwan", "en");
 
-    // Assert
     expect(directionsOf(withinTtl.body, "KR-1-P153")?.[0]?.previousStation).toEqual({ id: "KR-1-P154", name: "Hwaseo" });
     expect(directionsOf(after.body, "KR-1-P153")?.[0]?.previousStation).toEqual({ id: "KR-1-P154", name: "Hwaseo Stn." });
   });
 
   it("Fresh replica, database down: answers 503 SUBWAY_TOPOLOGY_UNAVAILABLE with no Cache-Control", async () => {
-    // Arrange
     const stores = storesHolding(subwayTopologyFixture());
     stores.topology.failWith = new Error("server selection timed out");
     const app = await boot(stores);
 
-    // Act
     const res = await arrivalsOf(app, "hyehwa");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: UNAVAILABLE });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("answers 503 SUBWAY_TOPOLOGY_UNAVAILABLE with no topology stored", async () => {
-    // Arrange
     const app = await boot(storesHolding(null));
 
-    // Act
     const res = await arrivalsOf(app, "sungkyunkwan");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: UNAVAILABLE });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("Deploy ahead of the topology: answers Gangnam 200 with its Shinbundang platform only when S1-2-222 has no entry", async () => {
-    // Arrange
     const lacking = subwayTopologyFixture();
     delete lacking.platforms["S1-2-222"];
     const app = await boot(storesHolding(lacking));
 
-    // Act
     const res = await arrivalsOf(app, "gangnam");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("private, max-age=5");
     expect(res.body.data.lines.map((line: { platformId: string }) => line.platformId)).toEqual(["DX-D1-4307"]);
   });
 
   it("Deploy ahead of the topology: still names a served platform the topology lacks by its station when another platform's direction names it", async () => {
-    // Arrange
     const lacking = subwayTopologyFixture();
     delete lacking.platforms["DX-D1-4308"];
     const app = await boot(storesHolding(lacking));
 
-    // Act
     const res = await arrivalsOf(app, "gangnam", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(directionsOf(res.body, "DX-D1-4307")?.[0]?.previousStation).toEqual({ id: "DX-D1-4308", name: "Yangjae" });
   });
 
   it("Topology pushed ahead of a deploy: answers every station as revision 1 does when an entry names a platform the code does not serve", async () => {
-    // Arrange
     const ahead = subwayTopologyFixture();
     ahead.platforms["S1-9-999"] = ahead.platforms["S1-4-420"]!;
     const plain = await boot(storesHolding(subwayTopologyFixture()));
     const app = await boot(storesHolding(ahead));
     const stationIds = ["sungkyunkwan", "hyehwa", "jeongja", "jamsil", "dogok", "gangnam", "yangjae", "gwanggyo-jungang"];
 
-    // Act
     const answers = await Promise.all(stationIds.map(async (stationId) => [(await arrivalsOf(app, stationId)).text, (await arrivalsOf(plain, stationId)).text]));
 
-    // Assert
     expect(answers.map(([pushed]) => JSON.parse(pushed!).data.station.id)).toEqual(stationIds);
     for (const [pushed, expected] of answers) expect(pushed).toBe(expected);
   });
 
   it("Topology pushed ahead of a deploy: answers Sungkyunkwan 200, its previous station up and next station down null, when a push promotes neighbor KR-1-P154 to a platform", async () => {
-    // Arrange
     const ahead = subwayTopologyFixture();
     ahead.platforms["KR-1-P154"] = ahead.platforms["KR-1-P153"]!;
     delete ahead.neighbors["KR-1-P154"];
     const app = await boot(storesHolding(ahead));
 
-    // Act
     const res = await arrivalsOf(app, "sungkyunkwan", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(directionsOf(res.body, "KR-1-P153")?.map(({ direction, previousStation, nextStation }) => [direction, previousStation, nextStation])).toEqual([
       ["up", null, { id: "KR-1-P152", name: "Uiwang" }],
@@ -254,13 +230,10 @@ describe("GET /subway/stations/:stationId/arrivals with the stored topology", ()
   });
 
   it("answers 404 SUBWAY_STATION_NOT_FOUND for a platform id, which the topology keys but no station is", async () => {
-    // Arrange
     const app = await boot(storesHolding(subwayTopologyFixture()));
 
-    // Act
     const res = await arrivalsOf(app, "s1-4-420");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("SUBWAY_STATION_NOT_FOUND");
   });
@@ -268,21 +241,17 @@ describe("GET /subway/stations/:stationId/arrivals with the stored topology", ()
 
 describe("the Seoul pollers with the stored topology", () => {
   it.each(["subway-seoul", "subway-trainmap"])("Poller without a topology: rejects the %s tick before any upstream call", async (name) => {
-    // Arrange
     const stores = storesHolding(null);
     await boot(stores);
 
-    // Act
     const failure = await stores.ticks.get(name)!().catch((err: unknown) => err);
 
-    // Assert
     expect(failure).toMatchObject({ code: UNAVAILABLE.code, httpStatus: 503 });
     expect(stores.apiClient.calls).toEqual([]);
     expect(stores.trainmapClient.calls).toEqual([]);
   });
 
   it("Neighbor added: keeps a row at 세마 as an event at KR-1-P158 once the TTL has passed after the push, and drops it before", async () => {
-    // Arrange
     const stores = storesHolding(subwayTopologyFixture());
     stores.apiClient.positions.set("1호선", [arrivedAt("세마")]);
     const app = await boot(stores);
@@ -292,18 +261,15 @@ describe("the Seoul pollers with the stored topology", () => {
     added.neighbors["KR-1-P158"] = { line: "1", seoulName: "세마" };
     stores.topology.storeTopology(added);
 
-    // Act
     const before = await seoul.observeApi();
     pastTtl();
     const after = await seoul.observeApi();
 
-    // Assert
     expect(before.events.map((event) => event.platformId)).toEqual([]);
     expect(after.events.map((event) => event.platformId)).toEqual(["KR-1-P158"]);
   });
 
   it("Database blip after a good read: keeps matching rows with the last loaded topology while reloads fail", async () => {
-    // Arrange
     const stores = storesHolding(subwayTopologyFixture());
     stores.apiClient.positions.set("1호선", [arrivedAt("의왕")]);
     const app = await boot(stores);
@@ -311,11 +277,9 @@ describe("the Seoul pollers with the stored topology", () => {
     await seoul.observeApi();
     stores.topology.failWith = new Error("server selection timed out");
 
-    // Act
     pastTtl();
     const observed = await seoul.observeApi();
 
-    // Assert
     expect(observed.events.map((event) => event.platformId)).toEqual(["KR-1-P152"]);
   });
 });

@@ -78,10 +78,8 @@ function reading(extra: Partial<JongroReading> = {}): JongroReading {
 
 describe("toLiveJongroGroup", () => {
   it("serves a tracked bus as one vehicle and its row as a station with its arrivals", () => {
-    // Act
     const group = toLiveJongroGroup("jongro07", reading(), NO_ALIASES);
 
-    // Assert
     expect(group).toEqual({
       groupId: "jongro07",
       stationsVersion: "0346768f2b776f45",
@@ -146,18 +144,14 @@ describe("toLiveJongroGroup", () => {
   });
 
   it("serves a bus an arrival names but no position row has, with no position", () => {
-    // Arrange
     const unseen = { bus: jongroArrivalBus({ vehId: "100000200", plainNo: "서울74사5600", staOrd: 2 }), arrival: running({ crowding: null, passengerCount: null, isLastBus: true }), travelSeconds: 300 };
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows: [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots: [unseen] }], positions: [] }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles).toEqual([{ id: "100000200", plateNumber: "서울74사5600", occupancy: null, seatsLeft: null, isLowFloor: null, position: null, trajectory: null }]);
   });
 
   it("serves a bus's last-run flag on every call naming it when any of its rows says so, and none on the vehicle", () => {
-    // Arrange
     const nextStop = { bus: jongroArrivalBus({ staOrd: 2, sectOrd: 2, traTime: 40, arrmsg: "곧 도착" }), arrival: running({ state: "arriving", stopsAway: 0, message: "곧 도착" }), travelSeconds: 40 };
     const later = { bus: jongroArrivalBus({ staOrd: 3, sectOrd: 2, traTime: 180, arrmsg: "[막차] 3분후[1번째 전]" }), arrival: running({ isLastBus: true, message: "[막차] 3분후[1번째 전]" }), travelSeconds: 180 };
     const rows = [
@@ -165,10 +159,8 @@ describe("toLiveJongroGroup", () => {
       { stationIndex: 2, madeAtMs: MADE_AT_MS, slots: [later] },
     ];
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.map(({ id }) => id)).toEqual(["100000103"]);
     expect(group.vehicles[0]).not.toHaveProperty("isLastBus");
     expect(group.stations.flatMap(({ arrivals }) => arrivals.map(({ vehicleId, isLastRun }) => [vehicleId, isLastRun]))).toEqual([
@@ -178,29 +170,23 @@ describe("toLiveJongroGroup", () => {
   });
 
   it("serves a bus its position shows standing at the station a row names it at as there, 0 stops away", () => {
-    // Arrange
     const atStop = { ...tracking, status: "atStop" as const, progress: 0, nextStopInSec: null };
     const positions = [{ position: jongroPositionDoc({ sequence: "2", isAtStop: true }), tracking: atStop, checkedAt: POSITIONS_AT }];
     const slot = { bus: jongroArrivalBus({ staOrd: 2, sectOrd: 2, traTime: 10, arrmsg: "곧 도착" }), arrival: running({ state: "arriving", stopsAway: 0, message: "곧 도착" }), travelSeconds: 10 };
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows: [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots: [slot] }], positions }), NO_ALIASES);
 
-    // Assert
     expect(group.stations[0]?.arrivals).toMatchObject([{ status: "arriving", stopsAway: 0, expectedArrivalAt: null, expectedDepartureAt: null, vehicleId: "100000103", providerText: "곧 도착" }]);
   });
 
   it("serves a bus standing at a station TOPIS dropped from its row first there, arriving, then the row's first slot, each vehicle once", () => {
-    // Arrange
     const atStop = { ...tracking, status: "atStop" as const, progress: 0, nextStopInSec: null };
     const positions = [{ position: jongroPositionDoc({ sequence: "2", isAtStop: true }), tracking: atStop, checkedAt: POSITIONS_AT }];
     const behind = { bus: jongroArrivalBus({ vehId: "100000104", plainNo: "서울74사5600", staOrd: 2, sectOrd: 1, traTime: 180, arrmsg: "3분후[1번째 전]" }), arrival: running(), travelSeconds: 180 };
     const rows = [{ stationIndex: 1, madeAtMs: MADE_AT_MS, slots: [behind, noBus("waiting", "출발대기")] }];
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions }), NO_ALIASES);
 
-    // Assert
     expect(group.stations[0]?.arrivals.map(({ status, stopsAway, vehicleId, expectedDepartureAt, providerText }) => [status, stopsAway, vehicleId, expectedDepartureAt, providerText])).toEqual([
       ["arriving", 0, "100000103", null, null],
       ["enRoute", 2, "100000104", null, "3분후[1번째 전]"],
@@ -213,35 +199,26 @@ describe("toLiveJongroGroup", () => {
   });
 
   it("serves a waiting bus's position with no trajectory", () => {
-    // Arrange
     const waiting = { ...tracking, status: "waiting" as const, progress: 0, nextStopInSec: null, trajectory: [] };
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ positions: [{ position: jongroPositionDoc({ sequence: "1" }), tracking: waiting, checkedAt: POSITIONS_AT }] }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles[0]).toMatchObject({ position: { status: "waitingToDepart", progress: 0, nextStationAt: null }, trajectory: null });
   });
 
   it("serves 운행종료 at every station as each station's operation and the group's", () => {
-    // Arrange
     const ended = { stationIndex: 0, madeAtMs: MADE_AT_MS, slots: [noBus("ended", "운행종료"), noBus("ended", "운행종료")] };
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows: [ended], positions: [] }), NO_ALIASES);
 
-    // Assert
     expect(group).toMatchObject({ operation: "ended", vehicles: [], stations: [{ stationIndex: 0, operation: "ended", arrivals: [] }] });
   });
 
   it("names an aliased pole by the local stop, and a virtual stop by neither id nor number", () => {
-    // Arrange
     const rows = [0, 2].map((stationIndex) => ({ stationIndex, madeAtMs: MADE_AT_MS, slots: [noBus("noInfo", "정보없음")] }));
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: [] }), { ...NO_ALIASES, stopIdByArsId: new Map([["01617", "hssc-stadium"]]) });
 
-    // Assert
     expect(group.stations.map(({ stopId, arsId, operation }) => [stopId, arsId, operation])).toEqual([
       ["hssc-stadium", "01617", "noData"],
       [null, null, "noData"],
@@ -250,13 +227,10 @@ describe("toLiveJongroGroup", () => {
   });
 
   it("names a pole a local stop aliases by its TOPIS station, beside one aliased by its ARS number", () => {
-    // Arrange
     const rows = [0, 1, 2].map((stationIndex) => ({ stationIndex, madeAtMs: MADE_AT_MS, slots: [noBus("noInfo", "정보없음")] }));
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: [] }), { stopIdByArsId: new Map([["01617", "hssc-stadium"]]), stopIdByTopisId: new Map([["100900221", "hssc-bus-lot"]]) });
 
-    // Assert
     expect(group.stations.map(({ stopId, arsId }) => [stopId, arsId])).toEqual([
       ["hssc-stadium", "01617"],
       ["hssc-bus-lot", "01618"],
@@ -265,10 +239,8 @@ describe("toLiveJongroGroup", () => {
   });
 
   it("serves no data and no write instant before the poller wrote", () => {
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows: [], positions: [], arrivalsCheckedAt: null, positionsCheckedAt: null }), NO_ALIASES);
 
-    // Assert
     expect(group).toMatchObject({ operation: "noData", updatedAt: null, vehicles: [], stations: [] });
   });
 });
@@ -282,58 +254,44 @@ describe("toLiveJongroGroup low floor, which the vehicle's position row alone de
     ["lowFloor", true],
     ["general", false],
   ] as const)("serves a tracked bus whose position reads %s as low-floor %s", (busType, expected) => {
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ positions: positionsOf(busType) }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.map(({ id, isLowFloor }) => [id, isLowFloor])).toEqual([["100000103", expected]]);
   });
 
   it("serves a tracked bus by its position when its arrival rows disagree", () => {
-    // Arrange
     const rows = rowsOf(slotOf({ busType: "general" }));
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: positionsOf("lowFloor") }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.map(({ id, isLowFloor }) => [id, isLowFloor])).toEqual([["100000103", true]]);
   });
 
   it("serves a tracked bus whose position names no type as unknown, whatever its arrival rows say", () => {
-    // Arrange
     const rows = rowsOf(slotOf({ busType: "lowFloor" }));
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: positionsOf() }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.map(({ id, isLowFloor }) => [id, isLowFloor])).toEqual([["100000103", null]]);
   });
 
   it("serves a bus only an arrival names by the row its plate comes from", () => {
-    // Arrange
     const unseen = (staOrd: number, busType: "lowFloor" | "general") => slotOf({ vehId: "100000200", plainNo: "서울75사2010", staOrd, busType });
     const rows = [
       { stationIndex: 2, madeAtMs: MADE_AT_MS, slots: [unseen(3, "general")] },
       { stationIndex: 1, madeAtMs: MADE_AT_MS, slots: [unseen(2, "lowFloor")] },
     ];
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: [] }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.map(({ id, plateNumber, isLowFloor }) => [id, plateNumber, isLowFloor])).toEqual([["100000200", "서울75사2010", true]]);
   });
 
   it("serves every bus as unknown from rows a poller older than the bus type wrote", () => {
-    // Arrange
     const rows = rowsOf(slotOf({}), slotOf({ vehId: "100000200", plainNo: "서울75사2010" }));
 
-    // Act
     const group = toLiveJongroGroup("jongro07", reading({ rows, positions: positionsOf() }), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.map(({ id, isLowFloor }) => [id, isLowFloor])).toEqual([
       ["100000103", null],
       ["100000200", null],
@@ -388,10 +346,8 @@ describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongn
   const arrivalsAt = (group: ReturnType<typeof toLiveJongroGroup>, staOrd: number) => group.stations.find((station) => station.stationIndex === staOrd - 1)!.arrivals;
 
   it("serves [0번째 전] en route at mkTm plus its travel time, 1 stop away", () => {
-    // Act
     const group = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), NO_ALIASES);
 
-    // Assert
     expect(arrivalsAt(group, 26)[0]).toEqual({
       status: "enRoute",
       expectedArrivalAt: "2026-10-24T17:53:37+09:00",
@@ -406,10 +362,8 @@ describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongn
   });
 
   it("serves both slots at 호매실동차고지 waiting to depart, naming no vehicle, and the station running", () => {
-    // Act
     const group = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), NO_ALIASES);
 
-    // Assert
     expect(group.stations[0]).toMatchObject({ stationIndex: 0, stopId: null, arsId: null, operation: "running" });
     expect(group.stations[0]!.arrivals.map(({ status, vehicleId, stopsAway, providerText }) => [status, vehicleId, stopsAway, providerText])).toEqual([
       ["waitingToDepart", null, null, "출발대기"],
@@ -418,10 +372,8 @@ describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongn
   });
 
   it("counts only the stations a bus stops at, which TOPIS's [N번째 전] does not", () => {
-    // Act
     const group = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), NO_ALIASES);
 
-    // Assert
     const counts = (staOrd: number) => arrivalsAt(group, staOrd).map(({ providerText, stopsAway }) => [providerText, stopsAway]);
     expect(counts(31)).toEqual([
       ["10분25초후[5번째 전]", 3],
@@ -438,14 +390,11 @@ describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongn
   });
 
   it("names a stop only at a pole a local stop aliases, by TOPIS station or ARS number, since /bus/config lists no 7800", () => {
-    // Arrange
     const stopIdByArsId = new Map([["20253", "sadang-exit9"]]);
     const stopIdByTopisId = new Map([["200000162", "nsc-skku-to-sadang"]]);
 
-    // Act
     const group = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), { stopIdByArsId, stopIdByTopisId });
 
-    // Assert
     const stopsAt = (staOrd: number) => group.stations.find((station) => station.stationIndex === staOrd - 1)!;
     expect([24, 41, 31, 39, 58].map((staOrd) => [staOrd, stopsAt(staOrd).stopId, stopsAt(staOrd).arsId])).toEqual([
       [24, "nsc-skku-to-sadang", null],
@@ -457,21 +406,17 @@ describe("toLiveJongroGroup on 7800's captured rows, which run through the Jongn
   });
 
   it("serves no vehicle an occupancy on a route whose source reports no load, and the rows' reading on one that does", () => {
-    // Act
     const unreported = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), NO_ALIASES);
     const reported = toLiveJongroGroup("gyeonggi7800", reading7800({ ...CAPABILITIES_7800, occupancy: true }), NO_ALIASES);
 
-    // Assert
     expect(unreported.vehicles).toHaveLength(15);
     expect(unreported.vehicles.filter(({ occupancy }) => occupancy !== null)).toEqual([]);
     expect(reported.vehicles.find(({ id }) => id === "200011532")?.occupancy).toEqual({ level: "relaxed", passengerCount: 0 });
   });
 
   it("serves every vehicle's seats left as null from the reading alone", () => {
-    // Act
     const group = toLiveJongroGroup("gyeonggi7800", reading7800(CAPABILITIES_7800), NO_ALIASES);
 
-    // Assert
     expect(group.vehicles.filter(({ seatsLeft }) => seatsLeft !== null)).toEqual([]);
   });
 });
@@ -484,16 +429,13 @@ describe("withSeatsLeft", () => {
   };
 
   it("joins each vehicle's seats left by its id, tracked or not, 0 included, and null for one the seats do not name", () => {
-    // Arrange
     const seatsLeftById = new Map([
       ["100000103", 0],
       ["200011684", 37],
     ]);
 
-    // Act
     const joined = withSeatsLeft(group(), seatsLeftById);
 
-    // Assert
     expect(joined.vehicles.map(({ id, seatsLeft }) => [id, seatsLeft])).toEqual([
       ["100000103", 0],
       ["100000200", null],
@@ -502,18 +444,14 @@ describe("withSeatsLeft", () => {
   });
 
   it("changes nothing but seatsLeft, keeping each vehicle's key order", () => {
-    // Arrange
     const served = group();
 
-    // Act
     const joined = withSeatsLeft(served, new Map([["100000103", 41]]));
 
-    // Assert
     expect(JSON.stringify(joined)).toBe(JSON.stringify(served).replace('"seatsLeft":null', '"seatsLeft":41'));
   });
 
   it("serves the group unchanged with no seats", () => {
-    // Act & Assert
     expect(withSeatsLeft(group(), new Map())).toEqual(group());
   });
 });

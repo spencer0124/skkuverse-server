@@ -33,38 +33,31 @@ describe("network guard: hosts outside loopback (ADR 0011, D5)", () => {
     ["https.get", () => https.get(`https://${EXTERNAL_HOST}/`), "example.com:443"],
     ["dns.lookup", () => dns.lookup(EXTERNAL_HOST, () => undefined), "example.com"],
   ])("refuses %s and names the target", (_door, connect, target) => {
-    // Act
     const error = thrownBy(connect);
     const blocked = takeBlockedConnections();
 
-    // Assert
     expect(error).toMatchObject({ name: "NetworkGuardError", code: "ENETWORKGUARD", target });
     expect((error as Error).message).toContain(target);
     expect(blocked).toEqual([target]);
   });
 
   it("refuses fetch, naming the URL's host and port", async () => {
-    // Act
     const response = fetch(`https://${EXTERNAL_HOST}/skkuverse.json`);
     const blocked = takeBlockedConnections();
 
-    // Assert
     await expect(response).rejects.toThrow("example.com:443");
     expect(blocked).toEqual(["example.com:443"]);
   });
 
   it("refuses dns.promises.lookup", async () => {
-    // Act
     const lookup = dns.promises.lookup(EXTERNAL_HOST);
     const blocked = takeBlockedConnections();
 
-    // Assert
     await expect(lookup).rejects.toThrow("example.com");
     expect(blocked).toEqual(["example.com"]);
   });
 
   it("keeps a refusal the code under test swallowed until the test takes it", () => {
-    // Arrange
     const swallowingPrefetch = (): void => {
       try {
         net.connect(443, EXTERNAL_HOST);
@@ -73,11 +66,9 @@ describe("network guard: hosts outside loopback (ADR 0011, D5)", () => {
       }
     };
 
-    // Act
     swallowingPrefetch();
     const blocked = takeBlockedConnections();
 
-    // Assert
     expect(blocked).toEqual(["example.com:443"]);
     expect(takeBlockedConnections()).toEqual([]);
   });
@@ -98,7 +89,6 @@ describe("network guard: loopback", () => {
   });
 
   it.each(["127.0.0.1", "localhost"])("lets http reach %s", async (host) => {
-    // Act
     const body = await new Promise<string>((resolve, reject) => {
       http
         .get(`http://${host}:${port}/`, (res) => {
@@ -109,25 +99,20 @@ describe("network guard: loopback", () => {
         .on("error", reject);
     });
 
-    // Assert
     expect(body).toBe("ok");
     expect(takeBlockedConnections()).toEqual([]);
   });
 
   it("lets fetch reach loopback", async () => {
-    // Act
     const res = await fetch(`http://127.0.0.1:${port}/`);
 
-    // Assert
     expect(await res.text()).toBe("ok");
     expect(takeBlockedConnections()).toEqual([]);
   });
 
   it("lets a promisified dns.lookup resolve localhost to an address and family", async () => {
-    // Act
     const resolved = await promisify(dns.lookup)("localhost");
 
-    // Assert
     expect(resolved).toEqual({ address: expect.any(String), family: expect.any(Number) });
     expect(isLoopbackHost(resolved.address)).toBe(true);
   });
@@ -142,7 +127,6 @@ describe("network guard: loopback", () => {
     ["example.com", false],
     ["localhost.example.com", false],
   ])("treats %s as loopback: %s", (host, expected) => {
-    // Act & Assert
     expect(isLoopbackHost(host)).toBe(expected);
   });
 });
@@ -168,14 +152,11 @@ describe("network guard: servers", () => {
     ['listen(0, "0.0.0.0")', (server) => server.listen(0, "0.0.0.0"), "0.0.0.0:0"],
     ['listen({ port: 0, host: "::" })', (server) => server.listen({ port: 0, host: "::" }), "[::]:0"],
   ])("refuses %s and names the caller", (_call, listen, target) => {
-    // Arrange
     const server = newServer();
 
-    // Act
     const error = thrownBy(() => listen(server));
     const blocked = takeBlockedConnections();
 
-    // Assert
     expect(error).toMatchObject({ name: "NetworkGuardError", code: "ENETWORKGUARD", target });
     expect((error as Error).message).toContain(`${path.basename(__filename)}:`);
     expect(server.listening).toBe(false);
@@ -183,43 +164,34 @@ describe("network guard: servers", () => {
   });
 
   it("refuses supertest's own listen on a server not yet listening, at the request", () => {
-    // Arrange
     const server = newServer();
 
-    // Act
     const error = thrownBy(() => request(server).get("/"));
     const blocked = takeBlockedConnections();
 
-    // Assert
     expect((error as Error).message).toContain("listen on every address (*:0)");
     expect((error as Error).message).toContain('listen(0, "127.0.0.1")');
     expect(blocked).toEqual(["*:0"]);
   });
 
   it.each(["127.0.0.1", "::1", "localhost"])("lets a server listen on %s", async (host) => {
-    // Arrange
     const server = newServer();
 
-    // Act
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(0, host, resolve);
     });
 
-    // Assert
     expect(server.listening).toBe(true);
     expect(takeBlockedConnections()).toEqual([]);
   });
 
   it("lets supertest reach a server already listening on 127.0.0.1", async () => {
-    // Arrange
     const server = newServer();
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 
-    // Act
     const res = await request(server).get("/");
 
-    // Assert
     expect(res.text).toBe("ok");
     expect(takeBlockedConnections()).toEqual([]);
   });
@@ -270,7 +242,6 @@ describe("network guard: test files that share a worker", () => {
   });
 
   it("writes a refusal made by a finished file's leftover code to stderr instead of failing the next file", () => {
-    // Arrange
     for (const [name, source] of Object.entries(WORKER_FIXTURES)) fs.writeFileSync(path.join(dir, name), source);
     const config = {
       rootDir: ROOT,
@@ -284,7 +255,6 @@ describe("network guard: test files that share a worker", () => {
       watchman: false,
     };
 
-    // Act
     const run = spawnSync(
       process.execPath,
       [require.resolve("jest/bin/jest"), "--config", JSON.stringify(config), "--runInBand", "--json"],
@@ -296,7 +266,6 @@ describe("network guard: test files that share a worker", () => {
       .flatMap((file) => file.assertionResults)
       .map(({ title, status, failureMessages }) => [title, status, failureMessages.join("\n")]);
 
-    // Assert
     expect(outcomes).toEqual([
       ["leaves calls running past the end of its file", "passed", ""],
       ["runs while the earlier file's calls are refused", "passed", ""],

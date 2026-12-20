@@ -44,7 +44,6 @@ describe("wire-routes rule applies as specified", () => {
     `${imports}\n@Controller("${prefix}")\nexport class XController {\n${handlers}\n}`;
 
   it("passes a return type that names a wire type, inside Promise, a union, a namespace or WithMeta<T, M>", () => {
-    // Arrange
     const source = controller(
       "x",
       [
@@ -55,12 +54,10 @@ describe("wire-routes rule applies as specified", () => {
       ].join("\n"),
     );
 
-    // Act & Assert
     expect(unwiredRoutes("src/x/x.controller.ts", source)).toEqual([]);
   });
 
   it("fails a return type that names no wire type, void, or none at all", () => {
-    // Arrange
     const source = controller(
       "x",
       [
@@ -71,7 +68,6 @@ describe("wire-routes rule applies as specified", () => {
       ].join("\n"),
     );
 
-    // Act & Assert
     expect(unwiredRoutes("src/x/x.controller.ts", source)).toEqual([
       "GET x/internal-shape",
       "GET x/void",
@@ -81,7 +77,6 @@ describe("wire-routes rule applies as specified", () => {
   });
 
   it("fails a WithMeta whose M is unwired or missing, and one whose T is unwired", () => {
-    // Arrange
     const source = controller(
       "x",
       [
@@ -91,7 +86,6 @@ describe("wire-routes rule applies as specified", () => {
       ].join("\n"),
     );
 
-    // Act & Assert
     expect(unwiredRoutes("src/x/x.controller.ts", source)).toEqual([
       "GET x/unwired-meta",
       "GET x/no-meta-type",
@@ -100,19 +94,16 @@ describe("wire-routes rule applies as specified", () => {
   });
 
   it("exempts internal/*, health and a @Res() handler that writes its own response", () => {
-    // Arrange
     const source = [
       controller("internal/x", '  @Post("send") send(): Promise<XInternal> {}'),
       '@Controller("health")\nexport class HealthController {\n  @Get() health(@Res() res: Response): void {}\n  @Get("ready") ready(): void {}\n}',
       '@Controller("x")\nexport class XFileController {\n  @Get("file") file(@Res() res: Response): Promise<void> { return pipeDownload(res); }\n}',
     ].join("\n");
 
-    // Act & Assert
     expect(unwiredRoutes("src/x/x.controller.ts", source)).toEqual([]);
   });
 
   it("exempts a handler that returns a StreamableFile, and checks one that returns it beside a payload", () => {
-    // Arrange
     const source = controller(
       "x",
       [
@@ -122,12 +113,10 @@ describe("wire-routes rule applies as specified", () => {
       ].join("\n"),
     );
 
-    // Act & Assert
     expect(unwiredRoutes("src/x/x.controller.ts", source)).toEqual(["GET x/either"]);
   });
 
   it("checks a @Res() handler that sends the envelope, and a passthrough one by its return type", () => {
-    // Arrange
     const source = controller(
       "x",
       [
@@ -137,7 +126,6 @@ describe("wire-routes rule applies as specified", () => {
       ].join("\n"),
     );
 
-    // Act & Assert
     expect(unwiredRoutes("src/x/x.controller.ts", source)).toEqual(["GET x/etag", "GET x/pass-unwired"]);
   });
 });
@@ -162,53 +150,41 @@ describe("published-wire check applies as specified", () => {
     );
 
   it("fails a z.input alias of a schema the wire file does not export, naming the route", () => {
-    // Act
     const refs = unpublished('import type { XItem } from "./x.wire";', "Promise<XItem[]>");
 
-    // Assert
     expect(refs).toEqual(["GET x/x: src/x/x.wire.ts#XItem"]);
   });
 
   it("passes a z.input alias of an exported schema", () => {
-    // Act
     const refs = unpublished('import type { XList } from "./x.wire";', "Promise<XList>");
 
-    // Assert
     expect(refs).toEqual([]);
   });
 
   it("passes a direct typeof of an exported schema", () => {
-    // Act
     const refs = unpublished('import type * as XWire from "./x.wire";', "Promise<z.input<typeof XWire.xList>>");
 
-    // Assert
     expect(refs).toEqual([]);
   });
 });
 
 describe("routes", () => {
   it("declare what they send to a client through a .wire type", () => {
-    // Arrange
     const files = sourceFiles();
 
-    // Act
     const checked = files.flatMap((f) => clientRoutes(f, readSource(f)));
     const unwired = files.flatMap((f) => unwiredRoutes(f, readSource(f)));
 
-    // Assert
     expect(checked.length).toBeGreaterThan(20);
     expect(unwired).toEqual([]);
   });
 
   it("reference only wire names that map to a published contract id", () => {
-    // Arrange
     const schemas = wireSchemas(wireModules());
     const routes = sourceRoutes();
 
-    // Act
     const unpublished = unpublishedWireRefs(schemas, routes);
 
-    // Assert
     expect(routes.flatMap((r) => r.refs).length).toBeGreaterThan(5);
     expect(unpublished).toEqual([]);
   });

@@ -331,40 +331,30 @@ const TEMPLATE_DOC = swap(swap(swap(DOC, "title: Bus Architecture", `title: ${TE
 
 describe("module-docs rule applies as specified", () => {
   it("passes a conforming doc, index entry and rules file", () => {
-    // Act
     const violations = moduleDocViolations(INPUT);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 
   it("names the module's doc when it is missing", () => {
-    // Act
     const violations = moduleDocViolations({ ...INPUT, doc: undefined });
 
-    // Assert
     expect(violations).toEqual(["docs/explanation/bus-architecture.md: missing"]);
   });
 
   it("names the doc when the explanation table of docs/README.md does not link it", () => {
-    // Arrange
     const readme = swap(README, "| [bus-architecture.md](explanation/bus-architecture.md) | Bus |", "| [web-origins.md](explanation/web-origins.md) | Origins |");
 
-    // Act
     const violations = moduleDocViolations({ ...INPUT, readme });
 
-    // Assert
     expect(violations).toEqual(["docs/README.md: the explanation table does not link explanation/bus-architecture.md"]);
   });
 
   it("names the doc and the key when the type is wrong", () => {
-    // Arrange
     const text = swap(DOC, "type: explanation", "type: reference");
 
-    // Act
     const violations = docViolations(text, OPTIONS);
 
-    // Assert
     expect(violations).toEqual(['docs/explanation/bus-architecture.md: type is "reference", expected explanation']);
   });
 
@@ -375,24 +365,18 @@ describe("module-docs rule applies as specified", () => {
     ["owner: someone@example.com\n", "", "frontmatter lacks owner"],
     ["last-updated: 2026-10-11", "last-updated: soon", 'last-updated is "soon", expected a YYYY-MM-DD date'],
   ])("fails frontmatter %j → %j", (from, to, expected) => {
-    // Arrange
     const text = swap(DOC, from, to);
 
-    // Act
     const violations = problems(text);
 
-    // Assert
     expect(violations).toEqual([expected]);
   });
 
   it("expects the module name in Title Case, hyphens as spaces, as the title", () => {
-    // Arrange
     const text = swap(swap(DOC, "title: Bus Architecture", "title: App Settings"), "# Bus Architecture", "# App Settings");
 
-    // Act
     const violations = problems(text, { title: titleOf("app-config") });
 
-    // Assert
     expect(titleOf("building")).toBe("Building Architecture");
     expect(violations).toEqual([
       'title is "App Settings", expected "App Config Architecture"',
@@ -405,36 +389,29 @@ describe("module-docs rule applies as specified", () => {
     ["> What `src/bus/` serves, and who reads it.", "What `src/bus/` serves.", ['no "> " summary line after the H1']],
     ["## Context\n", "# Another title\n\n## Context\n", ["2 H1 headings, expected one"]],
   ])("fails a head %j → %j", (from, to, expected) => {
-    // Arrange
     const text = swap(DOC, from, to);
 
-    // Act
     const violations = problems(text);
 
-    // Assert
     expect(violations).toEqual(expected);
   });
 
   it("accepts the template's placeholders only in the template", () => {
-    // Act
     const asTemplate = problems(TEMPLATE_DOC, { title: TEMPLATE_TITLE, template: true });
     const asModuleDoc = problems(TEMPLATE_DOC, { title: TEMPLATE_TITLE });
     const datedTemplate = problems(DOC, { template: true });
 
-    // Assert
     expect(asTemplate).toEqual([]);
     expect(asModuleDoc).toEqual(['last-updated is "YYYY-MM-DD", expected a YYYY-MM-DD date']);
     expect(datedTemplate).toEqual(['last-updated is "2026-10-11", expected YYYY-MM-DD']);
   });
 
   it("resolves the template's links from docs/explanation/, where its copies live", () => {
-    // Arrange
     const exists = (rel: string) => EXISTS(rel) || rel === "docs/README.md";
     const template = { file: "docs/_module-template.md", title: TEMPLATE_TITLE, template: true, exists };
     const resolving = swap(TEMPLATE_DOC, "- [ADR 0010]", "- [Docs index](../README.md): writing rules\n- [ADR 0010]");
     const fromDocs = swap(TEMPLATE_DOC, "- [ADR 0010]", "- [Docs index](README.md): writing rules\n- [ADR 0010]");
 
-    // Act & Assert
     expect(docViolations(resolving, { ...OPTIONS, ...template })).toEqual([]);
     expect(docViolations(fromDocs, { ...OPTIONS, ...template })).toEqual([
       `docs/_module-template.md: line ${lineNo(fromDocs, "[Docs index]")}: link README.md does not resolve`,
@@ -442,25 +419,20 @@ describe("module-docs rule applies as specified", () => {
   });
 
   it("fails the template when it drifts from the six sections", () => {
-    // Arrange
     const text = swap(TEMPLATE_DOC, "## Related", "## Change map\n\nNone.\n\n## Related");
 
-    // Act
     const violations = problems(text, { title: TEMPLATE_TITLE, template: true });
 
-    // Assert
     expect(violations).toEqual([
       "sections are Context, Glossary, Structure, Invariants, Open questions, Change map, Related, expected Context, Glossary, Structure, Invariants, Open questions, Related",
     ]);
   });
 
   it("fails an extra section, sections out of order, and a heading deeper than H2", () => {
-    // Arrange
     const extra = swap(DOC, "## Open questions", "## Change map\n\nNone.\n\n## Open questions");
     const outOfOrder = swap(swap(swap(DOC, "## Structure", "## Moved"), "## Invariants", "## Structure"), "## Moved", "## Invariants");
     const deeper = swap(DOC, "- A position older", "### Details\n\n- A position older");
 
-    // Act & Assert
     expect(problems(extra)).toEqual([
       "sections are Context, Glossary, Structure, Invariants, Change map, Open questions, Related, expected Context, Glossary, Structure, Invariants, Open questions, Related",
     ]);
@@ -471,23 +443,19 @@ describe("module-docs rule applies as specified", () => {
   });
 
   it("wants None. in a section with nothing to say, and nothing beside it", () => {
-    // Arrange
     const empty = swap(DOC, "## Open questions\n\nNone.\n", "## Open questions\n");
     const crowded = swap(DOC, "None.\n", "None.\n\n- One open question.\n");
 
-    // Act & Assert
     expect(problems(DOC)).toEqual([]);
     expect(problems(empty)).toEqual(['section "Open questions" is empty: write None.']);
     expect(problems(crowded)).toEqual(['section "Open questions" holds None. and more']);
   });
 
   it("names a table that is not one of the three, and a table out of place or repeated", () => {
-    // Arrange
     const reference = swap(DOC, "- A position older", "| Field | Type | Required |\n| --- | --- | --- |\n| `eta` | `string` | yes |\n\n- A position older");
     const misplaced = swap(DOC, "## Glossary\n", "## Glossary\n\n| System | Gives | Enters at |\n| --- | --- | --- |\n| TOPIS | Arrivals | `TopisClient` |\n");
     const twice = swap(DOC, "| HSSC | Bus positions | `HsscClient` |\n", "| HSSC | Bus positions | `HsscClient` |\n\n| System | Gives | Enters at |\n| --- | --- | --- |\n| TOPIS | Arrivals | `TopisClient` |\n");
 
-    // Act & Assert
     expect(problems(reference)).toEqual([
       `line ${lineNo(reference, "| Field | Type |")}: table "Field | Type | Required" is not one of the three module doc tables`,
     ]);
@@ -496,12 +464,10 @@ describe("module-docs rule applies as specified", () => {
   });
 
   it("requires no Field | App use table, and allows at most one in Structure", () => {
-    // Arrange
     const table = "| Field | App use |\n| --- | --- |\n| `eta` | `BusScreen` |\n";
     const without = swap(DOC, table, "");
     const twice = swap(DOC, table, `${table}\n${table}`);
 
-    // Act & Assert
     expect(problems(without)).toEqual([]);
     expect(problems(twice)).toEqual(['2 "Field | App use" tables in Structure, expected at most one']);
   });
@@ -511,34 +477,26 @@ describe("module-docs rule applies as specified", () => {
     ["a C4 diagram", "flowchart LR", "C4Context", ["the mermaid block uses C4 syntax, not a flowchart"]],
     ["a graph", "flowchart LR", "graph LR", ["the mermaid block is not a flowchart"]],
   ])("fails %s", (_name, from, to, expected) => {
-    // Arrange
     const text = swap(DOC, from, to);
 
-    // Act
     const violations = problems(text).map((v) => v.replace(/^line \d+: /, ""));
 
-    // Assert
     expect(violations).toEqual(expected);
   });
 
   it("fails a diagram outside Structure", () => {
-    // Arrange
     const text = swap(swap(DOC, MERMAID, ""), "Bus mirrors one upstream.\n", `Bus mirrors one upstream.\n\n${MERMAID}`);
 
-    // Act
     const violations = problems(text);
 
-    // Assert
     expect(violations).toEqual([`line ${lineNo(text, "```mermaid")}: the mermaid block belongs in Structure`]);
   });
 
   it("fails a copied number and names its line; a constant's name, code, links, fences and frontmatter pass", () => {
-    // Arrange
     const copied = swap(DOC, "- A position older than `MAX_POSITION_AGE_MS` is not served.", "- A run that lists fewer than 50 buildings writes nothing.");
     const named = swap(DOC, "- A position older than `MAX_POSITION_AGE_MS` is not served.", "- A run that lists fewer than `MIN_BUILDINGS_TO_TRUST` buildings writes nothing.");
     const commented = swap(DOC, "## Context\n", "## Context\n\n<!-- keep 3 rows -->\n");
 
-    // Act & Assert
     expect(problems(copied)).toEqual([
       `line ${lineNo(copied, "fewer than 50")}: a digit outside code, a link or a fence: - A run that lists fewer than 50 buildings writes nothing.`,
     ]);
@@ -547,41 +505,33 @@ describe("module-docs rule applies as specified", () => {
   });
 
   it("fails history prose", () => {
-    // Arrange
     const history = swap(DOC, "Bus mirrors one upstream.", "Bus mirrors one upstream; search used to rank by name.");
     const present = swap(DOC, "Bus mirrors one upstream.", "Bus mirrors one upstream; search ranks by name.");
 
-    // Act & Assert
     expect(problems(history)).toEqual([`line ${lineNo(history, "used to")}: history phrase "used to"`]);
     expect(problems(present)).toEqual([]);
   });
 
   it("caps a doc at 200 lines, frontmatter included", () => {
-    // Arrange
     const padding = (n: number) => "- A rule the code keeps.\n".repeat(n);
     const room = MAX_LINES - parseDoc(DOC).lineCount;
     const atCap = swap(DOC, "## Open questions", `${padding(room)}## Open questions`);
     const overCap = swap(DOC, "## Open questions", `${padding(room + 1)}## Open questions`);
 
-    // Act & Assert
     expect(problems(atCap)).toEqual([]);
     expect(problems(overCap)).toEqual(["201 lines, the cap is 200"]);
   });
 
   it("fails a relative link that does not resolve; anchors and URLs are not checked", () => {
-    // Arrange
     const broken = swap(DOC, "- [ADR 0010]", "- [Gone](../how-to/gone.md)\n- [Site](https://example.com) and [Top](#context)\n- [ADR 0010]");
 
-    // Act & Assert
     expect(problems(broken)).toEqual([`line ${lineNo(broken, "gone.md")}: link ../how-to/gone.md does not resolve`]);
   });
 
   it("names the rules file and the path it lacks, or the pointer it lacks", () => {
-    // Arrange
     const noTests = swap(RULES, '  - "__tests__/nest/bus/**"\n', "");
     const noPointer = swap(RULES, "Read `docs/explanation/bus-architecture.md` first.", "Read the doc first.");
 
-    // Act & Assert
     expect(moduleDocViolations({ ...INPUT, rules: noTests })).toEqual([".claude/rules/bus.md: paths lacks __tests__/nest/bus/**"]);
     expect(moduleDocViolations({ ...INPUT, rules: noPointer })).toEqual([
       ".claude/rules/bus.md: does not point to docs/explanation/bus-architecture.md",
@@ -590,14 +540,11 @@ describe("module-docs rule applies as specified", () => {
   });
 
   it("wants the MD043 override to name the template and exactly the feature modules' docs", () => {
-    // Arrange
     const config = (filter: string[]) => `{\n  // the module docs\n  "overrides": [{ "filter": ${JSON.stringify(filter)}, "config": {} }]\n}`;
 
-    // Act
     const exact = overrideFilterViolations(config(["_module-template.md", "explanation/ad-architecture.md", "explanation/bus-architecture.md"]), ["ad", "bus"]);
     const missing = overrideFilterViolations(config(["_module-template.md", "explanation/ad-architecture.md"]), ["ad", "bus"]);
 
-    // Assert
     expect(exact).toEqual([]);
     expect(missing).toEqual([
       'docs/.markdownlint-cli2.jsonc: overrides[0].filter is ["_module-template.md","explanation/ad-architecture.md"], expected ["_module-template.md","explanation/ad-architecture.md","explanation/bus-architecture.md"]',
@@ -610,15 +557,12 @@ describe("module docs", () => {
   const modules = featureModules(files);
 
   it.each(modules)("of %s: the doc, its index entry and its rules file conform", (module) => {
-    // Act
     const violations = moduleDocViolations(realModuleInput(module));
 
-    // Assert
     expect(violations).toEqual([]);
   });
 
   it("share their structure checks with docs/_module-template.md", () => {
-    // Act
     const violations = docViolations(readSource(MODULE_TEMPLATE), {
       file: MODULE_TEMPLATE,
       title: TEMPLATE_TITLE,
@@ -626,15 +570,12 @@ describe("module docs", () => {
       exists: existsInRepo,
     });
 
-    // Assert
     expect(violations).toEqual([]);
   });
 
   it("of exactly the feature modules are what the MD043 override checks, with the template", () => {
-    // Act
     const violations = overrideFilterViolations(readSource(MD_CONFIG), modules);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 });

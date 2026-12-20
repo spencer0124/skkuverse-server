@@ -128,10 +128,8 @@ function crashingAtHeader(real: Db): Db {
 
 describe("parts.create and parts.push (ADR 0013, D1)", () => {
   it("stores each part under `<dataset>/<key>@<sha256 prefix>` and a header manifest ordered by key", async () => {
-    // Act
     const result = await parts.create(db, DATASET, [partOf(weekday2), partOf(weekday1)], { by: ALICE, now: NOW, note: "import" });
 
-    // Assert
     expect(result).toEqual({ ok: true, revision: 1 });
     expect(await storedParts()).toEqual([
       { _id: partIdOf(weekday1), dataset: DATASET, key: "1-weekday", sha256: sha256Of(weekday1), data: weekday1, savedAt: NOW, savedBy: ALICE },
@@ -149,14 +147,11 @@ describe("parts.create and parts.push (ADR 0013, D1)", () => {
   });
 
   it("stores an identical part once across revisions, both manifests naming it", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     const changed = table("2", "weekday", ["05:31", "05:50"]);
 
-    // Act
     const result = await parts.push(db, DATASET, [partOf(weekday1), partOf(changed)], { baseRevision: 1, by: ALICE, now: NOW });
 
-    // Assert
     expect(result).toEqual({ ok: true, revision: 2 });
     expect((await storedParts()).map((part) => part._id)).toEqual([partIdOf(weekday1), partIdOf(weekday2), partIdOf(changed)].sort());
     const [first, second] = (await store.history(db, DATASET)).reverse();
@@ -165,15 +160,12 @@ describe("parts.create and parts.push (ADR 0013, D1)", () => {
   });
 
   it("stops at an existing id whose full hash differs, overwriting nothing and writing no header", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     const impostor = { _id: partIdOf(weekday2), dataset: DATASET, key: "2-weekday", sha256: "f".repeat(64), data: { other: true }, savedAt: NOW, savedBy: ALICE };
     await db.collection("dataset_parts").insertOne(impostor as never);
 
-    // Act
     const result = await parts.push(db, DATASET, [partOf(weekday1), partOf(weekday2)], { baseRevision: 1, by: ALICE, now: NOW });
 
-    // Assert
     expect(result).toEqual({ ok: false, reason: "collision", partId: partIdOf(weekday2) });
     expect(await db.collection("dataset_parts").findOne({ _id: partIdOf(weekday2) as never })).toEqual(impostor);
     expect(await store.readDataset(db, DATASET)).toMatchObject({ revision: 1 });
@@ -181,14 +173,11 @@ describe("parts.create and parts.push (ADR 0013, D1)", () => {
   });
 
   it("leaves the served revision unchanged, naming only stored parts, when the run dies after the parts", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     const changed = table("1", "weekday", ["06:00"]);
 
-    // Act
     const pushed = parts.push(crashingAtHeader(db), DATASET, [partOf(changed), partOf(weekday2)], { baseRevision: 1, by: ALICE, now: NOW });
 
-    // Assert
     await expect(pushed).rejects.toThrow("process killed");
     expect(await store.readDataset(db, DATASET)).toMatchObject({ revision: 1 });
     const named = (await manifestOf()).map((entry) => entry.partId);
@@ -198,10 +187,8 @@ describe("parts.create and parts.push (ADR 0013, D1)", () => {
   });
 
   it("creates the { dataset: 1 } index on dataset_parts", async () => {
-    // Act
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
 
-    // Assert
     const keys = (await db.collection("dataset_parts").indexes()).map((index) => index.key);
     expect(keys).toContainEqual({ dataset: 1 });
   });
@@ -209,7 +196,6 @@ describe("parts.create and parts.push (ADR 0013, D1)", () => {
 
 describe("parts garbage collection", () => {
   it("deletes a pruned revision's part once no retained revision names it, and keeps every part a retained one names", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     const later = new Date(NOW.getTime() + 2 * HOUR_MS);
     for (let revision = 2; revision <= 50; revision++) {
@@ -217,10 +203,8 @@ describe("parts garbage collection", () => {
     }
     const keptBefore51 = (await storedParts()).map((part) => part._id);
 
-    // Act
     await parts.push(db, DATASET, [partOf(weekday1), partOf(table("2", "weekday", ["r51"]))], { baseRevision: 50, by: ALICE, now: later });
 
-    // Assert
     expect(keptBefore51).toContain(partIdOf(weekday2));
     const ids = (await storedParts()).map((part) => part._id);
     expect(ids).not.toContain(partIdOf(weekday2));
@@ -231,7 +215,6 @@ describe("parts garbage collection", () => {
   });
 
   it("keeps an unnamed part younger than one hour and a part of another dataset", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60 * 1000);
     const orphan = (id: string, dataset: string, savedAt: Date) => ({ _id: id, dataset, key: "x", sha256: "0".repeat(64), data: {}, savedAt, savedBy: ALICE });
@@ -241,24 +224,19 @@ describe("parts garbage collection", () => {
       orphan("other/x@old", "other", at(0)),
     ] as never[]);
 
-    // Act
     await parts.push(db, DATASET, [partOf(table("1", "weekday", ["07:00"]))], { baseRevision: 1, by: ALICE, now: at(120) });
 
-    // Assert
     const ids = (await db.collection("dataset_parts").find({}).toArray()).map((part) => part._id);
     expect(ids).toEqual(expect.arrayContaining([`${DATASET}/x@young`, "other/x@old", partIdOf(weekday1)]));
     expect(ids).not.toContain(`${DATASET}/x@old`);
   });
 
   it("never deletes a part the current header names, even when its history entry is missing", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     await db.collection("dataset_revisions").deleteOne({ _id: `${DATASET}@1` as never });
 
-    // Act
     const result = await parts.collectGarbage(db, DATASET, { now: new Date(NOW.getTime() + 3 * HOUR_MS) });
 
-    // Assert
     expect(result).toEqual({ deleted: 0 });
     expect((await storedParts()).map((part) => part._id)).toEqual([partIdOf(weekday1)]);
   });
@@ -287,16 +265,13 @@ describe("parts.push over a part an earlier run left unnamed", () => {
   }
 
   it("keeps a re-found orphan part through a garbage collection that runs before the push's header names it", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     const changed = table("1", "weekday", ["06:00"]);
     await expect(parts.push(crashingAtHeader(db), DATASET, [partOf(changed)], { baseRevision: 1, by: ALICE, now: NOW })).rejects.toThrow("process killed");
     const later = new Date(NOW.getTime() + 2 * HOUR_MS);
 
-    // Act
     const result = await parts.push(collectingAtHeader(db, later), DATASET, [partOf(changed)], { baseRevision: 1, by: ALICE, now: later });
 
-    // Assert
     expect(result).toEqual({ ok: true, revision: 2 });
     expect(await db.collection("dataset_parts").findOne({ _id: partIdOf(changed) as never })).toMatchObject({ data: changed, savedAt: later });
     expect((await parts.readParts(db, (await store.readDataset(db, DATASET)).data)).missing).toEqual([]);
@@ -310,18 +285,15 @@ describe("a garbage collection that fails after the header is written", () => {
   }
 
   it("leaves rollback and copy reporting the revision they stored, with the failure", async () => {
-    // Arrange
     await parts.create(db, DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     await parts.push(db, DATASET, [partOf(weekday2)], { baseRevision: 1, by: ALICE, now: NOW });
     await parts.create(devDb(), DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     await breakGarbageCollection(db);
     await breakGarbageCollection(devDb());
 
-    // Act
     const rolledBack = await parts.rollback(db, DATASET, 1, { baseRevision: 2, by: ALICE, now: NOW });
     const copied = await parts.copy(db, devDb(), DATASET, { sourceRevision: 3, baseRevision: 1, by: ALICE, now: NOW });
 
-    // Assert
     expect(rolledBack).toMatchObject({ ok: true, revision: 3, garbageError: expect.stringMatching(/^MongoServerError: /) });
     expect(copied).toMatchObject({ ok: true, revision: 2, garbageError: expect.stringMatching(/^MongoServerError: /) });
     expect(await revisionIn(db)).toBe(3);
@@ -363,13 +335,10 @@ const partCountIn = (target: Db) => target.collection("dataset_parts").countDocu
 
 describe("npm run data, a parted dataset", () => {
   it("pull writes the working file and one file per part under .data/<target>/<dataset>/", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
 
-    // Act
     const result = await data(["pull", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(readJson(path.join(workingDir("dev"), "working.json"))).toEqual({
       dataset: DATASET,
@@ -383,7 +352,6 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("push keys each part by keyOf, reports every key, and stores the next revision", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2), partOf(holiday1)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     fs.renameSync(partFile("dev", "1-weekday.json"), partFile("dev", "renamed.json"));
@@ -391,10 +359,8 @@ describe("npm run data, a parted dataset", () => {
     fs.rmSync(partFile("dev", "1-holiday.json"));
     writeJson(partFile("dev", "new.json"), table("2", "holiday", ["07:00"]));
 
-    // Act
     const result = await data(["push", DATASET, "--note", "line 2 update"]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/unchanged\s+1-weekday/);
     expect(result.out).toMatch(/changed\s+2-weekday\s.*trainCount: 1 -> 2/);
@@ -408,7 +374,6 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("reports a changed part's content differences, read against the stored part, when the catalog describes them", async () => {
-    // Arrange
     const entry = tablesCatalog.datasets[DATASET];
     const changesOf = (was: Table, is: Table) => [`trains +${is.trains.filter((t) => !was.trains.includes(t)).join(",")} -${was.trains.filter((t) => !is.trains.includes(t)).join(",")}`];
     const describing = { ...tablesCatalog, datasets: { [DATASET]: { ...entry, parts: { ...entry.parts, changesOf } } } };
@@ -416,17 +381,14 @@ describe("npm run data, a parted dataset", () => {
     await data(["pull", DATASET], { catalog: describing });
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:45"]));
 
-    // Act
     const result = await data(["push", DATASET, "--dry-run"], { catalog: describing });
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/changed\s+2-weekday\s+same summary, other content; trains \+05:45 -05:31\n/);
     expect(result.out).toMatch(/unchanged\s+1-weekday\n/);
   });
 
   it("reports a changed part whose stored copy fails this checkout's schema, and still pushes", async () => {
-    // Arrange
     const entry = tablesCatalog.datasets[DATASET];
     const changesOf = (was: Table, is: Table) => [`trains ${was.trains.length} -> ${is.trains.length}`];
     const describing = { ...tablesCatalog, datasets: { [DATASET]: { ...entry, parts: { ...entry.parts, changesOf } } } };
@@ -435,25 +397,20 @@ describe("npm run data, a parted dataset", () => {
     await data(["pull", DATASET], { catalog: describing });
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:45"]));
 
-    // Act
     const result = await data(["push", DATASET], { catalog: describing });
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/changed\s+2-weekday\s+same summary, other content; stored part fails this checkout's schema\n/);
     expect(await revisionIn(devDb())).toBe(2);
   });
 
   it("refuses two files with the same key, naming both, and writes nothing", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     writeJson(partFile("dev", "copy.json"), table("1", "weekday", ["09:00"]));
 
-    // Act
     const result = await data(["push", DATASET]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain("1-weekday");
     expect(result.err).toContain("copy.json");
@@ -463,7 +420,6 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("refuses a part the part schema rejects and a set the dataset's checks reject, naming each, and writes nothing", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     writeJson(partFile("dev", "1-weekday.json"), table("1", "weekday", ["5:30"]));
@@ -471,10 +427,8 @@ describe("npm run data, a parted dataset", () => {
     const schemaRun = await data(["push", DATASET]);
     writeJson(partFile("dev", "1-weekday.json"), weekday1);
 
-    // Act
     const coverageRun = await data(["push", DATASET]);
 
-    // Assert
     expect(schemaRun.code).toBe(1);
     expect(schemaRun.err).toContain("1-weekday.json.trains.0");
     expect(coverageRun.code).toBe(1);
@@ -484,14 +438,11 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("reports no change for an unedited directory and writes nothing", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
 
-    // Act
     const result = await data(["push", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/no change/i);
     expect(await revisionIn(devDb())).toBe(1);
@@ -499,15 +450,12 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("stores a part the current revision names again when an unedited directory finds it missing", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     await devDb().collection("dataset_parts").deleteOne({ _id: partIdOf(weekday2) as never });
 
-    // Act
     const result = await data(["push", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).not.toMatch(/no change/i);
     expect(result.out).toMatch(/restored 1 part/);
@@ -517,17 +465,14 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("reports a push stored, with a warning, when the garbage collection after its header fails", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:45"]));
     await devDb().collection("dataset_parts").dropIndex("dataset_1");
     await devDb().collection("dataset_parts").createIndex({ dataset: 1 }, { name: "dataset_1", sparse: true });
 
-    // Act
     const result = await data(["push", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toContain("stored test-tables revision 2 in parts_content_dev.");
     expect(result.out).toMatch(/warning: the garbage collection after the write failed \(MongoServerError: .*\); the next write collects/);
@@ -536,16 +481,13 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("refuses a push from a stale pull, naming the current revision", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     await parts.push(devDb(), DATASET, [partOf(weekday1), partOf(weekday2), partOf(holiday1)], { baseRevision: 1, by: "bob@example.com", now: NOW });
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:59"]));
 
-    // Act
     const result = await data(["push", DATASET]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain("revision 2");
     expect(result.err).toContain("bob@example.com");
@@ -553,16 +495,13 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("refuses a directory pulled from _dev with --prod, and writes nothing", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.create(prodDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET]);
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:59"]));
 
-    // Act
     const result = await data(["push", DATASET, "--prod", "--yes", "--dir", workingDir("dev")]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toMatch(/pulled from the development database/);
     expect(await revisionIn(prodDb())).toBe(1);
@@ -570,16 +509,13 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("writes no part and no header to production without --yes on a non-TTY, or with --dry-run", async () => {
-    // Arrange
     await parts.create(prodDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET, "--prod"]);
     writeJson(partFile("prod", "2-weekday.json"), table("2", "weekday", ["05:59"]));
 
-    // Act
     const unconfirmed = await data(["push", DATASET, "--prod"]);
     const dryRun = await data(["push", DATASET, "--prod", "--yes", "--dry-run"]);
 
-    // Assert
     expect(unconfirmed.code).toBe(1);
     expect(unconfirmed.err).toContain("--yes");
     expect(dryRun.code).toBe(0);
@@ -589,16 +525,13 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("push --create --dir stores revision 1 from a plain directory of part files", async () => {
-    // Arrange
     const dir = path.join(root, "tables");
     fs.mkdirSync(dir);
     writeJson(path.join(dir, "a.json"), weekday2);
     writeJson(path.join(dir, "b.json"), weekday1);
 
-    // Act
     const result = await data(["push", DATASET, "--create", "--dir", dir, "--note", "import"]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/added\s+1-weekday/);
     expect(result.out).toMatch(/added\s+2-weekday/);
@@ -610,16 +543,13 @@ describe("npm run data, a parted dataset", () => {
   });
 
   it("never prints MONGO_URL or any part of it", async () => {
-    // Arrange
     const dir = path.join(root, "tables");
     fs.mkdirSync(dir);
     writeJson(path.join(dir, "1-weekday.json"), weekday1);
     writeJson(path.join(dir, "2-weekday.json"), weekday2);
 
-    // Act
     const runs = [await data(["push", DATASET, "--create", "--dir", dir]), await data(["pull", DATASET]), await data(["push", DATASET])];
 
-    // Assert
     expect(runs.map((r) => r.code)).toEqual([0, 0, 0]);
     for (const { out, err } of runs) {
       expect(out + err).not.toContain(SENTINEL);
@@ -633,15 +563,12 @@ describe("npm run data, a parted dataset's history", () => {
   const changed2 = table("2", "weekday", ["05:31", "05:50"]);
 
   it("rollback stores the earlier revision's manifest as a new revision, every part it names still stored", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.push(devDb(), DATASET, [partOf(weekday1), partOf(changed2)], { baseRevision: 1, by: ALICE, now: NOW });
     const revision1 = (await store.readRevision(devDb(), DATASET, 1)).entry.data;
 
-    // Act
     const result = await data(["rollback", DATASET, "1"]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/changed\s+2-weekday/);
     const header = await store.readDataset(devDb(), DATASET);
@@ -652,16 +579,13 @@ describe("npm run data, a parted dataset's history", () => {
   });
 
   it("rollback refuses a revision that names a part no longer stored, naming it, and writes nothing", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.push(devDb(), DATASET, [partOf(weekday1), partOf(changed2)], { baseRevision: 1, by: ALICE, now: NOW });
     await devDb().collection("dataset_parts").deleteOne({ _id: partIdOf(weekday2) as never });
 
-    // Act
     const viaTool = await data(["rollback", DATASET, "1"]);
     const viaStore = await parts.rollback(devDb(), DATASET, 1, { baseRevision: 2, by: ALICE, now: NOW });
 
-    // Assert
     expect(viaTool.code).toBe(1);
     expect(viaTool.err).toContain(partIdOf(weekday2));
     expect(viaStore).toEqual({ ok: false, reason: "missing-parts", partIds: [partIdOf(weekday2)] });
@@ -669,13 +593,10 @@ describe("npm run data, a parted dataset's history", () => {
   });
 
   it("copy-prod-to-dev copies the parts production's revision names, then the header", async () => {
-    // Arrange
     await parts.create(prodDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
 
-    // Act
     const result = await data(["copy-prod-to-dev", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     const header = await store.readDataset(devDb(), DATASET);
     expect(header).toMatchObject({ revision: 1, data: (await store.readDataset(prodDb(), DATASET)).data });
@@ -686,15 +607,12 @@ describe("npm run data, a parted dataset's history", () => {
   });
 
   it("copy-prod-to-dev writes no header when a part cannot be copied", async () => {
-    // Arrange
     await parts.create(prodDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     const impostor = { _id: partIdOf(weekday2), dataset: DATASET, key: "2-weekday", sha256: "f".repeat(64), data: {}, savedAt: NOW, savedBy: ALICE };
     await devDb().collection("dataset_parts").insertOne(impostor as never);
 
-    // Act
     const result = await data(["copy-prod-to-dev", DATASET]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(partIdOf(weekday2));
     expect(await revisionIn(devDb())).toBeNull();
@@ -702,7 +620,6 @@ describe("npm run data, a parted dataset's history", () => {
   });
 
   it("check reads every part the header names and runs the push checks on them", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.create(prodDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     const passing = await data(["check", DATASET]);
@@ -711,11 +628,9 @@ describe("npm run data, a parted dataset's history", () => {
     const broken = { parts: [(await store.readDataset(prodDb(), DATASET)).data.parts[0]] };
     await prodDb().collection("datasets").updateOne({ _id: DATASET as never }, { $set: { data: broken } });
 
-    // Act
     const failing = await data(["check", DATASET]);
     const uncovered = await data(["check", DATASET, "--prod"]);
 
-    // Assert
     expect(passing.code).toBe(0);
     expect(failing.code).toBe(1);
     expect(failing.err).toContain("1-weekday.trains.0");
@@ -725,29 +640,23 @@ describe("npm run data, a parted dataset's history", () => {
   });
 
   it("records a missing history entry from the header", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.push(devDb(), DATASET, [partOf(weekday1), partOf(changed2)], { baseRevision: 1, by: ALICE, now: NOW });
     await devDb().collection("dataset_revisions").deleteOne({ _id: `${DATASET}@2` as never });
 
-    // Act
     const result = await data(["history", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/repaired: test-tables revision 2/);
     expect((await store.readRevision(devDb(), DATASET, 2)).entry).toMatchObject({ data: (await store.readDataset(devDb(), DATASET)).data });
   });
 
   it("history prints each revision's per-part summary", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.push(devDb(), DATASET, [partOf(weekday1), partOf(changed2)], { baseRevision: 1, by: ALICE, now: NOW });
 
-    // Act
     const result = await data(["history", DATASET]);
 
-    // Assert
     expect(result.code).toBe(0);
     const [second, first] = result.out.split(/^\s*\d+\s+\d{4}-\d{2}-\d{2}T.*$/m).slice(1);
     expect(second).toMatch(/2-weekday\s+\{"trainCount":2\}/);
@@ -777,17 +686,14 @@ describe("npm run data, a dataset whose check reads a parted one", () => {
   };
 
   it("push --create checks it against the parts the target database stores, never the other's", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await parts.create(prodDb(), DATASET, [partOf(weekday1)], { by: ALICE, now: NOW });
     const file = path.join(root, "routes.json");
     writeJson(file, { lines: ["1", "2"] });
 
-    // Act
     const toDev = await data(["push", ROUTES, "--create", "--file", file], { catalog: routesCatalog });
     const toProd = await data(["push", ROUTES, "--create", "--file", file, "--prod", "--yes"], { catalog: routesCatalog });
 
-    // Assert
     expect(toDev.code).toBe(0);
     expect(toProd.code).toBe(1);
     expect(toProd.err).toContain("no stored table runs line 2");
@@ -802,15 +708,12 @@ describe("npm run data, warnings", () => {
   const warningCatalog = { ...tablesCatalog, datasets: { [DATASET]: { ...entry, issuesOf: (tables: Table[]) => [...entry.issuesOf(tables), ...holidayWarnings(tables)] } } };
 
   it("push prints each warning in the report, refuses nothing, and stores the next revision", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2), partOf(holiday1)], { by: ALICE, now: NOW });
     await data(["pull", DATASET], { catalog: warningCatalog });
     writeJson(partFile("dev", "2-weekday.json"), table("2", "weekday", ["05:31", "05:45"]));
 
-    // Act
     const result = await data(["push", DATASET], { catalog: warningCatalog });
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/changed\s+2-weekday/);
     expect(result.out).toMatch(/warning\s+test-tables\s+2\s+line 2 has no holiday table\n/);
@@ -819,28 +722,22 @@ describe("npm run data, warnings", () => {
   });
 
   it("push still refuses on an issue that is not a warning, printing the refusal", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
     await data(["pull", DATASET], { catalog: warningCatalog });
     fs.rmSync(partFile("dev", "2-weekday.json"));
 
-    // Act
     const result = await data(["push", DATASET], { catalog: warningCatalog });
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain("line 2 has no weekday table");
     expect(await revisionIn(devDb())).toBe(1);
   });
 
   it("check prints the stored data's warnings and exits 0", async () => {
-    // Arrange
     await parts.create(devDb(), DATASET, [partOf(weekday1), partOf(weekday2)], { by: ALICE, now: NOW });
 
-    // Act
     const result = await data(["check", DATASET], { catalog: warningCatalog });
 
-    // Assert
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/warning\s+test-tables\s+1\s+line 1 has no holiday table\n/);
     expect(result.out).toMatch(/warning\s+test-tables\s+2\s+line 2 has no holiday table\n/);

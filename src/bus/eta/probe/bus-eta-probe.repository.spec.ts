@@ -34,10 +34,8 @@ beforeEach(() => {
 
 describe("BusEtaProbeRepository.recordSpans", () => {
   it("writes each span by its id into bus_lane_spans, unordered", async () => {
-    // Act
     const written = await repository.recordSpans([SPAN]);
 
-    // Assert
     expect(written).toBe(1);
     expect(dbOf).toHaveBeenCalledWith("bus_campus_test");
     expect(db.collection).toHaveBeenCalledWith("bus_lane_spans");
@@ -45,10 +43,8 @@ describe("BusEtaProbeRepository.recordSpans", () => {
   });
 
   it("writes nothing for an empty batch", async () => {
-    // Act
     const written = await repository.recordSpans([]);
 
-    // Assert
     expect(written).toBe(0);
     expect(coll.bulkWrite).not.toHaveBeenCalled();
   });
@@ -56,19 +52,15 @@ describe("BusEtaProbeRepository.recordSpans", () => {
 
 describe("BusEtaProbeRepository.onModuleInit", () => {
   it("creates the TTL index that expires a span at its expiresAt", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
     expect(coll.createIndex).toHaveBeenCalledWith({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "expiresAt_ttl" });
     expect(coll.createIndex).toHaveBeenCalledTimes(1);
   });
 
   it("SHUTTLE_ETA=off touches no collection", async () => {
-    // Arrange
     config.shuttleEta.enabled = false;
 
-    // Act & Assert
     try {
       await repository.onModuleInit();
       expect(db.collection).not.toHaveBeenCalled();

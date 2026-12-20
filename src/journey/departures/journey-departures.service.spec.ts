@@ -37,28 +37,22 @@ function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBus
 
 describe("JourneyDeparturesService.listDepartures", () => {
   it("answers a busTimetable line from the timetabled-shuttle door", async () => {
-    // Arrange
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("14:30"), run("18:00")] });
     const registry = registryOver(smart);
     const query = { lineId: "campus-inja", boardStopId: "hssc-bus-lot", alightStopId: "nsc-n-center", from: kst("14:10"), until: kst("17:10"), lang: "ko" as const };
 
-    // Act
     const board = await registry.listDepartures("busTimetable", query);
 
-    // Assert
     expect(board.departures.map((departure) => departure.board.runId)).toEqual(["campus-inja|regular|2026-10-20|14:30"]);
     expect(board.nextServiceAt).toEqual(kst("18:00"));
   });
 
   it("answers a subway line from the subway timetable door", async () => {
-    // Arrange
     const query = { lineId: "4", boardStopId: "S1-4-420", alightStopId: "KR-4-443", from: kst("06:20"), until: kst("06:40"), lang: "ko" as const };
 
-    // Act
     const board = await registryOver().listDepartures("subway", query);
 
-    // Assert
     expect(board.departures.map((departure) => [departure.board.runId, departure.alight?.runId])).toEqual([
       ["4/2026-10-20/4517", "4/2026-10-20/4517"],
       ["4/2026-10-20/4519", "4/2026-10-20/4519"],
@@ -67,7 +61,6 @@ describe("JourneyDeparturesService.listDepartures", () => {
   });
 
   it("answers a topis line from the TOPIS door", async () => {
-    // Arrange
     const live = new FakeBusLiveGroupService();
     const predicted = {
       status: "enRoute" as const,
@@ -81,10 +74,8 @@ describe("JourneyDeparturesService.listDepartures", () => {
     cache.values.set("jongro_stations_08", [jongroArrivalDoc({ stationId: "100900046", sequence: "4", term: 9 })]);
     const query = { lineId: "jongro08", boardStopId: "100900046", alightStopId: "100900191", from: kst("19:07"), until: kst("22:07"), lang: "ko" as const };
 
-    // Act
     const board = await registryOver(undefined, { live, cache }).listDepartures("topis", query);
 
-    // Assert
     expect(board.departures.map((departure) => [departure.board.vehicleId, departure.board.expectedArrivalAt])).toEqual([["100000074", new Date("2026-10-20T19:09:09+09:00")]]);
     expect(board.continuation).toEqual({ kind: "headway", headwaySec: 540, serviceEndsAt: null });
   });

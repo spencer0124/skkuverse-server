@@ -32,63 +32,48 @@ describe("BusEtaLivePoller.onModuleInit", () => {
   });
 
   it("SHUTTLE_ETA=off says so once, naming the poller it leaves out", () => {
-    // Arrange
     shuttleEta.enabled = false;
 
-    // Act
     new BusEtaLivePoller(registry, eta, client, clock).onModuleInit();
 
-    // Assert
     expect(logger.info).toHaveBeenCalledTimes(1);
     expect(logger.info).toHaveBeenCalledWith({ event: "bus.eta.disabled", poller: "shuttle-eta-live" }, expect.any(String));
   });
 
   it("SHUTTLE_ETA=off registers nothing", () => {
-    // Arrange
     shuttleEta.enabled = false;
 
-    // Act
     new BusEtaLivePoller(registry, eta, client, clock).onModuleInit();
 
-    // Assert
     expect(registerPoller).not.toHaveBeenCalled();
   });
 
   it("The estimate switch covers bus positions: SHUTTLE_ETA=off makes no probe request", async () => {
-    // Arrange
     shuttleEta.enabled = false;
 
-    // Act
     new BusEtaLivePoller(registry, eta, client, clock).onModuleInit();
 
-    // Assert
     expect(travel.prime).not.toHaveBeenCalled();
     expect(travel.legTime).not.toHaveBeenCalled();
     expect(travel.fetchCorridorRoute).not.toHaveBeenCalled();
   });
 
   it("registers shuttle-eta-live every 60 s, a tick with no sequence making no call", async () => {
-    // Arrange
     shuttleEta.enabled = true;
 
-    // Act
     new BusEtaLivePoller(registry, eta, client, clock).onModuleInit();
 
-    // Assert
     expect(registerPoller.mock.calls.map((c) => [c[2], c[1]])).toEqual([["shuttle-eta-live", 60_000]]);
     await expect((registerPoller.mock.calls[0]![0] as () => Promise<unknown>)()).resolves.toEqual({ calls: 0, written: 0 });
   });
 
   it("Never read: a tick while the stops were never read rejects, asking NAVER and TOPIS nothing", async () => {
-    // Arrange
     shuttleEta.enabled = true;
     travel.sequences.mockRejectedValueOnce(NEVER_READ);
     new BusEtaLivePoller(registry, eta, client, clock).onModuleInit();
 
-    // Act
     const tick = (registerPoller.mock.calls[0]![0] as () => Promise<unknown>)();
 
-    // Assert
     await expect(tick).rejects.toBe(NEVER_READ);
     expect(travel.fetchOffsets).not.toHaveBeenCalled();
     expect(travel.prime).not.toHaveBeenCalled();

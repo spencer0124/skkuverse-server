@@ -74,19 +74,16 @@ export class NoticesRateLimitMiddleware {
 const unrelated = map.handlerFor(name);`;
 
   it("reads each middleware's literal class and the middlewares a module applies", () => {
-    // Act & Assert
     expect(handlerBindings("x.middleware.ts", MIDDLEWARE)).toEqual([{ middleware: "NoticesRateLimitMiddleware", limitClass: "notices" }]);
     expect(appliedMiddlewares("x.module.ts", "class M { configure(c) { c.apply(A, B).forRoutes('x'); c.apply(C).forRoutes('y'); } }")).toEqual(["A", "B", "C"]);
   });
 
   it("flags a class no middleware asks for, and one whose middleware no module applies", () => {
-    // Arrange
     const bindings = [
       { middleware: "GeneralRateLimitMiddleware", limitClass: "general" },
       { middleware: "ExtraRateLimitMiddleware", limitClass: "extra" },
     ];
 
-    // Act & Assert
     expect(unboundClasses(["general", "notices", "extra"], bindings, ["GeneralRateLimitMiddleware"])).toEqual(["notices", "extra"]);
   });
 
@@ -95,27 +92,23 @@ const unrelated = map.handlerFor(name);`;
     ["drives a subset", 'it.each(["general"])("refuses %s", async (c) => { expect(refusal?.status).toBe(429); });', false],
     ["iterates every class without a 429", 'it.each(RATE_LIMIT_CLASSES)("hands out %s", (c) => { expect(first).toBe(second); });', false],
   ])("reads a contract that %s", (_case, source, drives) => {
-    // Act & Assert
     expect(drivesEveryClassTo429("x.contract.ts", source)).toBe(drives);
   });
 });
 
 describe("rate-limit classes", () => {
   it("are each asked for by a limiter middleware that a module applies", () => {
-    // Arrange
     const middlewares = filesUnder("src/http").filter((f) => f.endsWith("-rate-limit.middleware.ts"));
     const bindings = middlewares.flatMap((f) => handlerBindings(f, readSource(f)));
     const applied = filesUnder("src")
       .filter((f) => f.endsWith(".module.ts"))
       .flatMap((f) => appliedMiddlewares(f, readSource(f)));
 
-    // Act & Assert
     expect(bindings.length).toBeGreaterThanOrEqual(RATE_LIMIT_CLASSES.length);
     expect(unboundClasses(RATE_LIMIT_CLASSES, bindings, applied)).toEqual([]);
   });
 
   it("are each driven to 429 by the contract every implementation set runs", () => {
-    // Act & Assert
     expect(drivesEveryClassTo429(CONTRACT, readSource(CONTRACT))).toBe(true);
     expect(implementationFolders().filter((folder) => contractRunnersIn(folder, "describeRateLimitPolicyContract").length === 0)).toEqual([]);
   });

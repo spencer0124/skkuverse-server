@@ -20,41 +20,32 @@ export function unlistedTtlFiles(files: ReadonlyArray<readonly [string, string]>
 
 describe("the TTL index rule applies as specified", () => {
   it("refuses a file outside the list that names expireAfterSeconds", () => {
-    // Arrange
     const files = [
       ["src/notices/notices.repository.ts", "createIndex({ a: 1 }, { expireAfterSeconds: 60 })"],
       ["src/bus/cache/bus-cache.repository.ts", "createIndex({ a: 1 }, { expireAfterSeconds: 60 })"],
       ["src/map/map.repository.ts", "createIndex({ a: 1 })"],
     ] as const;
 
-    // Act
     const found = unlistedTtlFiles(files, ["src/bus/cache/bus-cache.repository.ts"]);
 
-    // Assert
     expect(found).toEqual(["src/notices/notices.repository.ts"]);
   });
 });
 
 describe("src/", () => {
   it("names expireAfterSeconds only in the listed repositories", () => {
-    // Arrange
     const files = sourceFiles().map((file) => [file, readSource(file)] as const);
 
-    // Act
     const found = unlistedTtlFiles(files, Object.keys(TTL_REPOSITORIES));
 
-    // Assert
     expect(found).toEqual([]);
   });
 
   it("lists only repositories that still hold a TTL index", () => {
-    // Arrange
     const sources = new Map(sourceFiles().map((file) => [file, readSource(file)]));
 
-    // Act
     const stale = Object.keys(TTL_REPOSITORIES).filter((file) => !(sources.get(file) ?? "").includes("expireAfterSeconds"));
 
-    // Assert
     expect(stale).toEqual([]);
   });
 });

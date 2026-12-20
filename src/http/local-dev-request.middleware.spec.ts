@@ -22,10 +22,8 @@ function run(headers: Record<string, string>): { status: number | undefined; bod
 
 describe("LocalDevRequestMiddleware.use (ADR 0023, D2)", () => {
   it.each(["localhost:3000", "localhost", "127.0.0.1:3000", "127.0.0.2", "[::1]:3000", "[::1]", "[0:0:0:0:0:0:0:1]:3000", "[::ffff:127.0.0.1]:3000"])("passes a request for %s", (host) => {
-    // Act
     const outcome = run({ host });
 
-    // Assert
     expect(outcome).toEqual({ status: undefined, body: undefined, passed: true });
   });
 
@@ -38,26 +36,21 @@ describe("LocalDevRequestMiddleware.use (ADR 0023, D2)", () => {
     ["Via", { via: "1.1 tunnel" }],
     ["CF-Connecting-IP", { "cf-connecting-ip": "203.0.113.7" }],
   ])("refuses a request carrying %s", (_name, headers) => {
-    // Act
     const outcome = run({ host: "localhost:3000", ...headers });
 
-    // Assert
     expect(outcome.passed).toBe(false);
     expect(outcome.status).toBe(403);
     expect(outcome.body).toEqual({ error: { code: "LOCAL_DEV_ONLY", message: "A local-development server answers requests from this machine only" } });
   });
 
   it.each(["rebind.example:3000", "192.168.0.10:3000", "localhost.evil.test", "0.0.0.0:3000", "[::]:3000", "[::ffff:192.168.0.10]:3000", "127.0.0.1:3000@rebind.example", "127.0.0.1/@rebind.example", "127.0.0.1\\@rebind.example", "127.0.0.1#.rebind.example", "localhost?.rebind.example", ""])("refuses a request for the host %j", (host) => {
-    // Act
     const outcome = run({ host });
 
-    // Assert
     expect(outcome.passed).toBe(false);
     expect(outcome.status).toBe(403);
   });
 
   it("refuses a request without a Host header", () => {
-    // Act & Assert
     expect(run({}).status).toBe(403);
   });
 });
@@ -75,10 +68,8 @@ describe("LocalDevRequestMiddleware.use against cross-site requests", () => {
     ["an address typed in the address bar", { "sec-fetch-site": "none" }],
     ["a same-site request", { "sec-fetch-site": "same-site" }],
   ])("passes %s", (_case, headers) => {
-    // Act
     const outcome = run({ host, ...headers });
 
-    // Assert
     expect(outcome).toEqual({ status: undefined, body: undefined, passed: true });
   });
 
@@ -92,10 +83,8 @@ describe("LocalDevRequestMiddleware.use against cross-site requests", () => {
     ["a cross-site request without an Origin", { "sec-fetch-site": "cross-site" }],
     ["a website's origin that claims to be same-origin", { origin: "https://evil.example", "sec-fetch-site": "same-origin" }],
   ])("refuses %s", (_case, headers) => {
-    // Act
     const outcome = run({ host, ...headers });
 
-    // Assert
     expect(outcome.passed).toBe(false);
     expect(outcome.status).toBe(403);
     expect(outcome.body).toEqual({ error: { code: "LOCAL_DEV_ONLY", message: "A local-development server answers requests from this machine only" } });

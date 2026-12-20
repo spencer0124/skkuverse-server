@@ -69,7 +69,6 @@ describe("scope-entries rule applies as specified", () => {
   const routeFiles = new Map([["GET ad/placements", ["src/ad/placements/ad-placements.controller.ts"]]]);
 
   it("reads an entry's leading path, the importer of an arrow entry, and a route's controller", () => {
-    // Arrange
     const entries = [
       "src/building/x.ts: label",
       "src/bus/a.ts → src/building/b",
@@ -79,10 +78,8 @@ describe("scope-entries rule applies as specified", () => {
       "GET nowhere",
     ];
 
-    // Act
     const files = entries.map((e) => entryFiles(e, routeFiles));
 
-    // Assert
     expect(files).toEqual([
       ["src/building/x.ts"],
       ["src/bus/a.ts"],
@@ -94,16 +91,13 @@ describe("scope-entries rule applies as specified", () => {
   });
 
   it("flags entries in a folder scope, its __tests__/nest/ tests, a file scope and a route", () => {
-    // Arrange
     const lists = new Map([
       ["allowlists/a.json", ["src/building/x.ts: label", "src/buildings/y.ts", "__tests__/nest/building/z.ts"]],
       ["allowlists/b.json", ["src/infra/config.ts: label", "src/infra/db.ts: label", "GET ad/placements"]],
     ]);
 
-    // Act
     const found = scopedEntries(lists, ["src/building/", "src/infra/config.ts", "src/ad/"], routeFiles);
 
-    // Assert
     expect(found).toEqual([
       "allowlists/a.json: src/building/x.ts: label",
       "allowlists/a.json: __tests__/nest/building/z.ts",
@@ -115,24 +109,18 @@ describe("scope-entries rule applies as specified", () => {
 
 describe("module scopes", () => {
   it("are each top-level folder of src/ and each .ts file at its root", () => {
-    // Arrange
     const files = ["src/a/x.ts", "src/a/b/y.json", "src/b/z.ts", "src/main.ts", "src/types.d.ts", "src/notes.json"];
 
-    // Act
     const scopes = moduleScopes(files);
 
-    // Assert
     expect(scopes).toEqual(["src/a/", "src/b/", "src/main.ts", "src/types.d.ts"]);
   });
 
   it("carry no allowlist or boundary-ignores entry", () => {
-    // Arrange
     const lists = ratchetLists();
 
-    // Act
     const found = scopedEntries(lists, moduleScopes(), routeFilesOf(sourceFiles()));
 
-    // Assert
     expect(found).toEqual([]);
   });
 });

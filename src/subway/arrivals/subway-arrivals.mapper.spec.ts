@@ -82,10 +82,8 @@ const call = (status: Call["status"], basis: Call["basis"], instants: Partial<Ca
 
 describe("toSubwayStationArrivals", () => {
   it("names the station by its slug, its line, each direction and its neighbors in Korean, and serves each train as a call", () => {
-    // Act
     const response = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     expect(response).toEqual({
       station: { id: "hyehwa", name: "혜화", coords: { lat: 37.582336, lng: 127.001844 } },
       lines: [
@@ -122,14 +120,11 @@ describe("toSubwayStationArrivals", () => {
   });
 
   it("serves a train stored as the first of its service day as the first", () => {
-    // Arrange
     const [first, ...rest] = DOC.directions.down;
     const doc: SubwayArrivalsDoc = { ...DOC, directions: { up: [], down: [{ ...first!, isFirstTrain: true }, ...rest] } };
 
-    // Act
     const response = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     const down = response.lines[0]?.directions.find((d) => d.direction === "down");
     expect(down?.trains.map((t) => [t.trainNo, t.isFirstRun])).toEqual([
       ["4171", true],
@@ -164,10 +159,8 @@ describe("toSubwayStationArrivals", () => {
     };
 
     it("serves its estimate as expected, its timetable pair as scheduled, its last-run and express flags, and no departure estimate", () => {
-      // Act
       const { train: served4173 } = served(train({}));
 
-      // Assert
       expect(served4173).toEqual({
         status: "enRoute",
         expectedArrivalAt: "2026-10-16T20:45:31+09:00",
@@ -188,7 +181,6 @@ describe("toSubwayStationArrivals", () => {
     });
 
     it("serves the platform's generatedAt at +09:00 to the second", () => {
-      // Act & Assert
       expect(served(train({})).generatedAt).toBe("2026-10-16T20:41:07+09:00");
     });
 
@@ -196,18 +188,14 @@ describe("toSubwayStationArrivals", () => {
       ["live", "provider"],
       ["estimated", "estimate"],
     ] as const)("serves a %s train's time as expected, its basis %s", (source, basis) => {
-      // Act
       const call4173 = served(train({ source }))?.train;
 
-      // Assert
       expect([call4173?.basis, call4173?.expectedArrivalAt, call4173?.scheduledArrivalAt]).toEqual([basis, "2026-10-16T20:45:31+09:00", "2026-10-16T20:44:30+09:00"]);
     });
 
     it("serves a scheduled train's time as scheduled only, from the timetable", () => {
-      // Act
       const call4173 = served(train({ source: "scheduled", arrivalAt: new Date("2026-10-16T11:44:30Z"), position: null }))?.train;
 
-      // Assert
       expect([call4173?.status, call4173?.basis, call4173?.expectedArrivalAt, call4173?.scheduledArrivalAt, call4173?.scheduledDepartureAt]).toEqual([
         "scheduled",
         "timetable",
@@ -218,32 +206,25 @@ describe("toSubwayStationArrivals", () => {
     });
 
     it("serves a scheduled train at its origin, which has no arrival, by its scheduled departure", () => {
-      // Act
       const call4173 = served(train({ source: "scheduled", arrivalAt: new Date("2026-10-16T11:45:00Z"), position: null, scheduledArrivalAt: null }))?.train;
 
-      // Assert
       expect([call4173?.expectedArrivalAt, call4173?.scheduledArrivalAt, call4173?.scheduledDepartureAt]).toEqual([null, null, "2026-10-16T20:45:00+09:00"]);
     });
 
     it("serves null for each field a train stored before them lacks, and a scheduled one's time as its scheduled arrival", () => {
-      // Act
       const estimated = served(legacyTrain({})).train;
       const scheduled = served(legacyTrain({ source: "scheduled", position: null })).train;
 
-      // Assert
       expect([estimated?.isLastRun, estimated?.scheduledArrivalAt, estimated?.scheduledDepartureAt, estimated?.stopsAway]).toEqual([null, null, null, 4]);
       expect([scheduled?.expectedArrivalAt, scheduled?.scheduledArrivalAt, scheduled?.scheduledDepartureAt]).toEqual([null, "2026-10-16T20:45:31+09:00", null]);
     });
 
     it("names its run by the platform's line, the document's service date and its train number", () => {
-      // Arrange
       const platform = SUNGKYUNKWAN.platforms[0] as SubwayPlatform;
       const doc: SubwayArrivalsDoc = { ...DOC, _id: platform.id, serviceDate: "2026-10-15", directions: { up: [train({ trainNo: "0493" })], down: [] } };
 
-      // Act
       const [line] = toSubwayStationArrivals(SUNGKYUNKWAN, [{ platform, doc }], { lang: "ko", registry: REGISTRY, coords: null }).lines;
 
-      // Assert
       expect(line?.directions[0]?.trains[0]?.runId).toBe("1/2026-10-15/0493");
     });
   });
@@ -252,31 +233,24 @@ describe("toSubwayStationArrivals", () => {
     ["en", "Hyehwa", "Line 4", ["Toward Buramsan / Jinjeop", "Toward Oido / Ansan"]],
     ["zh", "惠化", "4号线", ["佛岩山·榛接方向", "乌耳岛·安山方向"]],
   ] as const)("labels the station, its line and its directions in %s", (lang, stationName, lineName, directionNames) => {
-    // Act
     const response = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang, registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     const [line] = response.lines;
     expect([response.station.name, line?.line.name, line?.directions.map((d) => d.name)]).toEqual([stationName, lineName, directionNames]);
   });
 
   it.each(["ko", "en", "zh"] as const)("serves the station's coords as it is handed them, the same in %s", (lang) => {
-    // Arrange
     const coords = { lat: 37.300349, lng: 126.97075 };
     const platform = SUNGKYUNKWAN.platforms[0] as SubwayPlatform;
 
-    // Act
     const response = toSubwayStationArrivals(SUNGKYUNKWAN, [{ platform, doc: { ...DOC, _id: platform.id } }], { lang, registry: REGISTRY, coords });
 
-    // Assert
     expect(response.station).toEqual({ id: "sungkyunkwan", name: { ko: "성균관대", en: "Sungkyunkwan Univ.", zh: "成均馆大学" }[lang], coords });
   });
 
   it("serves null coords when it is handed none, and the rest of the station as before", () => {
-    // Act
     const response = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: null });
 
-    // Assert
     expect(response.station).toEqual({ id: "hyehwa", name: "혜화", coords: null });
     expect(response.lines.map((line) => line.platformId)).toEqual(["S1-4-420"]);
   });
@@ -289,25 +263,19 @@ describe("toSubwayStationArrivals", () => {
     [SUNGKYUNKWAN, "en", [["Hwaseo", "Uiwang"], ["Uiwang", "Hwaseo"]]],
     [SUNGKYUNKWAN, "zh", [["华西", "义王"], ["义王", "华西"]]],
   ] as const)("names $0.id's previous and next stations, up then down, in %s", (station, lang, neighborNames) => {
-    // Arrange
     const platform = station.platforms[0] as SubwayPlatform;
 
-    // Act
     const response = toSubwayStationArrivals(station, [{ platform, doc: { ...DOC, _id: platform.id } }], { lang, registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     expect(response.lines[0]?.directions.map((d) => [d.previousStation?.name, d.nextStation?.name])).toEqual(neighborNames);
   });
 
   it("serves one line entry per platform, in the station's order, each with its own document's generatedAt", () => {
-    // Arrange
     const transfer: SubwayStation = { ...HYEHWA, id: "transfer", platforms: [HYEHWA_PLATFORM, SUNGKYUNKWAN.platforms[0] as SubwayPlatform] };
     const stale = { ...DOC, _id: "KR-1-P153", generatedAt: new Date("2026-10-16T11:30:00Z"), directions: { up: [], down: [] } };
 
-    // Act
     const response = toSubwayStationArrivals(transfer, transfer.platforms.map((platform, i) => ({ platform, doc: i === 0 ? DOC : stale })), { lang: "en", registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     expect(response.lines.map((l) => [l.line.code, l.line.marker.text, l.line.color, l.platformId, l.generatedAt])).toEqual([
       ["4", "4", "00A5DE", "S1-4-420", "2026-10-16T20:41:00+09:00"],
       ["1", "1", "0052A4", "KR-1-P153", "2026-10-16T20:30:00+09:00"],
@@ -319,26 +287,20 @@ describe("toSubwayStationArrivals", () => {
     ["en", "Shinbundang Line", "신"],
     ["zh", "新盆唐线", "新"],
   ] as const)("serves a named line's name and marker text in %s, its colors in every language", (lang, name, text) => {
-    // Arrange
     const jeongja = findSubwayStation("jeongja", REGISTRY) as SubwayStation;
     const platform = jeongja.platforms[0] as SubwayPlatform;
 
-    // Act
     const response = toSubwayStationArrivals(jeongja, [{ platform, doc: { ...DOC, _id: platform.id } }], { lang, registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     expect(response.lines[0]?.line).toEqual({ code: "D1", name, color: "D4003B", marker: { text, color: "D4003B" } });
   });
 
   it("serves null for a previous and a next station it has no name for, not a 500, as a topology pushed ahead of a deploy may drop the entry that named it, and the rest of the direction as before", () => {
-    // Arrange
     const up = { ...HYEHWA_PLATFORM.directions.up, upstreamPlatformIds: ["S1-4-498", "S1-4-422", "S1-4-423"], nextPlatformId: "S1-4-499" };
     const platform: SubwayPlatform = { ...HYEHWA_PLATFORM, directions: { ...HYEHWA_PLATFORM.directions, up } };
 
-    // Act
     const response = toSubwayStationArrivals(HYEHWA, [{ platform, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
 
-    // Assert
     const [upDirection, downDirection] = response.lines[0]?.directions ?? [];
     expect([upDirection?.previousStation, upDirection?.nextStation]).toEqual([null, null]);
     expect([upDirection?.name, upDirection?.trains.map((train) => train.trainNo)]).toEqual(["불암산·진접 방면", ["4674", "4676"]]);
@@ -348,14 +310,11 @@ describe("toSubwayStationArrivals", () => {
 
 describe("toPlatformCalls", () => {
   it("is every train of the platform's document, up then down, as the call the station board serves for it, by its run", () => {
-    // Arrange
     const served = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
     const boardCalls = served.lines[0]!.directions.flatMap((direction) => direction.trains.map(({ trainNo: _trainNo, ...train }) => train));
 
-    // Act
     const calls = toPlatformCalls({ platform: HYEHWA_PLATFORM, doc: DOC });
 
-    // Assert
     expect(calls.map(toCall)).toEqual(boardCalls);
     expect(calls.map((each) => each.runId)).toEqual(["4/2026-10-16/4674", "4/2026-10-16/4676", "4/2026-10-16/4171", "4/2026-10-16/4173", "4/2026-10-16/4175"]);
     expect(calls[0]?.expectedArrivalAt).toEqual(new Date("2026-10-16T11:42:50Z"));

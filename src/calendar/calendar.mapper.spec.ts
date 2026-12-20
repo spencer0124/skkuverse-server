@@ -9,7 +9,6 @@ describe("toSchoolRestDayLabel", () => {
     ["건학기념일", "건학기념일"],
     ["개교기념일(대학원)", "개교기념일(대학원)"],
   ])("%s is shown as %s", (title, label) => {
-    // Act & Assert
     expect(toSchoolRestDayLabel(title)).toBe(label);
   });
 });

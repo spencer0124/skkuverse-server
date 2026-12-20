@@ -35,10 +35,8 @@ afterEach(() => {
 
 describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
   it("reads every placed notice in one find, with only the fields the map uses, within the hot-read bound", async () => {
-    // Act
     const rows = await repository.listPlacedNotices();
 
-    // Assert
     expect(rows).toEqual([ROW]);
     expect(mongoCollection).toHaveBeenCalledWith(config.notices.dbName, "notices");
     expect(find.mock.calls[0]).toEqual([
@@ -55,37 +53,30 @@ describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
   });
 
   it("reads once every five minutes, and hands back the same rows in between", async () => {
-    // Arrange
     const first = await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS - 1);
     const within = await repository.listPlacedNotices();
 
-    // Act
     jest.advanceTimersByTime(1);
     await repository.listPlacedNotices();
 
-    // Assert
     expect(within).toBe(first);
     expect(find).toHaveBeenCalledTimes(2);
   });
 
   it("serves the last rows when a reload fails within the hour, and rejects a first read that fails", async () => {
-    // Arrange
     await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS);
     toArray.mockRejectedValue(new Error("cluster unreachable"));
 
-    // Act & Assert
     await expect(repository.listPlacedNotices()).resolves.toEqual([ROW]);
     await expect(new NoticesV2PlacesRepository().listPlacedNotices()).rejects.toThrow("cluster unreachable");
   });
 
   it("leaves out and logs a document that does not parse, by its id, once an hour for the same set", async () => {
-    // Arrange
     const untitled = { ...ROW, _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e2"), title: undefined };
     toArray.mockResolvedValue([ROW, untitled]);
 
-    // Act
     const rows = await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS);
     await repository.listPlacedNotices();
@@ -94,7 +85,6 @@ describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
     await repository.listPlacedNotices();
     await new Promise(setImmediate);
 
-    // Assert
     expect(rows).toEqual([ROW]);
     expect(find).toHaveBeenCalledTimes(3);
     expect(mockLogger.warn).toHaveBeenCalledTimes(2);

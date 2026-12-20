@@ -32,7 +32,6 @@ describe("notices v2 import rule applies as specified", () => {
   const file = "src/notices/v2/list/notices-v2-list.service.ts";
 
   it("lets a v2 file import the root, its own folder, the shared flows and another flow's module, service and stored shapes", () => {
-    // Arrange
     const source = [
       'import { NoticesListService } from "../../list/notices-list.service";',
       'import type { NoticeListRow } from "../../list/notices-list.document";',
@@ -46,15 +45,12 @@ describe("notices v2 import rule applies as specified", () => {
       'import { NoticesRateLimitMiddleware } from "../../../http/notices-rate-limit.middleware";',
     ].join("\n");
 
-    // Act & Assert
     expect(noticesV2ImportViolations(file, source)).toEqual([]);
   });
 
   it("lets a spec name another flow's repository, and no source file", () => {
-    // Arrange
     const source = 'import type { NoticesListRepository } from "../../list/notices-list.repository";';
 
-    // Act & Assert
     expect(noticesV2ImportViolations("src/notices/v2/list/notices-v2-list.service.spec.ts", source)).toEqual([]);
     expect(noticesV2ImportViolations(file, source)).toEqual([`${file} → src/notices/list/notices-list.repository`]);
   });
@@ -66,20 +62,16 @@ describe("notices v2 import rule applies as specified", () => {
     ["another flow's rules file", 'import { selectShownRows } from "../../list/notices-list.rules";', "src/notices/list/notices-list.rules"],
     ["another flow's query file", 'import { LIST_PROJECTION } from "../../list/notices-list.query";', "src/notices/list/notices-list.query"],
   ])("rejects %s", (_case, source, target) => {
-    // Act & Assert
     expect(noticesV2ImportViolations(file, source)).toEqual([`${file} → ${target}`]);
   });
 });
 
 describe("src/notices/v2/", () => {
   it("imports no wire, controller, mapper, schema, rules, query or constants file of another flow", () => {
-    // Arrange
     const files = filesUnder("src/notices/v2").filter((f) => f.endsWith(".ts"));
 
-    // Act
     const violations = files.flatMap((f) => noticesV2ImportViolations(f, readSource(f)));
 
-    // Assert
     expect(files.length).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });

@@ -56,10 +56,8 @@ afterEach(() => {
 
 describe("BuildingCafeteriaListRepository.listCafeterias", () => {
   it("reads every cafeteria once, with only the fields a listing serves, in conspaceCd order", async () => {
-    // Act
     const [hssc, nsc] = await Promise.all([repository.listCafeterias("hssc"), repository.listCafeterias("nsc")]);
 
-    // Assert
     expect(hssc).toEqual([HSSC_CAFETERIA]);
     expect(nsc).toEqual([NSC_CAFETERIA]);
     expect(find).toHaveBeenCalledTimes(1);
@@ -74,13 +72,10 @@ describe("BuildingCafeteriaListRepository.listCafeterias", () => {
   });
 
   it("leaves out and logs a cafeteria that does not parse, keyed by its conspaceCd, and keeps the rest", async () => {
-    // Arrange
     toArray.mockResolvedValue([HSSC_DOC, { ...NSC_DOC, buildNo: "" }, { ...NSC_DOC, _id: "20201041", name: null }]);
 
-    // Act
     const [hssc, nsc] = await Promise.all([repository.listCafeterias("hssc"), repository.listCafeterias("nsc")]);
 
-    // Assert
     expect(hssc).toEqual([HSSC_CAFETERIA]);
     expect(nsc).toEqual([]);
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
@@ -92,24 +87,19 @@ describe("BuildingCafeteriaListRepository.listCafeterias", () => {
   });
 
   it("serves the cached read within the TTL and re-reads once it has passed", async () => {
-    // Arrange
     await repository.listCafeterias("hssc");
 
-    // Act
     clock += BUILDING_CACHE_TTL_MS - 1;
     await repository.listCafeterias("hssc");
     clock += 1;
     await repository.listCafeterias("hssc");
 
-    // Assert
     expect(find).toHaveBeenCalledTimes(2);
   });
 
   it("surfaces a failed read", async () => {
-    // Arrange
     toArray.mockRejectedValue(new Error("mongo down"));
 
-    // Act & Assert
     await expect(repository.listCafeterias("hssc")).rejects.toThrow("mongo down");
   });
 });

@@ -26,12 +26,10 @@ export function unscopedInternalHandlers(file: string, source: string): string[]
 
 describe("internal scopes", () => {
   it("put @InternalRoute on every internal handler under src/", () => {
-    // Act
     const unscoped = sourceFiles()
       .filter((file) => file.endsWith(".controller.ts"))
       .flatMap((file) => unscopedInternalHandlers(file, readSource(file)));
 
-    // Assert
     expect(unscoped).toEqual([]);
   });
 
@@ -41,18 +39,14 @@ describe("internal scopes", () => {
     ["no scope", "@InternalRoute()", ["src/x/x.controller.ts: POST /internal/x/run"]],
     ["a declared scope", '@InternalRoute("notices.dispatch")', []],
   ])("reads a handler with %s", (_case, decorators, expected) => {
-    // Arrange
     const source = `@Controller("internal/x") export class XController { ${decorators} @Post("run") run() {} }`;
 
-    // Act & Assert
     expect(unscopedInternalHandlers("src/x/x.controller.ts", source)).toEqual(expected);
   });
 
   it("leaves a public route alone", () => {
-    // Arrange
     const source = `@Controller("x") export class XController { @Get("internal") read() {} }`;
 
-    // Act & Assert
     expect(unscopedInternalHandlers("src/x/x.controller.ts", source)).toEqual([]);
   });
 });

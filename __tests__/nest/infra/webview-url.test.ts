@@ -16,13 +16,11 @@ describe("toWebviewUrl — accepts", () => {
 
   for (const [name, value] of cases) {
     it(name, () => {
-      // Act & Assert
       expect(toWebviewUrl(value)).not.toBeNull();
     });
   }
 
   it("joins the relative form and leaves the absolute form untouched", () => {
-    // Act & Assert
     expect(toWebviewUrl("/eskara/entry")).toBe(`${O}/eskara/entry`);
     expect(toWebviewUrl(`${O}/eskara/entry`)).toBe(`${O}/eskara/entry`);
   });
@@ -60,7 +58,6 @@ describe("toWebviewUrl — rejects", () => {
 
   for (const [name, value] of cases) {
     it(name, () => {
-      // Act & Assert
       expect(toWebviewUrl(value)).toBeNull();
     });
   }
@@ -68,7 +65,6 @@ describe("toWebviewUrl — rejects", () => {
 
 describe("isOnWebviewOrigin", () => {
   it("recognises our own host regardless of path, port or case", () => {
-    // Act & Assert
     expect(isOnWebviewOrigin(`${O}/eskara`)).toBe(true);
     expect(isOnWebviewOrigin(`${O}/`)).toBe(true);
     expect(isOnWebviewOrigin(`${O}:443/x`)).toBe(true);
@@ -76,7 +72,6 @@ describe("isOnWebviewOrigin", () => {
   });
 
   it("does not claim a third-party host", () => {
-    // Act & Assert
     expect(isOnWebviewOrigin("https://www.skkuw.com/")).toBe(false);
     expect(isOnWebviewOrigin("https://student.skku.edu/student/notice2.do")).toBe(false);
     expect(isOnWebviewOrigin("https://webview.skkuuniverse.com/x")).toBe(false);
@@ -84,7 +79,6 @@ describe("isOnWebviewOrigin", () => {
   });
 
   it("is false rather than throwing for something unparseable", () => {
-    // Act & Assert
     expect(isOnWebviewOrigin("not a url")).toBe(false);
     expect(isOnWebviewOrigin("/eskara/entry")).toBe(false);
   });

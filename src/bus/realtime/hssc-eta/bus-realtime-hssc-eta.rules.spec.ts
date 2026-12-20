@@ -31,29 +31,23 @@ describe("toHsscEta", () => {
     ["entered the rotary (seq 10) just now, to 농구장: 93 + 204 + 82 + 91 + 87 + 63", atStop(10), 5, 620],
     ["left 농구장 just now, to 농구장: the whole lap, 21 + 996 (seq 6 to 4)", departed(5), 5, 1017],
   ])("a bus %s → en route, %i s", (_case, bus, targetSeq, seconds) => {
-    // Act
     const eta = toHsscEta(bus, targetSeq, NOW);
 
-    // Assert
     expect(eta.status).toBe("enRoute");
     expect(arrivalSeconds(eta)).toBe(seconds);
   });
 
   it("counts no time elapsed for an event stamped after now", () => {
-    // Arrange
     const bus = { ...departed(0), since: secondsAhead(20), observedAt: secondsAhead(20) };
 
-    // Act & Assert
     expect(arrivalSeconds(toHsscEta(bus, 2, NOW))).toBe(30 + 12 + 70);
   });
 
   it("serves a bus at the stop as arriving, leaving after the rest of its dwell (174 s at 혜화역)", () => {
-    // Act & Assert
     expect(toHsscEta(atStop(0, 100), 0, NOW)).toEqual({ status: "arriving", vehicleId: "32149", stopsAway: 0, observedAt: secondsAgo(100), departsAt: secondsAhead(74) });
   });
 
   it("serves a bus overdue at the stop as leaving now", () => {
-    // Act & Assert
     expect(toHsscEta(atStop(0, 300), 0, NOW)).toMatchObject({ status: "arriving", departsAt: NOW });
   });
 
@@ -65,18 +59,14 @@ describe("toHsscEta", () => {
     ["at 혜화역, to 600주년(하교) behind it in the lap", atStop(0), 6, 5],
     ["at 600주년(등교), to 600주년(하교) at the lap's start", atStop(4), 6, 2],
   ])("a bus %s → waiting to depart, %i stops away", (_case, bus, targetSeq, stopsAway) => {
-    // Act
     const eta = toHsscEta(bus, targetSeq, NOW);
 
-    // Assert
     expect(eta).toEqual({ status: "waitingToDepart", vehicleId: "32149", stopsAway, observedAt: bus.observedAt });
   });
 
   it("carries the bus's vehicle id, its stops away and when its anchor event was observed", () => {
-    // Arrange
     const bus = { ...departed(0, 10), vehicleId: "32150", observedAt: secondsAgo(25) };
 
-    // Act & Assert
     expect(toHsscEta(bus, 3, NOW)).toEqual({ status: "enRoute", vehicleId: "32150", stopsAway: 2, observedAt: secondsAgo(25), arrivesAt: secondsAhead(20 + 82 + 91) });
   });
 });
@@ -92,14 +82,12 @@ describe("toStopsAway", () => {
     [departed(9), 0, 1],
     [atStop(2), 6, 4],
   ])("bus %j to seq %i → %i", (bus, targetSeq, expected) => {
-    // Act & Assert
     expect(toStopsAway(bus, targetSeq)).toBe(expected);
   });
 });
 
 describe("toStopEtas", () => {
   it("lists a stop's buses nearest first: arriving, en route by instant, then waiting by stops away", () => {
-    // Arrange
     const buses = [
       { ...atStop(5, 60), vehicleId: "layover" },
       { ...departed(9, 0), vehicleId: "far" },
@@ -108,10 +96,8 @@ describe("toStopEtas", () => {
       { ...atStop(3, 10), vehicleId: "here" },
     ];
 
-    // Act
     const etas = toStopEtas(buses, 3, NOW);
 
-    // Assert
     expect(etas.map((eta) => [eta.vehicleId, eta.status, eta.stopsAway])).toEqual([
       ["here", "arriving", 0],
       ["near", "enRoute", 1],
@@ -122,13 +108,10 @@ describe("toStopEtas", () => {
   });
 
   it("lists the bus laying over at the turnaround first there, the one a rider boards", () => {
-    // Arrange
     const buses = [{ ...departed(4, 0), vehicleId: "coming" }, { ...atStop(5, 120), vehicleId: "boarding" }];
 
-    // Act
     const etas = toStopEtas(buses, 5, NOW);
 
-    // Assert
     expect(etas.map((eta) => [eta.vehicleId, eta.status, eta.stopsAway])).toEqual([
       ["boarding", "waitingToDepart", 0],
       ["coming", "enRoute", 1],
@@ -136,17 +119,14 @@ describe("toStopEtas", () => {
   });
 
   it("lists nothing when no bus is fresh", () => {
-    // Act & Assert
     expect(toStopEtas([], 0, NOW)).toEqual([]);
   });
 });
 
 describe("toLapTimes", () => {
   it("runs from the next position to the turnaround: each arrival, then its departure after the dwell", () => {
-    // Act
     const times = toLapTimes(departed(9, 10), NOW);
 
-    // Assert
     const at = (seconds: number) => secondsAhead(seconds);
     expect(times).toEqual([
       { seq: 10, arrivesAt: at(14), departsAt: at(26) },
@@ -160,26 +140,20 @@ describe("toLapTimes", () => {
   });
 
   it("starts after the rest of a stopped bus's dwell", () => {
-    // Act
     const [next] = toLapTimes(atStop(4, 13), NOW);
 
-    // Assert
     expect(next).toEqual({ seq: 5, arrivesAt: secondsAhead(20 + 30), departsAt: null });
   });
 
   it("agrees with the en-route instant at each stop", () => {
-    // Arrange
     const bus = departed(6, 30);
 
-    // Act
     const times = toLapTimes(bus, NOW);
 
-    // Assert
     for (const { seq, arrivesAt } of times) expect(toHsscEta(bus, seq, NOW)).toMatchObject({ status: "enRoute", arrivesAt });
   });
 
   it("is empty for a bus laying over, whose departure cannot be predicted", () => {
-    // Act & Assert
     expect(toLapTimes(atStop(5, 60), NOW)).toEqual([]);
   });
 });
@@ -195,7 +169,6 @@ describe("isHsscStop", () => {
     [11, false],
     [-1, false],
   ])("seq %i → %s", (seq, expected) => {
-    // Act & Assert
     expect(isHsscStop(seq)).toBe(expected);
   });
 });
@@ -208,7 +181,6 @@ describe("isDepartureEvent", () => {
     ["EMERGENCY", false],
     ["", false],
   ])("%j → %s", (inout, expected) => {
-    // Act & Assert
     expect(isDepartureEvent(inout)).toBe(expected);
   });
 });
@@ -223,7 +195,6 @@ describe("isConfirmedDeparture, because the turnaround's LEFT fires about 70 m p
     [6, "ENTERED", false],
     [5, "ENTERED", false],
   ])("seq %i %s → %s", (seq, inout, expected) => {
-    // Act & Assert
     expect(isConfirmedDeparture(seq, inout)).toBe(expected);
   });
 });
@@ -236,7 +207,6 @@ describe("toStationIndex", () => {
     [0, 6],
     [4, 10],
   ])("seq %i is the line's station %i, and back", (seq, stationIndex) => {
-    // Act & Assert
     expect([toStationIndex(seq), toSeq(stationIndex)]).toEqual([stationIndex, seq]);
   });
 });
@@ -249,32 +219,26 @@ describe("toHsscEta past the overdue bound", () => {
     ["left 우체국 145 s ago, to a stop behind it in the lap", departed(9, 145), 6, "unknown"],
     ["at 혜화역 for 1000 s, a stop anchor never overdue", atStop(0, 1000), 2, "enRoute"],
   ])("a bus %s → %s", (_case, bus, targetSeq, status) => {
-    // Act & Assert
     expect(toHsscEta(bus, targetSeq, NOW).status).toBe(status);
   });
 
   it("keeps an overdue bus inside the bound arriving now at its next stop, never in the past", () => {
-    // Act & Assert
     expect(toHsscEta(departed(5, 81), 6, NOW)).toMatchObject({ status: "enRoute", arrivesAt: NOW });
   });
 
   it("serves a bus stalled mid-route as unknown with no instant, its stops away kept", () => {
-    // Arrange
     const bus = departed(7, 600);
 
-    // Act & Assert
     expect(toHsscEta(bus, 9, NOW)).toEqual({ status: "unknown", vehicleId: "32149", stopsAway: 2, observedAt: bus.observedAt });
   });
 });
 
 describe("toLapTimes past the overdue bound", () => {
   it.each([["stalled mid-route", departed(9, 145)]])("is empty for a bus %s", (_case, bus) => {
-    // Act & Assert
     expect(toLapTimes(bus, NOW)).toEqual([]);
   });
 
   it.each([["mid-route at the bound", departed(9, 144)]])("still runs for a bus %s", (_case, bus) => {
-    // Act & Assert
     expect(toLapTimes(bus, NOW)).not.toEqual([]);
   });
 });
@@ -285,24 +249,20 @@ describe("isLayingOver", () => {
     ["stalled mid-route", departed(9, 600), false],
     ["at another stop", atStop(0, 1000), false],
   ])("a bus %s → %s", (_case, bus, expected) => {
-    // Act & Assert
     expect(isLayingOver(bus)).toBe(expected);
   });
 });
 
 describe("toStopEtas with overdue buses", () => {
   it("lists a stalled bus after every other", () => {
-    // Arrange
     const buses = [
       { ...departed(2, 600), vehicleId: "stalled" },
       { ...departed(4, 0), vehicleId: "past" },
       { ...departed(2, 0), vehicleId: "near" },
     ];
 
-    // Act
     const etas = toStopEtas(buses, 3, NOW);
 
-    // Assert
     expect(etas.map((eta) => [eta.vehicleId, eta.status, eta.stopsAway])).toEqual([
       ["near", "enRoute", 1],
       ["past", "waitingToDepart", 8],

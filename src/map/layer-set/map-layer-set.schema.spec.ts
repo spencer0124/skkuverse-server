@@ -23,30 +23,24 @@ function issuesOf(set: unknown): Array<{ path: string; message: string }> {
 
 describe("layerSetFile", () => {
   it("parses revision 1 of the stored layer set", () => {
-    // Act & Assert
     expect(layerSetFile.safeParse(fixtureSet()).success).toBe(true);
   });
 
   it.each(Object.keys(layerSetFile.shape))("refuses a file without %s", (field) => {
-    // Arrange
     const file = fixtureSet();
     delete file[field];
 
-    // Act & Assert
     expect(layerSetFile.safeParse(file).success).toBe(false);
   });
 
   it("reads absent defaults as always on, a pin, a tappable exact place", () => {
-    // Arrange
     const file = fixtureSet() as { layers: Array<Record<string, unknown>>; itemDefaults: { fallback: Record<string, unknown> } };
     delete file.layers[0]?.defaultVisibleWhen;
     delete file.layers[0]?.markerStyle;
     file.itemDefaults.fallback = { layerId: file.itemDefaults.fallback.layerId, pinPriority: 0 };
 
-    // Act
     const parsed = layerSetFile.parse(file);
 
-    // Assert
     expect(parsed.layers[0]).toMatchObject({ defaultVisibleWhen: { kind: "always" }, markerStyle: "placeDot" });
     expect(parsed.itemDefaults.fallback).toMatchObject({ interactive: true, tapChip: null, locationAccuracy: "exact" });
   });
@@ -54,7 +48,6 @@ describe("layerSetFile", () => {
 
 describe("toOptionWindow", () => {
   it("reads both bounds as instants, and gives a tag option none", () => {
-    // Act & Assert
     expect(toOptionWindow("2026-10-01T06:00:00+09:00", "2026-10-02T06:00:00+09:00")).toEqual({
       from: new Date("2026-09-30T21:00:00.000Z"),
       until: new Date("2026-10-01T21:00:00.000Z"),
@@ -65,16 +58,13 @@ describe("toOptionWindow", () => {
 
 describe("i18nTextFile", () => {
   it("keeps ko and drops a null translation rather than sending it", () => {
-    // Act
     const parsed = i18nTextFile.parse({ ko: "주점", en: null, zh: "酒馆" });
 
-    // Assert
     expect(parsed).toEqual({ ko: "주점", zh: "酒馆" });
     expect(Object.keys(parsed)).toEqual(["ko", "zh"]);
   });
 
   it.each([{}, { ko: "" }, { ko: "  " }, { ko: "주점", en: "" }])("refuses %j", (text) => {
-    // Act & Assert
     expect(i18nTextFile.safeParse(text).success).toBe(false);
   });
 });
@@ -83,10 +73,8 @@ describe("mapCamera", () => {
   const camera = { lat: 37.295129, lng: 126.971234, zoom: 17.5, tilt: 0, bearing: 6, durationMs: 500 };
 
   it("keeps a camera's fields in the order the chips serve them", () => {
-    // Act
     const parsed = mapCamera.parse({ durationMs: 500, bearing: 6, tilt: 0, zoom: 17.5, lng: 126.971234, lat: 37.295129 });
 
-    // Assert
     expect(Object.keys(parsed)).toEqual(["lat", "lng", "zoom", "tilt", "bearing", "durationMs"]);
   });
 
@@ -95,7 +83,6 @@ describe("mapCamera", () => {
     [90.5, false],
     [-90.5, false],
   ])("treats latitude %d as in range: %s", (lat, inRange) => {
-    // Act & Assert
     expect(mapCamera.safeParse({ ...camera, lat }).success).toBe(inRange);
   });
 
@@ -103,7 +90,6 @@ describe("mapCamera", () => {
     [180, true],
     [180.5, false],
   ])("treats longitude %d as in range: %s", (lng, inRange) => {
-    // Act & Assert
     expect(mapCamera.safeParse({ ...camera, lng }).success).toBe(inRange);
   });
 });
@@ -193,36 +179,28 @@ const PORTED_REJECTIONS: Array<[title: string, mutate: Mutation, path: string, m
 
 describe("checkedLayerSet", () => {
   it("passes the fixture's layer set, and parses it as layerSetFile does", () => {
-    // Act
     const parsed = checkedLayerSet.safeParse(fixtureSet());
 
-    // Assert
     expect(parsed.success).toBe(true);
     expect(parsed.data).toEqual(layerSetFile.parse(fixtureSet()));
   });
 
   it.each(PORTED_REJECTIONS)("%s, at its path", (_title, mutate, issuePath, message) => {
-    // Arrange
     const set = fixtureSet();
     mutate(set);
 
-    // Act
     const issues = issuesOf(set);
 
-    // Assert
     expect(issues).toContainEqual({ path: issuePath, message: message === null ? expect.any(String) : expect.stringMatching(message) });
   });
 
   it("reports every invalid chip of the served row together", () => {
-    // Arrange
     const set = fixtureSet();
     set.chips[0].layerIds = ["nope"];
     set.chips[1].layerIds = ["building_numbers"];
 
-    // Act
     const issues = issuesOf(set);
 
-    // Assert
     expect(issues).toEqual([
       { path: "chips", message: 'chip "eskara26_view_bar": "nope" is not a layer' },
       { path: "chips", message: 'chip "eskara26_view_booth": layer "building_numbers" has chipGroupId null, so no chip may change it' },
@@ -230,33 +208,27 @@ describe("checkedLayerSet", () => {
   });
 
   it("passes the edits the committed-file loader passed: a single-layer chip without a label, a wrapping window, a checklist scope", () => {
-    // Arrange
     const set = fixtureSet();
     delete set.chips[0].label;
     set.layers[0].defaultVisibleWhen = { kind: "scheduled", windows: [{ start: "22:00", end: "02:00" }] };
     chipById(set, "eskara26_view_booth").list.sort.scopeFacetId = "org";
 
-    // Act & Assert
     expect(issuesOf(set)).toEqual([]);
   });
 });
 
 describe("checkedLayerSet, on the values a set may write or leave out", () => {
   it("reads an explicit null defaultVisibleWhen as always on, the way it reads an absent one", () => {
-    // Arrange
     const set = fixtureSet();
     set.layers[0].defaultVisibleWhen = null;
 
-    // Act & Assert
     expect(checkedLayerSet.parse(set).layers[0]!.defaultVisibleWhen).toEqual({ kind: "always" });
   });
 
   it("keeps a scheduled layer's windows as written, a wrap past midnight included", () => {
-    // Arrange
     const set = fixtureSet();
     set.layers[0].defaultVisibleWhen = { kind: "scheduled", windows: [{ start: "18:00", end: "00:00" }, { start: "11:00", end: "14:00" }] };
 
-    // Act & Assert
     expect(checkedLayerSet.parse(set).layers[0]!.defaultVisibleWhen).toEqual({
       kind: "scheduled",
       windows: [{ start: "18:00", end: "00:00" }, { start: "11:00", end: "14:00" }],
@@ -264,62 +236,49 @@ describe("checkedLayerSet, on the values a set may write or leave out", () => {
   });
 
   it("reads an explicit null interactive as tappable, and carries an explicit false through", () => {
-    // Arrange
     const set = fixtureSet();
     set.itemDefaults.fallback.interactive = null;
     set.itemDefaults.byCategory.bar.interactive = false;
 
-    // Act
     const parsed = checkedLayerSet.parse(set);
 
-    // Assert
     expect(parsed.itemDefaults.fallback.interactive).toBe(true);
     expect(parsed.itemDefaults.byCategory.bar!.interactive).toBe(false);
   });
 
   it("accepts textLabel, the bare caption a zone's name is drawn with", () => {
-    // Arrange
     const set = fixtureSet();
     set.layers[0].markerStyle = "textLabel";
 
-    // Act & Assert
     expect(checkedLayerSet.parse(set).layers[0]!.markerStyle).toBe("textLabel");
   });
 
   it("leaves an absent chip camera absent, so the chip flies to the set's camera", () => {
-    // Arrange
     const set = fixtureSet();
     delete set.chips[0].camera;
 
-    // Act & Assert
     expect(checkedLayerSet.parse(set).chips[0]!.camera).toBeUndefined();
   });
 
   it("passes a multi-layer chip that carries its label", () => {
-    // Arrange
     const set = fixtureSet();
     set.chips[0].layerIds = [set.layers[0].id, set.layers[1].id];
     set.chips[0].label = { ko: "먹거리·주점" };
 
-    // Act & Assert
     expect(issuesOf(set)).toEqual([]);
   });
 
   it("passes a set with no facets and no lists: [] is how a festival says it has none", () => {
-    // Arrange
     const set = fixtureSet();
     set.facets = [];
     for (const chip of set.chips) delete chip.list;
 
-    // Act & Assert
     expect(issuesOf(set)).toEqual([]);
   });
 
   it("parses a day option's bounds into its window as instants, and gives a tag option none", () => {
-    // Act
     const facets = checkedLayerSet.parse(fixtureSet()).facets;
 
-    // Assert
     expect(facets.find((f) => f.id === "day")!.options[0]!.window).toEqual({
       from: new Date("2026-09-30T21:00:00.000Z"),
       until: new Date("2026-10-01T21:00:00.000Z"),
@@ -330,19 +289,15 @@ describe("checkedLayerSet, on the values a set may write or leave out", () => {
 
 describe("layerSetsDataset", () => {
   it("passes the fixture, revision 1 of map-layer-sets", () => {
-    // Act & Assert
     expect(layerSetsDataset.safeParse(fixtureDataset()).success).toBe(true);
   });
 
   it("refuses a layerSetId stored twice, at the second one's path", () => {
-    // Arrange
     const dataset = fixtureDataset();
     dataset.layerSets.push(fixtureSet());
 
-    // Act
     const parsed = layerSetsDataset.safeParse(dataset);
 
-    // Assert
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }))).toEqual([
       { path: "layerSets.1.layerSetId", message: 'repeats the layer set "eskara-2026" of layerSets[0]' },
@@ -350,14 +305,11 @@ describe("layerSetsDataset", () => {
   });
 
   it("refuses a bad set at its index in the dataset", () => {
-    // Arrange
     const dataset = fixtureDataset();
     dataset.layerSets[0]!.chips[0].layerIds = ["nope"];
 
-    // Act
     const parsed = layerSetsDataset.safeParse(dataset);
 
-    // Assert
     expect(parsed.error?.issues.map((issue) => issue.path.join("."))).toEqual(["layerSets.0.chips"]);
   });
 });
@@ -366,39 +318,31 @@ describe("storedLayerSets", () => {
   const stored = (data: unknown): Record<string, unknown> => ({ revision: 3, data });
 
   it("reads a stored envelope's sets, each parsed as checkedLayerSet parses it", () => {
-    // Act
     const parsed = storedLayerSets.safeParse(stored(fixtureDataset()));
 
-    // Assert
     expect(parsed.success).toBe(true);
     expect(parsed.data).toEqual({ revision: 3, data: { layerSets: [checkedLayerSet.parse(fixtureSet())], rejected: [] } });
   });
 
   it.each(["revision", "data"])("refuses an envelope without %s", (field) => {
-    // Arrange
     const envelope = stored(fixtureDataset());
     delete envelope[field];
 
-    // Act & Assert
     expect(storedLayerSets.safeParse(envelope).success).toBe(false);
   });
 
   it("refuses data without a layerSets array", () => {
-    // Act & Assert
     expect(storedLayerSets.safeParse(stored({ layerSets: {} })).success).toBe(false);
   });
 
   it("leaves out a bad set with its id, index and issues, and keeps the others", () => {
-    // Arrange
     const bad = fixtureSet();
     bad.layerSetId = "spring-2027";
     bad.chips[0].layerIds = ["nope"];
     const dataset = { layerSets: [bad, fixtureSet()] };
 
-    // Act
     const parsed = storedLayerSets.parse(stored(dataset));
 
-    // Assert
     expect(parsed.data.layerSets.map((set) => set.layerSetId)).toEqual(["eskara-2026"]);
     expect(parsed.data.rejected).toEqual([
       { index: 0, layerSetId: "spring-2027", issues: ['chips: chip "eskara26_view_bar": "nope" is not a layer'] },
@@ -406,13 +350,10 @@ describe("storedLayerSets", () => {
   });
 
   it("leaves out a repeated set and keeps the first, and names a set without a readable id by its index alone", () => {
-    // Arrange
     const dataset = { layerSets: [fixtureSet(), fixtureSet(), { layerSetId: 7 }] };
 
-    // Act
     const parsed = storedLayerSets.parse(stored(dataset));
 
-    // Assert
     expect(parsed.data.layerSets).toHaveLength(1);
     expect(parsed.data.rejected).toEqual([
       { index: 1, layerSetId: "eskara-2026", issues: ['layerSetId: repeats the layer set "eskara-2026" of layerSets[0]'] },

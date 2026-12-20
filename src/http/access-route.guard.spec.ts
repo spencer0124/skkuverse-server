@@ -28,14 +28,11 @@ function contextOf(handler: () => void, principal: Principal | undefined): Execu
 
 describe("AccessRouteGuard.canActivate", () => {
   it("allows a request the policy allows, asking for the declared class with the request's principal", () => {
-    // Arrange
     const policy = new FakeAccessPolicy();
     const guard = new AccessRouteGuard(new Reflector(), asReal(policy));
 
-    // Act
     const allowed = guard.canActivate(contextOf(Handlers.prototype.declared, USER));
 
-    // Assert
     expect(allowed).toBe(true);
     expect(policy.calls).toEqual([{ accessClass: "notices-item", principal: USER, request: expect.objectContaining({ method: "GET", target: "/notices/a/1" }) }]);
   });
@@ -44,41 +41,32 @@ describe("AccessRouteGuard.canActivate", () => {
     ["unauthenticated", 401, "UNAUTHORIZED"],
     ["forbidden", 403, "FORBIDDEN"],
   ] as const)("throws a %s refusal as %i %s", (reason, httpStatus, code) => {
-    // Arrange
     const policy = new FakeAccessPolicy();
     policy.decision = { allowed: false, reason };
     const guard = new AccessRouteGuard(new Reflector(), asReal(policy));
 
-    // Act
     const refuse = () => guard.canActivate(contextOf(Handlers.prototype.declared, { kind: "anonymous" }));
 
-    // Assert
     expect(refuse).toThrow(expect.objectContaining({ code, httpStatus }));
     expect(refuse).toThrow(AppError);
   });
 
   it("throws, asking the policy nothing, for a handler that takes the guard without @AccessRoute", () => {
-    // Arrange
     const policy = new FakeAccessPolicy();
     const guard = new AccessRouteGuard(new Reflector(), asReal(policy));
 
-    // Act
     const check = () => guard.canActivate(contextOf(Handlers.prototype.undeclared, USER));
 
-    // Assert
     expect(check).toThrow(/takes AccessRouteGuard without @AccessRoute/);
     expect(policy.calls).toEqual([]);
   });
 
   it("throws, asking the policy nothing, for a request that reached the guard with no principal", () => {
-    // Arrange
     const policy = new FakeAccessPolicy();
     const guard = new AccessRouteGuard(new Reflector(), asReal(policy));
 
-    // Act
     const check = () => guard.canActivate(contextOf(Handlers.prototype.declared, undefined));
 
-    // Assert
     expect(check).toThrow(/without a principal/);
     expect(policy.calls).toEqual([]);
   });

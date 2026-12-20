@@ -14,7 +14,6 @@ const STORED = {
 
 describe("storedLinkPreview", () => {
   it("parses a stored document to its key, status and texts, and strips what the server never reads", () => {
-    // Act & Assert
     expect(storedLinkPreview.parse(STORED)).toEqual({ _id: STORED._id, status: "ok", title: STORED.title, siteName: "Google Forms" });
   });
 
@@ -24,7 +23,6 @@ describe("storedLinkPreview", () => {
     ["a status the crawler adds later", { status: "pending" }],
     ["no site name", { siteName: undefined }],
   ])("parses %s", (_case, patch) => {
-    // Act & Assert
     expect(storedLinkPreview.safeParse({ ...STORED, ...patch }).success).toBe(true);
   });
 
@@ -34,7 +32,6 @@ describe("storedLinkPreview", () => {
     ["no status", { status: undefined }],
     ["a title that is not a string", { title: 7 }],
   ])("refuses a document with %s", (_case, patch) => {
-    // Act & Assert
     expect(storedLinkPreview.safeParse({ ...STORED, ...patch }).success).toBe(false);
   });
 });

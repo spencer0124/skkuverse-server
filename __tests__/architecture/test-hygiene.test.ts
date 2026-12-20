@@ -34,7 +34,6 @@ describe("test hygiene rules apply as specified", () => {
     ['it.each([[1]])("a %s", () => { expect(1).toBe(1); });', []],
     ['const s = "it.only(";', []],
   ])("focus/skip: %j → %j", (text, expected) => {
-    // Act & Assert
     expect(focusSkipViolations("x.spec.ts", text)).toEqual(expected);
   });
 
@@ -46,7 +45,6 @@ describe("test hygiene rules apply as specified", () => {
     ['it("a", () => { expect.assertions(1); });', []],
     ["it(`t ${x}`, () => {});", ["x.spec.ts: (line 1)"]],
   ])("assertions: %j → %j", (text, expected) => {
-    // Act & Assert
     expect(assertionViolations("x.spec.ts", text)).toEqual(expected);
   });
 });
@@ -55,12 +53,10 @@ describe("test hygiene", () => {
   const files = testFiles();
 
   it("commits no focused, skipped or todo test", () => {
-    // Act & Assert
     expectAllowlisted("test-focus-skip", files.flatMap((f) => focusSkipViolations(f, readSource(f))));
   });
 
   it("asserts something in every test body", () => {
-    // Act & Assert
     expectAllowlisted("test-assertions", files.flatMap((f) => assertionViolations(f, readSource(f))));
   });
 });

@@ -9,7 +9,6 @@ describe("presentationFor", () => {
     ["constructor", "fallback row"],
     ["", "fallback row"],
   ])("reads category %j as %p", (category, row) => {
-    // Act & Assert
     expect(presentationFor(TABLE, category)).toBe(row);
   });
 });

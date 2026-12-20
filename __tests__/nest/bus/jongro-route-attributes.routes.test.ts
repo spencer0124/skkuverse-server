@@ -138,13 +138,10 @@ const pastTtl = (): void => {
 
 describe("GET /bus/config with the stored attributes", () => {
   it("takes each Jongro card, refresh interval and station's transfer lines from revision 1", async () => {
-    // Arrange
     const app = await boot(storesHolding(routeAttributesFixture()));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(groupOf(res.body, "jongro07")?.card).toMatchObject({ themeColor: "4CAF50", iconType: "village" });
     expect(groupOf(res.body, "jongro07")?.screen.refreshInterval).toBe(25);
@@ -152,7 +149,6 @@ describe("GET /bus/config with the stored attributes", () => {
   });
 
   it("Card color changed: answers a revalidation a minute after the push with 200, the new color and a new ETag", async () => {
-    // Arrange
     const stores = storesHolding(routeAttributesFixture());
     const app = await boot(stores);
     const before = await request(app.getHttpServer()).get("/bus/config");
@@ -161,13 +157,11 @@ describe("GET /bus/config with the stored attributes", () => {
     pushed.routes.jongro08 = { ...pushed.routes.jongro08!, themeColor: "1E88E5" };
     stores.attributes.storeAttributes(pushed);
 
-    // Act
     const withinTtl = await request(app.getHttpServer()).get("/bus/config").set("If-None-Match", before.headers.etag);
     pastTtl();
     const after = await request(app.getHttpServer()).get("/bus/config").set("If-None-Match", before.headers.etag);
     const groupAfter = await request(app.getHttpServer()).get("/bus/config/jongro08").set("If-None-Match", groupBefore.headers.etag);
 
-    // Assert
     expect(withinTtl.status).toBe(304);
     expect(after.status).toBe(200);
     expect(groupOf(after.body, "jongro08")?.card.themeColor).toBe("1E88E5");
@@ -179,7 +173,6 @@ describe("GET /bus/config with the stored attributes", () => {
   });
 
   it("serves a pushed icon type and refresh interval for jongro02 once the TTL has passed", async () => {
-    // Arrange
     const stores = storesHolding(routeAttributesFixture());
     const app = await boot(stores);
     await request(app.getHttpServer()).get("/bus/config");
@@ -188,17 +181,14 @@ describe("GET /bus/config with the stored attributes", () => {
     stores.attributes.storeAttributes(pushed);
     pastTtl();
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config/jongro02");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.card.iconType).toBe("town");
     expect(res.body.data.screen.refreshInterval).toBe(30);
   });
 
   it("Transfer line added without a deploy: lists line 5 among jongro07's ARS 01220 transfer lines within 60 seconds", async () => {
-    // Arrange
     const stores = storesHolding(routeAttributesFixture());
     const app = await boot(stores);
     await request(app.getHttpServer()).get("/bus/config");
@@ -209,10 +199,8 @@ describe("GET /bus/config with the stored attributes", () => {
     stores.attributes.storeAttributes(pushed);
     pastTtl();
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config");
 
-    // Assert
     expect(stationAt(groupOf(res.body, "jongro07"), "01220")?.transferLines).toEqual([
       { line: "4", color: "00A5DE" },
       { line: "5", color: "996CAC" },
@@ -220,7 +208,6 @@ describe("GET /bus/config with the stored attributes", () => {
   });
 
   it("Unchanged body: keeps the ETag after a push of a transfer line for an ARS number no stored station has", async () => {
-    // Arrange
     const stores = storesHolding(routeAttributesFixture());
     const app = await boot(stores);
     const before = await request(app.getHttpServer()).get("/bus/config");
@@ -231,12 +218,10 @@ describe("GET /bus/config with the stored attributes", () => {
     stores.attributes.storeAttributes(pushed);
     pastTtl();
 
-    // Act
     const after = await request(app.getHttpServer()).get("/bus/config").set("If-None-Match", before.headers.etag);
     const groupAfter = await request(app.getHttpServer()).get("/bus/config/jongro07").set("If-None-Match", groupBefore.headers.etag);
     const reread = await request(app.getHttpServer()).get("/bus/config");
 
-    // Assert
     expect(stores.attributes.readCount).toBe(2);
     expect(after.status).toBe(304);
     expect(groupAfter.status).toBe(304);
@@ -246,7 +231,6 @@ describe("GET /bus/config with the stored attributes", () => {
 
 describe("GET /bus/realtime/data/jongro07 with the stored seat count", () => {
   it("Seat count raised: serves a bus with 22 riders as normal on 18 seats, then relaxed within 60 seconds of a push of 25", async () => {
-    // Arrange
     const stores = storesHolding(routeAttributesFixture());
     const riders = { vehId: "100000103", plainNo: "서울70사5537", rerideDiv: 2, rerideNum: 22 };
     stores.busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "1", stationId: "100900220", vehicleId: "100000103" })]);
@@ -260,10 +244,8 @@ describe("GET /bus/realtime/data/jongro07 with the stored seat count", () => {
     stores.attributes.storeAttributes(pushed);
     pastTtl();
 
-    // Act
     const after = await request(app.getHttpServer()).get("/bus/realtime/data/jongro07");
 
-    // Assert
     expect(before.status).toBe(200);
     expect(before.body.data.stationEtas[0].arrivals[0]).toMatchObject({ passengerCount: 22, crowding: "normal" });
     expect(before.body.data.buses[0].tracked.crowding).toBe("normal");
@@ -280,26 +262,20 @@ describe("a route the code serves with no stored attributes", () => {
   };
 
   it("Deploy adds a route before its attributes: is left out of /bus/config, which answers 200", async () => {
-    // Arrange
     const app = await boot(storesHolding(withoutJongro08()));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.groups.map((g: Group) => g.id)).toEqual(["hssc", "campus", "fasttrack", "commute", "jongro02", "jongro07"]);
   });
 
   it("Group of a route without attributes: answers /bus/config/jongro08 with 503 JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE, and an unknown group with 404", async () => {
-    // Arrange
     const app = await boot(storesHolding(withoutJongro08()));
 
-    // Act
     const group = await request(app.getHttpServer()).get("/bus/config/jongro08");
     const unknown = await request(app.getHttpServer()).get("/bus/config/jongro13");
 
-    // Assert
     expect(group.status).toBe(503);
     expect(group.body.error).toEqual(UNAVAILABLE);
     expect(group.headers["cache-control"]).toBeUndefined();
@@ -308,14 +284,11 @@ describe("a route the code serves with no stored attributes", () => {
   });
 
   it("is left out of /ui/home/transitlist and /ui/home/transit, which answer 200", async () => {
-    // Arrange
     const app = await boot(storesHolding(withoutJongro08()));
 
-    // Act
     const list = await request(app.getHttpServer()).get("/ui/home/transitlist");
     const tab = await request(app.getHttpServer()).get("/ui/home/transit");
 
-    // Assert
     expect(list.status).toBe(200);
     expect(list.body.data.map((card: { groupId: string }) => card.groupId)).toEqual(["hssc", "campus", "commute", "jongro02", "jongro07"]);
     expect(tab.status).toBe(200);
@@ -324,14 +297,11 @@ describe("a route the code serves with no stored attributes", () => {
   });
 
   it("answers its realtime route with 503 JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE, and serves the others", async () => {
-    // Arrange
     const app = await boot(storesHolding(withoutJongro08()));
 
-    // Act
     const missing = await request(app.getHttpServer()).get("/bus/realtime/data/jongro08");
     const served = await request(app.getHttpServer()).get("/bus/realtime/data/jongro07");
 
-    // Assert
     expect(missing.status).toBe(503);
     expect(missing.body.error).toEqual(UNAVAILABLE);
     expect(served.status).toBe(200);
@@ -347,27 +317,21 @@ describe("attributes never read", () => {
     ["/bus/realtime/data/jongro07"],
     ["/bus/realtime/data/jongro08"],
   ])("Fresh replica: answers %s with 503 JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE and no Cache-Control", async (url) => {
-    // Arrange
     const app = await boot(storesHolding(null));
 
-    // Act
     const res = await request(app.getHttpServer()).get(url);
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error).toEqual(UNAVAILABLE);
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("Fresh replica: answers /bus/config with 200, an ETag and the groups other than Jongro", async () => {
-    // Arrange
     const app = await boot(storesHolding(null));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config");
     const revalidated = await request(app.getHttpServer()).get("/bus/config").set("If-None-Match", res.headers.etag);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.groups.map((g: Group) => g.id)).toEqual(["hssc", "campus", "fasttrack", "commute"]);
     expect(res.headers.etag).toMatch(/^"[a-f0-9]{32}"$/);
@@ -376,28 +340,22 @@ describe("attributes never read", () => {
   });
 
   it.each([["hssc"], ["campus"], ["fasttrack"], ["commute"]])("Fresh replica: answers /bus/config/%s with 200, reading no attributes", async (id) => {
-    // Arrange
     const stores = storesHolding(null);
     const app = await boot(stores);
 
-    // Act
     const res = await request(app.getHttpServer()).get(`/bus/config/${id}`);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.id).toBe(id);
     expect(stores.attributes.readCount).toBe(0);
   });
 
   it("Fresh replica: answers /ui/home/transitlist and /ui/home/transit with 200 and no Jongro group", async () => {
-    // Arrange
     const app = await boot(storesHolding(null));
 
-    // Act
     const list = await request(app.getHttpServer()).get("/ui/home/transitlist");
     const tab = await request(app.getHttpServer()).get("/ui/home/transit");
 
-    // Assert
     expect(list.status).toBe(200);
     expect(list.body.data.map((card: { groupId: string }) => card.groupId)).toEqual(["hssc", "campus", "commute"]);
     expect(tab.status).toBe(200);
@@ -406,14 +364,11 @@ describe("attributes never read", () => {
   });
 
   it("HSSC realtime needs no attributes: serves /bus/realtime/data/hssc with 200", async () => {
-    // Arrange
     const stores = storesHolding(null);
     const app = await boot(stores);
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/realtime/data/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.groupId).toBe("hssc");
     expect(res.headers["cache-control"]).toBe("no-store");
@@ -423,7 +378,6 @@ describe("attributes never read", () => {
 
 describe("the Jongro realtime poller with no attributes stored", () => {
   it("Pollers start without the dataset: registers one poller per route, and a tick writes the route's bus_cache keys", async () => {
-    // Arrange
     const stores = storesHolding(null);
     const registered = jest.spyOn(PollerRegistryService.prototype, "registerPoller");
     let pollers: Map<string, () => unknown>;
@@ -434,10 +388,8 @@ describe("the Jongro realtime poller with no attributes stored", () => {
       registered.mockRestore();
     }
 
-    // Act
     await pollers.get("jongro-07")!();
 
-    // Assert
     expect([...pollers.keys()].filter((name) => /^jongro-\d+$/.test(name))).toEqual(["jongro-02", "jongro-07", "jongro-08", "jongro-7800"]);
     expect(stores.busCache.values.get("jongro_stations_07")).toEqual([]);
     expect(stores.busCache.values.get("jongro_locations_07")).toEqual([]);

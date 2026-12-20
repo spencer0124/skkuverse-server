@@ -271,21 +271,17 @@ function configFromWave4(lang: Lang): Captured {
 
 describe("GET /bus/config", () => {
   it.each(LANGS)("answers in %s the bytes production served with only the realtime stations' stop ids and screens' live fields appended, and their ETag", async (lang) => {
-    // Act
     const res = await get("/bus/config", lang);
 
-    // Assert
     expectCaptured(res, configFromWave4(lang));
     expect(withoutLineDirections(withoutStationStopIds(withoutLiveScreen(res.body.data)))).toEqual(configCapture(lang).body.data);
     expect(originEtagOf(res.headers.etag)).not.toBe(originEtagOf(configCapture(lang).etag));
   });
 
   it.each(LANGS)("answers 304 in %s to the ETag from wave 4, and 200 to the one production served before it", async (lang) => {
-    // Act
     const current = await get("/bus/config", lang).set("If-None-Match", configFromWave4(lang).etag!);
     const before = await get("/bus/config", lang).set("If-None-Match", configCapture(lang).etag!);
 
-    // Assert
     expect(current.status).toBe(304);
     expect(current.text).toBe("");
     expect(before.status).toBe(200);
@@ -296,15 +292,12 @@ describe("GET /bus/config/:groupId", () => {
   it.each(LANGS.flatMap((lang) => (["hssc", "jongro02", "jongro07", "jongro08"] as const).map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the group production served with only its stations' stop ids appended, and its ETag",
     async (lang, groupId) => {
-      // Arrange
       const capture = configCapture(lang);
       const group = withLineDirections(withLiveScreen(withStationStopIds(groupOf(lang, groupId))), lang);
       const expected = { status: 200, etag: md5EtagOf(group), cacheControl: capture.cacheControl, vary: capture.vary, body: { meta: { lang }, data: group } };
 
-      // Act
       const res = await get(`/bus/config/${groupId}`, lang);
 
-      // Assert
       expectCaptured(res, expected);
       expect(withoutLineDirections(withoutStationStopIds(withoutLiveScreen(res.body.data)))).toEqual(groupOf(lang, groupId));
       expect(originEtagOf(res.headers.etag)).not.toBe(originEtagOf(capture.groupEtags[groupId]));
@@ -314,14 +307,11 @@ describe("GET /bus/config/:groupId", () => {
   it.each(LANGS.flatMap((lang) => SCHEDULE_GROUP_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the group production served, with its ETag",
     async (lang, groupId) => {
-      // Arrange
       const capture = configCapture(lang);
       const expected = { status: 200, etag: capture.groupEtags[groupId]!, cacheControl: capture.cacheControl, vary: capture.vary, body: { meta: { lang }, data: groupOf(lang, groupId) } };
 
-      // Act
       const res = await get(`/bus/config/${groupId}`, lang);
 
-      // Assert
       expectCaptured(res, expected);
     },
   );
@@ -329,18 +319,14 @@ describe("GET /bus/config/:groupId", () => {
 
 describe("GET /ui/home/transit and /ui/home/transitlist", () => {
   it.each(LANGS)("answers /ui/home/transit in %s with the bytes and ETag production served", async (lang) => {
-    // Act
     const res = await get("/ui/home/transit", lang);
 
-    // Assert
     expectCaptured(res, withBusItemMarks(captured.transit[lang]));
   });
 
   it.each(LANGS)("answers /ui/home/transitlist in %s with the bytes and ETag production served, with no Cache-Control", async (lang) => {
-    // Act
     const res = await get("/ui/home/transitlist", lang);
 
-    // Assert
     expectCaptured(res, captured.transitlist[lang]);
   });
 });
@@ -349,14 +335,11 @@ describe("GET /bus/schedule/data/:serviceId/smart and /week", () => {
   it.each(SERVICE_IDS.flatMap((serviceId) => LANGS.map((lang) => [serviceId, lang] as const)))(
     "answers %s's smart view in %s with the bytes and ETag production served",
     async (serviceId, lang) => {
-      // Arrange
       const capture = captured.smart[serviceId];
       const expected = { status: capture.status, etag: capture.etag[lang], cacheControl: capture.cacheControl, vary: capture.vary, body: { meta: { lang }, data: smartDataOf(serviceId, lang) } };
 
-      // Act
       const res = await get(`/bus/schedule/data/${serviceId}/smart`, lang);
 
-      // Assert
       expectCaptured(res, expected);
     },
   );
@@ -364,10 +347,8 @@ describe("GET /bus/schedule/data/:serviceId/smart and /week", () => {
   it.each(SERVICE_IDS.flatMap((serviceId) => LANGS.map((lang) => [serviceId, lang] as const)))(
     "answers %s's current week in %s with the bytes and ETag production served",
     async (serviceId, lang) => {
-      // Act
       const res = await get(`/bus/schedule/data/${serviceId}/week`, lang);
 
-      // Assert
       expectCaptured(res, captured.week[serviceId]);
     },
   );
@@ -515,14 +496,11 @@ describe("GET /bus/realtime/data/:groupId", () => {
   it.each(LANGS.flatMap((lang) => REALTIME_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the seeded buses, uncached, with production's group id and stations version",
     async (lang, groupId) => {
-      // Arrange
       const { meta, data } = REALTIME_BODIES[groupId];
       const expected = { meta: { lang, ...meta }, data };
 
-      // Act
       const res = await get(`/bus/realtime/data/${groupId}`, lang);
 
-      // Assert
       expect(res.status).toBe(captured.realtime[groupId].status);
       expect(res.body.data.groupId).toBe(captured.realtime[groupId].groupId);
       expect(res.body.data.stationsVersion).toBe(captured.realtime[groupId].stationsVersion ?? undefined);
@@ -588,10 +566,8 @@ describe("the shuttle ETA ticks", () => {
   });
 
   it("stores the live value of every run due at 16:30 KST on Thursday, from the catalog's stops", async () => {
-    // Arrange
     const poller = await bootPoller();
 
-    // Act
     let result: unknown;
     try {
       result = await poller.tickAt("shuttle-eta-live", new Date("2026-10-22T16:30:00+09:00"));
@@ -599,7 +575,6 @@ describe("the shuttle ETA ticks", () => {
       await poller.close();
     }
 
-    // Assert
     expect(result).toEqual({ calls: 8, written: 8 });
     expect(await storedEstimates()).toEqual([
       { _id: "campus-inja|regular|2026-10-22|16:30|live", kind: "live", serviceId: "campus-inja", routeType: "regular", date: "2026-10-22", time: "16:30", departAt: new Date("2026-10-22T07:30:00.000Z"), offsetsSec: [0, 3285], source: "naver", fetchedAt: new Date("2026-10-22T07:30:00.000Z"), frozen: true, frozenAt: new Date("2026-10-22T07:30:00.000Z"), travel: { model: "car" }, expiresAt: new Date("2026-10-30T07:30:00.000Z") },
@@ -625,10 +600,8 @@ describe("the shuttle ETA ticks", () => {
   }, APP_BOOT_TIMEOUT_MS);
 
   it("stores the baseline value of every run left at 20:00 KST on Friday, from the catalog's stops", async () => {
-    // Arrange
     const poller = await bootPoller();
 
-    // Act
     let result: unknown;
     try {
       result = await poller.tickAt("shuttle-eta-baseline", new Date("2026-10-23T20:00:00+09:00"));
@@ -636,7 +609,6 @@ describe("the shuttle ETA ticks", () => {
       await poller.close();
     }
 
-    // Assert
     expect(result).toEqual({ calls: 3, written: 3 });
     expect(await storedEstimates()).toEqual([
       { _id: "commute-gangnam-yangjae|down|2026-10-23|20:15|baseline", kind: "baseline", serviceId: "commute-gangnam-yangjae", routeType: "down", date: "2026-10-23", time: "20:15", departAt: new Date("2026-10-23T11:15:00.000Z"), offsetsSec: [0, 2203, 2323], source: "tmap", fetchedAt: new Date("2026-10-23T11:00:00.000Z"), expiresAt: new Date("2026-10-24T11:00:00.000Z") },

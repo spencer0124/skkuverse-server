@@ -19,10 +19,8 @@ const eta = (stopsAway: number, arrivesAt: string): HsscEta => ({ status: "enRou
 
 describe("toLiveHsscGroup", () => {
   it("serves each fresh bus once and each stop with its estimates", () => {
-    // Act
     const group = toLiveHsscGroup({ stations: [{ stationIndex: 8, stopId: "hssc-skku-junction", etas: [eta(1, "2026-10-20T01:01:52Z")] }], buses: [bus], checkedAt: CHECKED_AT });
 
-    // Assert
     expect(group).toEqual({
       groupId: "hssc",
       stationsVersion: null,
@@ -77,21 +75,16 @@ describe("toLiveHsscGroup", () => {
   });
 
   it("lists at most two arrivals at a station", () => {
-    // Arrange
     const etas = [eta(1, "2026-10-20T01:01:00Z"), eta(3, "2026-10-20T01:04:00Z"), eta(6, "2026-10-20T01:09:00Z")];
 
-    // Act
     const group = toLiveHsscGroup({ stations: [{ stationIndex: 8, stopId: "hssc-skku-junction", etas }], buses: [bus], checkedAt: CHECKED_AT });
 
-    // Assert
     expect(group.stations[0]!.arrivals.map(({ stopsAway }) => stopsAway)).toEqual([1, 3]);
   });
 
   it("serves no data when no bus is fresh, and no write instant before the poller wrote", () => {
-    // Act
     const group = toLiveHsscGroup({ stations: [], buses: [], checkedAt: null });
 
-    // Assert
     expect(group).toEqual({ groupId: "hssc", stationsVersion: null, updatedAt: null, operation: "noData", vehicles: [], stations: [] });
   });
 });

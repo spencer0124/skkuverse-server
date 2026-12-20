@@ -64,30 +64,24 @@ beforeEach(() => {
 
 describe("MapRepository.onModuleInit", () => {
   it("creates every index the contract lists", async () => {
-    // Act
     await new MapRepository().onModuleInit();
 
-    // Assert
     expect(createIndex).toHaveBeenCalledTimes(3);
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
   it("indexes places for the marker scan and validates coordinates with 2dsphere", async () => {
-    // Act
     await repository.onModuleInit();
     const specs = indexSpecs();
 
-    // Assert
     expect(specs).toContain(JSON.stringify(["places", { layerSetId: 1 }]));
     expect(specs).toContain(JSON.stringify(["places", { location: "2dsphere" }]));
   });
 
   it("creates no session index, because there are no sessions", async () => {
-    // Act
     await repository.onModuleInit();
     const specs = indexSpecs().join("|");
 
-    // Assert
     expect(specs).not.toContain("deletedAt");
     expect(specs).not.toContain("placeId");
     expect(specs).not.toContain("dayIndex");
@@ -95,30 +89,24 @@ describe("MapRepository.onModuleInit", () => {
   });
 
   it("indexes activations to cover the liveness filter AND its sort", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
     expect(indexSpecs()).toContain(
       JSON.stringify(["activations", { enabled: 1, activeFrom: -1 }]),
     );
   });
 
   it("creates no snapshot index, because there are no snapshots", async () => {
-    // Act
     await repository.onModuleInit();
     const specs = indexSpecs().join("|");
 
-    // Assert
     expect(specs).not.toContain("version");
     expect(specs).not.toContain("gcAt");
   });
 
   it("warns and continues when index creation fails", async () => {
-    // Arrange
     createIndex.mockRejectedValue(new Error("Atlas is having a moment"));
 
-    // Act & Assert
     await expect(new MapRepository().onModuleInit()).resolves.toBeUndefined();
     expect(mockLogger.warn).toHaveBeenCalled();
   });
@@ -126,10 +114,8 @@ describe("MapRepository.onModuleInit", () => {
 
 describe("MapRepository.findActiveActivation", () => {
   it("requires enabled AND a window containing now, treating null as unbounded", async () => {
-    // Act
     await findActiveActivation(NOW);
 
-    // Assert
     expect(findOne.mock.calls[0]![0]).toEqual({
       enabled: true,
       $and: [
@@ -140,10 +126,8 @@ describe("MapRepository.findActiveActivation", () => {
   });
 
   it("sorts deterministically so replicas cannot disagree", async () => {
-    // Act
     await findActiveActivation(NOW);
 
-    // Assert
     expect(findOne.mock.calls[0]![1]).toEqual({
       projection: { _id: 1, activeUntil: 1 },
       sort: { activeFrom: -1, _id: 1 },
@@ -152,24 +136,19 @@ describe("MapRepository.findActiveActivation", () => {
   });
 
   it("reads the live activation's id and end, an absent end as none", async () => {
-    // Arrange
     findOne.mockResolvedValue({ _id: "eskara-2026" });
 
-    // Act & Assert
     await expect(findActiveActivation(NOW)).resolves.toEqual({ _id: "eskara-2026", activeUntil: null });
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
   it("reads an activation that does not parse as none, and logs it once an hour", async () => {
-    // Arrange
     findOne.mockResolvedValue({ _id: { $oid: "652f00000000000000000001" }, activeUntil: null });
     const fresh = new MapRepository();
 
-    // Act
     const first = await fresh.findActiveActivation(NOW);
     await fresh.findActiveActivation(NOW);
 
-    // Assert
     expect(first).toBeNull();
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
     expect(mockLogger.warn.mock.calls[0]?.[0]).toMatchObject({ event: "map.eventmap.activation_invalid" });
@@ -178,10 +157,8 @@ describe("MapRepository.findActiveActivation", () => {
 
 describe("MapRepository.listPlacesByLayerSetId", () => {
   it("reads one layer set's places, with no lifecycle filter, under the hot-read bound", async () => {
-    // Act
     await listPlacesByLayerSetId("eskara-2026");
 
-    // Assert
     expect(find.mock.calls).toEqual([
       [
         { layerSetId: "eskara-2026" },
@@ -207,37 +184,29 @@ describe("MapRepository.listPlacesByLayerSetId", () => {
   });
 
   it("skips a legacy document from the pre-collapse schema, and logs the count", async () => {
-    // Arrange
     const legacy = { _id: "nsc-daybooth-01", campus: "nsc", name: { ko: "주간부스 1번" }, location: POINT };
     toArray.mockResolvedValue([legacy, PLACE]);
 
-    // Act
     const places = await listPlacesByLayerSetId("eskara-2026");
 
-    // Assert
     expect(places.map((p) => p._id)).toEqual(["eskara-2026-booth-01"]);
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
     expect(logText(mockLogger.warn.mock.calls[0])).toMatch(/1/);
   });
 
   it("skips a geometry this build has no renderer for, and says the place is not renderable", async () => {
-    // Arrange
     const multi = { ...PLACE, _id: "eskara-2026-bad-01", location: { type: "MultiPolygon", coordinates: [] } };
     toArray.mockResolvedValue([PLACE, multi]);
 
-    // Act
     const places = await listPlacesByLayerSetId("eskara-2026");
 
-    // Assert
     expect(places).toHaveLength(1);
     expect(logText(mockLogger.warn.mock.calls.at(-1))).toMatch(/not renderable/);
   });
 
   it("keeps a renderable place as stored", async () => {
-    // Arrange
     toArray.mockResolvedValue([PLACE]);
 
-    // Act & Assert
     await expect(listPlacesByLayerSetId("eskara-2026")).resolves.toEqual([PLACE]);
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
@@ -245,10 +214,8 @@ describe("MapRepository.listPlacesByLayerSetId", () => {
 
 describe("MapRepository.listPlacesWithDetailByLayerSetId", () => {
   it("reads only the places of one layer set that carry a sheet", async () => {
-    // Act
     await listPlacesWithDetailByLayerSetId("eskara-2026");
 
-    // Assert
     expect(find.mock.calls).toEqual([
       [
         { layerSetId: "eskara-2026", detail: { $ne: null } },
@@ -261,13 +228,10 @@ describe("MapRepository.listPlacesWithDetailByLayerSetId", () => {
   });
 
   it("gives no sheet to a place the overlay route would not serve, and says so", async () => {
-    // Arrange
     toArray.mockResolvedValue([{ ...PLACE, title: { ko: "" }, detail: { kind: "booth", blocks: [], actions: [] } }]);
 
-    // Act
     const places = await listPlacesWithDetailByLayerSetId("eskara-2026");
 
-    // Assert
     expect(places).toEqual([]);
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
     expect(logText(mockLogger.warn.mock.calls[0])).toMatch(/not renderable/);

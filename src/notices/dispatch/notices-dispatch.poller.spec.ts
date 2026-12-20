@@ -24,36 +24,28 @@ function withSweepFlag(value: string | undefined, run: () => void): void {
 
 describe("NoticesDispatchPoller.onModuleInit", () => {
   it("registers the cron sweep when the flag is on", async () => {
-    // Arrange
     const { poller, registerPoller, sweepPending } = setup();
 
-    // Act
     withSweepFlag("true", () => poller.onModuleInit());
 
-    // Assert
     expect(registerPoller).toHaveBeenCalledWith(expect.any(Function), config.notices.dispatch.sweepCronIntervalMs, "notices-dispatch-sweep");
     await registerPoller.mock.calls[0][0]();
     expect(sweepPending).toHaveBeenCalledWith("cron");
   });
 
   it.each([undefined, "false", "1"])("registers nothing when the flag is %j", (flag) => {
-    // Arrange
     const { poller, registerPoller } = setup();
 
-    // Act
     withSweepFlag(flag, () => poller.onModuleInit());
 
-    // Assert
     expect(registerPoller).not.toHaveBeenCalled();
   });
 
   it("lets a failed sweep reject, for the registry to report", async () => {
-    // Arrange
     const { poller, registerPoller, sweepPending } = setup();
     sweepPending.mockRejectedValueOnce(new Error("mongo down"));
     withSweepFlag("true", () => poller.onModuleInit());
 
-    // Act & Assert
     await expect(registerPoller.mock.calls[0][0]()).rejects.toThrow("mongo down");
   });
 });

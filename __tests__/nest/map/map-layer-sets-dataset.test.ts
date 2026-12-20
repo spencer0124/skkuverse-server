@@ -58,53 +58,41 @@ beforeEach(async () => {
 
 describe("map layer sets stored by npm run data, read by MapLayerSetRepository", () => {
   it("reads back the pushed sets, each parsed as the server parses it, at their revision", async () => {
-    // Arrange
     const pushed = fixtureLayerSets();
     pushed.layerSets.push({ ...structuredClone(pushed.layerSets[0]!), layerSetId: "spring-2027", emoji: "🌸" });
     await store.create(content, "map-layer-sets", fixtureLayerSets(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "map-layer-sets", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findLayerSets();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, layerSets: pushed.layerSets.map((set) => checkedLayerSet.parse(set)), rejected: [] });
   });
 
   it("leaves out a stored set the schema refuses and reads the others", async () => {
-    // Arrange
     const data = fixtureLayerSets();
     data.layerSets.unshift({ ...structuredClone(data.layerSets[0]!), layerSetId: "spring-2027", timezone: "Asia/Tokyo" });
     await store.create(content, "map-layer-sets", data, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findLayerSets();
 
-    // Assert
     expect(stored?.layerSets.map((set) => set.layerSetId)).toEqual(["eskara-2026"]);
     expect(stored?.rejected).toEqual([{ index: 0, layerSetId: "spring-2027", issues: [expect.stringMatching(/^timezone: /)] }]);
   });
 
   it("reads a stored document whose envelope the schema refuses as null", async () => {
-    // Arrange
     await store.create(content, "map-layer-sets", { layerSet: fixtureLayerSets().layerSets[0] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findLayerSets();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no map-layer-sets dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findLayerSets();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

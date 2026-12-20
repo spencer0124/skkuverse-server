@@ -157,13 +157,10 @@ async function stationBoardCall(stationId: string, platformId: string, call: Cal
 
 describe("GET /journey/routes with the subway options", () => {
   it("rides 4호선 from 혜화 to 금정, transfers, and rides 1호선 to 성균관대 on the first catchable trains", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST);
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
 
-    // Assert
     expect([option.status, option.leaveAt, option.arriveAt]).toEqual(["running", "2026-10-20T07:44:30+09:00", "2026-10-20T09:21:00+09:00"]);
     expect(option.legs.map((leg) => [leg.kind, leg.mode, leg.from.id, leg.from.platformId, leg.to.id, leg.to.platformId, leg.startAt, leg.endAt, leg.basis])).toEqual([
       ["walk", "walk", "1", null, "hyehwa", null, "2026-10-20T07:44:30+09:00", "2026-10-20T07:52:30+09:00", "estimate"],
@@ -179,12 +176,10 @@ describe("GET /journey/routes with the subway options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("A subway ride's board and alight calls equal the station boards' calls for the same run at both platforms", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST);
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
     const [line4, line1] = option.legs.filter((leg) => leg.kind === "ride") as Array<Leg & { board: Call; alight: Call }>;
 
-    // Act
     const boards = [
       await stationBoardCall("hyehwa", "S1-4-420", line4!.board),
       await stationBoardCall("geumjeong", "KR-4-443", line4!.alight),
@@ -192,19 +187,15 @@ describe("GET /journey/routes with the subway options", () => {
       await stationBoardCall("sungkyunkwan", "KR-1-P153", line1!.alight),
     ];
 
-    // Assert
     expect(boards).toEqual([line4!.board, line4!.alight, line1!.board, line1!.alight]);
     expect(line4!.alight).toMatchObject({ runId: line4!.board.runId, basis: "timetable", status: "scheduled", scheduledArrivalAt: "2026-10-20T08:46:00+09:00" });
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Stops: the 4호선 ride lists 사당 and the 과천선 stations to 금정, and the 1호선 express only 의왕, where it stops", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST);
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
 
-    // Assert
     const [line4, line1] = option.legs.filter((leg) => leg.kind === "ride") as Array<Leg & { stops: Array<{ place: Record<string, any> }> }>;
     expect(line4!.stops.map(({ place }) => place.name)).toEqual([
       ...["동대문", "동대문역사문화공원", "충무로", "명동", "회현", "서울역", "숙대입구", "삼각지", "신용산", "이촌", "동작", "총신대입구(이수)"],
@@ -215,13 +206,10 @@ describe("GET /journey/routes with the subway options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Upcoming: the 1호선 ride after 4호선 lists the next two trains at 금정 from now, long before the one the connection boards", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST);
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
 
-    // Assert
     const line1 = option.legs.filter((leg) => leg.kind === "ride")[1]!;
     const departsAt = (call: Call) => Date.parse(call.scheduledDepartureAt ?? call.scheduledArrivalAt ?? "");
     const upcoming = line1.upcoming as Call[];
@@ -246,14 +234,11 @@ describe("GET /journey/routes with 혜화's line 4 platform tracked live", () =>
   }
 
   it("boards the first subway leg by the call /subway/stations/hyehwa/arrivals serves for the same run, later by the timetable", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST, trackedHyehwa());
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
     const station = await request(server).get("/subway/stations/hyehwa/arrivals");
 
-    // Assert
     const line4 = option.legs.find((leg) => leg.kind === "ride")!;
     const trains = (station.body.data.lines as Array<{ directions: Array<{ trains: Array<Call & { trainNo: string }> }> }>)[0]!.directions.flatMap((direction) => direction.trains);
     const boardCall: Partial<Call & { trainNo: string }> = { ...trains.find((train) => train.runId === "4/2026-10-20/4305") };

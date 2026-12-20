@@ -52,40 +52,31 @@ beforeEach(async () => {
 
 describe("a home layout stored by npm run data, read by UiHomeRepository", () => {
   it("reads back the pushed layout, equal to the data pushed, at its revision", async () => {
-    // Arrange
     const first = fixtureLayout();
     const pushed = fixtureLayout() as { sections: Array<Record<string, unknown>> };
     pushed.sections = pushed.sections.slice(1);
     await store.create(content, "home-layout", first, { by: AUTHOR, now: NOW });
     const result = await store.push(content, "home-layout", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, layout: pushed });
   });
 
   it("reads a stored layout that holds a field the schema refuses as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { ...fixtureLayout(), sectionz: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no home-layout dataset as null", async () => {
-    // Arrange
     await store.create(content, "transit-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

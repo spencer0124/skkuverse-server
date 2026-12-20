@@ -7,7 +7,6 @@ const pilot = { type: "dateRange", from: "2026-10-20", until: "2026-12-18" } as 
 
 describe("isBusGroupVisible", () => {
   it("shows an always-visible group at any time", () => {
-    // Act & Assert
     expect(isBusGroupVisible({ type: "always" }, new Date("2000-01-01T00:00:00Z"))).toBe(true);
   });
 
@@ -17,7 +16,6 @@ describe("isBusGroupVisible", () => {
     ["2026-12-18T14:59:59.999Z", true],
     ["2026-12-18T15:00:00.000Z", false],
   ])("at %s (the KST date edge) answers %p", (iso, expected) => {
-    // Act & Assert
     expect(isBusGroupVisible(pilot, new Date(iso))).toBe(expected);
   });
 
@@ -25,18 +23,14 @@ describe("isBusGroupVisible", () => {
     ["2026-10-12T02:54:59.999Z", false],
     ["2026-10-12T02:55:00.000Z", true],
   ])("with a first-day time, at %s (11:55 KST) answers %p", (iso, expected) => {
-    // Arrange
     const fromNoon = { type: "dateRange", from: "2026-10-12", fromTime: "11:55", until: "2026-12-18" } as const;
 
-    // Act & Assert
     expect(isBusGroupVisible(fromNoon, new Date(iso))).toBe(expected);
   });
 
   it.each(["24:00", "11:5", "noon"])("throws on a first-day time of %p instead of hiding the card", (fromTime) => {
-    // Arrange
     const broken = { type: "dateRange", from: "2026-10-12", fromTime, until: "2026-12-18" } as const;
 
-    // Act & Assert
     expect(() => isBusGroupVisible(broken, new Date("2026-10-20T00:00:00Z"))).toThrow(/fromTime/);
   });
 });
@@ -52,7 +46,6 @@ const HSSC = groupListing("hssc", null);
 
 describe("toBusGroupServiceIds", () => {
   it("lists the services of each schedule group in order, and none for a realtime group", () => {
-    // Act & Assert
     expect(toBusGroupServiceIds([HSSC, CAMPUS, COMMUTE])).toEqual(["campus-inja", "campus-jain", "commute-jeongja", "commute-jamsil"]);
   });
 });
@@ -65,15 +58,12 @@ describe("withoutEndedBusGroups", () => {
     ["every service of every schedule group has ended", ["campus-inja", "campus-jain", "commute-jeongja", "commute-jamsil"], ["hssc"]],
     ["a service no group lists has ended", ["fasttrack-inja"], ["hssc", "campus", "commute"]],
   ])("keeps the groups in order when %s", (_case, ended, kept) => {
-    // Act
     const groups = withoutEndedBusGroups([HSSC, CAMPUS, COMMUTE], new Set(ended));
 
-    // Assert
     expect(groups.map((group) => group.id)).toEqual(kept);
   });
 
   it("never drops a realtime group, which lists no service to have ended", () => {
-    // Act & Assert
     expect(withoutEndedBusGroups([HSSC], new Set(["campus-inja"]))).toEqual([HSSC]);
   });
 });
@@ -86,15 +76,12 @@ describe("toNotPostedBusGroupIds", () => {
     ["a service no group lists is not posted", ["fasttrack-inja"], []],
     ["every service of every schedule group is not posted", ["campus-inja", "campus-jain", "commute-jeongja", "commute-jamsil"], ["campus", "commute"]],
   ])("names the groups in order when %s", (_case, notPosted, marked) => {
-    // Act
     const ids = toNotPostedBusGroupIds([HSSC, CAMPUS, COMMUTE], new Set(notPosted));
 
-    // Assert
     expect(ids).toEqual(marked);
   });
 
   it("never marks a realtime group, which lists no service to be not posted", () => {
-    // Act & Assert
     expect(toNotPostedBusGroupIds([HSSC], new Set(["campus-inja"]))).toEqual([]);
   });
 });

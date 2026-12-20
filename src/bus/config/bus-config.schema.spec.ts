@@ -10,7 +10,6 @@ describe("busGroupVisibility", () => {
     [{ type: "always", from: "2026-10-12" }, false],
     [{ type: "sometimes" }, false],
   ])("%j → %s", (visibility, expected) => {
-    // Act & Assert
     expect(busGroupVisibility.safeParse(visibility).success).toBe(expected);
   });
 });

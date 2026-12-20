@@ -61,33 +61,26 @@ describe("test floor rules apply as specified", () => {
     ["__tests__/architecture/naming.test.ts", "architecture"],
     ["__tests__/scripts/compare-responses.test.ts", "scripts"],
   ])("counts %s toward %s", (file, module) => {
-    // Act & Assert
     expect(moduleOf(file)).toBe(module);
   });
 
   it("counts test calls, each it.each once, and every expect call", () => {
-    // Arrange
     const text = 'describe("s", () => {\n  it("a", () => { expect(1).toBe(1); expect(2).toBe(2); });\n  it.each([[1], [2]])("b %s", () => { expect(1).toBe(1); });\n  it.todo("c");\n});';
 
-    // Act
     const counts = countTests([["src/x/x.spec.ts", text]]);
 
-    // Assert
     expect(counts).toEqual({ x: { tests: 3, expects: 3 } });
   });
 
   it("refuses to rewrite the floors while src/private/ holds an overlay", () => {
-    // Arrange
     const withOverlay = fs.mkdtempSync(path.join(os.tmpdir(), "test-floors-"));
     const without = fs.mkdtempSync(path.join(os.tmpdir(), "test-floors-"));
     fs.mkdirSync(path.join(withOverlay, "src/private"), { recursive: true });
 
     try {
-      // Act
       const refused = floorsWriteRefusal(withOverlay);
       const allowed = floorsWriteRefusal(without);
 
-      // Assert
       expect(refused).toContain("src/private/");
       expect(allowed).toBeUndefined();
     } finally {
@@ -97,21 +90,17 @@ describe("test floor rules apply as specified", () => {
   });
 
   it("fails a count below its floor, including a module that vanished, and passes a rise", () => {
-    // Arrange
     const floors = { a: { tests: 5, expects: 9 }, b: { tests: 2, expects: 2 }, c: { tests: 1, expects: 1 } };
     const actual = { a: { tests: 4, expects: 12 }, b: { tests: 3, expects: 3 } };
 
-    // Act
     const violations = floorViolations(actual, floors);
 
-    // Assert
     expect(violations).toEqual(["a: tests 4 < floor 5", "c: tests 0 < floor 1", "c: expects 0 < floor 1"]);
   });
 });
 
 describe("test floors", () => {
   it("hold in every module", () => {
-    // Arrange
     const actual = countTests(testFiles().map((f) => [f, readSource(f)] as const));
     if (process.env.TEST_FLOORS_WRITE === "1") {
       const refusal = floorsWriteRefusal(ROOT);
@@ -120,10 +109,8 @@ describe("test floors", () => {
     }
     const floors = JSON.parse(fs.readFileSync(FLOORS_FILE, "utf8")) as Record<string, Counts>;
 
-    // Act
     const violations = floorViolations(actual, floors);
 
-    // Assert
     if (violations.length > 0) {
       throw new Error(
         [

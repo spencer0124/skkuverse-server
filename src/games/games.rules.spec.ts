@@ -7,10 +7,8 @@ const OWNERS = {
 
 describe("toGameNotFound", () => {
   it("is a 404 GAME_NOT_FOUND naming the id", () => {
-    // Act
     const error = toGameNotFound("no-such-game");
 
-    // Assert
     expect(error.httpStatus).toBe(404);
     expect(error.code).toBe("GAME_NOT_FOUND");
     expect(error.message).toBe("Unknown game id: no-such-game");
@@ -31,7 +29,6 @@ describe("toDuplicateGameIdIssues", () => {
       ],
     ],
   ])("answers %s", (_case, ids, issues) => {
-    // Act & Assert
     expect(toDuplicateGameIdIssues({ games: ids.map((id) => ({ id })) })).toEqual(issues);
   });
 });
@@ -45,7 +42,6 @@ describe("toGameOriginIssues", () => {
     ["the origin with its default port", "https://apple-game.game.skkuverse.com:443/"],
     ["the origin's host in capitals", "https://APPLE-GAME.game.skkuverse.com/"],
   ])("passes an entry URL at %s", (_case, entryUrl) => {
-    // Act & Assert
     expect(toGameOriginIssues(entry("apple-game", entryUrl), OWNERS)).toEqual([]);
   });
 
@@ -59,27 +55,23 @@ describe("toGameOriginIssues", () => {
     ["a credential before the host", "https://user@apple-game.game.skkuverse.com/"],
     ["a URL that does not parse", "https://apple game/"],
   ])("refuses an entry URL on %s, at the URL", (_case, entryUrl) => {
-    // Act & Assert
     expect(toGameOriginIssues(entry("apple-game", entryUrl), OWNERS)).toEqual([
       { path: ["games", 0, "entryUrl"], message: '"apple-game" owns https://apple-game.game.skkuverse.com, so its entryUrl must be on it' },
     ]);
   });
 
   it("refuses an id no first-party game origin maps to, at the id", () => {
-    // Act & Assert
     expect(toGameOriginIssues(entry("new-game", "https://new-game.game.skkuverse.com/"), OWNERS)).toEqual([
       { path: ["games", 0, "id"], message: '"new-game" has no first-party game origin in src/infra/origins.ts' },
     ]);
   });
 
   it("checks every entry, at its own position", () => {
-    // Arrange
     const games = [
       { id: "apple-game", entryUrl: "https://apple-game.game.skkuverse.com/" },
       { id: "suika-game", entryUrl: "https://apple-game.game.skkuverse.com/" },
     ];
 
-    // Act & Assert
     expect(toGameOriginIssues({ games }, OWNERS)).toEqual([
       { path: ["games", 1, "entryUrl"], message: '"suika-game" owns https://suika-game.game.skkuverse.com, so its entryUrl must be on it' },
     ]);
@@ -97,14 +89,12 @@ describe("toTakenIdIssues", () => {
     ["ids the registry does not hold", ["mukja", "inja"], []],
     ["one id the other registry holds", ["mukja", "timetable"], [{ path: ["games", 1, "id"], message: '"timetable" is already an id in miniapps' }]],
   ])("answers %s", (_case, taken, issues) => {
-    // Act & Assert
     expect(toTakenIdIssues(ids, taken, "miniapps")).toEqual(issues);
   });
 });
 
 describe("gameIdsOf", () => {
   it("gives each id at its path", () => {
-    // Act & Assert
     expect(gameIdsOf({ games: [{ id: "apple-game" }, { id: "suika-game" }] })).toEqual([
       { id: "apple-game", path: ["games", 0, "id"] },
       { id: "suika-game", path: ["games", 1, "id"] },

@@ -46,50 +46,40 @@ function service(busCache: FakeBusCacheRepository, { stops = storedBusStopsServi
 
 describe("BusLiveJongroService.findLiveGroup", () => {
   it("serves a Jongno route's cached rows and positions as its live group", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6" })]);
     busCache.values.set("jongro_stations_07", [jongroArrivalDoc({ stationId: "100900220", sequence: "1", buses: [jongroArrivalBus({ staOrd: 1, sectOrd: 0 })] })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup("jongro07");
 
-    // Assert
     expect(group).toMatchObject({ groupId: "jongro07", operation: "running", updatedAt: "2026-10-20T10:00:00+09:00" });
     expect(group!.vehicles.map(({ id, plateNumber }) => [id, plateNumber])).toEqual([["100000103", "서울74사5537"]]);
     expect(group!.stations.map(({ stationIndex, stopId, arsId }) => [stationIndex, stopId, arsId])).toEqual([[0, "100900220", "01617"]]);
   });
 
   it("names a pole a local stop aliases by that stop", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("jongro_stations_07", [jongroArrivalDoc({ stationId: "100900220", sequence: "1" })]);
     const data = busStopsFixture() as { stops: Array<{ id: string; arsIds?: string[] }> };
     data.stops[0]!.arsIds = ["01617"];
 
-    // Act
     const group = await service(busCache, { stops: storedBusStopsService(storedBusStopsRepository(data)) }).findLiveGroup("jongro07");
 
-    // Assert
     expect(group!.stations[0]!.stopId).toBe(data.stops[0]!.id);
   });
 
   it("answers null for a group that is no Jongno route", async () => {
-    // Act & Assert
     expect(await service(new FakeBusCacheRepository()).findLiveGroup("hssc")).toBeNull();
   });
 
   it("reads no seats for a Jongno route, serving each vehicle's as null", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6" })]);
     const seats = new FakeBusRealtimeGbisRepository();
     seats.seatsByRouteId.set("jongro07", { _id: "jongro07", seats: [{ vehicleId: "100000103", seatsLeft: 9 }], checkedAt: clock.now() });
 
-    // Act
     const group = await service(busCache, { seats }).findLiveGroup("jongro07");
 
-    // Assert
     expect(group!.vehicles.map(({ id, seatsLeft }) => [id, seatsLeft])).toEqual([["100000103", null]]);
     expect(seats.reads).toBe(0);
   });
@@ -119,10 +109,8 @@ describe("BusLiveJongroService.findLiveGroup seats on 7800", () => {
   }
 
   it("joins a fresh answer's seats left to the vehicles by id, 0 included, and null for every other vehicle", async () => {
-    // Act
     const group = await live7800(new Date(NOW.getTime() - 90_000));
 
-    // Assert
     const seated = group!.vehicles.filter(({ seatsLeft }) => seatsLeft !== null).map(({ id, seatsLeft }) => [id, seatsLeft]);
     expect(seated).toEqual([
       ["233000041", 70],
@@ -132,10 +120,8 @@ describe("BusLiveJongroService.findLiveGroup seats on 7800", () => {
   });
 
   it("serves every vehicle's seats as null from an answer past its bound", async () => {
-    // Act
     const group = await live7800(new Date(NOW.getTime() - 200_001));
 
-    // Assert
     expect(group!.vehicles.filter(({ seatsLeft }) => seatsLeft !== null)).toEqual([]);
   });
 });

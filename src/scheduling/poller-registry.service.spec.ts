@@ -60,36 +60,29 @@ describe("PollerRegistryService", () => {
 
   describe("onApplicationBootstrap", () => {
     it("no-op when nothing is registered", () => {
-      // Act
       registry.onApplicationBootstrap();
 
-      // Assert
       expect(registry.isReady()).toBe(false);
     });
 
     it("runs each fn once immediately as warm-up", () => {
-      // Arrange
       const fn1 = jest.fn();
       const fn2 = jest.fn();
       registry.registerPoller(fn1, 1000, "a");
       registry.registerPoller(fn2, 2000, "b");
 
-      // Act
       registry.onApplicationBootstrap();
 
-      // Assert
       expect(fn1).toHaveBeenCalledTimes(1);
       expect(fn2).toHaveBeenCalledTimes(1);
     });
 
     it("registers a setInterval per poller and ticks at the configured interval", async () => {
-      // Arrange
       const fn1 = jest.fn();
       const fn2 = jest.fn();
       registry.registerPoller(fn1, 1000, "a");
       registry.registerPoller(fn2, 2500, "b");
 
-      // Act
       registry.onApplicationBootstrap();
       await Promise.resolve();
       await Promise.resolve();
@@ -97,7 +90,6 @@ describe("PollerRegistryService", () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      // Assert
       expect(fn1).toHaveBeenCalledTimes(2);
       expect(fn2).toHaveBeenCalledTimes(1);
 
@@ -111,7 +103,6 @@ describe("PollerRegistryService", () => {
 
   describe("in-flight guard", () => {
     it("skips ticks while a previous run is still pending and warns", async () => {
-      // Arrange
       let resolveFn: () => void;
       const pending = new Promise<void>((r) => {
         resolveFn = r;
@@ -119,10 +110,8 @@ describe("PollerRegistryService", () => {
       const fn = jest.fn(() => pending);
       registry.registerPoller(fn, 1000, "slow");
 
-      // Act
       registry.onApplicationBootstrap();
 
-      // Assert
       expect(fn).toHaveBeenCalledTimes(1);
 
       jest.advanceTimersByTime(3000);
@@ -143,7 +132,6 @@ describe("PollerRegistryService", () => {
     });
 
     it("resets inFlight after fn rejects and allows the next tick", async () => {
-      // Arrange
       let calls = 0;
       const fn = jest.fn(() => {
         calls += 1;
@@ -151,24 +139,20 @@ describe("PollerRegistryService", () => {
       });
       registry.registerPoller(fn, 1000, "flaky");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       jest.advanceTimersByTime(1000);
       await settle();
 
-      // Assert
       expect(fn).toHaveBeenCalledTimes(2);
     });
   });
 
   describe("failure state transitions", () => {
     it("declares a fast poller failing on its third failure in a row, once", async () => {
-      // Arrange
       const fn = jest.fn(() => Promise.reject(new Error("upstream down")));
       registry.registerPoller(fn, 1000, "fast");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       for (let i = 0; i < 4; i++) {
@@ -176,7 +160,6 @@ describe("PollerRegistryService", () => {
         await settle();
       }
 
-      // Assert
       expect(events(logger.error)).toEqual(["poller.failing"]);
       expect(logger.error).toHaveBeenCalledWith(
         expect.objectContaining({ name: "fast", failures: 3 }),
@@ -191,18 +174,15 @@ describe("PollerRegistryService", () => {
     });
 
     it("lets a single failed tick pass without an error line", async () => {
-      // Arrange
       let calls = 0;
       const fn = jest.fn(() => (++calls === 1 ? Promise.reject(new Error("blip")) : undefined));
       registry.registerPoller(fn, 1000, "blippy");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       jest.advanceTimersByTime(1000);
       await settle();
 
-      // Assert
       expect(logger.error).not.toHaveBeenCalled();
       expect(logger.info.mock.calls.map(([f]: [{ event: string }]) => f.event)).not.toContain(
         "poller.recovered",
@@ -211,16 +191,13 @@ describe("PollerRegistryService", () => {
     });
 
     it("declares a slow poller (15 minutes or more between ticks) on its first failure, and logs its recovery", async () => {
-      // Arrange
       let calls = 0;
       const fn = jest.fn(() => (++calls === 1 ? Promise.reject(new Error("sweep failed")) : undefined));
       registry.registerPoller(fn, 15 * 60_000, "slow");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
 
-      // Assert
       expect(events(logger.error)).toEqual(["poller.failing"]);
 
       jest.advanceTimersByTime(15 * 60_000);
@@ -237,18 +214,15 @@ describe("PollerRegistryService", () => {
       ["at four minutes", 4 * 60_000],
       ["just under 15 minutes", 15 * 60_000 - 1],
     ])("lets a minute-scale poller's single failure pass %s", async (_label, intervalMs) => {
-      // Arrange
       let calls = 0;
       const fn = jest.fn(() => (++calls === 1 ? Promise.reject(new Error("ECONNRESET")) : undefined));
       registry.registerPoller(fn, intervalMs, "manifest");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       jest.advanceTimersByTime(intervalMs);
       await settle();
 
-      // Assert
       expect(fn).toHaveBeenCalledTimes(2);
       expect(logger.error).not.toHaveBeenCalled();
       expect(Sentry.captureException).not.toHaveBeenCalled();
@@ -260,16 +234,13 @@ describe("PollerRegistryService", () => {
       ["at four minutes", 4 * 60_000],
       ["just under 15 minutes", 15 * 60_000 - 1],
     ])("declares a minute-scale poller failing on its second failure in a row %s, once, and resets on recovery", async (_label, intervalMs) => {
-      // Arrange
       let failing = true;
       const fn = jest.fn(() => (failing ? Promise.reject(new Error("manifest 503")) : undefined));
       registry.registerPoller(fn, intervalMs, "manifest");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
 
-      // Assert
       expect(logger.error).not.toHaveBeenCalled();
 
       jest.advanceTimersByTime(intervalMs);
@@ -305,7 +276,6 @@ describe("PollerRegistryService", () => {
     });
 
     it("counts a synchronous throw as a failure", async () => {
-      // Arrange
       registry.registerPoller(
         () => {
           throw new Error("sync");
@@ -314,19 +284,15 @@ describe("PollerRegistryService", () => {
         "thrower",
       );
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
 
-      // Assert
       expect(events(logger.error)).toEqual(["poller.failing"]);
     });
 
     it("reminds every 15 minutes while a poller stays down", async () => {
-      // Arrange
       registry.registerPoller(() => Promise.reject(new Error("down")), 60_000, "down");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       for (let i = 0; i < 16; i++) {
@@ -334,7 +300,6 @@ describe("PollerRegistryService", () => {
         await settle();
       }
 
-      // Assert
       expect(events(logger.warn)).toEqual(["poller.still_failing"]);
       expect(logger.error).toHaveBeenCalledTimes(1);
     });
@@ -374,21 +339,17 @@ describe("PollerRegistryService", () => {
     });
 
     it("pings the check once every 5 minutes", async () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 10_000, "p");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(HEARTBEAT_MS, 3);
 
-      // Assert
       expect(fetchMock).toHaveBeenCalledTimes(3);
       expect(fetchMock.mock.calls.every(([url]) => url === PING_URL)).toBe(true);
     });
 
     it("sends no Sentry check-in, while the pollers are healthy or a fast one is failing", async () => {
-      // Arrange
       let failing = false;
       registry.registerPoller(
         () => (failing ? Promise.reject(new Error("upstream down")) : undefined),
@@ -396,20 +357,17 @@ describe("PollerRegistryService", () => {
         "fast",
       );
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(10_000, 30);
       failing = true;
       await tick(10_000, 30);
 
-      // Assert
       expect(declaredFailing()).toEqual(["fast"]);
       expect(Sentry.captureCheckIn).not.toHaveBeenCalled();
     });
 
     it("does not ping while a fast poller is declared failing, and pings again once it recovers", async () => {
-      // Arrange
       let failing = true;
       registry.registerPoller(
         () => (failing ? Promise.reject(new Error("upstream down")) : undefined),
@@ -417,12 +375,10 @@ describe("PollerRegistryService", () => {
         "fast",
       );
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(10_000, 30);
 
-      // Assert
       expect(declaredFailing()).toEqual(["fast"]);
       expect(fetchMock).not.toHaveBeenCalled();
 
@@ -432,29 +388,23 @@ describe("PollerRegistryService", () => {
     });
 
     it("does not ping at all when no ping URL is set", async () => {
-      // Arrange
       withPingUrl(undefined);
       registry.registerPoller(jest.fn(), 10_000, "p");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(HEARTBEAT_MS, 2);
 
-      // Assert
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("keeps pinging while only a slow poller is failing, which still reports through its own Issue", async () => {
-      // Arrange
       registry.registerPoller(() => Promise.reject(new Error("crawl failed")), WEEK_MS, "weekly");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(HEARTBEAT_MS, 2);
 
-      // Assert
       expect(declaredFailing()).toEqual(["weekly"]);
       expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
         tags: { poller: "weekly" },
@@ -463,35 +413,28 @@ describe("PollerRegistryService", () => {
     });
 
     it("does not ping when a slow and a fast poller are both failing", async () => {
-      // Arrange
       registry.registerPoller(() => Promise.reject(new Error("crawl failed")), WEEK_MS, "weekly");
       registry.registerPoller(() => Promise.reject(new Error("upstream down")), 10_000, "fast");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(10_000, 30);
 
-      // Assert
       expect(declaredFailing()).toEqual(["weekly", "fast"]);
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("stops pinging after shutdown", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 60_000, "p");
 
-      // Act
       registry.onApplicationBootstrap();
       registry.onApplicationShutdown();
       jest.advanceTimersByTime(10 * HEARTBEAT_MS);
 
-      // Assert
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("gives up on a ping that hangs within ten seconds", async () => {
-      // Arrange
       let signal: AbortSignal | undefined;
       fetchMock.mockImplementation((_url: string, init?: RequestInit) => {
         signal = init?.signal ?? undefined;
@@ -499,13 +442,11 @@ describe("PollerRegistryService", () => {
       });
       registry.registerPoller(jest.fn(), 60_000, "p");
 
-      // Act
       registry.onApplicationBootstrap();
       await settle();
       await tick(HEARTBEAT_MS, 1);
       await tick(10_000, 1);
 
-      // Assert
       expect(signal?.aborted).toBe(true);
     });
 
@@ -513,7 +454,6 @@ describe("PollerRegistryService", () => {
       ["rejects", () => Promise.reject(new Error(`request to ${PING_URL} failed, reason: ECONNRESET`))],
       ["answers 500", () => Promise.resolve(new Response(null, { status: 500 }))],
     ])("keeps the pollers and the heartbeat going when the ping %s, and never logs the URL", async (_label, answer) => {
-      // Arrange
       const unhandled: unknown[] = [];
       const onUnhandled = (reason: unknown): void => {
         unhandled.push(reason);
@@ -524,13 +464,11 @@ describe("PollerRegistryService", () => {
       registry.registerPoller(fn, 60_000, "p");
 
       try {
-        // Act
         registry.onApplicationBootstrap();
         await settle();
         await tick(60_000, 10);
         await new Promise((resolve) => realSetImmediate(resolve));
 
-        // Assert
         expect(unhandled).toEqual([]);
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(fn).toHaveBeenCalledTimes(11);
@@ -547,14 +485,11 @@ describe("PollerRegistryService", () => {
 
   describe("onApplicationShutdown", () => {
     it("clears all intervals so no further ticks fire", () => {
-      // Arrange
       const fn = jest.fn();
       registry.registerPoller(fn, 1000, "stop");
 
-      // Act
       registry.onApplicationBootstrap();
 
-      // Assert
       expect(fn).toHaveBeenCalledTimes(1);
 
       registry.onApplicationShutdown();
@@ -563,58 +498,45 @@ describe("PollerRegistryService", () => {
     });
 
     it("is idempotent", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 1000, "idem");
       registry.onApplicationBootstrap();
       registry.onApplicationShutdown();
 
-      // Act & Assert
       expect(() => registry.onApplicationShutdown()).not.toThrow();
     });
   });
 
   describe("isReady", () => {
     it("is false before bootstrap, even when pollers are registered", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 1000, "r");
 
-      // Act & Assert
       expect(registry.isReady()).toBe(false);
     });
 
     it("is true after bootstrap when at least one poller is registered", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 1000, "r");
 
-      // Act
       registry.onApplicationBootstrap();
 
-      // Assert
       expect(registry.isReady()).toBe(true);
     });
 
     it("is false after shutdown", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 1000, "r");
 
-      // Act
       registry.onApplicationBootstrap();
       registry.onApplicationShutdown();
 
-      // Assert
       expect(registry.isReady()).toBe(false);
     });
 
     it("is true only when all registered pollers have a live interval", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 1000, "a");
       registry.registerPoller(jest.fn(), 1000, "b");
       registry.registerPoller(jest.fn(), 1000, "c");
 
-      // Act
       registry.onApplicationBootstrap();
 
-      // Assert
       expect(registry.isReady()).toBe(true);
     });
   });
@@ -623,14 +545,11 @@ describe("PollerRegistryService", () => {
     it("onApplicationBootstrap starts pollers when ROLE !== 'api' (combined)", () => {
       const prev = process.env.ROLE;
       try {
-        // Arrange
         delete process.env.ROLE;
         registry.registerPoller(jest.fn(), 1000, "x");
 
-        // Act
         registry.onApplicationBootstrap();
 
-        // Assert
         expect(registry.isReady()).toBe(true);
       } finally {
         if (prev === undefined) delete process.env.ROLE;
@@ -641,14 +560,11 @@ describe("PollerRegistryService", () => {
     it("onApplicationBootstrap does NOT start pollers under ROLE=api", () => {
       const prev = process.env.ROLE;
       try {
-        // Arrange
         process.env.ROLE = "api";
         registry.registerPoller(jest.fn(), 1000, "x");
 
-        // Act
         registry.onApplicationBootstrap();
 
-        // Assert
         expect(registry.isReady()).toBe(false);
       } finally {
         if (prev === undefined) delete process.env.ROLE;
@@ -657,15 +573,12 @@ describe("PollerRegistryService", () => {
     });
 
     it("onApplicationShutdown stops all pollers", () => {
-      // Arrange
       registry.registerPoller(jest.fn(), 1000, "x");
       registry.onApplicationBootstrap();
       expect(registry.isReady()).toBe(true);
 
-      // Act
       registry.onApplicationShutdown();
 
-      // Assert
       expect(registry.isReady()).toBe(false);
     });
   });

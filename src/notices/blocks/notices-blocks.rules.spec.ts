@@ -6,7 +6,6 @@ describe("isEmptyBrief", () => {
     [1, false],
     [3, false],
   ])("is %j for a brief of %i bullets, each below, at and above the first", (count, expected) => {
-    // Act & Assert
     expect(isEmptyBrief({ bullets: Array.from({ length: count }, (_unused, index) => ({ text: `bullet ${index}` })) })).toBe(expected);
   });
 });
@@ -18,7 +17,6 @@ describe("isEmptyAudience", () => {
     ["a status to include only", { level: { include: [] }, status: { include: ["enrolled" as const], exclude: [] } }, false],
     ["a status to exclude only", { level: { include: [] }, status: { include: [], exclude: ["leave" as const] } }, false],
   ])("for %s is %j", (_case, audience, expected) => {
-    // Act & Assert
     expect(isEmptyAudience(audience)).toBe(expected);
   });
 });
@@ -30,7 +28,6 @@ describe("isEmptyRefs", () => {
     ["a phone only", { links: [], phones: [{ value: "02-740-1722" }], emails: [] }, false],
     ["an email only", { links: [], phones: [], emails: [{ value: "a@skku.edu" }] }, false],
   ])("for %s is %j", (_case, refs, expected) => {
-    // Act & Assert
     expect(isEmptyRefs(refs)).toBe(expected);
   });
 });

@@ -50,10 +50,8 @@ afterEach(() => {
 
 describe("SubwayRepository.upsertArrivals", () => {
   it("replaces each station's document whole, upserting it, in one unordered bulk write", async () => {
-    // Act
     await repository.upsertArrivals([HYEHWA]);
 
-    // Assert
     expect(mongoCollection).toHaveBeenCalledWith(config.mongo.dbName, "subway_arrivals");
     expect(bulkWrite).toHaveBeenCalledWith(
       [{ replaceOne: { filter: { _id: "S1-4-420" }, replacement: HYEHWA, upsert: true } }],
@@ -62,36 +60,29 @@ describe("SubwayRepository.upsertArrivals", () => {
   });
 
   it("writes nothing for no document", async () => {
-    // Act
     await repository.upsertArrivals([]);
 
-    // Assert
     expect(bulkWrite).not.toHaveBeenCalled();
   });
 });
 
 describe("SubwayRepository.listArrivals", () => {
   it("lists every station's document, bounded", async () => {
-    // Act
     const docs = await repository.listArrivals();
 
-    // Assert
     expect(docs).toEqual([HYEHWA]);
     expect(find).toHaveBeenCalledWith({}, { maxTimeMS: HOT_READ_MAX_TIME_MS });
   });
 
   it("reads once per 2 s, not once per call", async () => {
-    // Arrange
     await repository.listArrivals();
     jest.advanceTimersByTime(1_999);
     await repository.listArrivals();
     const readsWithinTwoSeconds = find.mock.calls.length;
 
-    // Act
     jest.advanceTimersByTime(1);
     await repository.listArrivals();
 
-    // Assert
     expect(readsWithinTwoSeconds).toBe(1);
     expect(find).toHaveBeenCalledTimes(2);
   });

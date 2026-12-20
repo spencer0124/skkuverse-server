@@ -22,19 +22,15 @@ function loopWithFirstSegment(firstSegmentM: number): { path: Position[] } {
 
 describe("toRouteLineIssues", () => {
   it("finds no issue in revision 1", () => {
-    // Act & Assert
     expect(toRouteLineIssues(hsscRouteLineFixture())).toEqual([]);
   });
 
   it("refuses an open loop, naming the last point", () => {
-    // Arrange
     const line = hsscRouteLineFixture();
     line.path.pop();
 
-    // Act
     const issues = toRouteLineIssues(line);
 
-    // Assert
     expect(issues).toEqual([{ path: ["path", 233], message: "the line is a loop: its last point must repeat its first, [126.992374, 37.587807]" }]);
   });
 
@@ -43,22 +39,17 @@ describe("toRouteLineIssues", () => {
     ["at the bound", MAX_ROUTE_LINE_SEGMENT_M, 0],
     ["one above the bound", MAX_ROUTE_LINE_SEGMENT_M + 1, 1],
   ])("Segment length %s: a first segment of %i m gives %i issues", (_label, meters, issueCount) => {
-    // Act
     const issues = toRouteLineIssues(loopWithFirstSegment(meters));
 
-    // Assert
     expect(issues).toHaveLength(issueCount);
   });
 
   it("names a stray point's segment and its length", () => {
-    // Arrange
     const line = hsscRouteLineFixture();
     line.path[10] = [127.01, 37.6];
 
-    // Act
     const issues = toRouteLineIssues(line);
 
-    // Assert
     expect(issues.map((issue) => issue.path)).toEqual([["path", 10], ["path", 11]]);
     expect(issues[0]!.message).toMatch(/^the segment from point 9 is \d+ m, over the 100 m a measured line has between points$/);
   });

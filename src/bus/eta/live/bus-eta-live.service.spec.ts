@@ -64,10 +64,8 @@ function setup(times: string[], opts: { cap?: number } = {}) {
 
 describe("BusEtaLiveService.tick", () => {
   it("Window boundaries: nothing before T−60, a live value from T−60, a fixed one at T0", async () => {
-    // Arrange
     const { poller, fetchOffsets, doc } = setup(["10:00"]);
 
-    // Act & Assert
     await expect(poller.tick(at("08:59", 59))).resolves.toEqual({ calls: 0, written: 0 });
     expect(doc("10:00")).toBeUndefined();
 
@@ -81,21 +79,16 @@ describe("BusEtaLiveService.tick", () => {
   });
 
   it("refreshes on a 10-minute cadence while a run is in its window", async () => {
-    // Arrange
     const { poller, fetchOffsets } = setup(["10:00"]);
 
-    // Act
     for (let m = 0; m <= 30; m++) await poller.tick(at("09:00", m * 60));
 
-    // Assert
     expect(fetchOffsets).toHaveBeenCalledTimes(4);
   });
 
   it("One call for 10:00, 10:10 and 10:30: every run in the window shares it", async () => {
-    // Arrange
     const { poller, fetchOffsets, doc } = setup(["10:00", "10:10", "10:30", "12:00"]);
 
-    // Act & Assert
     await expect(poller.tick(at("09:35"))).resolves.toEqual({ calls: 1, written: 3 });
     expect(fetchOffsets).toHaveBeenCalledWith(SEQ.stops);
     for (const t of ["10:00", "10:10", "10:30"]) expect(doc(t)!.fetchedAt).toEqual(at("09:35"));
@@ -103,25 +96,20 @@ describe("BusEtaLiveService.tick", () => {
   });
 
   it("a run entering its window gets a value at once, even if the others are fresh", async () => {
-    // Arrange
     const { poller, fetchOffsets, doc } = setup(["10:00", "10:05"]);
     await poller.tick(at("09:00"));
 
-    // Act
     await poller.tick(at("09:05"));
 
-    // Assert
     expect(fetchOffsets).toHaveBeenCalledTimes(2);
     expect(doc("10:05")!.fetchedAt).toEqual(at("09:05"));
   });
 
   it("Departure: a fresh call fixes the run, and the call also refreshes the window", async () => {
-    // Arrange
     const { poller, fetchOffsets, doc } = setup(["10:00", "10:30"]);
     await poller.tick(at("09:55"));
     fetchOffsets.mockResolvedValueOnce([0, 4700, 4800]);
 
-    // Act & Assert
     await expect(poller.tick(at("10:00"))).resolves.toEqual({ calls: 1, written: 2 });
     expect(doc("10:00")).toMatchObject({ frozen: true, offsetsSec: [0, 4700, 4800], frozenAt: at("10:00") });
     expect(doc("10:30")).toMatchObject({ offsetsSec: [0, 4700, 4800], fetchedAt: at("10:00") });
@@ -129,12 +117,10 @@ describe("BusEtaLiveService.tick", () => {
   });
 
   it("Fallback: a run still unfixed 10 minutes after departure keeps its last live value", async () => {
-    // Arrange
     const { poller, fetchOffsets, doc } = setup(["10:00"]);
     await poller.tick(at("09:50"));
     fetchOffsets.mockRejectedValue(new BusEtaDirectionsError("naver", "timeout", "timed out (ECONNABORTED)"));
 
-    // Act & Assert
     for (let m = 0; m < 10; m++) await expect(poller.tick(at("10:00", m * 60))).rejects.toThrow("timed out");
     expect(fetchOffsets).toHaveBeenCalledTimes(11);
 
@@ -144,37 +130,30 @@ describe("BusEtaLiveService.tick", () => {
   });
 
   it("Fallback: a last live value older than 15 minutes before departure is not fixed", async () => {
-    // Arrange
     const { poller, store, fetchOffsets, doc } = setup(["10:00"]);
     store.set(etaDocId(run("10:00"), "live"), liveDoc(run("10:00"), { offsetsSec: OFFSETS, fetchedAt: at("09:44") }));
 
-    // Act & Assert
     await expect(poller.tick(at("10:10"))).resolves.toEqual({ calls: 0, written: 0 });
     expect(fetchOffsets).not.toHaveBeenCalled();
     expect(doc("10:00")!.frozen).toBeUndefined();
   });
 
   it("a fixed run never changes", async () => {
-    // Arrange
     const { poller, store, fetchOffsets, doc } = setup(["10:00"]);
     const fixed = liveDoc(run("10:00"), { offsetsSec: [0, 1, 2], fetchedAt: at("10:00"), frozenAt: at("10:00") });
     store.set(fixed._id, fixed);
 
-    // Act
     for (const t of ["10:01", "10:05", "10:30", "11:00"]) await poller.tick(at(t));
 
-    // Assert
     expect(fetchOffsets).not.toHaveBeenCalled();
     expect(doc("10:00")).toBe(fixed);
   });
 
   it("A failing tick rejects until a call succeeds, after writing what it got", async () => {
-    // Arrange
     const { poller, fetchOffsets, doc } = setup(["10:00"]);
     const down = new BusEtaDirectionsError("naver", "auth", "authentication refused (HTTP 401)", 401);
     fetchOffsets.mockRejectedValueOnce(down);
 
-    // Act & Assert
     await expect(poller.tick(at("09:00"))).rejects.toBe(down);
     expect(doc("10:00")).toBeUndefined();
 
@@ -183,26 +162,21 @@ describe("BusEtaLiveService.tick", () => {
   });
 
   it("keeps rejecting on ticks that make no call, while the last call failed", async () => {
-    // Arrange
     const { poller, fetchOffsets } = setup(["10:00"]);
     const down = new BusEtaDirectionsError("naver", "http", "HTTP 503", 503);
     fetchOffsets.mockRejectedValueOnce(down);
 
-    // Act & Assert
     await expect(poller.tick(at("09:00"))).rejects.toBe(down);
     await expect(poller.tick(at("12:00"))).rejects.toBe(down);
   });
 
   it("Daily cap: a crossed cap rejects the tick without calling", async () => {
-    // Arrange
     const { poller, fetchOffsets } = setup(["10:00"], { cap: 2 });
     await poller.tick(at("09:00"));
     await poller.tick(at("09:10"));
 
-    // Act
     const err = await poller.tick(at("09:20")).catch((e: unknown) => e);
 
-    // Assert
     expect(err).toBeInstanceOf(DailyCapError);
     expect((err as Error).message).toBe("naver: daily cap of 2 calls reached");
     expect(fetchOffsets).toHaveBeenCalledTimes(2);
@@ -211,11 +185,9 @@ describe("BusEtaLiveService.tick", () => {
 
 describe("the daily cap", () => {
   it("starts over at 00:00 KST", () => {
-    // Arrange
     const cap = new DailyCap("tmap", 1);
     cap.take(at("23:59"));
 
-    // Act & Assert
     expect(() => cap.take(at("23:59", 30))).toThrow(DailyCapError);
     expect(() => cap.take(moment(at("00:00")).add(1, "day").toDate())).not.toThrow();
   });
@@ -262,13 +234,10 @@ function laneSetup(times: string[], opts: { sequences?: EtaSequence[]; strategyO
 
 describe("BusEtaLiveService.tick by travel model", () => {
   it("Afternoon run: its value is the forced route's legs with the bus-lane corridor time in place of the car time", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"]);
 
-    // Act
     const result = await live.tick(at("13:00"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(doc("14:00")).toMatchObject({ offsetsSec: [0, 3780], fetchedAt: at("13:00"), travel: BUS_LANE_TRAVEL });
     expect(travel.fetchCorridorRoute).toHaveBeenCalledWith(INJA.stops, CORRIDOR, "southbound");
@@ -277,13 +246,10 @@ describe("BusEtaLiveService.tick by travel model", () => {
   });
 
   it("A mixed window: a bus-lane run and a 21:10 run make one call per model", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["20:30", "20:40", "21:10"]);
 
-    // Act
     const result = await live.tick(at("20:15"));
 
-    // Assert
     expect(result).toEqual({ calls: 2, written: 3 });
     expect(travel.fetchCorridorRoute).toHaveBeenCalledTimes(1);
     expect(travel.fetchOffsets).toHaveBeenCalledTimes(1);
@@ -295,13 +261,10 @@ describe("BusEtaLiveService.tick by travel model", () => {
   });
 
   it("Departure: a bus-lane run and a car run are each fixed by their own model", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["20:55", "21:00"]);
 
-    // Act
     await live.tick(at("21:00"));
 
-    // Assert
     expect(travel.fetchCorridorRoute).toHaveBeenCalledTimes(1);
     expect(travel.fetchOffsets).toHaveBeenCalledTimes(1);
     expect(doc("20:55")).toMatchObject({ frozen: true, frozenAt: at("21:00"), offsetsSec: [0, 3780], travel: BUS_LANE_TRAVEL });
@@ -310,14 +273,11 @@ describe("BusEtaLiveService.tick by travel model", () => {
   });
 
   it("Too little coverage: the run falls back to the car route at the same tick, marked car, after two NAVER calls", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"]);
     travel.legTime.mockResolvedValue({ kind: "unavailable", reason: "lowCoverage", spanCount: 3, coverage: 0.54 });
 
-    // Act
     const result = await live.tick(at("13:00"));
 
-    // Assert
     expect(result).toEqual({ calls: 2, written: 1 });
     expect(travel.fetchCorridorRoute).toHaveBeenCalledTimes(1);
     expect(travel.fetchOffsets).toHaveBeenCalledWith(INJA.stops);
@@ -325,13 +285,10 @@ describe("BusEtaLiveService.tick by travel model", () => {
   });
 
   it("A car-only sequence makes no lane or probe call", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["10:00"], { strategyOf: () => ({ strategy: "car" }) });
 
-    // Act
     for (const t of ["08:50", "09:00", "10:00"]) await live.tick(at(t));
 
-    // Assert
     expect(travel.fetchCorridorRoute).not.toHaveBeenCalled();
     expect(travel.legTime).not.toHaveBeenCalled();
     expect(travel.prime).not.toHaveBeenCalled();
@@ -341,40 +298,32 @@ describe("BusEtaLiveService.tick by travel model", () => {
 
 describe("BusEtaLiveService.tick failures by travel model", () => {
   it("Bus position service down: the car value is stored and served, then the tick rejects", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"]);
     travel.legTime.mockRejectedValue(TOPIS_DOWN);
 
-    // Act
     const err = await live.tick(at("13:00")).catch((e: unknown) => e);
 
-    // Assert
     expect(err).toBe(TOPIS_DOWN);
     expect(travel.fetchOffsets).toHaveBeenCalledTimes(1);
     expect(doc("14:00")).toMatchObject({ offsetsSec: CAR_OFFSETS, fetchedAt: at("13:00"), travel: { model: "car" } });
   });
 
   it("The TOPIS cap: a capped probe falls back the same way and the tick rejects with the cap error", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"]);
     const capped = new DailyCapError("topis", 2000);
     travel.legTime.mockRejectedValue(capped);
 
-    // Act
     const err = await live.tick(at("13:00")).catch((e: unknown) => e);
 
-    // Assert
     expect(err).toBe(capped);
     expect(doc("14:00")).toMatchObject({ offsetsSec: CAR_OFFSETS, travel: { model: "car" } });
   });
 
   it("keeps rejecting, NAVER answering or not, until a position request succeeds", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["14:00", "21:30"]);
     travel.legTime.mockRejectedValueOnce(TOPIS_DOWN);
     await live.tick(at("13:00")).catch(() => undefined);
 
-    // Act & Assert
     await expect(live.tick(at("13:05"))).rejects.toBe(TOPIS_DOWN);
     await expect(live.tick(at("20:30"))).rejects.toBe(TOPIS_DOWN);
     expect(travel.fetchOffsets).toHaveBeenCalledTimes(2);
@@ -383,12 +332,10 @@ describe("BusEtaLiveService.tick failures by travel model", () => {
   });
 
   it("Forced route fails: no value and no car call at that tick, the tick rejects, and the next good call resolves", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"]);
     const down = new BusEtaDirectionsError("naver", "timeout", "timed out (ECONNABORTED)");
     travel.fetchCorridorRoute.mockRejectedValueOnce(down);
 
-    // Act & Assert
     await expect(live.tick(at("13:00"))).rejects.toBe(down);
     expect(doc("14:00")).toBeUndefined();
     expect(travel.fetchOffsets).not.toHaveBeenCalled();
@@ -399,44 +346,33 @@ describe("BusEtaLiveService.tick failures by travel model", () => {
 
 describe("BusEtaLiveService.tick priming", () => {
   it("Priming before the window: a 13:30 bus-lane run primes at 12:20, not at 12:19 or 12:21", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["13:30"]);
 
-    // Act
     for (const t of ["12:19", "12:20", "12:21"]) await live.tick(at(t));
 
-    // Assert
     expect(travel.prime.mock.calls).toEqual([[CORRIDOR, at("12:20")]]);
   });
 
   it("never primes for car runs", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["13:30", "22:30"], { strategyOf: () => ({ strategy: "car" }) });
 
-    // Act
     for (const t of ["12:20", "21:20"]) await live.tick(at(t));
 
-    // Assert
     expect(travel.prime).not.toHaveBeenCalled();
   });
 
   it("primes once per tick across sequences and directions", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["13:30"], { sequences: [INJA, { ...INJA, routeType: "hakbu" }, JAIN] });
 
-    // Act
     await live.tick(at("12:20"));
 
-    // Assert
     expect(travel.prime).toHaveBeenCalledTimes(1);
   });
 
   it("a failed prime is held like any failure, and a later position request clears it", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["13:30"]);
     travel.prime.mockRejectedValueOnce(TOPIS_DOWN);
 
-    // Act & Assert
     await expect(live.tick(at("12:20"))).rejects.toBe(TOPIS_DOWN);
     await expect(live.tick(at("12:25"))).rejects.toBe(TOPIS_DOWN);
     await expect(live.tick(at("12:30"))).resolves.toEqual({ calls: 1, written: 1 });
@@ -449,27 +385,21 @@ const commuteByCar = (r: EtaRun): SequenceStrategy => (r.serviceId === COMMUTE.s
 
 describe("BusEtaLiveService.tick over the stored corridor", () => {
   it("reads the corridor once per tick for every bus-lane group, and not on a tick with no bus-lane run due", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["14:00", "22:30"], { sequences: [INJA, JAIN] });
 
-    // Act
     await live.tick(at("13:00"));
     await live.tick(at("21:30"));
 
-    // Assert
     expect(travel.fetchCorridorRoute.mock.calls.map(([, , direction]) => direction)).toEqual(["southbound", "northbound"]);
     expect(travel.corridor).toHaveBeenCalledTimes(1);
   });
 
   it("Corridor never read: a bus-lane run is served the unforced route marked car, with no position request, then the tick rejects", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"]);
     travel.corridor.mockResolvedValue(null);
 
-    // Act
     const err = await live.tick(at("13:00")).catch((e: unknown) => e);
 
-    // Assert
     expect(err).toBeInstanceOf(BusEtaLaneUnavailableError);
     expect(doc("14:00")).toMatchObject({ offsetsSec: CAR_OFFSETS, fetchedAt: at("13:00"), travel: { model: "car" } });
     expect(travel.fetchOffsets).toHaveBeenCalledWith(INJA.stops);
@@ -478,14 +408,11 @@ describe("BusEtaLiveService.tick over the stored corridor", () => {
   });
 
   it("Car runs unaffected: a commute run due at the same tick is stored as before", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["14:00"], { sequences: [INJA, COMMUTE], strategyOf: commuteByCar });
     travel.corridor.mockResolvedValue(null);
 
-    // Act
     const err = await live.tick(at("13:00")).catch((e: unknown) => e);
 
-    // Assert
     expect(err).toBeInstanceOf(BusEtaLaneUnavailableError);
     expect(doc("14:00", COMMUTE.serviceId)).toMatchObject({ offsetsSec: CAR_OFFSETS, fetchedAt: at("13:00") });
     expect(doc("14:00", COMMUTE.serviceId)).not.toHaveProperty("travel");
@@ -493,42 +420,33 @@ describe("BusEtaLiveService.tick over the stored corridor", () => {
   });
 
   it("Car runs unaffected: a tick with only car runs due reads no corridor and resolves", async () => {
-    // Arrange
     const { live, travel, doc } = laneSetup(["22:30"]);
     travel.corridor.mockResolvedValue(null);
 
-    // Act
     const result = await live.tick(at("21:30"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(doc("22:30")).toMatchObject({ offsetsSec: CAR_OFFSETS });
     expect(travel.corridor).not.toHaveBeenCalled();
   });
 
   it("Corridor never read: the prime minute makes no position request, and the tick rejects", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["13:30"]);
     travel.corridor.mockResolvedValue(null);
 
-    // Act
     const err = await live.tick(at("12:20")).catch((e: unknown) => e);
 
-    // Assert
     expect(err).toBeInstanceOf(BusEtaLaneUnavailableError);
     expect(travel.prime).not.toHaveBeenCalled();
   });
 
   it("keeps rejecting while no corridor reads, and resolves at the first tick after a push, with no bus-lane run due", async () => {
-    // Arrange
     const { live, travel } = laneSetup(["18:15"]);
     travel.corridor.mockResolvedValueOnce(null);
     await expect(live.tick(at("18:10"))).rejects.toBeInstanceOf(BusEtaLaneUnavailableError);
 
-    // Act
     const tick = await live.tick(at("18:40"));
 
-    // Assert
     expect(tick).toMatchObject({ calls: 0 });
     expect(travel.corridor).toHaveBeenCalledTimes(2);
     expect(travel.fetchCorridorRoute).not.toHaveBeenCalled();
@@ -558,37 +476,29 @@ describe("BusEtaLiveService.tick over the stored schedule content", () => {
   }
 
   it("rejects with BUS_SCHEDULE_UNAVAILABLE, with no directions call, while no schedule content was ever read", async () => {
-    // Arrange
     const fetchOffsets = jest.fn().mockResolvedValue(OFFSETS);
     const live = liveOver(new FakeBusScheduleContentRepository(), fetchOffsets);
 
-    // Act & Assert
     await expect(live.tick(NOW)).rejects.toMatchObject({ code: "BUS_SCHEDULE_UNAVAILABLE", httpStatus: 503 });
     expect(fetchOffsets).not.toHaveBeenCalled();
   });
 
   it("makes no directions call on a day inside a stored suspension", async () => {
-    // Arrange
     const suspended = storedScheduleContentRepository();
     suspended.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-10-12", until: "2026-10-16" }));
     const fetchOffsets = jest.fn().mockResolvedValue(OFFSETS);
 
-    // Act
     const tick = await liveOver(suspended, fetchOffsets).tick(NOW);
 
-    // Assert
     expect(tick).toEqual({ calls: 0, written: 0 });
     expect(fetchOffsets).not.toHaveBeenCalled();
   });
 
   it("calls directions once for the day's run outside a suspension", async () => {
-    // Arrange
     const fetchOffsets = jest.fn().mockResolvedValue(OFFSETS);
 
-    // Act
     const tick = await liveOver(storedScheduleContentRepository(), fetchOffsets).tick(NOW);
 
-    // Assert
     expect(tick).toEqual({ calls: 1, written: 1 });
     expect(fetchOffsets).toHaveBeenCalledTimes(1);
   });
@@ -600,7 +510,6 @@ describe("BusEtaLiveService.tick after the schedule content recovers", () => {
   ];
 
   it("resolves the first tick after the content is pushed, with no NAVER call to clear the failure", async () => {
-    // Arrange
     let now = at("07:00");
     const clock = { now: () => now };
     const content = new FakeBusScheduleContentRepository();
@@ -621,11 +530,9 @@ describe("BusEtaLiveService.tick after the schedule content recovers", () => {
     const pushed = storedScheduleContentRepository();
     for (const [name, doc] of pushed.datasets) content.datasets.set(name, doc);
 
-    // Act
     now = at("07:02");
     const tick = await live.tick(now);
 
-    // Assert
     expect(tick).toEqual({ calls: 0, written: 0 });
     expect(fetchOffsets).not.toHaveBeenCalled();
   });

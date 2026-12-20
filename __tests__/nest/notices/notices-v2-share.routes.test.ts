@@ -87,14 +87,11 @@ beforeEach(() => {
 
 describe("GET /v2/notices/share/:code", () => {
   it("serves the notice the code names, exactly as the article's v2 detail serves it", async () => {
-    // Arrange
     detailRepository.docs = [notice(1), notice(2, { title: "다른 공지" })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/share/code0001");
     const byArticle = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expectWire(noticeDetailV2, res.body.data);
@@ -104,16 +101,13 @@ describe("GET /v2/notices/share/:code", () => {
   });
 
   it("serves the notice's previews and other copies as the article's detail does", async () => {
-    // Arrange
     const dupOf = idOf(1);
     const refs = { links: [{ url: "https://forms.gle/a", domain: "forms.gle" }], phones: [], emails: [], version: "refs-3" };
     detailRepository.docs = [notice(1, { refs, dupOf }), notice(2, { sourceId: "skku-notice03", dupOf })];
     previewRepository.docs = [{ _id: "https://forms.gle/a", status: "ok", title: "신청", siteName: "Forms" }];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/share/code0001");
 
-    // Assert
     expect(res.body.data.refs.links).toEqual([{ url: "https://forms.gle/a", domain: "forms.gle", preview: { title: "신청", siteName: "Forms" } }]);
     expect(res.body.data.alsoPostedOn).toEqual([{ sourceId: "skku-notice03", articleNo: 1002, sourceName: "성균관대_통합(입학)", date: "2026-12-10", sourceUrl: "https://www.skku.edu/x/2" }]);
   });
@@ -122,13 +116,10 @@ describe("GET /v2/notices/share/:code", () => {
     ["an unknown code", "Zz9-_zZz"],
     ["the code of a soft-deleted notice", "code0002"],
   ])("answers %s 404 with the article route's error", async (_case, code) => {
-    // Arrange
     detailRepository.docs = [notice(1), notice(2, { isDeleted: true })];
 
-    // Act
     const res = await request(app.getHttpServer()).get(`/v2/notices/share/${code}`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expect(res.body).toEqual({ error: { code: "NOT_FOUND", message: "notice not found" } });
@@ -140,40 +131,31 @@ describe("GET /v2/notices/share/:code", () => {
     ["a character outside the alphabet", "code.001"],
     ["a source id's shape", "skku-notice02"],
   ])("answers a code of %s 400 INVALID_PARAMS, though a stored notice has exactly that code", async (_case, code) => {
-    // Arrange
     detailRepository.docs = [notice(1, { shareCode: code })];
 
-    // Act
     const res = await request(app.getHttpServer()).get(`/v2/notices/share/${code}`);
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expect(res.body).toEqual({ error: { code: "INVALID_PARAMS", message: "code must be 8 characters from A-Z, a-z, 0-9, _ and -" } });
   });
 
   it("never reads `share` as a source id: the answer is the code's own, not INVALID_SOURCE_ID", async () => {
-    // Arrange
     detailRepository.docs = [notice(1)];
 
-    // Act
     const known = await request(app.getHttpServer()).get("/v2/notices/share/code0001");
     const unknown = await request(app.getHttpServer()).get("/v2/notices/share/Zz9-_zZz");
 
-    // Assert
     expect([known.status, unknown.status]).toEqual([200, 404]);
     expect(unknown.body.error.code).toBe("NOT_FOUND");
   });
 
   it("sets no Cache-Control and answers a matching If-None-Match with 304", async () => {
-    // Arrange
     detailRepository.docs = [notice(1)];
 
-    // Act
     const first = await request(app.getHttpServer()).get("/v2/notices/share/code0001");
     const again = await request(app.getHttpServer()).get("/v2/notices/share/code0001").set("If-None-Match", first.headers.etag as string);
 
-    // Assert
     expect(first.headers["cache-control"]).toBeUndefined();
     expect(first.headers.etag).toMatch(/^W\//);
     expect(again.status).toBe(304);
@@ -182,14 +164,11 @@ describe("GET /v2/notices/share/:code", () => {
 
 describe("GET /v2/notices/:sourceId/:articleNo/public", () => {
   it("answers full with the article's v2 detail for a notice marked legacyShared", async () => {
-    // Arrange
     detailRepository.docs = [notice(1, { legacyShared: true })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/public");
     const byArticle = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expectWire(noticePublicV2, res.body.data);
@@ -201,13 +180,10 @@ describe("GET /v2/notices/:sourceId/:articleNo/public", () => {
     ["marked not legacyShared", { legacyShared: false }],
     ["not marked", {}],
   ])("answers the card, the title and the board page alone, for a notice %s", async (_case, extra) => {
-    // Arrange
     detailRepository.docs = [notice(1, extra)];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/public");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expectWire(noticePublicV2, res.body.data);
@@ -221,27 +197,21 @@ describe("GET /v2/notices/:sourceId/:articleNo/public", () => {
     ["an unknown source", "/v2/notices/nope/1001/public", 400, "INVALID_SOURCE_ID", "unknown sourceId: nope"],
     ["a non-numeric article", "/v2/notices/skku-notice02/abc/public", 400, "INVALID_PARAMS", "articleNo must be numeric"],
   ])("answers %s with its status, its code and its message", async (_case, url, status, code, message) => {
-    // Arrange
     detailRepository.docs = [notice(1), notice(2, { legacyShared: true, isDeleted: true })];
 
-    // Act
     const res = await request(app.getHttpServer()).get(url);
 
-    // Assert
     expect(res.status).toBe(status);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expect(res.body).toEqual({ error: { code, message } });
   });
 
   it("sets no Cache-Control and answers a matching If-None-Match with 304", async () => {
-    // Arrange
     detailRepository.docs = [notice(1)];
 
-    // Act
     const first = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/public");
     const again = await request(app.getHttpServer()).get("/v2/notices/skku-notice02/1001/public").set("If-None-Match", first.headers.etag as string);
 
-    // Assert
     expect(first.headers["cache-control"]).toBeUndefined();
     expect(again.status).toBe(304);
   });
@@ -255,16 +225,13 @@ describe("the perimeter on the share routes", () => {
   });
 
   it.each(ROUTES)("answers a rejected token on %s 401 AUTH_INVALID before the limiter counts it, and counts a signed-in request once", async (url) => {
-    // Arrange
     authenticator.answer = answerByBearer(["bad"]);
 
-    // Act
     const anonymous = await request(app.getHttpServer()).get(url);
     const countedAfterAnonymous = rateLimits.counts.get("notices");
     const rejected = await request(app.getHttpServer()).get(url).set("Authorization", "Bearer bad");
     const signedIn = await request(app.getHttpServer()).get(url).set("Authorization", "Bearer good");
 
-    // Assert
     expect(anonymous.status).toBe(200);
     expect(rejected.status).toBe(401);
     expect(rejected.body).toEqual({ error: { code: "AUTH_INVALID", message: "Invalid auth token" } });
@@ -273,23 +240,19 @@ describe("the perimeter on the share routes", () => {
   });
 
   it.each(ROUTES)("counts %s once against the `notices` class and no other, and answers 429 RATE_LIMIT when it is refused", async (url) => {
-    // Act
     await request(app.getHttpServer()).get(url);
     const counted = Object.fromEntries(rateLimits.counts);
     rateLimits.refused.add("notices");
     const refused = await request(app.getHttpServer()).get(url);
 
-    // Assert
     expect(counted).toMatchObject({ notices: 1 });
     expect(refused.status).toBe(429);
     expect(refused.body).toEqual({ error: { code: "RATE_LIMIT", message: "Too many requests" } });
   });
 
   it.each(ROUTES)("answers CORS for a trusted origin on %s", async (url) => {
-    // Act
     const res = await request(app.getHttpServer()).get(url).set("Origin", ALLOWED_ORIGIN);
 
-    // Assert
     expect(res.headers["access-control-allow-origin"]).toBe(ALLOWED_ORIGIN);
   });
 });

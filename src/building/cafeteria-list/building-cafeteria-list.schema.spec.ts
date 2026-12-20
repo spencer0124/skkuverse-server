@@ -5,13 +5,10 @@ const LISTED_FIELDS = ["_id", "buildNo", "campus", "floor", "location", "name", 
 
 describe("listedCafeteria", () => {
   it("reads every captured cafeteria as the fields a listing serves", () => {
-    // Arrange
     const { cafeterias } = storedFacilities();
 
-    // Act
     const listed = cafeterias.map((doc) => listedCafeteria.parse(doc));
 
-    // Assert
     expect(listed[1]).toEqual({
       _id: "20201040",
       campus: "nsc",
@@ -25,11 +22,9 @@ describe("listedCafeteria", () => {
   });
 
   it.each(Object.keys(listedCafeteria.shape))("rejects a cafeteria without %s", (field) => {
-    // Arrange
     const [cafeteria] = storedFacilities().cafeterias;
     delete cafeteria![field];
 
-    // Act & Assert
     expect(listedCafeteria.safeParse(cafeteria).success).toBe(false);
   });
 });

@@ -82,73 +82,57 @@ beforeEach(async () => {
 
 describe("MiniappsNotificationsRepository.claimSentNotification over the unique index", () => {
   it("lets the first claim of a key win and refuses the second, storing one row", async () => {
-    // Arrange
     await repository.claimSentNotification(row("n1", "hssc", "retry-1"));
 
-    // Act
     const second = await repository.claimSentNotification(row("n2", "hssc", "retry-1"));
 
-    // Assert
     expect(second).toBe(false);
     expect(await sentNotifications.find({}).map((doc) => doc._id).toArray()).toEqual(["n1"]);
   });
 
   it("lets exactly one of many concurrent claims of a key win", async () => {
-    // Act
     const claims = await Promise.all(
       Array.from({ length: 8 }, (_unused, index) => repository.claimSentNotification(row(`n${index}`, "hssc", "retry-2"))),
     );
 
-    // Assert
     expect(claims.filter(Boolean)).toHaveLength(1);
     expect(await sentNotifications.countDocuments({ idempotencyKey: "retry-2" })).toBe(1);
   });
 
   it("claims the same key under another mini app", async () => {
-    // Arrange
     await repository.claimSentNotification(row("n1", "hssc", "retry-3"));
 
-    // Act
     const other = await repository.claimSentNotification(row("n2", "nsc", "retry-3"));
 
-    // Assert
     expect(other).toBe(true);
   });
 
   it("never refuses rows without a key", async () => {
-    // Act
     await sentNotifications.insertOne(row("n1", "hssc"));
     await sentNotifications.insertOne(row("n2", "hssc"));
 
-    // Assert
     expect(await sentNotifications.countDocuments({ miniAppId: "hssc" })).toBe(2);
   });
 });
 
 describe("MiniappsNotificationsRepository.findSentNotificationByIdempotencyKey over mongod", () => {
   it("reads the row that claimed the key in that mini app, and null for another mini app", async () => {
-    // Arrange
     await repository.claimSentNotification(row("n1", "hssc", "retry-4"));
 
-    // Act
     const found = await repository.findSentNotificationByIdempotencyKey("hssc", "retry-4");
     const elsewhere = await repository.findSentNotificationByIdempotencyKey("nsc", "retry-4");
 
-    // Assert
     expect(found?._id).toBe("n1");
     expect(elsewhere).toBeNull();
   });
 
   it("is served by the unique index", async () => {
-    // Arrange
     await repository.claimSentNotification(row("n1", "hssc", "retry-5"));
     await sentNotifications.insertOne(row("n2", "hssc"));
     const before = await uniqueIndexAccesses();
 
-    // Act
     await repository.findSentNotificationByIdempotencyKey("hssc", "retry-5");
 
-    // Assert
     expect((await uniqueIndexAccesses()) - before).toBe(1);
   });
 });

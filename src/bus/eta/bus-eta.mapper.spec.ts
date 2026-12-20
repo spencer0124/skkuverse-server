@@ -11,7 +11,6 @@ const RUN: EtaRun = {
 
 describe("etaDocId", () => {
   it("is keyed by run and source", () => {
-    // Act & Assert
     expect(etaDocId(RUN, "live")).toBe("campus-inja|regular|2026-10-12|10:00|live");
   });
 });

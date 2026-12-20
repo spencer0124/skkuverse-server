@@ -63,38 +63,30 @@ describe("constants-read rule applies as specified", () => {
   ]);
 
   it("flags an export only its own file or a type import reads, in the scopes only", () => {
-    // Act
     const violations = unreadConstants(sources, ["src/x/"]);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.constants.ts: OWN", "src/x/x.constants.ts: TYPED", "src/x/x.constants.ts: LOCAL"]);
   });
 
   it("reads an enum and a namespace import's members, and does not count a re-export as a read", () => {
-    // Arrange
     const withNamespace = new Map([
       ["src/x/x.constants.ts", "export enum Kind { A }\nexport const NS = 1;\nexport const RE = 2;\nexport const UNREAD = 3;"],
       ["src/x/x.mapper.ts", 'import * as C from "./x.constants";\nexport const f = (): number => C.NS;'],
       ["src/x/x.barrel.ts", 'export { RE } from "./x.constants";'],
     ]);
 
-    // Act
     const violations = unreadConstants(withNamespace, ["src/x/"]);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.constants.ts: Kind", "src/x/x.constants.ts: RE", "src/x/x.constants.ts: UNREAD"]);
   });
 });
 
 describe("constants in the module scopes", () => {
   it("are exported only when other production code reads them", () => {
-    // Arrange
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 
-    // Act
     const violations = unreadConstants(sources, moduleScopes());
 
-    // Assert
     expectExempted("constants-read", violations);
   });
 });

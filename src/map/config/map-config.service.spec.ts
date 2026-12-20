@@ -49,10 +49,8 @@ describe("MapConfigService", () => {
   });
 
   it("getMapConfig labels the campuses per language and serves only the base layers off-season", async () => {
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.campuses).toHaveLength(2);
     expect(ko.layers).toHaveLength(BASE_LAYER_COUNT);
     expect(ko.campuses[0]!.label).toBe("인사캠");
@@ -60,15 +58,12 @@ describe("MapConfigService", () => {
   });
 
   it("sends a userConfigurable flag on every layer", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.layers.length).toBe(BASE_LAYER_COUNT + CONFIG.layers.length);
     expect(ko.layers.length).toBeGreaterThan(0);
 
@@ -82,15 +77,12 @@ describe("MapConfigService", () => {
   it.each(["ko", "en", "zh"] as const)(
     "resolves every layer label in %s as a STRING, through the one I18n resolver",
     async (lang) => {
-      // Arrange
       mockFindActiveActivation.mockResolvedValue({
         _id: "eskara-2026",
       } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-      // Act
       const res = await svc.getMapConfig(lang);
 
-      // Assert
       for (const layer of res.layers) {
         expect(typeof layer.label).toBe("string");
         expect(layer.label.length).toBeGreaterThan(0);
@@ -102,15 +94,12 @@ describe("MapConfigService", () => {
   );
 
   it("getMapConfig appends the live layer set's layers, as the config declares them", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const eventLayers = ko.layers.filter((l) => EVENT_LAYER_IDS.has(l.id));
 
     expect(eventLayers).toHaveLength(CONFIG.layers.length);
@@ -130,21 +119,17 @@ describe("MapConfigService", () => {
   });
 
   it("serves the base layers only when the live layer set has no usable config", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2099",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.layers.map((l) => l.id)).toEqual(["building_numbers", "building_labels", "campus_geometry", "jongro02_route", "jongro08_route", "jongro07_route", "hssc_route"]);
     expect(ko.chips.map((c) => c.id)).toEqual(BASE_CHIPS.map((c) => c.id));
   });
 
   it("serves the base layers only when the live layer set's config was REJECTED", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
@@ -152,16 +137,13 @@ describe("MapConfigService", () => {
     (rejected.layerSets[0] as { itemDefaults: { fallback: { layerId: string } } }).itemDefaults.fallback.layerId = "nope";
     layerSets.storeLayerSets(rejected);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.layers.map((l) => l.id)).toEqual(["building_numbers", "building_labels", "campus_geometry", "jongro02_route", "jongro08_route", "jongro07_route", "hssc_route"]);
     expect(ko.chips.map((c) => c.id)).toEqual(BASE_CHIPS.map((c) => c.id));
   });
 
   it("getMapConfig keeps the festival through a database blip after a good read", async () => {
-    // Arrange
     let clock = Date.now();
     const spy = jest.spyOn(Date, "now").mockImplementation(() => clock);
     try {
@@ -170,12 +152,10 @@ describe("MapConfigService", () => {
       } as Awaited<ReturnType<typeof findActiveActivation>>);
       const before = await svc.getMapConfig("ko");
 
-      // Act
       mockFindActiveActivation.mockRejectedValue(new Error("mongo down"));
       clock += EVENT_CACHE_TTL_MS;
       const during = await svc.getMapConfig("ko");
 
-      // Assert
       expect(during.layers.map((l) => l.id)).toEqual(before.layers.map((l) => l.id));
       expect(during.layers.some((l) => EVENT_LAYER_IDS.has(l.id))).toBe(true);
     } finally {
@@ -184,13 +164,10 @@ describe("MapConfigService", () => {
   });
 
   it("getMapConfig keeps the base layers when the activation lookup throws", async () => {
-    // Arrange
     mockFindActiveActivation.mockRejectedValue(new Error("mongo down"));
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.layers).toHaveLength(BASE_LAYER_COUNT);
     expect(ko.layers.map((l) => l.id)).toEqual([
       "building_numbers",
@@ -204,15 +181,12 @@ describe("MapConfigService", () => {
   });
 
   it("declares a chipGroupId on every layer, null on the building layers", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const groupById = new Map(ko.layers.map((l) => [l.id, l.chipGroupId]));
 
     expect(groupById.get("building_numbers")).toBeNull();
@@ -223,7 +197,6 @@ describe("MapConfigService", () => {
   });
 
   it("gates the chips on the same activation read as the layers", async () => {
-    // Act & Assert
     const dark = await svc.getMapConfig("ko");
     expect(dark.chips.map((c) => c.id)).toEqual(BASE_CHIPS.map((c) => c.id));
     expect(mockFindActiveActivation).toHaveBeenCalledTimes(1);
@@ -238,15 +211,12 @@ describe("MapConfigService", () => {
   });
 
   it("never names a layer the same response does not carry", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const served = new Set(ko.layers.map((l) => l.id));
     const focusChips = ko.chips.filter((c) => c.action.kind === "focus");
 
@@ -261,21 +231,16 @@ describe("MapConfigService", () => {
   });
 
   it("keeps the base chips when the activation lookup throws", async () => {
-    // Arrange
     mockFindActiveActivation.mockRejectedValue(new Error("mongo down"));
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.chips.map((c) => c.id)).toEqual(BASE_CHIPS.map((c) => c.id));
   });
 
   it("serves the camera settings the app used to hardcode", async () => {
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     expect(ko.cameraDefaults.markerFocus).toEqual({
       zoom: 17.5,
       tilt: 0,
@@ -294,15 +259,12 @@ describe("MapConfigService", () => {
   });
 
   it("serves the marker geometry the app used to hardcode", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const byId = new Map(ko.layers.map((l) => [l.id, l]));
 
     expect(byId.get("building_numbers")!.style).toMatchObject({ size: 16 });
@@ -322,15 +284,12 @@ describe("MapConfigService", () => {
   });
 
   it("draws a festival zone as a fill with no outline", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const zone = ko.layers.find((l) => l.id === "eskara26_control_entry")!;
     expect(zone).toBeDefined();
 
@@ -340,15 +299,12 @@ describe("MapConfigService", () => {
   });
 
   it("sends no style.shape, leaving every place marker on the client's dot-then-pin default", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const placeDotLayers = ko.layers.filter((l) => l.markerStyle === "placeDot");
 
     const authoredPlaceDots = CONFIG.layers.filter((l) => l.markerStyle === "placeDot");
@@ -362,15 +318,12 @@ describe("MapConfigService", () => {
   });
 
   it("draws the building layers on both tabs, the route lines on the transit tab only and a festival layer on the map tab only", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const tabsById = new Map(ko.layers.map((l) => [l.id, l.tabs]));
     for (const id of ["building_numbers", "building_labels", "campus_geometry"]) {
       expect(tabsById.get(id)).toEqual(["map", "transit"]);
@@ -384,20 +337,16 @@ describe("MapConfigService", () => {
   });
 
   it("keeps chipGroupId null on every layer the transit tab draws", async () => {
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const transitLayers = ko.layers.filter((l) => l.tabs?.includes("transit"));
     expect(transitLayers.length).toBeGreaterThan(0);
     for (const layer of transitLayers) expect(layer.chipGroupId).toBeNull();
   });
 
   it.each(["ko", "en", "zh"] as const)("serves no shuttle routes chip in %s, while still serving the four route line layers", async (lang) => {
-    // Act
     const served = await svc.getMapConfig(lang);
 
-    // Assert
     expect(served.chips.find((c) => c.id === "shuttle_routes")).toBeUndefined();
     expect(served.chips.filter((c) => c.action.kind === "layers")).toEqual([]);
     const layerIds = served.layers.map((l) => l.id);
@@ -409,10 +358,8 @@ describe("MapConfigService", () => {
     ["en", "Building Code"],
     ["zh", "建筑编号"],
   ] as const)("serves the building code chip in %s with an empty tabs, so the shared-map shell lists it in no tab", async (lang, label) => {
-    // Act
     const served = await svc.getMapConfig(lang);
 
-    // Assert
     expect(served.chips.find((c) => c.id === "building_code")).toEqual({
       id: "building_code",
       label,
@@ -425,10 +372,8 @@ describe("MapConfigService", () => {
   });
 
   it.each(["ko", "en", "zh"] as const)("serves building_map, lost_found and inquiry to both tabs in %s, running where they are tapped", async (lang) => {
-    // Act
     const served = await svc.getMapConfig(lang);
 
-    // Assert
     const mirrored = served.chips.filter((c) => ["building_map", "lost_found", "inquiry"].includes(c.id));
     expect(mirrored.map((c) => c.id)).toEqual(["building_map", "lost_found", "inquiry"]);
     for (const chip of mirrored) {
@@ -438,15 +383,12 @@ describe("MapConfigService", () => {
   });
 
   it("keeps every festival chip on the map tab, stating neither tabs nor opensIn", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const ko = await svc.getMapConfig("ko");
 
-    // Assert
     const baseIds = new Set(BASE_CHIPS.map((c) => c.id));
     const festivalChips = ko.chips.filter((c) => !baseIds.has(c.id));
     expect(festivalChips).toHaveLength(1 + CONFIG.chips.length);

@@ -58,11 +58,9 @@ const linkTile = (overrides: Record<string, unknown>) => layout(tiles({ kind: "g
 
 describe("toHomeLayoutIssues", () => {
   it("finds no issue in revision 1 of the stored layout", () => {
-    // Arrange
     const stored = JSON.parse(fs.readFileSync(DATASET_FIXTURE, "utf8")) as Record<string, unknown>;
     delete stored._about;
 
-    // Act & Assert
     expect(toHomeLayoutIssues(homeLayoutFile.parse(stored), registry)).toEqual([]);
   });
 
@@ -83,7 +81,6 @@ describe("toHomeLayoutIssues", () => {
     ["a well-formed feed section between others", () => layout(carousel(), feed(), grid())],
     ["a banner with no action", () => banner({ actionType: undefined, actionValue: undefined })],
   ])("finds no issue in %s", (_label, build) => {
-    // Act & Assert
     expect(toHomeLayoutIssues(build(), registry)).toEqual([]);
   });
 
@@ -92,7 +89,6 @@ describe("toHomeLayoutIssues", () => {
     ["a registered mini app with a path", "eskara-2026/eskara/wristband"],
     ["a registered mini app at its root path", "hssc/"],
   ])("accepts a miniapp target of %s", (_label, actionValue) => {
-    // Act & Assert
     expect(toHomeLayoutIssues(banner({ actionValue }), registry)).toEqual([]);
     expect(toHomeLayoutIssues(linkTile({ actionType: "miniapp", actionValue }), registry)).toEqual([]);
   });
@@ -103,7 +99,6 @@ describe("toHomeLayoutIssues", () => {
     ["webview", "https://webview.skkuverse.com/skku/lostandfound"],
     ["route", "/map/hssc"],
   ])("accepts a %s action of %s", (actionType, actionValue) => {
-    // Act & Assert
     expect(toHomeLayoutIssues(banner({ actionType, actionValue }), registry)).toEqual([]);
     expect(toHomeLayoutIssues(linkTile({ actionType, actionValue }), registry)).toEqual([]);
   });
@@ -113,7 +108,6 @@ describe("toHomeLayoutIssues", () => {
     ["an unregistered mini app in a grid", () => layout(tiles({ kind: "miniapp", id: "nope" })), ["sections", 0, "tiles", 0, "id"], '"nope" is not a registered mini app'],
     ["an unregistered feed", () => layout(grid(), feed({ miniAppId: "nope" })), ["sections", 1, "miniAppId"], '"nope" is not a registered mini app'],
   ])("names %s and its path", (_label, build, issuePath, message) => {
-    // Act & Assert
     expect(toHomeLayoutIssues(build(), registry)).toEqual([{ path: issuePath, message }]);
   });
 
@@ -131,7 +125,6 @@ describe("toHomeLayoutIssues", () => {
     ["route", ""],
     ["route", "/map/hssc "],
   ])("names a banner whose %s action is %p, at its actionValue", (actionType, actionValue) => {
-    // Act & Assert
     expect(toHomeLayoutIssues(banner({ actionType, actionValue }), registry)).toEqual([
       { path: ["sections", 0, "items", 1, "actionValue"], message: `"banner-a" actionValue "${actionValue}" is not valid for "${actionType}"` },
     ]);
@@ -144,7 +137,6 @@ describe("toHomeLayoutIssues", () => {
     ["webview", "https://evil.com/skku/lostandfound"],
     ["route", "campus"],
   ])("names a link tile whose %s action is %p, at its actionValue", (actionType, actionValue) => {
-    // Act & Assert
     expect(toHomeLayoutIssues(linkTile({ actionType, actionValue }), registry)).toEqual([
       { path: ["sections", 0, "tiles", 1, "actionValue"], message: `"campus-map" actionValue "${actionValue}" is not valid for "${actionType}"` },
     ]);
@@ -157,27 +149,22 @@ describe("toHomeLayoutIssues", () => {
     ["one emoji of several code points", "👩‍🍳", false],
     ["two emoji", "🗺️🗺️", true],
   ])("an emoji icon of %s is an issue: %s", (_label, emoji, isIssue) => {
-    // Arrange
     const built = layout(grid(), grid({ id: "more", tiles: [link({ icon: { kind: "emoji", emoji } })] }));
 
-    // Act & Assert
     expect(toHomeLayoutIssues(built, registry)).toEqual(
       isIssue ? [{ path: ["sections", 1, "tiles", 0, "icon", "emoji"], message: '"campus-map" icon must be exactly one emoji' }] : [],
     );
   });
 
   it("lists every issue of a layout, mini app ids first, then link actions, then icons", () => {
-    // Arrange
     const built = layout(
       carousel({ items: [image({ actionValue: "nope" })] }),
       tiles(link({ icon: { kind: "emoji", emoji: "ab" }, actionValue: "campus" }), { kind: "miniapp", id: "nope" }),
       feed({ miniAppId: "gone" }),
     );
 
-    // Act
     const issues = toHomeLayoutIssues(built, registry);
 
-    // Assert
     expect(issues).toEqual([
       { path: ["sections", 1, "tiles", 1, "id"], message: '"nope" is not a registered mini app' },
       { path: ["sections", 2, "miniAppId"], message: '"gone" is not a registered mini app' },
@@ -190,7 +177,6 @@ describe("toHomeLayoutIssues", () => {
 
 describe("homeLayoutReferences", () => {
   it("lists the mini app of a miniapp tile, at its id", () => {
-    // Act & Assert
     expect(homeLayoutReferences(layout(grid(), grid({ id: "more", tiles: [{ kind: "game", id: "wave-run" }, { kind: "miniapp", id: "inja" }] })), registry)).toEqual([
       { dataset: "miniapps", id: "mukja", path: ["sections", 0, "tiles", 0, "id"] },
       { dataset: "miniapps", id: "inja", path: ["sections", 1, "tiles", 1, "id"] },
@@ -198,7 +184,6 @@ describe("homeLayoutReferences", () => {
   });
 
   it("lists the mini app of a feed section, at its miniAppId", () => {
-    // Act & Assert
     expect(homeLayoutReferences(layout(feed()), registry)).toEqual([{ dataset: "miniapps", id: "eskara-2026", path: ["sections", 0, "miniAppId"] }]);
   });
 
@@ -206,7 +191,6 @@ describe("homeLayoutReferences", () => {
     ["its root", "eskara-2026"],
     ["a path", "eskara-2026/eskara/wristband"],
   ])("lists the mini app a link tile's miniapp action targets at %s, at its actionValue", (_label, actionValue) => {
-    // Act & Assert
     expect(homeLayoutReferences(linkTile({ actionType: "miniapp", actionValue }), registry)).toEqual([
       { dataset: "miniapps", id: "eskara-2026", path: ["sections", 0, "tiles", 1, "actionValue"] },
     ]);
@@ -216,14 +200,12 @@ describe("homeLayoutReferences", () => {
     ["its root", "eskara-2026"],
     ["a path", "eskara-2026/eskara/wristband"],
   ])("lists the mini app a banner's miniapp action targets at %s, at its actionValue", (_label, actionValue) => {
-    // Act & Assert
     expect(homeLayoutReferences(banner({ actionValue }), registry)).toEqual([
       { dataset: "miniapps", id: "eskara-2026", path: ["sections", 0, "items", 1, "actionValue"] },
     ]);
   });
 
   it("lists an unregistered mini app too: whether it resolves is the checks' to say", () => {
-    // Act & Assert
     expect(homeLayoutReferences(layout(tiles({ kind: "miniapp", id: "nope" })), registry)).toEqual([
       { dataset: "miniapps", id: "nope", path: ["sections", 0, "tiles", 0, "id"] },
     ]);
@@ -238,12 +220,10 @@ describe("homeLayoutReferences", () => {
     ["a miniapp target the grammar refuses", () => banner({ actionValue: "eskara-2026//evil.com/x" })],
     ["a route action whose value reads as a mini app id", () => banner({ actionType: "route", actionValue: "mukja" })],
   ])("lists nothing for %s", (_label, build) => {
-    // Act & Assert
     expect(homeLayoutReferences(build(), registry)).toEqual([]);
   });
 
   it("lists every reference in section order, and none in revision 1 of the stored layout", () => {
-    // Arrange
     const stored = JSON.parse(fs.readFileSync(DATASET_FIXTURE, "utf8")) as Record<string, unknown>;
     delete stored._about;
     const built = layout(
@@ -252,7 +232,6 @@ describe("homeLayoutReferences", () => {
       tiles(link({ actionType: "miniapp", actionValue: "mukja" }), { kind: "miniapp", id: "skkuw" }),
     );
 
-    // Act & Assert
     expect(homeLayoutReferences(built, registry)).toEqual([
       { dataset: "miniapps", id: "hssc", path: ["sections", 0, "items", 0, "actionValue"] },
       { dataset: "miniapps", id: "inja", path: ["sections", 1, "miniAppId"] },
@@ -278,66 +257,52 @@ describe("withoutUnresolvedItems", () => {
   const buildingMap = link({ id: "building_map", actionValue: "/map/hssc" });
 
   it("leaves a removed mini app's tile out of its grid and keeps the others in order", () => {
-    // Arrange
     const built = layout(tiles({ kind: "miniapp", id: "mukja" }, buildingMap, { kind: "game", id: "wave-run" }));
 
-    // Act & Assert
     expect(served(built)).toEqual(layout(tiles(buildingMap, { kind: "game", id: "wave-run" })));
   });
 
   it("leaves out the feed section of a removed mini app and serves the sections around it in order", () => {
-    // Arrange
     const built = layout(carousel(), feed({ miniAppId: "mukja" }), grid({ id: "more", tiles: [{ kind: "game", id: "wave-run" }] }));
 
-    // Act & Assert
     expect(served(built)).toEqual(layout(carousel(), grid({ id: "more", tiles: [{ kind: "game", id: "wave-run" }] })));
   });
 
   it("leaves out a grid, title included, when every tile names a removed mini app", () => {
-    // Arrange
     const emptied = grid({ title: { ko: "먹자" }, tiles: [{ kind: "miniapp", id: "mukja" }, link({ actionType: "miniapp", actionValue: "mukja/menu" })] });
     const built = layout(carousel(), emptied, feed());
 
-    // Act & Assert
     expect(served(built)).toEqual(layout(carousel(), feed()));
   });
 
   it("leaves out a banner whose miniapp action targets a removed mini app and keeps the carousel's other items", () => {
-    // Arrange
     const kept = image({ id: "banner-b", actionValue: "inja" });
     const built = layout(carousel({ items: [image({ actionValue: "mukja/menu" }), { type: "default" }, kept] }));
 
-    // Act & Assert
     expect(served(built)).toEqual(layout(carousel({ items: [{ type: "default" }, kept] })));
   });
 
   it("leaves out the tile an icon or action issue points into", () => {
-    // Arrange
     const built = layout(tiles(link({ id: "a" }), link({ id: "b" }), link({ id: "c" })));
     const issues = [
       { path: ["sections", 0, "tiles", 0, "icon", "emoji"], message: '"a" icon must be exactly one emoji' },
       { path: ["sections", 0, "tiles", 2, "actionValue"], message: '"c" actionValue "x" is not valid for "route"' },
     ];
 
-    // Act & Assert
     expect(withoutUnresolvedItems(built, issues)).toEqual(layout(tiles(link({ id: "b" }))));
   });
 
   it("refuses an issue whose path names no section, rather than serve the item it meant", () => {
-    // Act & Assert
     expect(() => withoutUnresolvedItems(layout(grid()), [{ path: ["version"], message: "x" }])).toThrow("home layout issue path version names no section");
   });
 
   it("serves the layout as it is with no issue, and changes nothing it was given", () => {
-    // Arrange
     const built = layout(carousel(), feed({ miniAppId: "mukja" }), grid());
     const before = structuredClone(built);
 
-    // Act
     const unchanged = withoutUnresolvedItems(built, []);
     served(built);
 
-    // Assert
     expect(unchanged).toEqual(before);
     expect(built).toEqual(before);
   });
@@ -345,12 +310,10 @@ describe("withoutUnresolvedItems", () => {
 
 describe("homeLayoutReferences of game tiles", () => {
   it.each(["wave-run", "subway-typing", "apple-game", "suika-game"])("lists nothing for the bundled game %s", (id) => {
-    // Act & Assert
     expect(homeLayoutReferences(layout(tiles({ kind: "game", id })), registry)).toEqual([]);
   });
 
   it("lists a game outside BUNDLED_GAME_IDS as a reference to the games dataset, at its id", () => {
-    // Act & Assert
     expect(homeLayoutReferences(layout(tiles({ kind: "miniapp", id: "mukja" }, { kind: "game", id: "new-game" })), registry)).toEqual([
       { dataset: "miniapps", id: "mukja", path: ["sections", 0, "tiles", 0, "id"] },
       { dataset: "games", id: "new-game", path: ["sections", 0, "tiles", 1, "id"] },

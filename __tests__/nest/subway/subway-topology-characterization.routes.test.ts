@@ -153,13 +153,10 @@ describe("GET /subway/stations/:stationId/arrivals", () => {
   it.each(LANGS.flatMap((lang) => STATION_IDS.map((stationId) => [lang, stationId] as const)))(
     "answers in %s for %s the static fields production served and every seeded train with its stops away",
     async (lang, stationId) => {
-      // Arrange
       const expected = expectedBody(stationId, lang);
 
-      // Act
       const res = await request(app.getHttpServer()).get(`/subway/stations/${stationId}/arrivals`).set("Accept-Language", lang);
 
-      // Assert
       expect(res.status).toBe(captured.stations[stationId][lang].status);
       expect(res.body).toEqual(expected);
       expect(res.text).toBe(JSON.stringify(expected));
@@ -186,13 +183,10 @@ describe.each(NIGHT_INSTANTS)("GET /subway/stations/:stationId/arrivals at %s, t
   it.each(LANGS.flatMap((lang) => STATION_IDS.map((stationId) => [lang, stationId] as const)))(
     "answers in %s for %s the bytes and headers the code answered before the topology reader",
     async (lang, stationId) => {
-      // Arrange
       const expected = (night.instants[instant] as Record<StationId, Record<Lang, NightAnswer>>)[stationId][lang];
 
-      // Act
       const res = await request(app.getHttpServer()).get(`/subway/stations/${stationId}/arrivals`).set("Accept-Language", lang);
 
-      // Assert
       expect(res.status).toBe(expected.status);
       expect(res.body).toEqual(expected.body);
       expect(res.text).toBe(JSON.stringify(expected.body));

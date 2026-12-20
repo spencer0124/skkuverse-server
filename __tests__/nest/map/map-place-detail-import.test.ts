@@ -64,19 +64,15 @@ function fullDetail(): Record<string, unknown> {
 
 describe("parsePlacesFile — detail", () => {
   it("stores null when a place has no detail, so the key is always present", () => {
-    // Act
     const { docs, errors } = withDetail(undefined);
 
-    // Assert
     expect(errors).toEqual([]);
     expect(docs[0].detail).toBeNull();
   });
 
   it("reads a full detail, filling every optional value with an explicit null", () => {
-    // Act
     const { docs, errors } = withDetail(fullDetail());
 
-    // Assert
     expect(errors).toEqual([]);
     expect(docs[0].detail).toEqual({
       kind: "foodTruck",
@@ -122,10 +118,8 @@ describe("parsePlacesFile — detail", () => {
   });
 
   it("writes no undefined anywhere, so a re-import compares equal", () => {
-    // Act
     const { docs } = withDetail(fullDetail());
 
-    // Assert
     const walk = (v: unknown): void => {
       expect(v).not.toBeUndefined();
       if (v && typeof v === "object") Object.values(v).forEach(walk);
@@ -134,10 +128,8 @@ describe("parsePlacesFile — detail", () => {
   });
 
   it("keeps the whole place out when its detail is bad — one verdict per place", () => {
-    // Act
     const { docs, errors } = withDetail({ kind: "truck" });
 
-    // Assert
     expect(docs).toEqual([]);
     expect(errors).toHaveLength(1);
   });
@@ -195,16 +187,13 @@ describe("parsePlacesFile — detail", () => {
   ];
 
   it.each(rejections)("rejects %s", (_name, detail, message) => {
-    // Act
     const { docs, errors } = withDetail(detail);
 
-    // Assert
     expect(docs).toEqual([]);
     expect(errors.join(" ")).toMatch(message);
   });
 
   it("names every problem in one run, not the first", () => {
-    // Act
     const { errors } = withDetail({
       kind: "booth",
       blocks: [
@@ -213,7 +202,6 @@ describe("parsePlacesFile — detail", () => {
       ],
     });
 
-    // Assert
     expect(errors).toHaveLength(2);
   });
 
@@ -225,17 +213,14 @@ describe("parsePlacesFile — detail", () => {
     ["a trailing newline", `${PHOTO}\n`],
     ["the bare origin", `${MEDIA_ORIGIN}/`],
   ])("rejects an image on %s", (_name, url) => {
-    // Act
     const { errors } = withDetail({ kind: "booth", blocks: [{ type: "image", id: "p", url }] });
 
-    // Assert
     expect(errors.join(" ")).toMatch(/must be an object on https:\/\/media\.skkuverse\.com/);
   });
 });
 
 describe("the importer's copies agree with the server", () => {
   it("holds the same constants", () => {
-    // Act & Assert
     expect(reader.MEDIA_ORIGIN).toBe(MEDIA_ORIGIN);
     expect(reader.PLACE_KINDS).toEqual([...PLACE_KINDS]);
     expect(reader.BLOCK_TYPES).toEqual([...PLACE_BLOCK_TYPES]);
@@ -273,14 +258,12 @@ describe("the importer's copies agree with the server", () => {
     ["isInstagramProfileUrl", reader.isInstagramProfileUrl, isInstagramProfileUrl],
     ["isInstagramPostUrl", reader.isInstagramPostUrl, isInstagramPostUrl],
   ])("%s gives the same verdict on every URL", (_name, copy, source) => {
-    // Act & Assert
     for (const url of URLS) {
       expect([url, copy(url)]).toEqual([url, (source as (v: unknown) => boolean)(url)]);
     }
   });
 
   it("parseMiniAppTarget gives the same parse on every value", () => {
-    // Arrange
     const TARGETS = [
       ...URLS,
       "eskara-2026",
@@ -297,14 +280,12 @@ describe("the importer's copies agree with the server", () => {
       "eskara-2026?x=1",
     ];
 
-    // Act & Assert
     for (const value of TARGETS) {
       expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
     }
   });
 
   it("gives the same verdict on a backslash, a control character or an authority that does not parse", () => {
-    // Arrange
     const VALUES = [
       "https://\\",
       "https://\\evil.com",
@@ -318,7 +299,6 @@ describe("the importer's copies agree with the server", () => {
       "eskara-2026/a\u007f",
     ];
 
-    // Act & Assert
     for (const value of VALUES) {
       expect([value, reader.isAbsoluteHttpsUrl(value)]).toEqual([value, isAbsoluteHttpsUrl(value)]);
       expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
@@ -326,7 +306,6 @@ describe("the importer's copies agree with the server", () => {
   });
 
   it("gives the same verdict on userinfo or a Unicode format character", () => {
-    // Arrange
     const VALUES = [
       "https://skkuverse.com@evil.com/x",
       "https://u:p@x.test/a",
@@ -337,7 +316,6 @@ describe("the importer's copies agree with the server", () => {
       "eskara-2026/campus­",
     ];
 
-    // Act & Assert
     for (const value of VALUES) {
       expect([value, reader.isAbsoluteHttpsUrl(value)]).toEqual([value, isAbsoluteHttpsUrl(value)]);
       expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
@@ -354,7 +332,6 @@ describe("the committed sheet's food trucks", () => {
   const detailed = docs.filter((d: { detail: unknown }) => d.detail !== null);
 
   it("gives every truck a food-truck detail that opens on its menu", () => {
-    // Act & Assert
     expect(trucks.length).toBeGreaterThan(0);
     for (const t of trucks) {
       expect([t._id, t.detail?.kind]).toEqual([t._id, "foodTruck"]);
@@ -364,7 +341,6 @@ describe("the committed sheet's food trucks", () => {
   });
 
   it("puts every image on the media host, by the SERVER's rule", () => {
-    // Act & Assert
     for (const d of detailed) {
       for (const b of d.detail.blocks.filter((x: { type: string }) => x.type === "image")) {
         expect([d._id, b.url, isMediaUrl(b.url)]).toEqual([d._id, b.url, true]);
@@ -373,10 +349,8 @@ describe("the committed sheet's food trucks", () => {
   });
 
   it("gives a detail only to places a tap can reach", () => {
-    // Arrange
     const layerSet = fixtureLayerSet(LAYER_SET_ID);
 
-    // Act & Assert
     for (const d of detailed) {
       expect([d._id, presentationFor(layerSet, d.category).interactive]).toEqual([d._id, true]);
     }

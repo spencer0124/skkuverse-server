@@ -18,10 +18,8 @@ beforeEach(() => {
 
 describe("NoticesCalendarService.exportCalendar", () => {
   it("writes the exportable items as one VEVENT each, stamped at the clock's instant", () => {
-    // Act
     const calendar = service.exportCalendar(NOTICE, [item({}), item({ id: "D2", title: "설명회" }), RANGE]);
 
-    // Assert
     expect(calendar?.match(/^UID:.*$/gm)).toEqual(["UID:6a5ed9e520097db8672d2097-D1@skkuverse", "UID:6a5ed9e520097db8672d2097-D2@skkuverse"]);
     expect(calendar).toContain("DTSTAMP:20261122T030000Z\r\n");
     expect(calendar?.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
@@ -32,7 +30,6 @@ describe("NoticesCalendarService.exportCalendar", () => {
     ["an empty schedule", []],
     ["a schedule whose only item is dated by a range of days", [RANGE]],
   ])("exports nothing for %s", (_case, schedule) => {
-    // Act & Assert
     expect(service.exportCalendar(NOTICE, schedule)).toBeNull();
   });
 });

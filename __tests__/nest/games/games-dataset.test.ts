@@ -116,40 +116,31 @@ afterEach(() => {
 
 describe("a games dataset stored by npm run data, read by GamesRepository", () => {
   it("reads back the pushed games, parsed as the server parses them, at their revision", async () => {
-    // Arrange
     await store.create(content, "games", fixtures.emptyGames(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "games", fixtures.listedGames(), { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findGames();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, data: fixtures.listedGames() });
   });
 
   it("creates revision 1 from the empty fixture through the tool, which its checks accept", async () => {
-    // Arrange
     const file = jsonFile("games.json", fixtures.emptyGames());
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file, "--note", "import"]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(await store.readDataset(db.getClient().db(DEV), "games")).toMatchObject({ revision: 1, data: { games: [] } });
   });
 
   it("refuses through the tool a revision its schema refuses, naming the path, and writes nothing", async () => {
-    // Arrange
     const listed = fixtures.listedGames();
     listed.games[0]!.minHostProtocol = 0;
     const file = jsonFile("games.json", listed);
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain("games  games.0.minHostProtocol");
     expect(await store.readDataset(db.getClient().db(DEV), "games")).toBeNull();
@@ -158,62 +149,50 @@ describe("a games dataset stored by npm run data, read by GamesRepository", () =
 
 describe("one id namespace across the games and the mini-app registry", () => {
   it("refuses a games push listing an id the stored mini-app registry holds, naming the id, and writes nothing", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     await store.create(dev, "miniapps", registryWith("apple-game"), { by: AUTHOR, now: NOW });
     const file = jsonFile("games.json", fixtures.listedGames());
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain('games  games.0.id  "apple-game" is already an id in miniapps');
     expect(await store.readDataset(dev, "games")).toBeNull();
   });
 
   it("refuses a games push listing timetable while the mini-app registry has timetable, naming the id", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     await store.create(dev, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     const listed = fixtures.listedGames();
     listed.games.push({ id: "timetable", entryUrl: "https://timetable.game.skkuverse.com/", enabled: true, minHostProtocol: 1 });
     const file = jsonFile("games.json", listed);
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain('games  games.2.id  "timetable" is already an id in miniapps');
   });
 
   it("refuses a miniapps push registering an id the stored games list, naming the id, and writes nothing", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     await store.create(dev, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     await store.create(dev, "games", fixtures.listedGames(), { by: AUTHOR, now: NOW });
     const position = registries.fixtureRegistry().index.miniApps.length;
 
-    // Act
     const result = await pullEditPush("miniapps", () => registryWith("suika-game"));
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(`miniapps  index.miniApps.${position}.id  "suika-game" is already an id in games`);
     expect((await store.readDataset(dev, "miniapps")).revision).toBe(1);
   });
 
   it("accepts a games push whose ids no stored mini app holds", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     await store.create(dev, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     const file = jsonFile("games.json", fixtures.listedGames());
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect((await store.readDataset(dev, "games")).revision).toBe(1);
   });
@@ -224,28 +203,22 @@ describe("a games push whose entry URL is off its game's origin", () => {
     ["another game's origin", "https://suika-game.game.skkuverse.com/"],
     ["a mini app's origin", "https://mukja.mini.skkuverse.com/"],
   ])("is refused on %s, naming the entry URL's path, and writes nothing", async (_case, entryUrl) => {
-    // Arrange
     const listed = fixtures.listedGames();
     listed.games[0]!.entryUrl = entryUrl;
     const file = jsonFile("games.json", listed);
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain('games  games.0.entryUrl  "apple-game" owns https://apple-game.game.skkuverse.com, so its entryUrl must be on it');
     expect(await store.readDataset(db.getClient().db(DEV), "games")).toBeNull();
   });
 
   it("is refused for an id no first-party game origin maps to, naming the id", async () => {
-    // Arrange
     const file = jsonFile("games.json", { games: [{ id: "new-game", entryUrl: "https://new-game.game.skkuverse.com/", enabled: true, minHostProtocol: 1 }] });
 
-    // Act
     const result = await data(["push", "games", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain('games  games.0.id  "new-game" has no first-party game origin in src/infra/origins.ts');
   });
@@ -257,48 +230,38 @@ describe("home layout game tiles against the stored games", () => {
   });
 
   it("refuses a tile for a game neither listed nor bundled, naming the tile's path and the id, and writes nothing", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     await store.create(dev, "games", fixtures.listedGames(), { by: AUTHOR, now: NOW });
     const { layout, tilePath } = layoutWithGameTile("new-game");
     const file = jsonFile("home-layout.json", layout);
 
-    // Act
     const result = await data(["push", "home-layout", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(`home-layout  ${tilePath}  "new-game" is not in games`);
     expect(await store.readDataset(dev, "home-layout")).toBeNull();
   });
 
   it("refuses a tile for an unbundled game while no games dataset is stored", async () => {
-    // Arrange
     const { layout, tilePath } = layoutWithGameTile("new-game");
     const file = jsonFile("home-layout.json", layout);
 
-    // Act
     const result = await data(["push", "home-layout", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(`home-layout  ${tilePath}  "new-game" is not in games (no stored dataset)`);
   });
 
   it.each(["wave-run", "subway-typing", "apple-game", "suika-game"])("accepts a tile for %s, bundled, while no games dataset is stored", async (id) => {
-    // Arrange
     const { layout } = layoutWithGameTile(id);
     const file = jsonFile("home-layout.json", layout);
 
-    // Act
     const result = await data(["push", "home-layout", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(0);
   });
 
   it("accepts a tile for a game the stored games list", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     const listed = fixtures.listedGames();
     listed.games.push({ id: "new-game", entryUrl: "https://new-game.game.skkuverse.com/", enabled: true, minHostProtocol: 1 });
@@ -306,15 +269,12 @@ describe("home layout game tiles against the stored games", () => {
     const { layout } = layoutWithGameTile("new-game");
     const file = jsonFile("home-layout.json", layout);
 
-    // Act
     const result = await data(["push", "home-layout", "--create", "--file", file]);
 
-    // Assert
     expect(result.code).toBe(0);
   });
 
   it("refuses a games push that drops a listed game a stored layout names, naming home-layout, and writes nothing", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     const listed = fixtures.listedGames();
     listed.games.push({ id: "new-game", entryUrl: "https://new-game.game.skkuverse.com/", enabled: true, minHostProtocol: 1 });
@@ -322,10 +282,8 @@ describe("home layout game tiles against the stored games", () => {
     const { layout, tilePath } = layoutWithGameTile("new-game");
     await store.create(dev, "home-layout", layout, { by: AUTHOR, now: NOW });
 
-    // Act
     const result = await pullEditPush("games", () => fixtures.listedGames());
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(`home-layout  ${tilePath}  "new-game" is no longer in games`);
     expect((await store.readDataset(dev, "games")).revision).toBe(1);

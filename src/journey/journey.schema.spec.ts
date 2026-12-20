@@ -11,10 +11,8 @@ const firstOption = (data: Record<string, any>) => data.routes[0].options[0];
 
 describe("journeyRoutesDataset", () => {
   it("passes revision 1 as it is, in its order", () => {
-    // Act
     const parsed = journeyRoutesDataset.parse(journeyRoutesFixture());
 
-    // Assert
     expect(JSON.stringify(parsed)).toBe(JSON.stringify(journeyRoutesFixture()));
   });
 
@@ -27,11 +25,9 @@ describe("journeyRoutesDataset", () => {
     ["a ride", (data: Record<string, any>) => firstOption(data).legs[1], ["line", "board", "alight", "rideMinutes", "evidence"]],
   ])("fails %s missing any field it requires, at the field's path", (_case, at, fields) => {
     for (const field of fields) {
-      // Arrange
       const data = journeyRoutesFixture();
       delete at(data)[field];
 
-      // Act & Assert
       expect(messagesOf(data)).toEqual([expect.stringMatching(new RegExp(`(^|\\.)${field}: `))]);
     }
   });
@@ -45,22 +41,18 @@ describe("journeyRoutesDataset", () => {
     ["fractional minutes", (data: Record<string, any>) => (firstOption(data).legs[1].rideMinutes = 82.5), expect.stringMatching(/^routes\.0\.options\.0\.legs\.1\.rideMinutes: /)],
     ["a catch margin of 301 s", (data: Record<string, any>) => (data.catchMarginSec = 301), expect.stringMatching(/^catchMarginSec: /)],
   ])("fails %s", (_case, edit, message) => {
-    // Arrange
     const data = journeyRoutesFixture();
     edit(data);
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([message]);
   });
 
   it("passes a catch margin of 300 s and a digits-only place id, as an official stop code would be", () => {
-    // Arrange
     const data = journeyRoutesFixture();
     data.catchMarginSec = 300;
     data.routes[0].to = "skku_building:01616";
     firstOption(data).legs[2].to = "skku_building:01616";
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([]);
   });
 });
@@ -74,13 +66,10 @@ describe("journeyRoutesDataset rideMinutesBands", () => {
   };
 
   it("passes weekday and weekend bands, and either alone, as they are", () => {
-    // Arrange
     const cases = [BANDS, { weekday: BANDS.weekday }, { weekend: BANDS.weekend }].map(withBands);
 
-    // Act
     const parsed = cases.map((data) => journeyRoutesDataset.parse(data));
 
-    // Assert
     expect(parsed.map((data) => data.routes[0]?.options[0]?.legs[1])).toEqual(cases.map((data) => firstOption(data).legs[1]));
   });
 
@@ -93,14 +82,12 @@ describe("journeyRoutesDataset rideMinutesBands", () => {
     ["no band of a day type", { weekday: [] }, expect.stringMatching(/^routes\.0\.options\.0\.legs\.1\.rideMinutesBands\.weekday: /)],
     ["another day type", { saturday: [{ from: "07:00", minutes: 36 }] }, expect.stringMatching(/^routes\.0\.options\.0\.legs\.1\.rideMinutesBands: /)],
   ])("fails %s", (_case, bands, message) => {
-    // Act & Assert
     expect(messagesOf(withBands(bands))).toEqual([message]);
   });
 });
 
 describe("storedJourneyRoutes", () => {
   it("needs the revision beside the data", () => {
-    // Act & Assert
     expect(storedJourneyRoutes.safeParse({ revision: 1, data: journeyRoutesFixture() }).success).toBe(true);
     expect(storedJourneyRoutes.safeParse({ data: journeyRoutesFixture() }).success).toBe(false);
   });

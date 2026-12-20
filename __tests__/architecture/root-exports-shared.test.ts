@@ -199,7 +199,6 @@ export function unsharedRootExports(sources: ReadonlyMap<string, string>): strin
 
 describe("root-exports-shared rule applies as specified", () => {
   it("passes an export the root (its own file included), two flows or another module reads, and a brand's minter; flags the rest", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.types.ts", 'export type XId = Brand<number, "XId">;\nexport type Shared = 1;'],
       [
@@ -213,32 +212,26 @@ describe("root-exports-shared rule applies as specified", () => {
       ["src/y/y.rules.ts", "export const FLAT = 1;"],
     ]);
 
-    // Act
     const violations = unsharedRootExports(sources);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.types.ts: Shared", "src/x/x.rules.ts: ONE_FLOW", "src/x/x.rules.ts: NOBODY", "src/x/x.rules.ts: DERIVED"]);
   });
 });
 
 describe("root-exports-shared rule reads uses by symbol and keeps guards with their type", () => {
   it("does not count a shadowing local as a use, and counts a namespace import's members", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.rules.ts", "export const ONE_FLOW = 1;\nfunction g(ONE_FLOW: number): number { return ONE_FLOW; }\nexport const NS_ONLY = 2;"],
       ["src/x/a/x-a.service.ts", 'import { ONE_FLOW } from "../x.rules";\nimport * as R from "../x.rules";\nR.NS_ONLY;'],
       ["src/x/b/x-b.service.ts", 'import * as R from "../x.rules";\nR.NS_ONLY;'],
     ]);
 
-    // Act
     const violations = unsharedRootExports(sources);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.rules.ts: ONE_FLOW"]);
   });
 
   it("passes a guard of a root type and a type derived from a root constant, and only a brand's own minter", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.constants.ts", 'export const KINDS = ["a"] as const;\nexport const USED = 1;'],
       ["src/x/x.types.ts", 'export type Kind = (typeof KINDS)[number];\nexport type XId = Brand<number, "XId">;\nexport type Other = string;'],
@@ -251,17 +244,14 @@ describe("root-exports-shared rule reads uses by symbol and keeps guards with th
       ["src/x/b/x-b.service.ts", 'import { KINDS, USED } from "../x.constants";\nimport type { Other } from "../x.types";'],
     ]);
 
-    // Act
     const violations = unsharedRootExports(sources);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.rules.ts: isOther", "src/x/x.mapper.ts: toXId"]);
   });
 });
 
 describe("root-exports-shared rule applies to nested module roots", () => {
   it("holds a sub-module with sub-modules of its own to the same rule, its flows being its own sub-folders", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/y/x-y.types.ts", 'export type YId = Brand<number, "YId">;'],
       [
@@ -275,17 +265,14 @@ describe("root-exports-shared rule applies to nested module roots", () => {
       ["src/x/w/x-w.rules.ts", "export const FLAT = 1;"],
     ]);
 
-    // Act
     const violations = unsharedRootExports(sources);
 
-    // Assert
     expect(violations).toEqual(["src/x/y/x-y.rules.ts: ONE_FLOW"]);
   });
 });
 
 describe("root-exports-shared rule counts the data tool's catalog as another module", () => {
   it("passes an export that only scripts/lib/datasets/catalog.js loads, by its path under src/", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.rules.ts", "export const CATALOG_ONLY = 1;\nexport const RENAMED = 2;\nexport const ONE_FLOW = 3;\nexport const OTHER_PATH = 4;"],
       ["src/x/a/x-a.service.ts", 'import { ONE_FLOW } from "../x.rules";'],
@@ -296,23 +283,18 @@ describe("root-exports-shared rule counts the data tool's catalog as another mod
       ],
     ]);
 
-    // Act
     const violations = unsharedRootExports(sources);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.rules.ts: ONE_FLOW", "src/x/x.rules.ts: OTHER_PATH"]);
   });
 });
 
 describe("root exports of modules with sub-modules", () => {
   it("are shared by two flows, the root or another module", () => {
-    // Arrange
     const sources = new Map([...sourceFiles(), CATALOG].map((f) => [f, readSource(f)]));
 
-    // Act
     const violations = unsharedRootExports(sources);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 });

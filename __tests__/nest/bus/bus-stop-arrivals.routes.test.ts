@@ -202,13 +202,10 @@ function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
 
 describe("GET /bus/stops/:stopId/arrivals: the stop block", () => {
   it("Shared Jongno pole: 200, no-store, the pole with its route line's coordinates, and 종로07 then 종로08", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body.meta).toEqual({ lang: "ko", serverNow: "2026-10-20T14:10:00+09:00" });
@@ -222,15 +219,12 @@ describe("GET /bus/stops/:stopId/arrivals: the stop block", () => {
   });
 
   it("Catalog stop: the stop equals its /bus/config/commute record in en, without map", async () => {
-    // Arrange
     const server = await boot(freshStores());
     const config = await request(server).get("/bus/config/commute").set("Accept-Language", "en");
     const record = config.body.data.screen.stops.find((stop: { id: string }) => stop.id === "jeongja-exit3");
 
-    // Act
     const res = await request(server).get("/bus/stops/jeongja-exit3/arrivals").set("Accept-Language", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(record).toBeDefined();
     expect(res.body.data.stop).toEqual({ ...record, stopAreaId: null });
@@ -240,13 +234,10 @@ describe("GET /bus/stops/:stopId/arrivals: the stop block", () => {
   });
 
   it("Jongno pole name: the stored Korean TOPIS name in zh", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/bus/stops/seoul-01881/arrivals").set("Accept-Language", "zh");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stop.name).toBe("성균관대학교");
     expect(routesOf(res.body)).toEqual([expect.objectContaining({ groupId: "jongro02", stationIndex: 0, towards: "서울성곽.성대후문", label: "钟路 02" })]);
@@ -254,33 +245,27 @@ describe("GET /bus/stops/:stopId/arrivals: the stop block", () => {
   });
 
   it("an HSSC stop: its name in the request language and no coordinates", async () => {
-    // Arrange
     const data = busStopsFixture() as { stops: Array<Record<string, unknown>> };
     delete data.stops.find((stop) => stop.id === "hssc-hyehwa-exit1")!.coords;
     const server = await boot({ ...freshStores(), stops: storedBusStopsRepository(data) });
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-hyehwa-exit1/arrivals").set("Accept-Language", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stop).toEqual({ id: "hssc-hyehwa-exit1", name: "Hyehwa Station (Shuttle Bus Stop)", stopAreaId: null });
     expectWire(busStopArrivals, res.body.data);
   });
 
   it("Stop area: a member's page names the area, reached by its own id and by its aliased pole's, and keeps its own routes", async () => {
-    // Arrange
     const data = busStopsFixture() as Record<string, unknown> & { stops: Array<{ id: string; arsIds?: string[] }> };
     data.stops.find((stop) => stop.id === "hssc-bus-lot")!.arsIds = ["01618"];
     data.stopAreas = [{ id: "hssc-lot", name: { ko: "학생회관" }, stopIds: ["seoul-01618", "hssc-600th"] }];
     const server = await boot({ ...freshStores(), stops: storedBusStopsRepository(data) });
 
-    // Act
     const bySlug = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
     const byPole = await request(server).get("/bus/stops/seoul-01618/arrivals");
     const other = await request(server).get("/bus/stops/hssc-600th/arrivals");
 
-    // Assert
     expect([bySlug.body.data.stop.stopAreaId, byPole.body.data.stop.stopAreaId, other.body.data.stop.stopAreaId]).toEqual(["hssc-lot", "hssc-lot", "hssc-lot"]);
     expect(bySlug.body.data.stop.id).toBe("hssc-bus-lot");
     expect(other.body.data.stop.id).toBe("hssc-600th");
@@ -293,13 +278,10 @@ describe("GET /bus/stops/:stopId/arrivals: unknown stops", () => {
     ["seoul-99999", "Bus stop seoul-99999 is not served"],
     ["Seoul_01592", "stopId must be a stop id: lower-case letters and digits in words joined by single hyphens"],
   ])("%s → 404 BUS_STOP_NOT_FOUND, no Cache-Control", async (stopId, message) => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get(`/bus/stops/${stopId}/arrivals`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: "BUS_STOP_NOT_FOUND", message } });
     expect(res.headers["cache-control"]).toBeUndefined();
@@ -308,16 +290,13 @@ describe("GET /bus/stops/:stopId/arrivals: unknown stops", () => {
 
 describe("GET /bus/stops/:stopId/arrivals: routes in configuration order", () => {
   it("Shuttle and Jongno at one stop: an aliased pole lists the 인자셔틀's regular and hakbu runs, then 종로07", async () => {
-    // Arrange
     const stores = freshStores();
     stores.stops.storeStops(aliased("hssc-bus-lot", ["01618"]));
     const server = await boot(stores);
 
-    // Act
     const byPole = await request(server).get("/bus/stops/seoul-01618/arrivals");
     const bySlug = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     expect(byPole.status).toBe(200);
     expect(byPole.body.data.stop).toMatchObject({ id: "hssc-bus-lot", arsIds: ["01618"] });
     expect(routesOf(byPole.body).map((route) => [route.groupId, route.kind, route.serviceId ?? null, route.routeType ?? null])).toEqual([
@@ -330,14 +309,11 @@ describe("GET /bus/stops/:stopId/arrivals: routes in configuration order", () =>
   });
 
   it("Nearby but not confirmed: hssc-600th and 100900219 are two stops with two pages", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const local = await request(server).get("/bus/stops/hssc-600th/arrivals");
     const pole = await request(server).get("/bus/stops/seoul-01616/arrivals");
 
-    // Assert
     expect(routesOf(local.body).map((route) => route.groupId)).toEqual(["campus", "campus"]);
     expect(routesOf(pole.body).map((route) => route.groupId)).toEqual(["jongro07"]);
     expect(pole.body.data.stop.id).toBe("100900219");
@@ -346,7 +322,6 @@ describe("GET /bus/stops/:stopId/arrivals: routes in configuration order", () =>
 
 describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
   it("Same as the live route: the 종로07 entry carries the live route's station entry at index 16 and the vehicles it names", async () => {
-    // Arrange
     const stores = freshStores();
     const station = { stationId: "100900075", sequence: "17", stationName: "혜화역1번출구", stationNumber: "01592" };
     stores.busCache.values.set("jongro_stations_07", [
@@ -369,10 +344,8 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
     const live = await request(server).get("/bus/live/jongro07");
     const liveStation = live.body.data.stations.find((candidate: { stationIndex: number }) => candidate.stationIndex === 16);
 
-    // Act
     const res = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     const entry = routesOf(res.body).find((route) => route.groupId === "jongro07")!;
     expect(entry).toEqual({
       kind: "live",
@@ -397,16 +370,13 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
   });
 
   it("Registry route missing: 200 with the stop block and only the route that can be read", async () => {
-    // Arrange
     const stores = freshStores();
     stores.registry.routes.delete("jongro07");
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/seoul-01592/arrivals");
     const onlyOnMissing = await request(server).get("/bus/stops/seoul-01616/arrivals");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(routesOf(res.body).map((route) => route.groupId)).toEqual(["jongro08"]);
     expect(onlyOnMissing.status).toBe(503);
@@ -415,7 +385,6 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
   });
 
   it("Registry route missing: 503 for a local stop only its aliased pole's route serves, by its id and its pole's", async () => {
-    // Arrange
     const stores = freshStores();
     const data = busStopsFixture() as { stops: Array<Record<string, unknown>> };
     data.stops.push({ id: "hssc-jongro-only", name: { ko: "종로 전용", en: "Jongno only", zh: "钟路专用" }, arsIds: ["01616"] });
@@ -423,11 +392,9 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
     stores.registry.routes.delete("jongro07");
     const server = await boot(stores);
 
-    // Act
     const byId = await request(server).get("/bus/stops/hssc-jongro-only/arrivals");
     const byPole = await request(server).get("/bus/stops/seoul-01616/arrivals");
 
-    // Assert
     for (const res of [byId, byPole]) {
       expect(res.status).toBe(503);
       expect(res.body.error.code).toBe("JONGRO_REGISTRY_UNAVAILABLE");
@@ -435,14 +402,11 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
   });
 
   it("Attributes never read: 200 with the stop block and no Jongno entry", async () => {
-    // Arrange
     const stores = { ...freshStores(), attributes: new FakeBusRouteAttributesRepository() };
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stop.id).toBe("100900075");
     expect(res.body.data.routes).toEqual([]);
@@ -452,15 +416,12 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
 
 describe("GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
   it("Two buses before the stop: each with its estimate, nearest first, heading towards the next stop past the rotary", async () => {
-    // Arrange
     const stores = freshStores();
     stores.busCache.values.set("hssc", [hsscBus("32149", 6, "LEFT", "14:09:30"), hsscBus("32150", 9, "LEFT", "14:09:30")]);
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-hyehwa-exit1/arrivals");
 
-    // Assert
     const [entry] = routesOf(res.body);
     expect(entry).toMatchObject({ kind: "live", groupId: "hssc", label: "인사캠 셔틀버스", stationIndex: 6, towards: "성균관대입구사거리", stationsVersion: null, operation: "running" });
     expect(entry!.arrivals).toMatchObject([
@@ -472,15 +433,12 @@ describe("GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
   });
 
   it("a bus at the stop is arriving there with no departure instant, and a bus just past it is a lap away behind the layover", async () => {
-    // Arrange
     const stores = freshStores();
     stores.busCache.values.set("hssc", [hsscBus("32150", 0, "LEFT", "14:09:40"), hsscBus("32149", 0, "ENTERED", "14:09:00")]);
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-hyehwa-exit1/arrivals");
 
-    // Assert
     expect(routesOf(res.body)[0]!.arrivals).toMatchObject([
       { status: "arriving", stopsAway: 0, vehicleId: "32149", expectedArrivalAt: null, expectedDepartureAt: null },
       { status: "waitingToDepart", stopsAway: 9, vehicleId: "32150", expectedArrivalAt: null },
@@ -488,13 +446,10 @@ describe("GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
   });
 
   it("No bus: the entry serves no data and no arrival", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-hyehwa-exit1/arrivals");
 
-    // Assert
     expect(routesOf(res.body)[0]).toMatchObject({ stationIndex: 6, operation: "noData", vehicles: [], arrivals: [] });
   });
 });
@@ -508,30 +463,24 @@ describe("GET /bus/stops/:stopId/arrivals: drop-off-only HSSC stops", () => {
   }
 
   it("serves the HSSC entry at 올림픽기념국민생활관 with action alight, heading towards 혜화동우체국 by its stop's name", async () => {
-    // Arrange
     const stores = withAlightOnlyStops();
     stores.busCache.values.set("hssc", [hsscBus("32149", 1, "LEFT", "14:09:30")]);
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-olympic-hall/arrivals");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(routesOf(res.body)).toEqual([expect.objectContaining({ kind: "live", groupId: "hssc", stationIndex: 3, towards: "혜화동우체국", action: "alight", operation: "running" })]);
     expectWire(busStopArrivals, res.body.data);
   });
 
   it("serves a boardable HSSC stop and a Jongno pole with action board, and 정문 heads towards 올림픽기념국민생활관 without the name's marker", async () => {
-    // Arrange
     const server = await boot(withAlightOnlyStops());
 
-    // Act
     const gate = await request(server).get("/bus/stops/hssc-main-gate-out/arrivals");
     const gateEn = await request(server).get("/bus/stops/hssc-main-gate-out/arrivals").set("Accept-Language", "en");
     const pole = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     expect(routesOf(gate.body)).toEqual([expect.objectContaining({ groupId: "hssc", stationIndex: 2, towards: "올림픽기념국민생활관", action: "board" })]);
     expect(routesOf(gateEn.body)).toEqual([expect.objectContaining({ groupId: "hssc", towards: "Olympic Hall" })]);
     expect(routesOf(pole.body).map((route) => [route.groupId, route.action])).toEqual([
@@ -544,13 +493,10 @@ describe("GET /bus/stops/:stopId/arrivals: drop-off-only HSSC stops", () => {
 
 describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
   it("Boarding stop: at 14:10 KST the regular entry at hssc-bus-lot lists the 14:30, 15:00 and 15:30 runs", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     expect(res.status).toBe(200);
     const [regular, hakbu] = routesOf(res.body);
     const scheduledRun = (time: string) => ({
@@ -582,28 +528,22 @@ describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
   });
 
   it("at 01:30 KST on the 20th the next runs are the 20th's, not the UTC date's (the 19th)", async () => {
-    // Arrange
     const server = await boot(freshStores(), AT_01_30_KST);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     const [regular] = routesOf(res.body);
     expect(runsOf(regular).map(([departure]) => departure)).toEqual([kst("2026-10-20", "14:00"), kst("2026-10-20", "14:30"), kst("2026-10-20", "15:00")]);
     expect(runsOf(regular).some(([departure]) => departure!.startsWith("2026-10-19"))).toBe(false);
   });
 
   it("Drop-off with an estimate: the estimated run's time at nsc-n-center is the estimate, the others are unknown and ordered by departure", async () => {
-    // Arrange
     const stores = freshStores();
     stores.estimates.docs.set("campus-inja|regular|2026-10-20|14:30|live", liveEstimate("14:30", [0, 3000]));
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/nsc-n-center/arrivals");
 
-    // Assert
     const regular = routesOf(res.body).find((route) => route.serviceId === "campus-inja" && route.routeType === "regular")!;
     expect(regular).toMatchObject({ action: "alight", operation: "running" });
     expect(runsOf(regular)).toEqual([
@@ -625,13 +565,10 @@ describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
   });
 
   it("Friday evening: after the week's last run, the next runs are the following week's", async () => {
-    // Arrange
     const server = await boot(freshStores(), AT_FRIDAY_20_00_KST);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     const [regular, hakbu] = routesOf(res.body);
     expect(regular).toMatchObject({ operation: "running" });
     expect(runsOf(regular).map(([departure]) => departure)).toEqual([kst("2026-10-26", "14:00"), kst("2026-10-26", "14:30"), kst("2026-10-26", "15:00")]);
@@ -640,29 +577,23 @@ describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
   });
 
   it("Friday evening before a suspension: the following week's suspended days list no run", async () => {
-    // Arrange
     const stores = freshStores();
     stores.content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-10-26", until: "2026-10-27" }));
     const server = await boot(stores, AT_FRIDAY_20_00_KST);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     const [regular] = routesOf(res.body);
     expect(runsOf(regular).map(([departure]) => departure)).toEqual([kst("2026-10-28", "14:00"), kst("2026-10-28", "14:30"), kst("2026-10-28", "15:00")]);
   });
 
   it("Suspended service: the entry's operation is suspended, with no run", async () => {
-    // Arrange
     const stores = freshStores();
     stores.content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-10-19", until: "2026-10-30" }));
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     expect(routesOf(res.body).map((route) => [route.routeType, route.operation, route.arrivals])).toEqual([
       ["regular", "suspended", []],
       ["hakbu", "suspended", []],
@@ -671,13 +602,10 @@ describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
   });
 
   it("a service with no timetable answers noData and no run", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/bus/stops/jeongja-exit3/arrivals");
 
-    // Assert
     expect(routesOf(res.body)).toEqual([
       { kind: "timetable", groupId: "commute", label: expect.any(String), serviceId: "commute-jeongja", routeType: "up", action: "board", operation: "noData", vehicles: [], arrivals: [] },
     ]);
@@ -686,31 +614,25 @@ describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
 
 describe("GET /bus/stops/:stopId/arrivals: the stop data", () => {
   it("Never read: 503 BUS_STOPS_UNAVAILABLE with no Cache-Control", async () => {
-    // Arrange
     const stores = { ...freshStores(), stops: new FakeBusStopsRepository() };
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe("BUS_STOPS_UNAVAILABLE");
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("api replica: a page of every kind makes no request but its stores'", async () => {
-    // Arrange
     const stores = freshStores();
     const server = await boot(stores);
     takeBlockedConnections();
 
-    // Act
     const statuses = await Promise.all(
       ["seoul-01592", "seoul-01881", "hssc-hyehwa-exit1", "hssc-bus-lot", "nsc-n-center", "jeongja-exit3"].map(async (stopId) => (await request(server).get(`/bus/stops/${stopId}/arrivals`)).status),
     );
 
-    // Assert
     expect(statuses).toEqual([200, 200, 200, 200, 200, 200]);
     expect(takeBlockedConnections()).toEqual([]);
     expect(stores.jongroClient.positionsRouteIds).toEqual([]);
@@ -733,14 +655,11 @@ describe("GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () 
   }
 
   it("answers every linked stop's page, listing the group at the station's first index", async () => {
-    // Arrange
     const server = await boot(freshStores());
     const links = await linkedStops(server);
 
-    // Act
     const pages = await Promise.all(links.map(async (link) => ({ link, res: await request(server).get(`/bus/stops/${link.stopId}/arrivals`) })));
 
-    // Assert
     expect(links).toHaveLength(9 + 26 + 22 + 31);
     for (const { link, res } of pages) {
       expect({ ...link, status: res.status }).toEqual({ ...link, status: 200 });
@@ -750,15 +669,12 @@ describe("GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () 
   });
 
   it("Confirmed same curb: links 종로07's station 01618 to the local stop aliasing it, whose page lists the shuttle and 종로07", async () => {
-    // Arrange
     const stores = { ...freshStores(), stops: storedBusStopsRepository(aliased("hssc-bus-lot", ["01618"])) };
     const server = await boot(stores);
     const link = (await linkedStops(server)).find((candidate) => candidate.groupId === "jongro07" && candidate.stopId === "hssc-bus-lot");
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     expect(link).toEqual({ groupId: "jongro07", stopId: "hssc-bus-lot", stationIndex: 1 });
     expect(res.status).toBe(200);
     expectWire(busStopArrivals, res.body.data);
@@ -769,13 +685,10 @@ describe("GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () 
 
 describe("GET /bus/stops/:stopId/arrivals: directions", () => {
   it("names each live entry's direction as its /bus/config station does, in the request language", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const [pole, olympicHall] = [await request(server).get("/bus/stops/seoul-01592/arrivals").set("Accept-Language", "en"), await request(server).get("/bus/stops/hssc-olympic-hall/arrivals")];
 
-    // Assert
     expect(routesOf(pole.body).map((route) => [route.groupId, route.direction])).toEqual([
       ["jongro07", { id: "100900220", label: "To 성균관대운동장" }],
       ["jongro08", { id: "100900040", label: "To 명륜3가" }],
@@ -790,7 +703,6 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
   const AT_13_50_KST = new Date("2026-10-20T04:50:00.000Z");
 
   it("a timetabled run with an estimate keeps its timetable time in the scheduled pair beside the estimate in the expected pair", async () => {
-    // Arrange
     const stores = freshStores();
     stores.timetable.patterns = [
       { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4, 5], entries: [{ ...run(1, "14:30"), stopTimes: ["14:30", "15:15"] }, run(2, "15:00")] },
@@ -798,10 +710,8 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
     stores.estimates.docs.set("campus-inja|regular|2026-10-20|14:30|live", liveEstimate("14:30", [0, 3000]));
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops/nsc-n-center/arrivals");
 
-    // Assert
     const regular = routesOf(res.body).find((route) => route.serviceId === "campus-inja" && route.routeType === "regular")!;
     const estimated = (regular.arrivals as RunArrival[]).find((arrival) => arrival.runDepartureAt === kst("2026-10-20", "14:30"));
     expect(estimated).toMatchObject({
@@ -812,13 +722,10 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
   });
 
   it("a timetabled run carries its run id, the service's label as headsign, the day's first and last run flags and no express flag", async () => {
-    // Arrange
     const server = await boot(freshStores(), AT_13_50_KST);
 
-    // Act
     const res = await request(server).get("/bus/stops/hssc-bus-lot/arrivals");
 
-    // Assert
     const [regular, hakbu] = routesOf(res.body);
     const flagsOf = (entry: Route | undefined) =>
       (entry!.arrivals as Array<Record<string, unknown>>).map(({ runId, headsign, isFirstRun, isLastRun, isExpress }) => [runId, headsign, isFirstRun, isLastRun, isExpress]);
@@ -836,7 +743,6 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
   });
 
   it("a commute run is headed by its direction, 등교 up and 하교 down in the request language, where a 인자셔틀 run keeps its service's label", async () => {
-    // Arrange
     const stores = freshStores();
     stores.timetable.patterns = [
       ...structuredClone(CAMPUS_INJA_PATTERNS),
@@ -844,14 +750,12 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
     ];
     const server = await boot(stores);
 
-    // Act
     const [up, down, upEn] = [
       await request(server).get("/bus/stops/nsc-n-center/arrivals"),
       await request(server).get("/bus/stops/nsc-opposite/arrivals"),
       await request(server).get("/bus/stops/nsc-n-center/arrivals").set("Accept-Language", "en"),
     ];
 
-    // Assert
     const headsignsOf = (body: { data: { routes: Route[] } }, serviceId: string, routeType: string) =>
       [...new Set((routesOf(body).find((route) => route.serviceId === serviceId && route.routeType === routeType)!.arrivals as Array<{ headsign: string }>).map(({ headsign }) => headsign))];
     expect(headsignsOf(up.body, "commute-jamsil", "up")).toEqual(["등교"]);
@@ -863,7 +767,6 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
   });
 
   it("a Jongno call carries TOPIS's last-run flag as isLastRun, its station's direction as headsign in the request language and no run; its vehicles no isLastBus", async () => {
-    // Arrange
     const stores = freshStores();
     const station = { stationId: "100900075", sequence: "17", stationName: "혜화역1번출구", stationNumber: "01592" };
     stores.busCache.values.set("jongro_stations_07", [
@@ -883,10 +786,8 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
     ]);
     const server = await boot(stores);
 
-    // Act
     const [live, page] = [await request(server).get("/bus/live/jongro07").set("Accept-Language", "en"), await request(server).get("/bus/stops/seoul-01592/arrivals").set("Accept-Language", "en")];
 
-    // Assert
     const liveStation = live.body.data.stations.find((candidate: { stationIndex: number }) => candidate.stationIndex === 16);
     const fieldsOf = ({ vehicleId, runId, headsign, isFirstRun, isLastRun, isExpress }: Record<string, unknown>) => [vehicleId, runId, headsign, isFirstRun, isLastRun, isExpress];
     expect(liveStation.arrivals.map(fieldsOf)).toEqual([
@@ -902,15 +803,12 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
   });
 
   it("an HSSC call carries its station's 등교 or 하교 label as headsign", async () => {
-    // Arrange
     const stores = freshStores();
     stores.busCache.values.set("hssc", [hsscBus("32149", 6, "LEFT", "14:09:30"), hsscBus("32150", 9, "LEFT", "14:09:30")]);
     const server = await boot(stores);
 
-    // Act
     const live = await request(server).get("/bus/live/hssc");
 
-    // Assert
     const headsignsAt = (stationIndex: number) =>
       live.body.data.stations.find((candidate: { stationIndex: number }) => candidate.stationIndex === stationIndex).arrivals.map(({ headsign }: { headsign: string }) => headsign);
     expect(headsignsAt(3)).toEqual(["하교", "하교"]);
@@ -921,14 +819,11 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
 
 describe("GET /bus/stops/:stopId/arrivals: national station ids and legacy ids", () => {
   it("Station id: 200 with the pole's page, and its legacy id answers the same page under the station id", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const byStationId = await request(server).get("/bus/stops/100900075/arrivals");
     const byLegacyId = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     expect([byStationId.status, byLegacyId.status]).toEqual([200, 200]);
     expect(byStationId.body.data.stop).toEqual({ id: "100900075", name: "혜화역1번출구", coords: { lat: 37.5834729904, lng: 127.0017632862 }, arsIds: ["01592"], stopAreaId: null });
     expect(byLegacyId.body.data).toEqual(byStationId.body.data);
@@ -936,16 +831,13 @@ describe("GET /bus/stops/:stopId/arrivals: national station ids and legacy ids",
   });
 
   it("Aliased pole: its station id and its legacy id both answer the local stop's page", async () => {
-    // Arrange
     const stores = freshStores();
     stores.stops.storeStops(aliased("hssc-bus-lot", ["01618"]));
     const server = await boot(stores);
 
-    // Act
     const byStationId = await request(server).get("/bus/stops/100900221/arrivals");
     const byLegacyId = await request(server).get("/bus/stops/seoul-01618/arrivals");
 
-    // Assert
     expect([byStationId.body.data.stop.id, byLegacyId.body.data.stop.id]).toEqual(["hssc-bus-lot", "hssc-bus-lot"]);
     expectWire(busStopArrivals, byStationId.body.data);
   });
@@ -954,27 +846,21 @@ describe("GET /bus/stops/:stopId/arrivals: national station ids and legacy ids",
     ["100999999", "Bus stop 100999999 is not served"],
     ["seoul-99999", "Bus stop seoul-99999 is not served"],
   ])("Unknown %s → 404 BUS_STOP_NOT_FOUND", async (stopId, message) => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get(`/bus/stops/${stopId}/arrivals`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: "BUS_STOP_NOT_FOUND", message } });
   });
 
   it.each(["100900075", "seoul-01592"])("Registry unread: %s → 503 JONGRO_REGISTRY_UNAVAILABLE", async (stopId) => {
-    // Arrange
     const stores = freshStores();
     stores.registry.failWith = new Error("connection timed out");
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get(`/bus/stops/${stopId}/arrivals`);
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe("JONGRO_REGISTRY_UNAVAILABLE");
   });

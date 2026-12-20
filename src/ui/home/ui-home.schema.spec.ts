@@ -16,29 +16,23 @@ const grid = (id: string, tileId: string) => ({ type: "tile_grid", id, tiles: [{
 
 describe("homeLayoutFile", () => {
   it("parses revision 1 of the stored layout", () => {
-    // Act & Assert
     expect(homeLayoutFile.safeParse(storedLayout()).success).toBe(true);
   });
 
   it.each(Object.keys(homeLayoutFile.shape))("refuses a layout without its %s", (field) => {
-    // Arrange
     const rest = storedLayout();
     delete rest[field];
 
-    // Act & Assert
     expect(homeLayoutFile.safeParse(rest).success).toBe(false);
   });
 
   it("gives a feed section without a limit the default one", () => {
-    // Act
     const parsed = homeLayoutFile.parse({ version: 1, sections: [feed] });
 
-    // Assert
     expect(parsed.sections[0]).toMatchObject({ limit: DEFAULT_MINIAPP_FEED_LIMIT });
   });
 
   it("refuses a section id used twice and a tile placed twice, and accepts each once", () => {
-    // Act & Assert
     expect(homeLayoutFile.safeParse({ version: 1, sections: [grid("a", "x"), grid("b", "y")] }).success).toBe(true);
     expect(homeLayoutFile.safeParse({ version: 1, sections: [grid("a", "x"), grid("a", "y")] }).success).toBe(false);
     expect(homeLayoutFile.safeParse({ version: 1, sections: [grid("a", "x"), grid("b", "x")] }).success).toBe(false);
@@ -93,7 +87,6 @@ function issueLines(raw: unknown): string[] {
 
 describe("homeLayoutFile refuses each structural mistake the boot check refused", () => {
   it("accepts a well-formed layout, a feed section and every tile kind in one grid", () => {
-    // Arrange
     const mixed = tilesOf(
       { kind: "game", id: "wave-run" },
       { kind: "miniapp", id: "mukja" },
@@ -101,14 +94,12 @@ describe("homeLayoutFile refuses each structural mistake the boot check refused"
       linkTile({ id: "notice", icon: { kind: "media", url: IMAGE_URL }, actionType: "miniapp", actionValue: "inja" }),
     );
 
-    // Act & Assert
     expect(issueLines(layoutOf(bannerCarousel(), tileGrid()))).toEqual([]);
     expect(issueLines(layoutOf(bannerCarousel(), feedSection(), tileGrid()))).toEqual([]);
     expect(issueLines(layoutOf(mixed))).toEqual([]);
   });
 
   it("accepts a feed section with no title and no limit", () => {
-    // Act & Assert
     expect(issueLines(layoutOf(feedSection({ title: undefined, limit: undefined })))).toEqual([]);
   });
 
@@ -148,7 +139,6 @@ describe("homeLayoutFile refuses each structural mistake the boot check refused"
     ["a blank title", layoutOf(tileGrid({ title: { ko: " " } }))],
     ["a feed section id shared with a carousel", layoutOf(bannerCarousel(), feedSection({ id: "home_top" }))],
   ])("refuses %s", (_label, raw) => {
-    // Act & Assert
     expect(issueLines(raw)).not.toEqual([]);
   });
 
@@ -158,22 +148,18 @@ describe("homeLayoutFile refuses each structural mistake the boot check refused"
     ["a tile placed twice", layoutOf(tileGrid(), tileGrid({ id: "more", tiles: [linkTile(), linkTile()] })), 'sections.1.tiles.1.id: tile "campus-map" is placed more than once'],
     ["a feed section id shared with a carousel", layoutOf(bannerCarousel(), feedSection({ id: "home_top" })), 'sections.1.id: duplicate id "home_top"'],
   ])("names where %s repeats", (_label, raw, issue) => {
-    // Act & Assert
     expect(issueLines(raw)).toContain(issue);
   });
 
   it("refuses an unknown key on a feed section, so a misspelling cannot pass and do nothing", () => {
-    // Act & Assert
     expect(issueLines(layoutOf(feedSection({ limt: 3 })))).toEqual([expect.stringMatching(/^sections\.0: .*limt/)]);
   });
 
   it.each([0, 11, 2.5, "3"])("refuses a feed limit of %p", (limit) => {
-    // Act & Assert
     expect(issueLines(layoutOf(feedSection({ limit })))).toEqual([expect.stringMatching(/^sections\.0\.limit: /)]);
   });
 
   it.each([1, 10])("accepts a feed limit of %p", (limit) => {
-    // Act & Assert
     expect(issueLines(layoutOf(feedSection({ limit })))).toEqual([]);
   });
 });
@@ -184,34 +170,27 @@ function storedDocument(): Record<string, unknown> {
 
 describe("storedHomeLayout", () => {
   it("parses a stored home-layout document", () => {
-    // Act
     const parsed = storedHomeLayout.safeParse(storedDocument());
 
-    // Assert
     expect(parsed.success).toBe(true);
     expect(parsed.data?.revision).toBe(3);
   });
 
   it.each(Object.keys(storedHomeLayout.shape))("refuses a stored document without its %s", (field) => {
-    // Arrange
     const rest = storedDocument();
     delete rest[field];
 
-    // Act & Assert
     expect(storedHomeLayout.safeParse(rest).success).toBe(false);
   });
 
   it.each([0, -1, 1.5, "3"])("refuses a revision of %p", (revision) => {
-    // Act & Assert
     expect(storedHomeLayout.safeParse({ ...storedDocument(), revision }).success).toBe(false);
   });
 
   it("refuses stored data the layout schema refuses", () => {
-    // Arrange
     const stored = storedDocument();
     const data = { ...(stored.data as Record<string, unknown>), extra: 1 };
 
-    // Act & Assert
     expect(storedHomeLayout.safeParse({ ...stored, data }).success).toBe(false);
   });
 });

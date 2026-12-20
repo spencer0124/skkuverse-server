@@ -183,7 +183,6 @@ describe("fake shape rule applies as specified", () => {
       ["__tests__/helpers/fakes/building/building.repository.ts: not named <module>/<name>.<role>.fake.ts"],
     ],
   ])("%s", (_case, file, source, sources, expected) => {
-    // Act & Assert
     expect(fakeShapeViolations(file, source, tree(sources))).toEqual(expected);
   });
 });
@@ -202,20 +201,16 @@ describe("fake shape rule applies to perimeter port fakes", () => {
     ["a wrong class name", FAKE, "export class FakeOrigins implements PublicOf<OriginTrust> {}", [`${FAKE}: exports no class FakeOriginTrust`]],
     ["no PublicOf", FAKE, "export class FakeOriginTrust extends OriginTrust {}", [`${FAKE}: FakeOriginTrust does not implement PublicOf<OriginTrust>`]],
   ])("%s", (_case, file, source, expected) => {
-    // Act & Assert
     expect(fakeShapeViolations(file, source, tree({ [PORTS]: PORTS_SOURCE }))).toEqual(expected);
   });
 });
 
 describe("fake shape", () => {
   it("names every fake after the one src/ class it implements through PublicOf", () => {
-    // Arrange
     const src: SrcTree = { files: sourceFiles(), read: readSource };
 
-    // Act
     const violations = filesUnder(FAKES_DIR).flatMap((f) => fakeShapeViolations(f, readSource(f), src));
 
-    // Assert
     expectAllowlisted("fake-shape", violations);
   });
 });

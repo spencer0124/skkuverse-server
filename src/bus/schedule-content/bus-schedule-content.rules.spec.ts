@@ -2,7 +2,6 @@ import { serviceNoticesReferences } from "./bus-schedule-content.rules";
 
 describe("serviceNoticesReferences", () => {
   it("names each stored service as a busServices reference at its path, in stored order", () => {
-    // Arrange
     const data = {
       services: {
         "campus-inja": { notices: [], suspend: null },
@@ -10,10 +9,8 @@ describe("serviceNoticesReferences", () => {
       },
     };
 
-    // Act
     const references = serviceNoticesReferences(data);
 
-    // Assert
     expect(references).toEqual([
       { dataset: "busServices", id: "campus-inja", path: ["services", "campus-inja"] },
       { dataset: "busServices", id: "campus-jaja", path: ["services", "campus-jaja"] },
@@ -21,7 +18,6 @@ describe("serviceNoticesReferences", () => {
   });
 
   it("names nothing for no stored service", () => {
-    // Act & Assert
     expect(serviceNoticesReferences({ services: {} })).toEqual([]);
   });
 });

@@ -51,54 +51,42 @@ beforeEach(async () => {
 
 describe("service notices stored by npm run data, read by BusScheduleContentRepository", () => {
   it("reads back revision 1 as stored, every service and notice in its order", async () => {
-    // Arrange
     await store.create(content, "bus-service-notices", fixtureNotices(), { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findServiceNotices();
 
-    // Assert
     expect(stored).toEqual({ revision: 1, services: fixtureNotices().services });
     expect(JSON.stringify(stored?.services)).toBe(JSON.stringify(fixtureNotices().services));
   });
 
   it("reads a pushed suspension at the pushed revision", async () => {
-    // Arrange
     const pushed = fixtureNotices();
     pushed.services["campus-inja"].suspend = { from: "2026-12-21", until: "2027-02-28" };
     await store.create(content, "bus-service-notices", fixtureNotices(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "bus-service-notices", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findServiceNotices();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored?.revision).toBe(2);
     expect(stored?.services["campus-inja"]).toEqual({ notices: fixtureNotices().services["campus-inja"].notices, suspend: { from: "2026-12-21", until: "2027-02-28" } });
   });
 
   it("reads a stored document the schema refuses as null", async () => {
-    // Arrange
     const data = fixtureNotices();
     data.services["campus-inja"].notices[0].style = "warnig";
     await store.create(content, "bus-service-notices", data, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findServiceNotices();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no bus-service-notices dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findServiceNotices();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

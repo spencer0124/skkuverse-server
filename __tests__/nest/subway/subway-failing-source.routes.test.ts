@@ -130,16 +130,13 @@ const trainsOf = (body: { data: { lines: { directions: { trains: WireTrain[] }[]
 
 describe("Serving survives a failing source", () => {
   it("Crawl breaks: responses keep succeeding with API-based arrivals, and the crawl job reports failing", async () => {
-    // Arrange
     breakTrainMap();
 
-    // Act
     const crawl = tickAt("22:27:30", "subway-trainmap");
     await expect(crawl).rejects.toMatchObject({ source: "seoul-trainmap" });
     await tickAt("22:27:31", "subway-seoul");
     const res = await getAt("22:27:33", "sungkyunkwan");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.lines[0].generatedAt).toBe(toKstInstant(at("22:27:31").getTime()));
     const observed = trainsOf(res.body).filter((train) => train.basis === "estimate" && train.stopsAway !== null);
@@ -147,15 +144,12 @@ describe("Serving survives a failing source", () => {
   });
 
   it("API fails: arrivals are served from the train map and the timetable, and the API job reports failing", async () => {
-    // Arrange
     failApi();
 
-    // Act
     await expect(tickAt("22:27:30", "subway-seoul")).rejects.toThrow("seoul-subway-api: HTTP 503");
     await tickAt("22:27:31", "subway-trainmap");
     const res = await getAt("22:27:33", "hyehwa");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.lines[0].generatedAt).toBe(toKstInstant(at("22:27:31").getTime()));
     const observed = trainsOf(res.body).filter((train) => train.basis === "estimate" && train.stopsAway !== null);
@@ -163,7 +157,6 @@ describe("Serving survives a failing source", () => {
   });
 
   it("Both down: with neither upstream answering for 3 minutes, every listed train has basis timetable", async () => {
-    // Arrange
     await tickAt("22:27:30", "subway-seoul");
     await tickAt("22:27:31", "subway-trainmap");
     failApi();
@@ -175,10 +168,8 @@ describe("Serving survives a failing source", () => {
     }
     const oneMinuteIn = await getAt("22:28:31", "hyehwa");
 
-    // Act
     const threeMinutesIn = await getAt("22:30:31", "hyehwa");
 
-    // Assert
     expect(outcomes.every((outcome) => outcome instanceof Error)).toBe(true);
     expect(trainsOf(oneMinuteIn.body).some((train) => train.basis !== "timetable")).toBe(true);
     expect(threeMinutesIn.status).toBe(200);

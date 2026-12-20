@@ -40,15 +40,12 @@ function serviceOver(smart: FakeBusEtaSmartService): BusDeparturesTimetableServi
 
 describe("BusDeparturesTimetableService.listDepartures", () => {
   it("lists the regular and 학부대학 runs of the leg, joined by run, headed by the service's label in the request language", async () => {
-    // Arrange
     const smart = new FakeBusEtaSmartService();
     const lastOfDay = run("2026-10-20", "18:00", "hakbu");
     smart.runLists.set("campus-inja", { status: "active", runs: [run("2026-10-20", "08:00"), run("2026-10-20", "14:30"), run("2026-10-20", "15:00", "hakbu"), lastOfDay] });
 
-    // Act
     const board = await serviceOver(smart).listDepartures(query(AT_14_10_KST, { lang: "en" }));
 
-    // Assert
     expect(board.departures.map(({ board: call }) => [call.runId, call.headsign, call.isFirstRun, call.isLastRun])).toEqual([
       ["campus-inja|regular|2026-10-20|14:30", "HSSC → NSC", false, false],
       ["campus-inja|hakbu|2026-10-20|15:00", "HSSC → NSC", false, false],
@@ -59,16 +56,13 @@ describe("BusDeparturesTimetableService.listDepartures", () => {
   });
 
   it("Stops: lists the stops a leg passes between its two as places in the request language, none on the INJA shuttle", async () => {
-    // Arrange
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("2026-10-20", "14:30")] });
     smart.runLists.set("commute-gangnam-yangjae", { status: "active", runs: [] });
     const commuteQuery = { ...query(AT_14_10_KST, { boardStopId: "gangnam-exit5", alightStopId: "nsc-n-center", lang: "en" }), lineId: "commute-gangnam-yangjae" };
 
-    // Act
     const [inja, commute] = [await serviceOver(smart).listDepartures(query(AT_14_10_KST)), await serviceOver(smart).listDepartures(commuteQuery)];
 
-    // Assert
     expect(inja.stops).toEqual([]);
     expect(commute.stops).toEqual([
       {
@@ -83,29 +77,23 @@ describe("BusDeparturesTimetableService.listDepartures", () => {
   });
 
   it("Day ended: reads the following week for the next service when nothing follows the window", async () => {
-    // Arrange
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("2026-10-23", "17:00")] });
     smart.followingRuns.set("campus-inja", [run("2026-10-26", "08:00")]);
 
-    // Act
     const board = await serviceOver(smart).listDepartures(query(kst("2026-10-23", "20:00")));
 
-    // Assert
     expect(board.departures).toEqual([]);
     expect(board.nextServiceAt).toEqual(kst("2026-10-26", "08:00"));
     expect(smart.followingReadServiceIds).toEqual(["campus-inja"]);
   });
 
   it("Reversed pair: throws DepartureUnavailableError for stops the service does not call at in that order", async () => {
-    // Arrange
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("2026-10-20", "14:30")] });
 
-    // Act
     const listed = serviceOver(smart).listDepartures(query(AT_14_10_KST, { boardStopId: "nsc-n-center", alightStopId: "hssc-bus-lot" }));
 
-    // Assert
     await expect(listed).rejects.toBeInstanceOf(DepartureUnavailableError);
     expect(smart.readServiceIds).toEqual([]);
   });

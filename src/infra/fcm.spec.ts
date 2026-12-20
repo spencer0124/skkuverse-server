@@ -34,15 +34,12 @@ describe("postToFcmFunction with PUSH_DELIVERY=suppressed", () => {
   });
 
   it("never calls the Cloud Function", async () => {
-    // Act
     await postToFcmFunction(notice);
 
-    // Assert
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it("reports an empty delivery the callers record as a completed send", async () => {
-    // Act & Assert
     await expect(postToFcmFunction(notice)).resolves.toEqual({
       sent: 0,
       failed: 0,
@@ -52,22 +49,17 @@ describe("postToFcmFunction with PUSH_DELIVERY=suppressed", () => {
   });
 
   it("returns a fresh object, so a caller mutating it cannot change the next one", async () => {
-    // Arrange
     const first = await postToFcmFunction(notice);
     first.sent = 99;
 
-    // Act & Assert
     await expect(postToFcmFunction(notice)).resolves.toMatchObject({ sent: 0 });
   });
 
   it("logs what would have been sent", async () => {
-    // Arrange
     const info = jest.spyOn(logger, "info").mockImplementation(() => undefined);
 
-    // Act
     await postToFcmFunction(notice);
 
-    // Assert
     expect(info).toHaveBeenCalledWith(
       expect.objectContaining({
         event: "push.delivery.suppressed",
@@ -86,14 +78,12 @@ describe("postToFcmFunction with PUSH_DELIVERY=live", () => {
   });
 
   it("POSTs the payload to the Cloud Function", async () => {
-    // Arrange
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       status: 200,
       text: async () => JSON.stringify({ sent: 3, failed: 0, cleanedUp: 0 }),
     });
 
-    // Act & Assert
     await expect(postToFcmFunction(notice)).resolves.toEqual({ sent: 3, failed: 0, cleanedUp: 0 });
     expect(global.fetch).toHaveBeenCalledTimes(1);
     const [url, opts] = (global.fetch as jest.Mock).mock.calls[0];
@@ -107,7 +97,6 @@ describe("postToFcmFunction is the only way to the Cloud Function", () => {
   const reference = /\bfunctionUrl\b|\bFCM_FUNCTION_URL\b|\bFCM_API_KEY\b|push\.apiKey\b/;
 
   it("no other file in src/ reads the function URL or key", () => {
-    // Act
     const root = path.join(__dirname, "..");
     const offenders = fs
       .readdirSync(root, { recursive: true, encoding: "utf8" })
@@ -120,7 +109,6 @@ describe("postToFcmFunction is the only way to the Cloud Function", () => {
           .some((line) => !/^\s*(\*|\/\/)/.test(line) && reference.test(line)),
       );
 
-    // Assert
     expect(offenders).toEqual([]);
   });
 });

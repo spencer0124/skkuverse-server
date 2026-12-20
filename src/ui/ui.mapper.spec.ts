@@ -23,12 +23,10 @@ describe("toLocalizedText", () => {
     ["en", "English"],
     ["zh", "中文"],
   ] as const)("picks %s when it is there", (lang, expected) => {
-    // Act & Assert
     expect(toLocalizedText({ ko: "한국어", en: "English", zh: "中文" }, lang)).toBe(expected);
   });
 
   it("falls back to en, then ko", () => {
-    // Act & Assert
     expect(toLocalizedText({ ko: "한국어", en: "English" }, "zh")).toBe("English");
     expect(toLocalizedText({ ko: "한국어" }, "zh")).toBe("한국어");
   });
@@ -38,7 +36,6 @@ describe("toBannerCarousel", () => {
   const now = new Date("2026-10-02T00:00:00Z");
 
   it("keeps the default item in place, drops a closed image and sends an action only when there is one", () => {
-    // Arrange
     const raw = carousel([
       image({ id: "closed", endAt: "2026-10-01T00:00:00+09:00" }),
       { type: "default" },
@@ -46,10 +43,8 @@ describe("toBannerCarousel", () => {
       image({ id: "plain" }),
     ]);
 
-    // Act
     const served = toBannerCarousel(raw, "en", now);
 
-    // Assert
     expect(served).toEqual({
       type: "banner_carousel",
       id: "campus_banners",
@@ -72,17 +67,14 @@ describe("toBannerCarousel", () => {
   });
 
   it("serves a root-relative web view link on the web view origin, as the event map serves its buttons", () => {
-    // Arrange
     const raw = carousel([
       image({ id: "relative", actionType: "webview", actionValue: "/skku/lostandfound" }),
       image({ id: "absolute", actionType: "webview", actionValue: `${WEBVIEW_ORIGIN}/skku/lostandfound` }),
       image({ id: "route", actionType: "route", actionValue: "/map/hssc" }),
     ]);
 
-    // Act
     const served = toBannerCarousel(raw, "ko", now);
 
-    // Assert
     expect(served.items.map((item) => (item.type === "image" ? item.actionValue : null))).toEqual([
       `${WEBVIEW_ORIGIN}/skku/lostandfound`,
       `${WEBVIEW_ORIGIN}/skku/lostandfound`,
@@ -91,13 +83,10 @@ describe("toBannerCarousel", () => {
   });
 
   it("serves an empty carousel when every image has closed", () => {
-    // Arrange
     const raw = carousel([image({ endAt: "2026-10-01T00:00:00+09:00" })]);
 
-    // Act
     const served = toBannerCarousel(raw, "ko", now);
 
-    // Assert
     expect(served.items).toEqual([]);
   });
 });

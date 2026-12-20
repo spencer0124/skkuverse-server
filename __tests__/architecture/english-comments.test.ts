@@ -56,7 +56,6 @@ describe("English comment rule applies as specified", () => {
   const none = new Set<string>();
 
   it("reports a comment with Hangul, line or block, in a source or a spec", () => {
-    // Arrange
     const source = [
       "// 혜화역 poller",
       "const a = 1; // trailing 주석",
@@ -67,7 +66,6 @@ describe("English comment rule applies as specified", () => {
       "function f(): void {}",
     ].join("\n");
 
-    // Act & Assert
     expect(hangulCommentViolations("src/x/x.service.ts", source, none)).toEqual([
       "src/x/x.service.ts: 혜화역 poller",
       "src/x/x.service.ts: trailing 주석",
@@ -79,12 +77,10 @@ describe("English comment rule applies as specified", () => {
   });
 
   it("passes Hangul inside a backticked code span, and still reports Hangul outside one", () => {
-    // Arrange
     const quoted = "// it trims description-only hits (`q=관`: 29 of 69).";
     const prose = "// `q=관` trims 관 hits.";
     const unclosed = "// `q=관 trims hits.";
 
-    // Act & Assert
     expect(hangulCommentViolations("src/x/x.rules.ts", quoted, none)).toEqual([]);
     expect(hangulCommentViolations("src/x/x.rules.ts", prose, none)).toHaveLength(1);
     expect(hangulCommentViolations("src/x/x.rules.ts", unclosed, none)).toHaveLength(1);
@@ -95,20 +91,16 @@ describe("English comment rule applies as specified", () => {
     ["a label and a sentence in backticks", "// skku: `이 함수는 혜화역 도착 정보를 읽는다`"],
     ["spans with one English word between them", "// `혜화역` near `정류장`"],
   ])("reports Hangul in code spans with no English prose around them: %s", (_case, source) => {
-    // Act & Assert
     expect(hangulCommentViolations("src/x/x.rules.ts", source, none)).toHaveLength(1);
   });
 
   it("passes a quote with spaces when English prose says what it is", () => {
-    // Arrange
     const source = "// one building's line reads `승장애인 표시 승강기`.";
 
-    // Act & Assert
     expect(hangulCommentViolations("src/x/x.mapper.ts", source, none)).toEqual([]);
   });
 
   it("passes Hangul in a string or a template, and an English comment", () => {
-    // Arrange
     const source = [
       'const label = "캠퍼스 지도"; // the campus map tile',
       "const url = `https://example.com/검색?q=${q}`;",
@@ -116,22 +108,18 @@ describe("English comment rule applies as specified", () => {
       "// the barrier-free header comes in three spellings.",
     ].join("\n");
 
-    // Act & Assert
     expect(hangulCommentViolations("src/x/x.mapper.ts", source, none)).toEqual([]);
   });
 
   it("leaves product copy files and anything outside src/ alone", () => {
-    // Arrange
     const source = "// 서버 문구";
 
-    // Act & Assert
     expect(hangulCommentViolations("src/infra/i18n.ts", source, new Set(["src/infra/i18n.ts"]))).toEqual([]);
     expect(hangulCommentViolations("scripts/x.ts", source, none)).toEqual([]);
     expect(hangulCommentViolations("src/x/x.json", source, none)).toEqual([]);
   });
 
   it("reads productCopy from .conventions.json, and refuses a malformed list", () => {
-    // Act & Assert
     expect(productCopyFiles('{ "productCopy": ["src/infra/i18n.ts"] }')).toEqual(new Set(["src/infra/i18n.ts"]));
     expect(() => productCopyFiles("{}")).toThrow(/productCopy/);
     expect(() => productCopyFiles('{ "productCopy": [1] }')).toThrow(/productCopy/);
@@ -140,11 +128,9 @@ describe("English comment rule applies as specified", () => {
 
 describe("src/ comments", () => {
   it("hold no Hangul outside product copy", () => {
-    // Arrange
     const productCopy = productCopyFiles(readSource(".conventions.json"));
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
-    // Act & Assert
     expect(productCopy.size).toBeGreaterThan(0);
     expectAllowlisted(RULE, files.flatMap((f) => hangulCommentViolations(f, readSource(f), productCopy)));
   });

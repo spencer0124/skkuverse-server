@@ -167,16 +167,13 @@ const storedSpans = () => busDb.collection("bus_lane_spans").find({}).sort({ _id
 
 describe("the shuttle-eta-live tick on a bus-lane run in its window", () => {
   it("primes the probe at 12:50 and stores the 14:00 hakbu run's bus-lane value at 13:00, with its corridor diagnostics", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1250);
     await expect(poller.tickAt(at("12:50"))).resolves.toEqual({ calls: 0, written: 0 });
     setPositions(poller.topis, POSITIONS_1300);
 
-    // Act
     const result = await poller.tickAt(at("13:00"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(await storedLiveValues()).toEqual([
       {
@@ -249,14 +246,11 @@ describe("the shuttle-eta-live tick on a bus-lane run in its window", () => {
 
 describe("the shuttle-eta-live tick on a run past the lane hours", () => {
   it("stores the 21:30 run's car value at 20:30, with no travel model and no position request", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1300);
 
-    // Act
     const result = await poller.tickAt(at("20:30"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(await storedLiveValues()).toEqual([
       {
@@ -280,18 +274,15 @@ describe("the shuttle-eta-live tick on a run past the lane hours", () => {
 
 describe("the shuttle-eta-live tick when the position requests fail", () => {
   it("stores the 14:00 run's car-route value with travel model car at 13:00, then rejects with the TOPIS error", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     const outage = new UpstreamError("TOPIS outage (getBusPosByRtid 228000175, 503)", "topis", { failure: { kind: "outage", status: 503 } });
     poller.topis.failWith = outage;
 
-    // Act
     const outcome = await Promise.resolve(poller.tickAt(at("13:00"))).then(
       () => null,
       (err: unknown) => err,
     );
 
-    // Assert
     expect(outcome).toBe(outage);
     expect(await storedLiveValues()).toEqual([
       {
@@ -324,16 +315,13 @@ describe("the shuttle-eta-live tick when the position requests fail", () => {
 
 describe("the shuttle-eta-live tick on a northbound bus-lane run in its window", () => {
   it("primes the probe at 14:50 and stores the 16:00 campus-jain run's bus-lane value at 15:00, with its corridor diagnostics", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1450);
     await expect(poller.tickAt(at("14:50"))).resolves.toEqual({ calls: 0, written: 0 });
     setPositions(poller.topis, POSITIONS_1500);
 
-    // Act
     const result = await poller.tickAt(at("15:00"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(await storedLiveValues()).toEqual([
       {

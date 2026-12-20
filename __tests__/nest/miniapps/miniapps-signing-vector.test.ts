@@ -10,19 +10,15 @@ const call = { method: vector.method, target: vector.target, timestampSeconds: N
 
 describe("the published signing vector", () => {
   it("uses RFC 8032's TEST 1 key, whose public half and keyId it lists", () => {
-    // Act
     const publicKey = crypto.createPublicKey(privateKey).export({ format: "jwk" }).x;
 
-    // Assert
     expect([publicKey, Buffer.from(vector.publicKey, "base64url").toString("hex")]).toEqual([vector.publicKey, RFC_8032_TEST_1_PUBLIC_KEY]);
     expect(crypto.createHash("sha256").update(Buffer.from(vector.publicKey, "base64url")).digest("hex").slice(0, 16)).toBe(vector.keyId);
   });
 
   it("is what the tests' signer builds and signs for the published call", () => {
-    // Act
     const headers = signedHeaders({ keyId: vector.keyId, privateKey }, call);
 
-    // Assert
     expect(stringToSign(call)).toBe(vector.stringToSign);
     expect(headers).toEqual({
       "X-Skkuverse-Key-Id": vector.keyId,

@@ -53,7 +53,6 @@ export function perimeterTestDeps(overrides: Partial<PerimeterDeps> = {}): Perim
 
 export function itConstructsLikeThePoller<P>(make: (deps: PerimeterDeps) => P): void {
   it("constructs with deps whose token reader throws, as the poller does", () => {
-    // Act & Assert
     expect(() => make(perimeterTestDeps())).not.toThrow();
   });
 }

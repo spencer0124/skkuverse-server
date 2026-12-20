@@ -140,30 +140,24 @@ beforeEach(() => {
 
 describe("GET /v2/notices/places", () => {
   it("groups the week's entries by building, an entry in two buildings under both, by item count then name, items by their first occurrence", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticePlacesWindow, res.body.data);
     expect(res.body.data).toEqual(WEEK);
   });
 
   it("is private for five minutes and names the request's language", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07").set("Accept-Language", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
     expect(res.body.meta).toEqual({ lang: "en" });
   });
 
   it("answers today in Asia/Seoul and the six days after it when no window is given, not from the UTC date", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places");
 
-    // Assert
     expect(res.status).toBe(200);
     expect([res.body.data.from, res.body.data.to]).toEqual(["2026-12-01", "2026-12-07"]);
     expect(res.body.data.from).not.toBe("2026-11-30");
@@ -171,33 +165,26 @@ describe("GET /v2/notices/places", () => {
   });
 
   it("lists each session of a series inside the window, and a span of days once, whole, on any of its days", async () => {
-    // Act
     const nextWeek = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-08&to=2026-12-14");
     const oneDay = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-02&to=2026-12-02");
 
-    // Assert
     expect(summary(nextWeek.body)).toEqual([["경영관", [["실습", [timed("2026-12-08", "09:00", "10:00"), timed("2026-12-10", "09:00", "10:00")]]]]]);
     expect(summary(oneDay.body)).toEqual([["금잔디광장", [["졸업작품전", [{ start: at("2026-11-28"), end: at("2026-12-04") }]]]]]);
   });
 
   it("answers no building for a window with no entry", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2027-06-01&to=2027-06-07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticePlacesWindow, res.body.data);
     expect(res.body.data).toEqual({ from: "2027-06-01", to: "2027-06-07", buildings: [] });
   });
 
   it("shows a notice posted on several boards once, as its earliest copy, and its later copy when that one is gone", async () => {
-    // Arrange
     placesRepository.docs = [FAIR_COPY, { ...FAIR, isDeleted: true }];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07");
 
-    // Assert
     expect(res.body.data.buildings.map(({ items }: { items: Array<{ notice: Stored }> }) => items.map((item) => item.notice))).toEqual([
       [{ sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)" }],
       [{ sourceId: "skku-main", articleNo: 142201, title: "채용설명회 안내", department: "학부통합(학사)" }],
@@ -205,13 +192,10 @@ describe("GET /v2/notices/places", () => {
   });
 
   it("shows one event announced in several notices once, as the first notice's, with the others in foldedNotices", async () => {
-    // Arrange
     placesRepository.docs = [JOINT_SECOND, JOINT_FIRST];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-02&to=2026-12-02");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticePlacesWindow, res.body.data);
     expect(res.body.data.buildings).toEqual([
@@ -233,14 +217,11 @@ describe("GET /v2/notices/places", () => {
   });
 
   it("leaves out a notice whose stored schedule the schema refuses, and serves the rest", async () => {
-    // Arrange
     const refused = notice(9, [entry("i1", "설명회", { start: at("2026-12-02", "10:00"), places: [pinned("경영관", "building:hssc:133")] }), null as unknown as Stored]);
     placesRepository.docs = [refused, EXHIBITION];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-01&to=2026-12-07");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(summary(res.body)).toEqual([["금잔디광장", [["졸업작품전", [{ start: at("2026-11-28"), end: at("2026-12-04") }]]]]]);
   });
@@ -254,10 +235,8 @@ describe("GET /v2/notices/places", () => {
     ["from=2026-12-07&to=2026-12-01", "INVALID_PARAMS"],
     ["from=2026-12-01&to=2026-12-08", "INVALID_PARAMS"],
   ])("answers 400 for %s with %s, and no cache header", async (query, code) => {
-    // Act
     const res = await request(app.getHttpServer()).get(`/v2/notices/places?${query}`);
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe(code);
     expect(res.body.error.message).toMatch(/from|to/);
@@ -265,13 +244,10 @@ describe("GET /v2/notices/places", () => {
   });
 
   it("answers 500 when building cannot be read, never an empty window", async () => {
-    // Arrange
     buildingRepository.failWith = new Error("mongo down");
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/places?from=2026-12-03&to=2026-12-03");
 
-    // Assert
     expect(res.status).toBe(500);
   });
 });

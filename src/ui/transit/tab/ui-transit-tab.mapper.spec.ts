@@ -86,10 +86,8 @@ const parsesAsWire = (resolved: ReturnType<typeof resolve>): boolean => transitL
 
 describe("toTransitSection", () => {
   it("serves a realtime group as a bus item opening its realtime screen", () => {
-    // Act
     const resolved = resolve(section({ kind: "bus", groupId: "hssc" }));
 
-    // Assert
     expect(resolved).toEqual({
       type: "item_list",
       id: "hssc",
@@ -111,13 +109,10 @@ describe("toTransitSection", () => {
   });
 
   it("opens the schedule screen for a schedule group and sends a blank subtitle as null", () => {
-    // Arrange
     const campus = group({ id: "campus", screenType: "schedule", label: "인자셔틀", card: { ...group().card, subtitle: "" } });
 
-    // Act
     const resolved = resolve(section({ kind: "bus", groupId: "campus" }), "ko", [campus]);
 
-    // Assert
     expect(resolved.items[0]).toMatchObject({
       id: "bus:campus",
       subtitle: null,
@@ -131,22 +126,17 @@ describe("toTransitSection", () => {
     ["en", "Timetable not posted yet"],
     ["zh", "时刻表尚未公布"],
   ] as const)("marks a bus item whose group's term is not posted, in %s, and no other", (lang, mark) => {
-    // Arrange
     const campus = group({ id: "campus", screenType: "schedule", label: "인자셔틀" });
 
-    // Act
     const resolved = resolve(section({ kind: "bus", groupId: "campus" }, { kind: "bus", groupId: "hssc" }), lang, [campus, group()], ["campus"]);
 
-    // Assert
     expect(resolved.items.map((item) => item.kind === "bus" && item.mark)).toEqual([mark, null]);
     expect(parsesAsWire(resolved)).toBe(true);
   });
 
   it("Hyehwa in Korean: serves its suffixed title, a null subtitle and its line, with no icon", () => {
-    // Act
     const resolved = resolve(section({ kind: "subway", stationId: "hyehwa" }));
 
-    // Assert
     expect(resolved.items).toEqual([
       {
         kind: "subway",
@@ -163,10 +153,8 @@ describe("toTransitSection", () => {
   });
 
   it("Transfer station: serves 정자 with both lines in order and a null subtitle", () => {
-    // Act
     const resolved = resolve(section({ kind: "subway", stationId: "jeongja" }));
 
-    // Assert
     expect(resolved.items[0]).toMatchObject({
       title: "정자역",
       subtitle: null,
@@ -179,10 +167,8 @@ describe("toTransitSection", () => {
   });
 
   it("Line names in English: serves each name and marker text in English, codes and colors unchanged, and still no subtitle", () => {
-    // Act
     const resolved = resolve(section({ kind: "subway", stationId: "jeongja" }), "en");
 
-    // Assert
     expect(resolved.items[0]).toMatchObject({
       title: "Jeongja Station",
       subtitle: null,
@@ -194,37 +180,29 @@ describe("toTransitSection", () => {
   });
 
   it.each(["ko", "en", "zh"] as const)("serves every registered station with a null subtitle in %s, beside a bus item that keeps its card's", (lang) => {
-    // Arrange
     const stations = new SubwayStationsService().listStations();
     const stationById = new Map(stations.map((station) => [station.id, station]));
     const items: ItemRaw[] = [{ kind: "bus", groupId: "hssc" }, ...stations.map((station) => ({ kind: "subway" as const, stationId: station.id }))];
 
-    // Act
     const resolved = toTransitSection(section(...items), { lang, busGroupById: new Map([["hssc", group()]]), notPostedGroupIds: new Set(), stationById });
 
-    // Assert
     expect(resolved.items.map((item) => [item.kind, item.subtitle])).toEqual([["bus", "정차소 ↔ 600주년 기념관"], ...stations.map(() => ["subway", null])]);
   });
 
   it("serves each registered station's lines as SubwayStationsService lists them, in the request language", () => {
-    // Arrange
     const stations = new SubwayStationsService().listStations();
     const stationById = new Map(stations.map((station) => [station.id, station]));
     const items = stations.map((station) => ({ kind: "subway" as const, stationId: station.id }));
 
-    // Act
     const resolved = toTransitSection(section(...items), { lang: "zh", busGroupById: new Map(), notPostedGroupIds: new Set(), stationById });
 
-    // Assert
     const served = resolved.items.map((item) => (item.kind === "subway" ? item.lines : []));
     expect(served).toEqual(stations.map((station) => station.lines.map((line) => ({ ...line, name: line.name.zh, marker: { ...line.marker, text: line.marker.text.zh } }))));
   });
 
   it("serves a link in the request language, with no subtitle as null and a web view path on the web view origin", () => {
-    // Act
     const resolved = resolve(section(LINK), "en");
 
-    // Assert
     expect(resolved).toEqual({
       type: "item_list",
       id: "hssc",
@@ -244,45 +222,34 @@ describe("toTransitSection", () => {
   });
 
   it("serves a link's subtitle in the request language, falling back to ko", () => {
-    // Arrange
     const withSubtitle: ItemRaw = { ...LINK, subtitle: { ko: "인사캠 ↔ 자과캠" } };
 
-    // Act
     const resolved = resolve(section(withSubtitle), "zh");
 
-    // Assert
     expect(resolved.items[0]).toMatchObject({ title: "Taxi share", subtitle: "인사캠 ↔ 자과캠" });
   });
 
   it("serves a section placed without a title with a null title", () => {
-    // Arrange
     const untitled: SectionRaw = { type: "item_list", id: "campus", items: [LINK] };
 
-    // Act
     const resolved = resolve(untitled);
 
-    // Assert
     expect(resolved.title).toBeNull();
     expect(parsesAsWire(resolved)).toBe(true);
   });
 
   it("leaves out a bus item whose group is not visible, and keeps the others in order", () => {
-    // Act
     const resolved = resolve(section({ kind: "bus", groupId: "commute" }, LINK, { kind: "subway", stationId: "hyehwa" }));
 
-    // Assert
     expect(resolved.items.map((served) => served.id)).toEqual(["taxi-share", "subway:hyehwa"]);
   });
 
   it("serves a group in the request language with its children as at the top of a section, and no action or visibleWith", () => {
-    // Arrange
     const children: ItemRaw[] = [{ kind: "subway", stationId: "hyehwa" }, { kind: "bus", groupId: "hssc" }, LINK];
     const topLevel = resolve(section(...children), "en").items;
 
-    // Act
     const resolved = resolve(section(stationGroup({ items: children as GroupRaw["items"] })), "en");
 
-    // Assert
     expect(resolved.items).toEqual([
       {
         kind: "group",
@@ -298,48 +265,37 @@ describe("toTransitSection", () => {
   });
 
   it("Initial state served as written: serves expanded, and a group with no subtitle with a null subtitle", () => {
-    // Act
     const resolved = resolve(section(stationGroup({ initialState: "expanded", subtitle: undefined })));
 
-    // Assert
     expect(resolved.items[0]).toMatchObject({ initialState: "expanded", subtitle: null, title: "통학버스 정류장 지하철" });
     expect(parsesAsWire(resolved)).toBe(true);
   });
 
   it("serves a group with no visibleWith whatever bus groups are visible", () => {
-    // Act
     const resolved = resolve(section(stationGroup({ visibleWith: undefined })), "ko", []);
 
-    // Assert
     expect(resolved.items.map((served) => served.id)).toEqual(["group:commute-stations"]);
   });
 
   it("leaves out a group whose visibleWith bus group is not visible, though its children are", () => {
-    // Act
     const resolved = resolve(section({ kind: "subway", stationId: "hyehwa" }, stationGroup({ visibleWith: { kind: "bus", groupId: "commute" }, items: [{ kind: "subway", stationId: "jeongja" }] })));
 
-    // Assert
     expect(resolved.items.map((served) => served.id)).toEqual(["subway:hyehwa"]);
   });
 
   it("leaves out a hidden bus child and keeps the group's other children in order", () => {
-    // Act
     const resolved = resolve(section(stationGroup({ items: [{ kind: "bus", groupId: "commute" }, { kind: "subway", stationId: "jeongja" }, { kind: "bus", groupId: "hssc" }] })));
 
-    // Assert
     expect(resolved.items[0]?.kind === "group" && resolved.items[0].items.map((served) => served.id)).toEqual(["subway:jeongja", "bus:hssc"]);
   });
 
   it("Group emptied: leaves out a group whose bus children are all hidden", () => {
-    // Act
     const resolved = resolve(section(LINK, stationGroup({ visibleWith: undefined, items: [{ kind: "bus", groupId: "commute" }, { kind: "bus", groupId: "fasttrack" }] })));
 
-    // Assert
     expect(resolved.items.map((served) => served.id)).toEqual(["taxi-share"]);
   });
 
   it("throws on a station inside a group that is not served", () => {
-    // Act & Assert
     expect(() => resolve(section(stationGroup({ items: [{ kind: "subway", stationId: "gangnam" }] })))).toThrow(
       'transit layout places subway station "gangnam", which is not served',
     );
@@ -348,22 +304,17 @@ describe("toTransitSection", () => {
 
 describe("toTransitSection campus tag", () => {
   it.each(["hssc", "nsc"] as const)("serves a section tagged %s with that campus", (campus) => {
-    // Arrange
     const tagged: SectionRaw = { ...section(LINK), campus };
 
-    // Act
     const resolved = resolve(tagged);
 
-    // Assert
     expect(resolved.campus).toBe(campus);
     expect(parsesAsWire(resolved)).toBe(true);
   });
 
   it("serves a section with no tag without a campus key", () => {
-    // Act
     const resolved = resolve(section(LINK));
 
-    // Assert
     expect(Object.keys(resolved)).not.toContain("campus");
     expect(parsesAsWire(resolved)).toBe(true);
   });

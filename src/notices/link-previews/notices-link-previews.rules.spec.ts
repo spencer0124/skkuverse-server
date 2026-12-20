@@ -10,7 +10,6 @@ describe("isServedPreview", () => {
     ["a failed preview", { _id: "u", status: "failed", title: null }, false],
     ["a status the crawler adds later", { _id: "u", status: "pending", title: "제목" }, false],
   ])("is %s: %j", (_case, doc, expected) => {
-    // Act & Assert
     expect(isServedPreview(doc)).toBe(expected);
   });
 });

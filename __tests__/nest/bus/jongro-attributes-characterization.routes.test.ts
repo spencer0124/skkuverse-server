@@ -184,13 +184,10 @@ function configBodyFromWave4(lang: Lang): ConfigBody {
 
 describe("GET /bus/config", () => {
   it.each(LANGS)("answers in %s the bytes production served with only the realtime stations' stop ids and screens' live fields appended, and their ETag", async (lang) => {
-    // Arrange
     const expected = configBodyFromWave4(lang);
 
-    // Act
     const res = await get("/bus/config", lang);
 
-    // Assert
     expect(res.status).toBe(configCapture(lang).status);
     expect(res.body).toEqual(expected);
     expect(res.text).toBe(JSON.stringify(expected));
@@ -202,11 +199,9 @@ describe("GET /bus/config", () => {
   });
 
   it.each(LANGS)("answers 304 in %s to the ETag from wave 4, and 200 to the one production served before it", async (lang) => {
-    // Act
     const current = await get("/bus/config", lang).set("If-None-Match", md5EtagOf(configBodyFromWave4(lang).data.groups));
     const before = await get("/bus/config", lang).set("If-None-Match", configCapture(lang).etag);
 
-    // Assert
     expect(current.status).toBe(304);
     expect(current.text).toBe("");
     expect(before.status).toBe(200);
@@ -217,15 +212,12 @@ describe("GET /bus/config/:groupId", () => {
   it.each(LANGS.flatMap((lang) => GROUP_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the group production served, with only its stations' stop ids appended, and its ETag",
     async (lang, groupId) => {
-      // Arrange
       const group = withLineDirections(withLiveScreen(withStationStopIds(groupOf(lang, groupId))), lang, { hasStoredLines: false });
       const expected = { meta: { lang }, data: group };
       const isRealtime = ["hssc", "jongro02", "jongro07", "jongro08"].includes(groupId);
 
-      // Act
       const res = await get(`/bus/config/${groupId}`, lang);
 
-      // Assert
       expect(res.status).toBe(200);
       expect(res.body).toEqual(expected);
       expect(res.text).toBe(JSON.stringify(expected));
@@ -240,10 +232,8 @@ describe("GET /bus/config/:groupId", () => {
 
 describe("GET /ui/home/transit", () => {
   it.each(LANGS)("answers in %s the bytes and ETag production served", async (lang) => {
-    // Act
     const res = await get("/ui/home/transit", lang);
 
-    // Assert
     const expected = withBusItemMarks(captured.transit[lang]);
     expect(res.status).toBe(expected.status);
     expect(res.body).toEqual(expected.body);
@@ -256,10 +246,8 @@ describe("GET /ui/home/transit", () => {
 
 describe("GET /ui/home/transitlist", () => {
   it.each(LANGS)("answers in %s the bytes and ETag production served, with no Cache-Control", async (lang) => {
-    // Act
     const res = await get("/ui/home/transitlist", lang);
 
-    // Assert
     expect(res.status).toBe(captured.transitlist[lang].status);
     expect(res.body).toEqual(captured.transitlist[lang].body);
     expect(res.text).toBe(JSON.stringify(captured.transitlist[lang].body));
@@ -575,14 +563,11 @@ describe("GET /bus/realtime/data/:groupId for the Jongro routes", () => {
   it.each(LANGS.flatMap((lang) => ROUTE_IDS.map((routeId) => [lang, routeId] as const)))(
     "answers in %s for %s the crowding its seat count gives the seeded counts, uncached",
     async (lang, routeId) => {
-      // Arrange
       const { meta, data } = REALTIME_BODIES[routeId];
       const expected = { meta: { lang, ...meta }, data };
 
-      // Act
       const res = await get(`/bus/realtime/data/${routeId}`, lang);
 
-      // Assert
       expect(res.status).toBe(captured.realtime[routeId].status);
       expect(res.body.data.groupId).toBe(captured.realtime[routeId].groupId);
       expect(res.body.data.stationsVersion).toBe(captured.realtime[routeId].stationsVersion);
@@ -601,13 +586,10 @@ function pinnedBody(pinned: unknown): unknown {
 
 describe("GET /bus/live/:groupId for the Jongro routes", () => {
   it.each(LANGS.flatMap((lang) => ROUTE_IDS.map((routeId) => [lang, routeId] as const)))("answers in %s for %s the body pinned before the TOPIS route list, uncached", async (lang, routeId) => {
-    // Arrange
     const expected = pinnedBody(pinnedLive.live[lang][routeId]);
 
-    // Act
     const res = await get(`/bus/live/${routeId}`, lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(expected);
     expect(res.text).toBe(JSON.stringify(expected));
@@ -619,13 +601,10 @@ describe("GET /bus/stops/:stopId/arrivals at Jongro poles", () => {
   const STOP_IDS = ["100000424", "100900045", "100900221", "100900021"] as const;
 
   it.each(LANGS.flatMap((lang) => STOP_IDS.map((stopId) => [lang, stopId] as const)))("answers in %s for %s the body pinned before the TOPIS route list, uncached", async (lang, stopId) => {
-    // Arrange
     const expected = pinnedBody(pinnedLive.stopArrivals[lang][stopId]);
 
-    // Act
     const res = await get(`/bus/stops/${stopId}/arrivals`, lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(expected);
     expect(res.text).toBe(JSON.stringify(expected));

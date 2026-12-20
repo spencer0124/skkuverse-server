@@ -42,10 +42,8 @@ afterAll(async () => {
 
 describe("GET /health", () => {
   it("is always 200 with the raw status and uptime", async () => {
-    // Act
     const res = await request(httpServer).get("/health");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok", uptime: expect.any(Number) });
   });
@@ -53,49 +51,38 @@ describe("GET /health", () => {
 
 describe("GET /health/ready", () => {
   it("is 200 when the database pings and the pollers have started", async () => {
-    // Act
     const res = await request(httpServer).get("/health/ready");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ready", uptime: expect.any(Number) });
   });
 
   it("is 503 while the pollers have not started, outside ROLE=api", async () => {
-    // Arrange
     pollers.isReady.mockReturnValue(false);
 
-    // Act
     const res = await request(httpServer).get("/health/ready");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: "unavailable", reason: "pollers not started" });
   });
 
   it("does not wait for pollers on ROLE=api, which starts none", async () => {
-    // Arrange
     process.env.ROLE = "api";
     pollers.isReady.mockReturnValue(false);
 
-    // Act
     const res = await request(httpServer).get("/health/ready");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(pollers.isReady).not.toHaveBeenCalled();
   });
 
   it("is 503 when the database does not ping, and logs that once per minute", async () => {
-    // Arrange
     mockPing.mockRejectedValue(new Error("connection refused"));
     const error = jest.spyOn(logger, "error").mockImplementation(() => logger);
 
-    // Act
     const first = await request(httpServer).get("/health/ready");
     const second = await request(httpServer).get("/health/ready");
 
-    // Assert
     expect(first.status).toBe(503);
     expect(first.body).toEqual({ status: "unavailable", reason: "db unreachable" });
     expect(second.status).toBe(503);

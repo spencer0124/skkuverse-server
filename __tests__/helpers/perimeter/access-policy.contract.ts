@@ -18,10 +18,8 @@ export function describeAccessPolicyContract(make: (deps: PerimeterDeps) => Acce
 
     describe.each(ACCESS_CLASSES)("for %s", (accessClass) => {
       it.each(PRINCIPALS)("answers %s with a well-formed decision, without throwing", (_label, principal) => {
-        // Act
         const decision = make(perimeterTestDeps()).decide(accessClass, principal, perimeterRequest({ target: "/v2/notices?limit=1" }));
 
-        // Assert
         expect(WELL_FORMED).toContainEqual(decision);
       });
     });

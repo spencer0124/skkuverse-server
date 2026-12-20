@@ -71,20 +71,16 @@ describe("ResponseInterceptor", () => {
   afterAll(() => app.close());
 
   it("wraps a returned value in { meta: { lang }, data }", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/plain");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ meta: { lang: "ko" }, data: { a: 1 } });
     expect(res.headers["x-response-time"]).toMatch(/^\d+\.\dms$/);
   });
 
   it("adds withMeta() keys after lang, as sendSuccess() does", async () => {
-    // Act
     const viaReturn = await request(app.getHttpServer()).get("/t/meta");
 
-    // Assert
     expect(viaReturn.body).toEqual({
       meta: { lang: "ko", keyword: "도서", counts: { total: 3 } },
       data: { a: 1 },
@@ -95,39 +91,31 @@ describe("ResponseInterceptor", () => {
   });
 
   it("leaves lang out of a response a shared cache may store, keeping withMeta() keys", async () => {
-    // Act
     const declared = await request(app.getHttpServer()).get("/t/public");
     const setByHandler = await request(app.getHttpServer()).get("/t/s-maxage");
 
-    // Assert
     expect(declared.headers["cache-control"]).toBe("public, max-age=60");
     expect(declared.body).toEqual({ meta: { keyword: "public" }, data: { a: 1 } });
     expect(setByHandler.body).toEqual({ meta: {}, data: { a: 1 } });
   });
 
   it("keeps lang on a private response", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/private");
 
-    // Assert
     expect(res.headers["cache-control"]).toBe("private, max-age=60");
     expect(res.body).toEqual({ meta: { lang: "ko" }, data: { a: 1 } });
   });
 
   it("leaves errors to the filter", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/error");
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: { code: "INVALID_CAMPUS", message: "campus must be 'hssc' or 'nsc'" } });
   });
 
   it("sends a returned StreamableFile as itself, outside the envelope", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/file");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toBe("text/calendar; charset=utf-8");
     expect(res.text).toBe("BEGIN:VCALENDAR\r\n");

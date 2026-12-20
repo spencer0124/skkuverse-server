@@ -68,7 +68,6 @@ describe("GET /miniapps/:id/notifications", () => {
   });
 
   it("is not swallowed by GET /miniapps/:id", async () => {
-    // Arrange
     listSentNotifications.mockResolvedValue([
       {
         _id: "n1",
@@ -83,7 +82,6 @@ describe("GET /miniapps/:id/notifications", () => {
     ]);
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.data)).toBe(true);
     expect(res.body.data[0].id).toBe("n1");
@@ -91,47 +89,36 @@ describe("GET /miniapps/:id/notifications", () => {
   });
 
   it("needs no auth", async () => {
-    // Arrange
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.status).toBe(200);
   });
 
   it("404s an unknown slug rather than returning an empty feed", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps/not-a-real-mini-app/notifications");
 
-    // Act & Assert
     expect(res.status).toBe(404);
     expect(listSentNotifications).not.toHaveBeenCalled();
   });
 
   it("sets a private Cache-Control no longer than the server's own cache — read seconds after a push, in the request's language", async () => {
-    // Arrange
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.headers["cache-control"]).toBe("private, max-age=3");
   });
 
   it("returns an empty array, not an error, when nothing has been sent", async () => {
-    // Arrange
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([]);
   });
 
   it("answers a failed read with 500 and no public Cache-Control", async () => {
-    // Arrange
     listSentNotifications.mockRejectedValue(new Error("feed read failed"));
 
-    // Act
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Assert
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
     expect(res.headers["cache-control"] ?? "").not.toMatch(/public|max-age/);
@@ -141,7 +128,6 @@ describe("GET /miniapps/:id/notifications", () => {
 
 describe("GET /miniapps/:id/notifications wire", () => {
   it("serves the published feed shape", async () => {
-    // Arrange
     listSentNotifications.mockResolvedValue([
       {
         _id: "n1",
@@ -157,10 +143,8 @@ describe("GET /miniapps/:id/notifications wire", () => {
       },
     ]);
 
-    // Act
     const res = await request(httpServer).get("/miniapps/nsc/notifications");
 
-    // Assert
     expect(res.body.data).toHaveLength(1);
     expectWire(miniAppFeed, res.body.data);
   });

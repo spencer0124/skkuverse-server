@@ -8,7 +8,6 @@ describe("textOrNull", () => {
     [" ", " "],
     ["학부통합(학사)", "학부통합(학사)"],
   ])("%j → %j", (value, expected) => {
-    // Act & Assert
     expect(textOrNull(value)).toBe(expected);
   });
 });

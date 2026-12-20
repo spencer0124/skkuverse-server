@@ -26,7 +26,6 @@ function tsFiles(dir: string): string[] {
 
 describe("no stale paths in src/ and __tests__/", () => {
   it("catches the deleted Express paths and nothing with a prefix", () => {
-    // Act & Assert
     for (const line of [
       "mirrors index.ts:164-171",
       "same as index.js",
@@ -49,7 +48,6 @@ describe("no stale paths in src/ and __tests__/", () => {
   });
 
   it("no line cites a deleted file", () => {
-    // Act
     const stale: string[] = [];
     for (const file of [...tsFiles("src"), ...tsFiles("__tests__")]) {
       fs.readFileSync(path.join(root, file), "utf8")
@@ -59,7 +57,6 @@ describe("no stale paths in src/ and __tests__/", () => {
         });
     }
 
-    // Assert
     expect(stale).toEqual([]);
   });
 });

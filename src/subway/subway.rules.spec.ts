@@ -16,7 +16,6 @@ const NEXT_LINE = NETWORK.lines.length;
 
 describe("toNetworkIssues", () => {
   it("finds no issue in the code's lines and stations", () => {
-    // Act & Assert
     expect(toNetworkIssues(NETWORK)).toEqual([]);
   });
 
@@ -57,14 +56,11 @@ describe("toNetworkIssues", () => {
       { path: ["lines", NEXT_LINE, "code"], message: 'line "9" has no platform' },
     ],
   ])("reports %s with its path", (_case, arrange, issue) => {
-    // Arrange
     const network = networkCopy();
     arrange(network);
 
-    // Act
     const issues = toNetworkIssues(network);
 
-    // Assert
     expect(issues).toContainEqual(issue);
   });
 });
@@ -79,10 +75,8 @@ describe("toSubwayLine", () => {
     ["K1", { subwayId: "1075", lineName: "수인분당선", trainNumbers: "timetable" }, "F5A200"],
     ["D1", { subwayId: "1077", lineName: "신분당선", trainNumbers: "trainset" }, "D4003B"],
   ])("carries the seoul ids and the color of line %s", (code, seoul, color) => {
-    // Act
     const line = toSubwayLine(code);
 
-    // Assert
     expect(line.seoul).toEqual(seoul);
     expect(line.color).toBe(color);
   });
@@ -96,15 +90,12 @@ describe("toSubwayLine", () => {
     ["K1", { ko: "수인분당선", en: "Suin–Bundang Line", zh: "水仁·盆唐线" }, { ko: "수", en: "수", zh: "水" }, "A26B00"],
     ["D1", { ko: "신분당선", en: "Shinbundang Line", zh: "新盆唐线" }, { ko: "신", en: "신", zh: "新" }, "D4003B"],
   ])("names line %s and marks it with one character in every language, in its marker color", (code, name, text, color) => {
-    // Act
     const line = toSubwayLine(code);
 
-    // Assert
     expect([line.name, line.marker]).toEqual([name, { text, color }]);
   });
 
   it("throws on a line the registry does not list", () => {
-    // Act & Assert
     expect(() => toSubwayLine("9")).toThrow(/"9"/);
   });
 });

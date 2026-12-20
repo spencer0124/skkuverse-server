@@ -27,25 +27,20 @@ describe("retired term rule applies as specified", () => {
     ["Move off `build-map-app.ts`.", "the per-module app builders"],
     ["Listed in `migrated-scopes.json`.", "migrated-scopes"],
   ])("refuses %j", (line, term) => {
-    // Act & Assert
     expect(retiredTerms("x.md", line)).toEqual([`x.md:1: ${term}`]);
   });
 
   it("passes the words in their current senses", () => {
-    // Act & Assert
     expect(retiredTerms("x.md", "Every module scope is strict. The bus routes migrated from Express keep their paths. `build-test-app.ts` boots it.")).toEqual([]);
   });
 });
 
 describe("CLAUDE.md and .claude/rules/", () => {
   it("name no retired concept", () => {
-    // Arrange
     const files = ["CLAUDE.md", ...filesUnder(".claude/rules").filter((f) => f.endsWith(".md"))];
 
-    // Act
     const found = files.flatMap((f) => retiredTerms(f, readSource(f)));
 
-    // Assert
     expect(files.length).toBeGreaterThan(1);
     expect(found).toEqual([]);
   });

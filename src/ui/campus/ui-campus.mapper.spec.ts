@@ -29,10 +29,8 @@ describe("toCampusSheet", () => {
   }
 
   it("serves the carousel as the only section, in wire shape", () => {
-    // Act
     const sections = sectionsAt("2026-10-02T00:00:00+09:00", carousel({ items: [image(WINDOW)] }));
 
-    // Assert
     expect(sections.map((s) => s.type)).toEqual(["banner_carousel"]);
     expect(sections[0]).toEqual({
       type: "banner_carousel",
@@ -44,23 +42,18 @@ describe("toCampusSheet", () => {
   });
 
   it("drops the carousel once every banner is outside its window", () => {
-    // Act
     const sections = sectionsAt("2026-10-03T00:00:00+09:00", carousel({ items: [image(WINDOW)] }));
 
-    // Assert
     expect(sections).toEqual([]);
   });
 
   it("closes every banner of revision 1 of the dataset when ESKARA 2026 ends", () => {
-    // Arrange
     const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/ui/fixtures/campus-banners.dataset.json"), "utf8")) as Record<string, unknown>;
     delete fixture._about;
 
-    // Act
     const lastSecond = sectionsAt("2026-10-02T23:59:59+09:00", fixture);
     const festivalOver = sectionsAt("2026-10-03T00:00:00+09:00", fixture);
 
-    // Assert
     expect(lastSecond.map((s) => s.type)).toEqual(["banner_carousel"]);
     expect(festivalOver).toEqual([]);
   });

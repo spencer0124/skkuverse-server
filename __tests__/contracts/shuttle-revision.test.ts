@@ -107,48 +107,38 @@ const BROKEN_RULES: Array<[string, Json]> = [
 
 describe("the term version mirror accepts what the vendored schema accepts", () => {
   it.each([...WRITTEN, ...EVERY_VALUE])("accepts %s and hands it over whole", (_name, doc) => {
-    // Arrange
     const stored = copy(doc);
 
-    // Act
     const parsed = storedTermVersion.safeParse(stored);
 
-    // Assert
     expect(schemaAccepts(stored)).toBe(true);
     expect(parsed.success && parsed.data).toEqual(read(stored));
   });
 
   it("has a run of each fixture term version to judge", () => {
-    // Act & Assert
     expect([RUN().time, COMMUTE.facts.dates.start, SUMMER.facts.dates]).toEqual(["07:00", "2026-10-19", null]);
   });
 });
 
 describe("the term version mirror refuses what the vendored schema refuses", () => {
   it.each([...REQUIRED_KEYS, ...BROKEN_RULES])("refuses %s", (_name, doc) => {
-    // Act & Assert
     expect([schemaAccepts(doc), mirrorAccepts(doc)]).toEqual([false, false]);
   });
 });
 
 describe("the term version mirror departs from the vendored schema only where it means to", () => {
   it("strips a key it does not know, which the schema refuses", () => {
-    // Arrange
     const doc = withRun({ confidence: 0.9 });
 
-    // Act
     const parsed = storedTermVersion.parse(doc);
 
-    // Assert
     expect(schemaAccepts(doc)).toBe(false);
     expect(parsed.facts.services[0]!.timetable[0]!.runs[0]).not.toHaveProperty("confidence");
   });
 
   it.each(BOOKKEEPING)("reads a version with no %s, which the schema requires and the reader never uses", (key) => {
-    // Arrange
     const doc = without(copy(CAMPUS), key);
 
-    // Act & Assert
     expect([schemaAccepts(doc), mirrorAccepts(doc)]).toEqual([false, true]);
   });
 
@@ -158,7 +148,6 @@ describe("the term version mirror departs from the vendored schema only where it
     ["dates that end before they start", withDates({ start: "2026-12-18", end: "2026-10-19" })],
     ["a day no calendar has", withDates({ start: "2026-02-30", end: "2026-03-31" })],
   ])("refuses %s, which the schema lets through", (_name, doc) => {
-    // Act & Assert
     expect([schemaAccepts(doc), mirrorAccepts(doc)]).toEqual([true, false]);
   });
 });

@@ -115,12 +115,10 @@ export class XService {
 }`;
 
   it("lists the public methods, lifecycle hooks and private members aside", () => {
-    // Act & Assert
     expect(publicMethods("src/x/x.service.ts", SERVICE)).toEqual(["XService.list", "XService.load"]);
   });
 
   it("flags a public method that only its own file names, and checks only class roles in the scopes", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.service.ts", SERVICE],
       ["src/x/x.controller.ts", 'import { XService } from "./x.service";\nexport class XController { constructor(private readonly service: XService) {} get() { return this.service.list(); } }'],
@@ -128,33 +126,27 @@ export class XService {
       ["src/x/x.mapper.ts", "export class Helper { orphan(): void {} }"],
     ]);
 
-    // Act
     const violations = uncalledMethods(sources, ["src/x/"]);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.service.ts: XService.load"]);
   });
 
   it("counts a method passed by reference, not only one called", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.service.ts", SERVICE],
       ["src/x/x.controller.ts", 'import { XService } from "./x.service";\nexport class C { constructor(private readonly service: XService) {} a = () => this.service.list(); b = this.service.load; }'],
     ]);
 
-    // Act & Assert
     expect(uncalledMethods(sources, ["src/x/"])).toEqual([]);
   });
 
   it("counts a call through a Pick of the class, as a door's reader types it", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.service.ts", "export class XService { isX(value: string): boolean { return value !== \"\"; } orphan(): void {} }"],
       ["src/y/y.types.ts", 'import type { XService } from "../x/x.service";\nexport type XReader = Pick<XService, "isX">;'],
       ["src/y/y.config.ts", 'import type { XReader } from "./y.types";\nexport const check = (reader: XReader): boolean => reader.isX("a");'],
     ]);
 
-    // Act & Assert
     expect(uncalledMethods(sources, ["src/x/"])).toEqual(["src/x/x.service.ts: XService.orphan"]);
   });
 });
@@ -168,25 +160,21 @@ describe("production caller rule reads lib types and accessors", () => {
     ["Readonly", "Readonly<XService>"],
     ["Required", "Required<XService>"],
   ])("counts a call through %s of the class", (_label, readerType) => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.service.ts", X_SERVICE],
       ["src/y/y.types.ts", `import type { XService } from "../x/x.service";\nexport type XReader = ${readerType};`],
       ["src/y/y.config.ts", 'import type { XReader } from "./y.types";\nexport const check = (reader: XReader): boolean => reader.isX("a");'],
     ]);
 
-    // Act & Assert
     expect(uncalledMethods(sources, ["src/x/"])).toEqual(["src/x/x.service.ts: XService.orphan"]);
   });
 
   it("flags a getter only its own file reads, and passes one another source reads", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.service.ts", "export class XService { get version(): number { return 1; } get unread(): number { return 2; } }"],
       ["src/y/y.service.ts", 'import { XService } from "../x/x.service";\nexport class YService { constructor(private readonly x: XService) {} v(): number { return this.x.version; } }'],
     ]);
 
-    // Act & Assert
     expect(publicMethods("src/x/x.service.ts", sources.get("src/x/x.service.ts")!)).toEqual(["XService.version", "XService.unread"]);
     expect(uncalledMethods(sources, ["src/x/"])).toEqual(["src/x/x.service.ts: XService.unread"]);
   });
@@ -194,7 +182,6 @@ describe("production caller rule reads lib types and accessors", () => {
 
 describe("production caller rule resolves the receiver", () => {
   it("does not count another class's method of the same name", () => {
-    // Arrange
     const sources = new Map([
       ["src/x/x.repository.ts", "export class XRepository { get(): number { return 1; } clear(): void {} }"],
       ["src/y/y.cache.ts", "export class Cache { get(): number { return 2; } }"],
@@ -204,23 +191,18 @@ describe("production caller rule resolves the receiver", () => {
       ],
     ]);
 
-    // Act
     const violations = uncalledMethods(sources, ["src/x/"]);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.repository.ts: XRepository.get"]);
   });
 });
 
 describe("services, repositories and clients in the module scopes", () => {
   it("expose only methods that production code calls", () => {
-    // Arrange
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 
-    // Act
     const violations = uncalledMethods(sources, moduleScopes());
 
-    // Assert
     expectExempted("production-callers", violations);
   });
 });

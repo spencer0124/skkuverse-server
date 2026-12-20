@@ -90,14 +90,11 @@ const pageOf = async (stopId: string) => request(app.getHttpServer()).get(`/bus/
 
 describe("the 7800 stops proposed for bus-stops", () => {
   it("pass every push check npm run data runs, against the stored timetables", async () => {
-    // Arrange
     const catalog = loadCatalog((relativePath: string) => require(path.join(SRC, relativePath)));
     const readCollection = (key: string) => busDb.collection(catalog.collections[key].name).find({}, { projection: catalog.collections[key].projection }).toArray();
 
-    // Act
     const result = await checkStored(content, catalog, ["bus-stops"], readCollection);
 
-    // Assert
     expect(result).toEqual({ checked: [{ dataset: "bus-stops", revision: 1 }], missing: [], issues: [] });
   });
 
@@ -107,10 +104,8 @@ describe("the 7800 stops proposed for bus-stops", () => {
     ["sadang-exit9", 40, "호매실동차고지 방면"],
     ["sadang-median", 38, "사당역 방면"],
   ])("serves %s's page with 7800 at station %i, its direction named %s", async (stopId, stationIndex, directionLabel) => {
-    // Act
     const res = await pageOf(stopId);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stop.id).toBe(stopId);
     const routes = res.body.data.routes as StopPageRoute[];
@@ -119,10 +114,8 @@ describe("the 7800 stops proposed for bus-stops", () => {
   });
 
   it("lists the four on GET /bus/stops with 7800 in station order, the two 성균관대학교 stops under nsc and the 사당 ones under none, and none of 7800's other poles", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/stops");
 
-    // Assert
     expect(res.status).toBe(200);
     const stops = res.body.data.stops as Array<{ id: string; campus: string | null; routes: Array<{ groupId: string }> }>;
     const with7800 = stops.filter((stop) => stop.routes.some((route) => route.groupId === "gyeonggi7800"));
@@ -136,10 +129,8 @@ describe("the 7800 stops proposed for bus-stops", () => {
   });
 
   it("answers no page for a 7800 pole no local stop aliases", async () => {
-    // Act
     const res = await pageOf("226000039");
 
-    // Assert
     expect([res.status, res.body.error.code]).toEqual([404, "BUS_STOP_NOT_FOUND"]);
   });
 });

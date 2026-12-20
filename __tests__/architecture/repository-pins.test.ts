@@ -203,15 +203,12 @@ export class XRepository {
 
 describe("repository pin rule applies as specified", () => {
   it("finds the public reads: direct, through a private method, and through a cached loader", () => {
-    // Act
     const methods = readingMethods("src/x/x.repository.ts", REPOSITORY);
 
-    // Assert
     expect(methods).toEqual(["findById", "listAll", "countOpen"]);
   });
 
   it("accepts a test that calls the method, or a same-named wrapper, and asserts on a stub's calls", () => {
-    // Arrange
     const spec = `
 jest.mock("../infra/db", () => ({ getClient: () => ({ db: () => ({ collection: () => ({ find, findOne, countDocuments }) }) }) }));
 const listAll = () => repository.listAll();
@@ -228,12 +225,10 @@ it("pins the loader", async () => {
   expect(find).toHaveBeenNthCalledWith(1, {});
 });`;
 
-    // Act & Assert
     expect(unpinnedMethods(["findById", "listAll", "countOpen"], "src/x/x.repository.spec.ts", spec)).toEqual([]);
   });
 
   it("refuses a call with no assertion on a stub's calls, an assertion in another test, and a missing spec", () => {
-    // Arrange
     const spec = `
 it("returns null", async () => {
   await expect(repository.findById(1)).resolves.toBeNull();
@@ -246,13 +241,11 @@ it("pins something else", async () => {
   expect(findOne.mock.calls).toEqual([]);
 });`;
 
-    // Act & Assert
     expect(unpinnedMethods(["findById", "listAll"], "src/x/x.repository.spec.ts", spec)).toEqual(["findById", "listAll"]);
     expect(unpinnedMethods(["findById"], "src/x/x.repository.spec.ts", undefined)).toEqual(["findById"]);
   });
 
   it("refuses an assertion on another mock, and one whose arguments pin nothing", () => {
-    // Arrange
     const spec = `
 const collectionFor = (name: string) => ({ find: findFor[name] });
 jest.mock("../infra/mongo", () => ({ mongoCollection: (_db: string, name: string) => collectionFor(name) }));
@@ -269,32 +262,26 @@ it("pins", async () => {
   expect(findFor.items.mock.calls[0]).toEqual([{ open: true }, { maxTimeMS: 1 }]);
 });`;
 
-    // Act & Assert
     expect(unpinnedMethods(["findById", "listAll", "countOpen"], "src/x/x.repository.spec.ts", spec)).toEqual(["findById", "listAll"]);
   });
 
   it("checks only repositories in the given scopes", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.repository.ts": REPOSITORY,
       "src/z/z.repository.ts": REPOSITORY,
       "src/x/x.repository.spec.ts": "",
     };
 
-    // Act
     const violations = repositoryPinViolations(Object.keys(sources), ["src/x/"], (f) => sources[f]!);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.repository.ts: findById", "src/x/x.repository.ts: listAll", "src/x/x.repository.ts: countOpen"]);
   });
 });
 
 describe("repositories in the module scopes", () => {
   it("pin each read's query object in their own spec", () => {
-    // Act
     const violations = repositoryPinViolations(filesUnder("src"), moduleScopes(), readSource);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 });

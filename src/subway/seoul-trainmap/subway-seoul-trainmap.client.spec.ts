@@ -33,13 +33,10 @@ beforeEach(() => {
 
 describe("SubwaySeoulTrainmapClient.fetchLinePage", () => {
   it("POSTs for one line with a 5 s timeout, a skkuverse User-Agent and no redirect", async () => {
-    // Arrange
     mockedPost.mockResolvedValue({ status: 200, data: LINE_1_PAGE });
 
-    // Act
     await client.fetchLinePage("1");
 
-    // Assert
     expect(mockedPost).toHaveBeenCalledTimes(1);
     const [url, body, options] = mockedPost.mock.calls[0] as [string, unknown, Record<string, unknown>];
     expect([url, body]).toEqual([ENDPOINT, null]);
@@ -48,10 +45,8 @@ describe("SubwaySeoulTrainmapClient.fetchLinePage", () => {
   });
 
   it("hands back the captured page as it came", async () => {
-    // Arrange
     mockedPost.mockResolvedValue({ status: 200, data: LINE_1_PAGE });
 
-    // Act & Assert
     await expect(client.fetchLinePage("1")).resolves.toBe(LINE_1_PAGE);
   });
 
@@ -60,13 +55,10 @@ describe("SubwaySeoulTrainmapClient.fetchLinePage", () => {
     ["a redirect it does not follow, which axios rejects without a code", { status: 302 }, { status: 302 }],
     ["a timeout", { code: "ECONNABORTED" }, { code: "ECONNABORTED" }],
   ])("%s rejects with its status and code, and nothing of the request", async (_label, fields, expected) => {
-    // Arrange
     mockedPost.mockRejectedValue(axiosError(fields));
 
-    // Act
     const err = await failureOf("1");
 
-    // Assert
     expect(err).toBeInstanceOf(SubwaySeoulTrainmapError);
     expect(err).toMatchObject({ source: "seoul-trainmap", ...expected });
     expect(err.cause).toBeUndefined();
@@ -74,13 +66,10 @@ describe("SubwaySeoulTrainmapClient.fetchLinePage", () => {
   });
 
   it("a body that is not text rejects as an unexpected shape", async () => {
-    // Arrange
     mockedPost.mockResolvedValue({ status: 200, data: { trains: [] } });
 
-    // Act
     const err = await failureOf("1");
 
-    // Assert
     expect(err).toMatchObject({ source: "seoul-trainmap", status: 200, code: "unexpected_shape" });
   });
 });

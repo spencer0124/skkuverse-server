@@ -6,10 +6,8 @@ import { subwayNetwork } from "./subway.schema";
 
 describe("SUBWAY_STATIONS", () => {
   it("lists the stations in served order with their platforms in order, 25 in all", () => {
-    // Act
     const stations = SUBWAY_STATIONS.map((station) => [station.id, station.platforms.map((platform) => platform.id)]);
 
-    // Assert
     expect(stations).toEqual([
       ["sungkyunkwan", ["KR-1-P153"]],
       ["hyehwa", ["S1-4-420"]],
@@ -31,10 +29,8 @@ describe("SUBWAY_STATIONS", () => {
   });
 
   it("serves each platform from its timetable source, a Seoul station's with its station code", () => {
-    // Act
     const sources = SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => [platform.id, platform.line, platform.timetable]));
 
-    // Assert
     expect(sources).toEqual([
       ["KR-1-P153", "1", { source: "korail" }],
       ["S1-4-420", "4", { source: "seoul-station", stationCode: "0420" }],
@@ -65,10 +61,8 @@ describe("SUBWAY_STATIONS", () => {
   });
 
   it("names each station in every language and by the name the Seoul API writes", () => {
-    // Act
     const names = SUBWAY_STATIONS.map((station) => [station.id, station.name, station.seoulName]);
 
-    // Assert
     expect(names).toEqual([
       ["sungkyunkwan", { ko: "성균관대", en: "Sungkyunkwan Univ.", zh: "成均馆大学" }, "성균관대"],
       ["hyehwa", { ko: "혜화", en: "Hyehwa", zh: "惠化" }, "혜화"],
@@ -89,10 +83,8 @@ describe("SUBWAY_STATIONS", () => {
   });
 
   it("files each station under the campus whose section of the transit tab lists it: 혜화 under hssc, 사당, 금정, 종로5가, 미금, 복정, 가락시장 and 송파 under none, the rest under nsc", () => {
-    // Act
     const campuses = SUBWAY_STATIONS.map((station) => [station.id, station.campus]);
 
-    // Assert
     expect(campuses).toEqual([
       ["sungkyunkwan", "nsc"],
       ["hyehwa", "hssc"],
@@ -120,10 +112,8 @@ describe("SUBWAY_STATIONS Seoul station ids", () => {
   type StationInfoRow = { STATION_NM: string; LINE_NUM: string; FR_CODE: string };
 
   it("declares each platform's statnId and frCode", () => {
-    // Act
     const ids = SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => [platform.id, platform.statnId, platform.frCode]));
 
-    // Assert
     expect(ids).toEqual([
       ["KR-1-P153", "1001080153", "P153"],
       ["S1-4-420", "1004000420", "420"],
@@ -154,7 +144,6 @@ describe("SUBWAY_STATIONS Seoul station ids", () => {
   });
 
   it("takes each statnId from the captured real-time rows of its station and line, one id each", () => {
-    // Arrange
     const captured = fs
       .readdirSync(FIXTURES)
       .filter((name) => /^realtime-(arrival|position)-.*\.json$/.test(name))
@@ -165,26 +154,21 @@ describe("SUBWAY_STATIONS Seoul station ids", () => {
     const statnIdsAt = (subwayId: string, seoulName: string) => [...new Set(captured.filter((row) => row.subwayId === subwayId && row.statnNm === seoulName).map((row) => row.statnId))];
     const subwayIdOf = new Map(SUBWAY_LINES.map((line) => [line.code, line.seoul.subwayId]));
 
-    // Act
     const platforms = SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => ({ station, platform })));
 
-    // Assert
     expect(platforms.map(({ station, platform }) => [platform.id, statnIdsAt(subwayIdOf.get(platform.line)!, station.seoulName)])).toEqual(
       platforms.map(({ platform }) => [platform.id, [platform.statnId]]),
     );
   });
 
   it("takes each frCode from the Seoul station info answer for its station and line", () => {
-    // Arrange
     const infoRows = fixture("seoul-station-info.json").row as StationInfoRow[];
     const lineNameOf = new Map(SUBWAY_LINES.map((line) => [line.code, line.seoul.lineName]));
     const frCodesAt = (lineName: string, seoulName: string) =>
       infoRows.filter((row) => row.STATION_NM === seoulName && row.LINE_NUM.replace(/^0/, "") === lineName).map((row) => row.FR_CODE);
 
-    // Act
     const platforms = SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => ({ station, platform })));
 
-    // Assert
     expect(platforms.map(({ station, platform }) => [platform.id, frCodesAt(lineNameOf.get(platform.line)!, station.seoulName)])).toEqual(
       platforms.map(({ platform }) => [platform.id, [platform.frCode]]),
     );
@@ -193,17 +177,14 @@ describe("SUBWAY_STATIONS Seoul station ids", () => {
 
 describe("SUBWAY_LINES", () => {
   it("keeps the served line order", () => {
-    // Act & Assert
     expect(SUBWAY_LINES.map((line) => line.code)).toEqual(["1", "4", "2", "3", "8", "K1", "D1"]);
   });
 });
 
 describe("SUBWAY_LINES and SUBWAY_STATIONS", () => {
   it("pass subwayNetwork, the schema of the identities and their labels", () => {
-    // Act
     const result = subwayNetwork.safeParse({ lines: SUBWAY_LINES, stations: SUBWAY_STATIONS });
 
-    // Assert
     expect(result.error?.issues ?? []).toEqual([]);
   });
 });
@@ -226,15 +207,12 @@ function contrastRatio(a: string, b: string): number {
 
 describe("SUBWAY_LINES markers", () => {
   it("colors every line's marker so its text reads at 4.5:1 or more on the app's light row background", () => {
-    // Act
     const ratios = SUBWAY_LINES.map((line) => [line.code, contrastRatio(line.marker.color, LIGHT_ROW_BACKGROUND) >= MIN_TEXT_CONTRAST]);
 
-    // Assert
     expect(ratios).toEqual(SUBWAY_LINES.map((line) => [line.code, true]));
   });
 
   it("measures 수인분당's own yellow at under 2.1:1 on white, which is why its marker is darker", () => {
-    // Act & Assert
     expect(contrastRatio("F5A200", LIGHT_ROW_BACKGROUND)).toBeLessThan(2.1);
   });
 });

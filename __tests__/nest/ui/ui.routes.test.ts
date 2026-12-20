@@ -96,10 +96,8 @@ afterAll(async () => {
 
 describe("GET /ui/home/transitlist", () => {
   it("returns busList with dynamic meta count", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transitlist");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta.busListCount).toBeGreaterThanOrEqual(4);
     expect(res.body.meta.lang).toBe("ko");
@@ -107,10 +105,8 @@ describe("GET /ui/home/transitlist", () => {
   });
 
   it("each busList item has groupId, card, and action", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transitlist");
 
-    // Assert
     for (const item of res.body.data) {
       expect(item).toHaveProperty("groupId");
       expect(item).toHaveProperty("card");
@@ -126,21 +122,17 @@ describe("GET /ui/home/transitlist", () => {
   });
 
   it("returns English text with Accept-Language: en", async () => {
-    // Act
     const res = await request(httpServer)
       .get("/ui/home/transitlist")
       .set("Accept-Language", "en");
 
-    // Assert
     expect(res.body.meta.lang).toBe("en");
     expect(res.body.data[0].card.label).toBe("HSSC Shuttle Bus");
   });
 
   it("sends no Cache-Control: a card appears on its window's first minute", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transitlist");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBeUndefined();
   });
@@ -148,20 +140,16 @@ describe("GET /ui/home/transitlist", () => {
 
 describe("GET /ui/home/scroll", () => {
   it("returns scroll items with correct meta count", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/scroll");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta.itemCount).toBe(3);
     expect(res.body.data).toHaveLength(3);
   });
 
   it("each item has required fields", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/scroll");
 
-    // Assert
     for (const item of res.body.data) {
       expect(item).toHaveProperty("title");
       expect(item).toHaveProperty("pageLink");
@@ -170,10 +158,8 @@ describe("GET /ui/home/scroll", () => {
   });
 
   it("sends no Cache-Control", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/scroll");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBeUndefined();
   });
@@ -181,20 +167,16 @@ describe("GET /ui/home/scroll", () => {
 
 describe("GET /ui/home/campus", () => {
   it("returns minAppVersion and no section once every banner has closed", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta.lang).toBe("ko");
     expect(res.body.data).toEqual({ minAppVersion: "2.0.0", sections: [] });
   });
 
   it("is cacheable like /ui/home", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/campus");
 
-    // Assert
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
     expect(res.headers.vary).toMatch(/Accept-Language/);
   });
@@ -202,10 +184,8 @@ describe("GET /ui/home/campus", () => {
 
 describe("GET /ui/home", () => {
   it("returns the layout in the standard envelope, cacheable by the client alone since it is in the request's language", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta.lang).toBe("ko");
     expect(res.body.data.version).toBe(1);
@@ -215,10 +195,8 @@ describe("GET /ui/home", () => {
   });
 
   it("ships tile grids with a kind on every tile, and localized titles", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home").set("Accept-Language", "en");
 
-    // Assert
     const grids = res.body.data.sections.filter(
       (s: { type: string }) => s.type === "tile_grid",
     );
@@ -235,29 +213,23 @@ describe("GET /ui/home", () => {
 
 describe("/ui bodies against their wire schemas", () => {
   it("serves /ui/home as homeLayout declares", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(homeLayout, res.body.data);
   });
 
   it("serves /ui/home/campus as campusSheet declares", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(campusSheet, res.body.data);
   });
 
   it("serves /ui/home/scroll as scrollCards and scrollCardsMeta declare", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/scroll");
     const { lang, ...meta } = res.body.meta;
 
-    // Assert
     expect(res.status).toBe(200);
     expect(lang).toBe("ko");
     expect(res.body.data.length).toBeGreaterThan(0);
@@ -266,11 +238,9 @@ describe("/ui bodies against their wire schemas", () => {
   });
 
   it("serves /ui/home/transitlist as transitList and transitListMeta declare", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transitlist");
     const { lang, ...meta } = res.body.meta;
 
-    // Assert
     expect(res.status).toBe(200);
     expect(lang).toBe("ko");
     expect(res.body.data.length).toBeGreaterThan(0);
@@ -301,30 +271,24 @@ describe("GET /ui/home over other stored layouts", () => {
   });
 
   it("answers 503 HOME_LAYOUT_UNAVAILABLE with no Cache-Control when no layout was ever read", async () => {
-    // Arrange
     const server = await bootHome(null);
 
-    // Act
     const res = await request(server).get("/ui/home");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error).toEqual({ code: "HOME_LAYOUT_UNAVAILABLE", message: "The home layout is unavailable" });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("leaves out the tile of a mini app the registry no longer holds and serves the rest with 200", async () => {
-    // Arrange
     const layout = fixtureLayout() as { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
     const tiles = layout.sections.find((section) => section.type === "tile_grid")!.tiles!;
     const servedTileIds = tiles.map((tile) => tile.id);
     tiles.splice(1, 0, { kind: "miniapp", id: "removed-by-a-deploy" });
     const server = await bootHome(layout);
 
-    // Act
     const res = await request(server).get("/ui/home");
 
-    // Assert
     expect(res.status).toBe(200);
     const grid = res.body.data.sections.find((section: { type: string }) => section.type === "tile_grid");
     expect(grid.tiles.map((tile: { id: string }) => tile.id)).toEqual(servedTileIds);
@@ -354,29 +318,23 @@ describe("GET /ui/home/campus over other stored banners", () => {
   });
 
   it("answers 503 CAMPUS_BANNERS_UNAVAILABLE with no Cache-Control when no banners were ever read", async () => {
-    // Arrange
     const server = await bootCampus(null);
 
-    // Act
     const res = await request(server).get("/ui/home/campus");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error).toEqual({ code: "CAMPUS_BANNERS_UNAVAILABLE", message: "The campus banners are unavailable" });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("leaves out the banner of a mini app the registry no longer holds and serves the other with 200", async () => {
-    // Arrange
     const banners = fixtureBanners() as { items: Array<Record<string, unknown>> };
     const [kept, removed] = banners.items.slice(0, 2).map(({ endAt: _endAt, ...open }) => open);
     banners.items = [{ ...removed, actionType: "miniapp", actionValue: "removed-by-a-deploy" }, kept!];
     const server = await bootCampus(banners);
 
-    // Act
     const res = await request(server).get("/ui/home/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.sections.map((section: { items: Array<{ id: string }> }) => section.items.map((banner) => banner.id))).toEqual([[kept!.id]]);
     expectWire(campusSheet, res.body.data);

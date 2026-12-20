@@ -175,13 +175,10 @@ async function stopPageCall(server: import("http").Server, stopId: string, runId
 
 describe("GET /journey/routes", () => {
   it("serves both routes, each 인자셔틀 option a walk, the ride and a walk, private for 15 s with serverNow", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("private, max-age=15");
     expect(res.body.meta).toEqual({ lang: "ko", serverNow: "2026-10-20T14:10:00+09:00" });
@@ -204,13 +201,10 @@ describe("GET /journey/routes", () => {
   });
 
   it("Upcoming and stops: the 인자셔틀 ride lists its next runs from now and no stop between its two", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(journeyRoutes, res.body.data);
     const ride = rideOf((res.body.data.routes as Route[])[0]!);
@@ -219,15 +213,12 @@ describe("GET /journey/routes", () => {
   });
 
   it("The 인자셔틀 leg's board and alight calls equal the stop pages' calls for the same run", async () => {
-    // Arrange
     const stores = freshStores();
     stores.estimates.docs.set("campus-inja|regular|2026-10-20|14:30|live", liveEstimate("14:30", [0, 4500]));
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     const ride = rideOf((res.body.data.routes as Route[])[0]!);
     expect(ride.board.runId).toBe("campus-inja|regular|2026-10-20|14:30");
     expect(ride.board).toEqual(await stopPageCall(server, "hssc-bus-lot", ride.board.runId));
@@ -236,13 +227,10 @@ describe("GET /journey/routes", () => {
   });
 
   it("serves the places and labels in the request language", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/journey/routes").set("Accept-Language", "en");
 
-    // Assert
     const [toNsc] = res.body.data.routes as Route[];
     expect([toNsc!.name, toNsc!.from.name, rideOf(toNsc!).from.name, rideOf(toNsc!).label, toNsc!.options[0]!.legs[0]!.label]).toEqual([
       "HSSC → NSC",
@@ -254,13 +242,10 @@ describe("GET /journey/routes", () => {
   });
 
   it("serves each place's tap as a route to the map at that place", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     const [toNsc] = res.body.data.routes as Route[];
     const ride = rideOf(toNsc!);
     expect([toNsc!.from.action, ride.from.action, ride.to.action, toNsc!.to.action]).toEqual([
@@ -273,13 +258,10 @@ describe("GET /journey/routes", () => {
   });
 
   it("Ended: after Friday's last run the option is not running, with Monday's first departure as its next service", async () => {
-    // Arrange
     const server = await boot(freshStores(), AT_FRIDAY_20_00_KST);
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     const [toNsc] = res.body.data.routes as Route[];
     expect(toNsc!.options).toEqual([
       expect.objectContaining({ id: "inja", status: "notRunning", reason: "ended", nextServiceAt: "2026-10-26T08:00:00+09:00", leaveAt: null, arriveAt: null, legs: [] }),
@@ -291,28 +273,22 @@ describe("GET /journey/routes", () => {
     ["02:30, before the service day starts", "2026-10-20T02:30:00+09:00", "ended"],
     ["04:00, inside the service day", "2026-10-20T04:00:00+09:00", "notStarted"],
   ])("No run in the window at %s: the option is %s, with the 08:00 first run next", async (_case, nowAt, reason) => {
-    // Arrange
     const server = await boot(freshStores(), new Date(nowAt));
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     const [toNsc] = res.body.data.routes as Route[];
     expect(toNsc!.options).toEqual([expect.objectContaining({ id: "inja", status: "notRunning", reason, nextServiceAt: "2026-10-20T08:00:00+09:00", legs: [] })]);
     expectWire(journeyRoutes, res.body.data);
   });
 
   it("answers 503 JOURNEY_ROUTES_UNAVAILABLE with no Cache-Control when the dataset was never stored", async () => {
-    // Arrange
     const stores = freshStores();
     stores.journey.stored = null;
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/journey/routes");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: "JOURNEY_ROUTES_UNAVAILABLE", message: "The journey routes are unavailable" } });
     expect(res.headers["cache-control"]).toBeUndefined();

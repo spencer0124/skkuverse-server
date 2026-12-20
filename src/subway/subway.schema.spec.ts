@@ -24,7 +24,6 @@ function without(path: readonly (string | number)[], field: string): Json {
 
 describe("subwayRegistryFile", () => {
   it("accepts the registry revision 1 joins into", () => {
-    // Act & Assert
     expect(messagesOf(committed)).toEqual([]);
   });
 
@@ -62,28 +61,22 @@ describe("subwayRegistryFile", () => {
     [["neighbors", "KR-1-P152"], "seoulName"],
     [["stations", 0, "name"], "zh"],
   ] as const)("rejects a registry whose %j has no %s", (path, field) => {
-    // Act
     const messages = messagesOf(without(path, field));
 
-    // Assert
     expect(messages).toContainEqual(expect.stringMatching(new RegExp(`^${[...path, field].join("\\.")}: `)));
   });
 
   it("accepts a station with no campus, as ADR 0022 D7 lists 사당, 금정 and 종로5가", () => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["stations", 0]).campus = null;
 
-    // Act & Assert
     expect(messagesOf(raw)).toEqual([]);
   });
 
   it("accepts a line with no train map and a neighbor with no name or train-map name", () => {
-    // Arrange
     const raw = without(["lines", 0, "seoul"], "trainMapLine");
     delete at(raw, ["neighbors", "KR-1-P152"]).name;
 
-    // Act & Assert
     expect(messagesOf(raw)).toEqual([]);
   });
 
@@ -102,22 +95,17 @@ describe("subwayRegistryFile", () => {
     ["a timetable source of its own", ["stations", 0, "platforms", 0, "timetable"], "source", "kric"],
     ["a campus the bus stop list does not serve", ["stations", 0], "campus", "seoul"],
   ] as const)("rejects %s with its path", (_case, path, field, value) => {
-    // Arrange
     const raw = copyOf();
     at(raw, path)[field] = value;
 
-    // Act
     const messages = messagesOf(raw);
 
-    // Assert
     expect(messages).toContainEqual(expect.stringMatching(new RegExp(`^${[...path, field].join("\\.")}`)));
   });
 
   it.each(["statnId", "frCode"])("rejects a platform with no %s, which every served platform declares", (field) => {
-    // Act
     const messages = messagesOf(without(["stations", 0, "platforms", 0], field));
 
-    // Assert
     expect(messages).toEqual([`stations.0.platforms.0.${field}: Invalid input: expected string, received undefined`]);
   });
 
@@ -127,23 +115,18 @@ describe("subwayRegistryFile", () => {
     ["a frCode with a lower-case letter", "frCode", "p153"],
     ["a frCode of the KRIC id", "frCode", "KR-1-P153"],
   ])("rejects %s with its path", (_case, field, value) => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["stations", 0, "platforms", 0])[field] = value;
 
-    // Act
     const messages = messagesOf(raw);
 
-    // Assert
     expect(messages).toEqual([expect.stringMatching(new RegExp(`^stations\\.0\\.platforms\\.0\\.${field}: must be`))]);
   });
 
   it.each(["420", "P153", "K230", "D7", "D18", "P144-1"])("accepts the station number %s", (frCode) => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["stations", 0, "platforms", 0]).frCode = frCode;
 
-    // Act & Assert
     expect(messagesOf(raw)).toEqual([]);
   });
 
@@ -153,14 +136,11 @@ describe("subwayRegistryFile", () => {
     ["zh", "two characters", "新盆"],
     ["en", "an empty text", ""],
   ] as const)("rejects a marker whose %s text is %s, with its path", (lang, _case, text) => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["lines", 0, "marker", "text"])[lang] = text;
 
-    // Act
     const messages = messagesOf(raw);
 
-    // Assert
     expect(messages).toEqual([`lines.0.marker.text.${lang}: must be exactly one character`]);
   });
 
@@ -168,38 +148,30 @@ describe("subwayRegistryFile", () => {
     ["a Hangul syllable written as three jamo", "\u1109\u1175\u11AB"],
     ["a letter outside the basic plane", "\u{1D7D9}"],
   ])("accepts a marker text of one character that takes more than one code unit: %s", (_case, text) => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["lines", 0, "marker", "text"])["en"] = text;
 
-    // Act & Assert
     expect(messagesOf(raw)).toEqual([]);
   });
 
   it("rejects a neighbor keyed by something other than a platform id", () => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["neighbors"])["의왕"] = { line: "1", seoulName: "의왕" };
 
-    // Act & Assert
     expect(messagesOf(raw)).toContainEqual(expect.stringMatching(/^neighbors/));
   });
 
   it("accepts the 신분당 timetable source", () => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["stations", 0, "platforms", 0])["timetable"] = { source: "shinbundang" };
 
-    // Act & Assert
     expect(messagesOf(raw)).toEqual([]);
   });
 
   it("rejects an unknown key, so a misspelled optional field is not dropped silently", () => {
-    // Arrange
     const raw = copyOf();
     at(raw, ["neighbors", "KR-1-P152"])["trainmapName"] = "의왕";
 
-    // Act & Assert
     expect(messagesOf(raw).length).toBeGreaterThan(0);
   });
 });

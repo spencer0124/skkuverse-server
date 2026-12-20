@@ -71,10 +71,8 @@ beforeEach(() => {
 
 describe("GET /building/:skkuId floors[].departments", () => {
   it("lists the departments a floor's room names carry, the most common first and at most two", async () => {
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.floors.map((floor: { floor: { ko: string }; departments: string[] }) => [floor.floor.ko, floor.departments])).toEqual([
       ["1층", []],
@@ -85,13 +83,10 @@ describe("GET /building/:skkuId floors[].departments", () => {
 
 describe("GET /building/:skkuId facilities", () => {
   it("places a printer on 1층 on the floor of that name", async () => {
-    // Arrange
     catalog.facilities = facilitiesOf(facilityRows().printer);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.facilities).toEqual([
       {
@@ -107,25 +102,19 @@ describe("GET /building/:skkuId facilities", () => {
   });
 
   it("leaves out a PC room, which SKKU files rooms of other kinds under", async () => {
-    // Arrange
     const rows = facilityRows();
     catalog.facilities = facilitiesOf(rows.pcRoom, rows.printer);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.body.data.facilities).toMatchObject([{ id: "10501001" }]);
   });
 
   it("keeps a category it does not name as other, labelled with SKKU's own, and fills an empty English name from Korean", async () => {
-    // Arrange
     catalog.facilities = facilitiesOf(facilityRows().lounge);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.body.data.facilities).toEqual([
       {
         id: "10599003",
@@ -139,60 +128,46 @@ describe("GET /building/:skkuId facilities", () => {
   });
 
   it("serves a facility with no floor, with floor null", async () => {
-    // Arrange
     catalog.facilities = facilitiesOf(facilityRows().atmWithoutFloor);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.body.data.facilities).toMatchObject([{ id: "10504004", kind: "atm", floor: null }]);
   });
 
   it("leaves out a row that does not parse and a row of another building, and serves the rest", async () => {
-    // Arrange
     const rows = facilityRows();
     catalog.facilities = facilitiesOf(rows.withoutName, rows.otherBuilding, rows.printer);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.facilities).toMatchObject([{ id: "10501001" }]);
   });
 
   it("orders the facilities by kind, a printer before an ATM before a kind the server does not name", async () => {
-    // Arrange
     const rows = facilityRows();
     catalog.facilities = facilitiesOf(rows.lounge, rows.atmWithoutFloor, rows.printer);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.body.data.facilities).toMatchObject([{ kind: "printer" }, { kind: "atm" }, { kind: "other" }]);
   });
 
   it("serves an empty list for a building with no facility rows", async () => {
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.body.data.facilities).toEqual([]);
   });
 });
 
 describe("GET /building/:skkuId departments and facilities against the wire schema", () => {
   it("serves /building/:skkuId as buildingDetail declares, with a department and facilities", async () => {
-    // Arrange
     const rows = facilityRows();
     catalog.facilities = facilitiesOf(rows.printer, rows.lounge, rows.atmWithoutFloor);
 
-    // Act
     const res = await request(httpServer).get("/building/1");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.facilities).toMatchObject([{ kind: "printer" }, { kind: "atm" }, { kind: "other" }]);
     expect(res.body.data.floors[1].departments).toEqual(["수학과", "통계학과"]);

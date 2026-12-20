@@ -46,50 +46,38 @@ beforeEach(() => {
 
 describe("UiHomeRepository.findHomeLayout", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
-    // Arrange
     findOne.mockResolvedValue({ _id: "home-layout", revision: 4, data: LAYOUT });
 
-    // Act
     await repository.findHomeLayout();
 
-    // Assert
     expect(openedCollections).toEqual([{ dbName: config.content.dbName, name: config.content.collections.datasets }]);
     expect(findOne).toHaveBeenCalledWith({ _id: "home-layout" }, { projection: { revision: 1, data: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS });
   });
 
   it("returns the revision and the parsed layout", async () => {
-    // Arrange
     findOne.mockResolvedValue({ _id: "home-layout", revision: 4, data: LAYOUT });
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(stored).toEqual({ revision: 4, layout: LAYOUT });
     expect(mockLogger.error).not.toHaveBeenCalled();
   });
 
   it("returns null for a missing document, logged at error", async () => {
-    // Arrange
     findOne.mockResolvedValue(null);
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(stored).toBeNull();
     expect(mockLogger.error).toHaveBeenCalledTimes(1);
     expect(mockLogger.error.mock.calls[0][0]).toMatchObject({ event: "ui.home_layout.missing" });
   });
 
   it("returns null for a document that fails the schema, logged at error with its revision and issues", async () => {
-    // Arrange
     findOne.mockResolvedValue({ _id: "home-layout", revision: 6, data: { ...LAYOUT, extra: 1 } });
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(stored).toBeNull();
     expect(mockLogger.error).toHaveBeenCalledTimes(1);
     expect(mockLogger.error.mock.calls[0][0]).toMatchObject({ event: "ui.home_layout.invalid", revision: 6 });
@@ -97,47 +85,37 @@ describe("UiHomeRepository.findHomeLayout", () => {
   });
 
   it("returns null for a document with no revision, logged as invalid", async () => {
-    // Arrange
     findOne.mockResolvedValue({ _id: "home-layout", data: LAYOUT });
 
-    // Act
     const stored = await repository.findHomeLayout();
 
-    // Assert
     expect(stored).toBeNull();
     expect(mockLogger.error.mock.calls[0][0]).toMatchObject({ event: "ui.home_layout.invalid" });
     expect(logText(mockLogger.error.mock.calls[0])).toMatch(/revision: /);
   });
 
   it("lets a failing read reject, so the loader keeps its last good layout", async () => {
-    // Arrange
     findOne.mockRejectedValue(new Error("server selection timed out"));
 
-    // Act & Assert
     await expect(repository.findHomeLayout()).rejects.toThrow("server selection timed out");
   });
 
   it("rejects a failing read as UiHomeLayoutReadError, carrying the driver's error as its cause", async () => {
-    // Arrange
     const failure = new Error("server selection timed out");
     findOne.mockRejectedValue(failure);
 
-    // Act & Assert
     await expect(repository.findHomeLayout()).rejects.toMatchObject({ name: "UiHomeLayoutReadError", cause: failure });
   });
 
   it("logs a missing document at most once a minute, then with the lines it held back", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     const fresh = new UiHomeRepository();
     findOne.mockResolvedValue(null);
 
-    // Act
     for (let read = 0; read < 5; read++) await fresh.findHomeLayout();
     jest.setSystemTime(NOW.getTime() + LOG_INTERVAL_MS);
     await fresh.findHomeLayout();
 
-    // Assert
     expect(mockLogger.error.mock.calls.map(([fields]) => fields)).toEqual([
       expect.objectContaining({ event: "ui.home_layout.missing", suppressed: 0 }),
       expect.objectContaining({ event: "ui.home_layout.missing", suppressed: 4 }),
@@ -145,17 +123,14 @@ describe("UiHomeRepository.findHomeLayout", () => {
   });
 
   it("logs an invalid revision at most once a minute, and a new invalid revision at once", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     const fresh = new UiHomeRepository();
     findOne.mockResolvedValue({ _id: "home-layout", revision: 6, data: { ...LAYOUT, extra: 1 } });
 
-    // Act
     for (let read = 0; read < 3; read++) await fresh.findHomeLayout();
     findOne.mockResolvedValue({ _id: "home-layout", revision: 7, data: { ...LAYOUT, extra: 1 } });
     await fresh.findHomeLayout();
 
-    // Assert
     expect(mockLogger.error.mock.calls.map(([fields]) => fields)).toEqual([
       expect.objectContaining({ event: "ui.home_layout.invalid", revision: 6, suppressed: 0 }),
       expect.objectContaining({ event: "ui.home_layout.invalid", revision: 7, suppressed: 0 }),

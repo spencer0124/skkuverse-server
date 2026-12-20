@@ -39,23 +39,18 @@ export function missingSpecs(files: readonly string[]): string[] {
 
 describe("sibling spec rule applies as specified", () => {
   it.each([...SPEC_ROLES])("fails a .%s file without its spec", (role) => {
-    // Arrange
     const file = `src/x/x.${role}.ts`;
 
-    // Act & Assert
     expect(missingSpecs([file])).toEqual([file]);
   });
 
   it("passes a role file whose spec sits next to it, in a module root and in a sub-module", () => {
-    // Arrange
     const files = ["src/x/x.mapper.ts", "src/x/x.mapper.spec.ts", "src/x/y/x-y.schema.ts", "src/x/y/x-y.schema.spec.ts"];
 
-    // Act & Assert
     expect(missingSpecs(files)).toEqual([]);
   });
 
   it("counts no spec in another folder, under another name or under __tests__/", () => {
-    // Arrange
     const files = [
       "src/x/x.rules.ts",
       "src/x/y/x.rules.spec.ts",
@@ -64,12 +59,10 @@ describe("sibling spec rule applies as specified", () => {
       "__tests__/x/x.rules.spec.ts",
     ];
 
-    // Act & Assert
     expect(missingSpecs(files)).toEqual(["src/x/x.rules.ts"]);
   });
 
   it("asks nothing of the roles tested elsewhere, of generated and exempt files, or outside src/", () => {
-    // Arrange
     const files = [
       "src/x/x.controller.ts",
       "src/x/x.module.ts",
@@ -86,33 +79,26 @@ describe("sibling spec rule applies as specified", () => {
       "scripts/lib/x.rules.ts",
     ];
 
-    // Act & Assert
     expect(missingSpecs(files)).toEqual([]);
   });
 
   it("asks a spec of each .util file in src/shared/, next to it", () => {
-    // Arrange
     const files = ["src/shared/a.util.ts", "src/shared/a.util.spec.ts", "src/shared/b.util.ts", "src/shared/b.types.ts"];
 
-    // Act & Assert
     expect(missingSpecs(files)).toEqual(["src/shared/b.util.ts"]);
   });
 
   it("asks a spec of every .rules file, one of constants only included, and of a mapper of constants", () => {
-    // Arrange
     const files = ["src/a/a.rules.ts", "src/b/b.rules.ts", "src/d/d.mapper.ts"];
 
-    // Act
     const missing = missingSpecs(files);
 
-    // Assert
     expect(missing).toEqual(["src/a/a.rules.ts", "src/b/b.rules.ts", "src/d/d.mapper.ts"]);
   });
 });
 
 describe("src/ role files", () => {
   it("have a sibling spec", () => {
-    // Act & Assert
     expectAllowlisted(RULE, missingSpecs(filesUnder("src")));
   });
 });

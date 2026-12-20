@@ -12,7 +12,6 @@ describe("perimeterModeErrors (ADR 0023, D3)", () => {
     ["local-dev on ::1", { ...LOCAL_DEV, HOST: "::1" }],
     ["test under NODE_ENV=test", { NODE_ENV: "test", PERIMETER_MODE: "test", HOST: "127.0.0.1" }],
   ])("accepts %s", (_label, env) => {
-    // Act & Assert
     expect(perimeterModeErrors(env)).toEqual([]);
   });
 
@@ -31,10 +30,8 @@ describe("perimeterModeErrors (ADR 0023, D3)", () => {
     ["no host in the combined role", { ...LOCAL_DEV, HOST: undefined }, /HOST is required where the server listens/],
     ["a host name instead of an address", { ...OVERLAY, HOST: "localhost" }, /HOST must be an IP address \(got "localhost"\)/],
   ])("refuses %s", (_label, env, message) => {
-    // Act
     const errors = perimeterModeErrors(env);
 
-    // Assert
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(message);
   });

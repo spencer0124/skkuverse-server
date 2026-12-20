@@ -61,7 +61,6 @@ describe("type import rule applies as specified", () => {
     ["a value import, the feature boundary's to judge", 'import { helper } from "../../bus/bus-config/bus-config.data";'],
     ["a package", 'import type { Filter } from "mongodb";'],
   ])("passes a type import from %s", (_case, source) => {
-    // Act & Assert
     expect(typeImportViolations(file, source)).toEqual([]);
   });
 
@@ -76,15 +75,12 @@ describe("type import rule applies as specified", () => {
     ["an import type", 'type L = import("../../miniapps/types").MiniAppLogo;', "src/miniapps/types: MiniAppLogo"],
     ["a folder import", 'import type { X } from "../../miniapps";', "src/miniapps: X"],
   ])("fails %s", (_case, source, label) => {
-    // Act & Assert
     expect(typeImportViolations(file, source)).toEqual([`${file} → ${label}`]);
   });
 
   it("checks specs too, and no file outside a feature", () => {
-    // Arrange
     const source = 'import type { MiniAppLogo } from "../../miniapps/types";';
 
-    // Act & Assert
     expect(typeImportViolations("src/ui/home/ui-home.mapper.spec.ts", source)).toHaveLength(1);
     expect(typeImportViolations("src/infra/x/y.ts", source)).toEqual([]);
     expect(typeImportViolations("scripts/x/y.ts", source)).toEqual([]);
@@ -93,10 +89,8 @@ describe("type import rule applies as specified", () => {
 
 describe("src/ type imports across features", () => {
   it("come from a type file, or the feature's service or module", () => {
-    // Arrange
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
-    // Act & Assert
     expectAllowlisted(RULE, files.flatMap((f) => typeImportViolations(f, readSource(f))));
   });
 });

@@ -75,39 +75,31 @@ beforeEach(() => {
 
 describe("interactive", () => {
   it("gives an interactive category the ordinary event tap", async () => {
-    // Act
     const { overlays } = await getEventOverlays();
     const tappable = overlays.find((o) => o.id === "z-tappable")!;
 
-    // Assert
     expect(tappable.tap).toEqual({ kind: "event", placeId: "z-tappable" });
   });
 
   it("makes an inert category a backdrop with tap: null", async () => {
-    // Act
     const { overlays } = await getEventOverlays();
     const backdrop = overlays.find((o) => o.id === "z-backdrop")!;
 
-    // Assert
     expect(backdrop.tap).toBeNull();
   });
 
   it("still draws and still carries its card rows", async () => {
-    // Act
     const { overlays } = await getEventOverlays();
     const backdrop = overlays.find((o) => o.id === "z-backdrop")!;
 
-    // Assert
     expect(backdrop.kind).toBe("polygon");
     expect(backdrop.layerId).toBe("test_zones");
     expect(backdrop.fields).toHaveLength(1);
   });
 
   it("lets one layer hold both, which is why the flag is per category", async () => {
-    // Act
     const { overlays } = await getEventOverlays();
 
-    // Assert
     expect(overlays.map((o) => o.layerId)).toEqual(["test_zones", "test_zones", "test_zones"]);
     expect(overlays.map((o) => o.tap === null)).toEqual([false, true, false]);
   });
@@ -115,20 +107,16 @@ describe("interactive", () => {
 
 describe("tapChip", () => {
   it("makes a tap run the named chip instead of opening the place", async () => {
-    // Act
     const { overlays } = await getEventOverlays();
     const zone = overlays.find((o) => o.id === "z-chip")!;
 
-    // Assert
     expect(zone.tap).toEqual({ kind: "chip", chipId: "view_zones" });
     expect(zone.kind).toBe("polygon");
   });
 
   it("leaves the categories without one on the ordinary event tap", async () => {
-    // Act
     const { overlays } = await getEventOverlays();
 
-    // Assert
     expect(overlays.find((o) => o.id === "z-tappable")!.tap).toEqual({
       kind: "event",
       placeId: "z-tappable",

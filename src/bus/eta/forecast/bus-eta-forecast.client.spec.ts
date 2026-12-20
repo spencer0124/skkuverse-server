@@ -38,10 +38,8 @@ describe("BusEtaForecastClient.fetchOffsets", () => {
   };
 
   it("asks for an arrival forecast from the KST departure time, with the app key in a header only", async () => {
-    // Arrange
     mockedPost.mockResolvedValue({ data: fixture() });
 
-    // Act & Assert
     await expect(new BusEtaForecastClient().fetchOffsets(STOPS, DEPART, { appKey: KEY })).resolves.toEqual(OFFSETS);
     const [url, body, opts] = mockedPost.mock.calls[0]!;
     expect(url).toBe("https://apis.openapi.sk.com/tmap/routes/prediction");
@@ -67,22 +65,17 @@ describe("BusEtaForecastClient.fetchOffsets", () => {
     ["a reset", { code: "ECONNRESET" }],
     ["a 5xx", { status: 503 }],
   ])("retries once after %s", async (_label, fields) => {
-    // Arrange
     mockedPost.mockRejectedValueOnce(axiosError(fields)).mockResolvedValueOnce({ data: fixture() });
 
-    // Act & Assert
     await expect(new BusEtaForecastClient().fetchOffsets(STOPS, DEPART, { appKey: KEY, retryDelayMs: 0 })).resolves.toEqual(OFFSETS);
     expect(mockedPost).toHaveBeenCalledTimes(2);
   });
 
   it("Revoked key: no retry after an authentication error, and the key never reaches the message", async () => {
-    // Arrange
     mockedPost.mockRejectedValue(axiosError({ status: 403 }));
 
-    // Act
     const err = (await new BusEtaForecastClient().fetchOffsets(STOPS, DEPART, { appKey: KEY, retryDelayMs: 0 }).catch((e: unknown) => e)) as BusEtaDirectionsError;
 
-    // Assert
     expect(mockedPost).toHaveBeenCalledTimes(1);
     expect(err).toBeInstanceOf(BusEtaDirectionsError);
     expect(err).toMatchObject({ provider: "tmap", kind: "auth", status: 403 });
@@ -90,19 +83,15 @@ describe("BusEtaForecastClient.fetchOffsets", () => {
   });
 
   it("does not retry a quota refusal (429)", async () => {
-    // Arrange
     mockedPost.mockRejectedValue(axiosError({ status: 429 }));
 
-    // Act & Assert
     await expect(new BusEtaForecastClient().fetchOffsets(STOPS, DEPART, { appKey: KEY, retryDelayMs: 0 })).rejects.toMatchObject({ kind: "http", status: 429 });
     expect(mockedPost).toHaveBeenCalledTimes(1);
   });
 
   it("omits wayPoints for a two-stop sequence", async () => {
-    // Arrange
     mockedPost.mockRejectedValue(axiosError({ status: 400 }));
 
-    // Act & Assert
     await expect(new BusEtaForecastClient().fetchOffsets([STOPS[0]!, STOPS[1]!], DEPART, { appKey: KEY })).rejects.toMatchObject({ kind: "http" });
     expect(mockedPost.mock.calls[0]![1].routesInfo).not.toHaveProperty("wayPoints");
     expect(mockedPost).toHaveBeenCalledTimes(1);
@@ -114,7 +103,6 @@ describe("BusEtaForecastClient.fetchOffsets redirects", () => {
   afterEach(() => servers.closeAll());
 
   it("fails on a cross-origin 302 and never requests the Location target, so the app key goes nowhere else", async () => {
-    // Arrange
     const targetHits: http.IncomingHttpHeaders[] = [];
     const target = await servers.serve((req, res) => {
       targetHits.push(req.headers);
@@ -130,10 +118,8 @@ describe("BusEtaForecastClient.fetchOffsets redirects", () => {
       actualPost(`http://127.0.0.1:${(redirector.address() as { port: number }).port}/tmap`, body, config),
     );
 
-    // Act
     const err = await new BusEtaForecastClient().fetchOffsets(STOPS, new Date("2026-10-12T01:00:00Z"), { appKey: "app-key-secret-789", retryDelayMs: 0 }).catch((e: unknown) => e);
 
-    // Assert
     expect(targetHits).toEqual([]);
     expect(err).toMatchObject({ kind: "http", status: 302 });
   });

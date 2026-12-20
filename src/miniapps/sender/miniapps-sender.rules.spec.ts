@@ -18,10 +18,8 @@ describe("toPushRefusal", () => {
     ["an unsigned call", { allowed: true, keyId: null }, null],
     ["a signed call", { allowed: true, keyId: "key-1" }, null],
   ])("answers %s with %p", (_label, decision, answer) => {
-    // Act
     const refusal = toPushRefusal(call("POST", {}, body), decision);
 
-    // Assert
     expect(refusal === null ? null : [refusal.httpStatus, refusal.code]).toEqual(answer);
   });
 
@@ -31,15 +29,12 @@ describe("toPushRefusal", () => {
     ["a POST whose raw body was not captured", call("POST", {}, undefined), 401],
     ["a GET, which has no body", call("GET", {}, undefined), null],
   ])("answers a signed call with %s: %p", (_label, signed, status) => {
-    // Act
     const refusal = toPushRefusal(signed, { allowed: true, keyId: "key-1" });
 
-    // Assert
     expect(refusal?.httpStatus ?? null).toBe(status);
   });
 
   it("lets a call allowed with no key through whatever its encoding, as local-dev allows every call", () => {
-    // Act & Assert
     expect(toPushRefusal(call("POST", { "content-encoding": "gzip" }, undefined), { allowed: true, keyId: null })).toBeNull();
   });
 });

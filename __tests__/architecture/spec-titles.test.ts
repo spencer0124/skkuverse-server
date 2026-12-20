@@ -159,7 +159,6 @@ describe("spec title rule applies as specified", () => {
     "miniapp_feed section",
     "building tiers",
   ])("passes %p", (title) => {
-    // Act & Assert
     expect(isTitleOfExport(title, exported)).toBe(true);
   });
 
@@ -174,12 +173,10 @@ describe("spec title rule applies as specified", () => {
     "Gone",
     "OLD_LIMIT",
   ])("fails %p, which the sibling does not export", (title) => {
-    // Act & Assert
     expect(isTitleOfExport(title, exported)).toBe(false);
   });
 
   it("reads only top-level describes with a literal title", () => {
-    // Arrange
     const spec = [
       'describe("toHomeLayout", () => { describe("innerName", () => {}); });',
       "describe(`homeLayoutFile`, () => {});",
@@ -188,15 +185,12 @@ describe("spec title rule applies as specified", () => {
       'it("loose", () => {});',
     ].join("\n");
 
-    // Act
     const titles = topLevelDescribeTitles("src/x/x.mapper.spec.ts", spec);
 
-    // Assert
     expect(titles).toEqual(["toHomeLayout", "homeLayoutFile"]);
   });
 
   it("checks a src/ spec against its sibling only, and skips a spec without one", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.mapper.ts": "export function toX(): void {}",
       "src/x/x.mapper.spec.ts": 'describe("toX", () => {});\ndescribe("toY", () => {});',
@@ -206,33 +200,27 @@ describe("spec title rule applies as specified", () => {
       "__tests__/x/x.mapper.spec.ts": 'describe("toY", () => {});',
     };
 
-    // Act
     const violations = specTitleViolations(Object.keys(sources), (file) => sources[file] ?? "");
 
-    // Assert
     expect(violations).toEqual(["src/x/x.mapper.spec.ts: toY", "src/x/y/x-y.rules.spec.ts: toX"]);
   });
 });
 
 describe("spec title rule reads exports and wrappers", () => {
   it("passes a name the sibling exports through export * or destructuring", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.mapper.ts": 'export * from "./y";\nexport const { aB } = obj;',
       "src/x/y.ts": "export function toY(): void {}",
     };
     const read = (f: string): string => sources[f] ?? "";
 
-    // Act
     const exported = exportsOfSource("src/x/x.mapper.ts", read("src/x/x.mapper.ts"), read, new Set(Object.keys(sources)));
 
-    // Assert
     expect(isTitleOfExport("toY", exported)).toBe(true);
     expect(isTitleOfExport("aB", exported)).toBe(true);
   });
 
   it("flags a spec-defined wrapper that only forwards to an export, whatever its describe is titled", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.mapper.ts": "export function toMapChips(): void {}\nexport const LIMIT = 1;",
       "src/x/x.mapper.spec.ts": [
@@ -246,17 +234,14 @@ describe("spec title rule reads exports and wrappers", () => {
       ].join("\n"),
     };
 
-    // Act
     const violations = specTitleViolations(Object.keys(sources), (f) => sources[f] ?? "");
 
-    // Assert
     expect(violations).toEqual(["src/x/x.mapper.spec.ts: wrapper chipsOf", "src/x/x.mapper.spec.ts: wrapper getChips"]);
   });
 });
 
 describe("src/ sibling specs", () => {
   it("open each top-level describe with a name their sibling exports", () => {
-    // Act & Assert
     expectAllowlisted(RULE, specTitleViolations(filesUnder("src"), readSource));
   });
 });

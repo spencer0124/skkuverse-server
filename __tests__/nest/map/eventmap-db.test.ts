@@ -26,29 +26,23 @@ const truck = docs.find((d: { detail: unknown }) => d.detail !== null);
 
 describe("upsertPlaces", () => {
   it("writes nothing when the sheet re-imports unchanged", async () => {
-    // Arrange
     const { collection, bulkWrite } = collectionOf(docs.map(asStored));
 
-    // Act
     const result = await upsertPlaces(collection, docs, new Date());
 
-    // Assert
     expect(result).toEqual({ inserted: 0, updated: 0, unchanged: docs.length });
     expect(bulkWrite).not.toHaveBeenCalled();
   });
 
   it("writes a place whose ONLY change is its detail", async () => {
-    // Arrange
     const edited = {
       ...truck,
       detail: { ...truck.detail, blocks: truck.detail.blocks.slice(0, 1) },
     };
     const { collection, bulkWrite } = collectionOf([asStored(truck)]);
 
-    // Act
     await upsertPlaces(collection, [edited], new Date());
 
-    // Assert
     expect(bulkWrite).toHaveBeenCalledTimes(1);
     const [ops] = bulkWrite.mock.calls[0]!;
     expect(ops).toHaveLength(1);
@@ -57,16 +51,13 @@ describe("upsertPlaces", () => {
   });
 
   it("writes a place stored before `detail` existed, once", async () => {
-    // Arrange
     const plain = docs.find((d: { detail: unknown }) => d.detail === null);
     const before = { ...plain };
     delete before.detail;
     const { collection, bulkWrite } = collectionOf([asStored(before)]);
 
-    // Act
     await upsertPlaces(collection, [plain], new Date());
 
-    // Assert
     expect(bulkWrite).toHaveBeenCalledTimes(1);
   });
 });

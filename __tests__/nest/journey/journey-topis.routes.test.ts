@@ -198,13 +198,10 @@ const ridesOf = (option: Option) => option.legs.filter((leg) => leg.kind === "ri
 
 describe("GET /journey/routes with the TOPIS options", () => {
   it("A 종로 08 board equals /bus/live/jongro08's call at 100900046 for the same vehicle", async () => {
-    // Arrange
     const server = await boot(at("19:00:00"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     expect(option.status).toBe("running");
     const [jongro] = ridesOf(option);
     expect(jongro).toMatchObject({ mode: "bus", line: { id: "jongro08", name: "종로 08" }, basis: "estimate" });
@@ -213,13 +210,10 @@ describe("GET /journey/routes with the TOPIS options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("The 사당 boarding call equals /bus/live/gyeonggi7800's at sadang-exit9 for the same vehicle", async () => {
-    // Arrange
     const server = await boot(at("18:30:00"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "line4-7800");
 
-    // Assert
     expect(option.status).toBe("running");
     const [line4, bus7800] = ridesOf(option);
     expect(line4).toMatchObject({ mode: "subway", line: { id: "line4" } });
@@ -233,13 +227,10 @@ describe("GET /journey/routes with the TOPIS options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Full bus: skips the vehicle GBIS reports with no seat left and boards half a headway after the rider is ready", async () => {
-    // Arrange
     const server = await boot(at("18:30:00"), {}, [{ vehicleId: "200010898", seatsLeft: 0 }]);
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "line4-7800");
 
-    // Assert
     const walk = option.legs[2]!;
     const [, bus7800] = ridesOf(option);
     expect(bus7800!.board).toMatchObject({ vehicleId: null, status: "unknown", basis: "estimate" });
@@ -248,13 +239,10 @@ describe("GET /journey/routes with the TOPIS options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Past both predicted vehicles: names no vehicle and boards half the stored headway after the rider is ready, as an estimate", async () => {
-    // Arrange
     const server = await boot(at("19:07:55"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     const [jongro] = ridesOf(option);
     expect([option.leaveAt, option.legs[0]!.endAt]).toEqual(["2026-10-20T19:12:25+09:00", "2026-10-20T19:18:25+09:00"]);
     expect(jongro!.board).toMatchObject({ status: "unknown", vehicleId: null, runId: null, basis: "estimate", expectedArrivalAt: "2026-10-20T19:19:25+09:00" });
@@ -262,51 +250,39 @@ describe("GET /journey/routes with the TOPIS options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Connection at risk: a 1호선 board within the 종로 08 headway's uncertainty warns, naming 종로5가", async () => {
-    // Arrange
     const server = await boot(at("19:09:55"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     const [jongro, line1] = ridesOf(option);
     expect([jongro!.board.basis, jongro!.board.vehicleId, line1!.waitSec]).toEqual(["estimate", null, 335]);
     expect(option.warnings).toEqual([{ code: "connectionAtRisk", message: "종로5가역에서 갈아탈 차를 놓칠 수 있어요" }]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("No term: rows a poller older than the stored headway wrote serve with no extrapolation", async () => {
-    // Arrange
     const server = await boot(at("19:07:55"), { jongro08: withoutServiceHours(serviceHoursDocs("jongro08", TUESDAY)) });
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     expect(option).toMatchObject({ status: "notRunning", reason: "ended", nextServiceAt: null, legs: [] });
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Ended: past the pole's last run, names the next day's first run from the stored firstTm", async () => {
-    // Arrange
     const server = await boot(at("23:55:00"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     expect(option).toMatchObject({ status: "notRunning", reason: "ended", nextServiceAt: "2026-10-21T06:00:00+09:00", leaveAt: null, arriveAt: null });
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Ended: TOPIS's 운행종료 at the pole ends the day before its last run", async () => {
-    // Arrange
     const ended = serviceHoursDocs("jongro08", TUESDAY).map((row) =>
       row.sequence === "4" ? { ...row, eta: "운행종료", buses: row.buses.map((bus) => ({ ...bus, arrmsg: "운행종료", vehId: "0", plainNo: " " })) } : row,
     );
     const server = await boot(at("21:00:00"), { jongro08: ended });
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     expect(option).toMatchObject({ status: "notRunning", reason: "ended", nextServiceAt: "2026-10-21T06:00:00+09:00" });
   }, COLD_APP_TEST_TIMEOUT_MS);
 
@@ -315,24 +291,18 @@ describe("GET /journey/routes with the TOPIS options", () => {
       serviceHoursDocs("jongro08", "2026-10-19").flatMap(({ sequence, firstTm, lastTm }) => (firstTm && lastTm ? [{ sequence: Number(sequence), firstTm, lastTm }] : []));
 
     it("names the morning's first run at the pole from the hours kept on the route, ended before 03:00", async () => {
-      // Arrange
       const server = await boot(at("02:00:00"), { jongro08: [] }, [], keptHours());
 
-      // Act
       const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-      // Assert
       expect(option).toMatchObject({ status: "notRunning", reason: "ended", nextServiceAt: "2026-10-20T06:00:00+09:00", legs: [] });
     }, COLD_APP_TEST_TIMEOUT_MS);
 
     it("names no next service with no hours kept on the route", async () => {
-      // Arrange
       const server = await boot(at("02:00:00"), { jongro08: [] });
 
-      // Act
       const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-      // Assert
       expect(option).toMatchObject({ status: "notRunning", reason: "ended", nextServiceAt: null });
     }, COLD_APP_TEST_TIMEOUT_MS);
   });
@@ -341,24 +311,18 @@ describe("GET /journey/routes with the TOPIS options", () => {
     const waiting = () => serviceHoursDocs("jongro08", TUESDAY).map((row) => ({ ...row, eta: "출발대기", buses: row.buses.map((bus) => ({ ...bus, arrmsg: "출발대기", vehId: "0", plainNo: " ", traTime: 0, sectOrd: 0 })) }));
 
     it("Not started: past the plan's window, is not running, with today's first run", async () => {
-      // Arrange
       const server = await boot(at("02:30:00"), { jongro08: waiting() });
 
-      // Act
       const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-      // Assert
       expect(option).toMatchObject({ status: "notRunning", reason: "ended", nextServiceAt: "2026-10-20T06:00:00+09:00", legs: [] });
     }, COLD_APP_TEST_TIMEOUT_MS);
 
     it("boards the pole's first run from TOPIS's published time once it falls inside the window", async () => {
-      // Arrange
       const server = await boot(at("04:30:00"), { jongro08: waiting() });
 
-      // Act
       const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-      // Assert
       const [jongro] = ridesOf(option);
       expect(option.status).toBe("running");
       expect(jongro!.board).toMatchObject({ status: "scheduled", scheduledArrivalAt: "2026-10-20T06:00:00+09:00", basis: "timetable", vehicleId: null, isFirstRun: true });
@@ -371,13 +335,10 @@ describe("GET /journey/routes with the TOPIS options", () => {
       ["the 1호선 timetable, after its last train to 종로5가, before 03:00", "nsc-to-hssc", "line1-jongro08", at("01:30:00", "2026-10-21"), "ended", "2026-10-21T06:05:30+09:00"],
       ["the 7800 pole's last run, a ride after 4호선, by the 4호선 boarding that reaches it", "hssc-to-nsc", "line4-7800", at("23:40:00"), "ended", "2026-10-21T05:35:30+09:00"],
     ])("names the next service for %s", async (_case, routeId, optionId, now, reason, nextServiceAt) => {
-      // Arrange
       const server = await boot(now);
 
-      // Act
       const option = await optionOf(server, routeId, optionId);
 
-      // Assert
       expect(option).toMatchObject({ status: "notRunning", reason, nextServiceAt, legs: [] });
     }, COLD_APP_TEST_TIMEOUT_MS);
   });
@@ -385,13 +346,10 @@ describe("GET /journey/routes with the TOPIS options", () => {
 
 describe("GET /journey/routes: the stops a ride passes between its board and alight stops", () => {
   it("Stops: the 7800 ride lists its stops from 사당 to 성균관대 in travel order, neither end and no 미정차 station", async () => {
-    // Arrange
     const server = await boot(at("18:30:00"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "line4-7800");
 
-    // Assert
     const [line4, bus7800] = ridesOf(option);
     expect(bus7800!.stops.map(({ place }: { place: Record<string, unknown> }) => [place.kind, place.id, place.name, place.action])).toEqual([
       ["bus_stop", "220000009", "과천동행정복지센터", null],
@@ -408,13 +366,10 @@ describe("GET /journey/routes: the stops a ride passes between its board and ali
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Stops: the 종로 08 ride lists the poles from 명륜시장 to 종로5가 around its turnaround, each tapped open on the map", async () => {
-    // Arrange
     const server = await boot(at("19:00:00"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     const [jongro] = ridesOf(option);
     const stops = jongro!.stops as Array<{ place: { id: string; name: string; action: { actionValue: string } | null } }>;
     expect(stops.map(({ place }) => place.id)).toEqual([
@@ -427,13 +382,10 @@ describe("GET /journey/routes: the stops a ride passes between its board and ali
 
 describe("GET /journey/routes: a ride's upcoming calls at its board stop, from now", () => {
   it("Upcoming: the 7800 ride after 4호선 lists the next buses at 사당 from now, the first before the one the connection boards", async () => {
-    // Arrange
     const server = await boot(at("18:30:00"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "line4-7800");
 
-    // Assert
     const [, bus7800] = ridesOf(option);
     expect(bus7800!.board.vehicleId).toBe("200010898");
     expect(bus7800!.upcoming.map((call: Call) => [call.vehicleId, call.expectedArrivalAt])).toEqual([
@@ -444,26 +396,20 @@ describe("GET /journey/routes: a ride's upcoming calls at its board stop, from n
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Upcoming: skips the bus GBIS reports full, and lists no headway call beside a ride boarded on one", async () => {
-    // Arrange
     const server = await boot(at("18:30:00"), {}, [{ vehicleId: "200010898", seatsLeft: 0 }]);
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "line4-7800");
 
-    // Assert
     const [, bus7800] = ridesOf(option);
     expect(bus7800!.board).toMatchObject({ vehicleId: null, basis: "estimate" });
     expect(bus7800!.upcoming.map((call: Call) => call.vehicleId)).toEqual(["200011607"]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   it("Upcoming: lists the predicted 종로 08 bus the rider cannot reach on foot, since it counts from now with no catch margin", async () => {
-    // Arrange
     const server = await boot(at("19:07:55"));
 
-    // Act
     const option = await optionOf(server, "hssc-to-nsc", "jongro08-line1");
 
-    // Assert
     const [jongro] = ridesOf(option);
     expect(jongro!.board.vehicleId).toBeNull();
     expect(jongro!.upcoming.map((call: Call) => [call.vehicleId, call.expectedArrivalAt])).toEqual([["100000074", "2026-10-20T19:09:09+09:00"]]);

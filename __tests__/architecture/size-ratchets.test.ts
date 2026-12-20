@@ -202,23 +202,18 @@ describe("size ratchets", () => {
   });
 
   it("per role cover every role that has a file in a module scope", () => {
-    // Arrange
     const blocks = new Set(config.filter((c) => c.name?.startsWith("size/")).map((c) => c.name));
 
-    // Act
     const roles = [...new Set(sourceFiles().map((f) => parse(f).parts.at(-1) ?? ""))].filter((role) => ROLES.has(role));
     const uncapped = roles.filter((role) => !blocks.has(`size/${role}`)).sort();
 
-    // Assert
     expect(roles.length).toBeGreaterThan(0);
     expect(uncapped).toEqual([]);
   });
 
   it("per file, from exemptions/size-caps.json, raise only an over-cap file's max-lines, held within 10 of it", () => {
-    // Act
     const problems = sizeCapProblems(readSizeCapExemptions(), new Set(sourceFiles()), config);
 
-    // Assert
     expect(problems).toEqual([]);
     expect(config.filter((c) => c.name?.startsWith("size-exemption/")).map((c) => c.name)).toEqual(
       [...readSizeCapExemptions().keys()].map((f) => `size-exemption/${f}`),
@@ -236,7 +231,6 @@ describe("size cap exemption rule applies as specified", () => {
   const reason = "no domain seam to split along yet (ADR 0010 D9)";
 
   it("passes a file over its role cap whose max sits within 10 of it, applied after the role block", () => {
-    // Act & Assert
     expect(sizeCapProblems(new Map([[file, { max: lines + 5, reason }]]), new Set([file]), [role, exemptBlock(lines + 5)])).toEqual([]);
   });
 
@@ -247,10 +241,8 @@ describe("size cap exemption rule applies as specified", () => {
     ["a block before the role block", lines, [exemptBlock(lines), role], new Set([file]), /does not apply/],
     ["a file that is gone", lines, [role, exemptBlock(lines)], new Set<string>(), /no such source/],
   ])("refuses %s", (_case, max, blocks, files, message) => {
-    // Act
     const problems = sizeCapProblems(new Map([[file, { max, reason }]]), files, blocks);
 
-    // Assert
     expect(problems).toEqual([expect.stringMatching(message)]);
   });
 });

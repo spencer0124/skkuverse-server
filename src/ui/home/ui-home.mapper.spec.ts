@@ -75,22 +75,18 @@ describe("toHomeLayout", () => {
   }
 
   it("shows a windowed banner only inside [startAt, endAt)", () => {
-    // Arrange
     const raw = layout(carousel({ items: [image(WINDOW), { type: "default" }] }));
     const ids = (iso: string) =>
       (resolveAt(iso, raw).sections[0] as { items: { type: string }[] }).items.map((i) => i.type);
 
-    // Act & Assert
     expect(ids("2026-09-30T23:59:59+09:00")).toEqual(["default"]);
     expect(ids("2026-10-01T00:00:00+09:00")).toEqual(["image", "default"]);
     expect(ids("2026-10-03T00:00:00+09:00")).toEqual(["default"]);
   });
 
   it("keeps a carousel whose every image has expired, with no items", () => {
-    // Arrange
     const raw = layout(carousel({ items: [image(WINDOW)] }));
 
-    // Act & Assert
     expect(resolveAt("2026-10-05T00:00:00+09:00", raw).sections[0]).toMatchObject({
       type: "banner_carousel",
       items: [],
@@ -98,27 +94,21 @@ describe("toHomeLayout", () => {
   });
 
   it("resolves text to the request language, falling back to ko", () => {
-    // Arrange
     const raw = layout(carousel(), grid({ title: { ko: "미니게임", en: "Mini games" } }));
 
-    // Act
     const en = resolveAt("2026-09-25T00:00:00Z", raw, "en");
     const zh = resolveAt("2026-09-25T00:00:00Z", raw, "zh");
 
-    // Assert
     expect(en.sections[1]).toMatchObject({ title: "Mini games" });
     expect((en.sections[0] as { items: { alt?: string }[] }).items[0]?.alt).toBe("Banner");
     expect(zh.sections[1]).toMatchObject({ title: "Mini games" });
   });
 
   it("ships no field kept only in the stored layout", () => {
-    // Arrange
     const raw = layout(carousel({ items: [image(WINDOW)] }), grid());
 
-    // Act
     const wire = resolveAt("2026-10-01T12:00:00+09:00", raw);
 
-    // Assert
     expect(wire.sections[0]).toEqual({
       type: "banner_carousel",
       id: "home_top",
@@ -143,7 +133,6 @@ describe("toHomeLayout", () => {
   });
 
   it("resolves a link tile's title to the request language and its media icon to a uri", () => {
-    // Arrange
     const raw = layout(
       tiles(
         { kind: "game", id: "wave-run" },
@@ -151,7 +140,6 @@ describe("toHomeLayout", () => {
       ),
     );
 
-    // Act & Assert
     expect(resolveAt("2026-09-25T00:00:00Z", raw, "en").sections[0]).toEqual({
       type: "tile_grid",
       id: "main",
@@ -170,13 +158,10 @@ describe("toHomeLayout", () => {
   });
 
   it("resolves a feed section with its title in the request language, and one without a title or limit with the default limit", () => {
-    // Arrange
     const raw = layout(feed(), feed({ id: "bare", title: undefined, limit: undefined }));
 
-    // Act
     const { sections } = resolveAt("2026-09-25T00:00:00Z", raw, "en");
 
-    // Assert
     expect(sections).toEqual([
       { type: "miniapp_feed", id: "eskara_feed", miniAppId: "eskara-2026", title: "ESKARA live", limit: 3 },
       { type: "miniapp_feed", id: "bare", miniAppId: "eskara-2026", limit: 3 },
@@ -184,13 +169,10 @@ describe("toHomeLayout", () => {
   });
 
   it("serves a root-relative web view tile on the web view origin", () => {
-    // Arrange
     const raw = layout(tiles(link({ actionType: "webview", actionValue: "/skku/lostandfound" })));
 
-    // Act
     const [section] = resolveAt("2026-09-25T00:00:00Z", raw, "ko").sections;
 
-    // Assert
     expect(section?.type === "tile_grid" ? section.tiles[0] : null).toMatchObject({
       actionType: "webview",
       actionValue: `${WEBVIEW_ORIGIN}/skku/lostandfound`,

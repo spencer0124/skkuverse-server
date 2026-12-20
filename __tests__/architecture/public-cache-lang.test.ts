@@ -107,15 +107,12 @@ describe("public-cache-lang rule applies as specified", () => {
     ]);
 
   it("flags a public @CacheControl on a handler that reads the language, through a constant", () => {
-    // Arrange
     const sources = controller('  @Get()\n  @CacheControl(X_CACHE)\n  get(@Lang() lang: SupportedLang) { return lang; }');
 
-    // Act & Assert
     expect(publicLanguagePolicies(sources)).toEqual(["src/x/x.controller.ts:4 public, max-age=300"]);
   });
 
   it("passes a private policy, and a public one on a handler that does not read the language", () => {
-    // Arrange
     const sources = controller(
       [
         '  @Get("a")\n  @CacheControl(X_PRIVATE)\n  a(@Lang() lang: SupportedLang) { return lang; }',
@@ -123,12 +120,10 @@ describe("public-cache-lang rule applies as specified", () => {
       ].join("\n"),
     );
 
-    // Act & Assert
     expect(publicLanguagePolicies(sources)).toEqual([]);
   });
 
   it("flags a public withEtag policy or response header in a function with a SupportedLang parameter, and an unknown value", () => {
-    // Arrange
     const sources = new Map([
       [
         "src/y/y.service.ts",
@@ -142,7 +137,6 @@ describe("public-cache-lang rule applies as specified", () => {
       ],
     ]);
 
-    // Act & Assert
     expect(publicLanguagePolicies(sources)).toEqual([
       "src/y/y.service.ts:2 public, max-age=${}",
       "src/y/y.service.ts:3 no-store | s-maxage=60",
@@ -156,20 +150,16 @@ describe("public-cache-lang rule applies as specified", () => {
     ["private, max-age=3600", false],
     ["no-store", false],
   ])("reads %s as shared-cacheable: %s", (value, expected) => {
-    // Act & Assert
     expect(isSharedCacheable(value)).toBe(expected);
   });
 });
 
 describe("routes under src/", () => {
   it("declare no shared-cacheable Cache-Control on a response that depends on the language", () => {
-    // Arrange
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 
-    // Act
     const violations = publicLanguagePolicies(sources);
 
-    // Assert
     expect([...sources.values()].some((s) => s.includes("@Lang()"))).toBe(true);
     expect(violations).toEqual([]);
   });

@@ -75,46 +75,37 @@ beforeEach(() => {
 
 describe("POST /internal/notices/dispatch-pending", () => {
   it("rejects requests with a missing token", async () => {
-    // Arrange
     internalAuthorizer.allowed = false;
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .send({ source: "test" });
 
-    // Assert
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("UNAUTHORIZED");
     expect(sweepPending).not.toHaveBeenCalled();
   });
 
   it("rejects requests with a wrong token", async () => {
-    // Arrange
     internalAuthorizer.allowed = false;
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", "wrong-token")
       .send({});
 
-    // Assert
     expect(res.status).toBe(401);
     expect(sweepPending).not.toHaveBeenCalled();
   });
 
   it("asks INTERNAL_AUTHORIZER under notices.dispatch with the request as received, and answers 401 when it refuses the configured token", async () => {
-    // Arrange
     internalAuthorizer.allowed = false;
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending?cycle=1")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({ source: "crawler-main" });
 
-    // Assert
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ error: { code: "UNAUTHORIZED", message: "invalid or missing X-Internal-Token" } });
     expect(sweepPending).not.toHaveBeenCalled();
@@ -124,17 +115,14 @@ describe("POST /internal/notices/dispatch-pending", () => {
   });
 
   it("sweeps the claimable notices and answers with the sweep's summary", async () => {
-    // Arrange
     const notice = unpushed();
     repository.notices = [notice];
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({ source: "crawler-main", cycleId: "abc" });
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: "ok", source: "crawler-main", processed: 1, sent: 1, failed: 0, cfCalls: 1 });
     expect(client.pushes.map((push) => push.notice._id.toHexString())).toEqual([notice._id.toHexString()]);
@@ -143,7 +131,6 @@ describe("POST /internal/notices/dispatch-pending", () => {
   });
 
   it("leaves a notice outside the claim window alone: older than the KST floor, pushed, or exhausted", async () => {
-    // Arrange
     repository.notices = [
       unpushed({ date: "2026-10-05" }),
       unpushed({ pushedAt: new Date("2026-10-19T16:00:00Z") }),
@@ -152,60 +139,49 @@ describe("POST /internal/notices/dispatch-pending", () => {
       unpushed({ date: "2026-10-06" }),
     ];
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({});
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 1 });
     expect(client.pushes.map((push) => push.notice.date)).toEqual(["2026-10-06"]);
   });
 
   it("claims a notice the crawler's later stages have not finished", async () => {
-    // Arrange
     repository.notices = [unpushed({ date: "2026-10-18" }, {})];
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({});
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 1 });
     expect(client.pushes.map((push) => push.notice.date)).toEqual(["2026-10-18"]);
   });
 
   it("answers a failed push as failed and releases its lease", async () => {
-    // Arrange
     repository.notices = [unpushed()];
     client.error = new Error("sendNotification 500");
 
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({ source: "crawler-main" });
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 0, failed: 1, cfCalls: 1 });
     expect(repository.notices[0]).toMatchObject({ dispatchClaimedAt: null, pushError: "sendNotification 500", pushAttempts: 1 });
     expect(repository.notices[0]?.pushedAt).toBeUndefined();
   });
 
   it("records a notice whose board has no push topic as skipped, without a push or an attempt, and never claims it again", async () => {
-    // Arrange
     repository.notices = [unpushed({ sourceId: "skku-main" })];
     const ping = () =>
       request(httpServer).post("/internal/notices/dispatch-pending").set("X-Internal-Token", config.notices.dispatch.internalToken as string).send({});
 
-    // Act
     const first = await ping();
     const second = await ping();
 
-    // Assert
     expect(first.body.data).toMatchObject({ processed: 1, sent: 0, skippedNoTopics: 1, cfCalls: 0 });
     expect(second.body.data).toMatchObject({ processed: 0 });
     expect(client.pushes).toEqual([]);
@@ -214,7 +190,6 @@ describe("POST /internal/notices/dispatch-pending", () => {
   });
 
   it("pushes a later copy to the boards its cluster has not reached only, and records a copy on a reached board as a duplicate", async () => {
-    // Arrange
     const anchor = new ObjectId();
     const ping = () =>
       request(httpServer).post("/internal/notices/dispatch-pending").set("X-Internal-Token", config.notices.dispatch.internalToken as string).send({});
@@ -223,12 +198,10 @@ describe("POST /internal/notices/dispatch-pending", () => {
     const reachedBoard = unpushed({ dupOf: anchor, articleNo: 3 });
     repository.notices = [pushedEarlier, newBoard];
 
-    // Act
     const sent = await ping();
     repository.notices = [pushedEarlier, reachedBoard];
     const skipped = await ping();
 
-    // Assert
     expect(sent.body.data).toMatchObject({ processed: 1, sent: 1, cfCalls: 1 });
     expect(client.pushes.map(({ topics, excludeTopics }) => ({ topics, excludeTopics }))).toEqual([
       { topics: ["category:scholarship"], excludeTopics: ["category:academic"] },
@@ -239,26 +212,22 @@ describe("POST /internal/notices/dispatch-pending", () => {
   });
 
   it("defaults triggerSource to 'internal' when body.source is absent", async () => {
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({});
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: "ok", source: "internal", processed: 0 });
     expect(sweepPending).toHaveBeenCalledWith("internal");
   });
 
   it("accepts the internal token alone, without a Bearer, and answers without RateLimit-Limit", async () => {
-    // Act
     const res = await request(httpServer)
       .post("/internal/notices/dispatch-pending")
       .set("X-Internal-Token", config.notices.dispatch.internalToken as string)
       .send({ source: "crawler-x" });
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["ratelimit-limit"]).toBeUndefined();
   });
@@ -266,7 +235,6 @@ describe("POST /internal/notices/dispatch-pending", () => {
 
 describe("POST /internal/notices/dispatch-pending bodies", () => {
   it("a sent, failed, skipped, idle and in-progress sweep each parse with the published sweepSummary wire", async () => {
-    // Arrange
     const ping = () =>
       request(httpServer).post("/internal/notices/dispatch-pending").set("X-Internal-Token", config.notices.dispatch.internalToken as string).send({});
     repository.notices = [unpushed(), unpushed({ sourceId: "skku-main", articleNo: 1, title: "다른 공지", contentHash: "hash-2" })];
@@ -286,11 +254,9 @@ describe("POST /internal/notices/dispatch-pending bodies", () => {
     const held = ping().then((res) => res);
     while (client.pushes.length === 0) await new Promise((resolve) => setImmediate(resolve));
 
-    // Act
     const overlapping = await ping();
     openGate();
 
-    // Assert
     expect(mixed.body.data).toMatchObject({ sent: 1, skippedNoTopics: 1 });
     expect(failed.body.data).toMatchObject({ failed: 1 });
     expect([idle.body.data.status, overlapping.body.data.status]).toEqual(["ok", "in-progress"]);

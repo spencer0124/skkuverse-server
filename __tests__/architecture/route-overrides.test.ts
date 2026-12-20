@@ -204,7 +204,6 @@ describe("route overrides rule applies as specified", () => {
       [],
     ],
   ])("%s", (_case, text, expected) => {
-    // Act & Assert
     expect(routeOverrideViolations(FILE, text)).toEqual(expected);
   });
 });
@@ -227,23 +226,18 @@ describe("route overrides rule applies to perimeter ports", () => {
       [`${FILE}: PerimeterModule (src/perimeter/perimeter.module.ts)`],
     ],
   ])("%s", (_case, imports, overrides, expected) => {
-    // Arrange
     const text = `${imports}\nbeforeAll(async () => { app = await buildTestApp({ imports: [NoticesModule], overrides: [${overrides}] }); });\n`;
 
-    // Act & Assert
     expect(routeOverrideViolations(FILE, text)).toEqual(expected);
   });
 });
 
 describe("route overrides", () => {
   it("replace only repositories, clients, pollers and the clock in a route test", () => {
-    // Arrange
     const files = [...testFiles(), ...filesUnder(BUILDERS_DIR).filter((f) => f.endsWith(".ts"))];
 
-    // Act
     const violations = files.flatMap((f) => routeOverrideViolations(f, readSource(f)));
 
-    // Assert
     expectAllowlisted(RULE, violations);
   });
 });

@@ -276,7 +276,6 @@ describe("naming rules apply as specified", () => {
     ["src/perimeter/perimeter-registry.ts", true],
     ["src/perimeter/local-dev/local-dev.overlay.ts", true],
   ])("names a perimeter implementation %s by its port, violating: %s", (file, violates) => {
-    // Act & Assert
     expect(suffixViolation(file)).toBe(violates);
   });
 
@@ -331,7 +330,6 @@ describe("naming rules apply as specified", () => {
   });
 
   it("lets a .wire file export its schemas' z.input types next to the schemas", () => {
-    // Arrange
     const file = "src/x/x.wire.ts";
     const source = [
       'import { z } from "zod";',
@@ -339,7 +337,6 @@ describe("naming rules apply as specified", () => {
       "export type X = z.input<typeof x>;",
     ].join("\n");
 
-    // Act & Assert
     expect(exportedTypeViolations(file, source)).toEqual([]);
     expect(typeFileViolations(file, source)).toEqual([]);
   });
@@ -392,7 +389,6 @@ describe("naming rules apply as specified", () => {
   const brands = declaredBrands([brandTypes]);
 
   it("finds each Brand<…> alias and the folder that declares it", () => {
-    // Act & Assert
     expect(brands).toEqual(
       new Map([
         ["XId", "src/x"],
@@ -445,7 +441,6 @@ describe("naming rules apply as specified", () => {
       ["as XId", "is XCode"],
     ],
   ])("brand-casts reports %s", (_case, file, source, labels) => {
-    // Act & Assert
     expect(brandCastViolations(file, source, brands)).toEqual(labels.map((label) => `${file}: ${label}`));
   });
 
@@ -454,7 +449,6 @@ describe("naming rules apply as specified", () => {
     ["the predicate of is<Brand> there", "src/x/x.rules.ts", "export function isXCode(v: string): v is XCode { return v !== ''; }"],
     ["any cast in a spec", "src/x/x.service.spec.ts", "const a = 1 as XId;\nfunction f(v: number): v is XId { return true; }"],
   ])("brand-casts allows %s", (_case, file, source) => {
-    // Act & Assert
     expect(brandCastViolations(file, source, brands)).toEqual([]);
   });
 
@@ -495,10 +489,8 @@ describe("naming rules apply as specified", () => {
       ["XCode: 0 minters"],
     ],
   ])("brand-minters with %s", (_case, rules, expected) => {
-    // Arrange
     const rulesSources = rules.map(([file, source]) => ({ file: file!, source: source! }));
 
-    // Act & Assert
     expect(brandMinterViolations(brands, rulesSources)).toEqual(expected);
   });
 });
@@ -539,10 +531,8 @@ describe("src/ file and class names", () => {
     files.filter((f) => f.endsWith(suffix)).map((f) => ({ file: f, source: readSource(f) }));
 
   it("mint a brand only in its own minter", () => {
-    // Arrange
     const brands = declaredBrands(sourcesEndingIn(".types.ts"));
 
-    // Assert
     expect(brands.size).toBeGreaterThan(0);
     expectAllowlisted(
       "brand-casts",
@@ -551,10 +541,8 @@ describe("src/ file and class names", () => {
   });
 
   it("mint each brand in exactly one is<Brand>/to<Brand> in the declaring folder's .rules file", () => {
-    // Arrange
     const brands = declaredBrands(sourcesEndingIn(".types.ts"));
 
-    // Act & Assert
     expectAllowlisted("brand-minters", brandMinterViolations(brands, sourcesEndingIn(".rules.ts")));
   });
 

@@ -12,14 +12,12 @@ describe("toHsscAnchor", () => {
     ["ENTERED", false, FIRST_SEEN_AT],
     ["EMERGENCY", false, FIRST_SEEN_AT],
   ])("%s → departed %s, since %s", (inout, isDeparted, since) => {
-    // Act & Assert
     expect(toHsscAnchor(event(inout))).toEqual({ vehicleId: "32149", seq: 6, isDeparted, since, observedAt: EVENT_AT });
   });
 });
 
 describe("toHsscAnchor at the turnaround", () => {
   it.each(["LEFT", "ENTERED", "EMERGENCY"])("%s at 농구장 (seq 5) → at the stop since it was first seen there", (inout) => {
-    // Act & Assert
     expect(toHsscAnchor({ ...event(inout), seq: 5 })).toEqual({ vehicleId: "32149", seq: 5, isDeparted: false, since: FIRST_SEEN_AT, observedAt: EVENT_AT });
   });
 });

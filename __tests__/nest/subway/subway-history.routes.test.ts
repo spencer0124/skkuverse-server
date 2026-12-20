@@ -104,59 +104,45 @@ async function writeKnownRecords(repository: SubwayHistoryRepository): Promise<v
 
 describe("GET /internal/subway/accuracy", () => {
   it("answers 401 with no data without the internal token", async () => {
-    // Arrange
     internalAuthorizer.allowed = false;
 
-    // Act
     const res = await request(app.getHttpServer()).get(WEEK);
 
-    // Assert
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ error: { code: "UNAUTHORIZED", message: expect.any(String) } });
     expect(internalAuthorizer.calls.map(({ scope, request: asked }) => [scope, asked.target])).toEqual([["subway.accuracy", WEEK]]);
   });
 
   it("answers 401 with no data for a wrong token", async () => {
-    // Arrange
     internalAuthorizer.allowed = false;
 
-    // Act
     const res = await request(app.getHttpServer()).get(WEEK).set("X-Internal-Token", "not-the-token");
 
-    // Assert
     expect(res.status).toBe(401);
     expect(res.body.data).toBeUndefined();
   });
 
   it("answers 401, not 400, for a malformed range the authorizer refuses: a caller without the token learns nothing", async () => {
-    // Arrange
     internalAuthorizer.allowed = false;
 
-    // Act
     const res = await request(app.getHttpServer()).get("/internal/subway/accuracy?from=2026-10-16&to=2026-10-10");
 
-    // Assert
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("UNAUTHORIZED");
   });
 
   it("answers 400 INVALID_ACCURACY_RANGE for a range whose end is before its start", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/internal/subway/accuracy?from=2026-10-16&to=2026-10-10").set("X-Internal-Token", TOKEN);
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: { code: "INVALID_ACCURACY_RANGE", message: "to must not be before from" } });
   });
 
   it("Weekly check: gives each station, direction, horizon and source its count, median error, median and p90 absolute error and unresolved count", async () => {
-    // Arrange
     await writeKnownRecords(app.get<SubwayHistoryRepository>(SubwayHistoryRepositoryClass));
 
-    // Act
     const res = await request(app.getHttpServer()).get(WEEK).set("X-Internal-Token", TOKEN);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body.data).toEqual({
@@ -190,17 +176,14 @@ describe("SubwayHistoryRepository.updateObservedArrival on mongod", () => {
       .toArray();
 
   it("resolves by an approaching row only the records made before the tick that saw it, then by the arrived row the rest within 30 minutes", async () => {
-    // Arrange
     const repository = app.get<SubwayHistoryRepository>(SubwayHistoryRepositoryClass);
     const arrival = { serviceDate, trainNo: "0692", platformId: "KR-1-P153" };
     await repository.upsertPredictions(records);
 
-    // Act
     await repository.updateObservedArrival({ ...arrival, observedAt: at("2026-10-01T20:31:50"), observedState: "approaching" }, at("2026-10-01T20:31:25"));
     const afterApproach = await stateOf();
     await repository.updateObservedArrival({ ...arrival, observedAt: at("2026-10-01T20:32:05"), observedState: "arrived" }, at("2026-10-01T20:32:05"));
 
-    // Assert
     expect(afterApproach).toEqual([
       { horizonMin: 10, status: "resolved", observedState: "approaching", errorSec: -1786 },
       { horizonMin: 3, status: "resolved", observedState: "approaching", errorSec: -20 },
@@ -216,7 +199,6 @@ describe("SubwayHistoryRepository.updateObservedArrival on mongod", () => {
 
 describe("SubwayHistoryRepository at boot", () => {
   it("creates subway_events as a time-series collection on at, meta as its meta field, expiring after 180 days, where pollers run", async () => {
-    // Arrange
     const { PollerRegistryService } = require("../../../src/scheduling/poller-registry.service") as { PollerRegistryService: Registry };
     const registered = jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation(() => undefined);
     const pollerApp = await buildTestApp({
@@ -225,7 +207,6 @@ describe("SubwayHistoryRepository at boot", () => {
       role: "poller",
     });
 
-    // Act
     let events: unknown;
     try {
       for (let attempt = 0; attempt < 50 && events === undefined; attempt++) {
@@ -237,7 +218,6 @@ describe("SubwayHistoryRepository at boot", () => {
       await pollerApp.close();
     }
 
-    // Assert
     expect(events).toMatchObject({
       type: "timeseries",
       options: { timeseries: { timeField: "at", metaField: "meta", granularity: "seconds" }, expireAfterSeconds: 15_552_000 },

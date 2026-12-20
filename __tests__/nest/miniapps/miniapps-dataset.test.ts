@@ -109,28 +109,22 @@ afterEach(() => {
 
 describe("a mini app registry stored by npm run data, read by MiniappsRepository", () => {
   it("reads back the pushed registry, parsed as the server parses it, at its revision", async () => {
-    // Arrange
     const pushed = registries.fixtureRegistryWithWaveRun();
     await store.create(content, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "miniapps", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findRegistry();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, registry: schema.checkedRegistry.parse(pushed) });
   });
 
   it("creates revision 1 from the fixture through the tool, which its checks accept", async () => {
-    // Arrange
     const file = path.join(root, "miniapps.json");
     fs.writeFileSync(file, JSON.stringify(registries.fixtureRegistry()));
 
-    // Act
     const result = await data(["push", "miniapps", "--create", "--file", file, "--note", "import"]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(await store.readDataset(db.getClient().db(DEV), "miniapps")).toMatchObject({ revision: 1, data: registries.fixtureRegistry() });
   });
@@ -138,20 +132,17 @@ describe("a mini app registry stored by npm run data, read by MiniappsRepository
 
 describe("a miniapps push that drops a mini app the stored home layout names", () => {
   it("is refused, naming home-layout, the tile's path and the id, and writes nothing", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     const { layout, tilePath } = layoutWithTile("mukja");
     await store.create(dev, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     await store.create(dev, "home-layout", layout, { by: AUTHOR, now: NOW });
 
-    // Act
     const result = await pullEditPush("miniapps", (registry: Registry) => {
       registry.index.miniApps = registry.index.miniApps.filter((entry) => entry.id !== "mukja");
       delete registry.details.mukja;
       return registry;
     });
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(`home-layout  ${tilePath}  "mukja" is no longer in miniapps`);
     expect((await store.readDataset(dev, "miniapps")).revision).toBe(1);
@@ -160,7 +151,6 @@ describe("a miniapps push that drops a mini app the stored home layout names", (
 
 describe("a home layout pushed to two databases whose registries differ", () => {
   it("is stored where the registry holds its tile and refused where it does not, naming the tile's path and the id", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     const prod = db.getClient().db(BASE);
     await store.create(dev, "miniapps", registries.fixtureRegistryWithWaveRun(), { by: AUTHOR, now: NOW });
@@ -169,11 +159,9 @@ describe("a home layout pushed to two databases whose registries differ", () => 
     await store.create(prod, "home-layout", fixtureLayout(), { by: AUTHOR, now: NOW });
     const { layout, tilePath } = layoutWithTile("wave-run");
 
-    // Act
     const toDevelopment = await pullEditPush("home-layout", () => layout);
     const toProduction = await pullEditPush("home-layout", () => layout, ["--prod", "--yes"]);
 
-    // Assert
     expect(toDevelopment.code).toBe(0);
     expect((await store.readDataset(dev, "home-layout")).revision).toBe(2);
     expect(toProduction.code).toBe(1);

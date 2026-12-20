@@ -118,14 +118,11 @@ const partKeys = (stores: Stores): string[] => stores.timetables.tableReads.map(
 
 describe("the subway timetables at boot", () => {
   it("boots and reads no table", async () => {
-    // Arrange
     at(DAY);
     const stores = storesHolding(fixtureTables());
 
-    // Act
     await boot(stores);
 
-    // Assert
     expect(stores.timetables.tableReads).toEqual([]);
     expect(stores.timetables.manifestReads).toBe(0);
   });
@@ -133,67 +130,54 @@ describe("the subway timetables at boot", () => {
 
 describe("GET /subway/stations/:stationId/arrivals with the stored timetables", () => {
   it("Live arrivals fresh: serves 혜화 from its fresh state, reading no table", async () => {
-    // Arrange
     at(DAY);
     const stores = storesHolding(fixtureTables(), freshState());
     const app = await boot(stores);
 
-    // Act
     const res = await arrivalsOf(app, "hyehwa");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(stores.timetables.tableReads).toEqual([]);
   });
 
   it("Live arrivals do not need a table: answers 혜화 200 with its live arrivals while the timetables cannot be read", async () => {
-    // Arrange
     at(DAY);
     const stores = storesHolding(fixtureTables(), freshState());
     stores.timetables.failWith = new Error("server selection timed out");
     const app = await boot(stores);
 
-    // Act
     const res = await arrivalsOf(app, "hyehwa");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("private, max-age=5");
     expect(res.body.data.lines[0].generatedAt).toBe(toKstInstant(Date.parse(seeded.docs.find((doc) => doc._id === "S1-4-420")!.generatedAt)));
   });
 
   it("Night request: reads S1-4-weekday once for three answers of 혜화 at 02:00 on a Tuesday", async () => {
-    // Arrange
     at(NIGHT);
     const stores = storesHolding(fixtureTables());
     const app = await boot(stores);
 
-    // Act
     const answers = [await arrivalsOf(app, "hyehwa"), await arrivalsOf(app, "hyehwa"), await arrivalsOf(app, "hyehwa")];
 
-    // Assert
     expect(answers.map((res) => res.status)).toEqual([200, 200, 200]);
     expect(partKeys(stores)).toEqual(["S1-4-weekday"]);
   });
 
   it("Fallback needs a table: answers 혜화 503 SUBWAY_TIMETABLES_UNAVAILABLE with no Cache-Control when it never read S1-4-weekday and the database is unreachable", async () => {
-    // Arrange
     at(NIGHT);
     const stores = storesHolding(fixtureTables());
     stores.timetables.failWith = new Error("server selection timed out");
     const app = await boot(stores);
 
-    // Act
     const res = await arrivalsOf(app, "hyehwa");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: UNAVAILABLE_CODE, message: "The subway timetables are unavailable: S1-4-weekday" } });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("Timetable pushed without a deploy: serves 혜화's first train down at its new time once the TTL has passed after a push moving it two minutes", async () => {
-    // Arrange
     const instant = new Date("2026-10-20T23:00:00.000Z");
     at(instant);
     const tables = fixtureTables();
@@ -213,12 +197,10 @@ describe("GET /subway/stations/:stationId/arrivals with the stored timetables", 
     );
     stores.timetables.storeTables(moved);
 
-    // Act
     const withinTtl = await arrivalsOf(app, "hyehwa");
     jest.setSystemTime(instant.getTime() + DATASET_CACHE_TTL_MS);
     const after = await arrivalsOf(app, "hyehwa");
 
-    // Assert
     const arrivalOf = (res: request.Response) => res.body.data.lines[0].directions[1].trains.find((train: { trainNo: string }) => train.trainNo === firstDown.trainNo)?.scheduledArrivalAt;
     expect(arrivalOf(withinTtl)).toBe(firstDown.scheduledArrivalAt);
     expect(arrivalOf(after)).toBe(toKstInstant(Date.parse(firstDown.scheduledArrivalAt) + 120_000));
@@ -227,16 +209,13 @@ describe("GET /subway/stations/:stationId/arrivals with the stored timetables", 
 
 describe("the Seoul pollers with the stored timetables", () => {
   it("Poller tick without a table: the subway-seoul tick writes every other platform's arrivals, then rejects naming KR-1-weekday", async () => {
-    // Arrange
     at(DAY);
     const tables = fixtureTables().filter((table) => !(table.line === "1" && table.dayType === "weekday"));
     const stores = storesHolding(tables);
     await boot(stores);
 
-    // Act
     const failure = await stores.ticks.get("subway-seoul")!().catch((err: unknown) => err);
 
-    // Assert
     expect(failure).toMatchObject({ code: UNAVAILABLE_CODE, httpStatus: 503, keys: ["KR-1-weekday"] });
     const others = SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => platform.id)).filter((id) => !["KR-1-P153", "KR-1-P149", "S1-1-154"].includes(id));
     expect([...stores.state.docs.keys()]).toEqual(others);

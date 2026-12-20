@@ -49,10 +49,8 @@ afterAll(async () => {
 
 describe("GET /app/config at the production capture", () => {
   it("answers the bytes production served with minOsVersion and games appended, cacheable by shared caches", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(SERVED.text);
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
@@ -61,10 +59,8 @@ describe("GET /app/config at the production capture", () => {
   });
 
   it("keeps every key production served byte for byte, in its place", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/app/config");
 
-    // Assert
     const { games, ...captured } = res.body.data as Record<string, Record<string, unknown>>;
     expect(games).toBeDefined();
     for (const platform of ["ios", "android"]) {
@@ -76,11 +72,9 @@ describe("GET /app/config at the production capture", () => {
   });
 
   it("answers the same bytes in every language", async () => {
-    // Act
     const en = await request(app.getHttpServer()).get("/app/config").set("Accept-Language", "en");
     const zh = await request(app.getHttpServer()).get("/app/config").set("Accept-Language", "zh");
 
-    // Assert
     expect(en.text).toBe(SERVED.text);
     expect(zh.headers.etag).toBe(SERVED.etag);
   });

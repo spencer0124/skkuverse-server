@@ -69,7 +69,6 @@ describe("toArrivalState", () => {
     ["후", "unknown"],
     ["[2번째 전]", "unknown"],
   ])("%j → %s", (arrmsg, expected) => {
-    // Act & Assert
     expect(toArrivalState(arrmsg)).toBe(expected);
   });
 });
@@ -85,13 +84,10 @@ describe("toMinutes at the bounds of the arrival text patterns, which are intend
     ["999 seconds", "999초후", 17],
     ["1000 seconds is no time", "1000초후", null],
   ])("%s", (_label, arrmsg, expected) => {
-    // Arrange
     const bus = jongroArrivalBus({ traTime: 0, arrmsg });
 
-    // Act
     const minutes = toMinutes(bus);
 
-    // Assert
     expect(minutes).toBe(expected);
   });
 });
@@ -106,15 +102,12 @@ describe("reading a pathological 100k-character arrival text, which a backtracki
     ["a seconds-alone digit followed by whitespace", `1${" ".repeat(PATHOLOGICAL_LENGTH)}`],
     ["a digit run", "1".repeat(PATHOLOGICAL_LENGTH)],
   ])("returns quickly on %s", (_label, arrmsg) => {
-    // Arrange
     const bus = jongroArrivalBus({ traTime: 0, arrmsg });
     const startedAt = performance.now();
 
-    // Act
     const state = toArrivalState(arrmsg);
     const seconds = toTravelSeconds(bus);
 
-    // Assert
     expect(performance.now() - startedAt).toBeLessThan(MAX_ELAPSED_MS);
     expect([state, seconds]).toEqual(["unknown", null]);
   });
@@ -127,7 +120,6 @@ describe("isLastBus", () => {
     [false, "[막차]3분10초후[2번째 전]", true],
     [false, "3분후[2번째 전]", false],
   ])("flag %s with %j → %s", (isLast, arrmsg, expected) => {
-    // Act & Assert
     expect(isLastBus(jongroArrivalBus({ isLast, arrmsg }))).toBe(expected);
   });
 });
@@ -138,12 +130,10 @@ describe("isLastBus on 막차 anywhere in the text, as community parsers flag it
     [false, "막차운행종료", true],
     [false, "곧 도착", false],
   ])("flag %s with %j → %s", (isLast, arrmsg, expected) => {
-    // Act & Assert
     expect(isLastBus(jongroArrivalBus({ isLast, arrmsg }))).toBe(expected);
   });
 
   it("keeps 막차운행종료 as ended", () => {
-    // Act & Assert
     expect(toArrivalState("막차운행종료")).toBe("ended");
   });
 });
@@ -159,7 +149,6 @@ describe("toTravelSeconds, which the live route adds to mkTm as an instant, neve
     [0, "출발대기", null],
     [0, "결행", null],
   ])("traTime %i and %j → %s", (traTime, arrmsg, expected) => {
-    // Act & Assert
     expect(toTravelSeconds(jongroArrivalBus({ traTime, arrmsg }))).toBe(expected);
   });
 });
@@ -175,7 +164,6 @@ describe("toMinutes", () => {
     [94, "2분후[2번째 전]", 2],
     [176, "2분후[2번째 전]", 3],
   ])("a running bus with traTime %i and %j → %i", (traTime, arrmsg, expected) => {
-    // Act & Assert
     expect(toMinutes(jongroArrivalBus({ traTime, arrmsg }))).toBe(expected);
   });
 
@@ -185,7 +173,6 @@ describe("toMinutes", () => {
     ["20초후[1번째 전]", 1],
     ["[막차]12분후", 12],
   ])("a running bus with traTime 0 and %j reads the text → %i", (arrmsg, expected) => {
-    // Act & Assert
     expect(toMinutes(jongroArrivalBus({ traTime: 0, arrmsg }))).toBe(expected);
   });
 
@@ -196,15 +183,12 @@ describe("toMinutes", () => {
     [120, "정보없음"],
     [60, "결행"],
   ])("traTime %i with %j → null, the state wins", (traTime, arrmsg) => {
-    // Act & Assert
     expect(toMinutes(jongroArrivalBus({ traTime, arrmsg }))).toBeNull();
   });
 
   it("reads 2분후[2번째 전] with a captured traTime of 94 as 2 minutes and of 167 as 3", () => {
-    // Arrange
     const [at94, at167] = [capturedBus(arrivalsFixture.jongro07Running, "5", "1"), capturedBus(arrivalsFixture.jongro07Running, "22", "1")];
 
-    // Act & Assert
     expect([at94.arrmsg, at94.traTime, toMinutes(at94)]).toEqual(["2분후[2번째 전]", 94, 2]);
     expect([at167.arrmsg, at167.traTime, toMinutes(at167)]).toEqual(["2분후[2번째 전]", 167, 3]);
   });
@@ -212,32 +196,26 @@ describe("toMinutes", () => {
 
 describe("toStopsAway", () => {
   it("is the station's ord minus the bus's section ord", () => {
-    // Act & Assert
     expect(toStopsAway(jongroArrivalBus({ staOrd: 12, sectOrd: 10 }))).toBe(2);
   });
 
   it("matches the [N번째 전] of a captured row", () => {
-    // Arrange
     const bus = capturedBus(arrivalsFixture.jongro07Running, "16", "2");
 
-    // Act & Assert
     expect([bus.arrmsg, toStopsAway(bus)]).toEqual(["12분41초후[13번째 전]", 13]);
   });
 
   it.each([["0"], [""]])("is null without a vehicle (vehId %j)", (vehId) => {
-    // Act & Assert
     expect(toStopsAway(noArrivalBus({ vehId, staOrd: 12 }))).toBeNull();
   });
 });
 
 describe("toArrivalCarNumber", () => {
   it("is the plate's last four digits", () => {
-    // Act & Assert
     expect(toArrivalCarNumber(jongroArrivalBus({ plainNo: "서울74사1234" }))).toBe("1234");
   });
 
   it("is null without a vehicle", () => {
-    // Act & Assert
     expect(toArrivalCarNumber(capturedBus(arrivalsFixture.jongro07Waiting, "2", "2"))).toBeNull();
   });
 });
@@ -259,12 +237,10 @@ describe("toCrowding", () => {
     [0, 9, null],
     [null, 9, null],
   ])("type %j with %j on 18 seats → %j", (rerideDiv, rerideNum, expected) => {
-    // Act & Assert
     expect(toCrowding(rerideDiv, rerideNum, SEAT_COUNT)).toBe(expected);
   });
 
   it("scales with the seat count", () => {
-    // Act & Assert
     expect([toCrowding(2, 30, 20), toCrowding(2, 31, 20)]).toEqual(["normal", "crowded"]);
   });
 });
@@ -277,17 +253,14 @@ describe("toPassengerCount", () => {
     [0, 9, null],
     [null, 9, null],
   ])("type %j with %j → %j", (rerideDiv, rerideNum, expected) => {
-    // Act & Assert
     expect(toPassengerCount(jongroArrivalBus({ rerideDiv, rerideNum }))).toBe(expected);
   });
 });
 
 describe("toRealtimeArrival", () => {
   it("serves a captured 곧 도착 with traTime 112 as arriving, no minutes, 0 stops away", () => {
-    // Arrange
     const bus = capturedBus(arrivalsFixture.jongro08, "15", "1");
 
-    // Act & Assert
     expect(toRealtimeArrival(bus, SEAT_COUNT)).toEqual({
       minutes: null,
       stopsAway: 0,
@@ -301,10 +274,8 @@ describe("toRealtimeArrival", () => {
   });
 
   it("serves a captured 출발대기 bus idling at 학생회관 with a traTime as waiting, no minutes", () => {
-    // Arrange
     const bus = capturedBus(arrivalsFixture.jongro07Waiting, "7", "1");
 
-    // Act & Assert
     expect([bus.traTime, bus.sectOrd]).toEqual([484, 2]);
     expect(toRealtimeArrival(bus, SEAT_COUNT)).toEqual({
       minutes: null,
@@ -319,10 +290,8 @@ describe("toRealtimeArrival", () => {
   });
 
   it("serves a captured running bus with whole minutes and its passengers", () => {
-    // Arrange
     const bus = capturedBus(arrivalsFixture.jongro07Waiting, "12", "2");
 
-    // Act & Assert
     expect(toRealtimeArrival(bus, SEAT_COUNT)).toEqual({
       minutes: 2,
       stopsAway: 1,
@@ -336,7 +305,6 @@ describe("toRealtimeArrival", () => {
   });
 
   it("serves a phrase no pattern matches as unknown, carrying the phrase", () => {
-    // Act & Assert
     expect(toRealtimeArrival(jongroArrivalBus({ arrmsg: "결행", traTime: 300 }), SEAT_COUNT)).toMatchObject({
       state: "unknown",
       minutes: null,
@@ -374,23 +342,18 @@ describe("toStoppingStopsAway", () => {
     [26, "1", "2분34초후[0번째 전]", 0],
     [25, "2", "19분57초후[9번째 전]", 9],
   ] as const)("serves 7800's staOrd %i slot %s (%s) %i stopping stations between", (staOrd, slot, arrmsg, expected) => {
-    // Arrange
     const bus = captured7800(staOrd, slot);
 
-    // Act & Assert
     expect([bus.arrmsg, toStoppingStopsAway(bus, PASS_THROUGH_7800)]).toEqual([arrmsg, expected]);
   });
 
   it("is null at 7800's origin, where TOPIS names no vehicle for either 출발대기", () => {
-    // Act & Assert
     expect(["1", "2"].map((slot) => toStoppingStopsAway(captured7800(1, slot as "1" | "2"), PASS_THROUGH_7800))).toEqual([null, null]);
   });
 
   it("is TOPIS's own count on a route that passes through no station", () => {
-    // Arrange
     const bus = capturedBus(arrivalsFixture.jongro07Running, "16", "2");
 
-    // Act & Assert
     expect(toStoppingStopsAway(bus, NO_PASS_THROUGH)).toBe(toStopsAway(bus));
   });
 });
@@ -399,10 +362,8 @@ describe("toRouteArrival", () => {
   const ROUTE_7800 = { seatCount: 45, capabilities: { occupancy: false }, passThroughOrds: PASS_THROUGH_7800 };
 
   it("serves a captured 7800 bus with no crowding or count, its source reporting no load", () => {
-    // Arrange
     const bus = captured7800(24, "1");
 
-    // Act & Assert
     expect(toRouteArrival(bus, ROUTE_7800)).toEqual({
       minutes: 3,
       stopsAway: 1,
@@ -416,28 +377,22 @@ describe("toRouteArrival", () => {
   });
 
   it("serves the same bus's placeholder load on a route whose source reports one, so the capability alone gates it", () => {
-    // Arrange
     const bus = captured7800(24, "1");
 
-    // Act & Assert
     expect(toRouteArrival(bus, { ...ROUTE_7800, capabilities: { occupancy: true } })).toMatchObject({ crowding: "relaxed", passengerCount: 0 });
   });
 
   it("counts a bus past 7800's virtual stations by the stations it stops at", () => {
-    // Act & Assert
     expect(toRouteArrival(captured7800(31, "1"), ROUTE_7800).stopsAway).toBe(2);
   });
 
   it("reads 7800's [0번째 전] as running and its origin's 출발대기 as waiting", () => {
-    // Act & Assert
     expect([toRouteArrival(captured7800(26, "1"), ROUTE_7800).state, toRouteArrival(captured7800(1, "1"), ROUTE_7800).state]).toEqual(["running", "waiting"]);
   });
 
   it("serves a Jongro bus exactly as toRealtimeArrival does", () => {
-    // Arrange
     const bus = capturedBus(arrivalsFixture.jongro07Waiting, "12", "2");
 
-    // Act & Assert
     expect(toRouteArrival(bus, { seatCount: SEAT_COUNT, capabilities: { occupancy: true }, passThroughOrds: NO_PASS_THROUGH })).toEqual(toRealtimeArrival(bus, SEAT_COUNT));
   });
 });

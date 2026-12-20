@@ -21,22 +21,18 @@ describe("jsonBodyOptions (ADR 0023, D6)", () => {
     ["/x/miniapps/a/notifications", false],
     ["/internal/notices/dispatch-pending", false],
   ])("keeps the raw body of %s: %s", (url, kept) => {
-    // Act & Assert
     expect(rawBodyOf([ROUTE], url) !== undefined).toBe(kept);
   });
 
   it("reads a route path's other characters literally", () => {
-    // Act & Assert
     expect([rawBodyOf(["/a.b/:id"], "/a.b/1"), rawBodyOf(["/a.b/:id"], "/axb/1")].map((body) => body !== undefined)).toEqual([true, false]);
   });
 
   it("keeps no raw body when no route path is given", () => {
-    // Act & Assert
     expect(rawBodyOf([], "/miniapps/eskara-2026/notifications")).toBeUndefined();
   });
 
   it("limits every body to 100 kB", () => {
-    // Act & Assert
     expect(jsonBodyOptions([ROUTE]).limit).toBe("100kb");
   });
 });

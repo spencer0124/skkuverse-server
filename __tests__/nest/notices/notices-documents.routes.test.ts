@@ -62,20 +62,16 @@ afterAll(async () => {
 
 describe("production notice documents", () => {
   it("deserialize into the types NoticeDoc declares for the fields every read uses", () => {
-    // Act
     const shapes = documents.map((doc) => [typeof doc.articleNo, typeof doc.date, doc.crawledAt instanceof Date, doc._id instanceof BSON.ObjectId]);
 
-    // Assert
     expect(shapes).toEqual(documents.map(() => ["number", "string", true, true]));
   });
 
   it("page through GET /v2/notices one at a time, each page a published list body", async () => {
-    // Arrange
     const sourceIds = [...new Set(documents.map((doc) => doc.sourceId))].join(",");
     const served: string[] = [];
     let cursor: string | null = null;
 
-    // Act
     do {
       const query: string = `/v2/notices?sourceIds=${sourceIds}&limit=1${cursor ? `&cursor=${cursor}` : ""}`;
       const res = await request(httpServer).get(query);
@@ -85,17 +81,14 @@ describe("production notice documents", () => {
       cursor = res.body.data.nextCursor;
     } while (cursor !== null && served.length <= documents.length);
 
-    // Assert
     expect([...served].sort()).toEqual(documents.map((doc) => `${doc.sourceId}/${doc.articleNo}`).sort());
   });
 
   it.each(documents.map((doc) => [doc.sourceId, doc.articleNo] as const))(
     "serve GET /v2/notices/%s/%s as a published detail body",
     async (sourceId, articleNo) => {
-      // Act
       const res = await request(httpServer).get(`/v2/notices/${sourceId}/${articleNo}`);
 
-      // Assert
       expect(res.status).toBe(200);
       expectWire(noticeDetailV2, res.body.data);
       expect(res.body.data.articleNo).toBe(articleNo);

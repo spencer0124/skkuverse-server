@@ -73,7 +73,6 @@ function positionsOf(overlay: { geometry: { coordinates: unknown } }): [number, 
 
 describe("event overlay coordinates, end to end from the survey sheet", () => {
   it("emits every place at the coordinates the sheet recorded", async () => {
-    // Arrange
     const raw = fs.readFileSync(REAL_FILE, "utf8");
     const { docs, errors } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
 
@@ -85,11 +84,9 @@ describe("event overlay coordinates, end to end from the survey sheet", () => {
     >);
     repository.places = docs as MapPlaceDoc[];
 
-    // Act
     const { overlays: markers } = await getEventOverlays();
     const expected = sheetCoordsById();
 
-    // Assert
     expect(markers).toHaveLength(docs.length);
 
     for (const marker of markers) {
@@ -107,7 +104,6 @@ describe("event overlay coordinates, end to end from the survey sheet", () => {
   });
 
   it("puts every overlay on the Korean peninsula, not in the ocean", async () => {
-    // Arrange
     const raw = fs.readFileSync(REAL_FILE, "utf8");
     const { docs } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
 
@@ -116,10 +112,8 @@ describe("event overlay coordinates, end to end from the survey sheet", () => {
     >);
     repository.places = docs as MapPlaceDoc[];
 
-    // Act
     const { overlays: markers } = await getEventOverlays();
 
-    // Assert
     expect(markers.length).toBeGreaterThan(0);
     for (const m of markers) {
       for (const [lng, lat] of positionsOf(m)) {

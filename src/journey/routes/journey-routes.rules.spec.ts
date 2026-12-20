@@ -50,13 +50,10 @@ const stepAt = (planned: PlannedOption, index: number) => running(planned).legs[
 
 describe("planOption", () => {
   it("boards the first run catchable after the walk and the margin, timing the walk back from it", () => {
-    // Arrange
     const runs = board([departure("14:05"), departure("14:30"), departure("15:00"), departure("15:30"), departure("16:00")]);
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).board.scheduledDepartureAt).toEqual(kst("14:30"));
     expect(running(planned).leaveAt).toEqual(kst("14:23"));
     expect([stepAt(planned, 0).startAt, stepAt(planned, 0).endAt]).toEqual([kst("14:23"), kst("14:29")]);
@@ -69,39 +66,30 @@ describe("planOption", () => {
     ["when the rider is ready", "14:07:00", "14:07"],
     ["one second after", "14:07:01", "14:07"],
   ])("Catch margin: a run leaving %s is boarded only from then on", (_case, departsAt, boarded) => {
-    // Arrange
     const runs = board([{ ...departure("14:00"), board: call(new Date(`2026-10-20T${departsAt}+09:00`)) }, departure("14:30")]);
     const expected = boarded === "14:30" ? kst("14:30") : new Date(`2026-10-20T${departsAt}+09:00`);
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).board.scheduledDepartureAt).toEqual(expected);
   });
 
   it("leaves the walk and the margin before the boarding, and waits the margin from the arrival at the stop", () => {
-    // Arrange
     const runs = board([departure("14:08")]);
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(running(planned).leaveAt).toEqual(kst("14:01"));
     expect(rideOf(planned).waitSec).toBe(60);
   });
 
   it("alights by the door's call for the same run, else by the ride minutes as an estimate, and arrives after the last walk", () => {
-    // Arrange
     const withAlight = board([departure("14:30", call(kst("15:40"), { scheduledDepartureAt: null, expectedArrivalAt: kst("15:40"), basis: "estimate" }))]);
     const withoutAlight = board([departure("14:30")]);
 
-    // Act
     const joined = planOption(OPTION, context(kst("14:00"), withAlight));
     const fallback = planOption(OPTION, context(kst("14:00"), withoutAlight));
 
-    // Assert
     expect(running(joined).arriveAt).toEqual(kst("15:44"));
     expect(rideOf(fallback).alight).toMatchObject({ status: "unknown", expectedArrivalAt: kst("15:52"), basis: "estimate", runId: rideOf(fallback).board.runId });
     expect(running(fallback).arriveAt).toEqual(kst("15:56"));
@@ -124,40 +112,31 @@ describe("planOption", () => {
       ["2026-10-24T13:00:00+09:00", "a Saturday at its weekend band", 70],
       ["2026-10-09T13:00:00+09:00", "한글날, a Friday holiday, as a weekend", 70],
     ])("boarding %s (%s) rides %i minutes", (boardAt, _case, minutes) => {
-      // Arrange
       const boardAtMs = Date.parse(boardAt);
       const runs = board([{ lineId: "campus-inja", board: call(new Date(boardAtMs)), alight: null, observedAt: null }]);
 
-      // Act
       const planned = planOption(banded, context(new Date(boardAtMs - 7 * MINUTE_MS), runs));
 
-      // Assert
       expect(rideOf(planned).alight.expectedArrivalAt).toEqual(new Date(boardAtMs + minutes * MINUTE_MS));
       expect(rideOf(planned).alight.basis).toBe("estimate");
     });
 
     it("keeps the door's alight call whatever band the board falls in", () => {
-      // Arrange
       const runs = board([departure("17:00", call(kst("17:40"), { scheduledDepartureAt: null, expectedArrivalAt: kst("17:40"), basis: "estimate" }))]);
 
-      // Act
       const planned = planOption(banded, context(kst("16:53"), runs));
 
-      // Assert
       expect(rideOf(planned).alight.expectedArrivalAt).toEqual(kst("17:40"));
     });
   });
 
   it("Full bus: skips a vehicle with no seat left and boards one whose seats are unknown", () => {
-    // Arrange
     const runs = board([departure("14:20", null, { vehicleId: "full" }), departure("14:25", null, { vehicleId: "unknown" })], {
       vehicles: { full: { id: "full", occupancy: null, seatsLeft: 0, isLowFloor: null }, unknown: { id: "unknown", occupancy: null, seatsLeft: null, isLowFloor: null } },
     });
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).board.vehicleId).toBe("unknown");
     expect(rideOf(planned).vehicles.map((vehicle) => vehicle.id)).toEqual(["unknown"]);
   });
@@ -167,40 +146,31 @@ describe("planOption", () => {
     const HEADWAY = { kind: "headway", headwaySec: 600, serviceEndsAt: kst("23:00") } as const;
 
     it("lists the predicted vehicles after the boarded one, skipping a full one, at most two", () => {
-      // Arrange
       const vehicles = { a: seats("a", 3), full: seats("full", 0), b: seats("b", null), c: seats("c", 9), d: seats("d", 1) };
       const runs = board(["a", "full", "b", "c", "d"].map((id, index) => departure(`14:1${index}`, null, { vehicleId: id, basis: "provider" })), { vehicles, continuation: HEADWAY });
 
-      // Act
       const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-      // Assert
       expect([rideOf(planned).board.vehicleId, ...rideOf(planned).later.map((later) => later.vehicleId)]).toEqual(["a", "b", "c"]);
       expect(rideOf(planned).vehicles.map((vehicle) => vehicle.id)).toEqual(["a", "b", "c"]);
     });
 
     it("lists only the listed vehicle left, and nothing after a headway board, though a headway follows", () => {
-      // Arrange
       const oneLeft = board([departure("14:10", null, { vehicleId: "a" }), departure("14:20", null, { vehicleId: "b" })], { continuation: HEADWAY });
       const headwayOnly = board([departure("14:05", null, { vehicleId: "a" })], { continuation: HEADWAY });
 
-      // Act
       const [listed, headway] = [planOption(OPTION, context(kst("14:00"), oneLeft)), planOption(OPTION, context(kst("14:00"), headwayOnly))];
 
-      // Assert
       expect(rideOf(listed).later.map((later) => later.vehicleId)).toEqual(["b"]);
       expect([rideOf(headway).board.basis, rideOf(headway).later]).toEqual(["estimate", []]);
     });
   });
 
   it("Past the listed vehicles: boards half a headway after the rider is ready, as an estimate naming no vehicle", () => {
-    // Arrange
     const runs = board([departure("14:05")], { continuation: { kind: "headway", headwaySec: 600, serviceEndsAt: kst("23:00") } });
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).board).toMatchObject({ status: "unknown", expectedArrivalAt: kst("14:12"), basis: "estimate", vehicleId: null, runId: null });
   });
 
@@ -208,26 +178,20 @@ describe("planOption", () => {
     ["one second before the rider is ready", "14:06:59", "14:30:00"],
     ["when the rider is ready", "14:07:00", "14:07:00"],
   ])("Late train: boards a live run expected to arrive %s, past its scheduled departure, at that arrival", (_case, expectedAt, boardAt) => {
-    // Arrange
     const late = departure("14:05", null, { expectedArrivalAt: new Date(`2026-10-20T${expectedAt}+09:00`), basis: "provider" });
     const runs = board([late, departure("14:30")]);
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(toBoardTime(rideOf(planned).board)).toEqual(new Date(`2026-10-20T${boardAt}+09:00`));
     expect(running(planned).leaveAt).toEqual(new Date(Date.parse(`2026-10-20T${boardAt}+09:00`) - 7 * 60_000));
   });
 
   it("Ended: names the board's next service when no run is left", () => {
-    // Arrange
     const runs = board([departure("19:00")], { nextServiceAt: new Date("2026-10-21T08:00:00+09:00") });
 
-    // Act
     const planned = planOption(OPTION, context(kst("21:00"), runs));
 
-    // Assert
     expect(planned).toEqual({ status: "notRunning", reason: "ended", nextServiceAt: new Date("2026-10-21T08:00:00+09:00") });
   });
 
@@ -241,21 +205,16 @@ describe("planOption", () => {
     ["of the morning, asked one second after 03:00", "2026-10-21T03:00:01+09:00", "2026-10-21T06:00:00+09:00", "notStarted"],
     ["of the morning, asked at 04:00", "2026-10-21T04:00:00+09:00", "2026-10-21T06:00:00+09:00", "notStarted"],
   ])("Not started: with no run in the window, a next service %s is %s", (_case, nowAt, nextAt, reason) => {
-    // Arrange
     const runs = board([], { nextServiceAt: new Date(nextAt) });
 
-    // Act
     const planned = planOption(OPTION, context(new Date(nowAt), runs));
 
-    // Assert
     expect(planned).toEqual({ status: "notRunning", reason, nextServiceAt: new Date(nextAt) });
   });
 
   it("Not started: is ended with no next service known", () => {
-    // Act
     const planned = planOption(OPTION, context(kst("08:30"), board([])));
 
-    // Assert
     expect(planned).toEqual({ status: "notRunning", reason: "ended", nextServiceAt: null });
   });
 
@@ -280,10 +239,8 @@ describe("planOption", () => {
       planOption(option, { now: at("23:20"), catchMarginSec: 60, lineById: new Map([["line4", line4], ["bus7800", bus7800]]), boards: new Map([[1, subway(subwayNext)], [3, board([], { nextServiceAt: busNext })]]) });
 
     it("is ended, its next service the 4호선 boarding that reaches 7800's next first run", () => {
-      // Act
       const planned = plan(at("05:00", "21"), at("05:52", "21"));
 
-      // Assert
       expect(planned).toEqual({ status: "notRunning", reason: "ended", nextServiceAt: at("05:21", "21") });
     });
 
@@ -292,18 +249,15 @@ describe("planOption", () => {
       ["at that boarding", "05:21", "05:21"],
       ["one minute after", "05:22", "05:22"],
     ])("never names a next service before the first ride's own next run, %s", (_case, subwayNext, expected) => {
-      // Act & Assert
       expect(plan(at(subwayNext, "21"), at("05:52", "21"))).toMatchObject({ nextServiceAt: at(expected, "21") });
     });
 
     it("names no next service when the ended leg knows none", () => {
-      // Act & Assert
       expect(plan(at("05:00", "21"), null)).toEqual({ status: "notRunning", reason: "ended", nextServiceAt: null });
     });
   });
 
   it("Alight time: ends a 1호선 ride at its alight call's arrival, not its departure, and starts the walk after it there", () => {
-    // Arrange
     const at = (clock: string) => new Date(`2026-10-20T${clock}+09:00`);
     const line1: JourneyLine = { id: "line1", source: "subway", sourceLineId: "1", mode: "subway", name: { ko: "1호선", en: "Line 1", zh: "1号线" }, color: "0052A4", icon: "subway" };
     const option: JourneyOption = {
@@ -319,20 +273,16 @@ describe("planOption", () => {
     const alight = call(at("08:58:30"), { scheduledArrivalAt: at("08:58:00"), runId: "1/2026-10-20/1907" });
     const runs = board([{ lineId: "1", board: call(at("08:49:00"), { scheduledArrivalAt: at("08:48:30"), runId: "1/2026-10-20/1907" }), alight, observedAt: null }]);
 
-    // Act
     const planned = planOption(option, { now: at("08:40:00"), catchMarginSec: 60, lineById: new Map([["line1", line1]]), boards: new Map([[1, runs]]) });
 
-    // Assert
     expect(rideOf(planned).alight).toEqual(alight);
     expect([stepAt(planned, 2).startAt, stepAt(planned, 2).endAt]).toEqual([at("08:58:00"), at("09:21:00")]);
     expect(running(planned).arriveAt).toEqual(at("09:21:00"));
   });
 
   it("is unavailable when the door could not answer", () => {
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), new Error("stops unavailable")));
 
-    // Assert
     expect(planned).toEqual({ status: "notRunning", reason: "unavailable", nextServiceAt: null });
   });
 
@@ -360,10 +310,8 @@ describe("planOption", () => {
       [120, []],
       [121, []],
     ])("Tight transfer: %i s between reaching the stop and the next timetabled ride", (slackSec, warnings) => {
-      // Act
       const planned = plan(timetabled, secondRide(plusSec("14:42:00", slackSec)));
 
-      // Assert
       expect(warningsOf(planned)).toEqual(warnings);
     });
 
@@ -371,13 +319,10 @@ describe("planOption", () => {
       [149, [{ code: "connectionAtRisk", legIndex: 3 }]],
       [150, []],
     ])("At risk: %i s after a ride whose arrival is estimated from its ride minutes", (slackSec, warnings) => {
-      // Arrange
       const estimatedArrival = board([departure("14:10")]);
 
-      // Act
       const planned = plan(estimatedArrival, secondRide(plusSec("14:42:00", slackSec)));
 
-      // Assert
       expect(warningsOf(planned)).toEqual(warnings);
     });
 
@@ -385,13 +330,10 @@ describe("planOption", () => {
       [449, [{ code: "connectionAtRisk", legIndex: 3 }]],
       [450, []],
     ])("At risk: %i s after a ride boarded half a 10-minute headway after the rider is ready", (slackSec, warnings) => {
-      // Arrange
       const headway = board([], { continuation: { kind: "headway", headwaySec: 600, serviceEndsAt: kst("23:00") } });
 
-      // Act
       const planned = plan(headway, secondRide(plusSec("14:43:00", slackSec)));
 
-      // Assert
       expect(rideOf(planned).board.expectedArrivalAt).toEqual(at("14:11:00"));
       expect(warningsOf(planned)).toEqual(warnings);
     });
@@ -401,18 +343,14 @@ describe("planOption", () => {
       ["an estimate of a named run", { basis: "estimate", runId: "run-1" }, 150, []],
       ["a headway estimate, which names no run to miss", { basis: "estimate", runId: null, vehicleId: null }, 149, []],
     ] as const)("At risk: boarding %s %i s after reaching the stop", (_case, extra, slackSec, warnings) => {
-      // Act
       const planned = plan(timetabled, secondRide(plusSec("14:42:00", slackSec), extra));
 
-      // Assert
       expect(warningsOf(planned)).toEqual(warnings);
     });
 
     it("warns of no first ride, which no ride before it can make the rider miss", () => {
-      // Act
       const planned = planOption(OPTION, context(kst("14:00"), board([departure("14:08", null, { basis: "estimate" })])));
 
-      // Assert
       expect([rideOf(planned).waitSec, running(planned).warnings]).toEqual([60, []]);
     });
   });
@@ -425,7 +363,6 @@ describe("planOption: a ride's upcoming calls at its board stop, counted from no
   const upcomingOf = (planned: PlannedOption) => rideOf(planned).upcoming.map((upcoming) => toBoardTime(upcoming));
 
   it("lists a later ride's next calls from now, before the call the connection boards", () => {
-    // Arrange
     const twoRides: JourneyOption = {
       ...OPTION,
       legs: [
@@ -437,10 +374,8 @@ describe("planOption: a ride's upcoming calls at its board stop, counted from no
     const first = board([departure("14:10", call(kst("14:40"), { scheduledDepartureAt: null, scheduledArrivalAt: kst("14:40") }))]);
     const second = board([departure("14:05"), departure("14:20"), departure("14:50"), departure("15:20")]);
 
-    // Act
     const planned = planOption(twoRides, { now: kst("14:00"), catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, first], [2, second]]) });
 
-    // Assert
     const secondRide = running(planned).legs[2] as PlannedRide;
     expect(secondRide.board.scheduledDepartureAt).toEqual(kst("14:50"));
     expect(secondRide.upcoming.map((upcoming) => upcoming.scheduledDepartureAt)).toEqual([kst("14:05"), kst("14:20")]);
@@ -451,37 +386,28 @@ describe("planOption: a ride's upcoming calls at its board stop, counted from no
     ["at now", "14:00:00", ["14:00:00", "14:00:01"]],
     ["one second after now", "14:00:01", ["14:00:01", "14:00:02"]],
   ])("counts a call boarding %s, at most two, with no catch margin", (_case, firstAt, expected) => {
-    // Arrange
     const times = [...new Set([firstAt, "14:00:00", "14:00:01", "14:00:02", "14:30:00"])].filter((time) => time >= firstAt);
     const runs = board(times.map((time) => ({ lineId: "campus-inja", board: call(at(time)), alight: null, observedAt: null })));
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(upcomingOf(planned)).toEqual(expected.map(at));
   });
 
   it("leaves out a call that has left before now", () => {
-    // Arrange
     const runs = board([{ lineId: "campus-inja", board: call(at("13:59:59")), alight: null, observedAt: null }, departure("14:30")]);
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(upcomingOf(planned)).toEqual([kst("14:30")]);
   });
 
   it("skips a vehicle with no seat left, counts unknown seats, and serves each upcoming vehicle once", () => {
-    // Arrange
     const vehicles = { full: seats("full", 0), unknown: seats("unknown", null), seated: seats("seated", 4) };
     const runs = board([["full", "14:01"], ["unknown", "14:02"], ["seated", "14:10"]].map(([id, time]) => departure(time!, null, { vehicleId: id!, basis: "provider" })), { vehicles });
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).upcoming.map((upcoming) => upcoming.vehicleId)).toEqual(["unknown", "seated"]);
     expect(rideOf(planned).board.vehicleId).toBe("seated");
     expect(rideOf(planned).vehicles.map((vehicle) => vehicle.id)).toEqual(["seated", "unknown"]);
@@ -491,10 +417,8 @@ describe("planOption: a ride's upcoming calls at its board stop, counted from no
     ["a board with only a headway past the listed vehicles", board([], { continuation: HEADWAY })],
     ["a board with nothing listed from now", board([departure("13:30")], { continuation: HEADWAY })],
   ])("is empty for %s, naming no headway estimate", (_case, runs) => {
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect([rideOf(planned).board.basis, rideOf(planned).upcoming]).toEqual(["estimate", []]);
   });
 });
@@ -507,13 +431,10 @@ describe("planOption: a ride's stops between its board and alight stops", () => 
     ["none listed when the door lists none between", [], []],
     ["null when the door cannot list them", undefined, null],
   ])("are %s", (_case, stops, expected) => {
-    // Arrange
     const runs = board([departure("14:30")], stops === undefined ? {} : { stops });
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).stops).toEqual(expected);
   });
 
@@ -521,13 +442,10 @@ describe("planOption: a ride's stops between its board and alight stops", () => 
     ["Per run: the boarded run's own stops, not a later run's", [PASSED], [PASSED]],
     ["null when the door cannot list the boarded run's", null, null],
   ])("are %s", (_case, boardedStops, expected) => {
-    // Arrange
     const runs = board([{ ...departure("14:30"), stops: boardedStops }, { ...departure("15:00"), stops: [] }]);
 
-    // Act
     const planned = planOption(OPTION, context(kst("14:00"), runs));
 
-    // Assert
     expect(rideOf(planned).stops).toEqual(expected);
   });
 });
@@ -539,7 +457,6 @@ describe("toLegBasis", () => {
     ["provider", "estimate", "estimate"],
     ["estimate", "timetable", "estimate"],
   ] as const)("is %s and %s → %s", (boardBasis, alightBasis, expected) => {
-    // Act & Assert
     expect(toLegBasis(call(kst("14:00"), { basis: boardBasis }), call(kst("15:00"), { basis: alightBasis }))).toBe(expected);
   });
 });
@@ -549,10 +466,8 @@ describe("toOptionOrder", () => {
   const ended: PlannedOption = { status: "notRunning", reason: "ended", nextServiceAt: null };
 
   it("runs options by arrival, data order breaking a tie, then the ones not running in data order", () => {
-    // Act
     const order = toOptionOrder([ended, runningAt("15:56"), runningAt("15:10"), { ...ended, reason: "unavailable" }, runningAt("15:10")]);
 
-    // Assert
     expect(order).toEqual([2, 4, 1, 0, 3]);
   });
 });

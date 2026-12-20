@@ -44,14 +44,11 @@ const buildArgs = (file: string): string[] => ["--file", file, "--osm", path.joi
 
 describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
   it("Rebuild from OSM: rewrites data.corridor and data.probeRoutes in place, keeping data.entryExit and the pull's revision", () => {
-    // Arrange
     const file = pulledWorkingFile();
     const laneFilesBefore = fs.readdirSync(LANE_DIR);
 
-    // Act
     const run = runBuilder(buildArgs(file));
 
-    // Assert
     expect(run).toMatchObject({ status: 0, stderr: "" });
     const written = JSON.parse(fs.readFileSync(file, "utf8"));
     expect(Object.keys(written)).toEqual(["dataset", "target", "baseRevision", "pulledAt", "data"]);
@@ -82,59 +79,47 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
   });
 
   it("--dry-run prints the summary and writes nothing", () => {
-    // Arrange
     const file = pulledWorkingFile();
     const before = fs.readFileSync(file, "utf8");
 
-    // Act
     const run = runBuilder([...buildArgs(file), "--dry-run"]);
 
-    // Assert
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("boundaries: 한남IC 0, 반포IC 2224");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
   it("refuses a file without the working-file wrapper, writing nothing", () => {
-    // Arrange
     const file = path.join(dir, "plain.json");
     fs.writeFileSync(file, JSON.stringify(corridorFixture()));
     const before = fs.readFileSync(file, "utf8");
 
-    // Act
     const run = runBuilder(buildArgs(file));
 
-    // Assert
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("is not a working file written by `pull`");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
   it("refuses a working file of another dataset, writing nothing", () => {
-    // Arrange
     const file = pulledWorkingFile({ ...PULLED, dataset: "skku-rest-days" }, { "09-25": "건학기념일" });
     const before = fs.readFileSync(file, "utf8");
 
-    // Act
     const run = runBuilder(buildArgs(file));
 
-    // Assert
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("holds skku-rest-days, not bus-lane-corridor");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
   it("refuses a file that does not exist, naming the pull that writes it", () => {
-    // Act
     const run = runBuilder(buildArgs(path.join(dir, "missing.json")));
 
-    // Assert
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("run `pull` first");
   });
 
   it("--check-probe projects the saved bus positions onto the working file's corridor", () => {
-    // Arrange
     const file = pulledWorkingFile();
     runBuilder(buildArgs(file));
     const positions = path.join(dir, "positions");
@@ -144,10 +129,8 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
       fs.writeFileSync(path.join(positions, `buspos-${routeId}.json`), JSON.stringify({ msgHeader: { headerCd: "0" }, msgBody: { itemList: items } }));
     }
 
-    // Act
     const run = runBuilder(["--file", file, "--topis-dir", SOURCES, "--check-probe", positions]);
 
-    // Assert
     expect(run).toMatchObject({ status: 0, stderr: "" });
     expect(run.stdout).toContain("8800 8800-1 sect 4 (반포IC → 양재IC) southbound 0 m off, along 5560 m");
     expect(run.stdout).toContain('{"inRange":1,"onCorridor":1,"maxDistanceM":0,"wrongSide":0}');

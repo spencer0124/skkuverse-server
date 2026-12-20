@@ -52,14 +52,11 @@ afterAll(async () => {
 
 describe("an upstream whose header block folds a line", () => {
   it("serves the file with its type, as a browser shows it", async () => {
-    // Arrange
     const upstream = await servers.serve((req) => req.socket.end(Buffer.concat([Buffer.from(FOLDED_HEADER_BLOCK), FILE])));
     const url = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/upload/Recruit/poster.jpg`;
 
-    // Act
     const res = await request(httpServer).get(PROXY).query({ url });
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toBe("image/jpeg");
     expect(res.headers["content-disposition"]).toBe("inline");

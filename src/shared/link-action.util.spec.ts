@@ -23,12 +23,10 @@ describe("isBrokenLinkAction", () => {
     ["route", "", true],
     ["route", "/search\n", true],
   ] as const)("%s %p: broken is %p", (actionType, actionValue, expected) => {
-    // Act & Assert
     expect(isBrokenLinkAction({ actionType, actionValue }, registry)).toBe(expected);
   });
 
   it("finds nothing broken in an item without an action", () => {
-    // Act & Assert
     expect(isBrokenLinkAction({}, registry)).toBe(false);
   });
 });
@@ -50,7 +48,6 @@ describe("toLinkProblem", () => {
     ["route", "//evil.com", "route-not-allowed"],
     ["route", "", "route-not-allowed"],
   ] as const)("on the web view origin, %s %j is %p", (actionType, actionValue, expected) => {
-    // Act & Assert
     expect(toLinkProblem(actionType, actionValue, ownOrigin)).toBe(expected);
   });
 
@@ -63,7 +60,6 @@ describe("toLinkProblem", () => {
     ["route", "/campus", null],
     ["route", "/notices", "route-not-allowed"],
   ] as const)("on any https URL, %s %j is %p", (actionType, actionValue, expected) => {
-    // Act & Assert
     expect(toLinkProblem(actionType, actionValue, anyHttps)).toBe(expected);
   });
 
@@ -73,20 +69,17 @@ describe("toLinkProblem", () => {
     ["route", "/campus\n", "route-not-allowed"],
     ["route", " /campus", "route-not-allowed"],
   ] as const)("refuses whitespace or an empty value before the policy decides: %s %j is %p", (actionType, actionValue, expected) => {
-    // Act & Assert
     expect(toLinkProblem(actionType, actionValue, acceptsAnything)).toBe(expected);
   });
 });
 
 describe("toServedActionValue", () => {
   it("serves a web view link absolute and any other link as it is", () => {
-    // Act & Assert
     expect(toServedActionValue("webview", "/skku/lostandfound")).toBe(`${WEBVIEW_ORIGIN}/skku/lostandfound`);
     expect(toServedActionValue("external", "https://evil.com/x")).toBe("https://evil.com/x");
   });
 
   it("throws on a web view link its check would have refused, rather than serving it raw", () => {
-    // Act & Assert
     expect(() => toServedActionValue("webview", "https://evil.com/x")).toThrow(/toWebviewUrl refuses it/);
   });
 });

@@ -86,7 +86,6 @@ function runs(serviceId: string): string[] {
 
 describe("commute timetable (spec scenarios: departure → arrival per run)", () => {
   it("정자", () => {
-    // Act & Assert
     expect(runs("commute-jeongja")).toEqual([
       "up 07:45→07:48→08:25", "up 09:20→09:23→10:05", "up 11:00→11:03→11:45",
       "down 16:30→?→17:15", "down 18:30→?→19:15", "down 20:30→?→21:15",
@@ -94,17 +93,14 @@ describe("commute timetable (spec scenarios: departure → arrival per run)", ()
   });
 
   it("잠실: 하교 drops at 복정, 가락시장 and 송파 before 잠실 (the school publishes no time for them)", () => {
-    // Act & Assert
     expect(runs("commute-jamsil")).toEqual(["up 07:30→08:40", "up 10:20→11:40", "down 18:00→?→?→?→19:20", "down 21:00→?→?→?→22:20"]);
   });
 
   it("도곡", () => {
-    // Act & Assert
     expect(runs("commute-dogok")).toEqual(["up 07:40→08:45", "up 09:40→10:15", "down 16:30→17:45", "down 18:45→20:30"]);
   });
 
   it("강남·양재: one row per bus — 강남, then 양재, then campus; 하교 drops at 양재 (5 min before 강남), then 강남", () => {
-    // Act & Assert
     expect(runs("commute-gangnam-yangjae")).toEqual([
       "up 07:40→07:45→08:45",
       "up 08:55→09:00→10:15",
@@ -118,7 +114,6 @@ describe("commute timetable (spec scenarios: departure → arrival per run)", ()
   });
 
   it("광교중앙", () => {
-    // Act & Assert
     expect(runs("commute-gwanggyo")).toEqual([
       "up 08:00→08:35", "up 08:30→09:05", "up 09:00→09:35", "up 09:30→10:05", "up 10:00→10:35", "up 10:30→11:05",
       "down 16:30→17:05", "down 17:00→17:35", "down 17:30→18:05", "down 18:00→18:35", "down 18:30→19:05", "down 19:00→19:35",
@@ -126,15 +121,12 @@ describe("commute timetable (spec scenarios: departure → arrival per run)", ()
   });
 
   it("keeps the 양재 time in notes for clients that do not read stopTimes", () => {
-    // Act
     const gy = commuteDocs.find((d) => d.serviceId === "commute-gangnam-yangjae")!;
 
-    // Assert
     for (const e of gy.entries.filter((x) => x.routeType === "up")) expect(e.notes).toBe(`양재역 ${e.stopTimes![1]}`);
   });
 
   it("one bus per run, weekdays only, over the pilot window", () => {
-    // Act & Assert
     expect(commuteDocs).toHaveLength(5);
     for (const doc of commuteDocs) {
       expect(doc.days).toEqual([1, 2, 3, 4, 5]);
@@ -153,19 +145,15 @@ function commute(lang: "ko" | "en" | "zh" = "ko"): Group & { screen: Record<stri
 
 describe("commute group config", () => {
   it("labels every route in five Korean characters or fewer, for v1 segmented controls", () => {
-    // Act
     const labels = commute("ko").screen.services.map((s: { label: string }) => s.label);
 
-    // Assert
     expect(labels).toEqual(["정자", "잠실", "도곡", "강남·양재", "광교중앙"]);
     for (const label of labels) expect([...label].length).toBeLessThanOrEqual(5);
   });
 
   it("is labeled 자과캠 통학 셔틀버스 and has a badge for each direction", () => {
-    // Act
     const group = commute("ko");
 
-    // Assert
     expect(group.label).toBe("자과캠 통학 셔틀버스");
     expect(group.screen.routeBadges.map((b: { id: string; label: string }) => `${b.id}:${b.label}`)).toEqual([
       "up:등교",
@@ -174,7 +162,6 @@ describe("commute group config", () => {
   });
 
   it("translates every label it serves", () => {
-    // Act & Assert
     for (const lang of ["en", "zh"] as const) {
       const group = commute(lang);
       const texts = [group.label, ...group.screen.services.map((s: { label: string }) => s.label)];
@@ -193,23 +180,19 @@ describe("commute card visibility", () => {
   };
 
   it("is absent the minute before it opens, 2026-10-12 11:55 KST", async () => {
-    // Act & Assert
     expect(await listedAt("2026-10-11T15:00:00.000Z")).toBe(false);
     expect(await listedAt("2026-10-12T02:54:00.000Z")).toBe(false);
   });
 
   it("is present from 2026-10-12 11:55 KST, a week before the first run", async () => {
-    // Act & Assert
     expect(await listedAt("2026-10-12T02:55:00.000Z")).toBe(true);
   });
 
   it("stays present into the first run, Monday 2026-10-19", async () => {
-    // Act & Assert
     expect(await listedAt("2026-10-18T15:00:00.000Z")).toBe(true);
   });
 
   it("is present until the end of the last day", async () => {
-    // Act & Assert
     expect(await listedAt("2026-12-18T14:59:00.000Z")).toBe(true);
     expect(await listedAt("2026-12-18T15:00:00.000Z")).toBe(false);
   });
@@ -236,20 +219,16 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   const brief = (seq: SeqStop[]) => seq.map((st) => `${st.action}:${st.label}:${st.timing}`);
 
   it("정자 boarding: the run boards at 정자역 3번 출구, then 미금역 8번 출구, and arrives at N센터 앞, the first campus drop point (estimated); 하교 drops at 미금역, then 정자역 2번 출구 앞", async () => {
-    // Act
     const seq = sequences("commute-jeongja");
 
-    // Assert
     expect(brief(seq.up!)).toEqual(["board:정자역 3번 출구:scheduled", "board:미금역 8번 출구:scheduled", "alight:N센터 앞:estimated"]);
     expect(stopById(seq.up![0]!.stopId!)).toMatchObject({ name: "정자역 3번 출구", detail: "파리바게뜨 앞" });
     expect(brief(seq.down!)).toEqual(["board:N센터 맞은편:scheduled", "alight:미금역:estimated", "alight:정자역 2번 출구 앞:estimated"]);
   });
 
   it("강남·양재: 등교 boards at 강남, then 양재; 하교 drops at 양재, then 강남", async () => {
-    // Act
     const seq = sequences("commute-gangnam-yangjae");
 
-    // Assert
     expect(brief(seq.up!)).toEqual([
       "board:강남역 5번 출구:scheduled",
       "board:양재역 2번 출구:scheduled",
@@ -263,7 +242,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("Drop-off sequence: every 등교 run ends at the N센터 catalog stop, the first drop point its estimate times, with the campus stops in order as detail", async () => {
-    // Act & Assert
     for (const s of services()) {
       const last = s.stopSequences.up!.at(-1)!;
       expect(last).toMatchObject({ action: "alight", timing: "estimated", stopId: "nsc-n-center", label: "N센터 앞", detail: CAMPUS_SEQUENCE });
@@ -272,12 +250,10 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("하교 drop-off spots match the school's 2026-10-08 answer, with the stops 잠실 added on 2026-11-09 and 정자 on 2026-11-10", async () => {
-    // Act
     const drops = Object.fromEntries(
       services().map((s) => [s.serviceId, s.stopSequences.down!.filter((st) => st.action === "alight").map((st) => st.label)]),
     );
 
-    // Assert
     expect(drops).toEqual({
       "commute-jeongja": ["미금역", "정자역 2번 출구 앞"],
       "commute-jamsil": ["복정역", "가락시장역", "송파역", "잠실역 5번 출구 앞"],
@@ -288,10 +264,8 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("Drop-off with its exit: 정자's 하교 drop-off is a catalog stop with exit 2 and no walk", async () => {
-    // Act
     const last = sequences("commute-jeongja").down!.at(-1)!;
 
-    // Assert
     expect(last.stopId).toBe("jeongja-exit2");
     const stop = stopById(last.stopId!);
     expect(stop.coords).toBeDefined();
@@ -300,19 +274,15 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("Drop-off on a median bus lane: the 강남역 bus stop has coordinates and a pin-only map", async () => {
-    // Arrange
     const gangnam = sequences("commute-gangnam-yangjae").down!.at(-1)!;
 
-    // Act
     const stop = stopById(gangnam.stopId!);
 
-    // Assert
     expect(stop.coords).toBeDefined();
     expect(guideMapOf(stop.id)).toEqual({ markers: [], paths: [] });
   });
 
   it("every 하교 drop-off is a catalog stop in front of the exit its name gives, with no walk and no photo, or a via stop with no map", async () => {
-    // Act & Assert
     for (const s of services()) {
       for (const st of s.stopSequences.down!.filter((x) => x.action === "alight")) {
         const stop = stopById(st.stopId!);
@@ -341,10 +311,8 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("Station stop in English: its en photo, a street view link, and a map with the exit and a walk to the stop", async () => {
-    // Act
     const stationIds = ["jeongja-exit3", "jamsil-exit4", "dogok-exit1", "gangnam-exit5", "yangjae-exit2", "gwanggyo-exit4"];
 
-    // Assert
     expect(stops("en").map((s) => s.id)).toEqual(expect.arrayContaining([...stationIds, "nsc-opposite"]));
     for (const id of stationIds) {
       const stop = stopById(id, "en");
@@ -362,7 +330,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("정자역 3번 출구 in English: the exit marker reads Exit 3", async () => {
-    // Act & Assert
     expect(guideMapOf("jeongja-exit3", "en").markers[0]).toEqual({
       id: "exit3",
       kind: "subwayExit",
@@ -373,7 +340,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("Campus stop: the original photo in any language, a street view link, a pin-only map", async () => {
-    // Act & Assert
     for (const lang of ["ko", "en", "zh"] as const) {
       const stop = stopById("nsc-opposite", lang);
       expect(stop.photoUrl).toMatch(/^https:\/\/media\.skkuverse\.com\/commute\/stops\/nsc-opposite\/original-[0-9a-f]{8}\.jpg$/);
@@ -383,11 +349,9 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("notes for the timetable's notes column: station or 자과캠, with 탑승/하차", async () => {
-    // Act
     const notes = (serviceId: string, rt: string, lang: "ko" | "en" | "zh" = "ko") =>
       sequences(serviceId, lang)[rt]!.map((st) => (st as SeqStop & { note?: string }).note);
 
-    // Assert
     expect(notes("commute-gangnam-yangjae", "up")).toEqual(["강남역 탑승", "양재역 탑승", "자과캠 하차"]);
     expect(notes("commute-gangnam-yangjae", "down")).toEqual(["자과캠 탑승", "양재역 하차", "강남역 하차"]);
     expect(notes("commute-gangnam-yangjae", "up", "en")).toEqual(["Board · Gangnam Stn.", "Board · Yangjae Stn.", "Get off · NSC"]);
@@ -406,7 +370,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
   });
 
   it("labels translate with the request language", async () => {
-    // Act & Assert
     expect(sequences("commute-gangnam-yangjae", "en").up!.map((st) => st.label)).toEqual([
       "Gangnam Stn. Exit 5",
       "Yangjae Stn. Exit 2",
@@ -419,10 +382,8 @@ describe("commute arrival estimates", () => {
   const COMMUTE_IDS = ["commute-jeongja", "commute-jamsil", "commute-dogok", "commute-gangnam-yangjae", "commute-gwanggyo"];
 
   it("opts every commute service's 등교 and 하교 runs in to estimates", async () => {
-    // Act
     const optIns = storedBusStopsService().etaOptIns();
 
-    // Assert
     for (const serviceId of COMMUTE_IDS) expect(optIns.get(serviceId)).toEqual(["up", "down"]);
   });
 });
@@ -511,10 +472,8 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
     ["zh", "亭子站"],
     ["fr", "정자역"],
   ])("Station title in %s: jeongja-exit2 links jeongja as %s", async (lang, title) => {
-    // Act
     const res = await request(httpServer).get("/bus/config/commute").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     const stop = (res.body.data.screen.stops as Stop[]).find((s) => s.id === "jeongja-exit2");
     expect(stop?.subwayStation).toEqual({ id: "jeongja", title });
@@ -522,19 +481,15 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
   });
 
   it("names the station on every commute stop at a served one, boarding and drop-off alike, and on no campus or via stop", async () => {
-    // Act
     const stops = await commuteStops("ko");
 
-    // Assert
     expect(stops.filter((s) => s.subwayStation).map((s) => [s.id, s.subwayStation!.id]).sort()).toEqual([...STATION_STOPS].sort());
     expect(stops.filter((s) => !s.subwayStation).map((s) => s.id).sort()).toEqual(["bokjeong", "garak-market", "migeum", "migeum-exit8", "nsc-n-center", "nsc-opposite", "songpa"]);
   });
 
   it("Stop away from the subway: no stop of any group but the commute station stops carries the key", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config").set("Accept-Language", "ko");
 
-    // Assert
     expect(res.status).toBe(200);
     const stops = (res.body.data.groups as Array<{ screen: { stops?: Stop[] } }>).flatMap((group) => group.screen.stops ?? []);
     for (const id of ["nsc-n-center", "nsc-opposite", "hssc-bus-lot", "hssc-600th"]) {
@@ -546,16 +501,13 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
   });
 
   it.each(["ko", "en", "zh"])("Same title as the transit tab, and the linked station serves arrivals (%s)", async (lang) => {
-    // Arrange
     const transit = await request(httpServer).get("/ui/home/transit").set("Accept-Language", lang);
     expect(transit.status).toBe(200);
     const items = (transit.body.data.sections as Array<{ items: TransitItem[] }>).flatMap((section) => section.items.flatMap((item) => [item, ...(item.items ?? [])]));
     const transitTitleById = new Map(items.filter((item) => item.kind === "subway").map((item) => [item.stationId, item.title]));
 
-    // Act
     const links = (await commuteStops(lang)).flatMap((stop) => (stop.subwayStation ? [stop.subwayStation] : []));
 
-    // Assert
     expect(links).toHaveLength(STATION_STOPS.length);
     for (const link of links) {
       expect([link.id, link.title]).toEqual([link.id, transitTitleById.get(link.id)]);

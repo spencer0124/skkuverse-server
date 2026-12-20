@@ -30,10 +30,8 @@ export function describeMiniAppPushAuthorizerContract(make: (deps: PerimeterDeps
 
     describe.each(PUSH_SCOPES)("under %s", (scope) => {
       it.each(CASES)("answers %s from %s with a well-formed decision, without throwing", async (_call, _sender, request, rawBody, credentials) => {
-        // Act
         const decision = Promise.resolve().then(() => make(perimeterTestDeps()).authorize({ senderId: "mukja", scope, request, rawBody, credentials }));
 
-        // Assert
         await expect(decision.then(isWellFormed)).resolves.toBe(true);
       });
     });

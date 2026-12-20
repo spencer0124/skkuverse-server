@@ -11,25 +11,20 @@ const CAPTURED_IMAGE = {
 
 describe("bannerImageFile", () => {
   it("parses a banner of the campus-banners dataset", () => {
-    // Act & Assert
     expect(bannerImageFile.safeParse(CAPTURED_IMAGE).success).toBe(true);
   });
 
   it.each(["type", "id", "imageUrl", "alt"])("refuses a banner without its %s", (field) => {
-    // Arrange
     const rest: Record<string, unknown> = { ...CAPTURED_IMAGE };
     delete rest[field];
 
-    // Act & Assert
     expect(bannerImageFile.safeParse(rest).success).toBe(false);
   });
 
   it.each(["actionType", "actionValue", "startAt", "endAt"])("accepts a banner without its %s", (field) => {
-    // Arrange
     const rest: Record<string, unknown> = { ...CAPTURED_IMAGE };
     delete rest[field];
 
-    // Act & Assert
     expect(bannerImageFile.safeParse(rest).success).toBe(true);
   });
 });
@@ -45,15 +40,12 @@ describe("carouselFields", () => {
     [MAX_AUTO_ROTATE_SEC + 1, false],
     [2.5, false],
   ])("takes an autoRotateSec of %p: %p", (sec, expected) => {
-    // Act & Assert
     expect(carouselFields.autoRotateSec.safeParse(sec).success).toBe(expected);
   });
 
   it("names the allowed rotations when it refuses one", () => {
-    // Act
     const parsed = carouselFields.autoRotateSec.safeParse(MAX_AUTO_ROTATE_SEC + 1);
 
-    // Assert
     expect(parsed.error?.issues.map((issue) => issue.message)).toEqual([
       `must be 0 (off) or a whole number from ${MIN_AUTO_ROTATE_SEC} to ${MAX_AUTO_ROTATE_SEC}`,
     ]);

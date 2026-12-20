@@ -66,7 +66,6 @@ describe("short name rule applies as specified", () => {
   const file = "src/x/x.mapper.ts";
 
   it("allows a one-letter parameter of a short callback, destructured or not, a loop counter and an index key", () => {
-    // Arrange
     const source = [
       "const ids = xs.map((b) => b.id);",
       "const keys = Object.entries(o2).map(([k, v]) => `${k}=${v}`);",
@@ -78,12 +77,10 @@ describe("short name rule applies as specified", () => {
       "const ignored = xs.map((_) => 1);",
     ].join("\n");
 
-    // Act & Assert
     expect(shortNameViolations(file, source)).toEqual([]);
   });
 
   it("refuses a one-letter variable, function parameter, long callback parameter, loop binding and function", () => {
-    // Arrange
     const source = [
       "const c = getClient();",
       "function windowIssues(o: Option, index: number): string[] { return []; }",
@@ -96,10 +93,8 @@ describe("short name rule applies as specified", () => {
       "function t(key: string): string { return key; }",
     ].join("\n");
 
-    // Act
     const violations = shortNameViolations(file, source);
 
-    // Assert
     expect(violations).toEqual([
       `${file}: c (line 1)`,
       `${file}: o (line 2)`,
@@ -112,13 +107,10 @@ describe("short name rule applies as specified", () => {
 
 describe("names in the module scopes", () => {
   it("are one letter only in short callbacks", () => {
-    // Arrange
     const files = sourceFiles().filter((f) => moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act
     const violations = files.flatMap((f) => shortNameViolations(f, readSource(f)).map((v) => v.replace(/ \(line \d+\)$/, "")));
 
-    // Assert
     expectExempted("short-names", [...new Set(violations)]);
   });
 });

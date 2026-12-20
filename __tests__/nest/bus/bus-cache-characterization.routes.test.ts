@@ -190,7 +190,6 @@ function get(path: string): request.Test {
 
 describe("bus_cache between a poller process and an api replica", () => {
   it("registers the realtime pollers under the names the registry reports", () => {
-    // Assert
     expect([...pollers.keys()].filter((n) => !n.startsWith("shuttle-eta")).sort()).toEqual([
       "gbis-seats-7800",
       "hssc",
@@ -206,11 +205,9 @@ describe("bus_cache between a poller process and an api replica", () => {
   });
 
   it("stores an HSSC tick under `hssc` and the api replica serves it on /bus/realtime/data/hssc", async () => {
-    // Act
     await tick("hssc");
     const res = await get("/bus/realtime/data/hssc");
 
-    // Assert
     expect(await busCache.findOne({ _id: "hssc" as never })).toEqual({
       _id: "hssc",
       _updatedAt: NOW,
@@ -251,24 +248,19 @@ describe("bus_cache between a poller process and an api replica", () => {
   });
 
   it("stores an empty HSSC tick as [] and serves no buses", async () => {
-    // Arrange
     upstream.hssc = [];
 
-    // Act
     await tick("hssc");
     const res = await get("/bus/realtime/data/hssc");
 
-    // Assert
     expect(await busCache.findOne({ _id: "hssc" as never })).toEqual({ _id: "hssc", _updatedAt: NOW, data: [] });
     expect(res.body.data.buses).toEqual([]);
   });
 
   it("stores a Jongro tick under jongro_locations_07 and jongro_stations_07 and serves both on /bus/realtime/data/jongro07", async () => {
-    // Act
     await tick("jongro-07");
     const res = await get("/bus/realtime/data/jongro07");
 
-    // Assert
     const running5537 = (minutes: number, stopsAway: number, message: string) => ({
       minutes,
       stopsAway,
@@ -376,29 +368,24 @@ describe("bus_cache between a poller process and an api replica", () => {
   });
 
   it("serves no bus when bus_cache holds nothing", async () => {
-    // Act
     const [hssc, jongro] = await Promise.all([get("/bus/realtime/data/hssc"), get("/bus/realtime/data/jongro07")]);
 
-    // Assert
     expect(hssc.body.data).toEqual({ groupId: "hssc", buses: [], stationEtas: [] });
     expect(jongro.body.data).toEqual({ groupId: "jongro07", buses: [], stationEtas: [], stationsVersion: "0346768f2b776f45" });
     expect(upstream.requests).toEqual([]);
   });
 
   it("keeps a bus_cache read in replica memory for 5 seconds", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW, doNotFake: [...DO_NOT_FAKE] });
     await get("/bus/realtime/data/hssc");
     await tick("hssc");
 
-    // Act
     const sameInstant = await get("/bus/realtime/data/hssc");
     jest.setSystemTime(NOW.getTime() + 4_999);
     const justBefore = await get("/bus/realtime/data/hssc");
     jest.setSystemTime(NOW.getTime() + 5_000);
     const atExpiry = await get("/bus/realtime/data/hssc");
 
-    // Assert
     expect([sameInstant, justBefore, atExpiry].map((r) => r.body.meta.totalBuses)).toEqual([0, 0, 2]);
   });
 });
@@ -414,10 +401,8 @@ describe("bus_cache when the upstreams list no bus", () => {
   });
 
   it("writes an empty value under every key", async () => {
-    // Act
     await tickAll();
 
-    // Assert
     expect(await busCache.find({}).sort({ _id: 1 }).toArray()).toEqual([
       { _id: "hssc", _updatedAt: NOW, data: [] },
       { _id: "jongro_locations_02", _updatedAt: NOW, data: [] },
@@ -428,31 +413,25 @@ describe("bus_cache when the upstreams list no bus", () => {
   });
 
   it("serves byte for byte what the api replica served with the keys missing", async () => {
-    // Arrange
     const missing = await Promise.all(PATHS.map((path) => get(path)));
     await tickAll();
     jest.setSystemTime(NOW.getTime() + 5_000);
 
-    // Act
     const written = await Promise.all(PATHS.map((path) => get(path)));
 
-    // Assert
     expect(written.map((res) => [res.status, res.headers["cache-control"], res.text])).toEqual(
       missing.map((res) => [res.status, res.headers["cache-control"], res.text]),
     );
   });
 
   it("logs no bus.cache.missing once the pollers have written", async () => {
-    // Arrange
     const logger = require("../../../src/infra/logger") as { warn: (...args: unknown[]) => void };
     const warn = jest.spyOn(logger, "warn");
 
     try {
-      // Act
       await tickAll();
       await Promise.all(PATHS.map((path) => get(path)));
 
-      // Assert
       expect(warn.mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.cache.missing")).toEqual([]);
     } finally {
       warn.mockRestore();
@@ -469,14 +448,11 @@ describe("the deprecated realtime route's body, byte for byte", () => {
   ];
 
   it("serves the HSSC buses of a tick with a layover as it did before the live route", async () => {
-    // Arrange
     upstream.hssc = LAYOVER_ITEMS;
     await tick("hssc");
 
-    // Act
     const res = await get("/bus/realtime/data/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(
       '{"meta":{"lang":"ko","currentTime":"10:00 AM","totalBuses":3,"serverNow":"2026-10-20T10:00:00+09:00"},"data":{"groupId":"hssc","buses":[{"stationIndex":1,"carNumber":"0000","estimatedTime":30,"kind":"estimated"},{"stationIndex":7,"carNumber":"0000","estimatedTime":120,"kind":"estimated"},{"stationIndex":0,"carNumber":"0000","estimatedTime":120,"kind":"estimated"}],"stationEtas":[]}}',
@@ -484,14 +460,11 @@ describe("the deprecated realtime route's body, byte for byte", () => {
   });
 
   it("serves the 5-minute layover the old route leaves out on the live route", async () => {
-    // Arrange
     upstream.hssc = LAYOVER_ITEMS;
     await tick("hssc");
 
-    // Act
     const res = await get("/bus/live/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.vehicles.map((vehicle: { id: string; position: { status: string } }) => [vehicle.id, vehicle.position.status])).toEqual([
       ["1", "inTransit"],
@@ -502,13 +475,10 @@ describe("the deprecated realtime route's body, byte for byte", () => {
   });
 
   it("serves a Jongno tick as it did before the live route", async () => {
-    // Arrange
     await tick("jongro-07");
 
-    // Act
     const res = await get("/bus/realtime/data/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(
       '{"meta":{"lang":"ko","currentTime":"10:00 AM","totalBuses":1,"serverNow":"2026-10-20T10:00:00+09:00"},"data":{"groupId":"jongro07","buses":[{"stationIndex":5,"carNumber":"5537","estimatedTime":0,"latitude":"37.587","longitude":"126.998","kind":"tracked","tracked":{"status":"running","vehicleId":"100000103","observedAt":"2026-10-20T09:59:30+09:00","crowding":"relaxed","isLastBus":false,"progress":0.4,"segmentMeters":250,"nextStopInSec":null,"trajectory":[{"at":"2026-10-20T09:59:30+09:00","s":5.4},{"at":"2026-10-20T10:00:08+09:00","s":6}]}}],"stationEtas":[{"stationIndex":0,"eta":"3분후[2번째 전]","arrivals":[{"minutes":3,"stopsAway":1,"state":"running","isLastBus":false,"carNumber":"5537","crowding":"relaxed","passengerCount":9,"message":"3분후[2번째 전]"},{"minutes":null,"stopsAway":null,"state":"waiting","isLastBus":false,"carNumber":null,"crowding":null,"passengerCount":null,"message":"출발대기"}]},{"stationIndex":1,"eta":"5분후[3번째 전]","arrivals":[{"minutes":5,"stopsAway":2,"state":"running","isLastBus":false,"carNumber":"5537","crowding":"relaxed","passengerCount":9,"message":"5분후[3번째 전]"},{"minutes":null,"stopsAway":null,"state":"waiting","isLastBus":false,"carNumber":null,"crowding":null,"passengerCount":null,"message":"출발대기"}]}],"stationsVersion":"0346768f2b776f45"}}',

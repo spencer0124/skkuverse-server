@@ -44,10 +44,8 @@ afterAll(async () => {
 
 describe("GET /bus/config", () => {
   it("returns a groups array of 7", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.data.groups)).toBe(true);
     expect(res.body.data.groups).toHaveLength(7);
@@ -56,14 +54,11 @@ describe("GET /bus/config", () => {
   });
 
   it("returns 304 when If-None-Match matches (root)", async () => {
-    // Arrange
     const first = await request(httpServer).get("/bus/config");
     const etag = first.headers.etag;
 
-    // Act
     const second = await request(httpServer).get("/bus/config").set("If-None-Match", etag);
 
-    // Assert
     expect(second.status).toBe(304);
     expect(second.headers["x-response-time"]).toBeUndefined();
   });
@@ -71,10 +66,8 @@ describe("GET /bus/config", () => {
 
 describe("GET /bus/config/:groupId", () => {
   it("returns group shape for known id", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveProperty("id", "campus");
     expect(res.body.data).toHaveProperty("screenType", "schedule");
@@ -85,33 +78,26 @@ describe("GET /bus/config/:groupId", () => {
   });
 
   it("returns 404 for unknown groupId", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config/unknown");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("GROUP_NOT_FOUND");
   });
 
   it("returns 404 GROUP_NOT_FOUND even with If-None-Match (precedes 304)", async () => {
-    // Act
     const res = await request(httpServer)
       .get("/bus/config/unknown")
       .set("If-None-Match", '"anything"');
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("GROUP_NOT_FOUND");
   });
 
   it("returns 304 when ETag matches", async () => {
-    // Arrange
     const first = await request(httpServer).get("/bus/config/campus");
 
-    // Act
     const etag = first.headers.etag;
 
-    // Assert
     expect(etag).toBeDefined();
     const second = await request(httpServer)
       .get("/bus/config/campus")
@@ -120,25 +106,20 @@ describe("GET /bus/config/:groupId", () => {
   });
 
   it("returns different ETag per language", async () => {
-    // Arrange
     const ko = await request(httpServer).get("/bus/config/campus");
 
-    // Act
     const en = await request(httpServer)
       .get("/bus/config/campus")
       .set("Accept-Language", "en");
 
-    // Assert
     expect(ko.headers.etag).toBeDefined();
     expect(en.headers.etag).toBeDefined();
     expect(ko.headers.etag).not.toBe(en.headers.etag);
   });
 
   it("commute serves the spec's group config", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config/commute");
 
-    // Assert
     expect(res.status).toBe(200);
     const group = res.body.data;
     expect(group.screenType).toBe("schedule");
@@ -156,13 +137,10 @@ describe("GET /bus/config/:groupId", () => {
   });
 
   it("campus screen has services[] and routeBadges", async () => {
-    // Arrange
     const res = await request(httpServer).get("/bus/config/campus");
 
-    // Act
     const screen = res.body.data.screen;
 
-    // Assert
     expect(Array.isArray(screen.services)).toBe(true);
     expect(screen.services.length).toBeGreaterThan(0);
     expect(Array.isArray(screen.routeBadges)).toBe(true);
@@ -170,13 +148,10 @@ describe("GET /bus/config/:groupId", () => {
   });
 
   it("hssc screen has dataEndpoint, refreshInterval and stations", async () => {
-    // Arrange
     const res = await request(httpServer).get("/bus/config/hssc");
 
-    // Act
     const screen = res.body.data.screen;
 
-    // Assert
     expect(screen.dataEndpoint).toBe("/bus/realtime/data/hssc");
     expect(screen.refreshInterval).toBe(10);
     expect(screen.lastStationIndex).toBe(10);
@@ -187,13 +162,10 @@ describe("GET /bus/config/:groupId", () => {
   });
 
   it("jongro07 screen has dataEndpoint, refreshInterval and stations", async () => {
-    // Arrange
     const res = await request(httpServer).get("/bus/config/jongro07");
 
-    // Act
     const screen = res.body.data.screen;
 
-    // Assert
     expect(screen.dataEndpoint).toBe("/bus/realtime/data/jongro07");
     expect(screen.refreshInterval).toBe(25);
     expect(screen.stations).toHaveLength(22);
@@ -201,13 +173,10 @@ describe("GET /bus/config/:groupId", () => {
   });
 
   it("jongro08 has its label, subtitle and 31-stop screen", async () => {
-    // Arrange
     const res = await request(httpServer).get("/bus/config/jongro08");
 
-    // Act
     const g = res.body.data;
 
-    // Assert
     expect(g.label).toBe("종로 08");
     expect(g.card.subtitle).toBe("명륜3가 ↔ 종로5가");
     expect(g.screen.dataEndpoint).toBe("/bus/realtime/data/jongro08");
@@ -218,10 +187,8 @@ describe("GET /bus/config/:groupId", () => {
 
 describe("GET /bus/config/:groupId with an Object.prototype name", () => {
   it.each(["toString", "__proto__", "constructor", "hasOwnProperty"])("%s → 404 GROUP_NOT_FOUND", async (groupId) => {
-    // Act
     const res = await request(httpServer).get(`/bus/config/${groupId}`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error).toEqual({ code: "GROUP_NOT_FOUND", message: `Unknown groupId: ${groupId}` });
   });
@@ -229,12 +196,10 @@ describe("GET /bus/config/:groupId with an Object.prototype name", () => {
 
 describe("GET /bus/config and /bus/config/:groupId bodies", () => {
   it.each(["ko", "en"])("parse with their published wire schemas for every group in %s", async (lang) => {
-    // Act
     const config = await request(httpServer).get("/bus/config").set("Accept-Language", lang);
     const ids: string[] = config.body.data.groups.map((group: { id: string }) => group.id);
     const groups = await Promise.all(ids.map((id) => request(httpServer).get(`/bus/config/${id}`).set("Accept-Language", lang)));
 
-    // Assert
     expect(config.status).toBe(200);
     expectWire(busConfig, config.body.data);
     expect(groups.map((res) => res.status)).toEqual(ids.map(() => 200));
@@ -244,11 +209,9 @@ describe("GET /bus/config and /bus/config/:groupId bodies", () => {
 
 describe("GET /bus/config/:groupId refresh", () => {
   it("offers a traffic refresh on each campus service, and none on fasttrack", async () => {
-    // Act
     const campus = await request(httpServer).get("/bus/config/campus");
     const fasttrack = await request(httpServer).get("/bus/config/fasttrack");
 
-    // Assert
     expect(campus.status).toBe(200);
     expectWire(busGroup, campus.body.data);
     for (const service of campus.body.data.screen.services) expect(service.refresh).toEqual({ targets: ["traffic"], intervalSec: 60 });
@@ -270,10 +233,8 @@ describe("GET /bus/config and the registry", () => {
   }
 
   it("gives each Jongro group its stored stations version and the HSSC group none", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(busConfig, res.body.data);
     const versions = res.body.data.groups.map((g: { id: string; screen: { stationsVersion?: string } }) => [g.id, g.screen.stationsVersion ?? null]);
@@ -289,7 +250,6 @@ describe("GET /bus/config and the registry", () => {
   });
 
   it("answers 200 with the new stations, not 304, to the ETag from before a stored change", async () => {
-    // Arrange
     const doc = registryRepository.routes.get("jongro07")!;
     const stored = structuredClone(doc);
     const before = await request(httpServer).get("/bus/config");
@@ -299,10 +259,8 @@ describe("GET /bus/config and the registry", () => {
         doc.stations = [doc.stations[1]!, doc.stations[0]!, ...doc.stations.slice(2)].map((s, index) => ({ ...s, sequence: index + 1 }));
         doc.stationsVersion = "synced";
 
-        // Act
         const after = await request(httpServer).get("/bus/config").set("If-None-Match", before.headers.etag);
 
-        // Assert
         expect(after.status).toBe(200);
         const jongro07 = after.body.data.groups.find((g: { id: string }) => g.id === "jongro07");
         expect(jongro07.screen.stationsVersion).toBe("synced");
@@ -314,7 +272,6 @@ describe("GET /bus/config and the registry", () => {
   });
 
   it("revalidates a group: 304 while its stations are unchanged, 200 with the new version and ETag once they change", async () => {
-    // Arrange
     const doc = registryRepository.routes.get("jongro07")!;
     const stored = structuredClone(doc);
 
@@ -326,11 +283,9 @@ describe("GET /bus/config and the registry", () => {
         doc.stations = [doc.stations[1]!, doc.stations[0]!, ...doc.stations.slice(2)].map((s, index) => ({ ...s, sequence: index + 1 }));
         doc.stationsVersion = "synced";
 
-        // Act
         const changed = await revalidate(first.headers.etag);
         const again = await revalidate(changed.headers.etag);
 
-        // Assert
         expect(first.body.data.screen.stationsVersion).toBe(stored.stationsVersion);
         expect([unchanged.status, unchanged.text]).toEqual([304, ""]);
         expect(changed.status).toBe(200);
@@ -346,17 +301,14 @@ describe("GET /bus/config and the registry", () => {
   });
 
   it("answers 503 JONGRO_REGISTRY_UNAVAILABLE for the config and a group when a route is missing", async () => {
-    // Arrange
     const stored = registryRepository.routes.get("jongro08")!;
     registryRepository.routes.delete("jongro08");
 
     await withCacheOff(async () => {
       try {
-        // Act
         const all = await request(httpServer).get("/bus/config");
         const one = await request(httpServer).get("/bus/config/jongro08");
 
-        // Assert
         expect([all.status, one.status]).toEqual([503, 503]);
         expect(all.body.error.code).toBe("JONGRO_REGISTRY_UNAVAILABLE");
         expect(one.body.error.code).toBe("JONGRO_REGISTRY_UNAVAILABLE");
@@ -371,12 +323,10 @@ describe("GET /bus/config stop maps", () => {
   type Stop = { id: string; map?: unknown };
 
   it.each(["ko", "en", "zh"])("Commute stops without maps: no commute stop has a map, every campus stop keeps one (%s)", async (lang) => {
-    // Act
     const [commute, campus, all] = await Promise.all(
       ["/bus/config/commute", "/bus/config/campus", "/bus/config"].map((url) => request(httpServer).get(url).set("Accept-Language", lang)),
     );
 
-    // Assert
     expect([commute!.status, campus!.status, all!.status]).toEqual([200, 200, 200]);
     const commuteStops: Stop[] = commute!.body.data.screen.stops;
     const campusStops: Stop[] = campus!.body.data.screen.stops;
@@ -397,10 +347,8 @@ describe("GET /bus/config realtime station stop ids", () => {
   type Group = { id: string; screen: { stations: Station[] } };
 
   it("Jongno station: serves 종로07's station 01592 with stopId 100900075 after transferLines", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(busGroup, res.body.data);
     const station = (res.body.data as Group).screen.stations.find((candidate) => candidate.stationNumber === "01592")!;
@@ -409,10 +357,8 @@ describe("GET /bus/config realtime station stop ids", () => {
   });
 
   it("Non-stop HSSC position: serves the HSSC stations their stop ids, and index 5 no stopId key", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config/hssc").set("Accept-Language", "zh");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(busGroup, res.body.data);
     const stations = (res.body.data as Group).screen.stations;
@@ -421,11 +367,9 @@ describe("GET /bus/config realtime station stop ids", () => {
   });
 
   it("serves the same stations in /bus/config as in each realtime group", async () => {
-    // Act
     const config = await request(httpServer).get("/bus/config");
     const groups = await Promise.all(["hssc", "jongro02", "jongro07", "jongro08"].map((id) => request(httpServer).get(`/bus/config/${id}`)));
 
-    // Assert
     expectWire(busConfig, config.body.data);
     for (const res of groups) {
       const group = res.body.data as Group;
@@ -440,11 +384,9 @@ describe("GET /bus/config realtime station pass-through", () => {
   type Group = { id: string; screen: { stations: Station[] } };
 
   it("serves the HSSC 혜화동로터리 positions (indexes 5 and 7) isPassThrough true, every other station false, as the wire declares", async () => {
-    // Act
     const config = await request(httpServer).get("/bus/config");
     const hssc = await request(httpServer).get("/bus/config/hssc");
 
-    // Assert
     expect(config.status).toBe(200);
     expect(hssc.status).toBe(200);
     expectWire(busConfig, config.body.data);
@@ -483,10 +425,8 @@ describe("GET /bus/config/hssc for a bus-stops revision without HSSC subtitles",
   });
 
   it("serves every HSSC station with subtitle null, keeping its Korean name", async () => {
-    // Act
     const res = await request(bareApp.getHttpServer()).get("/bus/config/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(busGroup, res.body.data);
     const stations = (res.body.data as { screen: { stations: Station[] } }).screen.stations;
@@ -524,10 +464,8 @@ describe("GET /bus/config realtime station drop-off only", () => {
   });
 
   it("serves every station isAlightOnly false for a revision that stores no flag", async () => {
-    // Act
     const config = await request(httpServer).get("/bus/config");
 
-    // Assert
     expect(config.status).toBe(200);
     expectWire(busConfig, config.body.data);
     const realtime = (config.body.data.groups as Group[]).filter((group) => group.id === "hssc" || group.id.startsWith("jongro"));
@@ -536,11 +474,9 @@ describe("GET /bus/config realtime station drop-off only", () => {
   });
 
   it("serves 올림픽기념국민생활관 and 혜화동우체국 (indexes 3 and 4) isAlightOnly true where the data flags them, every other station false, as the wire declares", async () => {
-    // Act
     const config = await request(flaggedApp.getHttpServer()).get("/bus/config");
     const hssc = await request(flaggedApp.getHttpServer()).get("/bus/config/hssc");
 
-    // Assert
     expect(config.status).toBe(200);
     expect(hssc.status).toBe(200);
     expectWire(busConfig, config.body.data);
@@ -556,10 +492,8 @@ describe("GET /bus/config/:groupId directions", () => {
   type Screen = { directions: Array<{ id: string; label: string; fromIndex: number; toIndex: number }>; stations: Array<{ directionId: string | null }> };
 
   it("serves 종로07's two TOPIS directions, split after its turnaround, with each station's direction", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/config/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     const screen = res.body.data.screen as Screen;
     expect(screen.directions).toEqual([
@@ -571,10 +505,8 @@ describe("GET /bus/config/:groupId directions", () => {
   });
 
   it("serves the HSSC line's 하교 and 등교 in English, and the same in the all-groups body", async () => {
-    // Act
     const [hssc, config] = [await request(httpServer).get("/bus/config/hssc").set("Accept-Language", "en"), await request(httpServer).get("/bus/config").set("Accept-Language", "en")];
 
-    // Assert
     expect((hssc.body.data.screen as Screen).directions).toEqual([
       { id: "fromCampus", label: "From campus", fromIndex: 0, toIndex: 5 },
       { id: "toCampus", label: "To campus", fromIndex: 6, toIndex: 10 },
@@ -611,10 +543,8 @@ describe("GET /bus/config realtime station stop ids by national station id", () 
   });
 
   it("serves an unaliased pole its station id, and a pole aliased by station id or ARS number its local stop's id", async () => {
-    // Act
     const res = await request(aliasedApp.getHttpServer()).get("/bus/config/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(busGroup, res.body.data);
     const stopIdOf = (arsId: string) => (res.body.data.screen.stations as Station[]).find((station) => station.stationNumber === arsId)!.stopId;

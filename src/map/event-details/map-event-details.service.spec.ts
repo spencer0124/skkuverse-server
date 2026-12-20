@@ -98,38 +98,29 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
   });
 
   it("reads once for any number of concurrent requests", async () => {
-    // Arrange
     const find = arrange([]);
 
-    // Act
     await Promise.all([getEventPlaceDetails(), getEventPlaceDetails(), getEventPlaceDetails()]);
 
-    // Assert
     expect(find).toHaveBeenCalledTimes(1);
   });
 
   it("returns nothing, and reads nothing, when no festival is live", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue(null);
 
-    // Act & Assert
     await expect(getEventPlaceDetails()).resolves.toEqual({ details: {} });
     expect(mockPlaces).not.toHaveBeenCalled();
   });
 
   it("asks the repository for the live set's places that carry a sheet", async () => {
-    // Arrange
     const find = arrange([]);
 
-    // Act
     await getEventPlaceDetails();
 
-    // Assert
     expect(find).toHaveBeenCalledWith("eskara-2026");
   });
 
   it("projects a detail onto the app's PlaceSheet, keyed by the tap id", async () => {
-    // Arrange
     arrange([
       place(
         truckDetail({
@@ -157,10 +148,8 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
       ),
     ]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details).toEqual({
       "eskara-2026-truck-x": {
         placeId: "eskara-2026-truck-x",
@@ -201,7 +190,6 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
   });
 
   it("drops an image off the media host, and keeps the rest of the sheet", async () => {
-    // Arrange
     arrange([
       place(
         truckDetail({
@@ -213,10 +201,8 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
       ),
     ]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details["eskara-2026-truck-x"]!.blocks.map((b) => b.id)).toEqual(["menu"]);
     expect(warned()).toMatch(/photo-1: image url "https:\/\/i\.imgur\.com\/x\.jpg" is not on the media host/);
   });
@@ -229,13 +215,10 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
     ["a notice holding a non-text item", { type: "notice", id: "n", title: null, items: [42] }, /notice block/],
     ["a block with no id", { type: "text", body: { ko: "x" } }, /not a block with an id/],
   ])("drops %s instead of failing the route", async (_name, block, reason) => {
-    // Arrange
     arrange([place(truckDetail({ blocks: [block] }))]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details["eskara-2026-truck-x"]!.blocks).toEqual([]);
     expect(warned()).toMatch(reason);
   });
@@ -246,19 +229,15 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
     ["a profile that is a post", { type: "instagram", id: "a", label: { ko: "x" }, profileUrl: "https://www.instagram.com/p/X" }, /not an Instagram profile/],
     ["an unknown action type", { type: "call", id: "a", label: { ko: "x" } }, /unknown action type "call"/],
   ])("drops an action with %s", async (_name, action, reason) => {
-    // Arrange
     arrange([place(truckDetail({ actions: [action] }))]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details["eskara-2026-truck-x"]!.actions).toEqual([]);
     expect(warned()).toMatch(reason);
   });
 
   it("keeps an Instagram button whose post link is bad, pointing it at the profile", async () => {
-    // Arrange
     arrange([
       place(
         truckDetail({
@@ -275,10 +254,8 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
       ),
     ]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details["eskara-2026-truck-x"]!.actions).toEqual([
       expect.objectContaining({ id: "insta", postUrl: null }),
     ]);
@@ -290,48 +267,36 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
     ["a detail that is not an object", "foodTruck"],
     ["blocks that are not a list", truckDetail({ blocks: null })],
   ])("drops the whole detail for %s, and serves the other places", async (_name, bad) => {
-    // Arrange
     arrange([place(bad), place(truckDetail(), { _id: "eskara-2026-truck-y" })]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(Object.keys(details)).toEqual(["eskara-2026-truck-y"]);
     expect(warned()).toMatch(/eskara-2026-truck-x: detail is unreadable/);
   });
 
   it("gives no detail to a place the overlay route would not serve", async () => {
-    // Arrange
     arrange([place(truckDetail(), { title: { ko: "" } })]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details).toEqual({});
   });
 
   it("gives no detail to a place on an inert category, which nothing can tap", async () => {
-    // Arrange
     arrange([place(truckDetail(), { category: "control_entry_label" })]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details).toEqual({});
     expect(warned()).toMatch(/is not tappable/);
   });
 
   it("gives no detail to a place whose tap runs a chip, which opens no sheet", async () => {
-    // Arrange
     arrange([place(truckDetail(), { category: "food_zone" })]);
 
-    // Act
     const { details } = await getEventPlaceDetails();
 
-    // Assert
     expect(details).toEqual({});
     expect(warned()).toMatch(/taps to chip "eskara26_view_food"/);
   });
@@ -339,7 +304,6 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
 
 describe("the committed sheet, importer to wire", () => {
   it("serves every authored detail whole, each on a pin the overlay route taps", async () => {
-    // Arrange
     jest.clearAllMocks();
     const { docs, errors } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
       layerSetId: "eskara-2026",
@@ -351,11 +315,9 @@ describe("the committed sheet, importer to wire", () => {
     } as Awaited<ReturnType<typeof findActiveActivation>>);
     repository.places = docs;
 
-    // Act
     const { details } = await getEventPlaceDetails();
     const { overlays } = await getEventOverlays();
 
-    // Assert
     const authored = docs.filter((d: { detail: unknown }) => d.detail !== null);
     expect(authored.length).toBeGreaterThan(0);
     expect(Object.keys(details).sort()).toEqual(authored.map((d: { _id: string }) => d._id).sort());

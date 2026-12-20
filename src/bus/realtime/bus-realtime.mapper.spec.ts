@@ -8,7 +8,6 @@ describe("toCarNumber", () => {
     ["", "----"],
     [undefined, "----"],
   ])("%j → %s", (plateNo, expected) => {
-    // Act & Assert
     expect(toCarNumber(plateNo)).toBe(expected);
   });
 });

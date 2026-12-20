@@ -55,7 +55,6 @@ function missingWithOnly(names: string[], nodeEnv: string, role?: string, mode?:
 describe("config/env.*.keys — the names render_env.py writes", () => {
   it("config.ts and ConfigModule check the shared list and keep none of their own", () => {
     for (const rel of ["src/infra/config.ts", "src/config/config.module.ts"]) {
-      // Act & Assert
       expect(read(rel)).toMatch(/from "(?:\.\.\/infra|\.)\/required-env"/);
       expect(read(rel)).not.toMatch(/const required\b/);
     }
@@ -65,97 +64,76 @@ describe("config/env.*.keys — the names render_env.py writes", () => {
     ["prd", PRD, "production"],
     ["dev", DEV, "development"],
   ])("a .env with only the %s names passes bootstrap validation", (_label, names, nodeEnv) => {
-    // Act & Assert
     expect(missingWithOnly(names, nodeEnv)).toEqual([]);
   });
 
   it.each(["api", "poller"])("a .env with only the prd names passes in overlay mode, ROLE=%s, and fails without PERIMETER_SETTINGS", (role) => {
-    // Arrange
     const withoutSettings = PRD.filter((n) => n !== "PERIMETER_SETTINGS");
 
-    // Act & Assert
     expect(missingWithOnly(PRD, "production", role, "overlay")).toEqual([]);
     expect(missingWithOnly(withoutSettings, "production", role, "overlay")).toEqual(["  perimeter.settings (env: PERIMETER_SETTINGS)"]);
   });
 
   it.each(["api", "poller"])("a .env with only the prd names fails in overlay mode, ROLE=%s, without PERIMETER_SETTINGS_QUOTAS", (role) => {
-    // Arrange
     const withoutQuotas = PRD.filter((n) => n !== "PERIMETER_SETTINGS_QUOTAS");
 
-    // Act & Assert
     expect(missingWithOnly(withoutQuotas, "production", role, "overlay")).toEqual(["  perimeter.settings.quotas (env: PERIMETER_SETTINGS_QUOTAS)"]);
   });
 
   it.each(["api", "poller"])("a .env with only the prd names fails in overlay mode, ROLE=%s, without PERIMETER_SETTINGS_ACCESS", (role) => {
-    // Arrange
     const withoutAccess = PRD.filter((n) => n !== "PERIMETER_SETTINGS_ACCESS");
 
-    // Act & Assert
     expect(missingWithOnly(withoutAccess, "production", role, "overlay")).toEqual(["  perimeter.settings.access (env: PERIMETER_SETTINGS_ACCESS)"]);
   });
 
   it.each(["api", "poller"])("a .env with only the prd names fails in overlay mode, ROLE=%s, without PERIMETER_SETTINGS_SERVICES", (role) => {
-    // Arrange
     const withoutServices = PRD.filter((n) => n !== "PERIMETER_SETTINGS_SERVICES");
 
-    // Act & Assert
     expect(missingWithOnly(withoutServices, "production", role, "overlay")).toEqual(["  perimeter.settings.services (env: PERIMETER_SETTINGS_SERVICES)"]);
   });
 
   it.each(["api", "poller"])("a .env with only the prd names fails in overlay mode, ROLE=%s, without PERIMETER_SETTINGS_USAGE", (role) => {
-    // Arrange
     const withoutUsage = PRD.filter((n) => n !== "PERIMETER_SETTINGS_USAGE");
 
-    // Act & Assert
     expect(missingWithOnly(withoutUsage, "production", role, "overlay")).toEqual(["  perimeter.settings.usage (env: PERIMETER_SETTINGS_USAGE)"]);
   });
 
   it("the validation really fails when a listed required name is absent", () => {
-    // Arrange
     const withoutMongo = PRD.filter((n) => n !== "MONGO_URL");
 
-    // Act & Assert
     expect(missingWithOnly(withoutMongo, "production")).toEqual(["  mongo.url (env: MONGO_URL)"]);
   });
 
   it("every listed name is read somewhere in src/", () => {
-    // Arrange
     const source = sourceFiles(path.join(root, "src"))
       .map((file) => fs.readFileSync(file, "utf8"))
       .join("\n");
 
-    // Act
     const unread = [...new Set([...PRD, ...DEV])].filter(
       (name) => !(name in KEPT_FOR_ROLLBACK) && !new RegExp(`\\b${name}\\b`).test(source),
     );
 
-    // Assert
     expect(unread).toEqual([]);
   });
 
   it("a name kept for rollback is in both lists, read nowhere in src/, and no longer required", () => {
-    // Arrange
     const source = sourceFiles(path.join(root, "src"))
       .map((file) => fs.readFileSync(file, "utf8"))
       .join("\n");
     const required = new Set(REQUIRED);
 
-    // Act
     const misplaced = Object.keys(KEPT_FOR_ROLLBACK).filter(
       (name) => !PRD.includes(name) || !DEV.includes(name) || required.has(name) || new RegExp(`\\b${name}\\b`).test(source),
     );
 
-    // Assert
     expect(misplaced).toEqual([]);
   });
 
   it("no listed name is also set inline in docker-compose.yml", () => {
-    // Act
     const inline = new Set(
       [...read("docker-compose.yml").matchAll(/^\s*-\s*([A-Z_][A-Z0-9_]*)=/gm)].map((m) => m[1]!),
     );
 
-    // Assert
     expect(inline.size).toBeGreaterThan(0);
     expect(PRD.filter((name) => inline.has(name))).toEqual([]);
   });
@@ -166,10 +144,8 @@ describe("config/env.*.keys — the names render_env.py writes", () => {
     ["prd", PRD, "production", "combined"],
     ["dev", DEV, "development", "combined"],
   ])("a %s .env without MONGO_CONTENT_DB_NAME fails the check in %s, ROLE=%s", (_label, names, nodeEnv, role) => {
-    // Arrange
     const withoutContent = names.filter((n) => n !== "MONGO_CONTENT_DB_NAME");
 
-    // Act & Assert
     expect(missingWithOnly(withoutContent, nodeEnv, role)).toEqual(["  content.dbName (env: MONGO_CONTENT_DB_NAME)"]);
   });
 
@@ -177,7 +153,6 @@ describe("config/env.*.keys — the names render_env.py writes", () => {
     ["prd", PRD],
     ["dev", DEV],
   ])("the %s list has no duplicates", (_label, names) => {
-    // Act & Assert
     expect(new Set(names).size).toBe(names.length);
   });
 });
@@ -203,15 +178,12 @@ describe("an api replica without the pollers' keys", () => {
   });
 
   it("passes the boot check with every poller-scoped name missing", () => {
-    // Arrange
     const missing: string[] = [];
 
-    // Act
     jest.isolateModules(() => {
       missing.push(...require("../../../src/infra/required-env").describeMissingRequired({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "x" }));
     });
 
-    // Assert
     expect(POLLER_NAMES.every((name) => process.env[name] === undefined)).toBe(true);
     expect(missing).toEqual([]);
   });
@@ -219,10 +191,8 @@ describe("an api replica without the pollers' keys", () => {
   it.each(["/bus/config", "/bus/realtime/data/jongro07", "/subway/stations/hyehwa/arrivals", "/map/overlays/transit"])(
     "serves %s from the stored data",
     async (url) => {
-      // Act
       const res = await request(app.getHttpServer()).get(url);
 
-      // Assert
       expect(res.status).toBe(200);
       expect(res.body.data).toBeDefined();
     },
@@ -240,24 +210,19 @@ describe("README's Quick start .env", () => {
   }
 
   it("names exactly the values a local-dev development boot of the combined role requires, plus the allowed optional ones", () => {
-    // Arrange
     const required = requiredValues(LOCAL_DEV_BOOT)
       .filter((v) => isRequiredIn(v.scope, "combined"))
       .map((v) => v.env);
 
-    // Act
     const names = Object.keys(readmeEnv());
 
-    // Assert
     expect(names.length).toBeGreaterThan(0);
     expect([...names].sort()).toEqual([...new Set([...required, ...OPTIONAL_IN_README])].sort());
   });
 
   it("passes the boot check with only its values set", () => {
-    // Arrange
     const env = { ...readmeEnv(), ...LOCAL_DEV_BOOT };
 
-    // Act & Assert
     expect(() => validateEnv(env)).not.toThrow();
   });
 });

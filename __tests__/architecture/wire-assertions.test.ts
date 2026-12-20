@@ -133,35 +133,28 @@ describe("wire-assertions rule applies as specified", () => {
   const testFile = (body: string) => `${imports}\nit("serves", async () => {\n${body}\n});`;
 
   it("matches a route's static segments, one segment per param, and an optional query", () => {
-    // Act
     const pattern = routePattern("notices/:sourceId/:articleNo");
 
-    // Assert
     expect(["/notices/a/1", "/notices/a/1?lang=en", `/notices/${PLACEHOLDER}/${PLACEHOLDER}`].map((u) => pattern.test(u))).toEqual([true, true, true]);
     expect(["/notices/a", "/notices/a/1/2", "notices/a/1", "/noticesX/a/1"].map((u) => pattern.test(u))).toEqual([false, false, false, false]);
   });
 
   it("sends a URL to the matching route with the most static segments", () => {
-    // Act
     const reached = ["/x/list", "/x/7", "/y"].map((url) => reachedPaths(url, ["x/:id", "x/list"]));
 
-    // Assert
     expect(reached).toEqual([["x/list"], ["x/:id"], []]);
   });
 
   it("covers a pair when one body requests the route and checks the schema, by name, wrapped or through a namespace", () => {
-    // Arrange
     const tests = [
       { file: FILE, text: testFile('const res = await get("/x/list?limit=1");\nexpectWire(xList, res.body.data);') },
       { file: FILE, text: testFile("const res = await get(`/x/${id}`);\nexpectWire(z.array(xDetail), [res.body.data]);\nexpectWire(XWire.xDetailMeta, res.body.meta);") },
     ];
 
-    // Act & Assert
     expect(uncoveredPairs(required, tests)).toEqual([]);
   });
 
   it("fails a pair whose request and check sit in different bodies, a check on another route, or a type-only name", () => {
-    // Arrange
     const split = `${imports}\nit("a", async () => { await get("/x/list"); });\nit("b", () => { expectWire(xList, body); });`;
     const tests = [
       { file: FILE, text: split },
@@ -169,23 +162,19 @@ describe("wire-assertions rule applies as specified", () => {
       { file: FILE, text: testFile('const url = "x/1";\nexpectWire(xDetail, data);') },
     ];
 
-    // Act & Assert
     expect(uncoveredPairs(required, tests)).toEqual(required);
   });
 });
 
 describe("routes that declare a wire schema", () => {
   it("each have a route test that checks a response against every schema they declare", () => {
-    // Arrange
     const required = requiredPairs(contractIndex(wireSchemas(wireModules()), sourceRoutes()));
     const tests = filesUnder("__tests__/nest")
       .filter((f) => f.endsWith(".test.ts"))
       .map((file) => ({ file, text: readSource(file) }));
 
-    // Act
     const uncovered = uncoveredPairs(required, tests);
 
-    // Assert
     expect(required.length).toBeGreaterThan(30);
     expect(uncovered).toEqual([]);
   });

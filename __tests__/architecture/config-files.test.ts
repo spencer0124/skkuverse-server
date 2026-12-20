@@ -78,7 +78,6 @@ describe("config file rule applies as specified", () => {
     ["a require of a package", 'const zod = require("zod");\nexport const x = zod;'],
     ["the overlay entry's load", 'export const OVERLAY_ENTRY = path.join(__dirname, "..", "private", "perimeter.overlay");\nexport const load = () => require(OVERLAY_ENTRY);'],
   ])("passes %s", (_case, source) => {
-    // Act & Assert
     expect(unparsedConfigFiles(["src/x/x.config.ts"], ["src/x/"], () => source)).toEqual([]);
   });
 
@@ -96,16 +95,13 @@ describe("config file rule applies as specified", () => {
       'import fs from "fs";\nimport { parseConfigFile } from "../../infra/config-file";\nconst a = parseConfigFile("a", s, JSON.parse(fs.readFileSync("a.json", "utf8")));\nconst b = schemaB.parse(JSON.parse(fs.readFileSync("b.json", "utf8")));',
     ],
   ])("fails %s", (_case, source) => {
-    // Act & Assert
     expect(unparsedConfigFiles(["src/x/x.config.ts"], ["src/x/"], () => source)).toEqual(["src/x/x.config.ts"]);
   });
 
   it("checks the files in the scopes, specs aside, and refuses a read in any other role", () => {
-    // Arrange
     const source = 'import raw from "./x.json";\nexport const x = schema.parse(raw);';
     const files = ["src/x/x.config.ts", "src/y/y.config.ts", "src/x/x.schema.ts", "src/x/x.service.ts", "src/x/x.config.spec.ts"];
 
-    // Act & Assert
     expect(unparsedConfigFiles(files, ["src/x/"], () => source)).toEqual([
       "src/x/x.config.ts",
       "src/x/x.schema.ts: reads a file outside a .config.ts",
@@ -116,7 +112,6 @@ describe("config file rule applies as specified", () => {
 
 describe(".config files in the module scopes", () => {
   it("read files only in a .config.ts, each parsed through parseConfigFile, or are exempt with a reason", () => {
-    // Act & Assert
     expectExempted(RULE, unparsedConfigFiles(filesUnder("src"), moduleScopes(), readSource));
   });
 });

@@ -53,13 +53,10 @@ const BROKEN_BOTH: Array<[string, Json]> = [
 
 describe("the link preview mirror accepts what the vendored schema accepts", () => {
   it.each(WRITTEN)("accepts %s and hands over the keys it reads", (_name, preview) => {
-    // Arrange
     const stored = JSON.parse(JSON.stringify(preview)) as Json;
 
-    // Act
     const parsed = storedLinkPreview.safeParse(stored);
 
-    // Assert
     expect(schemaAccepts(stored)).toBe(true);
     expect(parsed.success && parsed.data).toEqual(readOnly(stored));
   });
@@ -67,42 +64,33 @@ describe("the link preview mirror accepts what the vendored schema accepts", () 
 
 describe("the link preview mirror refuses what the vendored schema refuses", () => {
   it.each(BROKEN_BOTH)("refuses %s", (_name, preview) => {
-    // Act & Assert
     expect([schemaAccepts(preview), mirrorAccepts(preview)]).toEqual([false, false]);
   });
 });
 
 describe("the link preview mirror departs from the vendored schema only where it means to", () => {
   it("names the four keys it reads among the schema's required keys", () => {
-    // Act & Assert
     expect(VENDORED.required).toEqual(expect.arrayContaining(READ_KEYS));
   });
 
   it("strips a key it does not know, which the schema refuses", () => {
-    // Arrange
     const preview = { ...OK, score: 0.9 };
 
-    // Act
     const parsed = storedLinkPreview.parse(preview);
 
-    // Assert
     expect(schemaAccepts(preview)).toBe(false);
     expect(parsed).not.toHaveProperty("score");
   });
 
   it.each((VENDORED.required as string[]).filter((key) => !["_id", "status"].includes(key)))("reads a preview with no %s, which the schema requires", (key) => {
-    // Arrange
     const preview = without(OK, key);
 
-    // Act & Assert
     expect([schemaAccepts(preview), mirrorAccepts(preview)]).toEqual([false, true]);
   });
 
   it("reads a status the schema does not list", () => {
-    // Arrange
     const preview = { ...OK, status: "blocked" };
 
-    // Act & Assert
     expect([schemaAccepts(preview), mirrorAccepts(preview)]).toEqual([false, true]);
   });
 });

@@ -44,54 +44,42 @@ beforeEach(async () => {
 
 describe("the subway topology stored by npm run data, read by SubwayTopologyRepository", () => {
   it("reads back revision 1 equal to the fixture, every platform and neighbor in its order", async () => {
-    // Arrange
     await store.create(content, "subway-topology", subwayTopologyFixture(), { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTopology();
 
-    // Assert
     expect(stored).toEqual({ revision: 1, data: subwayTopologyFixture() });
     expect(JSON.stringify(stored?.data)).toBe(JSON.stringify(subwayTopologyFixture()));
   });
 
   it("Neighbor added: reads a push that adds KR-1-P146 at 관악 at the pushed revision", async () => {
-    // Arrange
     const pushed = subwayTopologyFixture();
     pushed.neighbors["KR-1-P146"] = { line: "1", seoulName: "관악" };
     await store.create(content, "subway-topology", subwayTopologyFixture(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "subway-topology", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTopology();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored?.revision).toBe(2);
     expect(stored?.data.neighbors["KR-1-P146"]).toEqual({ line: "1", seoulName: "관악" });
   });
 
   it("reads a stored document the schema refuses as null", async () => {
-    // Arrange
     const refused = subwayTopologyFixture() as unknown as { platforms: Record<string, Record<string, unknown>> };
     refused.platforms["S1-4-420"]!.line = "4";
     await store.create(content, "subway-topology", refused, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTopology();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no subway-topology dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTopology();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

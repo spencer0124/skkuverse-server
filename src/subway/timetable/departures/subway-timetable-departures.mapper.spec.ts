@@ -22,10 +22,8 @@ describe("toRideStops", () => {
     ["Reverse: a train the other way, nearest the board first", rowOf("up", [SKKU, UIWANG, DANGJEONG, GUNPO, GEUMJEONG]), [SKKU, GEUMJEONG], [UIWANG, DANGJEONG, GUNPO]],
     ["a row that starts before the board platform and runs past the alight one", rowOf("down", ["KR-1-P148", GEUMJEONG, GUNPO, SKKU, "KR-1-P154"]), [GEUMJEONG, SKKU], [GUNPO]],
   ] as const)("%s", (_case, train, ride, expected) => {
-    // Act
     const stops = toRideStops(train, ride, placeOf);
 
-    // Assert
     expect(stops?.map((place) => place.platformId)).toEqual(expected);
   });
 
@@ -35,7 +33,6 @@ describe("toRideStops", () => {
     ["a row without the board platform", rowOf("down", [GUNPO, SKKU]), [GEUMJEONG, SKKU]],
     ["one stop with no place, never a partial list", rowOf("down", [GEUMJEONG, GUNPO, "KR-1-P999", SKKU]), [GEUMJEONG, SKKU]],
   ] as const)("lists none for %s", (_case, train, ride) => {
-    // Act & Assert
     expect(toRideStops(train, ride, placeOf)).toBeNull();
   });
 });
@@ -45,10 +42,8 @@ describe("toRideStopPlace", () => {
   const coordsOf = (stationId: string) => (stationId === "sadang" ? { lat: 37.476746, lng: 126.981597 } : null);
 
   it("places a served station by its slug, its name, its stored coords and its tap action, at the platform passed", () => {
-    // Act
     const place = toRideStopPlace("S1-4-433", { registry, coordsOf, lang: "en" });
 
-    // Assert
     expect(place).toEqual({
       ...{ kind: "subway_station", id: "sadang", name: "Sadang", coords: { lat: 37.476746, lng: 126.981597 }, platformId: "S1-4-433" },
       action: { actionType: "route", actionValue: "/map?place=subway_station:sadang" },
@@ -60,7 +55,6 @@ describe("toRideStopPlace", () => {
     ["a neighbor whose name differs from its Seoul name, by its own name", "S1-4-426", "en", { id: "seoul-station", name: "Seoul Station", coords: { lat: 37.55281, lng: 126.972556 } }],
     ["a neighbor in Korean", "S1-4-421", "ko", { id: "dongdaemun", name: "동대문", coords: { lat: 37.57093, lng: 127.009287 } }],
   ] as const)("places %s, its station id and coords, with no action", (_case, platformId, lang, expected) => {
-    // Act & Assert
     expect(toRideStopPlace(platformId, { registry, coordsOf, lang })).toEqual({ kind: "subway_station", ...expected, platformId, action: null });
   });
 
@@ -69,16 +63,13 @@ describe("toRideStopPlace", () => {
     ["a neighbor with no station id and coords", "S1-2-225"],
     ["a platform neither served nor a neighbor", "S1-4-499"],
   ])("is no place for %s", (_case, platformId) => {
-    // Act & Assert
     expect(toRideStopPlace(platformId, { registry, coordsOf, lang: "ko" })).toBeNull();
   });
 
   it("is no place for a neighbor with a station id and no name, never its Korean Seoul name in English", () => {
-    // Arrange
     const unnamed = subwayRegistryFixture();
     delete unnamed.neighbors["S1-4-426"]?.name;
 
-    // Act & Assert
     expect(toRideStopPlace("S1-4-426", { registry: unnamed, coordsOf, lang: "en" })).toBeNull();
   });
 });

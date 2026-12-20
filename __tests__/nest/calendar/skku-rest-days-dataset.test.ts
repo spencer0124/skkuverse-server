@@ -52,49 +52,37 @@ beforeEach(async () => {
 
 describe("rest days stored by npm run data, read by CalendarRepository", () => {
   it("reads back revision 1 as its two yearly rest days", async () => {
-    // Arrange
     await store.create(content, "skku-rest-days", fixtureRestDays(), { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findRestDays();
 
-    // Assert
     expect(stored).toEqual({ revision: 1, restDays: { exact: new Map(), annual: new Map([["09-25", "건학기념일"], ["09-28", "공자탄신일"]]) } });
   });
 
   it("reads a pushed one-off rest day at the pushed revision", async () => {
-    // Arrange
     await store.create(content, "skku-rest-days", fixtureRestDays(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "skku-rest-days", { ...fixtureRestDays(), "2027-03-02": "학사휴교" }, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findRestDays();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored?.revision).toBe(2);
     expect(stored?.restDays.exact).toEqual(new Map([["2027-03-02", "학사휴교"]]));
   });
 
   it("reads a stored document the schema refuses as null", async () => {
-    // Arrange
     await store.create(content, "skku-rest-days", { ...fixtureRestDays(), "02-30": "휴일" }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findRestDays();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no skku-rest-days dataset as null", async () => {
-    // Arrange
     await store.create(content, "bus-service-notices", { services: {} }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findRestDays();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

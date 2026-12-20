@@ -12,12 +12,10 @@ const stored = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
 
 describe("toListTitle", () => {
   it("serves the text of a stored list title of the current version", () => {
-    // Act & Assert
     expect(toListTitle(stored())).toBe("장학생 선발 안내");
   });
 
   it("reads only the text and the version, so the fields the list read leaves out change nothing", () => {
-    // Act & Assert
     expect(toListTitle(stored({ reason: null, segments: [{ text: "x" }], run: { model: "m" } }))).toBe("장학생 선발 안내");
   });
 
@@ -34,62 +32,50 @@ describe("toListTitle", () => {
     ["a list title that is a string", "장학생 선발 안내"],
     ["a list title that is an array", ["장학생 선발 안내"]],
   ])("serves null for %s", (_case, value) => {
-    // Act & Assert
     expect(toListTitle(value)).toBeNull();
   });
 });
 
 describe("decodeCursor — cross-release compatibility", () => {
   it("accepts a legacy {d, c, i} cursor and preserves c", () => {
-    // Act
     const legacy = mint({ d: "2026-04-01", c: ISO, i: OID });
 
-    // Assert
     expect(decodeCursor(legacy)).toEqual({ d: "2026-04-01", c: ISO, i: OID });
   });
 
   it("accepts a {d, i} cursor with no c at all", () => {
-    // Act
     const slim = Buffer.from(
       JSON.stringify({ d: "2026-04-01", i: OID }),
       "utf8",
     ).toString("base64url");
 
-    // Assert
     expect(decodeCursor(slim)).toEqual({ d: "2026-04-01", i: OID });
   });
 
   it("still rejects a malformed c — absent is fine, garbage is not", () => {
-    // Act
     const bad = Buffer.from(
       JSON.stringify({ d: "2026-04-01", c: "not-a-date", i: OID }),
       "utf8",
     ).toString("base64url");
 
-    // Assert
     expect(() => decodeCursor(bad)).toThrow(NoticesCursorError);
   });
 });
 
 describe("decodeCursor — every stored date shape", () => {
   it.each(["2026-08-05", "2026-07-21 11:15", "2026-03-09 00:00"])("round-trips a cursor minted on %s", (day) => {
-    // Arrange
     const minted = mint({ d: day, c: ISO, i: OID });
 
-    // Act
     const decoded = decodeCursor(minted);
 
-    // Assert
     expect(decoded).toEqual({ d: day, c: ISO, i: OID });
   });
 
   it.each(["", "2026-07", "2026-07 11:15", "2026-07-21T11:15", "2026-07-21 11:15:00", "2026-07-21 1:15", "2026-7-21", "2026-07-21 "])(
     "rejects %j, a shape the crawler never stores",
     (day) => {
-      // Arrange
       const cursor = Buffer.from(JSON.stringify({ d: day, i: OID }), "utf8").toString("base64url");
 
-      // Act & Assert
       expect(() => decodeCursor(cursor)).toThrow(NoticesCursorError);
     },
   );
@@ -109,7 +95,6 @@ describe("toSearchQuery", () => {
     [["a"], null],
     [undefined, null],
   ])("%j → %j", (raw, expected) => {
-    // Act & Assert
     expect(toSearchQuery(raw)).toBe(expected);
   });
 });
@@ -118,27 +103,22 @@ describe("toSourceIds", () => {
   const known = (id: string): boolean => id.startsWith("ok-");
 
   it("splits, trims and drops empty ids", () => {
-    // Act & Assert
     expect(toSourceIds(" ok-a, ,ok-b ,", known)).toEqual(["ok-a", "ok-b"]);
   });
 
   it("takes one id and twenty ids", () => {
-    // Arrange
     const twenty = Array.from({ length: 20 }, (_, i) => `ok-${i}`).join(",");
 
-    // Act & Assert
     expect([toSourceIds("ok-a", known), toSourceIds(twenty, known)].map((ids) => ids.length)).toEqual([1, 20]);
   });
 
   it.each(["", " , ", Array.from({ length: 21 }, (_, i) => `ok-${i}`).join(",")])("refuses no ids or more than twenty (%#)", (raw) => {
-    // Act & Assert
     expect(() => toSourceIds(raw, known)).toThrow(
       new AppError("INVALID_PARAMS", "sourceIds: 1-20 comma-separated source IDs required", 400),
     );
   });
 
   it("checks the count before the ids, and names the first unknown id", () => {
-    // Act & Assert
     expect(() => toSourceIds("ok-a,nope,also-nope", known)).toThrow(
       new AppError("INVALID_SOURCE_ID", "unknown sourceId: nope", 400),
     );

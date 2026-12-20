@@ -8,7 +8,6 @@ describe("isOwnStoreListing", () => {
     ["ios", IOS_LISTING],
     ["android", ANDROID_LISTING],
   ] as const)("takes the production %s listing", (platform, url) => {
-    // Act & Assert
     expect(isOwnStoreListing(platform, url)).toBe(true);
   });
 
@@ -20,7 +19,6 @@ describe("isOwnStoreListing", () => {
     ["android", `${ANDROID_LISTING}.evil`],
     ["ios", ""],
   ] as const)("refuses %s %j", (platform, url) => {
-    // Act & Assert
     expect(isOwnStoreListing(platform, url)).toBe(false);
   });
 });

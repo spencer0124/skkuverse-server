@@ -426,10 +426,8 @@ export class XRepository {
 }`;
 
   it("passes a projected read parsed in its member or a member it calls, and leaves other types alone", () => {
-    // Act
     const violations = externalReadViolations("src/x/x.repository.ts", REPOSITORY, new Set(["PlaceDoc"]));
 
-    // Assert
     expect(violations).toEqual([
       "src/x/x.repository.ts: findUnprojected findOne of PlaceDoc: no projection",
       "src/x/x.repository.ts: listUnparsed find of PlaceDoc: no .schema parse",
@@ -437,13 +435,10 @@ export class XRepository {
   });
 
   it("does not count a parse through a schema that no .schema file exports", () => {
-    // Arrange
     const source = REPOSITORY.replace('import { placeDoc } from "./x.schema";', 'import { placeDoc } from "./x.wire";');
 
-    // Act
     const violations = externalReadViolations("src/x/x.repository.ts", source, new Set(["PlaceDoc"]));
 
-    // Assert
     expect(violations.filter((v) => v.endsWith("no .schema parse"))).toHaveLength(4);
   });
 });
@@ -548,7 +543,6 @@ ${body}
     ["an exclusion projection", "async listOut() { return placeDoc.parse(await this.places().findOne({}, { projection: { a: 0 }, maxTimeMS: 1 })); }", ["listOut findOne of PlaceDoc: no projection"]],
     ["a parse of something other than the read", "async listOther() { placeDoc.safeParse({}); return this.places().find({}, { projection: { a: 1 }, maxTimeMS: 1 }).toArray(); }", ["listOther find of PlaceDoc: no .schema parse"]],
   ])("flags %s", (_case, body, problems) => {
-    // Act & Assert
     expect(externalReadViolations("src/x/x.repository.ts", repository(body), T)).toEqual(problems.map((p) => `src/x/x.repository.ts: ${p}`));
   });
 
@@ -557,30 +551,24 @@ ${body}
     ["a projection held in a top-level const", "async list() { const docs = await this.places().find({}, { projection: FIELDS, maxTimeMS: 1 }).toArray(); return parseEach(docs, placeDoc, String); }"],
     ["a parse in a member the read is handed to", "async list() { const docs = await this.places().find({}, { projection: { a: 1 }, maxTimeMS: 1 }).toArray(); return this.parseAll(docs); }\n  private parseAll(docs: unknown[]) { return docs.map((d) => placeDoc.parse(d)); }"],
   ])("passes %s", (_case, body) => {
-    // Arrange
     const source = `const FIELDS = { a: 1 } as const;\n${repository(body)}`;
 
-    // Act & Assert
     expect(externalReadViolations("src/x/x.repository.ts", source, T)).toEqual([]);
   });
 
   it("passes a projection a sibling .query file exports, and flags one it cannot find there", () => {
-    // Arrange
     const body = "async list() { const docs = await this.places().find({}, { projection: X_FIELDS, maxTimeMS: 1 }).toArray(); return parseEach(docs, placeDoc, String); }";
     const source = `import { X_FIELDS } from "./x.query";\n${repository(body)}`;
     const queries = new Map([["src/x/x.query.ts", "export const X_FIELDS = { a: 1 } as const;"]]);
 
-    // Act
     const found = externalReadViolations("src/x/x.repository.ts", source, T, (f) => queries.get(f));
     const missing = externalReadViolations("src/x/x.repository.ts", source, T, () => undefined);
 
-    // Assert
     expect(found).toEqual([]);
     expect(missing).toEqual(["src/x/x.repository.ts: list find of PlaceDoc: no projection"]);
   });
 
   it("flags a collection opened anywhere but a private Collection<T> accessor", () => {
-    // Arrange
     const source = `
 export class XRepository {
   listInline() { return mongoCollection<PlaceDoc>("db", "p").find({}, { maxTimeMS: 1 }).toArray(); }
@@ -589,7 +577,6 @@ export class XRepository {
   private typed(): Collection<PlaceDoc> { return mongoCollection<PlaceDoc>("db", "places"); }
 }`;
 
-    // Act & Assert
     expect(collectionAccessorViolations("src/x/x.repository.ts", source)).toEqual([
       "src/x/x.repository.ts: listInline mongoCollection outside a Collection<T> accessor",
       "src/x/x.repository.ts: untyped mongoCollection outside a Collection<T> accessor",
@@ -601,7 +588,6 @@ export class XRepository {
 
 describe("external read rule finds the types written outside src/", () => {
   it("counts a type as written outside src/ when src/ reads it and no repository creates a document of it", () => {
-    // Arrange
     const repositories = new Map([
       [
         "src/x/x.repository.ts",
@@ -636,17 +622,14 @@ describe("external read rule finds the types written outside src/", () => {
       ],
     ]);
 
-    // Act
     const external = externallyWrittenTypes(repositories);
 
-    // Assert
     expect([...external].sort()).toEqual(["NoticeDoc", "PlaceDoc"]);
   });
 });
 
 describe("external read rule checks a type src/ only updates (PR 249 F9)", () => {
   it("asks the projection and the parse of a read whose type src/ stamps but never creates", () => {
-    // Arrange
     const source = `
 export class XRepository {
   list() { return this.notices().find({}, { maxTimeMS: 1 }).toArray(); }
@@ -655,10 +638,8 @@ export class XRepository {
 }`;
     const external = externallyWrittenTypes(new Map([["src/x/x.repository.ts", source]]));
 
-    // Act
     const violations = externalReadViolations("src/x/x.repository.ts", source, external);
 
-    // Assert
     expect(violations).toEqual([
       "src/x/x.repository.ts: list find of NoticeDoc: no projection",
       "src/x/x.repository.ts: list find of NoticeDoc: no .schema parse",
@@ -668,22 +649,17 @@ export class XRepository {
 
 describe("repository reads of documents written outside src/", () => {
   it("open collections only through a private Collection<T> accessor, in the module scopes", () => {
-    // Arrange
     const files = sourceFiles().filter((f) => f.endsWith(".repository.ts") && moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act & Assert
     expect(files.flatMap((f) => collectionAccessorViolations(f, readSource(f)))).toEqual([]);
   });
 
   it("project and parse through a .schema", () => {
-    // Arrange
     const repositories = new Map(sourceFiles().filter((f) => f.endsWith(".repository.ts")).map((f) => [f, readSource(f)]));
     const externalTypes = externallyWrittenTypes(repositories);
 
-    // Act
     const violations = [...repositories].flatMap(([f, source]) => externalReadViolations(f, source, externalTypes));
 
-    // Assert
     expectExempted("repository-reads", violations);
   });
 });

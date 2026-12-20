@@ -18,26 +18,20 @@ export function describeRequestAuthenticatorContract(make: (deps: PerimeterDeps)
     itConstructsLikeThePoller(make);
 
     it("treats a request without an Authorization header as anonymous", async () => {
-      // Act
       const { authentication } = await authenticate();
 
-      // Assert
       expect(authentication).toEqual({ kind: "anonymous" });
     });
 
     it("treats an Authorization header that is no bearer credential as anonymous", async () => {
-      // Act
       const { authentication } = await authenticate({ headers: { Authorization: "Basic dXNlcjpwYXNz" } });
 
-      // Assert
       expect(authentication).toEqual({ kind: "anonymous" });
     });
 
     it.each(["Bearer not-a-token", "Bearer "])("rejects the bearer credential %j, which does not verify", async (authorization) => {
-      // Act
       const { authentication } = await authenticate({ headers: { Authorization: authorization } });
 
-      // Assert
       expect(authentication).toEqual({ kind: "rejected" });
     });
 
@@ -46,10 +40,8 @@ export function describeRequestAuthenticatorContract(make: (deps: PerimeterDeps)
       ["a header that is no bearer credential", { Authorization: `Basic ${CREDENTIAL}` }],
       ["a bearer credential that does not verify", { Authorization: `Bearer ${CREDENTIAL}` }],
     ])("gives access log fields of strings that hold no part of the credential, for %s", async (_case, headers) => {
-      // Act
       const { accessLogFields } = await authenticate({ headers });
 
-      // Assert
       const values = Object.values(accessLogFields ?? {});
       expect(values.every((value) => typeof value === "string")).toBe(true);
       for (const part of partsOf(CREDENTIAL)) expect(values.filter((value) => value.includes(part))).toEqual([]);

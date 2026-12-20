@@ -64,13 +64,10 @@ beforeEach(async () => {
 
 describe("BusRealtimeGroupService.getGroup", () => {
   it("serves the cached HSSC buses with no station ETAs", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBusDoc({ sequence: "2", carNumber: "0000", estimatedTime: 30 })]);
 
-    // Act
     const group = await service.getGroup("hssc");
 
-    // Assert
     expect(group).toEqual({
       data: { groupId: "hssc", buses: [{ stationIndex: 1, carNumber: "0000", estimatedTime: 30, kind: "estimated" }], stationEtas: [] },
       meta: { currentTime: "10:00 AM", totalBuses: 1, serverNow: "2026-10-20T10:00:00+09:00" },
@@ -78,7 +75,6 @@ describe("BusRealtimeGroupService.getGroup", () => {
   });
 
   it("serves a Jongro route's positions and its arrival ETAs by ord", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({ sequence: "6", carNumber: "5537", estimatedTime: 0, latitude: "37.587", longitude: "126.998" }),
     ]);
@@ -87,10 +83,8 @@ describe("BusRealtimeGroupService.getGroup", () => {
       jongroArrivalDoc({ stationId: "100000424", sequence: "3", eta: "", buses: [noArrivalBus(), noArrivalBus()] }),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro07");
 
-    // Assert
     expect(group.data).toEqual({
       groupId: "jongro07",
       stationsVersion: versionOf("jongro07"),
@@ -140,7 +134,6 @@ describe("BusRealtimeGroupService.getGroup", () => {
   });
 
   it("serves a station's first and second bus in that order, judged on the route's seat count", async () => {
-    // Arrange
     busCache.values.set("jongro_stations_08", [
       jongroArrivalDoc({
         stationId: "100000102",
@@ -153,10 +146,8 @@ describe("BusRealtimeGroupService.getGroup", () => {
       }),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro08");
 
-    // Assert
     expect(group.data.stationEtas).toEqual([
       {
         stationIndex: 14,
@@ -188,25 +179,20 @@ describe("BusRealtimeGroupService.getGroup", () => {
   });
 
   it("serves only the first bus when TOPIS sends no second text", async () => {
-    // Arrange
     busCache.values.set("jongro_stations_07", [
       jongroArrivalDoc({ buses: [jongroArrivalBus({ arrmsg: "3분후[2번째 전]" }), noArrivalBus({ arrmsg: "" })] }),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro07");
 
-    // Assert
     expect(group.data.stationEtas[0]!.arrivals.map((arrival) => arrival.message)).toEqual(["3분후[2번째 전]"]);
   });
 
   it("serves an empty group when neither bus_cache nor memory has buses", async () => {
-    // Act & Assert
     expect((await service.getGroup("jongro08")).data).toEqual({ groupId: "jongro08", buses: [], stationEtas: [], stationsVersion: versionOf("jongro08") });
   });
 
   it("refuses an unknown group with GROUP_NOT_FOUND", async () => {
-    // Act & Assert
     await expect(service.getGroup("nope")).rejects.toMatchObject({
       code: "GROUP_NOT_FOUND",
       message: "Unknown groupId: nope",
@@ -217,22 +203,18 @@ describe("BusRealtimeGroupService.getGroup", () => {
 
 describe("BusRealtimeGroupService.getGroup frozen groups, served by an explicit list so a TOPIS route added later is live-only", () => {
   it.each(["hssc", "jongro02", "jongro07", "jongro08"])("serves %s", async (groupId) => {
-    // Act
     const group = await service.getGroup(groupId);
 
-    // Assert
     expect(group.data.groupId).toBe(groupId);
   });
 
   it("names exactly the three Jongro routes it was frozen with", () => {
-    // Act & Assert
     expect(FROZEN_JONGRO_ROUTE_IDS).toEqual(["jongro02", "jongro07", "jongro08"]);
   });
 });
 
 describe("BusRealtimeGroupService.getGroup and the registry, whose stations version places a bus, so no stored route means a 503", () => {
   it("places arrivals by the stored stations and serves their version", async () => {
-    // Arrange
     const doc = registryRepository.routes.get("jongro07")!;
     doc.stations = [{ topisId: "NEW", arsId: "09999", stationName: "새 정류장", sequence: 1 }, ...doc.stations.map((s) => ({ ...s, sequence: s.sequence + 1 }))];
     doc.stationsVersion = "moved-by-one";
@@ -248,24 +230,19 @@ describe("BusRealtimeGroupService.getGroup and the registry, whose stations vers
     const fresh = new BusRealtimeGroupService(hssc, jongro, new BusRealtimeArrivalService(storedRouteAttributesService()), clock);
     busCache.values.set("jongro_stations_07", [jongroArrivalDoc({ stationId: "100900220", sequence: "2", eta: "곧 도착" })]);
 
-    // Act
     const group = await fresh.getGroup("jongro07");
 
-    // Assert
     expect(group.data.stationsVersion).toBe("moved-by-one");
     expect(group.data.stationEtas.map((eta) => [eta.stationIndex, eta.eta])).toEqual([[1, "곧 도착"]]);
   });
 
   it("serves no stations version for the HSSC group", async () => {
-    // Act & Assert
     expect((await service.getGroup("hssc")).data).not.toHaveProperty("stationsVersion");
   });
 
   it("refuses a Jongro group whose registry route is missing with a 503", async () => {
-    // Arrange
     registryRepository.routes.delete("jongro02");
 
-    // Act & Assert
     await expect(service.getGroup("jongro02")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
   });
 });
@@ -274,7 +251,6 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
   const trackedOf = async (groupId: string) => (await service.getGroup(groupId)).data.buses.map((bus) => ("tracked" in bus ? bus.tracked : bus.kind));
 
   it("serves a running bus with its countdown re-based to its observation (종로02 vehicle 100000058, epoch 1792231942)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_02", [
       jongroPositionDoc({
         sequence: "17",
@@ -315,10 +291,8 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
       }),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro02");
 
-    // Assert
     expect(group.data.buses).toEqual([
       {
         stationIndex: 16,
@@ -347,7 +321,6 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
   });
 
   it("serves a bus with stopFlag 1 at a stop (종로07 vehicle 100000103, epoch 1792231921)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({ sequence: "14", stationId: "100900043", carNumber: "5537", vehicleId: "100000103", sectDist: 0, fullSectDist: 0.295, isAtStop: true, observedAt: "2026-10-17T19:11:44+09:00" }),
     ]);
@@ -361,7 +334,6 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
       }),
     ]);
 
-    // Act & Assert
     expect(await trackedOf("jongro07")).toEqual([
       {
         status: "atStop",
@@ -379,7 +351,6 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
   });
 
   it("serves a bus standing still at its origin and named on no row as waiting (종로02 vehicle 100000018, epoch 1792231942)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_02", [
       jongroPositionDoc({ sequence: "1", stationId: "100900204", carNumber: "5512", vehicleId: "100000018", sectDist: 0.043, fullSectDist: 0.259, observedAt: "2026-10-17T19:11:58+09:00", isStationary: true }),
     ]);
@@ -387,14 +358,12 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
       jongroArrivalDoc({ stationId: "100900202", sequence: "2", eta: "출발대기", buses: [noArrivalBus({ staOrd: 2, arrmsg: "출발대기" }), noArrivalBus({ staOrd: 2, arrmsg: "출발대기" })] }),
     ]);
 
-    // Act & Assert
     expect(await trackedOf("jongro02")).toEqual([
       { status: "waiting", vehicleId: "100000018", observedAt: "2026-10-17T19:11:58+09:00", crowding: null, isLastBus: false },
     ]);
   });
 
   it("serves a bus whose next stop reads 출발대기 as waiting (종로07 vehicle 100000035, epoch 1792232187)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({ sequence: "1", stationId: "100900220", carNumber: "5536", vehicleId: "100000035", sectDist: 0, fullSectDist: 0.201, observedAt: "2026-10-17T19:16:06+09:00", isStationary: false }),
     ]);
@@ -408,29 +377,24 @@ describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its c
       }),
     ]);
 
-    // Act & Assert
     expect(await trackedOf("jongro07")).toEqual([
       { status: "waiting", vehicleId: "100000035", observedAt: "2026-10-17T19:16:06+09:00", crowding: null, isLastBus: false },
     ]);
   });
 
   it("never serves a bus at the last index as running (hand-edited: no 2026-10-17 row reached 종로02's ord 27)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_02", [
       jongroPositionDoc({ sequence: "27", stationId: "100900204", carNumber: "5509", vehicleId: "100000015", sectDist: 0, fullSectDist: 0.1, isAtStop: false, observedAt: "2026-10-17T19:11:49+09:00" }),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro02");
 
-    // Assert
     expect(group.data.buses.map((bus) => [bus.stationIndex, "tracked" in bus && bus.tracked.status])).toEqual([[26, "atStop"]]);
   });
 });
 
 describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging positions, as when a bus waits at its origin while its own arrivals read arriving at stop 1", () => {
   it("serves a waiting vehicle's arrivals as waiting and leaves other vehicles' (종로02 vehicle 100000018, epoch 1792232472)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_02", [
       jongroPositionDoc({
         sequence: "1",
@@ -457,10 +421,8 @@ describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging position
       ]),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro02");
 
-    // Assert
     expect(group.data.buses.map((bus) => "tracked" in bus && bus.tracked.status)).toEqual(["waiting"]);
     expect(group.data.stationEtas.map((eta) => [eta.stationIndex, eta.arrivals.map((a) => [a.carNumber, a.state, a.minutes, a.message])])).toEqual([
       [1, [["5512", "waiting", null, "곧 도착"], [null, "waiting", null, "출발대기"]]],
@@ -471,7 +433,6 @@ describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging position
   });
 
   it("serves a position a section behind its arrival rows as running (종로07 vehicle 100000035, position 19:22:58, rows 19:23:36)", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({
         sequence: "5",
@@ -505,10 +466,8 @@ describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging position
       }),
     ]);
 
-    // Act
     const group = await service.getGroup("jongro07");
 
-    // Assert
     expect(group.data.buses).toEqual([
       {
         stationIndex: 4,
@@ -567,10 +526,8 @@ describe("BusRealtimeGroupService.getGroup trajectories", () => {
   });
 
   it("serves a running bus through its next three stops and an atStop bus through its departure, and a waiting bus none", async () => {
-    // Act
     const group = await service.getGroup("jongro02");
 
-    // Assert
     expect(group.data.buses.map((bus) => "tracked" in bus && [bus.tracked.status, "trajectory" in bus.tracked ? bus.tracked.trajectory : null])).toEqual([
       ["waiting", null],
       [
@@ -596,23 +553,18 @@ describe("BusRealtimeGroupService.getGroup trajectories", () => {
   });
 
   it("states the server's instant at +09:00 in meta", async () => {
-    // Act
     const group = await service.getGroup("jongro02");
 
-    // Assert
     expect(group.meta).toEqual({ currentTime: "10:00 AM", totalBuses: 3, serverNow: "2026-10-20T10:00:00+09:00" });
   });
 });
 
 describe("BusRealtimeGroupService.getGroup trajectory index space", () => {
   it.each([0, 0.15, 0.3, 0.31])("serves knot 0 with floor(s) equal to the bus's stationIndex at sectDist %d of 0.3", async (sectDist) => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", sectDist, fullSectDist: 0.3 })]);
 
-    // Act
     const [bus] = (await service.getGroup("jongro07")).data.buses;
 
-    // Assert
     const trajectory = bus && "tracked" in bus && "trajectory" in bus.tracked ? bus.tracked.trajectory : [];
     expect(Math.floor(trajectory[0]!.s)).toBe(bus!.stationIndex);
   });
@@ -620,17 +572,14 @@ describe("BusRealtimeGroupService.getGroup trajectory index space", () => {
 
 describe("BusRealtimeGroupService.findJongroReading, the live route's reads and joins with when each key was written", () => {
   it("answers the route, each position with its tracking, each placed row read slot by slot, and the write instants", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", vehicleId: "100000103" })]);
     busCache.values.set("jongro_stations_07", [
       jongroArrivalDoc({ stationId: "100900220", sequence: "1", eventDate: "2026-10-20 09:59:00.0", buses: [jongroArrivalBus({ staOrd: 1, traTime: 185 }), noArrivalBus({ staOrd: 1, arrmsg: "출발대기" })] }),
     ]);
     busCache.updatedAtByKey.set("jongro_locations_07", new Date("2026-10-20T00:59:58Z"));
 
-    // Act
     const reading = await service.findJongroReading("jongro07");
 
-    // Assert
     expect(reading!.route.stationsVersion).toBe(versionOf("jongro07"));
     expect(reading!.positions.map(({ position, tracking }) => [position.vehicleId, tracking.status])).toEqual([["100000103", "running"]]);
     expect(reading!.rows.map((row) => [row.stationIndex, row.madeAtMs, row.slots.map((slot) => [slot.arrival.state, slot.travelSeconds])])).toEqual([
@@ -640,29 +589,23 @@ describe("BusRealtimeGroupService.findJongroReading, the live route's reads and 
   });
 
   it("reads a waiting vehicle's slots as waiting, as the realtime view serves them", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_02", [jongroPositionDoc({ sequence: "1", stationId: "100900204", vehicleId: "100000018", isStationary: true })]);
     busCache.values.set("jongro_stations_02", [
       jongroArrivalDoc({ stationId: "100900202", sequence: "2", buses: [jongroArrivalBus({ vehId: "100000018", staOrd: 2, sectOrd: 2, traTime: 11, arrmsg: "곧 도착" })] }),
     ]);
 
-    // Act
     const reading = await service.findJongroReading("jongro02");
 
-    // Assert
     expect(reading!.rows[0]!.slots.map((slot) => [slot.arrival.state, slot.travelSeconds])).toEqual([["waiting", 11]]);
   });
 
   it("answers no rows, no positions and no write instants before the poller wrote", async () => {
-    // Act
     const reading = await service.findJongroReading("jongro08");
 
-    // Assert
     expect(reading).toMatchObject({ rows: [], positions: [], arrivalsCheckedAt: null, positionsCheckedAt: null });
   });
 
   it("answers null for a group that is not a Jongno route", async () => {
-    // Act & Assert
     expect(await Promise.all([service.findJongroReading("hssc"), service.findJongroReading("nope")])).toEqual([null, null]);
   });
 });
@@ -671,17 +614,14 @@ describe("BusRealtimeGroupService.recordDeprecatedCall, an hourly line per group
   const calls = () => jest.mocked(logger.warn).mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.realtime.deprecated_route_called");
 
   it("logs a call once an hour per group, app version and platform, counting the calls it skipped", () => {
-    // Arrange
     jest.mocked(logger.warn).mockClear();
     const client = { appVersion: "3.6.2", platform: "ios" };
 
-    // Act
     service.recordDeprecatedCall("hssc", client);
     service.recordDeprecatedCall("hssc", client);
     service.recordDeprecatedCall("hssc", { appVersion: "3.6.2", platform: "android" });
     service.recordDeprecatedCall("hssc", { appVersion: null, platform: null });
 
-    // Assert
     expect(calls().map(([fields]) => fields)).toEqual([
       { event: "bus.realtime.deprecated_route_called", groupId: "hssc", appVersion: "3.6.2", platform: "ios", suppressed: 0 },
       { event: "bus.realtime.deprecated_route_called", groupId: "hssc", appVersion: "3.6.2", platform: "android", suppressed: 0 },
@@ -692,28 +632,22 @@ describe("BusRealtimeGroupService.recordDeprecatedCall, an hourly line per group
 
 describe("BusRealtimeGroupService.findJongroReading for 7800, which is on no card, so the attributes dataset has no entry, and whose source reports no load", () => {
   it("reads 7800's cached rows and buses on its stored stations with no attributes stored for it", async () => {
-    // Arrange
     registryRepository.routes.set("gyeonggi7800", registryDoc7800());
     busCache.values.set("jongro_stations_7800", arrivalDocs7800());
 
-    // Act
     const reading = await service.findJongroReading("gyeonggi7800");
 
-    // Assert
     expect([reading?.route.id, reading?.route.isListed, reading?.rows.length, reading?.positions.length]).toEqual(["gyeonggi7800", false, 80, 0]);
     expect(reading?.rows.flatMap((row) => row.slots).filter((slot) => slot.arrival.crowding !== null || slot.arrival.passengerCount !== null)).toEqual([]);
   });
 
   it("answers the registry's 503 for 7800 before its poller stored it", async () => {
-    // Act & Assert
     await expect(service.findJongroReading("gyeonggi7800")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE" });
   });
 
   it("serves no 7800 on the frozen realtime route", async () => {
-    // Arrange
     registryRepository.routes.set("gyeonggi7800", registryDoc7800());
 
-    // Act & Assert
     await expect(service.getGroup("gyeonggi7800")).rejects.toMatchObject({ code: "GROUP_NOT_FOUND", httpStatus: 404 });
   });
 });

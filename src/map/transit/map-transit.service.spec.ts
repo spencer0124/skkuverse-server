@@ -26,13 +26,10 @@ beforeEach(() => {
 
 describe("MapTransitService.getTransitOverlays", () => {
   it("draws each stored line as a path overlay, not degraded", async () => {
-    // Arrange
     routePaths.routePaths = { routePaths: [line("jongro02", "02"), line("jongro07", "07")], hasMissingRoutes: false };
 
-    // Act
     const { overlays, degraded } = await service.getTransitOverlays();
 
-    // Assert
     expect(degraded).toBe(false);
     expect(overlays.map((o) => [o.kind, o.layerId, o.text.ko])).toEqual([
       ["path", "jongro02_route", "종로02"],
@@ -42,13 +39,10 @@ describe("MapTransitService.getTransitOverlays", () => {
   });
 
   it("marks an answer with a missing route degraded and still draws the stored ones", async () => {
-    // Arrange
     routePaths.routePaths = { routePaths: [line("jongro07", "07")], hasMissingRoutes: true };
 
-    // Act
     const { overlays, degraded } = await service.getTransitOverlays();
 
-    // Assert
     expect(degraded).toBe(true);
     expect(overlays).toHaveLength(2);
   });
@@ -56,13 +50,10 @@ describe("MapTransitService.getTransitOverlays", () => {
 
 describe("MapTransitService.getTransitOverlays with the HSSC loop", () => {
   it("draws the HSSC loop after the Jongno lines, which it leaves as they are, not degraded", async () => {
-    // Arrange
     routePaths.routePaths = { routePaths: [line("jongro02", "02"), line("jongro07", "07"), line("jongro08", "08")], hasMissingRoutes: false };
 
-    // Act
     const { overlays, degraded } = await service.getTransitOverlays();
 
-    // Assert
     expect(degraded).toBe(false);
     expect(overlays.map((o) => [o.id, o.layerId, o.order])).toEqual([
       ["jongro02", "jongro02_route", 0],
@@ -74,14 +65,11 @@ describe("MapTransitService.getTransitOverlays with the HSSC loop", () => {
   });
 
   it("serves the Jongno lines without the HSSC loop when none was ever read, degraded", async () => {
-    // Arrange
     routePaths.routePaths = { routePaths: [line("jongro02", "02"), line("jongro07", "07")], hasMissingRoutes: false };
     hsscRouteLine.routeLine = null;
 
-    // Act
     const { overlays, degraded } = await service.getTransitOverlays();
 
-    // Assert
     expect(degraded).toBe(true);
     expect(overlays.map((o) => o.id)).toEqual(["jongro02", "jongro07"]);
   });

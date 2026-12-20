@@ -17,7 +17,6 @@ describe("toNonOperatingDayLabel", () => {
     ["a crawled rest day with no calendar name", "2026-09-28", null, crawled("공부자탄강일"), "공부자탄강일"],
     ["null on an ordinary day", "2026-03-03", null, null, null],
   ] as Array<[string, string, string | null, SchoolRestDay | null, string | null]>)("%s: %s with %s and %o → %s", (_label, _date, publicHoliday, schoolRestDay, label) => {
-    // Act & Assert
     expect(toNonOperatingDayLabel({ publicHoliday, schoolRestDay })).toBe(label);
   });
 });
@@ -32,18 +31,14 @@ describe("pickPattern", () => {
   });
 
   it("returns the one pattern in effect, with no conflict", () => {
-    // Act & Assert
     expect(pickPattern([pattern("weekday")], "2026-10-19", 1)).toEqual({ pattern: pattern("weekday"), conflicting: null });
   });
 
   it("serves the latest effectiveFrom, then the first patternId, and names the conflict", () => {
-    // Arrange
     const patterns = [pattern("b"), pattern("a"), pattern("new", "2026-10-19")];
 
-    // Act
     const picked = pickPattern(patterns, "2026-10-19", 1);
 
-    // Assert
     expect(picked.pattern!.patternId).toBe("new");
     expect(picked.conflicting!.map((p) => p.patternId)).toEqual(["new", "a", "b"]);
   });
@@ -60,7 +55,6 @@ describe("toSuspendWindow", () => {
     [{ from: "2026-08-31", until: "2026-06-21" }, { invalid: true }],
     [{ from: "bad-date", until: "2026-08-31" }, { invalid: true }],
   ])("%j → %j", (suspend, expected) => {
-    // Act & Assert
     expect(toSuspendWindow(suspend, today)).toEqual(expected);
   });
 });
@@ -85,18 +79,14 @@ describe("toSuspendedDay", () => {
     ["no suspension keeps its timetable", "2026-12-15", 2, null, scheduled("2026-12-15", 2)],
     ["an invalid suspension keeps its timetable", "2026-12-15", 2, { from: "2026-12-16", until: "2026-12-15" }, scheduled("2026-12-15", 2)],
   ])("%s", (_case, date, dayOfWeek, suspend, expected) => {
-    // Act & Assert
     expect(toSuspendedDay(scheduled(date, dayOfWeek), suspend)).toEqual(expected);
   });
 
   it("returns a copy, leaving the day it was given as it was", () => {
-    // Arrange
     const day = scheduled("2026-12-15", 2);
 
-    // Act
     toSuspendedDay(day, SUSPEND);
 
-    // Assert
     expect(day).toEqual(scheduled("2026-12-15", 2));
   });
 });
@@ -113,7 +103,6 @@ describe("isWeekStartInRange", () => {
     ["2026-02-31", false],
     ["9999-12-27", false],
   ])("%s → %s", (from, expected) => {
-    // Act & Assert
     expect(isWeekStartInRange(from, NOW)).toBe(expected);
   });
 });
@@ -126,13 +115,11 @@ describe("toDay", () => {
     toDay(moment.tz("2026-12-21", "Asia/Seoul"), { override: override(entries), restDayLabel: null, timetable: undefined, serviceNotices: [] });
 
   it("numbers an override's entries stored without an index by their position", () => {
-    // Act
     const day = dayOf([
       { time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] },
       { time: "13:30", routeType: "regular", busCount: 1, notes: null, stopTimes: ["13:30", null] },
     ]);
 
-    // Assert
     expect(day.schedule).toEqual([
       { index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] },
       { index: 2, time: "13:30", routeType: "regular", busCount: 1, notes: null, stopTimes: ["13:30", null] },
@@ -143,10 +130,8 @@ describe("toDay", () => {
     ["first", { index: 7, time: "10:00", routeType: "regular", busCount: 1, notes: null }],
     ["after the time", { time: "10:00", index: 7, routeType: "regular", busCount: 1, notes: null }],
   ])("keeps an override entry's stored index, stored %s, and its keys in stored order", (_where, entry) => {
-    // Act
     const day = dayOf([entry]);
 
-    // Assert
     expect(JSON.stringify(day.schedule)).toBe(JSON.stringify([entry]));
   });
 });
@@ -164,26 +149,20 @@ describe("toDay by timetable state", () => {
     ["notPosted", [STATE_NOTICE], []],
     ["ended", [STATE_NOTICE], []],
   ] as const)("takes the display of a %s timetable, and the service's notices only when it has runs to show", (display, notices, schedule) => {
-    // Act
     const day = toDay(MONDAY, { ...EMPTY, timetable: { display, entries: [...schedule], notices: [STATE_NOTICE] } });
 
-    // Assert
     expect(day).toEqual({ date: "2026-12-21", dayOfWeek: 1, display, label: null, notices, schedule });
   });
 
   it("is hidden, with no label, notice or run, when no timetable gives the date a day", () => {
-    // Act
     const day = toDay(MONDAY, EMPTY);
 
-    // Assert
     expect(day).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "hidden", label: null, notices: [], schedule: [] });
   });
 
   it("leaves a rest day as no service with its label, whatever the timetable says", () => {
-    // Act
     const day = toDay(MONDAY, { ...EMPTY, restDayLabel: "성탄절", timetable: { display: "notPosted", entries: [], notices: [STATE_NOTICE] } });
 
-    // Assert
     expect(day).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "noService", label: "성탄절", notices: [], schedule: [] });
   });
 });
@@ -202,7 +181,6 @@ describe("isSelectable", () => {
     ["hidden", day("hidden"), false],
     ["a display the server never sends", day("unknown"), false],
   ])("%s → %s", (_name, scheduleDay, expected) => {
-    // Act & Assert
     expect(isSelectable(scheduleDay)).toBe(expected);
   });
 });

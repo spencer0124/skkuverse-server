@@ -57,13 +57,10 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("emits one marker per layer for a building that has a number", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building()]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers.map((m) => m.layerId).sort()).toEqual([
       "building_labels",
       "building_numbers",
@@ -71,27 +68,21 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("puts the number in text for one layer and the name in the other", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building()]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
     const numbers = markers.find((m) => m.layerId === "building_numbers")!;
     const labels = markers.find((m) => m.layerId === "building_labels")!;
 
-    // Assert
     expect(numbers.text).toEqual({ ko: "1", en: "1" });
     expect(labels.text).toEqual({ ko: "수선관", en: "Suseon Hall" });
   });
 
   it("un-swaps the GeoJSON coordinate pair", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building()]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers[0]!.geometry).toEqual({
       type: "Point",
       coordinates: [126.994479, 37.587361],
@@ -99,36 +90,27 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("addresses a building through the same tap envelope a booth uses", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building({ _id: 42 })]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers[0]!.tap).toEqual({ kind: "skku_building", placeId: "42" });
     expect(typeof (markers[0]!.tap as { placeId: string }).placeId).toBe("string");
   });
 
   it("gives every building an empty window list, meaning always open", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building()]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers.every((m) => m.hours.length === 0)).toBe(true);
   });
 
   it("fills the booth-shaped half of the shared schema with stated emptiness", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building()]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     for (const m of markers) {
       expect(m.subtitle).toBeNull();
       expect(m.fields).toEqual([]);
@@ -140,43 +122,34 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("omits a building with no number from the numbers layer only", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building({ displayNo: null })]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers).toHaveLength(1);
     expect(markers[0]!.layerId).toBe("building_labels");
   });
 
   it("falls back to Korean when the English name is the EMPTY STRING", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([
       building({ name: { ko: "수선관", en: "" } }),
     ]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
     const labels = markers.find((m) => m.layerId === "building_labels")!;
 
-    // Assert
     expect(labels.text).toEqual({ ko: "수선관", en: "수선관" });
   });
 
   it("projects every building, not just the first", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([
       building({ _id: 1, displayNo: "1", name: { ko: "가", en: "A" } }),
       building({ _id: 2, displayNo: "2", name: { ko: "나", en: "B" } }),
       building({ _id: 3, displayNo: null, name: { ko: "다", en: "C" } }),
     ]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers).toHaveLength(5);
     expect(markers.filter((m) => m.layerId === "building_numbers")).toHaveLength(2);
     expect(markers.filter((m) => m.layerId === "building_labels")).toHaveLength(3);
@@ -184,29 +157,23 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("drops a building with no name from the labels layer", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([
       building({ name: { ko: "", en: "" } }),
     ]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(markers.map((m) => m.layerId)).toEqual(["building_numbers"]);
   });
 
   it("drops a building whose coordinates failed to parse", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([
       building({ _id: 1 }),
       building({ _id: 2, location: { type: "Point", coordinates: [NaN, NaN] } }),
     ]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(new Set(markers.map((m) => m.id))).toEqual(new Set(["1"]));
     expect(
       markers.every((m) => m.geometry.coordinates.flat(2).every(Number.isFinite)),
@@ -214,24 +181,18 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("flags the live path as not degraded", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building()]);
 
-    // Act
     const { degraded } = await getCampusOverlays(source);
 
-    // Assert
     expect(degraded).toBe(false);
   });
 
   it("serves the empty-DB fallback in the same shape as the live path", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([]);
 
-    // Act
     const { overlays: markers, degraded } = await getCampusOverlays(source);
 
-    // Assert
     expect(degraded).toBe(true);
 
     expect(markers.length).toBeGreaterThan(0);
@@ -249,24 +210,18 @@ describe("MapCampusService.getCampusOverlays", () => {
   });
 
   it("keeps ids stable across the two layers of one building", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([building({ _id: 7 })]);
 
-    // Act
     const { overlays: markers } = await getCampusOverlays(source);
 
-    // Assert
     expect(new Set(markers.map((m) => m.id))).toEqual(new Set(["7"]));
   });
 
   it("serves both building layers in one response, the fallback flagged degraded, with no buildings", async () => {
-    // Arrange
     mockListAllBuildings.mockResolvedValue([]);
 
-    // Act
     const { overlays: markers, degraded } = await getCampusOverlays(source);
 
-    // Assert
     expect(degraded).toBe(true);
 
     expect(markers.length).toBeGreaterThan(0);
@@ -285,13 +240,10 @@ describe("MapCampusService.getCampusOverlays — hand-authored campus geometry",
   });
 
   it("serves a footprint beside the building pins, in one collection", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([shape()]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays.map((o) => o.kind).sort()).toEqual([
       "marker",
       "marker",
@@ -300,62 +252,47 @@ describe("MapCampusService.getCampusOverlays — hand-authored campus geometry",
   });
 
   it("passes the stored ring through untouched, in GeoJSON order", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([shape()]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
     const polygon = overlays.find((o) => o.kind === "polygon")!;
 
-    // Assert
     expect(polygon.geometry).toEqual({ type: "Polygon", coordinates: [RING] });
   });
 
   it("derives kind from the stored geometry rather than a second field", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([
       shape({ _id: "path-1", geometry: { type: "LineString", coordinates: RING } }),
     ]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays.find((o) => o.id === "path-1")!.kind).toBe("path");
   });
 
   it("addresses a footprint through the same tap envelope its number pin uses", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([shape()]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
     const polygon = overlays.find((o) => o.kind === "polygon")!;
 
-    // Assert
     expect(polygon.tap).toEqual({ kind: "skku_building", placeId: "2" });
   });
 
   it("leaves geometry that is not a building inert rather than tappable", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([shape({ skkuId: null })]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays.find((o) => o.kind === "polygon")!.tap).toBeNull();
   });
 
   it("fills the booth-shaped half of the schema with stated emptiness", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([shape()]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
     const polygon = overlays.find((o) => o.kind === "polygon")!;
 
-    // Assert
     expect(polygon.hours).toEqual([]);
     expect(polygon.fields).toEqual([]);
     expect(polygon.actions).toEqual([]);
@@ -363,27 +300,21 @@ describe("MapCampusService.getCampusOverlays — hand-authored campus geometry",
   });
 
   it("drops a shape naming no base layer, and says which one", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([shape({ layerId: "typo_layer" })]);
 
-    // Act
     const { overlays } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays.every((o) => o.kind === "marker")).toBe(true);
     expect(logText(mockLogger.warn.mock.calls[0])).toContain("typo_layer");
   });
 
   it("skips a structurally broken ring rather than blanking the campus", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue([
       shape({ geometry: { type: "Polygon", coordinates: [null] } }),
     ]);
 
-    // Act
     const { overlays, degraded } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays).toHaveLength(2);
     expect(overlays.every((o) => o.kind === "marker")).toBe(true);
     expect(degraded).toBe(false);
@@ -391,27 +322,21 @@ describe("MapCampusService.getCampusOverlays — hand-authored campus geometry",
   });
 
   it("keeps serving the buildings when the PROJECTION throws, not just the read", async () => {
-    // Arrange
     mockListAllCampusShapes.mockResolvedValue({
       length: 1,
     } as never);
 
-    // Act
     const { overlays, degraded } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays).toHaveLength(2);
     expect(degraded).toBe(false);
   });
 
   it("keeps serving the buildings when the shapes read fails", async () => {
-    // Arrange
     mockListAllCampusShapes.mockRejectedValue(new Error("atlas hiccup"));
 
-    // Act
     const { overlays, degraded } = await getCampusOverlays(source);
 
-    // Assert
     expect(overlays).toHaveLength(2);
     expect(degraded).toBe(false);
   });

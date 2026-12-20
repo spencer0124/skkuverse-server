@@ -16,10 +16,8 @@ export function describeInternalAuthorizerContract(make: (deps: PerimeterDeps) =
 
     describe.each(INTERNAL_SCOPES)("under %s", (scope) => {
       it.each(CREDENTIALS)("answers %s with a boolean, without throwing", async (_label, headers) => {
-        // Act
         const decision = make(deps()).authorize(scope, perimeterRequest({ method: "POST", target: "/internal/x", headers }));
 
-        // Assert
         await expect(decision).resolves.toEqual(expect.any(Boolean));
       });
     });

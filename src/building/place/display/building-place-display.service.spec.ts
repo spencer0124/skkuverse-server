@@ -40,13 +40,10 @@ beforeEach(() => {
 
 describe("BuildingPlaceDisplayService.describePlaces", () => {
   it("shows each stored place by name and code, and nothing for one skkumap no longer holds", async () => {
-    // Arrange
     const placeIds = ["space:hssc:33B101", "building:hssc:133", "facility:nsc:engineering-2-courtyard", "building:nsc:286"];
 
-    // Act
     const displays = await service.describePlaces(placeIds);
 
-    // Assert
     expect(displays).toEqual([
       { name: "경영관", code: "33B101", mapTarget: { skkuId: 12, spaceCd: "33B101" } },
       { name: "경영관", code: "33", mapTarget: { skkuId: 12, spaceCd: null } },
@@ -56,42 +53,32 @@ describe("BuildingPlaceDisplayService.describePlaces", () => {
   });
 
   it("gives nothing for an unresolved or malformed id and keeps the position of each", async () => {
-    // Arrange
     const placeIds = ["unresolved", "space:mars:33B101", "building:hssc:133", "building:hssc:", "garden"];
 
-    // Act
     const displays = await service.describePlaces(placeIds);
 
-    // Assert
     expect(displays).toEqual([null, null, { name: "경영관", code: "33", mapTarget: { skkuId: 12, spaceCd: null } }, null, null]);
   });
 
   it("rejects when the index cannot be read", async () => {
-    // Arrange
     buildings.failWith = new Error("mongo down");
 
-    // Act & Assert
     await expect(service.describePlaces([])).rejects.toThrow("mongo down");
   });
 });
 
 describe("BuildingPlaceDisplayService.describePlaceSheets", () => {
   it("opens each stored place on its building's sheet, in the order given, and nothing for an id skkumap lists no sheet for", async () => {
-    // Arrange
     const placeIds = ["space:hssc:33B101", "unresolved", "building:hssc:133", "building:nsc:286", "facility:nsc:engineering-2-courtyard"];
 
-    // Act
     const sheets = await service.describePlaceSheets(placeIds);
 
-    // Assert
     expect(sheets).toEqual([{ skkuId: 12, name: "경영관", code: "33", campus: "hssc" }, null, { skkuId: 12, name: "경영관", code: "33", campus: "hssc" }, null, null]);
   });
 
   it("rejects when the index cannot be read", async () => {
-    // Arrange
     buildings.failWith = new Error("mongo down");
 
-    // Act & Assert
     await expect(service.describePlaceSheets([])).rejects.toThrow("mongo down");
   });
 });

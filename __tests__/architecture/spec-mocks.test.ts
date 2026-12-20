@@ -130,7 +130,6 @@ describe("spec mock rule applies as specified", () => {
     ["a spy on a namespace's default", "src/x/x.service.spec.ts", 'import * as ax from "axios";\njest.spyOn(ax.default, "get");', ["jest.spyOn(axios)"]],
     ["a required axios", "src/x/x.service.spec.ts", 'const axios = require("axios");\njest.spyOn(axios, "get");', ["jest.spyOn(axios)"]],
   ])("refuses %s outside a boundary spec", (_case, file, source, problems) => {
-    // Act & Assert
     expect(specMockViolations(file, source)).toEqual(problems.map((p) => `${file}: ${p}`));
   });
 
@@ -145,17 +144,14 @@ describe("spec mock rule applies as specified", () => {
     ["a fake repository", "src/x/x.service.spec.ts", "const repo = new FakeMapRepository();"],
     ["a real repository in its own spec", "src/x/x.repository.spec.ts", "const repo = new XRepository(clock);"],
   ])("passes %s", (_case, file, source) => {
-    // Act & Assert
     expect(specMockViolations(file, source)).toEqual([]);
   });
 });
 
 describe("specs in the module scopes", () => {
   it("double Mongo, axios and real repositories or clients only in repository and client specs", () => {
-    // Act
     const violations = testFilesInScopes(moduleScopes()).flatMap((f) => specMockViolations(f, readSource(f)));
 
-    // Assert
     expectExempted("spec-mocks", violations);
   });
 });

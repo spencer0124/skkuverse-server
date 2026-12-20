@@ -115,10 +115,8 @@ beforeEach(() => {
 
 describe("GET /map/config", () => {
   it("wraps the config in the meta/data envelope, Korean by default", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ lang: "ko" });
     expect(res.body.data.campuses.map((c: { label: string }) => c.label)).toEqual(["인사캠", "자과캠"]);
@@ -126,10 +124,8 @@ describe("GET /map/config", () => {
   });
 
   it("serves the negotiated language", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config").set("Accept-Language", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ lang: "en" });
     expect(res.body.data.campuses[0].label).toBe("HSSC");
@@ -138,14 +134,11 @@ describe("GET /map/config", () => {
 
 describe("GET /map/overlays/campus", () => {
   it("serves building pins and campus geometry in ONE collection, cached for a day", async () => {
-    // Arrange
     buildings.buildings = [SUSEON];
     buildings.campusShapes = [FOOTPRINT];
 
-    // Act
     const res = await request(httpServer).get("/map/overlays/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({});
     expect(res.body.data.overlays.map((o: { kind: string; layerId: string }) => [o.kind, o.layerId])).toEqual([
@@ -159,10 +152,8 @@ describe("GET /map/overlays/campus", () => {
   });
 
   it("refuses to let the degraded fallback be cached, and keeps `degraded` off the wire", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body.data.overlays.length).toBeGreaterThan(0);
@@ -173,10 +164,8 @@ describe("GET /map/overlays/campus", () => {
 
 describe("GET /map/overlays/event", () => {
   it("serves the live layer set's places as overlays, cached for a minute", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/event");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({});
     expect(Object.keys(res.body.data)).toEqual(["overlays"]);
@@ -192,21 +181,17 @@ describe("GET /map/overlays/event", () => {
   });
 
   it("serves one body for every language, so the edge cache holds one copy", async () => {
-    // Act
     const ko = await request(httpServer).get("/map/overlays/event");
     const en = await request(httpServer).get("/map/overlays/event").set("Accept-Language", "en");
 
-    // Assert
     expect(en.body.meta).toEqual({});
     expect(en.body).toEqual(ko.body);
     expect(en.body.data.overlays[0].text).toEqual({ ko: "우끼끼친", en: "Ukkikki" });
   });
 
   it("does not answer for its details sibling", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/event");
 
-    // Assert
     expect(res.body.data).not.toHaveProperty("details");
     expect(res.body.data.overlays[0]).not.toHaveProperty("blocks");
   });
@@ -214,10 +199,8 @@ describe("GET /map/overlays/event", () => {
 
 describe("GET /map/overlays/event/details", () => {
   it("serves each place's sheet keyed by place id, on the event route's minute", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/event/details");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({});
     expect(Object.keys(res.body.data)).toEqual(["details"]);
@@ -230,10 +213,8 @@ describe("GET /map/overlays/event/details", () => {
     expect(res.headers["x-response-time"]).toMatch(/ms$/);
   });
   it("is its own route: the event route's overlays are not served here", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/event/details");
 
-    // Assert
     expect(res.body.data).not.toHaveProperty("overlays");
     expect(Object.keys(res.body.data.details)).toEqual(["eskara-2026-booth-01"]);
   });
@@ -243,10 +224,8 @@ describe("the routes this replaced", () => {
   it.each(["/map/markers/campus", "/map/markers/event", "/map/overlays?category=hssc", "/map/overlays/jongro07"])(
     "404s %s",
     async (url) => {
-      // Act
       const res = await request(httpServer).get(url);
 
-      // Assert
       expect(res.status).toBe(404);
     },
   );
@@ -254,43 +233,34 @@ describe("the routes this replaced", () => {
 
 describe("/map bodies against their wire schemas", () => {
   it("serves /map/config as mapConfig declares", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapConfig, res.body.data);
   });
 
   it("serves /map/overlays/campus as mapOverlays declares, pins and geometry both", async () => {
-    // Arrange
     buildings.buildings = [SUSEON];
     buildings.campusShapes = [FOOTPRINT];
 
-    // Act
     const res = await request(httpServer).get("/map/overlays/campus");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.overlays.map((o: { kind: string }) => o.kind)).toContain("polygon");
     expectWire(mapOverlays, res.body.data);
   });
 
   it("serves /map/overlays/event as mapOverlays declares", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/event");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.overlays).toHaveLength(1);
     expectWire(mapOverlays, res.body.data);
   });
 
   it("serves /map/overlays/event/details as eventPlaceDetails declares", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/event/details");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(Object.keys(res.body.data.details)).toEqual(["eskara-2026-booth-01"]);
     expectWire(eventPlaceDetails, res.body.data);
@@ -329,10 +299,8 @@ describe("the map routes with a festival live and no layer set ever read", () =>
   });
 
   it("serves /map/config with the base layers and chips, not a 503", async () => {
-    // Act
     const res = await request(missingApp.getHttpServer()).get("/map/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.layers.map((l: { id: string }) => l.id)).toEqual(BASE_LAYER_IDS);
     expect(res.body.data.chips.map((c: { id: string }) => c.id)).toEqual(BASE_CHIP_IDS);
@@ -340,11 +308,9 @@ describe("the map routes with a festival live and no layer set ever read", () =>
   });
 
   it("serves /map/overlays/event with no overlay and /map/overlays/event/details with no sheet", async () => {
-    // Act
     const overlays = await request(missingApp.getHttpServer()).get("/map/overlays/event");
     const details = await request(missingApp.getHttpServer()).get("/map/overlays/event/details");
 
-    // Assert
     expect(overlays.status).toBe(200);
     expect(overlays.body).toEqual({ meta: {}, data: { overlays: [] } });
     expect(details.status).toBe(200);
@@ -372,7 +338,6 @@ describe("a festival pushed and opened while the app runs", () => {
   });
 
   it("serves its layers, chips and places within the dataset TTL of the push and the window, with no restart", async () => {
-    // Arrange
     const before = await request(liveApp.getHttpServer()).get("/map/config");
     const pushed = fixtureLayerSets();
     pushed.layerSets.push({ ...structuredClone(pushed.layerSets[0]!), layerSetId: "spring-2027", name: { ko: "봄 축제", en: "Spring Festival" }, emoji: "🌸" });
@@ -383,11 +348,9 @@ describe("a festival pushed and opened while the app runs", () => {
     await request(liveApp.getHttpServer()).get("/map/config");
     await new Promise((resolve) => setImmediate(resolve));
 
-    // Act
     const config = await request(liveApp.getHttpServer()).get("/map/config").set("Accept-Language", "en");
     const overlays = await request(liveApp.getHttpServer()).get("/map/overlays/event");
 
-    // Assert
     expect(before.body.data.chips.map((c: { id: string }) => c.id)).toEqual(BASE_CHIP_IDS);
     expect(config.status).toBe(200);
     expect(config.body.data.chips.map((c: { id: string }) => c.id)).toEqual(expect.arrayContaining([...BASE_CHIP_IDS, "spring-2027_all"]));
@@ -397,7 +360,6 @@ describe("a festival pushed and opened while the app runs", () => {
   });
 
   it("keeps the /map/config ETag across a revision that serves the same body, and changes it with one that does not", async () => {
-    // Arrange
     map.activations = [{ _id: "eskara-2026", activeFrom: null, activeUntil: null, enabled: true } as ActivationDoc];
     const first = await request(liveApp.getHttpServer()).get("/map/config");
     const withDormantSet = fixtureLayerSets();
@@ -410,10 +372,8 @@ describe("a festival pushed and opened while the app runs", () => {
     layerSets.storeLayerSets(restyled);
     jest.setSystemTime(T0.getTime() + 2 * DATASET_CACHE_TTL_MS);
 
-    // Act
     const changed = await request(liveApp.getHttpServer()).get("/map/config");
 
-    // Assert
     expect(layerSets.readCount).toBe(3);
     expect(sameBody.text).toBe(first.text);
     expect(sameBody.headers.etag).toBe(first.headers.etag);

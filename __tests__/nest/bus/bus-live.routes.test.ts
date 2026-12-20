@@ -100,16 +100,13 @@ function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
 
 describe("GET /bus/live/:groupId for a Jongno route", () => {
   it("serves its tracked buses and each station's arrivals in the live shape", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", observedAt: "2026-10-20T09:59:30+09:00" })]);
     busCache.values.set("jongro_stations_07", [
       jongroArrivalDoc({ stationId: "100900220", sequence: "1", eventDate: "2026-10-20 09:59:00.0", buses: [jongroArrivalBus({ staOrd: 1, sectOrd: 0, traTime: 180, arrmsg: "3분후[1번째 전]" })] }),
     ]);
 
-    // Act
     const res = await request(httpServer).get("/bus/live/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body.meta).toEqual({ lang: "ko", serverNow: "2026-10-20T10:00:00+09:00" });
@@ -143,7 +140,6 @@ describe("GET /bus/live/:groupId for a Jongno route", () => {
 
 describe("GET /bus/live/:groupId counts Jongno stops away as ADR 0019 D4 does", () => {
   it("serves the station a bus heads to as 1 stop away and arriving on TOPIS's 곧 도착, the one after its [2번째 전] as 3", async () => {
-    // Arrange
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({ sequence: "2", stationId: "100900221", vehicleId: "100000114", plainNo: "서울70사5538", sectDist: 0.06, fullSectDist: 0.289, observedAt: "2026-10-20T09:59:35+09:00" }),
     ]);
@@ -153,10 +149,8 @@ describe("GET /bus/live/:groupId counts Jongno stops away as ADR 0019 D4 does", 
       jongroArrivalDoc({ stationId: "100000421", sequence: "5", eventDate: "2026-10-20 10:00:00.0", buses: [jongroArrivalBus({ ...bus, staOrd: 5, traTime: 94, arrmsg: "2분후[2번째 전]" })] }),
     ]);
 
-    // Act
     const res = await request(httpServer).get("/bus/live/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expect(res.body.data.vehicles).toMatchObject([{ id: "100000114", position: { stationIndex: 1, status: "inTransit" } }]);
@@ -169,13 +163,10 @@ describe("GET /bus/live/:groupId counts Jongno stops away as ADR 0019 D4 does", 
 
 describe("GET /bus/live/:groupId for the HSSC line", () => {
   it("serves a running bus's estimates at every stop, the rotary passes left out", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBus("32149", 0, "LEFT", "09:59:50")]);
 
-    // Act
     const res = await request(httpServer).get("/bus/live/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expectWire(liveGroupMeta, withoutLang(res.body.meta));
@@ -190,13 +181,10 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
   });
 
   it("serves a bus laying over at 농구장 first there, waiting to depart, with no trajectory", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBus("32150", 5, "ENTERED", "09:52:00"), hsscBus("32149", 4, "LEFT", "09:59:50")]);
 
-    // Act
     const res = await request(httpServer).get("/bus/live/hssc");
 
-    // Assert
     expectWire(liveGroup, res.body.data);
     expect(res.body.data.stations[0]).toMatchObject({
       stationIndex: 0,
@@ -210,13 +198,10 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
   });
 
   it("wraps a bus's trajectory past the last station back to 농구장", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBus("32149", 3, "LEFT", "09:59:50")]);
 
-    // Act
     const res = await request(httpServer).get("/bus/live/hssc");
 
-    // Assert
     expectWire(liveGroup, res.body.data);
     const [vehicle] = res.body.data.vehicles;
     expect(vehicle.trajectory.map((knot: { s: number }) => knot.s)).toEqual([9, 10, 10, 11]);
@@ -224,10 +209,8 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
   });
 
   it("serves no data when no bus is fresh", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/live/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expect(res.body.data).toEqual({ groupId: "hssc", stationsVersion: null, updatedAt: null, operation: "noData", vehicles: [], stations: [] });
@@ -239,10 +222,8 @@ describe("GET /bus/live/:groupId for a group with no live route", () => {
     ["campus", "GROUP_NOT_LIVE"],
     ["nope", "GROUP_NOT_FOUND"],
   ])("answers %s with 404 %s", async (groupId, code) => {
-    // Act
     const res = await request(httpServer).get(`/bus/live/${groupId}`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe(code);
   });
@@ -256,13 +237,10 @@ describe("GET /bus/live/:groupId low floor", () => {
   };
 
   it("serves each Jongno vehicle's low-floor flag from its cached row", async () => {
-    // Arrange
     seedJongro07("lowFloor", "general");
 
-    // Act
     const res = await request(httpServer).get("/bus/live/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expect(res.body.data.vehicles.map(({ id, isLowFloor }: { id: string; isLowFloor: unknown }) => [id, isLowFloor])).toEqual([
@@ -272,13 +250,10 @@ describe("GET /bus/live/:groupId low floor", () => {
   });
 
   it("serves null, not an error, over rows a poller older than the bus type wrote", async () => {
-    // Arrange
     seedJongro07();
 
-    // Act
     const res = await request(httpServer).get("/bus/live/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expect(res.body.data.vehicles.map(({ id, isLowFloor }: { id: string; isLowFloor: unknown }) => [id, isLowFloor])).toEqual([
@@ -288,25 +263,19 @@ describe("GET /bus/live/:groupId low floor", () => {
   });
 
   it("serves null on the HSSC line, whose feed names no vehicle type", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBus("1", 6, "LEFT", "09:59:50")]);
 
-    // Act
     const res = await request(httpServer).get("/bus/live/hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.vehicles.map(({ isLowFloor }: { isLowFloor: unknown }) => isLowFloor)).toEqual([null]);
   });
 
   it("keeps the bus type out of the deprecated realtime route", async () => {
-    // Arrange
     seedJongro07("lowFloor", "general");
 
-    // Act
     const res = await request(httpServer).get("/bus/realtime/data/jongro07");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.buses).toHaveLength(1);
     expect(JSON.stringify(res.body)).not.toMatch(/busType|lowFloor|LowFloor/);

@@ -24,10 +24,8 @@ const categories: CategoryConfig[] = [
 
 describe("toTabsResponse", () => {
   it("builds a fixed and a picker tab in the requested language", () => {
-    // Act
     const tabs = toTabsResponse({ categories, sourceById, excludeReasons }, "en");
 
-    // Assert
     expect(tabs).toEqual({
       schemaVersion: 1,
       tabs: [
@@ -51,19 +49,15 @@ describe("toTabsResponse", () => {
   });
 
   it("falls back to Korean copy when a reason has no English", () => {
-    // Arrange
     const ko = new Map([["b", source("b", { excludeReason: "koOnly" })]]);
     const picker: CategoryConfig[] = [{ id: "p", label: { ko: "학과", en: "Department" }, tabMode: "picker", sourceIds: ["b"], maxSelection: 1, defaultIds: ["b"], campusDefaultIds: { nsc: ["b"] } }];
 
-    // Act
     const tabs = toTabsResponse({ categories: picker, sourceById: ko, excludeReasons }, "en");
 
-    // Assert
     expect(tabs.tabs[0]).toMatchObject({ picker: { sources: [{ excludeReasonText: "한국어만" }], defaultIds: ["b"], campusDefaultIds: { nsc: ["b"] } } });
   });
 
   it("refuses a fixed tab whose source is unknown, rather than dropping the tab", () => {
-    // Act & Assert
     expect(() => toTabsResponse({ categories: [categories[0]!], sourceById: new Map(), excludeReasons }, "ko")).toThrow('notices tab "fixed" names unknown source "a"');
   });
 });

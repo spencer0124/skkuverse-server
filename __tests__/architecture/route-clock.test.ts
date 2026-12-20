@@ -166,12 +166,10 @@ describe("route clock rule applies as specified", () => {
   ]);
 
   it("finds the modules that provide or inject Clock, directly or through an import", () => {
-    // Act & Assert
     expect([...clockDependentModules(sources)].sort()).toEqual(["XModule", "YModule", "ZModule"]);
   });
 
   it("flags an app built from such a module without a Clock override, and passes one with it", () => {
-    // Arrange
     const test = [
       "app = await buildTestApp({ imports: [YModule], overrides: [{ provide: XRepository, useValue: repo }] });",
       "app = await buildTestApp({ imports: [YModule], overrides: [{ provide: Clock, useValue: clock }] });",
@@ -180,10 +178,8 @@ describe("route clock rule applies as specified", () => {
       "const ok = await Test.createTestingModule({ imports: [ZModule] }).overrideProvider(Clock).useValue(clock).compile();",
     ].join("\n");
 
-    // Act
     const violations = unpinnedClockApps("__tests__/nest/ui/ui.routes.test.ts", test, clockDependentModules(sources));
 
-    // Assert
     expect(violations).toEqual(["__tests__/nest/ui/ui.routes.test.ts:1", "__tests__/nest/ui/ui.routes.test.ts:4"]);
   });
 });
@@ -208,10 +204,8 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
   const check = (...lines: string[]): string[] => unpinnedClockApps(file, lines.join("\n"), clockDependentModules(sources), () => appModule);
 
   it("counts a provider object's useClass and a factory's inject", () => {
-    // Act
     const modules = clockDependentModules(sources);
 
-    // Assert
     expect(modules.has("UModule")).toBe(true);
     expect(modules.has("VModule")).toBe(true);
   });
@@ -224,10 +218,8 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
     ["a spread", ["const base = [YModule];", "app = await buildTestApp({ imports: [...base, WModule] });"]],
     ["appModulesUnder", ['app = await buildTestApp({ imports: appModulesUnder("src/y/") });']],
   ])("flags an unpinned boot through %s", (_case, lines) => {
-    // Act
     const violations = check(...lines);
 
-    // Assert
     expect(violations).toEqual([`${file}:${lines.length}`]);
   });
 
@@ -238,7 +230,6 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
     ["appModulesUnder", ['app = await buildTestApp({ imports: appModulesUnder("src/y/", "src/w/"), overrides: [{ provide: Clock, useValue: clock }] });']],
     ["appModulesUnder over modules that read no clock", ['app = await buildTestApp({ imports: appModulesUnder("src/w/") });']],
   ])("passes a boot through %s", (_case, lines) => {
-    // Act & Assert
     expect(check(...lines)).toEqual([]);
   });
 
@@ -249,10 +240,8 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
     ["an import that is not a class name", ["app = await buildTestApp({ imports: [forwardRef(() => WModule)] });"], "cannot resolve the imports forwardRef(() => WModule)"],
     ["an unbound identifier", ["app = await buildTestApp({ imports: modules });"], "cannot resolve the imports modules"],
   ])("fails a boot it cannot resolve: %s, override or not", (_case, lines, message) => {
-    // Act
     const violations = check(...lines);
 
-    // Assert
     expect(violations).toHaveLength(1);
     expect(violations[0]).toContain(`${file}:${lines.length} ${message}`);
   });
@@ -260,15 +249,12 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
 
 describe("route tests in the module scopes", () => {
   it("override Clock when they boot a module that reads it", () => {
-    // Arrange
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
     const clockModules = clockDependentModules(sources);
     const tests = filesUnder("__tests__/nest").filter((f) => f.endsWith(".ts") && moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act
     const violations = tests.flatMap((f) => unpinnedClockApps(f, readSource(f), clockModules));
 
-    // Assert
     expect(clockModules.size).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });

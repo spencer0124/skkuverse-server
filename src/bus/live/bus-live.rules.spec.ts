@@ -10,7 +10,6 @@ describe("toGroupOperation", () => {
     [["noData", "noData"], "noData"],
     [["ended", "noData"], "noData"],
   ] as const)("stations %j → %s", (operations, expected) => {
-    // Act & Assert
     expect(toGroupOperation(operations.map((operation) => ({ operation })))).toBe(expected);
   });
 });

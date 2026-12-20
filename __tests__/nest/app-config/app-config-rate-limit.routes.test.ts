@@ -34,22 +34,17 @@ afterEach(async () => {
 
 describe("GET /app/config rate limit", () => {
   it("spends the general class once per request, and no other class", async () => {
-    // Act
     const statuses = [(await request(app.getHttpServer()).get("/app/config")).status, (await request(app.getHttpServer()).get("/app/config")).status];
 
-    // Assert
     expect(statuses).toEqual([200, 200]);
     expect(Object.fromEntries(rateLimitPolicy.counts)).toEqual({ general: 2, notices: 0 });
   });
 
   it("answers 429 RATE_LIMIT when the general class refuses", async () => {
-    // Arrange
     rateLimitPolicy.refused.add("general");
 
-    // Act
     const res = await request(app.getHttpServer()).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(429);
     expect(res.body).toEqual({ error: { code: "RATE_LIMIT", message: "Too many requests" } });
   });

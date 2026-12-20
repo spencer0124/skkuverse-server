@@ -99,11 +99,9 @@ beforeEach(() => {
 
 describe("AccessRoute on the notices routes", () => {
   it.each(ROUTES)("asks for %s once on GET %s, with the principal and the request as received", async (accessClass, target) => {
-    // Act
     await request(httpServer).get(target);
     await request(httpServer).get(target).set("Authorization", "Bearer valid");
 
-    // Assert
     expect(accessPolicy.calls.map(({ accessClass: asked, principal, request: seen }) => [asked, principal, seen.method, seen.target])).toEqual([
       [accessClass, { kind: "anonymous" }, "GET", target],
       [accessClass, { kind: "user", uid: "uid-valid", signInProvider: "anonymous", emailDomain: null }, "GET", target],
@@ -114,52 +112,40 @@ describe("AccessRoute on the notices routes", () => {
     ["unauthenticated", 401, { error: { code: "UNAUTHORIZED", message: "authentication required" } }],
     ["forbidden", 403, { error: { code: "FORBIDDEN", message: "access denied" } }],
   ] as const)("answers the %s refusal %i on every route, before the handler runs", async (reason, status, body) => {
-    // Arrange
     accessPolicy.decision = { allowed: false, reason };
 
-    // Act
     const answers = await Promise.all(ROUTES.map(([, target]) => request(httpServer).get(target)));
 
-    // Assert
     expect(answers.map((res) => [res.status, res.body])).toEqual(ROUTES.map(() => [status, body]));
   });
 
   it.each(ROUTES)("answers a rejected token on GET %s 401 AUTH_INVALID with no decision asked, even when every decision refuses", async (_accessClass, target) => {
-    // Arrange
     accessPolicy.decision = { allowed: false, reason: "forbidden" };
 
-    // Act
     const res = await request(httpServer).get(target).set("Authorization", "Bearer bad");
 
-    // Assert
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ error: { code: "AUTH_INVALID", message: "Invalid auth token" } });
     expect(accessPolicy.calls).toEqual([]);
   });
 
   it("asks for no class on the tab layout, the attachment proxy and the internal dispatch, and answers them as before when every decision refuses", async () => {
-    // Arrange
     accessPolicy.decision = { allowed: false, reason: "unauthenticated" };
 
-    // Act
     const tabs = await request(httpServer).get("/notices/tabs");
     const attachment = await request(httpServer).get("/notices/proxy/attachment");
     const dispatch = await request(httpServer).post("/internal/notices/dispatch-pending").send({ source: "test" });
 
-    // Assert
     expect([tabs.status, attachment.status, dispatch.status]).toEqual([200, 400, 200]);
     expect(accessPolicy.calls).toEqual([]);
   });
 
   it("asks for no class on the share routes, and answers them as before when every decision refuses", async () => {
-    // Arrange
     accessPolicy.decision = { allowed: false, reason: "unauthenticated" };
 
-    // Act
     const byCode = await request(httpServer).get("/v2/notices/share/code0001");
     const byArticle = await request(httpServer).get(`/v2/notices/${NOTICE}/public`);
 
-    // Assert
     expect([byCode.status, byArticle.status]).toEqual([404, 404]);
     expect(accessPolicy.calls).toEqual([]);
   });

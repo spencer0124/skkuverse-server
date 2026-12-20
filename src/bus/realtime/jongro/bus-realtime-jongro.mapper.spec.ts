@@ -11,36 +11,28 @@ describe("toJongroBusPosition", () => {
     ["lowFloor", { busType: "lowFloor" }],
     ["general", { busType: "general" }],
   ] as const)("keeps the sighting's bus type %s", (busType, expected) => {
-    // Arrange
     const sighting = jongroSighting({ busType });
 
-    // Act
     const position = toJongroBusPosition(sighting, { sequence: 6, stationName: "명륜새마을금고" }, { firstSeenAt: "2026-10-20T01:00:00.000Z", dwellSeconds: 0, isStationary: false });
 
-    // Assert
     expect(position).toMatchObject(expected);
   });
 
   it("leaves the bus type out when the sighting has none", () => {
-    // Act
     const position = toJongroBusPosition(jongroSighting(), { sequence: 6, stationName: "명륜새마을금고" }, { firstSeenAt: "2026-10-20T01:00:00.000Z", dwellSeconds: 0, isStationary: false });
 
-    // Assert
     expect(position).not.toHaveProperty("busType");
   });
 
   it("places the sighting on its stop with its dwell", () => {
-    // Arrange
     const sighting = jongroSighting({ stationId: "100900197", latitude: "37.587", longitude: "126.998", carNumber: "5537", sectOrd: 6 });
 
-    // Act
     const position = toJongroBusPosition(sighting, { sequence: 6, stationName: "명륜새마을금고" }, {
       firstSeenAt: "2026-10-20T01:00:00.000Z",
       dwellSeconds: 40,
       isStationary: false,
     });
 
-    // Assert
     expect(position).toEqual({
       sequence: "6",
       stationName: "명륜새마을금고",
@@ -62,27 +54,22 @@ describe("toJongroBusPosition", () => {
   });
 
   it("takes the sequence from the section ord, so a loop end keeps its own ord", () => {
-    // Act
     const position = toJongroBusPosition(jongroSighting({ stationId: "100900204", sectOrd: 27 }), { sequence: 1, stationName: "성균관대학교" }, {
       firstSeenAt: "2026-10-20T01:00:00.000Z",
       dwellSeconds: 0,
       isStationary: true,
     });
 
-    // Assert
     expect(position).toMatchObject({ sequence: "27", stationName: "성균관대학교", isStationary: true });
   });
 
   it("keeps since when the bus has stood at its stop, and leaves it out for a moving bus", () => {
-    // Arrange
     const timing = { firstSeenAt: "2026-10-18T09:08:59.000Z", dwellSeconds: 21, isStationary: false };
     const stop = { sequence: 20, stationName: "성균관대학교" };
 
-    // Act
     const atStop = toJongroBusPosition(jongroSighting({ sectOrd: 20, isAtStop: true }), stop, { ...timing, atStopSince: "2026-10-18T18:08:59+09:00" });
     const moving = toJongroBusPosition(jongroSighting({ sectOrd: 20 }), stop, timing);
 
-    // Assert
     expect(atStop).toMatchObject({ isAtStop: true, atStopSince: "2026-10-18T18:08:59+09:00" });
     expect(moving).not.toHaveProperty("atStopSince");
   });
@@ -99,21 +86,18 @@ describe("toArrmsg", () => {
     ["2분8초후[1번째 전]", "2분8초후[1번째 전]"],
     ["", ""],
   ])("%j → %j", (text, expected) => {
-    // Act & Assert
     expect(toArrmsg(text)).toBe(expected);
   });
 });
 
 describe("toJongroArrivalsUrl", () => {
   it("builds the 종로02 list URL identically (busRouteId=100900008)", () => {
-    // Act & Assert
     expect(toJongroArrivalsUrl("100900008", FIXED_KEY)).toBe(
       `http://ws.bus.go.kr/api/rest/arrive/getArrInfoByRouteAll?serviceKey=${FIXED_KEY}&busRouteId=100900008&resultType=json`,
     );
   });
 
   it("builds the 종로07 list URL identically (busRouteId=100900004)", () => {
-    // Act & Assert
     expect(toJongroArrivalsUrl("100900004", FIXED_KEY)).toBe(
       `http://ws.bus.go.kr/api/rest/arrive/getArrInfoByRouteAll?serviceKey=${FIXED_KEY}&busRouteId=100900004&resultType=json`,
     );
@@ -122,7 +106,6 @@ describe("toJongroArrivalsUrl", () => {
 
 describe("toJongroPositionsUrl", () => {
   it("asks getBusPosByRtid for the whole 종로07 route", () => {
-    // Act & Assert
     expect(toJongroPositionsUrl("100900004", FIXED_KEY)).toBe(
       `http://ws.bus.go.kr/api/rest/buspos/getBusPosByRtid?serviceKey=${FIXED_KEY}&busRouteId=100900004&resultType=json`,
     );
@@ -131,7 +114,6 @@ describe("toJongroPositionsUrl", () => {
 
 describe("toArrmsg", () => {
   it("never cuts a captured arrmsg: the longest one TOPIS sent is within MAX_ARRMSG_LENGTH", () => {
-    // Arrange
     const texts: string[] = [];
     const collect = (node: unknown): void => {
       if (Array.isArray(node)) node.forEach(collect);
@@ -144,10 +126,8 @@ describe("toArrmsg", () => {
     };
     [arrivalsJongro, arrivals7800, arrivalsServiceHours].forEach(collect);
 
-    // Act
     const longest = Math.max(...texts.map((text) => text.length));
 
-    // Assert
     expect(texts.length).toBeGreaterThan(0);
     expect(longest).toBeLessThanOrEqual(MAX_ARRMSG_LENGTH);
   });

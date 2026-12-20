@@ -29,19 +29,16 @@ describe("fixture rules apply as specified", () => {
   const about = "GET /x captured 2026-10-11; trimmed to two items";
 
   it("pass ids whose fixtures parse and declare every property", () => {
-    // Arrange
     const fixtures = [
       fixture("x.xItem/plain.json", { _about: about, data: { name: "a" } }),
       fixture("x.xItem/sent.json", { _about: about, data: { name: "b", sentAt: "2026-10-11T00:00:00.000Z" } }),
       fixture("x.xList/two.json", { _about: about, data: [{ name: "a" }, { name: "b" }] }),
     ];
 
-    // Act & Assert
     expect(fixtureViolations(Object.keys(subjects), fixtures, subjectOf)).toEqual([]);
   });
 
   it("fail an id without a fixture, and a fixture outside fixtures/<id>/ or under no id", () => {
-    // Arrange
     const fixtures = [
       fixture("x.xItem/plain.json", { _about: about, data: { name: "a" } }),
       fixture("loose.json", { _about: about, data: {} }),
@@ -49,7 +46,6 @@ describe("fixture rules apply as specified", () => {
       fixture("x.xItem/deeper/case.json", { _about: about, data: {} }),
     ];
 
-    // Act & Assert
     expect(fixtureViolations(Object.keys(subjects), fixtures, subjectOf)).toEqual([
       `${FIXTURES_DIR}/loose.json: not at ${FIXTURES_DIR}/<id>/<case>.json`,
       `${FIXTURES_DIR}/x.gone/old.json: x.gone is no id in index.json`,
@@ -59,7 +55,6 @@ describe("fixture rules apply as specified", () => {
   });
 
   it("fail a fixture that is not { _about, data } with a non-empty _about", () => {
-    // Arrange
     const fixtures = [
       fixture("x.xItem/bare.json", { name: "a" }),
       fixture("x.xItem/extra.json", { _about: about, data: { name: "a" }, note: "x" }),
@@ -67,7 +62,6 @@ describe("fixture rules apply as specified", () => {
       fixture("x.xList/ok.json", { _about: about, data: [] }),
     ];
 
-    // Act & Assert
     expect(fixtureViolations(Object.keys(subjects), fixtures, subjectOf)).toEqual([
       `${FIXTURES_DIR}/x.xItem/bare.json: is not { _about, data }`,
       `${FIXTURES_DIR}/x.xItem/blank.json: _about is not a non-empty string`,
@@ -76,13 +70,11 @@ describe("fixture rules apply as specified", () => {
   });
 
   it("fail data the wire schema does not parse, and a property the published schema does not declare", () => {
-    // Arrange
     const fixtures = [
       fixture("x.xItem/wrong.json", { _about: about, data: { name: 1 } }),
       fixture("x.xList/extra.json", { _about: about, data: [{ name: "a", rank: 1 }] }),
     ];
 
-    // Act & Assert
     expect(fixtureViolations(Object.keys(subjects), fixtures, subjectOf)).toEqual([
       `${FIXTURES_DIR}/x.xItem/wrong.json: data does not parse (name: Invalid input: expected string, received number)`,
       `${FIXTURES_DIR}/x.xList/extra.json: $[0].rank is not declared in x.xList.schema.json`,
@@ -90,11 +82,9 @@ describe("fixture rules apply as specified", () => {
   });
 
   it("fail an id whose index entry names no zod schema or whose schema file is missing", () => {
-    // Arrange
     const fixtures = [fixture("x.stale/case.json", { _about: about, data: {} })];
     const stale = () => ({ schema: undefined, published: undefined });
 
-    // Act & Assert
     expect(fixtureViolations(["x.stale"], fixtures, stale)).toEqual([
       "x.stale: the index's source and export name no zod schema",
       "x.stale: x.stale.schema.json is missing",
@@ -104,7 +94,6 @@ describe("fixture rules apply as specified", () => {
 
 describe("contracts/produced/fixtures/", () => {
   it("cover every produced id with fixtures that parse and declare every property", () => {
-    // Arrange
     const index = JSON.parse(fs.readFileSync(path.join(PRODUCED_DIR, INDEX_FILE), "utf8")) as Record<string, IndexEntry>;
     const fixtures = filesUnder(FIXTURES_DIR).map((file) => ({
       file,
@@ -119,10 +108,8 @@ describe("contracts/produced/fixtures/", () => {
       };
     };
 
-    // Act
     const violations = fixtureViolations(Object.keys(index), fixtures, subjectOf);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 });

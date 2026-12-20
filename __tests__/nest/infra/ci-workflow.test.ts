@@ -65,23 +65,18 @@ describe("the CI entry point rules apply as specified", () => {
   ];
 
   it("passes a job that only calls the local checks workflow with the server's inputs", () => {
-    // Act & Assert
     expect(callerProblems(caller(CALL))).toEqual([]);
   });
 
   it("passes the call when a comment follows it on the line", () => {
-    // Arrange
     const commented = CALL.map((l) => (l.startsWith("    uses:") ? `${l} # zizmor: ignore[self-repository] a reason` : l));
 
-    // Act & Assert
     expect(callerProblems(caller(commented))).toEqual([]);
   });
 
   it("names the workflow ci calls when it is not the local copy", () => {
-    // Arrange
     const remote = CALL.map((l) => l.replace(CHECKS_WORKFLOW, `${REMOTE_CALL} # v1.0.0`));
 
-    // Act & Assert
     expect(callerProblems(caller(remote))).toEqual([`ci calls ${REMOTE_CALL}`]);
   });
 
@@ -96,12 +91,10 @@ describe("the CI entry point rules apply as specified", () => {
     ["secrets handed to the call", caller([...CALL, "    secrets: inherit"])],
     ["no job", "name: CI\njobs:\n"],
   ])("refuses %s", (_case, yaml) => {
-    // Act & Assert
     expect(callerProblems(yaml)).not.toEqual([]);
   });
 
   it("passes the log-group lines, an export of CI and a comment that names a variable", () => {
-    // Arrange
     const script = [
       "export CI=true TZ=UTC LANG=C.UTF-8",
       '  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::group::$name"; fi',
@@ -109,7 +102,6 @@ describe("the CI entry point rules apply as specified", () => {
       "# GitHub Actions sets $GITHUB_ACTIONS and $CI",
     ].join("\n");
 
-    // Act & Assert
     expect(runnerBranches(script)).toEqual([]);
   });
 
@@ -122,15 +114,12 @@ describe("the CI entry point rules apply as specified", () => {
     ["a branch on the event", 'if [ "${GITHUB_EVENT_NAME}" = push ]; then exit 0; fi'],
     ["printenv", "printenv GITHUB_ACTIONS >/dev/null && step test npm test"],
   ])("finds %s", (_case, line) => {
-    // Act & Assert
     expect(runnerBranches(line)).toHaveLength(1);
   });
 
   it("reads the step lines in order, and nothing else", () => {
-    // Arrange
     const script = ["step() { :; }", "step typecheck npm run typecheck", "# step skipped npm run nothing", "step test npm test -- --ci  "].join("\n");
 
-    // Act & Assert
     expect(checkSteps(script)).toEqual([
       ["typecheck", "npm run typecheck"],
       ["test", "npm test -- --ci"],
@@ -142,20 +131,16 @@ describe(".github/workflows/ci.yml", () => {
   const ci = readIfPresent(".github/workflows/ci.yml");
 
   it("only calls the local checks workflow, with check-cmd npm run check:ci", () => {
-    // Act & Assert
     expect(callerProblems(ci)).toEqual([]);
   });
 
   it("never passes --skip, so CI runs every step", () => {
-    // Act & Assert
     expect(ci).not.toMatch(/--skip\b/);
   });
 
   it("runs on a pull request to main or dev and on a push to dev, one run per ref", () => {
-    // Act
     const on = /^on:\n((?: {2}.*\n|\s*\n)*)/m.exec(ci)?.[1] ?? "";
 
-    // Assert
     expect(on.trim().split("\n").map((line) => line.trim())).toEqual([
       "pull_request:",
       "branches: [main, dev]",
@@ -171,17 +156,14 @@ describe("scripts/check-ci.sh", () => {
   const pkg = JSON.parse(readIfPresent("package.json")) as { scripts: Record<string, string> };
 
   it("is what npm run check:ci runs", () => {
-    // Assert
     expect(pkg.scripts["check:ci"]).toBe("bash scripts/check-ci.sh");
   });
 
   it("calls npm scripts that package.json pins to their commands, so emptying one fails here", () => {
-    // Act
     const pinned = Object.fromEntries(
       ["typecheck", "build", "test", "lint", "lint:md", "knip"].map((name) => [name, pkg.scripts[name]]),
     );
 
-    // Assert
     expect(pinned).toEqual({
       typecheck: "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
       build:
@@ -194,7 +176,6 @@ describe("scripts/check-ci.sh", () => {
   });
 
   it("stops at the first failing step and runs CI's steps in order, the mongod binary check first", () => {
-    // Assert
     expect(script).toMatch(/^set -euo pipefail$/m);
     expect(checkSteps(script)).toEqual([
       ["mongod", "mongod_binary_present"],
@@ -209,16 +190,13 @@ describe("scripts/check-ci.sh", () => {
   });
 
   it("does not branch on where it runs", () => {
-    // Assert
     expect(script).not.toBe("");
     expect(runnerBranches(script)).toEqual([]);
   });
 
   it("leaves out each step named by --skip, says so, and runs the others", () => {
-    // Act
     const run = runWithStubs(["--skip", "test", "--skip", "lint"]);
 
-    // Assert
     expect(run.status).toBe(0);
     expect(run.ran).toHaveLength(checkSteps(script).length - 2);
     expect(run.ran.filter((command) => /^npm (?:test|run lint)\b/.test(command))).toEqual([]);
@@ -232,10 +210,8 @@ describe("scripts/check-ci.sh", () => {
     ["--skip without a step", ["--skip"], "--skip"],
     ["an argument it does not take", ["--only", "test"], "--only"],
   ])("refuses %s before it runs any step", (_case, args, named) => {
-    // Act
     const run = runWithStubs(args);
 
-    // Assert
     expect(run.status).not.toBe(0);
     expect(run.ran).toEqual([]);
     expect(run.stderr).toContain(named);

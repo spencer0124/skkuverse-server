@@ -44,7 +44,6 @@ beforeEach(() => {
 
 describe("BusRealtimeJongroClient.fetchArrivals", () => {
   it("maps bus list data correctly", async () => {
-    // Arrange
     respond({
       msgHeader: { headerCd: "0" },
       msgBody: {
@@ -63,10 +62,8 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
       },
     });
 
-    // Act
     const result = await new BusRealtimeJongroClient().fetchArrivals(route07);
 
-    // Assert
     expect(result).toHaveLength(1);
     expect(result![0]).toMatchObject({
       stationId: "100900197",
@@ -83,7 +80,6 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
   });
 
   it("extracts last 4 chars of plainNo1 as carNumber", async () => {
-    // Arrange
     respond({
       msgHeader: { headerCd: "0" },
       msgBody: {
@@ -93,34 +89,26 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
       },
     });
 
-    // Act
     const result = await new BusRealtimeJongroClient().fetchArrivals(route07);
 
-    // Assert
     expect(result![0]!.carNumber).toBe("1234");
   });
 
   it("handles empty itemList → empty list array", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [] } });
 
-    // Act & Assert
     expect(await new BusRealtimeJongroClient().fetchArrivals(route07)).toHaveLength(0);
   });
 
   it("reads no result (4) as an empty list, so the tick still writes", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "4", headerMsg: "결과가 없습니다." }, msgBody: { itemList: null } });
 
-    // Act & Assert
     expect(await new BusRealtimeJongroClient().fetchArrivals(route07)).toEqual([]);
   });
 
   it("rejects a body with no envelope, naming the list", async () => {
-    // Arrange
     respond(null);
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       upstream: "topis",
@@ -129,10 +117,8 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
   });
 
   it("rejects a 0 answer whose itemList is null", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: null } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       headerCd: "0",
@@ -140,10 +126,8 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
   });
 
   it("rejects on a TOPIS error code, carrying the code", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "7", headerMsg: "인증 실패" }, msgBody: { itemList: null } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       headerCd: "7",
@@ -160,10 +144,8 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
   };
 
   it("keeps the first and the second bus of a captured row", async () => {
-    // Act
     const station = await stationAt(arrivalsFixture.jongro07Running, "16");
 
-    // Assert
     expect(station.buses).toEqual([
       {
         traTime: 128,
@@ -191,10 +173,8 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
   });
 
   it("keeps a second bus with no vehicle as TOPIS sent it", async () => {
-    // Act
     const station = await stationAt(arrivalsFixture.jongro07Waiting, "2");
 
-    // Assert
     expect(station.buses[1]).toEqual({
       traTime: 0,
       sectOrd: 0,
@@ -209,10 +189,8 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
   });
 
   it("keeps eta as the first bus's text and every field served before arrivals", async () => {
-    // Act
     const station = await stationAt(arrivalsFixture.jongro07Waiting, "2");
 
-    // Assert
     expect(station).toMatchObject({
       stationId: "100900221",
       sequence: "2",
@@ -225,50 +203,39 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
   });
 
   it("reads the last-bus flag 1 as true", async () => {
-    // Arrange
     const [row] = arrivalsFixture.jongro07Running.msgBody.itemList;
     const lastBus = { ...arrivalsFixture.jongro07Running, msgBody: { itemList: [{ ...row, isLast1: "1" }] } };
 
-    // Act
     const station = await stationAt(lastBus, row!.staOrd);
 
-    // Assert
     expect(station.buses.map((bus) => bus.isLast)).toEqual([true, false]);
   });
 
   it("reads a passenger count or congestion type that is not a number as null", async () => {
-    // Arrange
     const [row] = arrivalsFixture.jongro07Running.msgBody.itemList;
     const blank = { ...arrivalsFixture.jongro07Running, msgBody: { itemList: [{ ...row, rerdie_Div1: "", reride_Num1: "" }] } };
 
-    // Act
     const station = await stationAt(blank, row!.staOrd);
 
-    // Assert
     expect(station.buses[0]).toMatchObject({ rerideDiv: null, rerideNum: null });
   });
 
   it("cuts an arrival text over 64 characters to 64, in the bus and in the eta", async () => {
-    // Arrange
     const [row] = arrivalsFixture.jongro07Running.msgBody.itemList;
     const longText = `1분${" ".repeat(100_000)}`;
     const atCap = "[막차]".padEnd(64, "가");
     const longRow = { ...arrivalsFixture.jongro07Running, msgBody: { itemList: [{ ...row, arrmsg1: longText, arrmsg2: atCap }] } };
 
-    // Act
     const station = await stationAt(longRow, row!.staOrd);
 
-    // Assert
     expect(station.buses.map((bus) => bus.arrmsg)).toEqual([longText.slice(0, 64), atCap]);
     expect(station.eta).toBe(longText.slice(0, 64));
   });
 
   it("rejects a row whose travel time is not a number, naming the field", async () => {
-    // Arrange
     const [row] = arrivalsFixture.jongro07Running.msgBody.itemList;
     respond({ ...arrivalsFixture.jongro07Running, msgBody: { itemList: [{ ...row, traTime2: null }] } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       upstream: "topis",
@@ -279,7 +246,6 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
 
 describe("BusRealtimeJongroClient.fetchSightings", () => {
   it("maps location data", async () => {
-    // Arrange
     respond({
       msgHeader: { headerCd: "0" },
       msgBody: {
@@ -301,10 +267,8 @@ describe("BusRealtimeJongroClient.fetchSightings", () => {
       },
     });
 
-    // Act
     const result = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(result).toEqual([
       {
         stationId: "100900197",
@@ -328,18 +292,14 @@ describe("BusRealtimeJongroClient.fetchSightings", () => {
   });
 
   it("reads no result (4), TOPIS's overnight answer, as no bus", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "4", headerMsg: "결과가 없습니다." }, msgBody: { itemList: null } });
 
-    // Act & Assert
     expect(await new BusRealtimeJongroClient().fetchSightings(route07)).toEqual([]);
   });
 
   it("rejects a body with no envelope, naming the location list", async () => {
-    // Arrange
     respond("<OpenAPI_ServiceResponse></OpenAPI_ServiceResponse>");
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       message: "TOPIS response has no itemList (jongro 07 location)",
@@ -347,18 +307,14 @@ describe("BusRealtimeJongroClient.fetchSightings", () => {
   });
 
   it("rejects each route's tick on an API error", async () => {
-    // Arrange
     axios.get.mockRejectedValue(new Error("Network error"));
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toThrow("Network error");
   });
 
   it("rejects on a TOPIS error code, naming the location list", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "8", headerMsg: "한도 초과" } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       upstream: "topis",
@@ -371,13 +327,10 @@ describe("BusRealtimeJongroClient.fetchSightings", () => {
 
 describe("BusRealtimeJongroClient.fetchSightings turnaround stop", () => {
   it("keeps each row's turnaround stop id (trnstnid)", async () => {
-    // Arrange
     respond(positionsFixture.jongro07);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sightings.map((s) => [s.stationId, s.turnaroundStationId])).toEqual([
       ["100900221", "100900028"],
       ["100900043", "100900028"],
@@ -387,13 +340,10 @@ describe("BusRealtimeJongroClient.fetchSightings turnaround stop", () => {
 
 describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid, which names the turnaround stop and puts coordinates in gpsX/gpsY", () => {
   it("reads the coordinates from gpsY and gpsX, as strings", async () => {
-    // Arrange
     respond(positionsFixture.jongro07);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sightings.map(({ stationId, latitude, longitude, carNumber, turnaroundStationId }) => ({ stationId, latitude, longitude, carNumber, turnaroundStationId }))).toEqual([
       { stationId: "100900221", latitude: "37.586893", longitude: "126.994075", carNumber: "5538", turnaroundStationId: "100900028" },
       { stationId: "100900043", latitude: "37.576948", longitude: "127.002008", carNumber: "5537", turnaroundStationId: "100900028" },
@@ -401,24 +351,19 @@ describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid, which nam
   });
 
   it("reads a row without trnstnid as naming no turnaround stop", async () => {
-    // Arrange
     const [row] = positionsFixture.jongro07.msgBody.itemList;
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [{ ...row, trnstnid: undefined }] } });
 
-    // Act
     const [sighting] = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sighting).toHaveProperty("turnaroundStationId", undefined);
     expect(sighting!.stationId).toBe("100900221");
   });
 
   it.each(["lastStnId", "gpsX", "gpsY"])("rejects a row without %s, naming the field", async (field) => {
-    // Arrange
     const [row] = positionsFixture.jongro07.msgBody.itemList;
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [{ ...row, [field]: null }] } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       upstream: "topis",
@@ -429,13 +374,10 @@ describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid, which nam
 
 describe("BusRealtimeJongroClient.fetchSightings vehicle fields", () => {
   it("keeps each captured row's vehicle, section, stop flag and observation time", async () => {
-    // Arrange
     respond(positionsFixture.jongro07);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sightings.map(({ vehicleId, sectOrd, sectDist, fullSectDist, isAtStop, observedAt }) => ({ vehicleId, sectOrd, sectDist, fullSectDist, isAtStop, observedAt }))).toEqual([
       { vehicleId: "100000114", sectOrd: 2, sectDist: 0.06, fullSectDist: 0.289, isAtStop: false, observedAt: "2026-10-17T19:11:45+09:00" },
       { vehicleId: "100000103", sectOrd: 14, sectDist: 0, fullSectDist: 0.295, isAtStop: true, observedAt: "2026-10-17T19:11:44+09:00" },
@@ -450,11 +392,9 @@ describe("BusRealtimeJongroClient.fetchSightings vehicle fields", () => {
     ["fullSectDist", "", "fullSectDist"],
     ["dataTm", "2026-10-17 19:11:45", "dataTm"],
   ])("rejects a row whose %s is %j, naming the field", async (field, value, named) => {
-    // Arrange
     const [row] = positionsFixture.jongro07.msgBody.itemList;
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [{ ...row, [field]: value }] } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toMatchObject({
       name: "UpstreamError",
       upstream: "topis",
@@ -467,64 +407,50 @@ describe("BusRealtimeJongroClient.fetchSightings vehicle fields", () => {
     ["0", false],
     [null, false],
   ])("reads stopFlag %j as at a stop: %s", async (stopFlag, expected) => {
-    // Arrange
     const [row] = positionsFixture.jongro07.msgBody.itemList;
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [{ ...row, stopFlag }] } });
 
-    // Act
     const [sighting] = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sighting!.isAtStop).toBe(expected);
   });
 });
 
 describe("BusRealtimeJongroClient.fetchSightings seconds to the terminal", () => {
   it("keeps each captured row's lastStTm as a number", async () => {
-    // Arrange
     respond(positionsFixture.jongro07);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sightings.map((sighting) => sighting.lastStTm)).toEqual([1387, 711]);
   });
 
   it("reads lastStTm \"0\" as 0", async () => {
-    // Arrange
     const [row] = positionsFixture.jongro07.msgBody.itemList;
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [{ ...row, lastStTm: "0" }] } });
 
-    // Act
     const [sighting] = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sighting!.lastStTm).toBe(0);
   });
 
   it.each([null, "", "x"])("reads lastStTm %j as unknown", async (lastStTm) => {
-    // Arrange
     const [row] = positionsFixture.jongro07.msgBody.itemList;
     respond({ msgHeader: { headerCd: "0" }, msgBody: { itemList: [{ ...row, lastStTm }] } });
 
-    // Act
     const [sighting] = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sighting!.lastStTm).toBeUndefined();
   });
 });
 
 describe("BusRealtimeJongroClient outside a polling role", () => {
   it("refuses to build a TOPIS URL under ROLE=api, naming the key, and sends nothing", async () => {
-    // Arrange
     const previous = process.env.ROLE;
     process.env.ROLE = "api";
     axios.get.mockClear();
 
     try {
-      // Act & Assert
       await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toThrow(/SEOUL_BUS_SERVICE_KEY/);
       await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toThrow(/SEOUL_BUS_SERVICE_KEY/);
       expect(axios.get).not.toHaveBeenCalled();
@@ -539,13 +465,10 @@ describe("BusRealtimeJongroClient over 7800's capture, which TOPIS answers exact
   const route7800 = { code: "7800", busRouteId: "200000150" };
 
   it("reads all 15 position rows, busType 0 as general and 2 as articulated", async () => {
-    // Arrange
     respond(positions7800);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route7800);
 
-    // Assert
     expect(sightings).toHaveLength(15);
     expect(new Set(sightings.map(({ turnaroundStationId }) => turnaroundStationId))).toEqual(new Set(["121001315"]));
     expect(sightings.slice(0, 2).map(({ plainNo, busType }) => [plainNo, busType])).toEqual([
@@ -555,27 +478,21 @@ describe("BusRealtimeJongroClient over 7800's capture, which TOPIS answers exact
   });
 
   it("reads the capture as the docs the 7800 route tests seed bus_cache with", async () => {
-    // Arrange
     respond(arrivals7800);
     const arrivals = await new BusRealtimeJongroClient().fetchArrivals(ROUTE_7800);
     respond(positions7800);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(ROUTE_7800);
 
-    // Assert
     expect(arrivals).toEqual(arrivalDocs7800());
     expect(sightings).toEqual(sightings7800());
   });
 
   it("reads all 80 arrival rows, both directions, the virtual stations included", async () => {
-    // Arrange
     respond(arrivals7800);
 
-    // Act
     const arrivals = await new BusRealtimeJongroClient().fetchArrivals(route7800);
 
-    // Assert
     expect(arrivals).toHaveLength(80);
     expect(arrivals.find(({ sequence }) => sequence === "28")).toMatchObject({ stationName: "효행공원(미정차)", stationNumber: "0" });
   });
@@ -583,13 +500,10 @@ describe("BusRealtimeJongroClient over 7800's capture, which TOPIS answers exact
 
 describe("BusRealtimeJongroClient bus type, the vehicle's own, which both endpoints name per bus", () => {
   it("keeps each position row's busType as the sighting's bus type", async () => {
-    // Arrange
     respond(busTypesFixture.positions);
 
-    // Act
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route07);
 
-    // Assert
     expect(sightings.map(({ plainNo, busType }) => [plainNo, busType])).toEqual([
       ["서울70사5537", "general"],
       ["서울70사5538", "lowFloor"],
@@ -597,13 +511,10 @@ describe("BusRealtimeJongroClient bus type, the vehicle's own, which both endpoi
   });
 
   it("keeps each arrival slot's busType as its bus's type", async () => {
-    // Arrange
     respond(busTypesFixture.arrivals);
 
-    // Act
     const arrivals = await new BusRealtimeJongroClient().fetchArrivals(route07);
 
-    // Assert
     const station = arrivals.find(({ sequence }) => sequence === "12")!;
     expect(station.buses.map(({ plainNo, busType }) => [plainNo, busType])).toEqual([
       ["서울70사5538", "lowFloor"],
@@ -612,18 +523,15 @@ describe("BusRealtimeJongroClient bus type, the vehicle's own, which both endpoi
   });
 
   it.each([["missing", undefined], ["undocumented", "9"], ["blank", ""]])("leaves a %s busType out of the sighting and the arrival bus", async (_case, code) => {
-    // Arrange
     const [position] = busTypesFixture.positions.msgBody.itemList;
     const [, row] = busTypesFixture.arrivals.msgBody.itemList;
     axios.get
       .mockResolvedValueOnce({ data: { ...busTypesFixture.positions, msgBody: { itemList: [{ ...position, busType: code }] } } })
       .mockResolvedValueOnce({ data: { ...busTypesFixture.arrivals, msgBody: { itemList: [{ ...row, busType1: code, busType2: code }] } } });
 
-    // Act
     const [sighting] = await new BusRealtimeJongroClient().fetchSightings(route07);
     const [arrival] = await new BusRealtimeJongroClient().fetchArrivals(route07);
 
-    // Assert
     expect(sighting).not.toHaveProperty("busType");
     expect(arrival!.buses[0]).not.toHaveProperty("busType");
     expect(arrival!.buses[1]).not.toHaveProperty("busType");
@@ -636,40 +544,32 @@ describe("BusRealtimeJongroClient over a spent daily quota, which is told apart 
   const quotaLines = () => jest.mocked(logger.error).mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.topis.quota_exceeded").map(([fields]) => fields);
 
   it("Envelope says the limit is exceeded: rejects as a spent quota and logs the arrivals operation", async () => {
-    // Arrange
     respond({ msgHeader: { headerCd: "22", headerMsg: "LIMITED NUMBER OF SERVICE REQUESTS EXCEEDS ERROR." }, msgBody: { itemList: null } });
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({ name: "UpstreamError", upstream: "topis", failure: { kind: "quota" } });
     expect(quotaLines()).toEqual([{ event: "bus.topis.quota_exceeded", operation: "getArrInfoByRouteAllList", code: "07", suppressed: 0 }]);
   });
 
   it("Gateway answers its XML refusal in a 200: rejects and logs the positions operation", async () => {
-    // Arrange
     respond(GATEWAY_REFUSAL);
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(ROUTE_7800)).rejects.toMatchObject({ name: "UpstreamError", failure: { kind: "quota" } });
     expect(quotaLines()).toEqual([{ event: "bus.topis.quota_exceeded", operation: "getBusPosByRtidList", code: "7800", suppressed: 0 }]);
   });
 
   it("Gateway refuses with an HTTP error: rejects as a spent quota and logs the operation", async () => {
-    // Arrange
     const refused = Object.assign(new Error("Request failed with status code 429"), { response: { status: 429, data: GATEWAY_REFUSAL } });
     axios.get.mockRejectedValue(refused);
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({ name: "UpstreamError", upstream: "topis", failure: { kind: "quota" } });
     expect(quotaLines()).toEqual([{ event: "bus.topis.quota_exceeded", operation: "getArrInfoByRouteAllList", code: "07", suppressed: 0 }]);
   });
 
   it("logs a spent quota once a minute per operation, counting the lines it left out", async () => {
-    // Arrange
     jest.useFakeTimers({ now: new Date("2026-10-24T14:00:00Z") });
     const client = new BusRealtimeJongroClient();
     respond(GATEWAY_REFUSAL);
 
-    // Act
     try {
       for (const route of [route07, ROUTE_7800, route07]) await client.fetchArrivals(route).catch(() => undefined);
       await client.fetchSightings(route07).catch(() => undefined);
@@ -679,7 +579,6 @@ describe("BusRealtimeJongroClient over a spent daily quota, which is told apart 
       jest.useRealTimers();
     }
 
-    // Assert
     expect(quotaLines()).toEqual([
       { event: "bus.topis.quota_exceeded", operation: "getArrInfoByRouteAllList", code: "07", suppressed: 0 },
       { event: "bus.topis.quota_exceeded", operation: "getBusPosByRtidList", code: "07", suppressed: 0 },
@@ -688,10 +587,8 @@ describe("BusRealtimeJongroClient over a spent daily quota, which is told apart 
   });
 
   it("logs nothing for another refusal, a per-second limit or a failed request", async () => {
-    // Arrange
     const perSecond = "<returnAuthMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND_EXCEEDS_ERROR</returnAuthMsg><returnReasonCode>23</returnReasonCode>";
 
-    // Act
     respond({ msgHeader: { headerCd: "7", headerMsg: "인증 실패" }, msgBody: { itemList: null } });
     await new BusRealtimeJongroClient().fetchArrivals(route07).catch(() => undefined);
     respond(perSecond);
@@ -699,7 +596,6 @@ describe("BusRealtimeJongroClient over a spent daily quota, which is told apart 
     axios.get.mockRejectedValue(new Error("timeout of 10000ms exceeded"));
     await new BusRealtimeJongroClient().fetchSightings(route07).catch(() => undefined);
 
-    // Assert
     expect(quotaLines()).toEqual([]);
   });
 });
@@ -715,10 +611,8 @@ describe("BusRealtimeJongroClient over a failed call, whose log line tells an ou
     ["no key", gateway.noKey, "serviceKey 파라미터가 필요합니다."],
     ["an unregistered key", gateway.wrongKey, "유효하지 않은 서비스키입니다: 등록되지 않은 서비스키"],
   ])("rejects the gateway's 401 for %s as a refused key and logs bus.topis.key_refused", async (_case, answer, message) => {
-    // Arrange
     refuseWith(answer);
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toMatchObject({ name: "UpstreamError", upstream: "topis", failure: { kind: "auth", status: 401, message } });
     expect(linesOf("bus.topis.key_refused")).toEqual([{ event: "bus.topis.key_refused", operation: "getArrInfoByRouteAllList", code: "07", suppressed: 0 }]);
   });
@@ -728,33 +622,26 @@ describe("BusRealtimeJongroClient over a failed call, whose log line tells an ou
     ["a timeout as one", () => failWith({ code: "ECONNABORTED" }), { kind: "timeout" }],
     ["a refused connection as an outage", () => failWith({ code: "ECONNREFUSED" }), { kind: "outage", reason: "ECONNREFUSED" }],
   ])("rejects %s and logs no line of its own", async (_case, arrange, failure) => {
-    // Arrange
     arrange();
 
-    // Act & Assert
     await expect(new BusRealtimeJongroClient().fetchSightings(route07)).rejects.toMatchObject({ name: "UpstreamError", upstream: "topis", failure });
     expect(logger.error).not.toHaveBeenCalled();
   });
 
   it("logs the rejection with its kind, and neither the key nor the request", async () => {
-    // Arrange
     refuseWith(gateway.wrongKey);
 
-    // Act
     const logged = serializeError(await new BusRealtimeJongroClient().fetchArrivals(route07).catch((err: unknown) => err));
 
-    // Assert
     expect(logged).toMatchObject({ type: "UpstreamError", message: expect.stringContaining("auth"), upstream: "topis", failure: { kind: "auth", status: 401 } });
     expect(JSON.stringify(logged)).not.toContain(KEY);
     expect(logged).not.toHaveProperty("config");
   });
 
   it("logs a refused key once a minute per operation, apart from a spent quota's line", async () => {
-    // Arrange
     jest.useFakeTimers({ now: new Date("2026-11-03T04:00:00Z") });
     const client = new BusRealtimeJongroClient();
 
-    // Act
     try {
       refuseWith(gateway.wrongKey);
       for (const route of [route07, ROUTE_7800]) await client.fetchArrivals(route).catch(() => undefined);
@@ -768,7 +655,6 @@ describe("BusRealtimeJongroClient over a failed call, whose log line tells an ou
       jest.useRealTimers();
     }
 
-    // Assert
     expect(linesOf("bus.topis.key_refused")).toEqual([
       { event: "bus.topis.key_refused", operation: "getArrInfoByRouteAllList", code: "07", suppressed: 0 },
       { event: "bus.topis.key_refused", operation: "getBusPosByRtidList", code: "07", suppressed: 0 },
@@ -780,13 +666,10 @@ describe("BusRealtimeJongroClient over a failed call, whose log line tells an ou
 
 describe("BusRealtimeJongroClient.fetchArrivals service hours", () => {
   it("keeps each captured row's headway and its station's first and last run, a last run after midnight on the next day", async () => {
-    // Arrange
     respond(serviceHoursFixture.gyeonggi7800);
 
-    // Act
     const arrivals = await new BusRealtimeJongroClient().fetchArrivals({ code: "7800", busRouteId: "200000150" });
 
-    // Assert
     expect(arrivals.map(({ sequence, term, firstTm, lastTm }) => [sequence, term, firstTm, lastTm])).toEqual([
       ["1", 10, undefined, undefined],
       ["24", 10, "2026-10-25T05:37:00+09:00", "2026-10-25T23:21:00+09:00"],
@@ -797,17 +680,14 @@ describe("BusRealtimeJongroClient.fetchArrivals service hours", () => {
   });
 
   it("leaves out a headway that is no positive number, and adds no key a row without the fields lacks", async () => {
-    // Arrange
     const [row] = serviceHoursFixture.jongro08.msgBody.itemList;
     axios.get
       .mockResolvedValueOnce({ data: { ...serviceHoursFixture.jongro08, msgBody: { itemList: [{ ...row, term: "0" }, { ...row, term: "" }] } } })
       .mockResolvedValueOnce({ data: busTypesFixture.arrivals });
 
-    // Act
     const [zero, blank] = await new BusRealtimeJongroClient().fetchArrivals(route07);
     const [withoutFields] = await new BusRealtimeJongroClient().fetchArrivals(route07);
 
-    // Assert
     expect([zero!.term, blank!.term, zero!.firstTm]).toEqual([undefined, undefined, "2026-10-25T06:00:00+09:00"]);
     expect(Object.keys(withoutFields!).filter((key) => ["term", "firstTm", "lastTm"].includes(key))).toEqual([]);
   });
@@ -815,13 +695,10 @@ describe("BusRealtimeJongroClient.fetchArrivals service hours", () => {
 
 describe("BusRealtimeJongroClient over the service-hours capture", () => {
   it.each([["jongro08"], ["gyeonggi7800"]] as const)("reads %s's rows as the docs the journey route tests seed bus_cache with", async (route) => {
-    // Arrange
     respond(serviceHoursFixture[route]);
 
-    // Act
     const arrivals = await new BusRealtimeJongroClient().fetchArrivals({ code: route, busRouteId: "0" });
 
-    // Assert
     expect(arrivals).toEqual(serviceHoursDocs(route));
   });
 });

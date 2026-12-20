@@ -27,18 +27,14 @@ describe("raw body routes", () => {
     .flatMap((file) => rawBodyHandlers(file, readSource(file)));
 
   it("lists the path of every handler that reads rawBody", () => {
-    // Act
     const unlisted = routes.filter((route) => !RAW_BODY_ROUTE_PATHS.includes(pathOf(route)));
 
-    // Assert
     expect(unlisted).toEqual([]);
   });
 
   it("lists no path whose handlers never read rawBody", () => {
-    // Act
     const unread = RAW_BODY_ROUTE_PATHS.filter((path) => !routes.some((route) => pathOf(route) === path));
 
-    // Assert
     expect(unread).toEqual([]);
   });
 
@@ -46,10 +42,8 @@ describe("raw body routes", () => {
     ["a handler that reads req.rawBody", "send(@Req() req) { return req.rawBody; }", ["POST /x/:id/run"]],
     ["a handler that destructures nothing of it", "send(@Req() req) { return req.body; }", []],
   ])("reads %s", (_case, body, expected) => {
-    // Arrange
     const source = `@Controller("x") export class XController { @Post(":id/run") ${body} }`;
 
-    // Act & Assert
     expect(rawBodyHandlers("src/x/x.controller.ts", source)).toEqual(expected);
   });
 });

@@ -340,14 +340,11 @@ describe.each(INSTANT_NAMES)("at %s KST", (instant) => {
   });
 
   it.each(PATHS_BY_INSTANT[instant].flatMap((routePath) => langsOf(instant, routePath).map((lang) => [routePath, lang] as const)))("GET %s in %s answers the pinned status, headers and bytes", async (routePath, lang) => {
-    // Arrange
     const pinnedAnswer = pinOf(instant, routePath, lang);
     const expected = pinnedAnswer;
 
-    // Act
     const res = await request(app.getHttpServer()).get(routePath).set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(expected.status);
     expect(res.body).toEqual(expected.body);
     expect(res.text).toBe(JSON.stringify(expected.body));

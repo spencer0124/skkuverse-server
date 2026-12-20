@@ -48,10 +48,8 @@ const payloads: Record<string, () => unknown> = {
 
 describe("webview URLs the API hands out", () => {
   it("emits at least one, so an empty walk cannot pass by accident", async () => {
-    // Act
     const all = (await Promise.all(Object.values(payloads).map((read) => read()))).flatMap(webviewUrlsIn);
 
-    // Assert
     expect(all.length).toBeGreaterThan(0);
   });
 
@@ -64,21 +62,18 @@ describe("webview URLs the API hands out", () => {
       });
 
       it("builds every webview URL from WEBVIEW_ORIGIN", () => {
-        // Assert
         for (const url of urls) {
           expect(url.startsWith(`${WEBVIEW_ORIGIN}/`)).toBe(true);
         }
       });
 
       it("uses path form, never a fragment", () => {
-        // Assert
         for (const url of urls) {
           expect(url).not.toContain("#");
         }
       });
 
       it("names a host that is granted the bridge", () => {
-        // Assert
         for (const url of urls) {
           expect(BRIDGE_ORIGINS).toContain(new URL(url).origin);
         }

@@ -64,7 +64,6 @@ beforeEach(() => {
 
 describe("GET /meals/cafeterias", () => {
   it("lists the campus's cafeterias with their buildings, as the wire publishes them", async () => {
-    // Arrange
     buildings.buildings = [ANNIVERSARY_HALL];
     listedCafeterias.cafeterias = [
       cafeteria({ _id: "10201031", name: { ko: "은행골식당", en: "Eunhaenggol Restaurant" }, floor: { ko: "지하1층", en: "B1" } }),
@@ -72,10 +71,8 @@ describe("GET /meals/cafeterias", () => {
       cafeteria({ _id: "20201040", campus: "nsc", buildNo: "204" as CafeteriaDoc["buildNo"] }),
     ];
 
-    // Act
     const res = await request(httpServer).get("/meals/cafeterias?campus=hssc");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).not.toHaveProperty("lang");
     expectWire(cafeteriaList, res.body.data);
@@ -94,10 +91,8 @@ describe("GET /meals/cafeterias", () => {
   });
 
   it("is shared-cacheable for an hour at the edge and five minutes in the app", async () => {
-    // Act
     const res = await request(httpServer).get("/meals/cafeterias?campus=nsc");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("public, max-age=300, s-maxage=3600");
     expect(res.body.data).toEqual({ cafeterias: [] });
@@ -108,22 +103,17 @@ describe("GET /meals/cafeterias", () => {
     ["an unknown campus", "/meals/cafeterias?campus=mars"],
     ["a repeated campus", "/meals/cafeterias?campus=hssc&campus=nsc"],
   ])("rejects %s with 400 INVALID_CAMPUS", async (_case, path) => {
-    // Act
     const res = await request(httpServer).get(path);
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body.error).toEqual({ code: "INVALID_CAMPUS", message: "campus must be 'hssc' or 'nsc'" });
   });
 
   it("answers 500 when the cafeterias cannot be read, not an empty list", async () => {
-    // Arrange
     listedCafeterias.failWith = new Error("mongo down");
 
-    // Act
     const res = await request(httpServer).get("/meals/cafeterias?campus=hssc");
 
-    // Assert
     expect(res.status).toBe(500);
     expect(res.body.error.code).toBe("INTERNAL_ERROR");
   });

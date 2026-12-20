@@ -123,53 +123,41 @@ function expectAnswer(res: request.Response, expected: Expected, cacheControl: s
 
 describe("the map routes at the production capture, no activation live", () => {
   it.each(LANGS)("answer /map/config in %s with the base map production served, uncached", async (lang) => {
-    // Act
     const res = await request(serverAt("capturedAt")).get("/map/config").set("Accept-Language", lang);
 
-    // Assert
     expectAnswer(res, captured.config[lang], undefined);
   });
 
   it("answer /map/overlays/event with no overlay, as production served, for a minute", async () => {
-    // Act
     const res = await request(serverAt("capturedAt")).get("/map/overlays/event");
 
-    // Assert
     expectAnswer(res, captured.event, EVENT_CACHE_CONTROL);
   });
 
   it("answer /map/overlays/event/details with no sheet, as production served, for a minute", async () => {
-    // Act
     const res = await request(serverAt("capturedAt")).get("/map/overlays/event/details");
 
-    // Assert
     expectAnswer(res, captured.details, EVENT_CACHE_CONTROL);
   });
 });
 
 describe("the map routes inside the eskara-2026 window", () => {
   it.each(LANGS)("answer /map/config in %s with the festival's layers and chips after the base map's", async (lang) => {
-    // Act
     const res = await request(serverAt("festivalNight")).get("/map/config").set("Accept-Language", lang);
 
-    // Assert
     expectAnswer(res, { ...festival.config[lang], etag: FESTIVAL_ETAGS.config[lang] }, undefined);
   });
 
   it("answer /map/overlays/event with the 77 imported places as overlays, for a minute", async () => {
-    // Act
     const res = await request(serverAt("festivalNight")).get("/map/overlays/event");
 
-    // Assert
     expectAnswer(res, { ...festival.event, etag: FESTIVAL_ETAGS.event }, EVENT_CACHE_CONTROL);
     expect(res.body.data.overlays).toHaveLength(77);
   });
 
   it("answer /map/overlays/event/details with each place's sheet by place id, for a minute", async () => {
-    // Act
     const res = await request(serverAt("festivalNight")).get("/map/overlays/event/details");
 
-    // Assert
     expectAnswer(res, { ...festival.details, etag: FESTIVAL_ETAGS.details }, EVENT_CACHE_CONTROL);
     expect(Object.keys(res.body.data.details)).toHaveLength(59);
   });
@@ -177,26 +165,20 @@ describe("the map routes inside the eskara-2026 window", () => {
 
 describe("the map routes with a live activation naming a layer set the server does not have", () => {
   it.each(LANGS)("answer /map/config in %s with the base map, as at the capture", async (lang) => {
-    // Act
     const res = await request(serverAt("unknownSetLive")).get("/map/config").set("Accept-Language", lang);
 
-    // Assert
     expectAnswer(res, captured.config[lang], undefined);
   });
 
   it("answer /map/overlays/event with no overlay, as at the capture", async () => {
-    // Act
     const res = await request(serverAt("unknownSetLive")).get("/map/overlays/event");
 
-    // Assert
     expectAnswer(res, captured.event, EVENT_CACHE_CONTROL);
   });
 
   it("answer /map/overlays/event/details with no sheet, as at the capture", async () => {
-    // Act
     const res = await request(serverAt("unknownSetLive")).get("/map/overlays/event/details");
 
-    // Assert
     expectAnswer(res, captured.details, EVENT_CACHE_CONTROL);
   });
 });

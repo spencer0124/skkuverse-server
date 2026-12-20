@@ -12,22 +12,18 @@ describe("classifyDeliveryFailure", () => {
     [429, "not_sent"],
     [500, "unknown"],
   ])("reads a %s as %s, so a status nobody listed as a refusal fails safe as unknown", (status, outcome) => {
-    // Act & Assert
     expect(classifyDeliveryFailure(withStatus(status))).toBe(outcome);
   });
 
   it("reads an error with no status as unknown", () => {
-    // Act & Assert
     expect(classifyDeliveryFailure(new TypeError("fetch failed"))).toBe("unknown");
   });
 });
 
 describe("toQuotaRefusal", () => {
   it("answers 429 with the public rate-limit code and message", () => {
-    // Act
     const refusal = toQuotaRefusal();
 
-    // Assert
     expect([refusal.httpStatus, { error: { code: refusal.code, message: refusal.message } }]).toEqual([429, RATE_LIMITED_BODY]);
   });
 });

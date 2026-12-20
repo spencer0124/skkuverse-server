@@ -23,10 +23,8 @@ const estimate = (offsetsSec: number[]): Map<string, ServedEstimate> =>
 
 describe("applyEstimates", () => {
   it("fills the estimated stop, rounded to the minute, and names the source", () => {
-    // Act
     const applied = applyEstimates(smart(["10:00", null]), { routeTypes: ["regular"], sequences: SEQUENCES, estimates: estimate([0, 3060]) });
 
-    // Assert
     expect(applied.days[0]!.schedule[0]).toEqual({
       time: "10:00",
       routeType: "regular",
@@ -41,10 +39,8 @@ describe("applyEstimates", () => {
     ["offsets for another sequence", smart(["10:00", null]), ["regular"], estimate([0, 3060, 3180])],
     ["no estimate", smart(["10:00", null]), ["regular"], new Map<string, ServedEstimate>()],
   ])("leaves the entry as stored for %s", (_case, schedule, routeTypes, estimates) => {
-    // Act
     const applied = applyEstimates(schedule, { routeTypes, sequences: SEQUENCES, estimates });
 
-    // Assert
     expect(applied.days[0]!.schedule[0]).toBe(schedule.days[0]!.schedule[0]);
   });
 });
@@ -70,18 +66,14 @@ describe("applyEstimates with a second scheduled boarding stop", () => {
   };
 
   it("counts the campus arrival from Yangjae's 07:45 when the road reaches Yangjae earlier", () => {
-    // Act
     const stopTimes = run([0, 120, 3000]);
 
-    // Assert
     expect(stopTimes).toEqual(["07:40", "07:45", "08:33"]);
   });
 
   it("keeps the traffic delay when the road reaches Yangjae after 07:45", () => {
-    // Act
     const stopTimes = run([0, 600, 3600]);
 
-    // Assert
     expect(stopTimes).toEqual(["07:40", "07:45", "08:40"]);
   });
 });
@@ -100,14 +92,12 @@ describe("toDayRuns", () => {
   const at = (iso: string) => new Date(iso);
 
   it("parses each run once: its departure, each stop time past midnight on the next day, and the day's last run of its route type", () => {
-    // Act
     const runs = toDayRuns("commute-jamsil", day([{ time: "21:00", routeType: "down", stopTimes: ["21:00", "22:20"] }, { time: "23:30", routeType: "down", stopTimes: ["23:30", "00:50"] }]), {
       routeTypes: [],
       sequences: {},
       estimates: new Map(),
     });
 
-    // Assert
     expect(runs).toEqual([
       {
         runId: "commute-jamsil|down|2026-10-22|21:00",
@@ -139,50 +129,42 @@ describe("toDayRuns", () => {
   });
 
   it("takes the last run of the day per route type, so a later run of another type leaves a type's last run its last bus", () => {
-    // Act
     const runs = toDayRuns(
       "campus-inja",
       { date: "2026-10-23", schedule: [{ time: "13:00", routeType: "regular" }, { time: "14:00", routeType: "regular" }, { time: "14:20", routeType: "hakbu" }] },
       { routeTypes: [], sequences: {}, estimates: new Map() },
     );
 
-    // Assert
     expect(runs.map((run) => run?.isLastOfDay)).toEqual([false, true, true]);
   });
 
   it("takes the first run of the day per route type, so an earlier run of another type leaves a type's first run its first", () => {
-    // Act
     const runs = toDayRuns(
       "campus-inja",
       { date: "2026-10-23", schedule: [{ time: "13:00", routeType: "regular" }, { time: "14:00", routeType: "regular" }, { time: "14:20", routeType: "hakbu" }] },
       { routeTypes: [], sequences: {}, estimates: new Map() },
     );
 
-    // Assert
     expect(runs.map((run) => run?.isFirstOfDay)).toEqual([true, false, true]);
   });
 
   it("answers null for an entry with no route type or no departure, in the entry's place", () => {
-    // Act
     const runs = toDayRuns("commute-jamsil", day([{ routeType: "down", stopTimes: [] }, { time: "21:00", stopTimes: [] }, { time: "21:00", routeType: "down" }]), {
       routeTypes: [],
       sequences: {},
       estimates: new Map(),
     });
 
-    // Assert
     expect(runs.map((run) => run && run.stopTimes)).toEqual([null, null, []]);
   });
 
   it("serves the estimate at an estimated stop, rounded to the minute and past midnight, keeping the timetable at a scheduled one", () => {
-    // Act
     const [run] = toDayRuns("commute-jamsil", day([{ time: "23:30", routeType: "down", stopTimes: ["23:30", "00:50"] }]), {
       routeTypes: ["down"],
       sequences: JAMSIL_SEQUENCES,
       estimates: new Map([estimateOf("23:30", [0, 4890])]),
     });
 
-    // Assert
     expect(run!.estimate).toEqual({ source: "predicted", updatedAt: UPDATED_AT });
     expect(run!.stopTimes).toEqual([
       { shownAt: at("2026-10-22T14:30:00.000Z"), isEstimated: false, latestEstimateAt: null, timetableAt: at("2026-10-22T14:30:00.000Z") },
@@ -191,14 +173,12 @@ describe("toDayRuns", () => {
   });
 
   it("keeps the timetable's own time at an estimated stop beside the estimate it shows there, and none where the timetable has none", () => {
-    // Act
     const [run] = toDayRuns("commute-jamsil", day([{ time: "23:30", routeType: "down", stopTimes: ["23:30", null] }]), {
       routeTypes: ["down"],
       sequences: JAMSIL_SEQUENCES,
       estimates: new Map([estimateOf("23:30", [0, 4890])]),
     });
 
-    // Assert
     expect(run!.stopTimes.map(({ shownAt, timetableAt }) => [shownAt, timetableAt])).toEqual([
       [at("2026-10-22T14:30:00.000Z"), at("2026-10-22T14:30:00.000Z")],
       [at("2026-10-22T15:52:00.000Z"), null],
@@ -206,7 +186,6 @@ describe("toDayRuns", () => {
   });
 
   it("carries the latest estimate at an estimated stop beside the served one, and none at a scheduled stop", () => {
-    // Act
     const [run] = toDayRuns("commute-jamsil", day([{ time: "23:30", routeType: "down", stopTimes: ["23:30", "00:50"] }]), {
       routeTypes: ["down"],
       sequences: JAMSIL_SEQUENCES,
@@ -214,7 +193,6 @@ describe("toDayRuns", () => {
       latestEstimates: new Map([estimateOf("23:30", [0, 5400], "live")]),
     });
 
-    // Assert
     expect(run!.stopTimes.map(({ latestEstimateAt }) => latestEstimateAt)).toEqual([null, at("2026-10-22T16:00:00.000Z")]);
   });
 
@@ -223,10 +201,8 @@ describe("toDayRuns", () => {
     ["no estimate", { routeTypes: ["down"], estimates: new Map() }],
     ["offsets for another sequence", { routeTypes: ["down"], estimates: new Map([estimateOf("23:30", [0, 600, 4890])]) }],
   ])("serves the timetable with no estimate for %s", (_case, inputs) => {
-    // Act
     const [run] = toDayRuns("commute-jamsil", day([{ time: "23:30", routeType: "down", stopTimes: ["23:30", "00:50"] }]), { ...inputs, sequences: JAMSIL_SEQUENCES });
 
-    // Assert
     expect(run!.estimate).toBeNull();
     expect(run!.stopTimes.map(({ shownAt, isEstimated }) => [shownAt, isEstimated])).toEqual([
       [at("2026-10-22T14:30:00.000Z"), false],
@@ -244,10 +220,8 @@ describe("withStatusMessage", () => {
     ["no data", noData, "ko", "시간표 정보를 준비 중입니다"],
     ["no data, in English", noData, "en", "Schedule information is being prepared"],
   ] as const)("answers %s", (_name, result, lang, message) => {
-    // Act
     const shown = withStatusMessage(result, lang);
 
-    // Assert
     expect(shown).toEqual(message === undefined ? result : { ...result, message });
   });
 });

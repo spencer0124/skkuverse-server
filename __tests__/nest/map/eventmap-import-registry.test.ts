@@ -68,46 +68,36 @@ beforeEach(async () => {
 
 describe("parseSheet", () => {
   it("refuses a place naming an id the stored registry lacks, at its action", async () => {
-    // Arrange
     await store.create(content, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
 
-    // Act
     const { docs, errors } = await parseSheet(sheetNaming("wave-run/x"), { layerSetId: LAYER_SET_ID, contentDb: content });
 
-    // Assert
     expect(docs).toEqual([]);
     expect(errors).toEqual(['places[0] ("bar-01").actions[0].actionValue names an unregistered mini app "wave-run"']);
   });
 
   it("accepts the same place once the stored registry holds the id", async () => {
-    // Arrange
     await store.create(content, "miniapps", registries.fixtureRegistryWithWaveRun(), { by: AUTHOR, now: NOW });
 
-    // Act
     const { docs, errors } = await parseSheet(sheetNaming("wave-run/x"), { layerSetId: LAYER_SET_ID, contentDb: content });
 
-    // Assert
     expect(errors).toEqual([]);
     expect(docs.map((doc: { _id: string }) => doc._id)).toEqual(["eskara-2026-bar-01"]);
   });
 
   it("refuses the committed sheet against a registry without eskara-2026, at each of its actions", async () => {
-    // Arrange
     const registry = registries.fixtureRegistry();
     registry.index.miniApps = registry.index.miniApps.filter((entry) => entry.id !== "eskara-2026");
     delete registry.details["eskara-2026"];
     await store.create(content, "miniapps", registry, { by: AUTHOR, now: NOW });
 
-    // Act
     const { errors } = await parseSheet(fs.readFileSync(REAL_FILE, "utf8"), { layerSetId: LAYER_SET_ID, contentDb: content });
 
-    // Assert
     expect(errors.length).toBeGreaterThan(0);
     for (const error of errors) expect(error).toMatch(/\.actionValue names an unregistered mini app "eskara-2026"$/);
   });
 
   it("refuses to parse when the target database holds no registry, naming the database", async () => {
-    // Act & Assert
     await expect(parseSheet(sheetNaming("eskara-2026"), { layerSetId: LAYER_SET_ID, contentDb: content })).rejects.toThrow(content.databaseName);
   });
 });
@@ -118,16 +108,13 @@ describe("resolveContentDbName", () => {
     ["test", "skku_content_test"],
     ["development", "skku_content_dev"],
   ])("under NODE_ENV=%s targets %s, as the importer's eventmap database does", (nodeEnv, expected) => {
-    // Arrange
     const saved = { nodeEnv: process.env.NODE_ENV, base: process.env.MONGO_CONTENT_DB_NAME };
     try {
       process.env.NODE_ENV = nodeEnv;
       process.env.MONGO_CONTENT_DB_NAME = "skku_content";
 
-      // Act
       const dbName = resolveContentDbName();
 
-      // Assert
       expect(dbName).toBe(expected);
     } finally {
       restoreEnv("NODE_ENV", saved.nodeEnv);
@@ -136,12 +123,10 @@ describe("resolveContentDbName", () => {
   });
 
   it("refuses to pick a database when MONGO_CONTENT_DB_NAME is unset", () => {
-    // Arrange
     const saved = process.env.MONGO_CONTENT_DB_NAME;
     try {
       delete process.env.MONGO_CONTENT_DB_NAME;
 
-      // Act & Assert
       expect(() => resolveContentDbName()).toThrow(/MONGO_CONTENT_DB_NAME/);
     } finally {
       restoreEnv("MONGO_CONTENT_DB_NAME", saved);

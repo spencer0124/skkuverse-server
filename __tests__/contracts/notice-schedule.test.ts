@@ -145,13 +145,10 @@ const BROKEN_RULES: Array<[string, Json]> = [
 
 describe("the notice schedule mirror accepts what the vendored schema accepts", () => {
   it.each([...WRITTEN, ...EVERY_VALUE])("accepts %s and hands it over whole", (_name, schedule) => {
-    // Arrange
     const stored = JSON.parse(JSON.stringify(schedule)) as Json;
 
-    // Act
     const parsed = storedSchedule.safeParse(stored);
 
-    // Assert
     expect(schemaAccepts(stored)).toBe(true);
     expect(parsed.success && parsed.data).toEqual(withoutBookkeeping(stored));
   });
@@ -159,59 +156,46 @@ describe("the notice schedule mirror accepts what the vendored schema accepts", 
 
 describe("the notice schedule mirror refuses what the vendored schema refuses", () => {
   it("has every v1 schedule of the crawler dev run to judge", () => {
-    // Act & Assert
     expect(V1_RECORDS.schedules).toHaveLength(9);
   });
 
   it.each(V1_RECORDS.schedules.map((schedule, index): [string, Json] => [`v1 dev record ${index + 1}`, schedule]))("refuses %s", (_name, schedule) => {
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, false]);
   });
 
   it.each([...REQUIRED_KEYS, ...BROKEN_RULES])("refuses %s", (_name, schedule) => {
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, false]);
   });
 });
 
 describe("the notice schedule mirror departs from the vendored schema only where it means to", () => {
   it("strips a key it does not know, which the schema refuses", () => {
-    // Arrange
     const schedule = scheduleOf({ ...ITEM, confidence: 0.9 });
 
-    // Act
     const parsed = storedSchedule.parse(schedule);
 
-    // Assert
     expect(schemaAccepts(schedule)).toBe(false);
     expect(parsed.items[0]).not.toHaveProperty("confidence");
   });
 
   it.each(["key", "groupId"])("reads a schedule with no %s, which the schema requires and the reader never uses", (key) => {
-    // Arrange
     const schedule = without(scheduleOf(ITEM), key);
 
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, true]);
   });
 
   it("strips the single `place` of a v1 item, which the schema refuses and no reader falls back to", () => {
-    // Arrange
     const schedule = withItem({ place: { text: "Business Hall", id: "building:hssc:33", campus: "hssc" } });
 
-    // Act
     const parsed = storedSchedule.parse(schedule);
 
-    // Assert
     expect(schemaAccepts(schedule)).toBe(false);
     expect(parsed.items[0]).not.toHaveProperty("place");
   });
 
   it("reads an item id that is not eight hex digits", () => {
-    // Arrange
     const schedule = withItem({ id: "D5" });
 
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, true]);
   });
 
@@ -222,7 +206,6 @@ describe("the notice schedule mirror departs from the vendored schema only where
     ["a part with parts of its own", withItem({ parts: [{ ...PART, parts: [] }] })],
     ["a series starting on a range of days", withItem({ start: { date: "2026-11-02", latest: "2026-11-08" }, rrule: { freq: "weekly", until: "2026-11-30" } })],
   ])("refuses %s, which the schema's patterns let through", (_name, schedule) => {
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([true, false]);
   });
 });

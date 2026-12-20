@@ -116,10 +116,8 @@ afterAll(async () => {
 
 describe("GET /miniapps", () => {
   it("answers the index today's registry serves, cacheable by shared caches", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/miniapps");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(INDEX.text);
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
@@ -130,18 +128,14 @@ describe("GET /miniapps", () => {
 
 describe("GET /miniapps/:id at the production capture", () => {
   it("covers every id the index lists", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/miniapps");
 
-    // Assert
     expect(res.body.data.miniApps.map((entry: { id: string }) => entry.id).sort()).toEqual(Object.keys(CAPTURED_DETAILS).sort());
   });
 
   it.each(Object.keys(CAPTURED_DETAILS))("answers %s with the bytes and ETag production served", async (id) => {
-    // Act
     const res = await request(app.getHttpServer()).get(`/miniapps/${id}`);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(CAPTURED_DETAILS[id]!.text);
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
@@ -152,10 +146,8 @@ describe("GET /miniapps/:id at the production capture", () => {
 
 describe("GET /miniapps/no-such-app", () => {
   it("answers 404 MINIAPP_NOT_FOUND", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/miniapps/no-such-app");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.text).toBe(NOT_FOUND.text);
     expect(res.headers["cache-control"]).toBeUndefined();
@@ -163,10 +155,8 @@ describe("GET /miniapps/no-such-app", () => {
   });
 
   it("answers the 404 with the ETag production sent", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/miniapps/no-such-app");
 
-    // Assert
     expect(res.headers.etag).toBe(NOT_FOUND.etag);
   });
 });

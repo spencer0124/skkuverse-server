@@ -22,10 +22,8 @@ const HSSC_LOOP: Array<[number, number]> = [
 
 describe("toTransitOverlays", () => {
   it("draws one path per route in the order given, on the route's layer, named in every language", () => {
-    // Act
     const overlays = toTransitOverlays([routePath("jongro02", "02"), routePath("jongro07", "07"), routePath("jongro08", "08")]);
 
-    // Assert
     expect(overlays.map((o) => [o.kind, o.id, o.layerId, o.order])).toEqual([
       ["path", "jongro02", "jongro02_route", 0],
       ["path", "jongro07", "jongro07_route", 1],
@@ -50,25 +48,19 @@ describe("toTransitOverlays", () => {
   });
 
   it("serves every overlay on a base layer that names the transit endpoint", () => {
-    // Arrange
     const transitLayerIds = new Set<string>(BASE_LAYERS.filter((l) => l.endpoint === "/map/overlays/transit").map((l) => l.id));
 
-    // Act
     const overlays = [...toTransitOverlays([routePath("jongro02", "02"), routePath("jongro07", "07"), routePath("jongro08", "08")]), toHsscRouteOverlay(HSSC_LOOP, 3)];
 
-    // Assert
     expect(overlays.map((o) => o.layerId).every((id) => transitLayerIds.has(id))).toBe(true);
     expect(transitLayerIds.size).toBe(overlays.length);
   });
 
   it("keeps an open loop open: no closing position is added", () => {
-    // Arrange
     const line = routePath("jongro07", "07");
 
-    // Act
     const [overlay] = toTransitOverlays([line]);
 
-    // Assert
     expect(overlay!.geometry.coordinates).toHaveLength(3);
     expect(overlay!.geometry.coordinates.at(-1)).toEqual([126.9935944522, 37.587782602]);
   });
@@ -76,10 +68,8 @@ describe("toTransitOverlays", () => {
 
 describe("toHsscRouteOverlay", () => {
   it("draws the HSSC loop as one path on the hssc_route layer, named in every language as /bus/config names the line", () => {
-    // Act
     const overlay = toHsscRouteOverlay(HSSC_LOOP, 3);
 
-    // Assert
     expect(overlay).toEqual({
       kind: "path",
       id: "hssc",
@@ -99,10 +89,8 @@ describe("toHsscRouteOverlay", () => {
   });
 
   it("serves the stored loop as stored: closed, every position in order", () => {
-    // Act
     const overlay = toHsscRouteOverlay(HSSC_LOOP, 0);
 
-    // Assert
     expect(overlay.geometry.coordinates).toHaveLength(4);
     expect(overlay.geometry.coordinates.at(-1)).toEqual(overlay.geometry.coordinates[0]);
   });

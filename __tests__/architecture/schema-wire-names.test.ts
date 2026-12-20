@@ -44,7 +44,6 @@ export function schemaWireNameViolations(files: readonly string[], read: (file: 
 
 describe("schema/wire name rule applies as specified", () => {
   it("reads names exported in place, through export { … } and re-exported, types included", () => {
-    // Arrange
     const source = [
       'import { z } from "zod";',
       "export const a = z.string();",
@@ -56,22 +55,18 @@ describe("schema/wire name rule applies as specified", () => {
       'export { fromElsewhere } from "./other";',
     ].join("\n");
 
-    // Act & Assert
     expect(exportedNames("src/x/x.schema.ts", source)).toEqual(["a", "A", "B", "toA", "renamed", "fromElsewhere"]);
   });
 
   it("flags a name a module's .schema and .wire both export, across its sub-modules too", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.wire.ts": "export const xItem = 1;\nexport type XItem = number;",
       "src/x/x.schema.ts": "export const xItem = 2;\nexport const xItemFile = 3;",
       "src/x/y/x-y.schema.ts": "export type XItem = string;",
     };
 
-    // Act
     const violations = schemaWireNameViolations(Object.keys(sources), (file) => sources[file] ?? "");
 
-    // Assert
     expect(violations).toEqual([
       "x: XItem (src/x/y/x-y.schema.ts, src/x/x.wire.ts)",
       "x: xItem (src/x/x.schema.ts, src/x/x.wire.ts)",
@@ -83,18 +78,14 @@ describe("schema/wire name rule applies as specified", () => {
     ["re-exported through export *", 'export * from "./x.wire";'],
     ["destructured", "export const { xItem } = obj;"],
   ])("flags a .wire name the .schema exports %s", (_case, schemaSource) => {
-    // Arrange
     const sources: Record<string, string> = { "src/x/x.wire.ts": "export const xItem = 1;", "src/x/x.schema.ts": schemaSource };
 
-    // Act
     const violations = schemaWireNameViolations(Object.keys(sources), (file) => sources[file] ?? "");
 
-    // Assert
     expect(violations).toEqual(["x: xItem (src/x/x.schema.ts, src/x/x.wire.ts)"]);
   });
 
   it("passes the same name in two modules, in other roles and in specs", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.wire.ts": "export const item = 1;",
       "src/y/y.schema.ts": "export const item = 2;",
@@ -103,14 +94,12 @@ describe("schema/wire name rule applies as specified", () => {
       "src/x/x.mapper.ts": "export const item = 4;",
     };
 
-    // Act & Assert
     expect(schemaWireNameViolations(Object.keys(sources), (file) => sources[file] ?? "")).toEqual([]);
   });
 });
 
 describe("src/ .schema and .wire files", () => {
   it("export no identifier twice within a module", () => {
-    // Act & Assert
     expectAllowlisted(RULE, schemaWireNameViolations(filesUnder("src"), readSource));
   });
 });

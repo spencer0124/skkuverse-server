@@ -47,7 +47,6 @@ describe("fixture provenance rule applies as specified", () => {
     ["src/map/config/festival.json", false],
     ["__tests__/nest/bus/fixtures.json", false],
   ])("%s is a fixture: %s", (file, expected) => {
-    // Act & Assert
     expect(isFixture(file)).toBe(expected);
   });
 
@@ -78,20 +77,16 @@ describe("fixture provenance rule applies as specified", () => {
     ["a top-level string", '"captured 2026-10-10"', [`${FILE}: not a JSON object`]],
     ["malformed JSON", '{ "_about": "captured 2026-10-10", }', [`${FILE}: not valid JSON`]],
   ])("%s", (_case, text, expected) => {
-    // Act & Assert
     expect(provenanceViolations(FILE, text)).toEqual(expected);
   });
 });
 
 describe("fixture provenance", () => {
   it("gives every JSON fixture an _about that names its capture date or says it is synthetic", () => {
-    // Arrange
     const fixtures = filesUnder(".").filter(isFixture);
 
-    // Act
     const violations = fixtures.flatMap((f) => provenanceViolations(f, readSource(f)));
 
-    // Assert
     expectAllowlisted(RULE, violations);
   });
 });

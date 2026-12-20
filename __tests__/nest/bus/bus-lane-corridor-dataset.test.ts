@@ -44,52 +44,40 @@ beforeEach(async () => {
 
 describe("the bus-lane corridor stored by npm run data, read by BusEtaLaneRepository", () => {
   it("reads back revision 1 equal to the fixture, every vertex and probe route in its order", async () => {
-    // Arrange
     await store.create(content, "bus-lane-corridor", corridorFixture(), { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCorridor();
 
-    // Assert
     expect(stored).toEqual({ revision: 1, data: corridorFixture() });
     expect(JSON.stringify(stored?.data)).toBe(JSON.stringify(corridorFixture()));
   });
 
   it("Probe routes edited: reads a push that drops 8800 at the pushed revision", async () => {
-    // Arrange
     const pushed = corridorFixture();
     pushed.probeRoutes = pushed.probeRoutes.filter((route) => route.routeId !== "200000205");
     await store.create(content, "bus-lane-corridor", corridorFixture(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "bus-lane-corridor", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCorridor();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored?.revision).toBe(2);
     expect(stored?.data.probeRoutes.map((route) => route.name)).toEqual(["5000", "5005"]);
   });
 
   it("reads a stored document the schema refuses as null", async () => {
-    // Arrange
     await store.create(content, "bus-lane-corridor", { ...corridorFixture(), strategies: {} }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCorridor();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no bus-lane-corridor dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCorridor();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

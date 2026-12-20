@@ -10,7 +10,6 @@ describe("isKstRestDay", () => {
     ["2026-10-09T16:30:00Z", "the Saturday after it", true],
     ["2026-10-07T16:30:00Z", "Thursday 01:30 KST", false],
   ])("%s (%s) → %s", (instant, _when, isRestDay) => {
-    // Act & Assert
     expect(isKstRestDay(new Date(instant))).toBe(isRestDay);
   });
 });
@@ -21,7 +20,6 @@ describe("toKstDate", () => {
     ["2026-10-19T15:00:00Z", "2026-10-20"],
     ["2026-10-19T16:30:00Z", "2026-10-20"],
   ])("%s is %s in KST", (instant, expected) => {
-    // Act & Assert
     expect(toKstDate(new Date(instant))).toBe(expected);
   });
 });
@@ -31,10 +29,8 @@ describe("toKstInstant", () => {
     ["2026-10-19T16:30:00Z", "2026-10-20T01:30:00+09:00"],
     ["2026-10-18T09:07:45.400Z", "2026-10-18T18:07:45+09:00"],
   ])("%s reads %s", (instant, expected) => {
-    // Act
     const read = toKstInstant(Date.parse(instant));
 
-    // Assert
     expect(read).toBe(expected);
     expect(read).not.toBe(instant);
   });
@@ -47,10 +43,8 @@ describe("toKstTimeOfDay", () => {
     ["2026-10-19T15:00:00Z", "00:00"],
     ["2026-10-19T22:05:30Z", "07:05"],
   ])("%s is %s in KST", (instant, expected) => {
-    // Act
     const read = toKstTimeOfDay(new Date(instant));
 
-    // Assert
     expect(read).toBe(expected);
     expect(read).not.toBe(instant.slice(11, 16));
   });

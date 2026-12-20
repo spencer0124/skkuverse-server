@@ -131,7 +131,6 @@ describe("scope block rule applies as specified", () => {
   ];
 
   it("passes blocks that cover every scope and ignore only role globs, the Mongo owners and vendored sources", () => {
-    // Act & Assert
     expect(scopeBlockProblems(covering(), scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
   });
 
@@ -144,69 +143,56 @@ describe("scope block rule applies as specified", () => {
     ["the syntax pair without a module", "migrated/syntax-clock", (b: Linter.Config) => ({ ...b, files: ["src/building/**/*.ts"] })],
     ["a feature's deepest boundary", "boundaries/feature/notices/depth-5", () => undefined],
   ])("refuses %s", (_case, name, edit) => {
-    // Arrange
     const blocks = covering().flatMap((b) => {
       if (b.name !== name) return [b];
       const edited = edit(b);
       return edited === undefined ? [] : [edited];
     });
 
-    // Act
     const problems = scopeBlockProblems(blocks, scopes, none);
 
-    // Assert
     expect(problems.length).toBeGreaterThan(0);
   });
 
   it("reads a boundary over src/http/ as it reads the ones over src/shared/ and src/infra/", () => {
-    // Arrange
     const whole = [...covering(), block("boundaries/http", ["src/http/**/*.ts"])];
     const narrowed = [...covering(), block("boundaries/http", ["src/http/x.middleware.ts"])];
 
-    // Act & Assert
     expect(requiredGlobs("boundaries/http", scopes)).toEqual(["src/http/**/*.ts"]);
     expect(scopeBlockProblems(whole, scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
     expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
   });
 
   it("reads a boundary over src/perimeter/ as it reads the ones over src/shared/ and src/infra/", () => {
-    // Arrange
     const whole = [...covering(), block("boundaries/perimeter-layer", ["src/perimeter/**/*.ts"])];
     const narrowed = [...covering(), block("boundaries/perimeter-layer", ["src/perimeter/local-dev/*.ts"])];
 
-    // Act & Assert
     expect(requiredGlobs("boundaries/perimeter-layer", scopes)).toEqual(["src/perimeter/**/*.ts"]);
     expect(scopeBlockProblems(whole, scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
     expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
   });
 
   it("reads the boundary over the perimeter's LocalDev folder as a boundary over it, whole", () => {
-    // Arrange
     const localDev = ["src/perimeter/local-dev/**/*.ts"];
     const whole = [...covering(), block("boundaries/perimeter-implementations", localDev)];
     const narrowed = [...covering(), block("boundaries/perimeter-implementations", ["src/perimeter/local-dev/*.ts"])];
 
-    // Act & Assert
     expect(requiredGlobs("boundaries/perimeter-implementations", scopes)).toEqual(localDev);
     expect(scopeBlockProblems(whole, scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
     expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
   });
 
   it("reads a file past the feature boundaries' depth", () => {
-    // Act & Assert
     expect(tooDeep(["src/bus/a/b/c/d/bus-x.ts", "src/bus/a/b/c/d/e/bus-x.ts", "src/infra/a/b/c/d/e/x.ts"])).toEqual(["src/bus/a/b/c/d/e/bus-x.ts"]);
   });
 });
 
 describe("the ESLint scope blocks", () => {
   it("cover every module scope, and ignore no scope's file but by role", () => {
-    // Arrange
     const scopes = moduleScopes();
 
-    // Act
     const problems = scopeBlockProblems(config, scopes, vendoredSources());
 
-    // Assert
     expect(scopes.length).toBeGreaterThan(0);
     expect(problems).toEqual([]);
     expect(tooDeep(filesUnder("src"))).toEqual([]);

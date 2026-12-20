@@ -29,116 +29,87 @@ const endedAt = (now: Date, revisions: Array<Record<string, any>> = []): BusSche
 
 describe("BusScheduleEndedService.listEndedServiceIds", () => {
   it("lists a fixed-term service with no record covering the date and none ahead", async () => {
-    // Arrange
     const service = endedAt(AFTER_PILOT, commuteTermVersions("jeongja"));
 
-    // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
   it("leaves out a fixed-term service while a record covers the date", async () => {
-    // Arrange
     const service = endedAt(IN_PILOT, commuteTermVersions("jeongja"));
 
-    // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual([]);
   });
 
   it("leaves out a fixed-term service between two records, the next one ahead", async () => {
-    // Arrange
     const service = endedAt(AFTER_PILOT, [...commuteTermVersions("jeongja", { nextStartsOn: "2027-03-02" })]);
 
-    // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual([]);
   });
 
   it("lists a fixed-term service once the KST date is past its last record, though the UTC date is not", async () => {
-    // Arrange
     const service = endedAt(PAST_MIDNIGHT_KST, commuteTermVersions("jeongja"));
 
-    // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
   it("lists only the requested services that have ended: not a continuous one whose term has no record, nor an unpublished or unknown one", async () => {
-    // Arrange
     const service = endedAt(AFTER_PILOT, [...campusTermVersions(), ...commuteTermVersions("jeongja")]);
 
-    // Act
     const ended = await service.listEndedServiceIds(["campus-inja", "commute-jeongja", "commute-jamsil", "fasttrack-inja", "no-such-service"]);
 
-    // Assert
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
   it("lists none while no subject has published", async () => {
-    // Arrange
     const service = endedAt(AFTER_PILOT);
 
-    // Act
     const ended = await service.listEndedServiceIds(COMMUTE_IDS);
 
-    // Assert
     expect([...ended]).toEqual([]);
   });
 
   it("keeps a service whose subject cannot say its term, and lists another that has ended", async () => {
-    // Arrange
     const unreadable = { ...shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }), version: "1" };
     const service = endedAt(AFTER_PILOT, [unreadable, ...commuteTermVersions("jeongja")]);
 
-    // Act
     const ended = await service.listEndedServiceIds(["campus-inja", "commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
   it("keeps a fixed-term service whose term's every version is refused, since its own timetable answers 503", async () => {
-    // Arrange
     const [pilot] = commuteTermVersions("jeongja");
     pilot!.facts.services[0].timetable[0].runs[0].time = "25:00";
     const service = endedAt(IN_PILOT, [pilot!]);
 
-    // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual([]);
   });
 
   it("lists none while the schedule content is unavailable, rather than fail the caller's list", async () => {
-    // Arrange
     const calendar = storedCalendarRepository();
     calendar.restDaysDataset = null;
     const service = new BusScheduleEndedService(scheduleAt(AFTER_PILOT, commuteTermVersions("jeongja"), calendar));
 
-    // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
 
-    // Assert
     expect([...ended]).toEqual([]);
   });
 
   it("lets a fault that is not the schedule's own 503 reach the caller", async () => {
-    // Arrange
     const schedule = scheduleAt(AFTER_PILOT, []);
     jest.spyOn(schedule, "hasEnded").mockRejectedValue(new Error("boom"));
     const service = new BusScheduleEndedService(schedule);
 
-    // Act & Assert
     await expect(service.listEndedServiceIds(["commute-jeongja"])).rejects.toThrow("boom");
   });
 });

@@ -178,12 +178,10 @@ describe("section citations apply as specified", () => {
     ['"_about": "docs/reference/map-overlays-api.md, \\"How to author\\""', { doc: "docs/reference/map-overlays-api.md", section: "How to author", isAnchor: false }],
     ["/** See docs/explanation/map-architecture.md#campus-shapes */", { doc: "docs/explanation/map-architecture.md", section: "campus-shapes", isAnchor: true }],
   ])("reads %j", (text, expected) => {
-    // Act & Assert
     expect(citedSections(text)).toEqual([expected]);
   });
 
   it("reads no section from a bare pointer or a path that is not a doc", () => {
-    // Act & Assert
     expect(citedSections("// SEE: docs/decisions/0006-x.md: why the tiers. And apps/docs/x.md (Y).")).toEqual([]);
   });
 
@@ -197,7 +195,6 @@ describe("section citations apply as specified", () => {
     ["a subsection number", "6.2"],
     ["a section number whose subsections exist too", "5"],
   ])("finds %s", (_case, section) => {
-    // Act & Assert
     expect(hasSection(HEADINGS, { section, isAnchor: false })).toBe(true);
   });
 
@@ -207,12 +204,10 @@ describe("section citations apply as specified", () => {
     ["a section number with no heading of its own", "6"],
     ["a subsection number that does not exist", "5.3"],
   ])("misses %s", (_case, section) => {
-    // Act & Assert
     expect(hasSection(HEADINGS, { section, isAnchor: false })).toBe(false);
   });
 
   it("matches an anchor against each heading's slug", () => {
-    // Act & Assert
     expect(hasSection(["Campus shapes", "6.2 The window"], { section: "campus-shapes", isAnchor: true })).toBe(true);
     expect(hasSection(["Campus shapes", "6.2 The window"], { section: "62-the-window", isAnchor: true })).toBe(true);
     expect(hasSection(["Campus shapes"], { section: "caching", isAnchor: true })).toBe(false);
@@ -261,14 +256,11 @@ describe("docs", () => {
   });
 
   it("are cited from src/ comments and scripts/ only by sections they have", () => {
-    // Arrange
     const fromSrc = sourceFiles().map((file) => [file, commentsOf(file, readSource(file)).map((c) => commentLines(c).join(" "))] as const);
     const fromScripts = scriptFiles().map((file) => [file, readSource(file).split("\n")] as const);
 
-    // Act
     const missing = [...fromSrc, ...fromScripts].flatMap(([file, texts]) => missingSections(file, texts));
 
-    // Assert
     expectAllowlisted("doc-sections", missing);
   });
 
@@ -285,7 +277,6 @@ describe("docs", () => {
 
 describe("scripts", () => {
   it("cite only src/ paths that exist", () => {
-    // Act
     const stale = scriptFiles().flatMap((file) =>
       readSource(file)
         .split("\n")
@@ -294,7 +285,6 @@ describe("scripts", () => {
         .map((p) => `${file}: ${p}`),
     );
 
-    // Assert
     expectAllowlisted("scripts-paths", stale);
   });
 });

@@ -40,10 +40,8 @@ describe("EtagInterceptor", () => {
   });
 
   it("sends the ETag with the enveloped value and its Cache-Control", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/tagged");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers.etag).toBe(ETAG);
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
@@ -51,10 +49,8 @@ describe("EtagInterceptor", () => {
   });
 
   it("answers an exact If-None-Match with a bare 304, leaving a weak or listed match to Express", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/tagged").set("If-None-Match", ETAG);
 
-    // Assert
     expect(res.status).toBe(304);
     expect(res.text).toBe("");
     expect(res.headers.etag).toBeUndefined();
@@ -63,29 +59,23 @@ describe("EtagInterceptor", () => {
   });
 
   it.each([`W/${ETAG}`, `${ETAG}, "other"`, "*"])("leaves If-None-Match %s to Express: 304 with the ETag", async (header) => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/tagged").set("If-None-Match", header);
 
-    // Assert
     expect(res.status).toBe(304);
     expect(res.headers.etag).toBe(ETAG);
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
   });
 
   it("answers a different ETag with the full body", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/tagged").set("If-None-Match", '"stale"');
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({ a: 1 });
   });
 
   it("leaves a value without an ETag as it is", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/t/plain");
 
-    // Assert
     expect(res.body.data).toEqual({ b: 2 });
     expect(res.headers.etag).toMatch(/^W\//);
   });

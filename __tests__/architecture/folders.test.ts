@@ -147,7 +147,6 @@ describe("folder rule applies as specified", () => {
   });
 
   it("accepts the perimeter's LocalDev set, and no other perimeter folder", () => {
-    // Act & Assert
     expect(folderViolation("src/perimeter/local-dev", ["src/perimeter/local-dev/origin-trust.ts"])).toBe(false);
     expect(folderViolation("src/perimeter/current", ["src/perimeter/current/perimeter.overlay.ts"])).toBe(true);
     expect(folderViolation("src/perimeter/policies", ["src/perimeter/policies/origin-trust.ts"])).toBe(true);
@@ -190,7 +189,6 @@ describe("folder role rule applies as specified", () => {
   });
 
   it("counts .wire as one role per folder, named after the folder's module", () => {
-    // Arrange
     const oneEach = [
       "src/building/building.module.ts",
       "src/building/building.wire.ts",
@@ -199,7 +197,6 @@ describe("folder role rule applies as specified", () => {
     ];
     const twoInOneFolder = ["src/x/x.module.ts", "src/x/x.wire.ts", "src/x/x-detail.wire.ts"];
 
-    // Act & Assert
     expect(folderRoleViolations(oneEach)).toEqual([]);
     expect(folderRoleViolations(twoInOneFolder)).toEqual(["src/x/: wire", "src/x/x-detail.wire.ts: base"]);
     expect(folderRoleViolations(["src/x/x.module.ts", "src/x/y.wire.ts"])).toEqual(["src/x/y.wire.ts: base"]);

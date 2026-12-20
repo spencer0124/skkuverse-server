@@ -52,10 +52,8 @@ describe("GET /map/config (real map services)", () => {
   });
 
   it("carries the chips and the camera defaults through the envelope", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ lang: "ko" });
 
@@ -80,10 +78,8 @@ describe("GET /map/config (real map services)", () => {
   });
 
   it("serves the four permanent link chips with no festival live, as the wire declares", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapConfig, res.body.data);
     expect(res.body.data.chips).toEqual([
@@ -127,10 +123,8 @@ describe("GET /map/config (real map services)", () => {
   });
 
   it("carries the transit tab lens through the envelope with no chip for the route lines, as the wire declares", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapConfig, res.body.data);
     const chipIds = res.body.data.chips.map((c: { id: string }) => c.id);
@@ -144,17 +138,14 @@ describe("GET /map/config (real map services)", () => {
   });
 
   it("adds the festival chips while an activation is open", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
 
-    // Act
     const res = await request(httpServer)
       .get("/map/config")
       .set("Accept-Language", "en");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta.lang).toBe("en");
     expect(res.body.data.chips).toHaveLength(BASE_CHIPS.length + 1 + CONFIG.chips.length);
@@ -228,7 +219,6 @@ describe("GET /map/config (real map services)", () => {
   });
 
   it("serves each list's facets and sort, labels in the request's language", async () => {
-    // Arrange
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
@@ -239,11 +229,9 @@ describe("GET /map/config (real map services)", () => {
     const byId = (chips: Array<{ id: string; list: any }>, id: string) =>
       chips.find((c) => c.id === id)!;
 
-    // Act
     const ko = await chipsIn("ko");
     const en = await chipsIn("en");
 
-    // Assert
     const booth = byId(ko, "eskara26_view_booth").list;
     expect(booth).toEqual({
       facets: [

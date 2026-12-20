@@ -2,7 +2,6 @@ import { isAbsoluteHttpsUrl, isRootRelativePath } from "./link-target.util";
 
 describe("isRootRelativePath", () => {
   it.each(["/", "/notices", "/(tabs)/transit", "/eskara/wristband?x=1#top"])("accepts %j", (value) => {
-    // Act & Assert
     expect(isRootRelativePath(value)).toBe(true);
   });
 
@@ -15,7 +14,6 @@ describe("isRootRelativePath", () => {
     ["trailing newline", "/notices\n"],
     ["inner space", "/a b"],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(isRootRelativePath(value)).toBe(false);
   });
 });
@@ -24,7 +22,6 @@ describe("isAbsoluteHttpsUrl", () => {
   it.each(["https://x.test", "https://x.test/a?b=1#c", "https://webview.example/eskara/shuttle"])(
     "accepts %j",
     (value) => {
-      // Act & Assert
       expect(isAbsoluteHttpsUrl(value)).toBe(true);
     },
   );
@@ -40,7 +37,6 @@ describe("isAbsoluteHttpsUrl", () => {
     ["inner space", "https://x.test/a b"],
     ["trailing newline", "https://x.test/a\n"],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(isAbsoluteHttpsUrl(value)).toBe(false);
   });
 });
@@ -52,7 +48,6 @@ describe("isRootRelativePath refuses a backslash or a control character anywhere
     ["trailing DEL", "/a\u007f"],
     ["unit separator", "/a\u001fb"],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(isRootRelativePath(value)).toBe(false);
   });
 });
@@ -68,12 +63,10 @@ describe("isAbsoluteHttpsUrl refuses a backslash, a control character or a URL t
     ["an authority that does not parse", "https://?x"],
     ["a port out of range", "https://x.test:99999/a"],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(isAbsoluteHttpsUrl(value)).toBe(false);
   });
 
   it("accepts only values that parse with a host", () => {
-    // Arrange
     const corpus = [
       "https://x.test",
       "https://x.test/a?b=1#c",
@@ -90,10 +83,8 @@ describe("isAbsoluteHttpsUrl refuses a backslash, a control character or a URL t
       "https://\\evil.com",
     ];
 
-    // Act
     const accepted = corpus.filter((value) => isAbsoluteHttpsUrl(value));
 
-    // Assert
     expect(accepted.length).toBeGreaterThan(0);
     for (const value of accepted) {
       expect([value, URL.canParse(value) && new URL(value).hostname !== ""]).toEqual([value, true]);
@@ -111,7 +102,6 @@ describe("isAbsoluteHttpsUrl refuses userinfo or a Unicode format character", ()
     ["a right-to-left override", "https://x.test/‮txt.exe"],
     ["a zero-width joiner", "https://x.test/a‍b"],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(isAbsoluteHttpsUrl(value)).toBe(false);
   });
 });
@@ -122,7 +112,6 @@ describe("isRootRelativePath refuses a Unicode format character", () => {
     ["a zero-width space", "/a​b"],
     ["a right-to-left override", "/‮abc"],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(isRootRelativePath(value)).toBe(false);
   });
 });

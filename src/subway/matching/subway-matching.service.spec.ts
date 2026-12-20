@@ -72,68 +72,53 @@ afterEach(() => {
 
 describe("SubwayMatchingService.onModuleInit", () => {
   it("numbers a trainset's event by its run, and keeps that run on the next tick though a later run is now nearer", () => {
-    // Arrange
     const { tickAt } = setup();
 
-    // Act
     const first = tickAt("21:04:15", [event("18", PANGYO, "21:04:10")]);
     const next = tickAt("21:13:35", [event("18", JEONGJA, "21:13:30")]);
 
-    // Assert
     expect(runNos(first)).toEqual(["1031"]);
     expect(runNos(next)).toEqual(["1031"]);
   });
 
   it("starts with no match after a restart, so the trainset takes the run nearest its event", () => {
-    // Arrange
     const before = setup();
     before.tickAt("21:04:15", [event("18", PANGYO, "21:04:10")]);
     const restarted = setup();
 
-    // Act
     const next = restarted.tickAt("21:13:35", [event("18", JEONGJA, "21:13:30")]);
 
-    // Assert
     expect(runNos(next)).toEqual(["1033"]);
   });
 
   it("matches only the events on the schedule's line, and neither returns nor reports another line's", () => {
-    // Arrange
     const { tickAt } = setup();
     const otherLine = event("0493", "KR-1-P153", "21:04:10", "서동탄");
 
-    // Act
     const events = tickAt("21:04:15", [otherLine, event("18", PANGYO, "21:04:10")]);
 
-    // Assert
     expect(runNos(events)).toEqual(["1031"]);
     expect(logger.info).not.toHaveBeenCalled();
   });
 
   it("remembers matches per line", () => {
-    // Arrange
     const { tickAt } = setup();
     tickAt("21:04:15", [event("18", PANGYO, "21:04:10")], "D1");
 
-    // Act
     const otherLine = tickAt("21:13:35", [event("18", JEONGJA, "21:13:30")], "D2");
 
-    // Assert
     expect(runNos(otherLine)).toEqual(["1033"]);
   });
 
   it("logs the unmatched trainsets once per line within 10 minutes, then again with the lines suppressed", () => {
-    // Arrange
     const { tickAt } = setup();
     const lost = [event("3", PANGYO, "22:30:00"), event("7", MIGEUM, "22:30:00", "모란")];
 
-    // Act
     tickAt("22:30:05", lost);
     tickAt("22:39:00", lost);
     tickAt("22:39:00", lost, "D2");
     tickAt("22:40:05", lost);
 
-    // Assert
     const lines = jest.mocked(logger.info).mock.calls;
     expect(lines.map(([fields]) => (fields as { event?: string }).event)).toEqual(Array(3).fill("subway.matching.unmatched"));
     expect(lines.map((call) => logText(call))).toEqual([

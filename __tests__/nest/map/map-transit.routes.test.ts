@@ -72,14 +72,11 @@ describe("GET /map/overlays/transit from the stored lines", () => {
   });
 
   it("serves one path per Jongno route from jongro_route_paths, shared-cacheable for an hour", async () => {
-    // Arrange
     const stored07 = routePaths.routePaths.get("jongro07")!;
     stored07.path = stored07.path.slice(0, 200);
 
-    // Act
     const res = await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapOverlays, res.body.data);
     expect(res.body.meta).toEqual({});
@@ -97,34 +94,27 @@ describe("GET /map/overlays/transit from the stored lines", () => {
   });
 
   it("answers the same body in every language, with no meta.lang", async () => {
-    // Act
     const ko = await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
     const en = await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP).set("Accept-Language", "en");
 
-    // Assert
     expect(en.status).toBe(200);
     expect(en.body.meta).toEqual({});
     expect(en.body.data).toEqual(ko.body.data);
   });
 
   it("spends the general rate-limit class once per request", async () => {
-    // Arrange
     const before = rateLimitPolicy.counts.get("general")!;
 
-    // Act
     const answers: number[] = [];
     for (let i = 0; i < 3; i++) answers.push((await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP)).status);
 
-    // Assert
     expect(answers).toEqual([200, 200, 200]);
     expect(rateLimitPolicy.counts.get("general")! - before).toBe(3);
   });
 
   it("lists the three route layers in /map/config, off by default and user-configurable, after the building layers", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapConfig, res.body.data);
     const layers = res.body.data.layers as Array<{ id: string; style: { color: string } }>;
@@ -143,10 +133,8 @@ describe("GET /map/overlays/transit from the stored lines", () => {
   });
 
   it("Every route is drawn in the village-bus green: draws each route's line in 4CAF50 with outline 1B5E20", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     const styleByLayerId = new Map((res.body.data.layers as Array<{ id: string; style: Record<string, unknown> }>).map((l) => [l.id, l.style]));
     expect(JONGRO_ROUTES.map((route) => styleByLayerId.get(`${route.id}_route`))).toEqual(
@@ -171,10 +159,8 @@ describe("GET /map/overlays/transit when the store cannot be read", () => {
   });
 
   it("answers 503 with an error body when nothing was read before", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: "JONGRO_ROUTE_PATHS_UNAVAILABLE", message: "The Jongno route lines are unavailable" } });
   });
@@ -196,10 +182,8 @@ describe("GET /map/overlays/transit with a route not stored", () => {
   });
 
   it("serves the stored routes only, cached a minute", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapOverlays, res.body.data);
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
@@ -221,10 +205,8 @@ describe("GET /map/overlays/transit with the HSSC loop", () => {
   });
 
   it("serves the stored HSSC loop as stored, closed, after the Jongno lines, named in every language", async () => {
-    // Act
     const res = await request(httpServer).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapOverlays, res.body.data);
     expect(res.headers["cache-control"]).toBe("public, max-age=3600");
@@ -235,10 +217,8 @@ describe("GET /map/overlays/transit with the HSSC loop", () => {
   });
 
   it("lists the HSSC layer last in /map/config, opt-in, in SKKU green with a white edge", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapConfig, res.body.data);
     expect((res.body.data.layers as unknown[]).at(-1)).toEqual({
@@ -254,10 +234,8 @@ describe("GET /map/overlays/transit with the HSSC loop", () => {
   });
 
   it("keeps the HSSC layer out of every chip group, as the Jongno route layers are", async () => {
-    // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     const layers = res.body.data.layers as Array<{ id: string; chipGroupId: string | null }>;
     expect(layers.filter((l) => l.id.endsWith("_route")).map((l) => [l.id, l.chipGroupId])).toEqual([
@@ -284,11 +262,9 @@ describe("GET /map/overlays/transit with no HSSC loop ever read", () => {
   });
 
   it("serves the Jongno lines exactly as with the loop, without it, cached a minute", async () => {
-    // Act
     const res = await request(withoutLine.getHttpServer()).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
     const full = await request(withLine.getHttpServer()).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(mapOverlays, res.body.data);
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
@@ -311,11 +287,9 @@ describe("GET /map/overlays/transit when the HSSC loop cannot be read", () => {
   });
 
   it("serves the Jongno lines alone at once, cached a minute, and again without a second wait", async () => {
-    // Act
     const first = await request(app.getHttpServer()).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
     const second = await request(app.getHttpServer()).get("/map/overlays/transit").set("X-Forwarded-For", CLIENT_IP);
 
-    // Assert
     for (const res of [first, second]) {
       expect(res.status).toBe(200);
       expectWire(mapOverlays, res.body.data);

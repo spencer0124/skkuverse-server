@@ -12,26 +12,21 @@ function revisionOne(): Record<string, unknown> {
 
 describe("campusBannersFile", () => {
   it("parses revision 1 of the dataset", () => {
-    // Act & Assert
     expect(campusBannersFile.safeParse(revisionOne()).success).toBe(true);
   });
 
   it.each(Object.keys(campusBannersFile.shape))("refuses a carousel without its %s", (field) => {
-    // Arrange
     const rest = revisionOne();
     delete rest[field];
 
-    // Act & Assert
     expect(campusBannersFile.safeParse(rest).success).toBe(false);
   });
 
   it("refuses two banners with one id", () => {
-    // Arrange
     const banners = revisionOne();
     const [first] = banners.items as Record<string, unknown>[];
     const twice = { ...banners, items: [first, first] };
 
-    // Act & Assert
     expect(campusBannersFile.safeParse(twice).success).toBe(false);
   });
 });
@@ -53,7 +48,6 @@ describe("campusBannersFile, on carousels a push refuses", () => {
   };
 
   it("accepts a 6:1 image-only carousel", () => {
-    // Act & Assert
     expect(campusBannersFile.safeParse(carousel()).success).toBe(true);
   });
 
@@ -66,10 +60,8 @@ describe("campusBannersFile, on carousels a push refuses", () => {
     ["an image off the media bucket", carousel({ items: [image({ imageUrl: "https://evil.com/a.webp" })] }), "items.0.imageUrl"],
     ["an empty items list", carousel({ items: [] }), "items"],
   ])("refuses %s, at its path", (_label, raw, at) => {
-    // Act
     const issues = issuesOf(raw);
 
-    // Assert
     expect(issues.length).toBeGreaterThan(0);
     expect(issues[0]).toMatch(new RegExp(`^${at.replace(/\./g, "\\.")}: `));
   });
@@ -78,7 +70,6 @@ describe("campusBannersFile, on carousels a push refuses", () => {
     ["an image id repeated", carousel({ items: [image(), image()] }), 'items.1.id: duplicate id "banner-a"'],
     ["the carousel id repeated by an image", carousel({ items: [image({ id: "campus_banners" })] }), 'items.0.id: duplicate id "campus_banners"'],
   ])("names where %s repeats", (_label, raw, issue) => {
-    // Act & Assert
     expect(issuesOf(raw)).toEqual([issue]);
   });
 });
@@ -89,34 +80,27 @@ describe("storedCampusBanners", () => {
   }
 
   it("parses a stored campus-banners document", () => {
-    // Act
     const parsed = storedCampusBanners.safeParse(storedDocument());
 
-    // Assert
     expect(parsed.success).toBe(true);
     expect(parsed.data?.revision).toBe(2);
   });
 
   it.each(["revision", "data"])("refuses a stored document without its %s", (field) => {
-    // Arrange
     const rest = storedDocument();
     delete rest[field];
 
-    // Act & Assert
     expect(storedCampusBanners.safeParse(rest).success).toBe(false);
   });
 
   it.each([0, -1, 1.5, "3"])("refuses a revision of %p", (revision) => {
-    // Act & Assert
     expect(storedCampusBanners.safeParse({ ...storedDocument(), revision }).success).toBe(false);
   });
 
   it("refuses stored data the carousel schema refuses", () => {
-    // Arrange
     const stored = storedDocument();
     const data = { ...(stored.data as Record<string, unknown>), extra: 1 };
 
-    // Act & Assert
     expect(storedCampusBanners.safeParse({ ...stored, data }).success).toBe(false);
   });
 });

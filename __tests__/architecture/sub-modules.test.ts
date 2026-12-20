@@ -89,21 +89,16 @@ describe("sub-module direction rule applies as specified", () => {
     ["a dynamic import", 'const load = () => import("./sync/building-sync.module");'],
     ["a side-effect import", 'import "./sync/building-sync.module";'],
   ])("rejects a parent reaching its child through %s", (_case, source) => {
-    // Arrange
     const file = "src/building/building.service.ts";
 
-    // Act
     const violations = subModuleViolations(file, source);
 
-    // Assert
     expect(violations).toHaveLength(1);
   });
 
   it("checks a spec in a scope as its subject, and leaves other specs alone", () => {
-    // Arrange
     const source = 'import { x } from "./sync/building-sync.mapper";\nimport { BuildingService } from "./building.service";';
 
-    // Act & Assert
     expect(subModuleViolations("src/building/building.service.spec.ts", source, ["src/building/"])).toEqual([
       "src/building/building.service.spec.ts → src/building/sync/building-sync.mapper",
     ]);

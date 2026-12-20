@@ -64,10 +64,8 @@ describe("BusRegistryService.routeOf over the routes stored on 2026-10-17", () =
   });
 
   it("builds 종로08 from TOPIS route 100900005: 31 stops, 회차 at 재향군인회관", async () => {
-    // Act
     const r08 = await service.routeOf("jongro08");
 
-    // Assert
     expect(r08.busRouteId).toBe("100900005");
     expect(r08.stations).toHaveLength(31);
     expect(r08.stations[0]!.isFirstStation).toBe(true);
@@ -81,10 +79,8 @@ describe("BusRegistryService.routeOf over the routes stored on 2026-10-17", () =
   });
 
   it("preserves station counts (02=27, 07=22), the loop close and the turnaround stops in TOPIS order", async () => {
-    // Act
     const [r02, r07] = [await service.routeOf("jongro02"), await service.routeOf("jongro07")];
 
-    // Assert
     expect(r02.stations).toHaveLength(27);
     expect(r07.stations).toHaveLength(22);
     expect(r02.stations[0]!.stationName).toBe("성균관대학교");
@@ -98,10 +94,8 @@ describe("BusRegistryService.routeOf over the routes stored on 2026-10-17", () =
   });
 
   it("derives sequence (1-based string), stationNumber and the TOPIS id mapping", async () => {
-    // Act
     const [r02, r07] = [await service.routeOf("jongro02"), await service.routeOf("jongro07")];
 
-    // Assert
     expect(r02.stations[26]!.sequence).toBe("27");
     expect(r02.stations[26]!.stationNumber).toBe("01881");
     expect(r02.mapping["100900086"]).toEqual({ sequence: 10, stationName: "헌법재판소.안국역" });
@@ -113,24 +107,20 @@ describe("BusRegistryService.routeOf over the routes stored on 2026-10-17", () =
   });
 
   it("lists every configured route", async () => {
-    // Act & Assert
     expect((await service.listRoutes()).map((route) => route.id)).toEqual(["jongro02", "jongro07", "jongro08"]);
   });
 });
 
 describe("BusRegistryService.routeOf for a route that stays missing", () => {
   it("logs it at most once per REGISTRY_TTL_MS, counting the lines it left out, while each read still answers the 503", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     service = new BusRegistryService(asReal<BusRegistryRepository>(repository), clock);
     const reads = () => service.routeOf("gyeonggi7800").catch((err: unknown) => err);
 
-    // Act
     const answers = [await reads(), await reads(), await reads()];
     jest.setSystemTime(NOW.getTime() + 30_001);
     await reads();
 
-    // Assert
     expect(answers.map((err) => (err as { code?: string }).code)).toEqual(["JONGRO_REGISTRY_UNAVAILABLE", "JONGRO_REGISTRY_UNAVAILABLE", "JONGRO_REGISTRY_UNAVAILABLE"]);
     expect(callsOf("error", "bus.jongro.registry_missing").map(([fields]) => [fields.routeId, fields.suppressed])).toEqual([
       ["gyeonggi7800", 0],
@@ -141,24 +131,20 @@ describe("BusRegistryService.routeOf for a route that stays missing", () => {
 
 describe("BusRegistryService.routeOf", () => {
   it("rejects a missing route with a 503 JONGRO_REGISTRY_UNAVAILABLE and logs it at error", async () => {
-    // Act & Assert
     await expect(service.routeOf("jongro02")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
     expect(callsOf("error", "bus.jongro.registry_missing").map(([fields]) => fields.routeId)).toEqual(["jongro02"]);
   });
 
   it("serves a read for 30 s, then reads the store again", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     storeRoutes();
     await service.routeOf("jongro07");
     repository.routes.get("jongro07")!.stationsVersion = "changed";
 
-    // Act
     const cached = await service.routeOf("jongro07");
     jest.setSystemTime(NOW.getTime() + 30_001);
     const reread = await service.routeOf("jongro07");
 
-    // Assert
     expect(cached.stationsVersion).not.toBe("changed");
     expect(reread.stationsVersion).toBe("changed");
   });
@@ -173,12 +159,10 @@ describe("BusRegistryService.observe", () => {
   });
 
   it("applies a drifted list at the third identical tick, logs its diff, and serves it at once", async () => {
-    // Act
     await observeTimes("jongro08", withAddedStop(), 2);
     const beforeThird = storedStationsOf("jongro08");
     await observeTimes("jongro08", withAddedStop(), 1);
 
-    // Assert
     expect(beforeThird).toEqual(captured08());
     expect(storedStationsOf("jongro08")).toEqual(withAddedStop());
     expect((await service.routeOf("jongro08")).topisIds).toHaveLength(32);
@@ -194,35 +178,28 @@ describe("BusRegistryService.observe", () => {
   });
 
   it("does not apply a flapping answer", async () => {
-    // Act
     await observeTimes("jongro08", withAddedStop(), 2);
     await observeTimes("jongro08", captured08(), 1);
     await observeTimes("jongro08", withAddedStop(), 2);
 
-    // Assert
     expect(storedStationsOf("jongro08")).toEqual(captured08());
   });
 
   it("ignores an overnight no-result answer, which neither changes the stations nor the count", async () => {
-    // Act
     await observeTimes("jongro08", withAddedStop(), 2);
     await observeTimes("jongro08", [], 1);
     const afterEmpty = storedStationsOf("jongro08");
     await observeTimes("jongro08", withAddedStop(), 1);
 
-    // Assert
     expect(afterEmpty).toEqual(captured08());
     expect(storedStationsOf("jongro08")).toEqual(withAddedStop());
   });
 
   it("holds a change to more than 30% of the stops and logs it at error once over five ticks", async () => {
-    // Arrange
     const wrongRoute = captured08().map((s, index) => (index < 10 ? { ...s, topisId: `OTHER${index}` } : s));
 
-    // Act
     await observeTimes("jongro08", wrongRoute, 5);
 
-    // Assert
     expect(storedStationsOf("jongro08")).toEqual(captured08());
     const held = callsOf("error", "bus.jongro.registry_change_held");
     expect(held).toHaveLength(1);
@@ -231,13 +208,10 @@ describe("BusRegistryService.observe", () => {
   });
 
   it("applies a rename at the third tick and names the stop with its old and new names", async () => {
-    // Arrange
     const renamed = captured08().map((s, index) => (index === 4 ? { ...s, stationName: "새 이름" } : s));
 
-    // Act
     await observeTimes("jongro08", renamed, 3);
 
-    // Assert
     expect(storedStationsOf("jongro08")[4]!.stationName).toBe("새 이름");
     expect(callsOf("warn", "bus.jongro.registry_synced")[0]![0].renamed).toEqual([
       { ord: 5, topisId: captured08()[4]!.topisId, fromName: captured08()[4]!.stationName, toName: "새 이름" },
@@ -245,33 +219,25 @@ describe("BusRegistryService.observe", () => {
   });
 
   it("follows the position rows' turnaround stop when they agree, at the third tick", async () => {
-    // Arrange
     const otherStop = captured08()[20]!.topisId;
 
-    // Act
     await observeTimes("jongro08", captured08(), 3, [otherStop, otherStop]);
 
-    // Assert
     expect(repository.routes.get("jongro08")!.turnaroundTopisId).toBe(otherStop);
   });
 
   it("keeps the stored turnaround stop when no bus is running while a stop list is applied", async () => {
-    // Act
     await observeTimes("jongro08", withAddedStop(), 3, []);
 
-    // Assert
     expect(repository.routes.get("jongro08")!.turnaroundTopisId).toBe("100000153");
   });
 
   it("writes nothing over a version another writer stored first", async () => {
-    // Arrange
     const route = await service.routeOf("jongro08");
     repository.routes.get("jongro08")!.stationsVersion = "operator-edit";
 
-    // Act
     for (let i = 0; i < 3; i++) await service.observe(route, rowsOf(withAddedStop()), []);
 
-    // Assert
     expect(storedStationsOf("jongro08")).toEqual(captured08());
     expect(callsOf("warn", "bus.jongro.registry_sync_conflict")).toHaveLength(1);
   });
@@ -286,14 +252,11 @@ describe("BusRegistryService.observeServiceHours", () => {
   });
 
   it("keeps each stop's first and last run TOPIS states, writing only when they change", async () => {
-    // Arrange
     const route = await service.routeOf("jongro08");
     const nextDay = ROWS.map((each) => ({ ...each, firstTm: each.firstTm!.replace("10-20", "10-21") }));
 
-    // Act
     for (const rows of [ROWS, ROWS, nextDay]) await service.observeServiceHours(route, rows);
 
-    // Assert
     expect(repository.serviceHoursWrites).toBe(2);
     expect(repository.routes.get("jongro08")?.serviceHours).toEqual([
       { sequence: 4, firstTm: "2026-10-21T06:00:00+09:00", lastTm: "2026-10-20T22:40:00+09:00" },
@@ -302,14 +265,11 @@ describe("BusRegistryService.observeServiceHours", () => {
   });
 
   it("keeps the last-known hours through a night whose ticks answer no rows, and leaves out a row without both", async () => {
-    // Arrange
     const route = await service.routeOf("jongro08");
     await service.observeServiceHours(route, [...ROWS, row("6", "2026-10-20T06:02:00+09:00")]);
 
-    // Act
     await service.observeServiceHours(route, []);
 
-    // Assert
     expect(repository.serviceHoursWrites).toBe(1);
     expect(await service.listServiceHours("jongro08")).toEqual([
       { sequence: 4, firstTm: "2026-10-20T06:00:00+09:00", lastTm: "2026-10-20T22:40:00+09:00" },
@@ -318,55 +278,43 @@ describe("BusRegistryService.observeServiceHours", () => {
   });
 
   it("writes once after a restart, which remembers no hours written, then only on a change", async () => {
-    // Arrange
     const route = await service.routeOf("jongro08");
     await service.observeServiceHours(route, ROWS);
     const restarted = new BusRegistryService(asReal<BusRegistryRepository>(repository), clock);
 
-    // Act
     for (let i = 0; i < 3; i++) await restarted.observeServiceHours(route, ROWS);
 
-    // Assert
     expect(repository.serviceHoursWrites).toBe(2);
   });
 });
 
 describe("BusRegistryService.listServiceHours", () => {
   it("is empty for a route stored before the hours", async () => {
-    // Arrange
     storeRoutes();
 
-    // Act & Assert
     expect(await service.listServiceHours("jongro08")).toEqual([]);
   });
 });
 
 describe("BusRegistryService.findRouteOf", () => {
   it("answers a stored route as routeOf does", async () => {
-    // Arrange
     storeRoutes();
 
-    // Act
     const route = await service.findRouteOf("jongro07");
 
-    // Assert
     expect(route).toEqual(await service.routeOf("jongro07"));
   });
 
   it("answers null for a missing route and logs no error, since the poller bootstraps it", async () => {
-    // Act
     const route = await service.findRouteOf("jongro07");
 
-    // Assert
     expect(route).toBeNull();
     expect(mockedLogger.error).not.toHaveBeenCalled();
   });
 
   it("rejects when the store cannot be read", async () => {
-    // Arrange
     repository.failWith = new Error("atlas down");
 
-    // Act & Assert
     await expect(service.findRouteOf("jongro07")).rejects.toThrow("atlas down");
   });
 });
@@ -383,49 +331,39 @@ describe("BusRegistryService.bootstrap, taking a fresh database's routes from TO
     service.bootstrap(route07, rowsOf(stations), turnaroundIds).then(() => "resolved", (err: unknown) => err);
 
   it("rejects each observation before the insert with the count so far, and resolves the one that inserts", async () => {
-    // Act
     const outcomes: unknown[] = [];
     for (let i = 0; i < 3; i++) outcomes.push(await outcomeOf(captured07(), [TURNAROUND_07]));
 
-    // Assert
     expect(outcomes.slice(0, 2)).toEqual([expect.any(BusRegistryBootstrappingError), expect.any(BusRegistryBootstrappingError)]);
     expect(outcomes.slice(0, 2)).toMatchObject([{ routeId: "jongro07", observationCount: 1 }, { routeId: "jongro07", observationCount: 2 }]);
     expect(outcomes[2]).toBe("resolved");
   });
 
   it("rejects an observation that counts nothing with the count so far", async () => {
-    // Arrange
     await bootstrapTimes(2, captured07(), [TURNAROUND_07]);
 
-    // Act
     const outcome = await outcomeOf(captured07(), []);
 
-    // Assert
     expect(outcome).toBeInstanceOf(BusRegistryBootstrappingError);
     expect(outcome).toMatchObject({ observationCount: 2 });
   });
 
   it("resolves the insert that finds a document another writer stored first", async () => {
-    // Arrange
     const operatorDoc = { ...storedJongroRouteDocuments(NOW).find((doc) => doc._id === "jongro07")!, stationsVersion: "operator-edit" };
     await bootstrapTimes(2, captured07(), [TURNAROUND_07]);
     repository.routes.set("jongro07", structuredClone(operatorDoc));
 
-    // Act
     const outcome = await outcomeOf(captured07(), [TURNAROUND_07]);
 
-    // Assert
     expect(outcome).toBe("resolved");
     expect(repository.routes.get("jongro07")).toEqual(operatorDoc);
   });
 
   it("inserts the route at the third identical observation, logs it, and serves it at once", async () => {
-    // Act
     await bootstrapTimes(2, captured07(), [TURNAROUND_07, TURNAROUND_07]);
     const beforeThird = repository.routes.has("jongro07");
     await bootstrapTimes(1, captured07(), [TURNAROUND_07, TURNAROUND_07]);
 
-    // Assert
     expect(beforeThird).toBe(false);
     expect(repository.routes.get("jongro07")).toEqual({
       _id: "jongro07",
@@ -441,49 +379,39 @@ describe("BusRegistryService.bootstrap, taking a fresh database's routes from TO
   });
 
   it("serves the inserted route at once though a read missed it just before", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     await bootstrapTimes(2, captured07(), [TURNAROUND_07]);
     await expect(service.routeOf("jongro07")).rejects.toMatchObject({ httpStatus: 503 });
 
-    // Act
     await bootstrapTimes(1, captured07(), [TURNAROUND_07]);
 
-    // Assert
     expect((await service.routeOf("jongro07")).topisIds).toHaveLength(22);
   });
 
   it("counts nothing at night, when no position row names a turnaround stop", async () => {
-    // Act
     await bootstrapTimes(3, captured07(), []);
     await bootstrapTimes(2, captured07(), [TURNAROUND_07]);
 
-    // Assert
     expect(repository.routes.has("jongro07")).toBe(false);
     expect(callsOf("warn", "bus.jongro.registry_bootstrapped")).toEqual([]);
   });
 
   it("counts nothing for an empty list or position rows that disagree", async () => {
-    // Act
     await bootstrapTimes(2, [], [TURNAROUND_07]);
     await bootstrapTimes(2, captured07(), [TURNAROUND_07, "100900197"]);
 
-    // Assert
     expect(repository.routes.has("jongro07")).toBe(false);
   });
 
   it("starts the count over when the list changes", async () => {
-    // Act
     await bootstrapTimes(2, captured07(), [TURNAROUND_07]);
     await bootstrapTimes(1, captured07().slice(1), [TURNAROUND_07]);
     await bootstrapTimes(2, captured07(), [TURNAROUND_07]);
 
-    // Assert
     expect(repository.routes.has("jongro07")).toBe(false);
   });
 
   it("keeps a document another writer stored between the third observation and the insert", async () => {
-    // Arrange
     const operatorDoc = { ...storedJongroRouteDocuments(NOW).find((doc) => doc._id === "jongro07")!, stationsVersion: "operator-edit" };
     const insert = repository.insertRoute.bind(repository);
     repository.insertRoute = async (doc) => {
@@ -491,10 +419,8 @@ describe("BusRegistryService.bootstrap, taking a fresh database's routes from TO
       return insert(doc);
     };
 
-    // Act
     await bootstrapTimes(3, captured07().slice(0, 13), [TURNAROUND_07]);
 
-    // Assert
     expect(repository.routes.get("jongro07")).toEqual(operatorDoc);
     expect(callsOf("warn", "bus.jongro.registry_bootstrapped")).toEqual([]);
     expect((await service.routeOf("jongro07")).stationsVersion).toBe("operator-edit");
@@ -505,39 +431,30 @@ describe("BusRegistryService over 7800's capture", () => {
   const sightingTurnarounds = () => sightings7800().map((sighting) => sighting.turnaroundStationId);
 
   it("lists only the routes /bus/config lists, even with 7800 stored", async () => {
-    // Arrange
     storeRoutes();
     repository.routes.set("gyeonggi7800", registryDoc7800(NOW));
 
-    // Act
     const routes = await service.listRoutes();
 
-    // Assert
     expect(routes.map((route) => route.id)).toEqual(["jongro02", "jongro07", "jongro08"]);
   });
 
   it("lists the Jongno routes with 7800 missing, and logs no missing route", async () => {
-    // Arrange
     storeRoutes();
 
-    // Act
     const routes = await service.listRoutes();
 
-    // Assert
     expect(routes).toHaveLength(3);
     expect(callsOf("error", "bus.jongro.registry_missing")).toEqual([]);
   });
 
   it("inserts 7800 at the third tick of its capture: 80 stations, both directions, turning back at 사당역 (seq 39)", async () => {
-    // Arrange
     const tick = () => service.bootstrap(ROUTE_7800, arrivalDocs7800(), sightingTurnarounds()).catch(ignoreBootstrapping);
     await tick();
     await tick();
 
-    // Act
     await tick();
 
-    // Assert
     const route = await service.routeOf("gyeonggi7800");
     expect([route.code, route.busRouteId, route.isListed, route.registryStations.length, route.turnaroundTopisId]).toEqual(["7800", "200000150", false, 80, TURNAROUND_7800]);
     expect(route.stations.findIndex((station) => station.isRotationStation)).toBe(38);
@@ -546,14 +463,11 @@ describe("BusRegistryService over 7800's capture", () => {
   });
 
   it("finds the captured list unchanged on every later tick: nothing pending, held or synced", async () => {
-    // Arrange
     repository.routes.set("gyeonggi7800", registryDoc7800(NOW));
     const route = await service.routeOf("gyeonggi7800");
 
-    // Act
     for (let i = 0; i < 4; i++) await service.observe(route, arrivalDocs7800(), sightingTurnarounds());
 
-    // Assert
     const events = mockedLogger.warn.mock.calls.concat(mockedLogger.error.mock.calls).map(([fields]) => fields?.event);
     expect(events.filter((event) => String(event).startsWith("bus.jongro.registry_"))).toEqual([]);
     expect(repository.routes.get("gyeonggi7800")).toEqual(registryDoc7800(NOW));

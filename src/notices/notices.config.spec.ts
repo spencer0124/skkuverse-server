@@ -50,10 +50,8 @@ function picker(mutate: (cat: Record<string, unknown>) => void): string {
 
 describe("noticesConfig fail-fast validation", () => {
   it("loads the committed JSON without exiting", () => {
-    // Act
     const { exitCode, fatal } = loadWith({});
 
-    // Assert
     expect(exitCode).toBeUndefined();
     expect(fatal).not.toHaveBeenCalled();
   });
@@ -74,10 +72,8 @@ describe("noticesConfig fail-fast validation", () => {
       "with no entry in exclude-reasons.json",
     ],
   ])("exits 1 when %s", (_name, replace, message) => {
-    // Act
     const { exitCode, fatal } = loadWith(replace);
 
-    // Assert
     expect(exitCode).toBe(1);
     expect(fatal).toHaveBeenCalledWith(
       { event: "notices.tabconfig.invalid" },

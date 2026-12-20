@@ -38,10 +38,8 @@ afterAll(async () => {
 
 describe("GET /app/config", () => {
   it("returns { ios, android } in the standard envelope", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({});
     expect(res.body.data).toHaveProperty("ios");
@@ -53,28 +51,22 @@ describe("GET /app/config", () => {
   });
 
   it("is cacheable by clients and shared caches: boot-time, language-independent", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
   });
 
   it("publishes webview.bridgeOrigins derived from infra/origins", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.webview.bridgeOrigins).toEqual([...BRIDGE_ORIGINS]);
     expect(res.body.data.webview.bridgeOrigins).toContain(WEBVIEW_ORIGIN);
   });
 
   it("grants the bridge to exactly these hosts, spelled out", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     const origins = res.body.data.webview.bridgeOrigins as string[];
     expect(origins).toEqual([
       "https://webview.skkuverse.com",
@@ -87,10 +79,8 @@ describe("GET /app/config", () => {
   });
 
   it("maps each first-party mini-app origin to its mini app, spelled out", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.body.data.miniapps.origins).toEqual({
       "https://eskara.miniapp.skkuverse.com": "eskara-2026",
       "https://mukja.mini.skkuverse.com": "mukja",
@@ -102,10 +92,8 @@ describe("GET /app/config", () => {
   });
 
   it("maps each first-party game origin to its game, spelled out", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.body.data.games.origins).toEqual({
       "https://apple-game.game.skkuverse.com": "apple-game",
       "https://suika-game.game.skkuverse.com": "suika-game",
@@ -117,23 +105,18 @@ describe("GET /app/config", () => {
   });
 
   it("grants no first-party game origin the bridge or a mini app's shell", async () => {
-    // Arrange
     const gameOrigins = Object.keys(GAME_ID_BY_FIRST_PARTY_ORIGIN);
 
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(gameOrigins.length).toBeGreaterThan(0);
     expect((res.body.data.webview.bridgeOrigins as string[]).filter((origin) => gameOrigins.includes(origin))).toEqual([]);
     expect(Object.keys(res.body.data.miniapps.origins as Record<string, string>).filter((origin) => gameOrigins.includes(origin))).toEqual([]);
   });
 
   it("lists only absolute https origins in bridgeOrigins", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     for (const origin of res.body.data.webview.bridgeOrigins as string[]) {
       expect(origin).toMatch(/^https:\/\//);
       expect(new URL(origin).origin).toBe(origin);
@@ -141,30 +124,24 @@ describe("GET /app/config", () => {
   });
 
   it("publishes web.origin so the client needn't hardcode the launcher host", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.body.data.web.origin).toBe(WEB_ORIGIN);
     expect(new URL(res.body.data.web.origin).origin).toBe(WEB_ORIGIN);
   });
 
   it("requires no auth (succeeds without a Bearer token)", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
   });
 
   it("serves the same body for every language and names none in meta, since the edge cache keeps one copy", async () => {
-    // Act
     const ko = await request(httpServer).get("/app/config");
     const en = await request(httpServer)
       .get("/app/config")
       .set("Accept-Language", "en");
 
-    // Assert
     expect(en.status).toBe(200);
     expect(en.body.meta).toEqual({});
     expect(en.body).toEqual(ko.body);
@@ -180,17 +157,14 @@ describe("GET /app/config platform gates", () => {
   });
 
   it("serves each platform's gate as the dataset stores it", async () => {
-    // Arrange
     const gates = {
       ios: { minOsVersion: "17.0", minVersion: "4.1.0", updateUrl: "https://apps.apple.com/app/id6446813434" },
       android: { minOsVersion: "26", minVersion: "4.2.0", updateUrl: "https://play.google.com/store/apps/details?id=com.zoyoong.skkubus" },
     };
     other = await bootAppConfig(storedPlatformGatesRepository(gates));
 
-    // Act
     const res = await request(other.getHttpServer()).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.ios).toEqual({ minVersion: "4.1.0", updateUrl: "https://apps.apple.com/app/id6446813434", minOsVersion: "17.0" });
     expect(res.body.data.android).toEqual({ minVersion: "4.2.0", updateUrl: "https://play.google.com/store/apps/details?id=com.zoyoong.skkubus", minOsVersion: "26" });
@@ -200,28 +174,22 @@ describe("GET /app/config platform gates", () => {
   });
 
   it("Dataset never pushed: answers 503 APP_PLATFORM_GATES_UNAVAILABLE, with no gate and no shared caching", async () => {
-    // Arrange
     other = await bootAppConfig(new FakeAppConfigRepository());
 
-    // Act
     const res = await request(other.getHttpServer()).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: "APP_PLATFORM_GATES_UNAVAILABLE", message: "The app platform gates are unavailable" } });
     expect(res.headers["cache-control"] ?? "").not.toMatch(/public|max-age|s-maxage/);
   });
 
   it("Only an invalid revision stored: answers 503, never a permissive gate", async () => {
-    // Arrange
     const gates = appPlatformGatesFixture() as unknown as Record<string, Record<string, unknown>>;
     delete gates.ios!.minVersion;
     other = await bootAppConfig(storedPlatformGatesRepository(gates));
 
-    // Act
     const res = await request(other.getHttpServer()).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe("APP_PLATFORM_GATES_UNAVAILABLE");
   });
@@ -229,10 +197,8 @@ describe("GET /app/config platform gates", () => {
 
 describe("/app/config body against its wire schema", () => {
   it("serves /app/config as appClientConfig declares", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(appClientConfig, res.body.data);
   });
@@ -240,10 +206,8 @@ describe("/app/config body against its wire schema", () => {
 
 describe("GET /app/config without features", () => {
   it("serves no features key, ending the body at games", async () => {
-    // Act
     const res = await request(httpServer).get("/app/config");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(Object.keys(res.body.data)).toEqual(["ios", "android", "webview", "web", "miniapps", "games"]);
     expectWire(appClientConfig, res.body.data);

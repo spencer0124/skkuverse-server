@@ -29,59 +29,46 @@ function setUp(at: Date) {
 
 describe("BusRealtimeGbisService.refresh", () => {
   it("asks GBIS for the route inside the window and stores its answer under the route id, when it came", async () => {
-    // Arrange
     const { client, repository, service } = setUp(IN_SERVICE);
     client.seats = SEATS;
 
-    // Act
     await service.refresh(ROUTE_7800);
 
-    // Assert
     expect(client.routes).toEqual([ROUTE_7800]);
     expect(repository.seatsByRouteId.get("gyeonggi7800")).toEqual({ _id: "gyeonggi7800", seats: SEATS, checkedAt: IN_SERVICE });
   });
 
   it("stores no bus as an empty answer, so the read serves no seats rather than an older answer's", async () => {
-    // Arrange
     const { repository, service } = setUp(IN_SERVICE);
     repository.seatsByRouteId.set("gyeonggi7800", { _id: "gyeonggi7800", seats: SEATS, checkedAt: new Date(IN_SERVICE.getTime() - 90_000) });
 
-    // Act
     await service.refresh(ROUTE_7800);
 
-    // Assert
     expect(repository.seatsByRouteId.get("gyeonggi7800")).toEqual({ _id: "gyeonggi7800", seats: [], checkedAt: IN_SERVICE });
   });
 
   it("calls nothing and writes nothing outside the window", async () => {
-    // Arrange
     const { client, repository, service } = setUp(OVERNIGHT);
 
-    // Act
     await service.refresh(ROUTE_7800);
 
-    // Assert
     expect(client.routes).toEqual([]);
     expect(repository.seatsByRouteId.size).toBe(0);
   });
 
   it("rejects with the client's error and writes nothing when GBIS fails", async () => {
-    // Arrange
     const { client, repository, service } = setUp(IN_SERVICE);
     client.failWith = new Error("GBIS daily quota exceeded (7800 seats)");
 
-    // Act & Assert
     await expect(service.refresh(ROUTE_7800)).rejects.toThrow("GBIS daily quota exceeded");
     expect(repository.seatsByRouteId.size).toBe(0);
   });
 
   it("rejects when the write fails", async () => {
-    // Arrange
     const { client, repository, service } = setUp(IN_SERVICE);
     client.seats = SEATS;
     repository.failWith = new Error("atlas down");
 
-    // Act & Assert
     await expect(service.refresh(ROUTE_7800)).rejects.toThrow("atlas down");
   });
 });
@@ -90,14 +77,11 @@ describe("BusRealtimeGbisService.findSeatsLeft", () => {
   const stored = (ageMs: number) => ({ _id: "gyeonggi7800", seats: SEATS, checkedAt: new Date(IN_SERVICE.getTime() - ageMs) });
 
   it("answers each vehicle's seats left by id from a fresh answer, leaving out a vehicle GBIS did not know", async () => {
-    // Arrange
     const { repository, service } = setUp(IN_SERVICE);
     repository.seatsByRouteId.set("gyeonggi7800", stored(90_000));
 
-    // Act
     const seatsLeftById = await service.findSeatsLeft("gyeonggi7800");
 
-    // Assert
     expect([...seatsLeftById]).toEqual([
       ["200010839", 41],
       ["200011684", 0],
@@ -108,27 +92,22 @@ describe("BusRealtimeGbisService.findSeatsLeft", () => {
     ["at 200 s", 200_000, 2],
     ["a millisecond past 200 s", 200_001, 0],
   ])("serves an answer %s old with %s vehicles", async (_label, ageMs, size) => {
-    // Arrange
     const { repository, service } = setUp(IN_SERVICE);
     repository.seatsByRouteId.set("gyeonggi7800", stored(ageMs));
 
-    // Act & Assert
     expect((await service.findSeatsLeft("gyeonggi7800")).size).toBe(size);
   });
 
   it("serves no seats and logs when bus_seats cannot be read, once a minute, counting the lines it left out", async () => {
-    // Arrange
     jest.mocked(logger.warn).mockClear();
     const { repository, service, setNow } = setUp(IN_SERVICE);
     const timeout = new Error("operation exceeded time limit");
     repository.readFailWith = timeout;
 
-    // Act
     const answers = [await service.findSeatsLeft("gyeonggi7800"), await service.findSeatsLeft("gyeonggi7800")];
     setNow(new Date(IN_SERVICE.getTime() + 60_000));
     answers.push(await service.findSeatsLeft("gyeonggi7800"));
 
-    // Assert
     expect(answers.map((seatsLeftById) => seatsLeftById.size)).toEqual([0, 0, 0]);
     const lines = jest.mocked(logger.warn).mock.calls.map(([fields]) => fields);
     expect(lines).toEqual([
@@ -138,21 +117,16 @@ describe("BusRealtimeGbisService.findSeatsLeft", () => {
   });
 
   it("answers no seats when nothing is stored", async () => {
-    // Arrange
     const { service } = setUp(IN_SERVICE);
 
-    // Act & Assert
     expect((await service.findSeatsLeft("gyeonggi7800")).size).toBe(0);
   });
 
   it("reads nothing for a Jongno route, which GBIS does not serve", async () => {
-    // Arrange
     const { repository, service } = setUp(IN_SERVICE);
 
-    // Act
     const answers = await Promise.all(JONGRO_ROUTES.map((route) => service.findSeatsLeft(route.id)));
 
-    // Assert
     expect(answers.map((seatsLeftById) => seatsLeftById.size)).toEqual([0, 0, 0]);
     expect(repository.reads).toBe(0);
   });

@@ -7,7 +7,6 @@ describe("parseMiniAppTarget", () => {
     ["eskara-2026/eskara/lineup?day=2", { id: "eskara-2026", path: "/eskara/lineup?day=2" }],
     ["hssc/", { id: "hssc", path: "/" }],
   ])("parses %s", (value, expected) => {
-    // Act & Assert
     expect(parseMiniAppTarget(value)).toEqual(expected);
   });
 
@@ -23,7 +22,6 @@ describe("parseMiniAppTarget", () => {
     ["an empty string", ""],
     ["a non-string", 42],
   ])("refuses %s", (_label, value) => {
-    // Act & Assert
     expect(parseMiniAppTarget(value)).toBeNull();
   });
 });

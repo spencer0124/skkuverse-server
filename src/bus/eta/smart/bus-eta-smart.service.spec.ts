@@ -48,82 +48,63 @@ beforeEach(() => {
 
 describe("BusEtaSmartService.getSmart", () => {
   it("applies a live estimate, tags the ETag smart-<service>-<from>, and caches it 60 s", async () => {
-    // Act
     const smart = await service.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(smart.data.days[0]!.schedule[0]).toMatchObject({ stopTimes: ["10:00", "10:51"], eta: { source: "live" } });
     expect(smart.etag).toMatch(/^"smart-campus-inja-2026-10-12-[a-f0-9]{32}"$/);
     expect(smart.cacheControl).toBe("private, max-age=60");
   });
 
   it("reads the estimate store once per 30 s", async () => {
-    // Act
     await service.getSmart("campus-inja", "ko");
     await service.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(estimates.unexpiredReads).toBe(1);
   });
 
   it("serves the stored timetable when the estimates cannot be read", async () => {
-    // Arrange
     estimates.failWith = new Error("down");
 
-    // Act
     const smart = await service.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(smart.data.days[0]!.schedule[0]).toEqual({ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] });
   });
 
   it("Smart schedule without stops: serves the stored timetable without estimates while the stops were never read", async () => {
-    // Arrange
     const neverRead = new BusEtaSmartService(schedule, asReal<BusEtaRepository>(estimates), storedBusStopsService(new FakeBusStopsRepository()), clock);
 
-    // Act
     const smart = await neverRead.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(smart.data.status).toBe("active");
     expect(smart.data.days[0]!.schedule[0]).toEqual({ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] });
   });
 
   it("logs bus.eta.stops_unavailable, not bus.eta.read_failed, when the stops are the cause (review F6)", async () => {
-    // Arrange
     const neverRead = new BusEtaSmartService(schedule, asReal<BusEtaRepository>(estimates), storedBusStopsService(new FakeBusStopsRepository()), clock);
     mockLogger.warn.mockClear();
 
-    // Act
     await neverRead.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(mockLogger.warn.mock.calls.map(([fields]) => fields.event)).toEqual(["bus.eta.stops_unavailable"]);
     expect(mockLogger.warn.mock.calls[0]![0]).toMatchObject({ serviceId: "campus-inja", suppressed: 0, err: expect.objectContaining({ code: "BUS_STOPS_UNAVAILABLE" }) });
   });
 
   it("logs bus.eta.read_failed when the estimates cannot be read and the stops can", async () => {
-    // Arrange
     estimates.failWith = new Error("down");
     mockLogger.warn.mockClear();
 
-    // Act
     await service.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(mockLogger.warn.mock.calls.map(([fields]) => fields.event)).toEqual(["bus.eta.read_failed"]);
   });
 
   it("refuses an unknown service with SERVICE_NOT_FOUND", async () => {
-    // Act & Assert
     await expect(service.getSmart("nope", "ko")).rejects.toMatchObject({ code: "SERVICE_NOT_FOUND", httpStatus: 404 });
   });
 
   it("carries the localized message on a status other than active, cached 300 s without estimates", async () => {
-    // Act
     const smart = await service.getSmart("fasttrack-inja", "en");
 
-    // Assert
     expect(smart.data).toMatchObject({ status: "noData", message: "Schedule information is being prepared" });
     expect(smart.cacheControl).toBe("private, max-age=300");
   });
@@ -141,10 +122,8 @@ describe("BusEtaSmartService.listRuns, which gives the stop page instants rather
   const at = (iso: string) => new Date(iso);
 
   it("answers each run of the shown week as instants, the served estimate applied at its estimated stop", async () => {
-    // Act
     const runList = await service.listRuns("campus-inja", { from: NOW, weekCount: 1 });
 
-    // Assert
     expect(runList).toEqual({
       status: "active",
       runs: [
@@ -169,21 +148,16 @@ describe("BusEtaSmartService.listRuns, which gives the stop page instants rather
     ["in the minute of its last instant", "2026-10-12T01:51:59.000Z", ["2026-10-12"]],
     ["the minute after its last instant", "2026-10-12T01:52:00.000Z", []],
   ])("keeps a run %s: from %s", async (_case, from, dates) => {
-    // Act
     const { runs } = await service.listRuns("campus-inja", { from: new Date(from), weekCount: 1 });
 
-    // Assert
     expect(runs.map((run) => run.date)).toEqual(dates);
   });
 
   it("reads on into the week after the shown one, its estimates applied, only when asked for two weeks", async () => {
-    // Arrange
     estimates.docs.set(PREDICTED._id, PREDICTED);
 
-    // Act
     const [one, two] = await Promise.all([service.listRuns("campus-inja", { from: NOW, weekCount: 1 }), service.listRuns("campus-inja", { from: NOW, weekCount: 2 })]);
 
-    // Assert
     expect(one.runs.map((run) => run.date)).toEqual(["2026-10-12"]);
     expect(two.runs.map((run) => [run.date, run.estimate?.source, run.stopTimes[1]?.shownAt])).toEqual([
       ["2026-10-12", "live", at("2026-10-12T01:51:00.000Z")],
@@ -192,15 +166,12 @@ describe("BusEtaSmartService.listRuns, which gives the stop page instants rather
   });
 
   it("keeps the following week's runs to their served estimate, with no latest one beside it (ADR 0019, D12)", async () => {
-    // Arrange
     const newerLive = { ...PREDICTED, _id: "campus-inja|regular|2026-10-19|10:00|live", kind: "live" as const, offsetsSec: [0, 3600], fetchedAt: new Date("2026-10-12T00:39:00.000Z") };
     estimates.docs.set(PREDICTED._id, PREDICTED);
     estimates.docs.set(newerLive._id, newerLive);
 
-    // Act
     const { runs } = await service.listRuns("campus-inja", { from: NOW, weekCount: 2 });
 
-    // Assert
     expect(runs.map((run) => [run.date, run.stopTimes[1]?.latestEstimateAt ?? null])).toEqual([
       ["2026-10-12", at("2026-10-12T01:51:00.000Z")],
       ["2026-10-19", null],
@@ -208,55 +179,43 @@ describe("BusEtaSmartService.listRuns, which gives the stop page instants rather
   });
 
   it("carries a live value fetched 20 minutes ago, which the smart view no longer serves, as the latest estimate only, from the same read", async () => {
-    // Arrange
     estimates.docs.set(LIVE._id, { ...LIVE, fetchedAt: new Date("2026-10-12T00:20:00.000Z") });
 
-    // Act
     const { runs } = await service.listRuns("campus-inja", { from: NOW, weekCount: 1 });
     await service.getSmart("campus-inja", "ko");
 
-    // Assert
     expect(runs[0]!.estimate).toBeNull();
     expect(runs[0]!.stopTimes[1]).toEqual({ shownAt: null, isEstimated: false, latestEstimateAt: at("2026-10-12T01:51:00.000Z"), timetableAt: null });
     expect(estimates.unexpiredReads).toBe(1);
   });
 
   it("answers the stored timetable with no estimate when the estimates cannot be read", async () => {
-    // Arrange
     estimates.failWith = new Error("down");
 
-    // Act
     const { runs } = await service.listRuns("campus-inja", { from: NOW, weekCount: 1 });
 
-    // Assert
     expect(runs[0]!.estimate).toBeNull();
     expect(runs[0]!.stopTimes[1]).toEqual({ shownAt: null, isEstimated: false, latestEstimateAt: null, timetableAt: null });
   });
 
   it("answers a suspended service as suspended with no run, even when two weeks are asked for", async () => {
-    // Arrange
     const content = storedScheduleContentRepository();
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-10-12", until: "2026-10-16" }));
     const suspendedSchedule = new BusScheduleService(asReal<BusScheduleRepository>(new FakeBusScheduleRepository()), storedScheduleContentService(clock, content), clock);
     const suspended = new BusEtaSmartService(suspendedSchedule, asReal<BusEtaRepository>(estimates), storedBusStopsService(), clock);
 
-    // Act
     const runList = await suspended.listRuns("campus-inja", { from: NOW, weekCount: 2 });
 
-    // Assert
     expect(runList).toEqual({ status: "suspended", runs: [] });
   });
 
   it("answers a schedule that is not active with its status and no run", async () => {
-    // Act
     const runList = await service.listRuns("fasttrack-inja", { from: NOW, weekCount: 2 });
 
-    // Assert
     expect(runList).toEqual({ status: "noData", runs: [] });
   });
 
   it("refuses an unknown service with SERVICE_NOT_FOUND", async () => {
-    // Act & Assert
     await expect(service.listRuns("nope", { from: NOW, weekCount: 1 })).rejects.toMatchObject({ code: "SERVICE_NOT_FOUND", httpStatus: 404 });
   });
 });

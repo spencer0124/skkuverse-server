@@ -52,40 +52,31 @@ beforeEach(async () => {
 
 describe("campus banners stored by npm run data, read by UiCampusRepository", () => {
   it("reads back the pushed banners, equal to the data pushed, at its revision", async () => {
-    // Arrange
     const first = fixtureBanners();
     const pushed = fixtureBanners() as { items: Array<Record<string, unknown>> };
     pushed.items = pushed.items.slice(1);
     await store.create(content, "campus-banners", first, { by: AUTHOR, now: NOW });
     const result = await store.push(content, "campus-banners", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCampusBanners();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, banners: pushed });
   });
 
   it("reads stored banners that hold a field the schema refuses as null", async () => {
-    // Arrange
     await store.create(content, "campus-banners", { ...fixtureBanners(), itemz: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCampusBanners();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no campus-banners dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findCampusBanners();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

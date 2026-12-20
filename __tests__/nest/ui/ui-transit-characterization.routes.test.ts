@@ -149,10 +149,8 @@ describe("GET /ui/home/transit with the commute card open", () => {
   it.each(LANGS.flatMap((lang) => (["capturedAt", "commuteRunMorning"] as const).map((clock) => [lang, clock] as const)))(
     "answers in %s at %s the bytes and ETag production served, cacheable by the client alone",
     async (lang, clock) => {
-      // Act
       const res = await transitAt(clock, lang);
 
-      // Assert
       expect(res.status).toBe(captured[lang].status);
       expect(res.body).toEqual(captured[lang].body);
       expect(res.text).toBe(JSON.stringify(captured[lang].body));
@@ -165,10 +163,8 @@ describe("GET /ui/home/transit with the commute card open", () => {
 
 describe("GET /ui/home/transit before the commute card opens", () => {
   it.each(LANGS)("answers in %s without the commute card or the stations visible with it", async (lang) => {
-    // Act
     const res = await transitAt("beforeCommuteOpens", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(JSON.stringify(bodyBeforeCommuteOpens(lang)));
     expect(sectionOf(res.body, "nsc").items.map((item) => item.id)).toEqual(["subway:sungkyunkwan"]);
@@ -180,10 +176,8 @@ describe("GET /ui/home/transit before the commute card opens", () => {
 
 describe("GET /ui/home/transit in fasttrack's week", () => {
   it.each(LANGS)("answers in %s with the fasttrack card after the campus shuttle's", async (lang) => {
-    // Act
     const res = await transitAt("fasttrackWeek", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(JSON.stringify(bodyInFasttrackWeek(lang)));
     expect(sectionOf(res.body, "campus").items.map((item) => item.id)).toEqual(["bus:campus", "bus:fasttrack"]);

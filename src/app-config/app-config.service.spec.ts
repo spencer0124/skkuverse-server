@@ -47,14 +47,11 @@ afterEach(() => {
 
 describe("AppConfigService.getConfig", () => {
   it("serves the stored platform gates beside the origins, ending the body at games", async () => {
-    // Arrange
     const { repository, appConfig } = setup();
     repository.storePlatformGates(appPlatformGatesFixture());
 
-    // Act
     const body = await appConfig.getConfig();
 
-    // Assert
     expect(Object.keys(body)).toEqual(["ios", "android", "webview", "web", "miniapps", "games"]);
     expect({ ios: body.ios, android: body.android }).toEqual(appPlatformGatesFixture());
     expect(body.webview.bridgeOrigins).toEqual([...BRIDGE_ORIGINS]);
@@ -65,17 +62,14 @@ describe("AppConfigService.getConfig", () => {
   });
 
   it("serves updateUrl null for a platform whose stored updateUrl is not a store address, keeping every other field", async () => {
-    // Arrange
     const { repository, appConfig } = setup();
     const gates = appPlatformGatesFixture();
     gates.ios.updateUrl = "https://evil.example/app/id6446813434";
     gates.android.minVersion = "3.6.2";
     repository.storePlatformGates(gates);
 
-    // Act
     const body = await appConfig.getConfig();
 
-    // Assert
     expect(body.ios).toEqual({ ...appPlatformGatesFixture().ios, updateUrl: null });
     expect(body.android).toEqual({ ...appPlatformGatesFixture().android, minVersion: "3.6.2" });
     expect(body.webview.bridgeOrigins).toEqual([...BRIDGE_ORIGINS]);
@@ -83,89 +77,72 @@ describe("AppConfigService.getConfig", () => {
   });
 
   it("Floor raised: serves the push once the TTL has passed, and not before", async () => {
-    // Arrange
     const { repository, appConfig, advanceTo } = setup();
     repository.storePlatformGates(appPlatformGatesFixture());
     await appConfig.getConfig();
     repository.storePlatformGates(raisedGates());
 
-    // Act
     advanceTo(DATASET_CACHE_TTL_MS - 1);
     const before = await appConfig.getConfig();
     advanceTo(DATASET_CACHE_TTL_MS);
     const after = await appConfig.getConfig();
 
-    // Assert
     expect([before.ios.minVersion, before.android.minVersion]).toEqual(["3.5.0", "3.5.0"]);
     expect([after.ios.minVersion, after.android.minVersion]).toEqual(["3.6.2", "3.6.2"]);
   });
 
   it("Nothing stored: rejects as unavailable, reading once per TTL", async () => {
-    // Arrange
     const { repository, appConfig } = setup();
 
-    // Act
     const first = appConfig.getConfig();
     await expect(first).rejects.toMatchObject(UNAVAILABLE);
     const second = appConfig.getConfig();
 
-    // Assert
     await expect(second).rejects.toMatchObject(UNAVAILABLE);
     expect(repository.readCount).toBe(1);
   });
 
   it("Only an invalid revision stored: rejects as unavailable, serving no gate", async () => {
-    // Arrange
     const { repository, appConfig } = setup();
     repository.storePlatformGates({ ...appPlatformGatesFixture(), ios: { minVersion: "1.0.0" } });
 
-    // Act & Assert
     await expect(appConfig.getConfig()).rejects.toMatchObject(UNAVAILABLE);
   });
 
   it("Fresh replica, database down: rejects as unavailable and logs the failed read at error", async () => {
-    // Arrange
     const { repository, appConfig } = setup();
     repository.failWith = new Error("server selection timed out");
 
-    // Act
     const config = appConfig.getConfig();
 
-    // Assert
     await expect(config).rejects.toMatchObject(UNAVAILABLE);
     expect(loggedEvents("error")).toEqual([expect.objectContaining({ event: "app_config.platform_gates.read_failed" })]);
   });
 
   it("keeps the last good revision through failed reloads for the stale window, then rejects as unavailable", async () => {
-    // Arrange
     const { repository, appConfig, advanceTo } = setup();
     repository.storePlatformGates(raisedGates());
     await appConfig.getConfig();
     repository.failWith = new Error("server selection timed out");
 
-    // Act
     advanceTo(DATASET_STALE_WINDOW_MS - 1);
     const held = await appConfig.getConfig();
     advanceTo(DATASET_STALE_WINDOW_MS + DATASET_CACHE_TTL_MS);
     const past = appConfig.getConfig();
 
-    // Assert
     expect(held.ios.minVersion).toBe("3.6.2");
     await expect(past).rejects.toMatchObject(UNAVAILABLE);
   });
 
   it("keeps the last good revision when an invalid one is pushed", async () => {
-    // Arrange
     const { repository, appConfig, advanceTo } = setup();
     repository.storePlatformGates(raisedGates());
     await appConfig.getConfig();
     repository.storePlatformGates({ ...raisedGates(), android: { ...raisedGates().android, minOsVersion: "7.0" } });
 
-    // Act
     advanceTo(DATASET_CACHE_TTL_MS);
     const body = await appConfig.getConfig();
 
-    // Assert
     expect(body.android).toEqual(raisedGates().android);
   });
 });

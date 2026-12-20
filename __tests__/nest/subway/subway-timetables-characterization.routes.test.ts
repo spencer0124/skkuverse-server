@@ -132,13 +132,10 @@ describe.each(INSTANTS)("GET /subway/stations/:stationId/arrivals at %s, timetab
   it.each(LANGS.flatMap((lang) => STATION_IDS.map((stationId) => [lang, stationId] as const)))(
     "answers in %s for %s the bytes and headers the committed timetables gave",
     async (lang, stationId) => {
-      // Arrange
       const expected = (golden.instants[instant] as Record<StationId, Record<Lang, Answer>>)[stationId][lang];
 
-      // Act
       const res = await request(app.getHttpServer()).get(`/subway/stations/${stationId}/arrivals`).set("Accept-Language", lang);
 
-      // Assert
       expect(res.status).toBe(expected.status);
       expect(res.body).toEqual(expected.body);
       expect(res.text).toBe(JSON.stringify(expected.body));
@@ -151,16 +148,13 @@ describe.each(INSTANTS)("GET /subway/stations/:stationId/arrivals at %s, timetab
 
 describe("SubwayTrackingService.track at a weekday 08:00 over fixed observations", () => {
   it("writes every platform's arrivals document the committed timetables gave", async () => {
-    // Arrange
     clockAt = new Date(TICK_AT);
     const { SubwayTrackingService: Tracking } = require("../../../src/subway/tracking/subway-tracking.service") as TrackingModule;
     const tracking = app.get<SubwayTrackingService>(Tracking, { strict: false });
     const arrivals = db.getClient().db(config.mongo.dbName).collection<SubwayArrivalsDoc>(config.subway.collections.arrivals);
 
-    // Act
     await tracking.track({ observe: async () => OBSERVATIONS });
 
-    // Assert
     const written = await arrivals.find({}).sort({ _id: 1 }).toArray();
     expect(JSON.parse(JSON.stringify(written))).toEqual(golden.tick.docs);
   });

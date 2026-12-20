@@ -54,7 +54,6 @@ async function listDb(db: Db): Promise<Record<string, IndexEntry[]>> {
 
 describe("toIndexEntry", () => {
   it("drops the version fields and keeps every other option", () => {
-    // Arrange
     const listed = {
       v: 2,
       key: { a: 1 },
@@ -66,10 +65,8 @@ describe("toIndexEntry", () => {
       partialFilterExpression: { x: 1 },
     };
 
-    // Act
     const entry = toIndexEntry(listed);
 
-    // Assert
     expect(JSON.stringify(entry)).toBe(
       JSON.stringify({ name: "a_1", key: { a: 1 }, expireAfterSeconds: 60, partialFilterExpression: { x: 1 }, unique: true }),
     );
@@ -78,12 +75,10 @@ describe("toIndexEntry", () => {
 
 describe("the repositories that create indexes", () => {
   it("are all in REPOSITORIES", () => {
-    // Arrange
     const creators = sourceFiles()
       .filter((file) => !file.endsWith(".spec.ts") && file !== "src/infra/mongo.ts")
       .filter((file) => readSource(file).includes("ensureIndexesAtBoot("));
 
-    // Act & Assert
     expect(creators.sort()).toEqual(Object.keys(REPOSITORIES).sort());
   });
 });
@@ -164,14 +159,11 @@ describe("config/indexes.json", () => {
   }, MONGOD_STOP_TIMEOUT_MS);
 
   it("equals the indexes the repositories create", () => {
-    // Arrange
     const text = `${JSON.stringify(generated, null, 2)}\n`;
     if (process.env.INDEXES_WRITE === "1") fs.writeFileSync(INDEXES_FILE, text);
 
-    // Act
     const committed = fs.existsSync(INDEXES_FILE) ? fs.readFileSync(INDEXES_FILE, "utf8") : "(missing)";
 
-    // Assert
     const verdict = committed === text ? "in sync" : `config/indexes.json differs from the indexes the code creates. Rewrite it with:\n  ${REWRITE_COMMAND}`;
     expect(verdict).toBe("in sync");
   });

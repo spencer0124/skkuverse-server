@@ -26,13 +26,10 @@ describe("BusEtaClient", () => {
     ["a reset", { code: "ECONNRESET" }],
     ["a 5xx", { status: 503 }],
   ])("retries once after %s", async (_name, fields) => {
-    // Arrange
     const call = jest.fn().mockRejectedValueOnce(axiosError(fields)).mockResolvedValueOnce("ok");
 
-    // Act
     const result = await new RetryingClient().fetchOnce(call);
 
-    // Assert
     expect(result).toBe("ok");
     expect(call).toHaveBeenCalledTimes(2);
   });
@@ -43,25 +40,19 @@ describe("BusEtaClient", () => {
     [{ status: 429 }, { kind: "http", status: 429 }],
     [{ code: "ENOTFOUND" }, { kind: "network", status: undefined }],
   ])("does not retry %j and reports it as %j", async (fields, expected) => {
-    // Arrange
     const call = jest.fn().mockRejectedValue(axiosError(fields));
 
-    // Act
     const err = await failureOf(call);
 
-    // Assert
     expect({ kind: err.kind, status: err.status }).toEqual(expected);
     expect(call).toHaveBeenCalledTimes(1);
   });
 
   it("reports the second failure after a retry, as the provider's", async () => {
-    // Arrange
     const call = jest.fn().mockRejectedValueOnce(axiosError({ code: "ETIMEDOUT" })).mockRejectedValueOnce(axiosError({ status: 502 }));
 
-    // Act
     const err = await failureOf(call);
 
-    // Assert
     expect({ provider: err.provider, kind: err.kind, status: err.status, name: err.name }).toEqual({
       provider: "naver",
       kind: "http",
@@ -71,14 +62,11 @@ describe("BusEtaClient", () => {
   });
 
   it("keeps a BusEtaDirectionsError a call throws itself, and wraps nothing else in it", async () => {
-    // Arrange
     const implausible = new BusEtaDirectionsError("naver", "implausible", "no route");
 
-    // Act
     const kept = await failureOf(() => Promise.reject(implausible));
     const plain = await failureOf(() => Promise.reject(new Error("socket hang up")));
 
-    // Assert
     expect(kept).toBe(implausible);
     expect({ kind: plain.kind, message: plain.message }).toEqual({ kind: "network", message: "naver: socket hang up" });
     expect(plain).not.toHaveProperty("cause");

@@ -9,26 +9,21 @@ const POSTING_LINK = { actionType: "external", actionValue: "https://www.skku.ed
 
 describe("toStoredTimetableDay", () => {
   it("serves a stored pattern's entries as stored", () => {
-    // Arrange
     const stored = { index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] };
     const pattern: BusScheduleDoc = { serviceId: "campus-inja", patternId: "weekday", days: [1], entries: [stored] };
 
-    // Act & Assert
     expect(toStoredTimetableDay(pattern)).toEqual({ display: "schedule", entries: [stored], notices: [] });
   });
 
   it("is no timetable when no pattern applies", () => {
-    // Act & Assert
     expect(toStoredTimetableDay(undefined)).toBeUndefined();
   });
 });
 
 describe("toPublishedTimetableDay", () => {
   it("numbers a posted day's runs, with no notice", () => {
-    // Act
     const day = toPublishedTimetableDay({ kind: "posted", runs: [run("07:00"), run("10:00", { notes: "양재역 07:45" })] });
 
-    // Assert
     expect(day).toEqual({ display: "schedule", entries: [entry(1, "07:00"), entry(2, "10:00", { notes: "양재역 07:45" })], notices: [] });
   });
 
@@ -38,10 +33,8 @@ describe("toPublishedTimetableDay", () => {
     ["2027년 2학기", { year: 2027, kind: "semester2" as const }],
     ["2026년 동계방학", { year: 2026, kind: "winter" as const }],
   ])("gives a term with no record a notPosted day naming %s, with the posting page to open", (termName, term) => {
-    // Act
     const day = toPublishedTimetableDay({ kind: "notPosted", term });
 
-    // Assert
     expect(day).toEqual({
       display: "notPosted",
       entries: [],
@@ -54,18 +47,14 @@ describe("toPublishedTimetableDay", () => {
     ["a Tuesday in a later year, in a single-digit month", "2027-03-02", "3/2(화)부터 운행"],
     ["a Sunday", "2026-12-27", "12/27(일)부터 운행"],
   ])("gives a service not yet started an upcoming day with its runs and the date it starts: %s", (_name, start, text) => {
-    // Act
     const day = toPublishedTimetableDay({ kind: "upcoming", start, runs: [run("07:45"), run("09:20")] });
 
-    // Assert
     expect(day).toEqual({ display: "upcoming", entries: [entry(1, "07:45"), entry(2, "09:20")], notices: [{ style: "info", text, source: "service" }] });
   });
 
   it("gives an ended service an ended day with no run and one notice", () => {
-    // Act
     const day = toPublishedTimetableDay({ kind: "ended" });
 
-    // Assert
     expect(day).toEqual({ display: "ended", entries: [], notices: [{ style: "info", text: "운행이 종료되었습니다", source: "service" }] });
   });
 
@@ -73,7 +62,6 @@ describe("toPublishedTimetableDay", () => {
     ["a posted term's weekday with no run", { kind: "hidden" as const }],
     ["a posted day that lists no run", { kind: "posted" as const, runs: [] }],
   ])("is no timetable on %s", (_name, day) => {
-    // Act & Assert
     expect(toPublishedTimetableDay(day)).toBeUndefined();
   });
 });

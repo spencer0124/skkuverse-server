@@ -118,10 +118,8 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
   });
 
   it("serves the route in the live shape, every station, no-store, with no attributes stored for it", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/live/gyeonggi7800");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
     expectWire(liveGroup, res.body.data);
@@ -132,10 +130,8 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
   });
 
   it("serves both slots at 호매실동차고지 waiting to depart, and [0번째 전] one stop away at mkTm plus its travel time", async () => {
-    // Act
     const { stations } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { stations: Station[] };
 
-    // Assert
     expect(stationAt(stations, 1).arrivals.map(({ status, providerText }) => [status, providerText])).toEqual([
       ["waitingToDepart", "출발대기"],
       ["waitingToDepart", "출발대기"],
@@ -154,10 +150,8 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
   });
 
   it("counts stops away over the stations a bus stops at, leaving out the …(미정차) ones TOPIS counts", async () => {
-    // Act
     const { stations } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { stations: Station[] };
 
-    // Assert
     expect(stationAt(stations, 31).arrivals.map(({ providerText, stopsAway }) => [providerText, stopsAway])).toEqual([
       ["10분25초후[5번째 전]", 3],
       ["17분57초후[8번째 전]", 6],
@@ -165,10 +159,8 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
   });
 
   it("serves no vehicle an occupancy, and no low-floor answer for busType 2 beside false for busType 0", async () => {
-    // Act
     const { vehicles } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { vehicles: Array<{ id: string; occupancy: unknown; isLowFloor: boolean | null; plateNumber: string }> };
 
-    // Assert
     expect(vehicles.filter(({ occupancy }) => occupancy !== null)).toEqual([]);
     expect(["233000041", "233000031"].map((id) => vehicles.find((vehicle) => vehicle.id === id)).map((vehicle) => [vehicle?.plateNumber, vehicle?.isLowFloor])).toEqual([
       ["경기70사1145", null],
@@ -177,19 +169,15 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
   });
 
   it("names no stop at a pole no local stop aliases, while serving its ARS number", async () => {
-    // Act
     const { stations } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { stations: Station[] };
 
-    // Assert
     expect(stations.filter((station) => station.stopId !== null)).toEqual([]);
     expect([31, 39, 41, 24].map((staOrd) => stationAt(stations, staOrd).arsId)).toEqual(["27113", "22028", "20253", null]);
   });
 
   it("serves no 7800 on the frozen realtime route", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/realtime/data/gyeonggi7800");
 
-    // Assert
     expect([res.status, res.body.error.code]).toEqual([404, "GROUP_NOT_FOUND"]);
   });
 });
@@ -210,10 +198,8 @@ describe("GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
   });
 
   it("serves each vehicle GBIS names by its vehId its seats left, and every other vehicle null", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/live/gyeonggi7800");
 
-    // Assert
     expectWire(liveGroup, res.body.data);
     const vehicles = res.body.data.vehicles as Array<{ id: string; seatsLeft: number | null }>;
     const seated = vehicles.filter(({ seatsLeft }) => seatsLeft !== null).map(({ id, seatsLeft }) => [id, seatsLeft]);
@@ -231,10 +217,8 @@ describe("GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
   });
 
   it("answers 200 with every arrival and no seats when bus_seats cannot be read", async () => {
-    // Arrange
     seats.readFailWith = new Error("operation exceeded time limit");
 
-    // Act
     let res: request.Response;
     try {
       res = await request(httpServer).get("/bus/live/gyeonggi7800");
@@ -242,7 +226,6 @@ describe("GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
       seats.readFailWith = null;
     }
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expect(res.body.data.stations).toHaveLength(80);
@@ -250,14 +233,11 @@ describe("GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
   });
 
   it("serves every vehicle null once the stored answer is past its 200 s bound", async () => {
-    // Arrange
     const stored = seats.seatsByRouteId.get("gyeonggi7800")!;
     seats.seatsByRouteId.set("gyeonggi7800", { ...stored, checkedAt: new Date(NOW.getTime() - 200_001) });
 
-    // Act
     const res = await request(httpServer).get("/bus/live/gyeonggi7800");
 
-    // Assert
     expect(res.status).toBe(200);
     expect((res.body.data.vehicles as Array<{ seatsLeft: number | null }>).filter(({ seatsLeft }) => seatsLeft !== null)).toEqual([]);
   });
@@ -265,14 +245,11 @@ describe("GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
 
 describe("GET /bus/live/gyeonggi7800 with its stations stored and nothing in bus_cache", () => {
   it("answers noData with no vehicle and no station, as for a stopped poller", async () => {
-    // Arrange
     busCache.values.clear();
     busCache.updatedAtByKey.clear();
 
-    // Act
     const res = await request(httpServer).get("/bus/live/gyeonggi7800");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(liveGroup, res.body.data);
     expect(res.body.data).toEqual({ groupId: "gyeonggi7800", stationsVersion: registryDoc7800().stationsVersion, updatedAt: null, operation: "noData", vehicles: [], stations: [] });

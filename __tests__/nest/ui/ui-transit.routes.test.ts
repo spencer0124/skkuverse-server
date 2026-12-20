@@ -78,10 +78,8 @@ function keysOf(value: unknown): string[] {
 
 describe("GET /ui/home/transit", () => {
   it("serves the launch layout in Korean: version 1, campus, hssc and nsc in order", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit").set("Accept-Language", "ko");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ lang: "ko" });
     expect(res.body.data.version).toBe(1);
@@ -94,10 +92,8 @@ describe("GET /ui/home/transit", () => {
   });
 
   it("Hyehwa in Korean: serves 혜화 as a station row with its line and a null subtitle, first in hssc", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit").set("Accept-Language", "ko");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.sections[1].items[0]).toEqual({
       kind: "subway",
@@ -113,10 +109,8 @@ describe("GET /ui/home/transit", () => {
   });
 
   it("Commute stations group: serves group:commute-stations collapsed right below bus:commute in nsc, its stations in the commute chip order", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit").set("Accept-Language", "ko");
 
-    // Assert
     expect(res.status).toBe(200);
     const nsc = res.body.data.sections[2];
     expect(nsc.items.map((served: { id: string }) => served.id)).toEqual(["subway:sungkyunkwan", "bus:commute", "group:commute-stations"]);
@@ -156,10 +150,8 @@ describe("GET /ui/home/transit", () => {
   });
 
   it("Transfer station: serves 정자 first in the group with its 신분당 then its 수인분당 line, and a null subtitle", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit").set("Accept-Language", "ko");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.sections[2].items[2].items[0]).toEqual({
       kind: "subway",
@@ -180,10 +172,8 @@ describe("GET /ui/home/transit", () => {
     ["en", "Jeongja Station", ["Shinbundang Line", "신"], ["Suin–Bundang Line", "수"]],
     ["zh", "亭子站", ["新盆唐线", "新"], ["水仁·盆唐线", "水"]],
   ])("Transfer station in %s: serves 정자's line names and marker texts in that language, its colors unchanged", async (lang, title, [d1Name, d1Text], [k1Name, k1Text]) => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.sections[2].items[2].items[0]).toMatchObject({
       title,
@@ -196,11 +186,9 @@ describe("GET /ui/home/transit", () => {
   });
 
   it("serves English titles under the same section and item ids", async () => {
-    // Act
     const ko = await request(httpServer).get("/ui/home/transit").set("Accept-Language", "ko");
     const en = await request(httpServer).get("/ui/home/transit").set("Accept-Language", "en");
 
-    // Assert
     expect(en.status).toBe(200);
     expect(en.body.meta).toEqual({ lang: "en" });
     expect(en.body.data.sections.map((s: { title: string | null }) => s.title)).toEqual([null, "HSSC", "NSC"]);
@@ -211,10 +199,8 @@ describe("GET /ui/home/transit", () => {
   });
 
   it.each(["ko", "en", "zh"])("Subway rows carry no subtitle in %s: every station row serves null, and every bus row keeps its own", async (lang) => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     type Row = { kind: string; id: string; subtitle: string | null; items?: Row[] };
     const rows = (res.body.data.sections as Array<{ items: Row[] }>).flatMap((s) => s.items).flatMap((row) => [row, ...(row.items ?? [])]);
@@ -226,10 +212,8 @@ describe("GET /ui/home/transit", () => {
   });
 
   it("is cached privately for five minutes and carries no arrival data", async () => {
-    // Act
     const res = await request(httpServer).get("/ui/home/transit");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
     expect(keysOf(res.body.data).filter((key) => ARRIVAL_KEY.test(key))).toEqual([]);
@@ -264,29 +248,23 @@ describe("GET /ui/home/transit over other stored layouts", () => {
   });
 
   it("answers 503 TRANSIT_LAYOUT_UNAVAILABLE with no Cache-Control when no layout was ever read", async () => {
-    // Arrange
     const server = await bootTransit(null);
 
-    // Act
     const res = await request(server).get("/ui/home/transit");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body.error).toEqual({ code: "TRANSIT_LAYOUT_UNAVAILABLE", message: "The transit layout is unavailable" });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("Campus tags: serves hssc on the hssc section and nsc on the nsc section, and no campus on the inter-campus section", async () => {
-    // Arrange
     const layout = fixtureLayout() as { sections: Array<Record<string, unknown>> };
     layout.sections[1]!.campus = "hssc";
     layout.sections[2]!.campus = "nsc";
     const server = await bootTransit(layout);
 
-    // Act
     const res = await request(server).get("/ui/home/transit");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.sections.map((served: Record<string, unknown>) => [served.id, served.campus])).toEqual([
       ["campus", undefined],
@@ -298,15 +276,12 @@ describe("GET /ui/home/transit over other stored layouts", () => {
   });
 
   it("Station removed by a deploy: leaves out a stored station the server no longer serves and serves the rest with 200", async () => {
-    // Arrange
     const layout = fixtureLayout() as { sections: Array<{ id: string; items: Array<Record<string, unknown>> }> };
     layout.sections[1]!.items.splice(1, 0, { kind: "subway", stationId: "removed-by-a-deploy" });
     const server = await bootTransit(layout);
 
-    // Act
     const res = await request(server).get("/ui/home/transit");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.sections[1].items.map((served: { id: string }) => served.id)).toEqual([
       "subway:hyehwa",

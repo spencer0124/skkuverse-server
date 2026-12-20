@@ -53,55 +53,43 @@ describe("access line fields from an authentication (ADR 0023, D1)", () => {
   const accessLineFor = (lines: Line[], url: string) => lines.find((l) => l.msg !== "handler line" && (l.req as { url?: string } | undefined)?.url === url);
 
   it("adds them to the access line of a 200, beside the route", async () => {
-    // Arrange
     const out = capture();
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: FIELDS })));
 
-    // Act
     await request(server).get("/guarded/7").expect(200);
     await settle();
 
-    // Assert
     expect(accessLineFor(out.lines, "/guarded/7")).toMatchObject({ ...FIELDS, route: "/guarded/:id", res: { statusCode: 200 } });
   });
 
   it("adds them to the access line of a 401, which the middleware answers itself", async () => {
-    // Arrange
     const out = capture();
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: FIELDS })));
 
-    // Act
     await request(server).get("/guarded/7").set("Authorization", "Bearer bad").expect(401);
     await settle();
 
-    // Assert
     expect(accessLineFor(out.lines, "/guarded/7")).toMatchObject({ sample_kind: "denied", route: "/guarded/:id", res: { statusCode: 401 } });
     expect(accessLineFor(out.lines, "/guarded/7")).not.toHaveProperty("sample_ref");
   });
 
   it("adds them to the access line of a 5xx, which pino-http writes through its error object", async () => {
-    // Arrange
     const out = capture();
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: FIELDS })));
 
-    // Act
     await request(server).get("/guarded-fail").expect(500);
     await settle();
 
-    // Assert
     expect(accessLineFor(out.lines, "/guarded-fail")).toMatchObject({ ...FIELDS, msg: "request errored", route: "/guarded-fail", res: { statusCode: 500 } });
   });
 
   it("adds none when the authentication carries none", async () => {
-    // Arrange
     const out = capture();
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous" })));
 
-    // Act
     await request(server).get("/guarded/7").expect(200);
     await settle();
 
-    // Assert
     const access = accessLineFor(out.lines, "/guarded/7");
     expect(access).toBeDefined();
     expect(access).not.toHaveProperty("sample_kind");
@@ -109,15 +97,12 @@ describe("access line fields from an authentication (ADR 0023, D1)", () => {
   });
 
   it("adds none to a route that does not run the middleware", async () => {
-    // Arrange
     const out = capture();
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: FIELDS })));
 
-    // Act
     await request(server).get("/open").expect(200);
     await settle();
 
-    // Assert
     const access = accessLineFor(out.lines, "/open");
     expect(access).toMatchObject({ route: "/open", res: { statusCode: 200 } });
     expect(access).not.toHaveProperty("sample_kind");
@@ -125,15 +110,12 @@ describe("access line fields from an authentication (ADR 0023, D1)", () => {
   });
 
   it("keeps them off the request's other log lines", async () => {
-    // Arrange
     const out = capture();
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: FIELDS })));
 
-    // Act
     await request(server).get("/guarded/7").expect(200);
     await settle();
 
-    // Assert
     const handlerLine = out.lines.find((l) => l.event === "test.handler");
     expect(handlerLine).toBeDefined();
     expect(handlerLine).not.toHaveProperty("sample_kind");
@@ -141,33 +123,27 @@ describe("access line fields from an authentication (ADR 0023, D1)", () => {
   });
 
   it("never replaces a field the access line already has", async () => {
-    // Arrange
     const out = capture();
     const spoofing = { route: "/spoofed", responseTime: "never", res: "never", sample_kind: "member" };
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: spoofing })));
 
-    // Act
     await request(server).get("/guarded/7").expect(200);
     await settle();
 
-    // Assert
     const access = accessLineFor(out.lines, "/guarded/7");
     expect(access).toMatchObject({ sample_kind: "member", route: "/guarded/:id", res: { statusCode: 200 } });
     expect(typeof access?.responseTime).toBe("number");
   });
 
   it("drops a field named like a key the logger writes itself, and keeps the others", async () => {
-    // Arrange
     const out = capture();
     const loggerKeys = ["level", "time", "msg", ...Object.keys(loggerOptions().base ?? {}), "reqId", "appVersion", "platform", "req", "res", "responseTime", "err", "route"];
     const spoofing = Object.fromEntries(loggerKeys.map((key) => [key, "spoofed"]));
     const server = await servers.serve(buildApp(out.logger, authenticatorAnswering({ kind: "anonymous", accessLogFields: { ...spoofing, sample_kind: "member" } })));
 
-    // Act
     await request(server).get("/guarded/7").expect(200);
     await settle();
 
-    // Assert
     const raw = out.raw.find((l) => l.includes('"msg":"request completed"')) ?? "";
     expect(loggerKeys.filter((key) => raw.split(`"${key}":`).length > 2)).toEqual([]);
     expect(raw).not.toContain('"spoofed"');

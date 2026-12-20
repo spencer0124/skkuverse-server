@@ -3,7 +3,6 @@ import { buildingListQuery, connectionEnds, facilitySummary, skkuIdParam } from 
 
 describe("building catalog schemas", () => {
   it("read campus as optional, an empty value as absent", () => {
-    // Act & Assert
     expect(buildingListQuery.parse({})).toEqual({ campus: undefined });
     expect(buildingListQuery.parse({ campus: "" })).toEqual({ campus: undefined });
     expect(buildingListQuery.parse({ campus: "nsc", other: "x" })).toEqual({ campus: "nsc" });
@@ -16,15 +15,12 @@ describe("building catalog schemas", () => {
     ["1.9", 1],
     [" 7", 7],
   ])("read skkuId %j with parseInt as %d", (raw, id) => {
-    // Act & Assert
     expect(skkuIdParam.parse(raw)).toBe(id);
   });
 
   it.each(["0", "-3", "abc", "", "0x10"])("reject skkuId %j", (raw) => {
-    // Act
     const result = skkuIdParam.safeParse(raw);
 
-    // Assert
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe("skkuId must be a positive integer");
   });
@@ -32,7 +28,6 @@ describe("building catalog schemas", () => {
 
 describe("skkuIdParam at the safe-integer limit", () => {
   it("reads the largest safe integer as itself", () => {
-    // Act & Assert
     expect(skkuIdParam.parse("9007199254740991")).toBe(Number.MAX_SAFE_INTEGER);
   });
 
@@ -40,10 +35,8 @@ describe("skkuIdParam at the safe-integer limit", () => {
     ["an id too long for a double, which parseInt reads as Infinity", "9".repeat(400)],
     ["2^53 + 1, which parseInt rounds to 2^53", "9007199254740993"],
   ])("rejects %s", (_case, raw) => {
-    // Act
     const result = skkuIdParam.safeParse(raw);
 
-    // Assert
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe("skkuId must be a positive integer");
   });
@@ -53,19 +46,15 @@ describe("connectionEnds", () => {
   const CONNECTION = { a: { skkuId: 2, floor: { ko: "2층", en: "2F" } }, b: { skkuId: 3, floor: { ko: "3층", en: "3F" } } };
 
   it("parses a seeded connection as stored, extra fields kept", () => {
-    // Arrange
     const stored = { ...CONNECTION, a: { ...CONNECTION.a, floor: { ...CONNECTION.a.floor, zh: "2楼" }, note: "x" } };
 
-    // Act & Assert
     expect(connectionEnds.parse(stored)).toEqual(stored);
   });
 
   it.each(Object.keys(connectionEnds.shape))("rejects a connection without %s", (end) => {
-    // Arrange
     const connection: Record<string, unknown> = { ...CONNECTION };
     delete connection[end];
 
-    // Act & Assert
     expect(connectionEnds.safeParse(connection).success).toBe(false);
   });
 
@@ -75,7 +64,6 @@ describe("connectionEnds", () => {
     ["an end without a floor", { ...CONNECTION, a: { skkuId: 2 } }],
     ["a floor without English", { ...CONNECTION, b: { ...CONNECTION.b, floor: { ko: "3층" } } }],
   ])("rejects %s", (_case, stored) => {
-    // Act & Assert
     expect(connectionEnds.safeParse(stored).success).toBe(false);
   });
 });
@@ -87,10 +75,8 @@ describe("connectionEnds against what scripts/seed-connections.js writes", () =>
   it.each(SEEDED)(
     "parses the seeded %s as written",
     (_name, row) => {
-      // Arrange
       const written = toConnectionDoc(row, 10, 11);
 
-      // Act & Assert
       expect(connectionEnds.parse(written)).toEqual({ a: written.a, b: written.b });
     },
   );
@@ -98,13 +84,10 @@ describe("connectionEnds against what scripts/seed-connections.js writes", () =>
 
 describe("facilitySummary", () => {
   it("keeps the five fields the detail serves of the row the crawler wrote, and no other", () => {
-    // Arrange
     const { facility } = storedFacilities();
 
-    // Act
     const summary = facilitySummary.parse(facility);
 
-    // Assert
     expect(summary).toEqual({
       _id: "10202037",
       name: { ko: "서브웨이", en: "Subway" },
@@ -115,20 +98,16 @@ describe("facilitySummary", () => {
   });
 
   it("reads a row with no floor as a null floor", () => {
-    // Arrange
     const withoutFloor: Record<string, unknown> = { ...storedFacilities().facility };
     delete withoutFloor.floor;
 
-    // Act & Assert
     expect(facilitySummary.parse(withoutFloor).floor).toBeNull();
   });
 
   it.each(Object.keys(facilitySummary.shape).filter((field) => field !== "floor"))("rejects a row without %s", (field) => {
-    // Arrange
     const facility: Record<string, unknown> = { ...storedFacilities().facility };
     delete facility[field];
 
-    // Act & Assert
     expect(facilitySummary.safeParse(facility).success).toBe(false);
   });
 });

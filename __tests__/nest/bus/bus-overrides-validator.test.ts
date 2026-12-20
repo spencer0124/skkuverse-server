@@ -64,32 +64,26 @@ async function isAcceptedByMongod(doc: Doc): Promise<boolean> {
 
 describe("BUS_OVERRIDES_VALIDATOR", () => {
   it.each(variants())("%s: mongod accepts it exactly when busOverrideDoc parses it", async (_name, doc) => {
-    // Act
     const accepted = await isAcceptedByMongod(doc);
 
-    // Assert
     expect(accepted).toBe(busOverrideDoc.safeParse(doc).success);
   });
 });
 
 describe("overrideViolations", () => {
   it.each(variants())("%s: finds nothing exactly when busOverrideDoc parses it", (_name, doc) => {
-    // Act
     const violations: string[] = overrideViolations(doc);
 
-    // Assert
     expect(violations.length === 0).toBe(busOverrideDoc.safeParse(doc).success);
   });
 });
 
 describe("assertValidOverrides", () => {
   it("passes the documents the seed scripts write", () => {
-    // Act & Assert
     expect(() => assertValidOverrides([REPLACE, NO_SERVICE])).not.toThrow();
   });
 
   it("names every bad document and what is wrong with it", () => {
-    // Act & Assert
     expect(() => assertValidOverrides([REPLACE, without(REPLACE, "entries"), { ...NO_SERVICE, type: "closed" }])).toThrow(
       /campus-inja\/2026-10-21: .*entries[\s\S]*campus-inja\/2026-10-01: .*type/,
     );

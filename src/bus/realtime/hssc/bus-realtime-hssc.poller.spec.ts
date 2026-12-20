@@ -13,20 +13,16 @@ beforeEach(() => {
 
 describe("BusRealtimeHsscPoller.onModuleInit", () => {
   it("registers a 10s 'hssc' poller", () => {
-    // Act
     new BusRealtimeHsscPoller(registry, hssc).onModuleInit();
 
-    // Assert
     expect(registerPoller).toHaveBeenCalledWith(expect.any(Function), 10000, "hssc");
   });
 
   it("rejects a tick when the refresh rejects", async () => {
-    // Arrange
     refresh.mockRejectedValue(new Error("Network error"));
     new BusRealtimeHsscPoller(registry, hssc).onModuleInit();
     const tick = registerPoller.mock.calls[0]![0] as () => Promise<void>;
 
-    // Act & Assert
     await expect(tick()).rejects.toThrow("Network error");
   });
 });
