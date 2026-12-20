@@ -394,4 +394,44 @@ describe("toCountdownRows", () => {
     // Assert
     expect(countdownRows).toHaveLength(count);
   });
+
+  it("gives a countdown only on Seoul Metro's lines 1 to 4: no captured row of a Korail section, line 8, 1075 or 1077 gives one", () => {
+    // Arrange
+    const captures = Object.fromEntries(CAPTURED_ARRIVAL_STATIONS.map((station) => [station, fixture<SeoulArrivalRow>(`realtime-arrival-${station}.json`, "realtimeArrivalList")]));
+
+    // Act
+    const countedByStation = Object.fromEntries(Object.entries(captures).map(([station, rows]) => [station, countedOfEachLine(rows)]));
+
+    // Assert
+    expect(countedByStation).toEqual({
+      sungkyunkwan: { "1001": "0/4" },
+      geumjeong: { "1001": "0/8", "1004": "0/4" },
+      jongno5ga: { "1001": "4/8" },
+      hyehwa: { "1004": "4/4" },
+      sadang: { "1002": "4/4", "1004": "2/6" },
+      gangnam: { "1002": "4/4", "1077": "0/3" },
+      jamsil: { "1002": "4/4", "1008": "0/4" },
+      yangjae: { "1003": "4/4", "1077": "0/3" },
+      dogok: { "1003": "4/4", "1075": "0/4" },
+      "garak-market": { "1003": "3/4", "1008": "0/4" },
+      songpa: { "1008": "0/4" },
+      bokjeong: { "1008": "0/4", "1075": "0/4" },
+      jeongja: { "1075": "0/4", "1077": "0/4" },
+      migeum: { "1075": "0/5", "1077": "0/4" },
+    });
+  });
 });
+
+const CAPTURED_ARRIVAL_STATIONS = ["sungkyunkwan", "geumjeong", "jongno5ga", "hyehwa", "sadang", "gangnam", "jamsil", "yangjae", "dogok", "garak-market", "songpa", "bokjeong", "jeongja", "migeum"];
+
+/** `<rows with a countdown>/<rows>` per line, each row served at its own statnId and fetched at its own recptnDt, so only its barvlDt decides. */
+function countedOfEachLine(rows: readonly SeoulArrivalRow[]): Record<string, string> {
+  const tally = new Map<string, { counted: number; total: number }>();
+  for (const arrival of rows) {
+    const platforms = new Map<string, CountdownPlatform>([[arrival.statnId, { platformId: arrival.statnId, trainNumbers: "timetable" }]]);
+    const counted = toCountdownRows([arrival], platforms, new Date(`${arrival.recptnDt.replace(" ", "T")}+09:00`)).length;
+    const line = tally.get(arrival.subwayId) ?? { counted: 0, total: 0 };
+    tally.set(arrival.subwayId, { counted: line.counted + counted, total: line.total + 1 });
+  }
+  return Object.fromEntries([...tally].map(([subwayId, { counted, total }]) => [subwayId, `${counted}/${total}`]));
+}

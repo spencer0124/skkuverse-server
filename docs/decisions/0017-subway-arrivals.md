@@ -9,7 +9,7 @@ audience: internal
 
 # 0017. Subway Arrivals and Public Holidays — Sources, Budget and Accuracy Policy
 
-> The decisions behind `src/subway/` and `src/calendar/` that the code cannot show: what the upstreams measured, which sources we may lean on, the call budget, how accuracy may be improved, and where holidays come from. Read it before you change a subway source, a polling window, an estimate rule or how a holiday is decided. Accepted 2026-10-22, for what shipped from 2026-10-17; how it works is [subway architecture](../explanation/subway-architecture.md) and [holidays architecture](../explanation/calendar-architecture.md), the per-line quirks [subway-api.md](../reference/subway-api.md) ("Upstream data notes").
+> The decisions behind `src/subway/` and `src/calendar/` that the code cannot show: what the upstreams measured, which sources we may lean on, the call budget, how accuracy may be improved, and where holidays come from. Read it before you change a subway source, a polling window, an estimate rule or how a holiday is decided. Accepted 2026-10-22, for what shipped from 2026-10-17; how it works is [subway architecture](../explanation/subway-architecture.md) and [holidays architecture](../explanation/calendar-architecture.md), and the per-line measurements no test pins are under Upstream observations below.
 
 ## Context
 
@@ -76,6 +76,23 @@ What the constants and rules of `src/subway/` were set from. Each line is a capt
 - **Two incidents behind the estimate rules** (the rules spec pins both):
   - 2026-10-17: no source reported express 1935 before it approached Sungkyunkwan Univ. at 16:38:53, 12.5 min late. It had been dropped at 16:29 and its estimates were 633 to 766 s early.
   - 2026-10-18: 2132 arrived at Jamsil at 10:21:18 and left at 10:22:49, 222 s early. With its sighting dropped as a likely number mismatch it borrowed 2130's delay, stayed listed at Jamsil and was served at Gangnam at 10:44:45 while it arrived there at 10:34:40.
+- **Countdowns.** Which captured platforms publish one is pinned by `gives a countdown only on Seoul Metro's lines 1 to 4` in `src/subway/seoul-api/subway-seoul-api.mapper.spec.ts`; the counts here come from samples larger than the committed captures. Line `D1` sent `barvlDt` 0 on all 408 rows sampled 2026-10-17, line `8` at 잠실 on all 124 rows the same evening, and line `K1` at 정자 and 도곡 on all 248 rows. Line `8` also marked rows up to five stations away as arrived (`arvlCd` 1 on 119 of 124), so `arvlCd` is never read. Line `2`'s countdowns ran early at leads of 5 minutes or more: median +121 s over 23 trains, Saturday night 2026-10-17 (D5).
+- **Station ids.** A row counts for a served platform only by its `statnId`, and a neighbor, which has none in the topology, by the name the API writes. In every row captured 2026-10-09 to 2026-11-10, 679 position and 166 arrival rows, both rules picked the same platform.
+- **The whole-network call.** `realtimeStationArrival/ALL` is not used. Its documented form stops at 1,000 of about 2,356 rows, and its undocumented form answers about 1.9 MB every tick for some 47 rows.
+- **Line `D1` direction.** At 정자, the end of the weekday short turns in both directions, a train's direction comes from the position row's `updnLine`, which lags a train leaving 광교 or 신사: 6 of 192 rows.
+- **Tracked stretches (D6).** Each stretch reaches far enough that a train is seen at least 10 minutes before a served platform, the longest prediction horizon, or from where it starts. The one exception is line `2`'s inner circle, seen from 건대입구 8.5 minutes before 잠실: 성수, one station further, is where every inner-circle lap starts. The shortest view of a train from beyond each stretch, on revision 2 of `subway-timetables`:
+
+  | Line | Stretch | Shortest view |
+  | --- | --- | --- |
+  | `1` | 병점 to 회기 | 12 min before 성균관대 northbound, the express included; 13 min before 종로5가 southbound |
+  | `2` | 건대입구 to 구로디지털단지 | 12 min before 사당 on the outer circle, more before 강남 and 잠실; the inner circle as above |
+  | `3` | 압구정 to 오금 | 13.5 min before 양재 and 30 min before 가락시장; toward 대화 every train starts at 오금 |
+  | `4` | 수유 to 상록수 | 13 min before 금정 northbound, 13.5 min before 혜화 southbound |
+  | `8` | 장자호수공원 to 모란 | 16 min before 잠실, 20 before 송파, 21.7 before 가락시장 and 27 before 복정; toward 별내 every train starts at 모란 |
+  | `K1` | 왕십리 to 기흥 | 15.5 min before 도곡; 14 min before 정자 and 11.5 before 미금 from 기흥; 28.5 before 복정 |
+  | `D1` | 신사 to 광교 | the whole line |
+
+  청량리 is left out of line `K1`: no position row named it on 2026-10-18. The position rows and train-map pages of 2026-10-18, 2026-10-25 and 2026-11-10 named every added station as the topology does.
 
 ## Consequences
 
@@ -84,3 +101,4 @@ What the constants and rules of `src/subway/` were set from. Each line is a capt
 - A substitute holiday run on another table serves the wrong table that day, undetected.
 - Line `2`'s long-lead countdowns stay 1–3.5 min early until the report justifies a correction.
 - Each served train is the call of [ADR 0022](0022-journey-and-call-spec.md) (D2, D3), which owns the arrivals wire; `live`, `estimated` and `scheduled` are stored sources, served as the `provider`, `estimate` and `timetable` bases.
+- An API row's time is taken as the moment the train's state changed. On line `1` that is not yet checked against the train map; the accuracy report measures it.
