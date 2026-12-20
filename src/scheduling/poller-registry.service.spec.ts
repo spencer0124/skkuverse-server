@@ -1,20 +1,3 @@
-/**
- * Exercises PollerRegistryService directly.
- *
- * Strategy:
- *   - the logger and Sentry are mocked, so the state-transition lines (failing,
- *     still failing, recovered), the one Issue per failing spell and the absence
- *     of any Sentry check-in can be asserted.
- *   - Fake timers drive setInterval deterministically.
- *   - A fresh service is constructed per test (no module-scoped state to reset
- *     — the registry/intervalIds live on the instance).
- *
- * The spec drives the registry the way Nest does, through onApplicationBootstrap
- * and onApplicationShutdown, with ROLE set to "combined" so the bootstrap starts
- * the pollers; it reads which pollers are declared failing from the transition
- * lines production emits. Plus the ROLE gate itself: ROLE=api starts nothing.
- */
-
 jest.mock("../infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -32,7 +15,6 @@ import { PollerRegistryService } from "./poller-registry.service";
 const logger = require("../infra/logger");
 const Sentry = require("@sentry/nestjs");
 
-/** Lets the settled tick's outcome handlers run. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 }
@@ -40,7 +22,6 @@ async function settle(): Promise<void> {
 const events = (mock: jest.Mock): string[] =>
   mock.mock.calls.map(([fields]) => (fields as { event: string }).event);
 
-/** The pollers declared failing and not since recovered, replayed from the poller.failing and poller.recovered lines. */
 function declaredFailing(): string[] {
   const transitions = [logger.error, logger.info]
     .flatMap((mock: jest.Mock) =>
@@ -110,8 +91,6 @@ describe("PollerRegistryService", () => {
 
       // Act
       registry.onApplicationBootstrap();
-      // Flush warm-up's Promise.resolve(...).catch(...).finally(...) chain
-      // (two microtasks) so inFlight is cleared before the timer advances.
       await Promise.resolve();
       await Promise.resolve();
       jest.advanceTimersByTime(1000);
@@ -144,11 +123,10 @@ describe("PollerRegistryService", () => {
       registry.onApplicationBootstrap();
 
       // Assert
-      expect(fn).toHaveBeenCalledTimes(1); // warm-up
-
-      jest.advanceTimersByTime(3000); // 3 ticks while still pending
       expect(fn).toHaveBeenCalledTimes(1);
-      // A skipped tick is routine for a slow upstream: debug, not warn.
+
+      jest.advanceTimersByTime(3000);
+      expect(fn).toHaveBeenCalledTimes(1);
       expect(logger.debug).toHaveBeenCalledWith(
         { event: "poller.skipped_in_flight", name: "slow" },
         "Poller skipped: previous run still in flight",
@@ -199,7 +177,6 @@ describe("PollerRegistryService", () => {
       }
 
       // Assert
-      // Ticks 1–2: debug only. Tick 3: one error line and one Issue. 4–5: quiet.
       expect(events(logger.error)).toEqual(["poller.failing"]);
       expect(logger.error).toHaveBeenCalledWith(
         expect.objectContaining({ name: "fast", failures: 3 }),
@@ -255,8 +232,6 @@ describe("PollerRegistryService", () => {
       expect(declaredFailing()).toEqual([]);
     });
 
-    // A transient upstream blip (a timeout, an ECONNRESET) on a poller ticking every 1 to 15 minutes
-    // recovers on the next tick, so it must not open a Sentry Issue.
     it.each([
       ["at one minute", 60_000],
       ["at four minutes", 4 * 60_000],
@@ -365,7 +340,6 @@ describe("PollerRegistryService", () => {
     });
   });
 
-  // A check outside this repository notices when the pings stop.
   describe("heartbeat ping", () => {
     const PING_URL = "https://hc-ping.com/0f0e0d0c-test-ping-uuid";
     const HEARTBEAT_MS = 5 * 60_000;
@@ -553,9 +527,7 @@ describe("PollerRegistryService", () => {
         // Act
         registry.onApplicationBootstrap();
         await settle();
-        // One poller interval at a time: a single 5-minute jump fires ticks the in-flight guard skips.
         await tick(60_000, 10);
-        // A real macrotask, so Node has reported any unhandled rejection before the assertions.
         await new Promise((resolve) => realSetImmediate(resolve));
 
         // Assert
@@ -643,7 +615,6 @@ describe("PollerRegistryService", () => {
       registry.onApplicationBootstrap();
 
       // Assert
-      // 3 registered → 3 intervals → ready
       expect(registry.isReady()).toBe(true);
     });
   });
@@ -653,7 +624,7 @@ describe("PollerRegistryService", () => {
       const prev = process.env.ROLE;
       try {
         // Arrange
-        delete process.env.ROLE; // → "combined"
+        delete process.env.ROLE;
         registry.registerPoller(jest.fn(), 1000, "x");
 
         // Act

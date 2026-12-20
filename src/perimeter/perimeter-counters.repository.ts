@@ -10,8 +10,6 @@ import { toCounterWindow } from "./perimeter-counters.rules";
 
 const PERIMETER_COUNTERS_COLLECTION = "perimeter_counters";
 
-// WHY: the shared counts behind PerimeterCounters: one upserted document per key and window, removed by the TTL
-// index once the window ends.
 @Injectable()
 export class PerimeterCountersRepository implements OnModuleInit {
   constructor(private readonly clock: Clock) {}
@@ -31,8 +29,6 @@ export class PerimeterCountersRepository implements OnModuleInit {
     return { count: counter.count, release: () => this.updateTakenBack(counterId) };
   }
 
-  // WHY: by the counter's own id, so a count taken back after its window rolled over never lands in the next one;
-  // no upsert, so a window the TTL removed is never written again.
   private async updateTakenBack(counterId: string): Promise<void> {
     await this.counters().updateOne({ _id: counterId, count: { $gt: 0 } }, { $inc: { count: -1 } }, { maxTimeMS: HOT_READ_MAX_TIME_MS });
   }

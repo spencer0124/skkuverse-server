@@ -24,9 +24,6 @@ interface PollerHealth {
   lastReportAt: number;
 }
 
-// WHY: a poller ticking more often than every 15 minutes is declared failing only after a run of
-// failed ticks, so one timeout or reset opens no Issue; a slower one on its first, since its second
-// comes 15 minutes or more later.
 const FAST_POLLER_MS = 60_000;
 const FAST_FAIL_AFTER = 3;
 const MINUTE_SCALE_POLLER_MS = 15 * 60_000;
@@ -36,7 +33,6 @@ const STILL_FAILING_EVERY_MS = 15 * 60_000;
 const HEARTBEAT_MS = 5 * 60_000;
 const PING_TIMEOUT_MS = 5_000;
 
-// SEE: docs/reference/logging.md for the poller.failing, poller.still_failing and poller.recovered lines.
 @Injectable()
 export class PollerRegistryService
   implements OnApplicationBootstrap, OnApplicationShutdown
@@ -64,8 +60,6 @@ export class PollerRegistryService
           return;
         }
         inFlight = true;
-        // WHY: the warm-up run calls fn synchronously, so a synchronous throw is turned into a
-        // rejection here rather than escaping startAll.
         let result: unknown;
         try {
           result = fn();
@@ -101,8 +95,7 @@ export class PollerRegistryService
     );
   }
 
-  // QUIRK(nest): every onModuleInit, where the pollers register, runs before any
-  // onApplicationBootstrap, so startAll sees every registration.
+  // Nest runs every onModuleInit, where the pollers register, before any onApplicationBootstrap.
   onApplicationBootstrap(): void {
     if (config.runsPollers()) {
       this.startAll();
@@ -184,15 +177,11 @@ export class PollerRegistryService
     );
   }
 
-  // WHY: a poller a minute or more between ticks already opened its own Issue when declared, and
-  // withholding the ping for its whole interval would hide the fast pollers.
   private heartbeat(): void {
     const down = [...this.health.values()].some((h) => h.isFast && h.isDeclaredFailing);
     if (!down) void this.pingHealthchecks();
   }
 
-  // WHY: the ping URL is the check's credential, so neither it nor an error message that may quote it
-  // is logged.
   private async pingHealthchecks(): Promise<void> {
     const url = config.healthchecks.pollerPingUrl();
     if (!url) return;

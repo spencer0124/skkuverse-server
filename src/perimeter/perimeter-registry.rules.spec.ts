@@ -1,14 +1,9 @@
-/**
- * Where each perimeter mode's implementations come from (ADR 0023, D2 and D4): overlay mode loads the entry this
- * build carries, local-dev the public LocalDev classes, and test mode resolves every port to a stub that extends the
- * port and throws on first use, naming the port and its fake, while Nest's lifecycle probes find nothing to call.
- */
 import { LOCAL_DEV_CLASSES } from "./local-dev/perimeter-classes";
 import { loadOverlayEntry } from "./perimeter-overlay.rules";
 import { perimeterClassesFor, toTestStub } from "./perimeter-registry.rules";
 import { PORT_NAMES, PORT_TOKENS } from "./perimeter.ports";
 
-describe("perimeterClassesFor", () => {
+describe("perimeterClassesFor (ADR 0023, D2 and D4)", () => {
   it("loads the overlay entry in overlay mode and the LocalDev classes in local-dev mode", () => {
     // Act & Assert
     expect(perimeterClassesFor("overlay")).toBe(loadOverlayEntry().classes);

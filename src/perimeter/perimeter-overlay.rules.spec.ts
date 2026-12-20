@@ -1,10 +1,3 @@
-/**
- * The overlay checks of ADR 0023, D3 and D4: config.ts only resolves the entry, and validateEnv() loads it and
- * refuses an entry built against other ports, one missing a class that extends a port, or settings sections (every
- * set PERIMETER_SETTINGS… variable, perimeterSettingsOf) the entry's own check refuses, so a bad image stops at the pre-deploy dry-load instead of at the first request. A synthetic
- * entry, the LocalDev classes with a scripted settings check, stands in for the overlay wherever the case is about
- * the loader, so only the cases about the entry this build carries read it.
- */
 import { LOCAL_DEV_CLASSES } from "./local-dev/perimeter-classes";
 import { loadOverlayEntry, OVERLAY_ENTRY, overlayEntryErrors, overlayResolveErrors, perimeterOverlayErrors, perimeterSettingsOf } from "./perimeter-overlay.rules";
 import { OriginTrust, PERIMETER_PORTS_VERSION, type PerimeterOverlay } from "./perimeter.ports";
@@ -18,14 +11,11 @@ const entry = (overrides: Partial<Record<keyof PerimeterOverlay, unknown>> = {})
   ...overrides,
 });
 
-// WHY: one object for every case: Jest keeps the first export a mock factory returned, so each case refills it.
 const mockedEntry: Record<string, unknown> = {};
 
-/** Runs `act` with OVERLAY_ENTRY resolving to `overlay`, whether or not this checkout carries an entry. */
 function withEntry<T>(overlay: Record<string, unknown>, act: () => T): T {
   for (const key of Object.keys(mockedEntry)) delete mockedEntry[key];
   Object.assign(mockedEntry, overlay);
-  // WHY: virtual only when no entry resolves: Jest keys a mock of a file that exists by its resolved path.
   jest.doMock(OVERLAY_ENTRY, () => mockedEntry, { virtual: overlayResolveErrors().length > 0 });
   try {
     return act();
@@ -34,7 +24,7 @@ function withEntry<T>(overlay: Record<string, unknown>, act: () => T): T {
   }
 }
 
-describe("overlayResolveErrors", () => {
+describe("overlayResolveErrors (ADR 0023, D3 and D4)", () => {
   it("accepts the entry this build carries, which resolves", () => {
     // Act & Assert
     expect(overlayResolveErrors()).toEqual([]);

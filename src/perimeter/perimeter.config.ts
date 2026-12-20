@@ -9,7 +9,6 @@ import { PORT_NAMES, PORT_TOKENS, type InternalScopeName, type PerimeterClasses,
 const PERIMETER_DEPS = "PERIMETER_DEPS";
 const PERIMETER_CLASSES = "PERIMETER_CLASSES";
 
-// WHY: read per call, never at construction: the poller builds every class and holds no internal token (ADR 0012, D4).
 const INTERNAL_TOKEN_BY_SCOPE: { readonly [S in InternalScopeName]: () => string } = {
   "notices.dispatch": () => config.notices.dispatch.internalToken,
   "subway.accuracy": () => config.subway.accuracyToken,
@@ -35,7 +34,6 @@ function portProvider(name: PortName): Provider {
   };
 }
 
-// WHY: test mode builds no deps and no counters, so a route test boots no Mongo index and reads no token.
 export function perimeterProviders(mode: PerimeterMode): Provider[] {
   if (mode === "test") return PORT_NAMES.map((name) => ({ provide: PORT_TOKENS[name], useValue: toTestStub(name) }));
   return [

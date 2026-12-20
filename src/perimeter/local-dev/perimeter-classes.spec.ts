@@ -1,9 +1,3 @@
-/**
- * The local-development perimeter (ADR 0023, D2): it passes every port's contract, says on construction that it
- * is not the production perimeter, refuses to construct for a host off loopback, and decides only what a developer
- * on their own machine needs: loopback CORS, an http(s) fetch to any public host, every internal scope and push
- * sender allowed.
- */
 import axios from "axios";
 import type { AddressInfo } from "node:net";
 import { LoopbackServers } from "../../../__tests__/helpers/nest/loopback-servers";
@@ -23,7 +17,7 @@ import { OutboundBlockedError } from "../../shared/outbound-blocked.error";
 import { ACCESS_CLASSES, INTERNAL_SCOPES, PORT_LABELS, PORT_NAMES, RATE_LIMIT_CLASSES, type Principal } from "../perimeter.ports";
 import { LOCAL_DEV_CLASSES } from "./perimeter-classes";
 
-describe("LOCAL_DEV_CLASSES", () => {
+describe("LOCAL_DEV_CLASSES (ADR 0023, D2)", () => {
   describeRequestAuthenticatorContract((deps) => new LOCAL_DEV_CLASSES.requestAuthenticator(deps));
   describeRateLimitPolicyContract((deps) => new LOCAL_DEV_CLASSES.rateLimitPolicy(deps));
   describeAccessPolicyContract((deps) => new LOCAL_DEV_CLASSES.accessPolicy(deps));
@@ -79,8 +73,6 @@ describe("the LocalDev class for requestAuthenticator", () => {
   });
 });
 
-// WHY: the real firebase-admin, unmocked, so a token this server would accept in development verifies here, and an
-// entry point the installed firebase-admin no longer exports fails this test instead of rejecting every user.
 describe("the LocalDev class for requestAuthenticator, verifying with the real firebase-admin", () => {
   const signingKey = new LocalFirebaseSigningKey();
 

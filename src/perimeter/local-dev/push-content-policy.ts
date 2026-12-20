@@ -15,7 +15,6 @@ function toLink({ actionType, actionValue }: NotificationDraft): Link | null {
   return type.success && value ? { actionType: type.data, actionValue: value } : null;
 }
 
-// WHY: the shape a stored notification needs and nothing more: texts present, a link with a known action type.
 export class LocalDevPushContentPolicy extends PushContentPolicy {
   constructor(deps: PerimeterDeps) {
     super();

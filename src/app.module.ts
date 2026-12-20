@@ -106,8 +106,6 @@ import { JourneyDeparturesModule } from "./journey/departures/journey-departures
 import { JourneyPlacesModule } from "./journey/places/journey-places.module";
 import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
 
-// WHY: imports in boot order: the perimeter ports, config (fails loud on a missing value), the poller registry, then health.
-// LangMiddleware is not bound here but in bootstrapHttpApp (src/http/http-app.bootstrap.ts); its QUIRK says why.
 @Module({
   imports: [
     PerimeterModule,
@@ -160,8 +158,6 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     UiScrollModule,
     UiCampusModule,
     BuildingModule,
-    // WHY: before BuildingCatalogModule: Nest registers routes in module order, and /building/:skkuId would catch
-    // /building/search (route-order.test.ts).
     BuildingSearchModule,
     BuildingCatalogModule,
     BuildingCafeteriaListModule,
@@ -183,7 +179,6 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     NoticesAttachmentModule,
     NoticesDetailModule,
     NoticesDispatchModule,
-    // WHY: after the modules these import, and the list before the detail: /v2/notices/:sourceId/:articleNo would catch /v2/notices/source/:sourceId.
     NoticesV2Module,
     NoticesV2ListModule,
     NoticesV2PlacesModule,

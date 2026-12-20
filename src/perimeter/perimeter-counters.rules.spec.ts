@@ -1,7 +1,3 @@
-/**
- * The window a shared count falls in: aligned to the epoch, so two processes counting one key in the same window
- * write one document, and expiring when the window ends.
- */
 import { toCounterWindow } from "./perimeter-counters.rules";
 
 describe("toCounterWindow", () => {

@@ -1,8 +1,3 @@
-/**
- * PerimeterCountersRepository's driver calls: one atomic upsert per count, keyed by key and window, that sets the
- * expiry only when it creates the document and returns the count after it, bounded in time, and the TTL index that
- * removes a window once it ends; a count is taken back by the same counter's id, never upserted.
- */
 const findOneAndUpdate = jest.fn((..._args: unknown[]): Promise<unknown> => Promise.resolve({ _id: "x", count: 3, expiresAt: new Date(0) }));
 const updateOne = jest.fn((..._args: unknown[]) => Promise.resolve({ matchedCount: 1, modifiedCount: 1 }));
 const createIndex = jest.fn((..._args: unknown[]) => Promise.resolve("perimeter_counters_ttl"));

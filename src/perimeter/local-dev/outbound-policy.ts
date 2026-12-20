@@ -4,7 +4,6 @@ import { parseOutboundUrl } from "../../shared/outbound-url.util";
 import { OutboundPolicy, type PerimeterDeps } from "../perimeter.ports";
 import { announceLocalDev } from "./local-dev-banner";
 
-// WHY: no domain allowlist, which is production policy; the address checks stay, so a local server is no SSRF relay.
 export class LocalDevOutboundPolicy extends OutboundPolicy {
   constructor(deps: PerimeterDeps) {
     super();

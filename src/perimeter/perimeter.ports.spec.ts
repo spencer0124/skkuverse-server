@@ -1,7 +1,3 @@
-/**
- * The port records the registry and its error messages read: every port has its own token class and its own
- * label, so a missing implementation is reported under one unambiguous name.
- */
 import { PORT_LABELS, PORT_NAMES, PORT_TOKENS } from "./perimeter.ports";
 
 describe("PORT_TOKENS", () => {

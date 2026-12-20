@@ -8,8 +8,6 @@ function createVerifier(projectId: string) {
   return (idToken: string) => getAuth(app).verifyIdToken(idToken);
 }
 
-// WHY: a named app of its own, made on first use, so constructing touches no Firebase state and the default app
-// another module initializes is never reused or replaced.
 let verifyLocalDevToken: ReturnType<typeof createVerifier> | undefined;
 
 function verifiedEmailDomain({ email, email_verified: isVerified }: { email?: string; email_verified?: boolean }): string | null {

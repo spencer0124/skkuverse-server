@@ -1,4 +1,4 @@
-// QUIRK(sentry): must stay the first import; the SDK instruments http and Express as they are loaded.
+// Must stay the first import: the Sentry SDK instruments http and Express as they are loaded.
 import "./instrument";
 import "reflect-metadata";
 
@@ -15,8 +15,6 @@ import { RAW_BODY_ROUTE_PATHS } from "./miniapps/notifications/miniapps-notifica
 const SHUTDOWN_TIMEOUT_MS = 5000;
 const SENTRY_FLUSH_MS = 2000;
 
-// WHY: a failed ping only warns, so a database outage at boot does not crash-loop the container;
-// /health/ready reports it.
 async function pingDatabase(): Promise<void> {
   try {
     await pingDb();
@@ -46,7 +44,6 @@ function exitOnSignals(app: NestExpressApplication, message: string): void {
   process.on("SIGINT", shutdown);
 }
 
-// WHY: init() runs the lifecycle hooks, so PollerRegistryService starts the pollers, and binds no port.
 async function runPoller(app: NestExpressApplication, role: string): Promise<void> {
   logger.info(
     {
@@ -94,9 +91,8 @@ async function bootstrap(): Promise<void> {
   else await serveHttp(app, role);
 }
 
-// QUIRK(sentry): instrument.ts registers the SDK's handlers first and they capture the error; with these present the
-// SDK leaves the exit to us. Without them a crash never reaches the JSON log; exiting is kept because the process
-// state is unknown, and the container restarts it.
+// With the SDK's handlers registered first (instrument.ts) they capture the error and, with these present,
+// leave the exit to us; without them a crash never reaches the JSON log.
 function exitAfterFlush(): void {
   void Sentry.flush(SENTRY_FLUSH_MS).finally(() => process.exit(1));
 }

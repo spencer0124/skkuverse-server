@@ -1,14 +1,9 @@
-/**
- * The execution-context check behind PERIMETER_MODE and HOST (ADR 0023, D3): a process with no mode, an
- * unknown mode, a local-dev mode outside an explicit development environment or off loopback, a test mode
- * outside NODE_ENV=test, or a listening role without a host must be refused before it serves anything.
- */
 import { perimeterModeErrors } from "./perimeter-mode.rules";
 
 const OVERLAY = { NODE_ENV: "production", PERIMETER_MODE: "overlay", HOST: "0.0.0.0" };
 const LOCAL_DEV = { NODE_ENV: "development", PERIMETER_MODE: "local-dev", HOST: "127.0.0.1" };
 
-describe("perimeterModeErrors", () => {
+describe("perimeterModeErrors (ADR 0023, D3)", () => {
   it.each([
     ["overlay in production", OVERLAY],
     ["overlay on the poller, which listens nowhere", { NODE_ENV: "production", PERIMETER_MODE: "overlay", ROLE: "poller" }],

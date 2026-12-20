@@ -1,5 +1,3 @@
-// SEE: docs/decisions/0023-perimeter-ports.md ("D4. One opaque overlay entry")
-// WHY: imports nothing from src/infra/: config.ts resolves the entry while it is itself loading.
 import path from "node:path";
 import {
   PERIMETER_PORTS_VERSION,
@@ -13,7 +11,6 @@ import {
   type PortName,
 } from "./perimeter.ports";
 
-// WHY: no extension: Node resolves the compiled `.js` under dist/, Jest the `.ts` under src/.
 export const OVERLAY_ENTRY = path.join(__dirname, "..", "private", "perimeter.overlay");
 
 type ParsedOverlay = { readonly overlay: PerimeterOverlay } | { readonly errors: string[] };
