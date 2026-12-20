@@ -1,6 +1,5 @@
 import type { HsscSegment } from "./bus-realtime-hssc-eta.types";
 
-// docs/decisions/0018-hssc-arrival-estimates.md
 export const SEGMENTS_BY_SEQ: readonly HsscSegment[] = [
   { dwellSeconds: 174, travelSeconds: 30 },
   { dwellSeconds: 12, travelSeconds: 70 },

@@ -37,7 +37,6 @@ export function orderBuildings(buildings: readonly PlacesBuilding[]): PlacesBuil
   return [...buildings].sort((a, b) => b.items.length - a.items.length || byText(a.building.name, b.building.name) || a.building.skkuId - b.building.skkuId);
 }
 
-// docs/decisions/0024-places-same-event-fold.md
 const BRACKETED_TEXT = /\[[^\]]*\]|【[^】]*】|<[^>]*>|「|」|『|』/g;
 const DATES_AND_TIMES = [
   /\d{2,4}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{1,2}\.?/g,

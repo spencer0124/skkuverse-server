@@ -12,5 +12,4 @@ export const MAX_WINDOW_DAYS = 7;
 
 export const MAX_ANSWERED_WINDOWS = 31;
 
-// docs/decisions/0024-places-same-event-fold.md
 export const MIN_SAME_EVENT_TITLE_SIMILARITY = 0.2;
