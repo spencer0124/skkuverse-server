@@ -59,9 +59,11 @@ SUBWAY_ACCURACY_TOKEN=placeholder
 Then start it:
 
 ```bash
-npm run dev        # builds, then watches; listens on http://127.0.0.1:3000
+npm run dev --ignore-scripts   # builds, then watches; listens on http://127.0.0.1:3000
 curl http://127.0.0.1:3000/health/ready
 ```
+
+`--ignore-scripts` skips `predev`, which renders the maintainers' `.env` from their secret store before every start and stops without access to it.
 
 `npm run dev` sets `NODE_ENV=development`, `PERIMETER_MODE=local-dev` and `HOST=127.0.0.1`:
 
@@ -127,7 +129,7 @@ Data copied from school and public sites (timetables, the notice source lists) b
 
 skkuverse 앱의 API 서버입니다. 셔틀·시내버스 실시간 위치, 셔틀 시간표, 지하철 도착 정보, 학과 공지와 푸시 알림, 건물 검색, 캠퍼스·축제 지도, 서버 주도 홈 화면을 제공합니다. <!-- conventions:allow-korean: C3 summary -->
 
-- **로컬 실행:** Node.js 26과 직접 띄운 MongoDB만 있으면 됩니다. 위 [Quick start](#quick-start)의 `.env`를 만들고 `npm run dev`를 실행하세요. 운영자의 계정이나 비밀 값은 필요 없습니다. <!-- conventions:allow-korean: C3 summary -->
+- **로컬 실행:** Node.js 26과 직접 띄운 MongoDB만 있으면 됩니다. 위 [Quick start](#quick-start)의 `.env`를 만들고 `npm run dev --ignore-scripts`를 실행하세요. 운영자의 계정이나 비밀 값은 필요 없습니다. <!-- conventions:allow-korean: C3 summary -->
 - **테스트:** `npm test`. 인메모리 MongoDB를 쓰고 외부 네트워크에 접속하지 않습니다. <!-- conventions:allow-korean: C3 summary -->
 - **이 저장소에 없는 것:** 운영 환경의 설정과 데이터. 로컬 실행과 테스트에는 필요 없습니다. <!-- conventions:allow-korean: C3 summary -->
 - **기여:** 이슈는 환영합니다. 풀 리퀘스트는 요청받은 경우에만 받습니다([CONTRIBUTING.md](CONTRIBUTING.md)). 보안 취약점은 [SECURITY.md](SECURITY.md)에 따라 비공개로 제보해 주세요. <!-- conventions:allow-korean: C3 summary -->

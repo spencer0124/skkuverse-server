@@ -3,7 +3,7 @@ title: Test the App Against a Local Server
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -36,7 +36,7 @@ Code and JSON config are reloaded by `npm run dev` itself: `tsc --watch` rebuild
 
 ## Prerequisites
 
-- A `.env`. Write one with placeholder values as the [README's Quick start](../../README.md#quick-start) shows. Maintainers render theirs with `npm run env:pull` from the secret store instead.
+- A `.env`. A maintainer's comes from the secret store: `npm run dev` renders it first (`npm run env:pull`) and stops when the rendered file was edited by hand. Without access, write one with placeholder values as the [README's Quick start](../../README.md#quick-start) shows, and start with `npm run dev --ignore-scripts`.
 - A checkout of the app that builds natively (`npx expo run:ios` / `run:android`).
 
 ## Steps
@@ -47,7 +47,7 @@ Code and JSON config are reloaded by `npm run dev` itself: `tsc --watch` rebuild
    npm run dev
    ```
 
-   The `Server started (NestJS)` line shows the perimeter mode and the switches as resolved: `perimeter: "local-dev"`, `push: "suppressed"`, `cache: "off"`.
+   With a hand-written `.env`, run `npm run dev --ignore-scripts`. The `Server started (NestJS)` line shows the perimeter mode and the switches as resolved: `perimeter: "local-dev"`, `push: "suppressed"`, `cache: "off"`.
 
 2. In the app's `apps/mobile/.env`, set `EXPO_PUBLIC_BASE_URL` for the device:
 

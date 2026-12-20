@@ -26,7 +26,9 @@
   "scripts": {
     "start": "node dist/src/main.js",
     "prestart": "npm run build",
+    "predev": "npm run env:pull",
     "dev": "npm run build && NODE_ENV=development PERIMETER_MODE=local-dev HOST=127.0.0.1 npm run dev:watch",
+    "predev:prod-api": "npm run env:pull",
     "dev:prod-api": "npm run build && NODE_ENV=development PERIMETER_MODE=local-dev HOST=127.0.0.1 USE_PROD_API=true npm run dev:watch",
     "dev:watch": "concurrently -k \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"nodemon --watch dist dist/src/main.js\" \"nodemon --quiet --on-change-only --watch src --ext json --exec 'node scripts/copy-build-assets.js'\"",
     "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && node scripts/copy-build-assets.js",
@@ -46,7 +48,7 @@
     "data": "npm run build --silent && NODE_OPTIONS=--dns-result-order=ipv4first node scripts/data.js",
     "contracts:export": "node scripts/export-contracts.js",
     "app-gate:check": "node scripts/app-gate-check.js",
-    "env:pull": "python3 scripts/render_env.py --keys config/env.dev.keys --out .env --local -p backend -c dev_server"
+    "env:pull": "sh scripts/env-pull.sh"
   },
   "author": "",
   "license": "Apache-2.0",
