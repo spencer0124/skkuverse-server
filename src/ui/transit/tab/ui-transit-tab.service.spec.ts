@@ -1,6 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-// docs/decisions/0015-campus-shuttles.md (D9)
-
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -95,7 +92,7 @@ function tabAtWith(iso: string, ...termVersions: Array<Record<string, any>>): Ui
 
 const allItemIds = async (service: UiTransitTabService): Promise<string[]> => (await service.getTransitLayout("ko")).sections.flatMap((section) => section.items.map((served) => served.id));
 
-describe("UiTransitTabService.getTransitLayout with ended shuttle services", () => {
+describe("ADR 0015 D9: UiTransitTabService.getTransitLayout with ended shuttle services", () => {
   it("leaves out the commute card, and the stations visible with it, once every commute service has ended", async () => {
     const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line)));
 
@@ -116,7 +113,7 @@ describe("UiTransitTabService.getTransitLayout with ended shuttle services", () 
   });
 });
 
-describe("UiTransitTabService.getTransitLayout with a term the school has not posted", () => {
+describe("ADR 0015 D9: UiTransitTabService.getTransitLayout with a term the school has not posted", () => {
   const marksOf = async (service: UiTransitTabService): Promise<Record<string, string | null>> =>
     Object.fromEntries(
       (await service.getTransitLayout("ko")).sections.flatMap((section) => section.items.flatMap((item) => (item.kind === "bus" ? [[item.groupId, item.mark] as const] : []))),
@@ -336,7 +333,7 @@ describe("UiTransitTabService.getTransitLayout with a group", () => {
   });
 });
 
-describe("UiTransitTabService.getTransitLayout over the stored dataset", () => {
+describe("ADR 0013 D6: UiTransitTabService.getTransitLayout over the stored dataset", () => {
   const NOW = new Date("2026-10-20T03:00:00Z");
 
   type Section = { id: string; items: Array<Record<string, unknown>> };
@@ -432,7 +429,7 @@ describe("UiTransitTabService.getTransitLayout over the stored dataset", () => {
   });
 });
 
-describe("UiTransitTabService.getTransitLayout with the registry unavailable", () => {
+describe("ADR 0013 D6: UiTransitTabService.getTransitLayout with the registry unavailable", () => {
   it("serves revision 1, which has no miniapp link, from a replica that has never read the registry", async () => {
     const clock: Clock = { now: () => new Date("2026-10-20T03:00:00Z") };
     const unreachable = new FakeMiniappsRepository();

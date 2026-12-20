@@ -1,5 +1,3 @@
-// docs/decisions/0015-campus-shuttles.md (D9)
-
 import type { BusGroup } from "../../bus/config/bus-config.wire";
 import { isBusGroupVisible, toBusGroupServiceIds, toNotPostedBusGroupIds, withoutEndedBusGroups } from "./ui-bus-group.rules";
 
@@ -50,7 +48,7 @@ describe("toBusGroupServiceIds", () => {
   });
 });
 
-describe("withoutEndedBusGroups", () => {
+describe("ADR 0015 D9: withoutEndedBusGroups", () => {
   it.each<[string, string[], string[]]>([
     ["no service has ended", [], ["hssc", "campus", "commute"]],
     ["one of a group's services has ended", ["commute-jeongja"], ["hssc", "campus", "commute"]],
@@ -68,7 +66,7 @@ describe("withoutEndedBusGroups", () => {
   });
 });
 
-describe("toNotPostedBusGroupIds", () => {
+describe("ADR 0015 D9: toNotPostedBusGroupIds", () => {
   it.each<[string, string[], string[]]>([
     ["no service is not posted", [], []],
     ["one of a group's services is not posted", ["campus-inja"], []],

@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -53,7 +51,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("UiHomeService.getHomeLayout", () => {
+describe("ADR 0013 D6: UiHomeService.getHomeLayout", () => {
   it("serves the stored layout in the request's language", async () => {
     repository.storeHomeLayout(storedLayout());
 
@@ -160,7 +158,7 @@ describe("UiHomeService.getHomeLayout", () => {
   });
 });
 
-describe("UiHomeService.getHomeLayout with no good layout", () => {
+describe("ADR 0013 D6: UiHomeService.getHomeLayout with no good layout", () => {
   let at = NOW;
   const movingClock: Clock = { now: () => at };
   const moveTo = (ms: number) => {
@@ -246,7 +244,7 @@ describe("UiHomeService.getHomeLayout with no good layout", () => {
   });
 });
 
-describe("UiHomeService.getHomeLayout against the registry revision each request reads", () => {
+describe("ADR 0013 D6: UiHomeService.getHomeLayout against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
 
   const serviceOver = (miniapps: FakeMiniappsRepository) => new UiHomeService(asReal<UiHomeRepository>(repository), miniappsServiceOver(miniapps, clock), clock);

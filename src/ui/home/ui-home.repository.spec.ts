@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-
 import fs from "fs";
 import path from "path";
 
@@ -44,7 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("UiHomeRepository.findHomeLayout", () => {
+describe("ADR 0013 D6: UiHomeRepository.findHomeLayout", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "home-layout", revision: 4, data: LAYOUT });
 

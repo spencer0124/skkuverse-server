@@ -1,5 +1,3 @@
-// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D1)
-
 import type { SpaceCd } from "../building.types";
 import { floorSortKey, toFloorDepartments } from "./building-catalog.rules";
 import type { FloorSpace } from "./building-catalog.types";
@@ -25,7 +23,7 @@ function space(spaceCd: string | null, nameKo: string): FloorSpace {
   return { spaceCd: spaceCd as SpaceCd | null, name: { ko: nameKo, en: "" } };
 }
 
-describe("toFloorDepartments", () => {
+describe("ADR 0025 D1: toFloorDepartments", () => {
   it.each([
     ["수학과 사무실", ["수학과"]],
     ["화학과 학생회실", ["화학과"]],

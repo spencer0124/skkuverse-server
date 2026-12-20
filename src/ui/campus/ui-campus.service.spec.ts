@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -52,7 +50,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("UiCampusService.getCampusSheet", () => {
+describe("ADR 0013 D6: UiCampusService.getCampusSheet", () => {
   it("serves the stored banners in the request's language", async () => {
     repository.storeCampusBanners(carousel(image("a"), image("b")));
 
@@ -155,7 +153,7 @@ describe("UiCampusService.getCampusSheet", () => {
   });
 });
 
-describe("UiCampusService.getCampusSheet against the registry revision each request reads", () => {
+describe("ADR 0013 D6: UiCampusService.getCampusSheet against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
 
   const serviceOver = (miniapps: FakeMiniappsRepository) => new UiCampusService(asReal<UiCampusRepository>(repository), miniappsServiceOver(miniapps, clock), clock);

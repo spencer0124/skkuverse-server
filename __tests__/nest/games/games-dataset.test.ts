@@ -1,4 +1,3 @@
-/** ADR 0013 D3. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -114,7 +113,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("a games dataset stored by npm run data, read by GamesRepository", () => {
+describe("ADR 0013 D3: a games dataset stored by npm run data, read by GamesRepository", () => {
   it("reads back the pushed games, parsed as the server parses them, at their revision", async () => {
     await store.create(content, "games", fixtures.emptyGames(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "games", fixtures.listedGames(), { baseRevision: 1, by: AUTHOR, now: NOW });
@@ -147,7 +146,7 @@ describe("a games dataset stored by npm run data, read by GamesRepository", () =
   });
 });
 
-describe("one id namespace across the games and the mini-app registry", () => {
+describe("ADR 0013 D3: one id namespace across the games and the mini-app registry", () => {
   it("refuses a games push listing an id the stored mini-app registry holds, naming the id, and writes nothing", async () => {
     const dev = db.getClient().db(DEV);
     await store.create(dev, "miniapps", registryWith("apple-game"), { by: AUTHOR, now: NOW });
@@ -198,7 +197,7 @@ describe("one id namespace across the games and the mini-app registry", () => {
   });
 });
 
-describe("a games push whose entry URL is off its game's origin", () => {
+describe("ADR 0013 D3: a games push whose entry URL is off its game's origin", () => {
   it.each([
     ["another game's origin", "https://suika-game.game.skkuverse.com/"],
     ["a mini app's origin", "https://mukja.mini.skkuverse.com/"],
@@ -224,7 +223,7 @@ describe("a games push whose entry URL is off its game's origin", () => {
   });
 });
 
-describe("home layout game tiles against the stored games", () => {
+describe("ADR 0013 D3: home layout game tiles against the stored games", () => {
   beforeEach(async () => {
     await store.create(db.getClient().db(DEV), "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
   });

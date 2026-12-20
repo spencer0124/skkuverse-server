@@ -1,5 +1,3 @@
-// docs/decisions/0015-campus-shuttles.md (D9)
-
 jest.mock("../../infra/logger", () => ({
   warn: jest.fn(),
   info: jest.fn(),
@@ -69,7 +67,7 @@ beforeEach(() => {
   busConfig.busGroupsByLang.set("ko", [ALWAYS, PILOT, FROM_NOON]);
 });
 
-describe("UiTransitListService.listBusGroupCards with ended shuttle services", () => {
+describe("ADR 0015 D9: UiTransitListService.listBusGroupCards with ended shuttle services", () => {
   const COMMUTE_LINES = ["jeongja", "jamsil"] as const;
   const AFTER_PILOT = "2026-12-21T01:00:00.000Z";
   const COMMUTE = scheduleGroup("commute", COMMUTE_LINES.map((line) => `commute-${line}`), { type: "always" });

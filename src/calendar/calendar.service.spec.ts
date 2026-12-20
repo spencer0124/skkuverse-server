@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../infra/logger", () => mockLogger);
 
@@ -123,7 +121,7 @@ describe("CalendarService.publicHolidayName on a date the lookup cannot take", (
   });
 });
 
-describe("CalendarService.current dayOf", () => {
+describe("ADR 0013 D6: CalendarService.current dayOf", () => {
   it("answers a date's public holiday and school rest day", async () => {
     const { service } = setup(storedCalendarRepository().store(2026, [...CALENDAR_2026, { date: "2026-09-28", name: "임시공휴일" }]));
 
@@ -227,7 +225,7 @@ describe("CalendarService.current", () => {
 });
 
 describe("CalendarService.current revisionKey", () => {
-  it("changes with the rest days' revision once the TTL has passed", async () => {
+  it("ADR 0013 D6: changes with the rest days' revision once the TTL has passed", async () => {
     jest.useFakeTimers({ now: NOW });
     const repository = storedCalendarRepository();
     const { service } = setup(repository);

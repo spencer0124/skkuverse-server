@@ -1,6 +1,3 @@
-// docs/decisions/0011-test-strategy.md (D6)
-// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
-
 const mockCollection = {
   aggregate: jest.fn(),
   find: jest.fn(),
@@ -29,7 +26,7 @@ import { BUILDING_SEARCH, SPACE_SEARCH, inBuildingSpaceSearch, rankedSearchPipel
 import { SPACE_SEARCH_LIMIT, SPACE_STRONG_MIN_SCORE, SPACE_WEAK_LIMIT } from "./building-search.rules";
 import { BuildingSearchRepository } from "./building-search.repository";
 
-describe("BuildingSearchRepository.searchSpaces pipeline assembly", () => {
+describe("ADR 0011 D6: BuildingSearchRepository.searchSpaces pipeline assembly", () => {
   function capturePipeline(campus?: "hssc" | "nsc"): Promise<Document[]> {
     let captured: Document[] = [];
     mockCollection.aggregate.mockImplementation((pipeline: Document[]) => {
@@ -104,7 +101,7 @@ describe("BuildingSearchRepository.searchSpaces pipeline assembly", () => {
   });
 });
 
-describe("BuildingSearchRepository reads", () => {
+describe("ADR 0011 D6: BuildingSearchRepository reads", () => {
   beforeEach(() => {
     mockCollection.aggregate.mockReset();
     mockCollection.aggregate.mockReturnValue({
@@ -125,7 +122,7 @@ describe("BuildingSearchRepository reads", () => {
   });
 });
 
-describe("BuildingSearchRepository.searchSpaces with a buildNo", () => {
+describe("ADR 0011 D6, ADR 0025 D3: BuildingSearchRepository.searchSpaces with a buildNo", () => {
   it("sends the pipeline its query file builds for that building, bounded at 5 s", async () => {
     mockCollection.aggregate.mockReset();
     mockCollection.aggregate.mockReturnValue({
@@ -140,7 +137,7 @@ describe("BuildingSearchRepository.searchSpaces with a buildNo", () => {
   });
 });
 
-describe("BuildingSearchRepository.listFacilitiesByBuildNo", () => {
+describe("ADR 0025 D3: BuildingSearchRepository.listFacilitiesByBuildNo", () => {
   const PRINTER = {
     _id: "20202011",
     kind: "facility",
@@ -161,7 +158,7 @@ describe("BuildingSearchRepository.listFacilitiesByBuildNo", () => {
     jest.mocked(logger.warn).mockClear();
   });
 
-  it("reads the building's facility rows by buildNo, with only the fields the hits show, under the hot-read bound", async () => {
+  it("ADR 0011 D6: reads the building's facility rows by buildNo, with only the fields the hits show, under the hot-read bound", async () => {
     readsRows([]);
 
     await new BuildingSearchRepository().listFacilitiesByBuildNo("162" as BuildNo);

@@ -1,6 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-// docs/decisions/0010-server-architecture.md (D5)
-
 import fs from "fs";
 import path from "path";
 
@@ -58,7 +55,7 @@ beforeEach(() => {
   repository = new MapLayerSetRepository();
 });
 
-describe("MapLayerSetRepository.findLayerSets", () => {
+describe("ADR 0010 D5, ADR 0013 D6: MapLayerSetRepository.findLayerSets", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "map-layer-sets", revision: 1, data: { layerSets: [fixtureSet()] } });
 

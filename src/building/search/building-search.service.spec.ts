@@ -1,5 +1,3 @@
-// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
-
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { FakeBuildingRepository } from "../../../__tests__/helpers/fakes/building/building.repository.fake";
 import { FakeBuildingSearchRepository } from "../../../__tests__/helpers/fakes/building/building-search.repository.fake";
@@ -58,7 +56,7 @@ describe("BuildingSearchService.search", () => {
     expect(Object.keys(meta)).toEqual(["keyword", "buildingCount", "spaceCount", "facilityCount", "counts", "limits"]);
   });
 
-  it("lists no facility for a search with no building, whatever the facilities hold", async () => {
+  it("ADR 0025 D3: lists no facility for a search with no building, whatever the facilities hold", async () => {
     search.facilities = [printer("P27", "227", "프린터 27")];
 
     const { data, meta } = await service.search("프린터", undefined, "ko");
@@ -85,7 +83,7 @@ function printer(_id: string, buildNo: string, name: string): FacilityDoc {
   } as FacilityDoc;
 }
 
-describe("BuildingSearchService.searchInBuilding", () => {
+describe("ADR 0025 D3: BuildingSearchService.searchInBuilding", () => {
   beforeEach(() => {
     buildings.buildings = [
       storedBuilding({ _id: 22, buildNo: "227", campus: "nsc", name: { ko: "제2공학관27동", en: "" } }),

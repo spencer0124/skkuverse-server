@@ -1,5 +1,3 @@
-// docs/decisions/0011-test-strategy.md (D6)
-
 import type { Document } from "mongodb";
 import type { BuildNo } from "../building.types";
 import { SPACE_SEARCH_LIMIT, SPACE_TIERS, SPACE_WEAK_LIMIT, tierRegex } from "./building-search.rules";
@@ -13,7 +11,7 @@ import {
   toRankedResult,
 } from "./building-search.query";
 
-describe("tiersToScoreExpr — the Mongo compiler", () => {
+describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
   const expr = tiersToScoreExpr(SPACE_TIERS, "27") as {
     $switch: { branches: Array<{ then: number }>; default: number };
   };
@@ -44,13 +42,13 @@ describe("tiersToScoreExpr — the Mongo compiler", () => {
   });
 });
 
-describe("spaceKeywordFilter stays campus-free", () => {
+describe("ADR 0011 D6: spaceKeywordFilter stays campus-free", () => {
   it.each(["27", "204", "도서관"])("has no campus key for q=%s", (q) => {
     expect("campus" in spaceKeywordFilter(q)).toBe(false);
   });
 });
 
-describe("inBuildingSpaceSearch", () => {
+describe("ADR 0011 D6: inBuildingSpaceSearch", () => {
   const BUILDING_162 = "162" as BuildNo;
   const pattern = { $regex: "수선", $options: "i" };
 
@@ -85,7 +83,7 @@ function rowSorts(pipeline: Document[]): Array<Array<[string, unknown]>> {
   });
 }
 
-describe("rankedSearchPipeline — the sort is a total order", () => {
+describe("ADR 0011 D6: rankedSearchPipeline — the sort is a total order", () => {
   it("sorts spaces by score, then by their unique key spaceCd, buildNo, campus", () => {
     const sorts = rowSorts(rankedSearchPipeline(SPACE_SEARCH, "312"));
 

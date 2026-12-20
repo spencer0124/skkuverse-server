@@ -1,7 +1,3 @@
-// docs/decisions/0011-test-strategy.md (D6)
-// docs/decisions/0023-perimeter-ports.md
-// docs/decisions/0013-runtime-data-in-mongodb.md
-
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { AppConfigRepository } from "../../../src/app-config/app-config.repository";
@@ -47,7 +43,7 @@ afterAll(async () => {
   await app?.close();
 });
 
-describe("GET /app/config at the production capture", () => {
+describe("ADR 0011 D6, ADR 0013 D1: GET /app/config at the production capture", () => {
   it("answers the bytes production served with minOsVersion and games appended, cacheable by shared caches", async () => {
     const res = await request(app.getHttpServer()).get("/app/config");
 

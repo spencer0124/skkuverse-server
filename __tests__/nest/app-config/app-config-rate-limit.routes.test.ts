@@ -1,5 +1,3 @@
-// docs/decisions/0023-perimeter-ports.md (D7)
-
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { AppConfigModule } from "../../../src/app-config/app-config.module";
@@ -32,7 +30,7 @@ afterEach(async () => {
   await app.close();
 });
 
-describe("GET /app/config rate limit", () => {
+describe("ADR 0023 D7: GET /app/config rate limit", () => {
   it("spends the general class once per request, and no other class", async () => {
     const statuses = [(await request(app.getHttpServer()).get("/app/config")).status, (await request(app.getHttpServer()).get("/app/config")).status];
 

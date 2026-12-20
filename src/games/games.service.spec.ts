@@ -1,4 +1,3 @@
-/** ADR 0013 D6. */
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { emptyGames, listedGames } from "../../__tests__/helpers/games/games-fixture";
 import { FakeGamesRepository } from "../../__tests__/helpers/fakes/games/games.repository.fake";
@@ -35,7 +34,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("GamesService.index", () => {
+describe("ADR 0013 D6: GamesService.index", () => {
   it("serves every stored entry in the dataset's order, disabled ones too", async () => {
     const { repository, games } = setup();
     repository.storeGames(listedGames());
@@ -91,7 +90,7 @@ describe("GamesService.index", () => {
   });
 });
 
-describe("GamesService.detail", () => {
+describe("ADR 0013 D6: GamesService.detail", () => {
   it("serves a listed entry, a disabled one too", async () => {
     const { repository, games } = setup();
     repository.storeGames(listedGames());

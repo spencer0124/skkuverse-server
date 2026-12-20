@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeUiTransitRepository } from "../../../__tests__/helpers/fakes/ui/ui-transit.repository.fake";
@@ -42,7 +40,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("UiTransitService.getStoredLayout", () => {
+describe("ADR 0013 D6: UiTransitService.getStoredLayout", () => {
   it("serves the stored layout whole when it names only what is served", async () => {
     repository.storeTransitLayout(layoutOf(...PLACED, LINK));
 
@@ -136,7 +134,7 @@ describe("UiTransitService.getStoredLayout", () => {
   });
 });
 
-describe("UiTransitService.getStoredLayout against the registry revision each request reads", () => {
+describe("ADR 0013 D6: UiTransitService.getStoredLayout against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
   const WAVE_LINK = { ...LINK, id: "wave", actionValue: "wave-run" };
 

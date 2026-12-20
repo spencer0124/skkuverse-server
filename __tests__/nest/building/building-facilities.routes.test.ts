@@ -1,5 +1,3 @@
-// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D1, D2)
-
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../../../src/building/building.document";
@@ -69,7 +67,7 @@ beforeEach(() => {
   catalog.spaces = ROOMS;
 });
 
-describe("GET /building/:skkuId floors[].departments", () => {
+describe("ADR 0025 D1: GET /building/:skkuId floors[].departments", () => {
   it("lists the departments a floor's room names carry, the most common first and at most two", async () => {
     const res = await request(httpServer).get("/building/1");
 
@@ -81,7 +79,7 @@ describe("GET /building/:skkuId floors[].departments", () => {
   });
 });
 
-describe("GET /building/:skkuId facilities", () => {
+describe("ADR 0025 D2: GET /building/:skkuId facilities", () => {
   it("places a printer on 1층 on the floor of that name", async () => {
     catalog.facilities = facilitiesOf(facilityRows().printer);
 
@@ -161,7 +159,7 @@ describe("GET /building/:skkuId facilities", () => {
   });
 });
 
-describe("GET /building/:skkuId departments and facilities against the wire schema", () => {
+describe("ADR 0025 D1, ADR 0025 D2: GET /building/:skkuId departments and facilities against the wire schema", () => {
   it("serves /building/:skkuId as buildingDetail declares, with a department and facilities", async () => {
     const rows = facilityRows();
     catalog.facilities = facilitiesOf(rows.printer, rows.lounge, rows.atmWithoutFloor);

@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D3, D6)
-
 import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
@@ -50,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("rest days stored by npm run data, read by CalendarRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: rest days stored by npm run data, read by CalendarRepository", () => {
   it("reads back revision 1 as its two yearly rest days", async () => {
     await store.create(content, "skku-rest-days", fixtureRestDays(), { by: AUTHOR, now: NOW });
 

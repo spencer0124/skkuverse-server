@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md
-
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -249,7 +247,7 @@ describe("/ui bodies against their wire schemas", () => {
   });
 });
 
-describe("GET /ui/home over other stored layouts", () => {
+describe("ADR 0013 D6: GET /ui/home over other stored layouts", () => {
   let other: NestExpressApplication | undefined;
 
   async function bootHome(layout: Record<string, unknown> | null): Promise<import("http").Server> {
@@ -296,7 +294,7 @@ describe("GET /ui/home over other stored layouts", () => {
   });
 });
 
-describe("GET /ui/home/campus over other stored banners", () => {
+describe("ADR 0013 D6: GET /ui/home/campus over other stored banners", () => {
   let other: NestExpressApplication | undefined;
 
   async function bootCampus(banners: Record<string, unknown> | null): Promise<import("http").Server> {

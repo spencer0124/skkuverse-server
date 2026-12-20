@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
-
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { appPlatformGatesFixture } from "../../__tests__/helpers/app-config/app-platform-gates";
 import { FakeAppConfigRepository } from "../../__tests__/helpers/fakes/app-config/app-config.repository.fake";
@@ -45,7 +43,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("AppConfigService.getConfig", () => {
+describe("ADR 0013 D6: AppConfigService.getConfig", () => {
   it("serves the stored platform gates beside the origins, ending the body at games", async () => {
     const { repository, appConfig } = setup();
     repository.storePlatformGates(appPlatformGatesFixture());

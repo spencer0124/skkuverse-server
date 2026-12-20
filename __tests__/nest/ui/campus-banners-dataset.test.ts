@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D3, D6)
-
 import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
@@ -50,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("campus banners stored by npm run data, read by UiCampusRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: campus banners stored by npm run data, read by UiCampusRepository", () => {
   it("reads back the pushed banners, equal to the data pushed, at its revision", async () => {
     const first = fixtureBanners();
     const pushed = fixtureBanners() as { items: Array<Record<string, unknown>> };

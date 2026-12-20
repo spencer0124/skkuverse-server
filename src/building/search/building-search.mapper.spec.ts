@@ -1,5 +1,3 @@
-// docs/decisions/0025-building-detail-floor-labels-and-facilities.md (D3)
-
 import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../building.document";
 import { toBuildingSearch } from "./building-search.mapper";
 import { BUILDING_SEARCH_LIMIT, SPACE_SEARCH_LIMIT } from "./building-search.rules";
@@ -156,7 +154,7 @@ function facilitySearch(facilities: FacilityDoc[], keyword = "공용") {
   return { keyword, buildings: ranked([]), spaces: ranked([]), facilities };
 }
 
-describe("toBuildingSearch facility hits", () => {
+describe("ADR 0025 D3: toBuildingSearch facility hits", () => {
   it("lists none, and counts none, when the search names no facilities", () => {
     const { data, meta } = toBuildingSearch({ keyword: "x", buildings: ranked([]), spaces: ranked([]) }, ALL_BUILDINGS, "ko");
 

@@ -1,5 +1,3 @@
-// docs/decisions/0013-runtime-data-in-mongodb.md (D3, D6)
-
 import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
@@ -56,7 +54,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("map layer sets stored by npm run data, read by MapLayerSetRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: map layer sets stored by npm run data, read by MapLayerSetRepository", () => {
   it("reads back the pushed sets, each parsed as the server parses it, at their revision", async () => {
     const pushed = fixtureLayerSets();
     pushed.layerSets.push({ ...structuredClone(pushed.layerSets[0]!), layerSetId: "spring-2027", emoji: "🌸" });

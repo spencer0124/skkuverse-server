@@ -1,5 +1,3 @@
-// docs/decisions/0011-test-strategy.md (D6)
-
 const find = jest.fn(() => ({ toArray: jest.fn().mockResolvedValue([]) }));
 const findOne = jest.fn((..._args: unknown[]) => Promise.resolve(null));
 const createIndex = jest.fn((..._args: unknown[]) => Promise.resolve("ok"));
@@ -32,7 +30,7 @@ beforeEach(() => {
   mockLogger.warn.mockClear();
 });
 
-describe("the reads' projections", () => {
+describe("ADR 0011 D6: the reads' projections", () => {
   it("reads one building with only the fields the detail serves, never the writer's bookkeeping", async () => {
     await new BuildingCatalogRepository().findBuildingBySkkuId(7 as SkkuId);
 
@@ -129,7 +127,7 @@ describe("BuildingCatalogRepository parses the buildings and spaces the crawler 
   });
 });
 
-describe("BuildingCatalogRepository.listCafeteriasByBuildNo", () => {
+describe("ADR 0011 D6: BuildingCatalogRepository.listCafeteriasByBuildNo", () => {
   it("reads a building's cafeterias by buildNo, in conspaceCd order, with only the fields the detail shows", async () => {
     await new BuildingCatalogRepository().listCafeteriasByBuildNo("101" as BuildNo);
 
@@ -166,7 +164,7 @@ describe("BuildingCatalogRepository.listCafeteriasByBuildNo parses what the craw
 });
 
 describe("BuildingCatalogRepository.listFacilitiesByBuildNo", () => {
-  it("reads a building's facility rows by buildNo, in conspaceCd order, with only the fields the detail shows", async () => {
+  it("ADR 0011 D6: reads a building's facility rows by buildNo, in conspaceCd order, with only the fields the detail shows", async () => {
     find.mockReturnValueOnce({ toArray: jest.fn().mockResolvedValue([]) });
 
     await new BuildingCatalogRepository().listFacilitiesByBuildNo("101" as BuildNo);
@@ -209,7 +207,7 @@ describe("BuildingCatalogRepository.listFacilitiesByBuildNo", () => {
 });
 
 describe("BuildingCatalogRepository.listConnectionsBySkkuId", () => {
-  it("matches either end and reads only the two ends (connections are hand-authored)", async () => {
+  it("ADR 0011 D6: matches either end and reads only the two ends (connections are hand-authored)", async () => {
     await new BuildingCatalogRepository().listConnectionsBySkkuId(7 as SkkuId);
 
     expect(find.mock.calls[0]).toEqual([

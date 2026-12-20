@@ -1,5 +1,3 @@
-// docs/decisions/0011-test-strategy.md (D6)
-
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -112,7 +110,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("GET /ui/home/campus at the production capture, every banner closed", () => {
+describe("ADR 0011 D6: GET /ui/home/campus at the production capture, every banner closed", () => {
   it.each<Lang>(["ko", "en", "zh"])("answers in %s the bytes and ETag production served, cacheable by the client alone", async (lang) => {
     const res = await request(capturedApp.getHttpServer()).get("/ui/home/campus").set("Accept-Language", lang);
 
@@ -124,7 +122,7 @@ describe("GET /ui/home/campus at the production capture, every banner closed", (
   });
 });
 
-describe("GET /ui/home/campus on 2026-10-01, every banner open", () => {
+describe("ADR 0011 D6: GET /ui/home/campus on 2026-10-01, every banner open", () => {
   it("reads 28 banners, each with a Korean-only alt, closing at the end of 2026-10-02 KST", () => {
     const banners = fixtureBanners();
 
