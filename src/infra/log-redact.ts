@@ -1,11 +1,7 @@
-/**
- * QUIRK(pino-http): its default serializer logs every header, so a header, query value or error field is
- * logged only if named here.
- */
+// pino-http's default serializer logs every header, so a header, query value or error field is logged only if named here.
 import { stdSerializers } from "pino";
 import type { IncomingMessage } from "http";
 
-// WHY: not x-app-version or x-platform: customProps logs them as top-level appVersion / platform.
 export const LOGGED_REQUEST_HEADERS = [
   "user-agent",
   "accept-language",
@@ -17,15 +13,13 @@ const SECRET_PARAM = /key|token|secret|password|passwd|signature|sig$|auth|sessi
 
 const REDACTED = "[REDACTED]";
 
-// QUIRK(seoul-open-api): Seoul's open APIs take the key as the path segment before the response type
+// Seoul's open APIs take the key as the path segment before the response type
 // (`<host>/<prefix>/<key>/json/<service>/...`), where no parameter name shows it.
 const PATH_KEY_HOST = /(^|\.)seoul\.go\.kr$/i;
 const RESPONSE_TYPE_SEGMENT = /^(json|xml|xmlf|xls|xlsf)$/i;
 
-/**
- * QUIRK(axios): an error carries its request config (headers with cookies, a URL with a service key)
- * under `config`, and the raw socket objects under `request` / `response`.
- */
+// An axios error carries its request config (headers with cookies, a URL with a service key) under `config`,
+// and the raw socket objects under `request` / `response`.
 const DROPPED_ERROR_KEYS = new Set(["config", "request", "response", "headers"]);
 
 const MAX_ERROR_DEPTH = 4;
@@ -79,10 +73,8 @@ interface LoggedRequest {
   headers: Record<string, string>;
 }
 
-/**
- * QUIRK(pino-http): the serializer gets a wrapped request whose `raw` is the Express request, and `ip`
- * (resolved through `trust proxy`) is only on the raw one.
- */
+// pino-http's serializer gets a wrapped request whose `raw` is the Express request, and `ip` (resolved through
+// `trust proxy`) is only on the raw one.
 export function serializeRequest(req: {
   id?: unknown;
   method?: string;
@@ -136,7 +128,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 }
 
-// QUIRK(pino): stdSerializers.err serializes any field that holds a string `message` as an error, adding `type` and
+// pino's stdSerializers.err serializes any field that holds a string `message` as an error, adding `type` and
 // `stack`, so each plain-object field it kept is put back as it is, scrubbed the same way.
 export function serializeError(err: unknown): unknown {
   if (!(err instanceof Error)) return err;
@@ -149,7 +141,6 @@ export function serializeError(err: unknown): unknown {
   return base;
 }
 
-// WHY: a second line of defence for objects logged by hand (`logger.info({ headers })`).
 export const REDACT_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",

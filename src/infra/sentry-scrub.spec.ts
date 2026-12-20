@@ -1,11 +1,3 @@
-/**
- * No service key reaches Sentry through an outgoing call's URL: not in the
- * breadcrumb the SDK records for each call (`data.url`, its query already cut
- * off), and not in an event's message, exception values or breadcrumb
- * messages, where an error that quotes its request URL would carry it.
- * A heartbeat ping URL is a credential in its path: its outgoing-call
- * breadcrumb is dropped and a quoted copy loses its path.
- */
 import type { Breadcrumb, ErrorEvent } from "@sentry/nestjs";
 import { scrubBreadcrumb, scrubEvent } from "./sentry-scrub";
 

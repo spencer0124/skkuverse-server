@@ -1,12 +1,3 @@
-/**
- * What `maskUrl` keeps of an outbound or inbound URL before it is logged or
- * sent to Sentry: no service key, wherever the upstream wants it. A query key
- * is caught by its parameter name; Seoul's open APIs take the key as a path
- * segment instead (`/api/subway/<key>/json/...`), which a name rule never sees.
- * What `serializeError` keeps of an upstream failure: the upstream, the code it
- * answered with and the kind of failure, so the log line alone tells an outage
- * from a refused key or a spent quota.
- */
 import { maskUrl, serializeError } from "./log-redact";
 import { UpstreamError } from "./upstream.error";
 

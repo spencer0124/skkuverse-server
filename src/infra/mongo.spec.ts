@@ -1,9 +1,3 @@
-/**
- * mongoCollection opens a named collection on the shared client, and
- * ensureIndexesAtBoot retries index setup with a growing wait, logs the outcome
- * under its scope, and never fails the boot. Only roles that run pollers create
- * indexes; an api replica writes nothing at boot (ADR 0012).
- */
 jest.mock("./logger", () => ({
   __esModule: true,
   default: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -25,7 +19,7 @@ beforeEach(() => {
   jest.useRealTimers();
 });
 
-describe("mongoCollection", () => {
+describe("mongoCollection (ADR 0012)", () => {
   it("opens the named collection of the named database", () => {
     // Act & Assert
     expect(mongoCollection("building_dev", "spaces")).toEqual({ name: "spaces" });

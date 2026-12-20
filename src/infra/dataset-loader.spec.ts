@@ -1,15 +1,3 @@
-/**
- * createDatasetLoader: the read contract of ADR 0013 D6 that every dataset
- * reader shares. A value is served for
- * DATASET_CACHE_TTL_MS and reloaded after; a reload that fails inside
- * DATASET_STALE_WINDOW_MS serves the last value; with no good value, a load
- * that finds nothing or fails to read answers the caller's unavailable error,
- * remembered for one TTL with CACHE on, and a read failure is logged once per
- * failed load, throttled. Any other error is a fault and passes through as itself.
- *
- * The cached loader reads `Date.now()`, so time moves with Jest's fake system
- * time and the injected clock together.
- */
 jest.mock("./logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { DATASET_CACHE_TTL_MS, DATASET_STALE_WINDOW_MS } from "../shared/dataset.constants";
@@ -46,7 +34,6 @@ const moveTo = (ms: number) => {
   jest.setSystemTime(ms);
 };
 
-// WHY: like a repository, each failed read throws a new read error around the driver's; a fault is thrown as itself.
 let stored: { value: string | null; failWith: Error | null; fault: Error | null };
 let loadCount: number;
 const load = async (): Promise<string | null> => {
@@ -78,7 +65,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("createDatasetLoader", () => {
+describe("createDatasetLoader (ADR 0013, D6)", () => {
   it("serves a value for one TTL and reloads it after", async () => {
     // Arrange
     const loader = createDatasetLoader(datasetOptions);

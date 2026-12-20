@@ -1,14 +1,3 @@
-/**
- * describeMissingRequired() resolves each required value the way
- * src/infra/config.ts does. The api.hsscNew entry is the only one resolved
- * through apiUrl() (DEV preferred, PROD as fallback) rather than read straight
- * off process.env: reading API_HSSC_NEW_PROD directly would crash the Nest
- * validator in Development mode when a dev sets only API_HSSC_NEW_DEV, a
- * config src/infra/config.ts accepts.
- *
- * Each scenario sets env, then loads the module fresh with
- * jest.isolateModules().
- */
 import { OVERLAY_ENTRY, overlayResolveErrors } from "../perimeter/perimeter-overlay.rules";
 import { envRole, isPollingRole, listMalformedRequired, listMissingRequired, requiredValues, roleErrors, ROLES, validateEnv } from "./required-env";
 
@@ -47,9 +36,6 @@ function hsscMissing(missing: string[]): boolean {
 }
 
 describe("describeMissingRequired api.hsscNew matches src/infra/config.ts apiUrl()", () => {
-  // Baseline: jest.setup.ts defines all other required vars, so api.hsscNew is
-  // the only entry that flips based on the HSSC env we control here.
-
   it("Development with only API_HSSC_NEW_DEV set → NOT missing (src/infra/config.ts accepts it)", () => {
     // Act & Assert
     withEnv(
@@ -100,7 +86,7 @@ describe("describeMissingRequired api.hsscNew matches src/infra/config.ts apiUrl
     withEnv(
       {
         NODE_ENV: "production",
-        USE_PROD_API: undefined, // production forces USE_PROD_API
+        USE_PROD_API: undefined,
         API_HSSC_NEW_PROD: "http://hssc-prod",
         API_HSSC_NEW_DEV: undefined,
       },
@@ -164,7 +150,6 @@ describe("validateEnv refuses an unknown ROLE", () => {
 });
 
 describe("describeMissingRequired DATA_GO_KR_SERVICE_KEY", () => {
-  // The GBIS seat poller cannot call getBusLocationListv2 without it, and there is no default.
   it("reports DATA_GO_KR_SERVICE_KEY as missing when it is unset", () => {
     // Arrange
     const saved = process.env.DATA_GO_KR_SERVICE_KEY;
@@ -233,13 +218,11 @@ describe("listMissingRequired checks only the values the role needs", () => {
     expect(missingIn(role, "TMAP_APP_KEY")).toEqual(missing);
   });
 
-  // WHY: the overview route answers a fixed stub, so no role reads the ai's address.
   it.each(["api", "combined", "poller"])("without AI_API_URL, ROLE=%s misses nothing", (role) => {
     // Act & Assert
     expect(missingIn(role, "AI_API_URL")).toEqual([]);
   });
 
-  // WHY: the shared push token is retired with the internal push routes (ADR 0020, D6); the secret store drops it one release later.
   it.each(["api", "combined", "poller"])("without MINIAPP_PUSH_TOKEN, ROLE=%s misses nothing", (role) => {
     // Act & Assert
     expect(missingIn(role, "MINIAPP_PUSH_TOKEN")).toEqual([]);
@@ -261,7 +244,6 @@ describe("listMissingRequired checks only the values the role needs", () => {
 });
 
 describe("requiredValues MONGO_CONTENT_DB_NAME", () => {
-  // The content database holds the datasets every replica serves and the poller may later write (ADR 0013).
   it.each([
     ["production", "skku_content"],
     ["development", "skku_content_dev"],
@@ -285,7 +267,6 @@ describe("requiredValues MONGO_CONTENT_DB_NAME", () => {
 });
 
 describe("listMalformedRequired SEOUL_BUS_SERVICE_KEY", () => {
-  // A raw base64 key splits the TOPIS query string, and TOPIS rejects it as if it were down.
   const FIXED_KEY = "FAKEseoulBusServiceKeyForTestsOnlyNotARealKey0000%2BFAKE%2Fseoul%2Bbus%2Ftest0key%3D%3D";
   const envWithKey = (role: string | undefined, key: string | undefined): NodeJS.ProcessEnv => {
     const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "development", PERIMETER_MODE: "local-dev", ROLE: role };
@@ -359,17 +340,13 @@ describe("validateEnv refuses an invalid perimeter mode or host", () => {
   });
 });
 
-// WHY: one object for every case: Jest keeps the first export a mock factory returned, so each case refills it.
 const mockedEntry: Record<string, unknown> = {};
 
-/** validateEnv from a fresh module registry whose overlay entry is synthetic: the LocalDev classes, with `overrides`. */
 function validateWithEntry(overrides: Record<string, unknown>, env: NodeJS.ProcessEnv): void {
   let validate: typeof validateEnv | undefined;
   for (const key of Object.keys(mockedEntry)) delete mockedEntry[key];
   jest.isolateModules(() => {
-    // WHY: virtual only when no entry resolves: Jest keys a mock of a file that exists by its resolved path.
     jest.doMock(OVERLAY_ENTRY, () => mockedEntry, { virtual: overlayResolveErrors().length > 0 });
-    // WHY: the ports and classes from the same registry, so the classes extend the ports validateEnv checks against.
     const ports = require("../perimeter/perimeter.ports") as typeof import("../perimeter/perimeter.ports");
     const localDev = require("../perimeter/local-dev/perimeter-classes") as typeof import("../perimeter/local-dev/perimeter-classes");
     Object.assign(mockedEntry, { portsVersion: ports.PERIMETER_PORTS_VERSION, classes: localDev.LOCAL_DEV_CLASSES, settingsErrors: () => [] }, overrides);
@@ -406,11 +383,9 @@ describe("validateEnv loads the overlay entry in overlay mode", () => {
   });
 });
 
-/** validateEnv from a fresh module registry in which the overlay entry does not resolve, as in a public checkout. */
 function validateWithoutEntry(env: NodeJS.ProcessEnv): void {
   let validate: typeof validateEnv | undefined;
   jest.isolateModules(() => {
-    // WHY: Jest maps a missing entry to the stand-in (jest.config.js), so only the resolve check can say it is gone.
     jest.doMock("../perimeter/perimeter-overlay.rules", () => ({
       ...jest.requireActual("../perimeter/perimeter-overlay.rules"),
       overlayResolveErrors: () => ["PERIMETER_MODE=overlay needs its implementation entry, which does not resolve (synthetic)"],
@@ -425,7 +400,6 @@ function validateWithoutEntry(env: NodeJS.ProcessEnv): void {
 }
 
 describe("validateEnv names a missing overlay entry first", () => {
-  // WHY: a checkout without the overlay also lacks the values only the overlay reads, and those are not the cause.
   it.each([
     ["production", { NODE_ENV: "production", HOST: "0.0.0.0" }],
     ["development", { NODE_ENV: "development", HOST: "127.0.0.1" }],
@@ -440,7 +414,6 @@ describe("validateEnv names a missing overlay entry first", () => {
 });
 
 describe("requiredValues PERIMETER_SETTINGS", () => {
-  // WHY: the overlay's rate-limit policy reads its limits from it, and every role constructs every class (ADR 0023, D4).
   const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
 
   it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {
@@ -477,7 +450,6 @@ describe("requiredValues PERIMETER_SETTINGS", () => {
 });
 
 describe("requiredValues PERIMETER_SETTINGS_QUOTAS", () => {
-  // WHY: the overlay's push quota reads this section, and every role constructs every class (ADR 0023, D4).
   const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
 
   it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {
@@ -505,7 +477,6 @@ describe("requiredValues PERIMETER_SETTINGS_QUOTAS", () => {
 });
 
 describe("requiredValues PERIMETER_SETTINGS_ACCESS", () => {
-  // WHY: the overlay's access policy reads this section, and every role constructs every class (ADR 0023, D4).
   const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
 
   it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {
@@ -533,7 +504,6 @@ describe("requiredValues PERIMETER_SETTINGS_ACCESS", () => {
 });
 
 describe("requiredValues PERIMETER_SETTINGS_SERVICES", () => {
-  // WHY: the overlay's authenticator and access policy read this section, and every role constructs every class (ADR 0023, D4).
   const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
 
   it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {
@@ -561,7 +531,6 @@ describe("requiredValues PERIMETER_SETTINGS_SERVICES", () => {
 });
 
 describe("requiredValues PERIMETER_SETTINGS_USAGE", () => {
-  // WHY: the overlay reads this section, and every role constructs every class (ADR 0023, D4).
   const production = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({ ...process.env, NODE_ENV: "production", SENTRY_DSN: "disabled", HOST: "0.0.0.0", ...env });
 
   it.each(["api", "poller", "combined"])("is required in overlay mode for ROLE=%s", (role) => {

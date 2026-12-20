@@ -10,8 +10,7 @@ export function mongoCollection<T extends Document>(dbName: string, name: string
 export interface EnsureIndexesOptions {
   attempts?: number;
   backoffMs?: number;
-  // WHY: "error" where a hot read hints the index: without it every such read fails its hint (a 500), it never
-  // falls back to a full scan.
+  // A read that hints an index fails when the index is missing, with no fallback to a full scan.
   failLevel?: "warn" | "error";
 }
 
@@ -47,15 +46,11 @@ async function runIndexSetup(
 
 const nextTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-// WHY: never fails the boot, and holds it for one turn of the event loop at most: Nest awaits each
-// module's hooks in turn, so waiting on Atlas would add one timeout per module. A setup still waiting
-// on the database finishes in the background and logs its outcome then (ADR 0010, D2).
 export function ensureIndexesAtBoot(
   scope: string,
   create: () => Promise<unknown>,
   options: EnsureIndexesOptions = {},
 ): Promise<void> {
-  // WHY: an api replica writes nothing at boot; the poller, in every deploy, ensures each index (ADR 0012, D3).
   if (!isPollingRole(envRole(process.env))) return Promise.resolve();
   return Promise.race([runIndexSetup(scope, create, options), nextTurn()]);
 }

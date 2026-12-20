@@ -1,13 +1,10 @@
 import type { LoggerService } from "@nestjs/common";
 import logger from "./logger";
 
-// WHY: Nest announces every module and route at boot, over a hundred lines; they drop to debug.
 const BOOT_CHATTER = new Set(["InstanceLoader", "RoutesResolver", "RouterExplorer"]);
 
-/**
- * QUIRK(nest): the context is the last string argument, and a multi-line one is the stack of
- * error(message, stack), not a context.
- */
+// Nest passes the context as the last string argument, and a multi-line one is the stack of
+// error(message, stack), not a context.
 function split(params: unknown[]): { context?: string; rest: unknown[] } {
   const last = params[params.length - 1];
   if (typeof last === "string" && !last.includes("\n")) {

@@ -1,6 +1,3 @@
-/**
- * A media URL names an object on the media host: a look-alike host is refused.
- */
 import { isMediaUrl } from "./media-url";
 
 describe("isMediaUrl", () => {

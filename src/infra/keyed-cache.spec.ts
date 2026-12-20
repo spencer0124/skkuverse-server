@@ -1,7 +1,3 @@
-/**
- * KeyedCache: TTL, eviction, and the entry replacement that keeps a later
- * request from being answered with an earlier request's input.
- */
 import { KeyedCache } from "./keyed-cache";
 
 afterEach(() => jest.useRealTimers());
@@ -41,14 +37,12 @@ describe("KeyedCache", () => {
 });
 
 describe("KeyedCache.get with CACHE=off", () => {
-  // Every other createCachedLoader passes through under CACHE=off; this one is
-  // exempt, because a keyed load costs more than staleness does.
   const config = require("./config");
   afterEach(() => {
     config.cache.enabled = true;
   });
 
-  it("still answers a repeated key from the cache", async () => {
+  it("still answers a repeated key from the cache, since a keyed load costs more than staleness does", async () => {
     // Arrange
     config.cache.enabled = false;
     const cache = new KeyedCache<string>(60_000, 10, "test.keyed");

@@ -1,18 +1,3 @@
-/**
- * The first-party mini app origins and the mini app that owns each one
- * (ADR 0013, D2). The owner is a trust decision held in
- * code, not in the registry dataset: the app opens any URL on the origin in
- * that mini app's shell, with the bridge. So the record is spelled out here,
- * and the origin list the bridge, the manifest pollers and the registry
- * checks read is its keys, in the same order /app/config has always served.
- *
- * The first-party game origins (skkuverse-app add-game-factory design D2) are
- * a second trust list: each is `https://<id>.game.skkuverse.com`, owned by the
- * game of that id, and in no list a mini app's page is trusted through (the
- * bridge, the mini-app owners), so no game page ever gets a mini-app grant.
- * CORS is ORIGIN_TRUST's (ADR 0023, D5): its game cases are tested beside its
- * implementations in src/perimeter/.
- */
 import {
   BRIDGE_ORIGINS,
   FIRST_PARTY_MINIAPP_ORIGINS,
@@ -20,7 +5,7 @@ import {
   MINIAPP_ID_BY_FIRST_PARTY_ORIGIN,
 } from "./origins";
 
-describe("MINIAPP_ID_BY_FIRST_PARTY_ORIGIN", () => {
+describe("MINIAPP_ID_BY_FIRST_PARTY_ORIGIN (ADR 0013, D2; ADR 0023, D5)", () => {
   it("maps each first-party origin to the mini app that owns it", () => {
     // Act & Assert
     expect(MINIAPP_ID_BY_FIRST_PARTY_ORIGIN).toEqual({
@@ -57,8 +42,6 @@ describe("FIRST_PARTY_MINIAPP_ORIGINS", () => {
 describe("BRIDGE_ORIGINS", () => {
   it("bridges the web view and every first-party mini app but the closed ESKARA 2026 site", () => {
     // Act & Assert
-    // The festival closed on 2026-10-09: its origin keeps its owner, so a link to it still opens in the
-    // eskara-2026 shell, but no page it serves may call native code any more.
     expect(BRIDGE_ORIGINS).toEqual([
       "https://webview.skkuverse.com",
       "https://mukja.mini.skkuverse.com",

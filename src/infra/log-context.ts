@@ -1,7 +1,3 @@
-/**
- * WHY: services log through the `logger` singleton, not `req.log`, so the request middleware opens
- * this scope and the logger's mixin copies it into every line; a line without reqId ran outside a request.
- */
 import { AsyncLocalStorage } from "async_hooks";
 
 export interface LogContext {

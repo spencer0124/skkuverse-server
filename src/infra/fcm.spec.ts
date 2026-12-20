@@ -1,14 +1,3 @@
-/**
- * postToFcmFunction under each PUSH_DELIVERY value.
- *
- * Suppressed is the development default, and the only thing between a local
- * `npm run dev` and every real subscriber of a topic: the development config
- * points at the Cloud Function production uses. So "suppressed" must mean the
- * function is never called — not called with a flag, not called and ignored.
- *
- * The guard holds only while postToFcmFunction is the one way out, so the last
- * test fails if any other file in src/ reads the function URL or key.
- */
 import fs from "fs";
 import path from "path";
 import config from "./config";
@@ -114,9 +103,6 @@ describe("postToFcmFunction with PUSH_DELIVERY=live", () => {
 });
 
 describe("postToFcmFunction is the only way to the Cloud Function", () => {
-  // Where the URL and key may appear in code: read from env and validated
-  // (config.ts, required-env.ts) and used (fcm.ts). A fetch to the
-  // function anywhere else would bypass PUSH_DELIVERY. Specs are not code.
   const allowed = new Set(["infra/config.ts", "infra/required-env.ts", "infra/fcm.ts"]);
   const reference = /\bfunctionUrl\b|\bFCM_FUNCTION_URL\b|\bFCM_API_KEY\b|push\.apiKey\b/;
 

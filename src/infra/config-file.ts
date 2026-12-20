@@ -1,6 +1,5 @@
 import type { z } from "zod";
 
-// WHY: an error map words each issue from its full path, for a file whose messages name an entry by its id.
 export interface WordedConfigFile {
   label: string;
   error: z.core.$ZodErrorMap;

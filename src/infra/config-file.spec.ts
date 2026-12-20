@@ -1,8 +1,3 @@
-/**
- * parseConfigFile, which every committed config file is parsed through: it
- * returns the parsed value, and a failed parse throws one line that starts
- * with the file's label and names each path, the root as `root`.
- */
 import { z } from "zod";
 import { parseConfigFile } from "./config-file";
 

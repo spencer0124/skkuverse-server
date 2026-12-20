@@ -1,11 +1,3 @@
-/**
- * createCachedLoader: a single-flight TTL cache that never stores a failure,
- * can answer from an expired value inside its stale window while it reloads,
- * backs off one TTL after a failed reload, ignores a load that started before
- * clear(), and loads on every get() when CACHE=off. With serveStale
- * "on-reload-failure" a read past the TTL waits for the reload, and the stale
- * window only covers a failed one, so the TTL is the freshness bound.
- */
 jest.mock("./logger", () => ({
   __esModule: true,
   default: { warn: jest.fn(), info: jest.fn(), error: jest.fn() },
@@ -27,10 +19,8 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** Lets a reload nobody awaits run to completion. */
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-/** A load whose resolution the test controls. */
 function deferred<T>() {
   let resolve!: (v: T) => void;
   let reject!: (e: unknown) => void;
@@ -97,7 +87,6 @@ describe("createCachedLoader", () => {
 
     // Act & Assert
     await expect(cache.get()).rejects.toThrow("down");
-    // The very next call retries — the rejection was not stored.
     await expect(cache.get()).resolves.toBe("a");
     expect(load).toHaveBeenCalledTimes(2);
   });
@@ -140,7 +129,6 @@ describe("createCachedLoader", () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toMatchObject({ event: "cache.reload_failed", cache: "places" });
 
-    // Inside the back-off window: no new load, no new warning.
     now += 4_999;
     await expect(cache.get()).resolves.toBe("a");
     await settle();
@@ -166,8 +154,6 @@ describe("createCachedLoader", () => {
     now += 5_000;
 
     // Act & Assert
-    // The reload is still pending, yet every caller is answered right away —
-    // a slow or unreachable database never holds a request inside the window.
     await expect(cache.get()).resolves.toBe("a");
     await expect(cache.get()).resolves.toBe("a");
     expect(load).toHaveBeenCalledTimes(2);
@@ -212,12 +198,12 @@ describe("createCachedLoader", () => {
     });
 
     await cache.get();
-    now += 63_000; // stale, 2 s left on the bound
+    now += 63_000;
 
     // Act & Assert
     await expect(cache.get()).resolves.toBe("a");
     await settle();
-    now += 2_000; // back-off would run to +5 s, but the bound ends here
+    now += 2_000;
     await expect(cache.get()).rejects.toThrow("down");
   });
 
@@ -328,11 +314,6 @@ describe("createCachedLoader with serveStale on-reload-failure", () => {
   });
 });
 
-/**
- * CACHE=off, the development default: a _dev database change must show on the
- * next request, so every get() loads. A loader marked keepWhenCacheOff (the
- * mini-app manifests) keeps caching.
- */
 describe("createCachedLoader with CACHE=off", () => {
   beforeEach(() => {
     config.cache.enabled = false;
