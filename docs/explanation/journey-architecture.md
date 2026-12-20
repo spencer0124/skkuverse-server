@@ -3,7 +3,7 @@ title: Journey Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -57,18 +57,6 @@ flowchart LR
   svc -->|planOption, toServedRoute, cached per route and language| route["GET /journey/routes"]
   route -->|routes| screen["app: route planner"]
 ```
-
-| Field | App use |
-| --- | --- |
-| `routes[].from`, `to`, `name` | The planner's two ends and its title |
-| a place's `action` | A tap opens the map at that place |
-| `options[].status`, `reason`, `nextServiceAt` | Whether an option runs now; an ended or not-started one shows its next departure (a reason the app does not know reads as ended) |
-| `options[].leaveAt`, `arriveAt` | When to leave and when the option arrives, counted against `meta.serverNow` |
-| `legs[].kind`, `mode`, `label`, `icon`, `color` | Each leg's row; an unknown kind draws from these alone |
-| `legs[].board`, `alight`, `later`, `waitSec`, `basis` | A ride's calls, its next catchable calls and its certainty, an estimate shown as approximate |
-| `legs[].upcoming` | The next departures at a ride's board stop from now, shown as minutes away |
-| `legs[].stops` | The stops a ride passes, collapsed to a count and expanded to their names; null where unknown |
-| `legs[].path` | A walk's line on the map |
 
 ## Invariants
 

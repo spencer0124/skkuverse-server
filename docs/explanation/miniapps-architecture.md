@@ -3,7 +3,7 @@ title: Miniapps Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -72,18 +72,6 @@ flowchart LR
   r2 --> shellScreen["app: mini-app screen"]
   r3 --> feed["app: MiniAppFeedSection, MiniAppFeedScreen"]
 ```
-
-What the app reads, from `skkuverse-app/apps/mobile/src/features/web/web.schema.ts` and `skkuverse-app/apps/mobile/src/features/web/feed/feed.rules.ts`:
-
-| Field | App use |
-| --- | --- |
-| `/miniapps` `miniApps` | The home grid tiles, ordered by `order`; `hidden` keeps an entry off the grid but resolvable |
-| `/miniapps` `shortName`, `name` | The tile label, and the feed screen's title |
-| `/miniapps` `homeLogo`, `shellLogo` | The tile, and the shell's title pill and info sheet |
-| `/miniapps` `version` | Parsed, not gated on |
-| `/miniapps/:id` `startUrl`, `shell` | The mini-app screen opens the start URL inside the shell |
-| `/miniapps/:id` `verified`, `description`, `relatedLinks`, `noticeBanner` | The page-info sheet |
-| `/miniapps/:id/notifications` | The feed card and screen; an entry without a parseable `sentAt` is skipped |
 
 ## Invariants
 

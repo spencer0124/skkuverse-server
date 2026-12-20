@@ -3,7 +3,7 @@ title: App Config Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -47,18 +47,6 @@ flowchart LR
   route -->|miniapps.origins| open["app: openWebView routing"]
   route -->|games.origins| games["app: game host"]
 ```
-
-What the app reads, from `skkuverse-app/packages/shared/src/schema/app-config.schema.ts` (`parseAppConfig`) and its callers:
-
-| Field | App use |
-| --- | --- |
-| `ios.minVersion`, `android.minVersion` | The current platform's entry gates boot: below it, `InitGate` shows `ForceUpdateScreen` |
-| `ios.minOsVersion`, `android.minOsVersion` | Below it, the gate lets the user through: the store cannot install the required build there |
-| `ios.updateUrl`, `android.updateUrl` | The `ForceUpdateScreen` button opens it; `null` leaves the button inert |
-| `webview.bridgeOrigins` | The allowlist every bridge message is checked against, in the web view and the mini-app shell |
-| `miniapps.origins` | `openWebView` sends a URL on one of these origins to that mini app's shell |
-| `web.origin` | Parsed and cached, not read |
-| `games.origins` | Served and not read: the hosted game screen will check each game message's origin against it, and `openWebView` will send a URL on one of these origins to the game host |
 
 ## Invariants
 

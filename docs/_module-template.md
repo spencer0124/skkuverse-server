@@ -14,10 +14,10 @@ audience: internal
 <!--
 The skeleton of docs/explanation/<module>-architecture.md (`ADR 0010, D14`). Copy it, then:
 - keep exactly these six sections in this order, and no deeper heading; a section with nothing to say holds the line None.
-- keep only the three tables below; field-by-field reference belongs in the generated contracts and reference docs
+- keep only the two tables below; field-by-field reference belongs in the generated contracts and reference docs
 - cite a value by its constant's name, never the number; say what holds now, not what changed
 - stay under the line cap; split a longer explanation into another doc and link it from Related
-- an app-facing module keeps the Field and App use table; a module with no client-facing route deletes it
+- say what the module serves, never which client screen reads it or which client file parses it (`ADR 0026`)
 - every backticked name in a Not cell goes into the module's id-denylist block in eslint.config.js; a word wrong only in prose has no backticks
 -->
 
@@ -41,12 +41,7 @@ What the module owns and what it only mirrors, in two or three sentences.
 flowchart LR
   upstream["<upstream>"] -->|<what flows>| coll[("<collection>")]
   coll -->|<repository or service>| route["<METHOD> <path>"]
-  route -->|<field read>| screen["app: <Screen>"]
 ```
-
-| Field | App use |
-| --- | --- |
-| `<field>` | <the app screen that renders it, or served and not rendered> |
 
 ## Invariants
 

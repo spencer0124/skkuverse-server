@@ -3,7 +3,7 @@ title: Meals Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-10-24
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -51,14 +51,6 @@ flowchart LR
   msvc -->|toDailyMeals| mroute["GET /meals"]
   mroute -->|daily meals| screen
 ```
-
-| Field | App use |
-| --- | --- |
-| `cafeterias[].id` | The key of a cafeteria card, and the building sheet's link into the screen |
-| `cafeterias[].name`, `campus`, `building`, `floor` | The cafeteria card's header and the link to the building's sheet by `building.skkuId` |
-| `cafeterias[].meals[].code` | The meal tabs: only the codes some cafeteria serves that day |
-| `meals[].corners[]` | The corner rows: `isFixedMenu` folds a standing board apart, `needsReview` shows `rawText` instead of `items`, `likes` is shown only |
-| `corners[].items[]` | The menu lines: name, price, set dishes, quantity, priced options and tags |
 
 ## Invariants
 

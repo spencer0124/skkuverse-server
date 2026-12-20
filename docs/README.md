@@ -3,7 +3,7 @@ title: Docs Index & Conventions
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-18
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -76,11 +76,11 @@ Production configuration and data are kept outside this repository.
 
 | Document | Summary |
 | --- | --- |
-| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices`, `/v2/notices` and their routes serve, the crawler documents, link previews and tab files they read, the push dispatch, and which app screen reads which field |
-| [map-architecture.md](explanation/map-architecture.md) | What `/map/config` and the three overlay routes serve, the `map-layer-sets` dataset and the collections they read, the glossary, and which app screen reads which field |
+| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices`, `/v2/notices` and their routes serve, the crawler documents, link previews and tab files they read, and the push dispatch |
+| [map-architecture.md](explanation/map-architecture.md) | What `/map/config` and the three overlay routes serve, the `map-layer-sets` dataset and the collections they read, and the glossary |
 | [web-origins.md](explanation/web-origins.md) | Why every first-party host is a constant in `src/infra/origins.ts`, bridge vs CORS, the first-party mini-app table, and why the web view and media URL checks are strict |
 | [bus-architecture.md](explanation/bus-architecture.md) | What `/bus` and its routes serve, the pollers, timetables and estimates behind them, and which app screen reads which field |
-| [building-architecture.md](explanation/building-architecture.md) | What `src/building/` mirrors from SKKU's campus map, what each id means, the three routes, and which app screen reads which field |
+| [building-architecture.md](explanation/building-architecture.md) | What `src/building/` mirrors from SKKU's campus map, what each id means, and the three routes |
 | [app-config-architecture.md](explanation/app-config-architecture.md) | What `GET /app/config` tells the app at boot: the version gate and minimum OS per platform and the origins it may trust |
 | [health-architecture.md](explanation/health-architecture.md) | What `/health` and `/health/ready` answer, who probes them, and what a 503 means |
 | [meals-architecture.md](explanation/meals-architecture.md) | What `src/meals/` serves for the cafeteria-menu screen: the cafeterias it lists and where they come from, and the daily menus it reads from skkuverse-crawler on `GET /meals` |
@@ -88,8 +88,8 @@ Production configuration and data are kept outside this repository.
 | [journey-architecture.md](explanation/journey-architecture.md) | What `GET /journey/routes` plans for the route planner, the `journey-routes` dataset it reads, the doors departures come through and how each cited place resolves |
 | [subway-architecture.md](explanation/subway-architecture.md) | What `src/subway/` serves about the stations nearest the two campuses, how a station is identified, where its data comes from, and what adding a station or a provider touches |
 | [ui-architecture.md](explanation/ui-architecture.md) | What `/ui/home` and its four siblings serve, the datasets and modules they read, and which app screen reads which field |
-| [miniapps-architecture.md](explanation/miniapps-architecture.md) | What `/miniapps` and its routes serve, the registry and manifests they read, the broadcast feed and its send path, and which app screen reads which field |
-| [games-architecture.md](explanation/games-architecture.md) | What `/games` and `/games/:id` serve: the registry of hosted games, which says only whether and where the app may open each one, and which app screen reads which field |
+| [miniapps-architecture.md](explanation/miniapps-architecture.md) | What `/miniapps` and its routes serve, the registry and manifests they read, and the broadcast feed and its send path |
+| [games-architecture.md](explanation/games-architecture.md) | What `/games` and `/games/:id` serve: the registry of hosted games, which says only whether and where the app may open each one |
 
 ### decisions (ADR)
 
@@ -118,6 +118,7 @@ Production configuration and data are kept outside this repository.
 | [0023-perimeter-ports.md](decisions/0023-perimeter-ports.md) | accepted |
 | [0024-places-same-event-fold.md](decisions/0024-places-same-event-fold.md) | accepted |
 | [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | accepted |
+| [0026-keep-no-record-of-app-api-use.md](decisions/0026-keep-no-record-of-app-api-use.md) | accepted |
 
 ### plans (work queues)
 

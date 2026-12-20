@@ -3,7 +3,7 @@ title: Subway Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-10
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -124,13 +124,6 @@ flowchart LR
   history --> predictions[("subway_predictions")]
   predictions -->|SubwayHistoryRepository| report["GET /internal/subway/accuracy"]
 ```
-
-| Field | App use |
-| --- | --- |
-| `station` | The station's slug, its name in the request language and its `coords`, the camera point the app opens the station's sheet on over the shared map, null with none; served and not rendered yet |
-| `lines` | One entry per platform in the station's order: the line display data, the `platformId`, and the platform's own `generatedAt` (when its arrivals were computed, for a staleness label; the request time when the timetable alone is served) and directions; served and not rendered yet |
-| `directions` | Up then down, each with its name, `previousStation` and `nextStation` in the request language and at most `MAX_TRAINS_PER_DIRECTION` trains; served and not rendered yet |
-| `trains[]` | [ADR 0022](../decisions/0022-journey-and-call-spec.md)'s call plus `trainNo`: the instants the app counts down to against the server's clock (`meta.serverNow`), the basis (the stored source renamed), the status and stops away from the stored position (`toCallStatus`, `toCallStopsAway`), the run, the headsign and the first, last and express flags; the neighbor stations stay on the direction |
 
 The root holds the module file, which binds the rate limiter for `subway`, the network (`SUBWAY_LINES`, `SUBWAY_STATIONS` and `SUBWAY_NETWORK` in `.constants`, `subwayNetwork`, `toNetworkIssues`, `toSubwayLine`; `subwayRegistryFile`, the shape of the registry the network and the topology join into), the provider seam (`SubwayProvider` and the shapes it hands over in `src/subway/subway.types.ts`) and `SubwayRepository`, which the tracker writes and the route reads. Everything after the seam does not depend on the provider: merging, delay, estimates, the stored state and the response.
 

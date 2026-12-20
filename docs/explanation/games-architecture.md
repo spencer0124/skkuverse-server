@@ -3,7 +3,7 @@ title: Games Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-10-22
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -40,14 +40,6 @@ flowchart LR
   r1 --> resolve["app: game id resolution"]
   r2 --> host["app: game host screen"]
 ```
-
-| Field | App use |
-| --- | --- |
-| `/games` `games` | Served and not rendered: the app's hosted game screen reads it to resolve a game id |
-| `id` | The id the app's own config for that game is keyed by; an entry the app has no config for is ignored |
-| `entryUrl` | The page the game host loads |
-| `enabled` | False hides the game, even from a build that bundles a copy of it |
-| `minHostProtocol` | A host that speaks an older game protocol hides the game |
 
 ## Invariants
 

@@ -3,7 +3,7 @@ title: Map Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -77,20 +77,6 @@ flowchart LR
   r3 --> screen
   r4 --> sheet["app: place sheet"]
 ```
-
-What the app reads, from `skkuverse-app/apps/mobile/src/features/map/map-config.schema.ts`, `overlay.schema.ts` and `eventmap/place-detail.schema.ts`:
-
-| Field | App use |
-| --- | --- |
-| `/map/config` `campuses` | The campus toggle, each campus's camera, and `radiusM` to tell which campus the camera is on |
-| `/map/config` `layers` | The layer list and filter sheet; `defaultVisibleWhen`, `userConfigurable` and `style` decide what is on and how it draws; `tabs` names the tabs whose lens draws it, and installed builds ignore it, so they treat every layer as the map tab's |
-| `/map/config` `chips` | The chip row; a `focus` tap moves the camera, swaps layers within the chip group and opens the chip's list, a `webview` tap opens its page; `tabs` and `opensIn` place a chip on a tab; a chip of an action kind a build does not parse is dropped, as older installed builds drop `link` and `layers` |
-| `/map/config` `cameraDefaults` | The camera for a marker tap, a search result and a campus switch |
-| overlay `kind`, `geometry`, `layerId` | The renderer and the layer that draws it; an unknown `kind` is skipped |
-| overlay `tap` | A building sheet, a place sheet, or a chip run; `null` draws a backdrop |
-| overlay `hours`, `facets`, `orderByOption`, `pinPriority` | The open-now filter, the chip's list filters and order, and the collision ladder |
-| overlay `fields` | Parsed, and drawn nowhere |
-| `/map/overlays/event/details` `details` | The sheet of a tapped place, looked up by its `tap.placeId` |
 
 ## Invariants
 

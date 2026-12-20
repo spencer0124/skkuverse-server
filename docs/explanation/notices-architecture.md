@@ -3,7 +3,7 @@ title: Notices Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-12-17
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -99,22 +99,6 @@ flowchart LR
   shareV2 --> sharePage["the share page, outside this repository"]
   publicV2 --> sharePage
 ```
-
-What the app reads, from `skkuverse-app/packages/shared/src/notices/parser.ts` and the screens in `skkuverse-app/apps/mobile/src/features/notices/`:
-
-| Field | App use |
-| --- | --- |
-| `/notices/tabs` `tabs` | The tab bar, the picker's sources with their availability and excluded-reason copy, and the default selections |
-| `v2` list `sourceId`, `articleNo`, `title`, `department`, `date`, `views` | The row, its link to the detail and its board name; `views` is the board's own count |
-| `v2` list `nextCursor`, `hasMore` | Infinite scroll |
-| `v2` list `image` | The app's row image: the first body image's address and the page to send as its Referer; the row keeps its tab emoji when `null` |
-| `v2` detail `contentMarkdown`, `attachments`, `sourceUrl`, `isEdited` | The body, the attachment list through the proxy, the link to the original page and the edited mark |
-| `v2` detail `schedule`, `brief`, `audience`, `refs` | The timeline, the bullets, the audience table and the contact rows |
-| `v2` detail `refs.links[].preview` | The link's title and site name, or the link alone when it is `null` |
-| `v2` detail `shareUrl` | The link the app shares for the notice |
-| `v2` share and public answers | The share page, outside this repository: the detail of the notice a share code names, and an article number's `full` or `card` |
-| `v2` places `buildings[].building` | A marker per building on the map tab, and the sheet it opens |
-| `v2` places `items[]` | The building sheet's list: each entry's notice, title, status, occurrences in the week and places, opening the detail by `sourceId` and `articleNo` |
 
 ## Invariants
 
