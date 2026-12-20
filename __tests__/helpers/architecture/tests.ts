@@ -1,5 +1,4 @@
 import ts from "typescript";
-import { commentsOf } from "./comments";
 import { filesUnder } from "./tree";
 
 const TEST_NAMES = new Set(["it", "test", "fit", "xit", "xtest"]);
@@ -97,19 +96,4 @@ export function bodyAsserts(body: ts.Node): boolean {
   };
   visit(body);
   return found;
-}
-
-const MARKER = /^\/\/ (Arrange|Act|Assert|Act & Assert)$/;
-
-export function aaaMarkers(file: string, text: string, body: ts.Node, source: ts.SourceFile): string[] {
-  const first = source.getLineAndCharacterOfPosition(body.getStart(source)).line + 1;
-  const last = source.getLineAndCharacterOfPosition(body.getEnd()).line + 1;
-  return commentsOf(file, text)
-    .filter((c) => c.kind === "line" && c.ownLine && c.line > first && c.line <= last)
-    .map((c) => c.raw.trim().match(MARKER)?.[1])
-    .filter((m): m is string => !!m);
-}
-
-export function aaaInOrder(markers: readonly string[]): boolean {
-  return /^(Arrange,)?((Act,)?Assert|Act & Assert)$/.test(markers.join(","));
 }

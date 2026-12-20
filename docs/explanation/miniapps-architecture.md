@@ -15,14 +15,14 @@ audience: internal
 
 The registry is the `miniapps` dataset in the content database ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)), written only by `npm run data`, which checks each push with `checkedRegistry` and `toRegistryIssues`. `MiniappsRepository.findRegistry` reads it, and `MiniappsService`, the module's door, serves it through `createDatasetLoader` as one frozen snapshot per revision (`current`). Who owns each first-party origin stays in code (`MINIAPP_ID_BY_FIRST_PARTY_ORIGIN` in `src/infra/origins.ts`); each revision read is checked against it and a mismatch is logged. A first-party mini app's own manifest, served from its origin, overrides the shell the registry sets: a poller fetches it from each first-party origin and stores its shell fields in `miniapp_manifests`, keyed by origin, and `GET /miniapps/:id` reads them from there, so an api replica fetches no manifest. The broadcast feed is stored too: each send writes a `sent_notifications` row, then asks the push Cloud Function to deliver it. The root holds the door, its repository, the registry's schema, snapshot and shell parse; `catalog/` serves the registry routes and the public feed, `manifest/` fetches, stores and reads back the manifests, `sender/` holds every perimeter decision about a push sender, for any push route: whether a call may act as the mini app in its path (`MINIAPP_PUSH_AUTHORIZER`, `MiniappsSenderService.authorize`), what it may send (`PUSH_CONTENT_POLICY`, `checkDraft`) and how often (`MINIAPP_PUSH_QUOTA`, `takeQuota`), and `notifications/` a mini app's own signed send and history ([signed calls](../reference/miniapps-api.md#signed-calls)), the feed rows and the Cloud Function call. Unlike building's flows, which inject their parent's repository, this module's flows read the registry through the door, so every reader shares one cache and one snapshot per revision. Whether an id is registered is the snapshot's `isRegistered`, and an unregistered id gets `toMiniAppNotFound` on every route.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| The content database | — | The `miniapps` dataset: the mini apps, their logos, start URLs and fallback shells, checked at push by `npm run data` | `MiniappsRepository.findRegistry` |
-| A first-party mini app's origin | — | Its manifest's shell fields, polled per origin and stored | `MiniappsManifestClient.fetchShellFields` |
-| MongoDB | `mongo` | The `sent_notifications` rows of the feed and the unique index that guards a repeated send, and the `miniapp_manifests` documents the poller writes and the detail route reads | `MiniappsNotificationsRepository`, `MiniappsManifestRepository` |
-| The push Cloud Function | — | The fan-out to the mini app's topic and its delivery counts | `MiniappsNotificationsClient.sendPush`, through `postToFcmFunction` |
-| A mini app's backend | — | A send or history read signed with its registered `Ed25519` key, and a required `Idempotency-Key` on a send | `MiniappsNotificationsController` |
-| skkuverse-app | — | Nothing; it reads the registry, the details and the feed | `GET /miniapps` and its siblings |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| The content database | The `miniapps` dataset: the mini apps, their logos, start URLs and fallback shells, checked at push by `npm run data` | `MiniappsRepository.findRegistry` |
+| A first-party mini app's origin | Its manifest's shell fields, polled per origin and stored | `MiniappsManifestClient.fetchShellFields` |
+| MongoDB | The `sent_notifications` rows of the feed and the unique index that guards a repeated send, and the `miniapp_manifests` documents the poller writes and the detail route reads | `MiniappsNotificationsRepository`, `MiniappsManifestRepository` |
+| The push Cloud Function | The fan-out to the mini app's topic and its delivery counts | `MiniappsNotificationsClient.sendPush`, through `postToFcmFunction` |
+| A mini app's backend | A send or history read signed with its registered `Ed25519` key, and a required `Idempotency-Key` on a send | `MiniappsNotificationsController` |
+| skkuverse-app | Nothing; it reads the registry, the details and the feed | `GET /miniapps` and its siblings |
 
 ## Glossary
 

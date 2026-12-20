@@ -568,7 +568,7 @@ function scopeSpecGlobs() {
   });
 }
 
-// Hash-locked vendored sources (.contracts.lock.json) are not edited here (ADR 0027, D3), so the scoped
+// Hash-locked vendored sources (.contracts.lock.json) are not edited here, so the scoped
 // function and TypeScript rules leave them alone; their producer repository owns their shape.
 const VENDORED_SOURCES = Object.values(require("./.contracts.lock.json").contracts)
   .map((contract) => contract.path)

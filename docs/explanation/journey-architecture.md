@@ -15,14 +15,14 @@ audience: internal
 
 Journey owns only the `journey-routes` dataset: lines, routes, options and legs, edited with `npm run data` ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)). Everything else it mirrors at plan time: departures from each source's door, and every cited place from its owning catalog. It writes nothing, and the planner reads only MongoDB through other modules' services ([ADR 0022, D6](../decisions/0022-journey-and-call-spec.md)).
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| `npm run data` (scripts/lib/datasets/store.js) | — | The `journey-routes` dataset, checked at push against the target's stops, buildings, stations and subway timetables | `JourneyRepository.findRoutes` |
-| bus (`BusDeparturesTimetableService`) | — | Each timetabled run's board and alight calls for one service between two stops | `JourneyDeparturesService.listDepartures` |
-| bus (`BusDeparturesTopisService`) | — | Each TOPIS route's predicted vehicles at the board pole, the calls `/bus/live` serves there, joined by vehicle to its call at the alight pole; the stored row's headway (`term`) and the pole's first and last run (`firstTm`, `lastTm`); the stops between, from the registry and the stored route line | `JourneyDeparturesService.listDepartures` |
-| subway (`SubwayTimetableDeparturesService`) | — | Each train's board and alight calls between two platforms of one line, from the service day's stored `subway-timetables`, as the station board serves a timetable train; a train the board platform's station board lists live or estimated, by that board's call (`SubwayArrivalsService.listPlatformCalls`); the stations each train calls at between, placed by `SubwayTopologyService` and `SubwayStationCoordsService` | `JourneyDeparturesService.listDepartures` |
-| bus (`BusStopIndexService`), building (`BuildingService`), subway (`SubwayStationsService`, `SubwayStationCoordsService`) | — | The name and coords of each cited stop, building and station | `JourneyPlacesService.findPlace` |
-| Naver Map transit directions, TMAP pedestrian routing | — | Walk, transfer and ride minutes, a walk's distance and path, and a ride's minutes by time of day, read once by a person at authoring time and stored with their evidence; the server never calls either | the dataset |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| `npm run data` (scripts/lib/datasets/store.js) | The `journey-routes` dataset, checked at push against the target's stops, buildings, stations and subway timetables | `JourneyRepository.findRoutes` |
+| bus (`BusDeparturesTimetableService`) | Each timetabled run's board and alight calls for one service between two stops | `JourneyDeparturesService.listDepartures` |
+| bus (`BusDeparturesTopisService`) | Each TOPIS route's predicted vehicles at the board pole, the calls `/bus/live` serves there, joined by vehicle to its call at the alight pole; the stored row's headway (`term`) and the pole's first and last run (`firstTm`, `lastTm`); the stops between, from the registry and the stored route line | `JourneyDeparturesService.listDepartures` |
+| subway (`SubwayTimetableDeparturesService`) | Each train's board and alight calls between two platforms of one line, from the service day's stored `subway-timetables`, as the station board serves a timetable train; a train the board platform's station board lists live or estimated, by that board's call (`SubwayArrivalsService.listPlatformCalls`); the stations each train calls at between, placed by `SubwayTopologyService` and `SubwayStationCoordsService` | `JourneyDeparturesService.listDepartures` |
+| bus (`BusStopIndexService`), building (`BuildingService`), subway (`SubwayStationsService`, `SubwayStationCoordsService`) | The name and coords of each cited stop, building and station | `JourneyPlacesService.findPlace` |
+| Naver Map transit directions, TMAP pedestrian routing | Walk, transfer and ride minutes, a walk's distance and path, and a ride's minutes by time of day, read once by a person at authoring time and stored with their evidence; the server never calls either | the dataset |
 
 ## Glossary
 

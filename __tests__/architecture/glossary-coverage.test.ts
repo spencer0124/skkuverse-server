@@ -1,8 +1,7 @@
 /**
- * A module doc's glossary, context and flowchart cannot drift from the code
+ * A module doc's glossary and flowchart cannot drift from the code
  * (ADR 0010, D14). For each feature module:
  *
- *   - each Quirk tag cell of the Context table holds backticked systems or —;
  *   - every brand declared under `src/<m>/` (`Brand<…, "X">`) is in a Term cell;
  *   - every collection in `config.<m>.collections` (src/infra/config.ts) and
  *     every route of the module's controllers, `<METHOD> <path>`, is in the
@@ -19,7 +18,6 @@
 import type { Linter } from "eslint";
 import ts from "typescript";
 import {
-  CONTEXT_HEADER,
   GLOSSARY_HEADER,
   NONE_CELL,
   codeSpans,
@@ -40,7 +38,6 @@ const ESLINT_CONFIG: Linter.Config[] = require("../../eslint.config.js");
 const CONFIG_FILE = "src/infra/config.ts";
 const NAMING_FILE = ".claude/rules/naming.md";
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-const QUIRK_CELL = /^`[a-z][a-z0-9-]*`(?:,\s*`[a-z][a-z0-9-]*`)*$/;
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)];
 
@@ -124,7 +121,6 @@ export interface GlossaryInput {
 export function glossaryViolations(input: GlossaryInput): string[] {
   const { module } = input;
   const doc = parseDoc(input.doc ?? "");
-  const quirkCells = doc.tables.filter((t) => t.header === CONTEXT_HEADER).flatMap((t) => columnCells(t, "Quirk tag"));
   const glossary = doc.tables.filter((t) => t.header === GLOSSARY_HEADER);
   const terms = new Set(glossary.flatMap((t) => columnCells(t, "Term")).flatMap(codeSpans));
   const notNames = unique(
@@ -136,9 +132,6 @@ export function glossaryViolations(input: GlossaryInput): string[] {
   );
   const diagram = mermaidText(doc);
   return [
-    ...quirkCells
-      .filter((cell) => cell !== NONE_CELL && !QUIRK_CELL.test(cell))
-      .map((cell) => `${module}: Quirk tag ${JSON.stringify(cell)} is neither backticked systems nor ${NONE_CELL}`),
     ...unique(input.brands).filter((brand) => !terms.has(brand)).map((brand) => `${module}: brand ${brand} has no Term cell`),
     ...unique(input.collections)
       .filter((c) => !namesWord(diagram, c))
@@ -197,10 +190,10 @@ function realGlossaryInput(module: string, files: readonly string[]): GlossaryIn
 const DOC = [
   "## Context",
   "",
-  "| System | Quirk tag | Gives | Enters at |",
-  "| --- | --- | --- | --- |",
-  "| HSSC | `hssc` | Bus positions | `HsscClient` |",
-  "| MongoDB | — | Storage | `BusRepository` |",
+  "| System | Gives | Enters at |",
+  "| --- | --- | --- |",
+  "| HSSC | Bus positions | `HsscClient` |",
+  "| MongoDB | Storage | `BusRepository` |",
   "",
   "## Glossary",
   "",
@@ -236,17 +229,6 @@ describe("glossary-coverage rule applies as specified", () => {
 
     // Assert
     expect(violations).toEqual([]);
-  });
-
-  it("wants — in a Quirk tag cell with no quirk", () => {
-    // Arrange
-    const doc = DOC.replace("| MongoDB | — |", "| MongoDB | none |");
-
-    // Act
-    const violations = glossaryViolations({ ...INPUT, doc });
-
-    // Assert
-    expect(violations).toEqual(['bus: Quirk tag "none" is neither backticked systems nor —']);
   });
 
   it("names a brand that no Term cell has", () => {

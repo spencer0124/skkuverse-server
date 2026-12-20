@@ -12,8 +12,8 @@
  * (`.conventions.json` names it) reads markdown only; this one covers the
  * comments.
  *
- * Blocks as in comment-blocks (helpers/architecture/comments.ts), labelled
- * by their first line.
+ * Blocks as `commentBlocks` (helpers/architecture/comments.ts) joins them,
+ * labelled by their first line.
  *
  * The rule is strict: no allowlist, and no list may hold an entry under src/
  * (scope-entries.test.ts).

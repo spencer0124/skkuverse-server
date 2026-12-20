@@ -15,17 +15,17 @@ audience: internal
 
 Ui writes nothing. It reads three datasets from the content database ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)), `home-layout`, `campus-banners` and `transit-layout`, each validated at push and parsed again at read, resolves each per request in the request language, and serves two lists built from other modules and translations: the bus groups and the scroll cards. Each route is its own sub-module (`home/`, `campus/`, `transit/tab/`, `transit-list/`, `scroll/`). `transit/` holds the stored transit layout behind `UiTransitService`, which the tab flow reads, and `bus-group/` the bus groups both transit flows show, behind `UiBusGroupService`: the bus config's groups that are visible and have not ended, and which of them are not posted; the root binds the limiter and holds the banner carousel the home and campus flows share.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| The content database | — | The `home-layout`, `campus-banners` and `transit-layout` datasets, written only by `npm run data`, which validates each at push | `UiHomeRepository.findHomeLayout`, `UiCampusRepository.findCampusBanners`, `UiTransitRepository.findTransitLayout` |
-| The mini-app registry | — | One snapshot of the stored `miniapps` dataset per request (`MiniappsService.current`), read only when the stored data names a mini app; the target grammar, the emoji check and the logo of a link tile, which read no data | `MiniappsService`, injected into `UiHomeService`, `UiCampusService` and `UiTransitService` |
-| The bus groups | — | Each group's label, card, screen type and visibility; the transit layout is checked against their ids (`BusConfigService.listGroupIds`) | `BusConfigService.getBusGroups`, injected into `UiBusGroupService`, and `listGroupIds` into `UiTransitTabService` |
-| The ended shuttle services | — | Which of the services a schedule group's screen lists are fixed-term and have no record covering today and none ahead ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)), read once per request | `BusScheduleEndedService.listEndedServiceIds`, injected into `UiBusGroupService` |
-| The not-posted shuttle services | — | Which of the services a schedule group's screen lists are continuous and have no record for today's term, on any weekday, read once per request | `BusScheduleNotPostedService.listNotPostedServiceIds`, injected into `UiBusGroupService` |
-| The served subway stations | — | Each physical station's slug and title, and each of its lines' code, name, color and marker, from subway's registry | `SubwayStationsService.listStations`, injected into `UiTransitTabService` |
-| moment-timezone | `moment` | A bus group's KST dates and first-day time; a strict parse still reads `24:00` as the next midnight | `isBusGroupVisible` |
-| The translations | — | The titles of the scroll cards | `t` in `src/infra/i18n.ts` |
-| skkuverse-app | — | Nothing; it reads the routes | `GET /ui/home` and its siblings |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| The content database | The `home-layout`, `campus-banners` and `transit-layout` datasets, written only by `npm run data`, which validates each at push | `UiHomeRepository.findHomeLayout`, `UiCampusRepository.findCampusBanners`, `UiTransitRepository.findTransitLayout` |
+| The mini-app registry | One snapshot of the stored `miniapps` dataset per request (`MiniappsService.current`), read only when the stored data names a mini app; the target grammar, the emoji check and the logo of a link tile, which read no data | `MiniappsService`, injected into `UiHomeService`, `UiCampusService` and `UiTransitService` |
+| The bus groups | Each group's label, card, screen type and visibility; the transit layout is checked against their ids (`BusConfigService.listGroupIds`) | `BusConfigService.getBusGroups`, injected into `UiBusGroupService`, and `listGroupIds` into `UiTransitTabService` |
+| The ended shuttle services | Which of the services a schedule group's screen lists are fixed-term and have no record covering today and none ahead ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)), read once per request | `BusScheduleEndedService.listEndedServiceIds`, injected into `UiBusGroupService` |
+| The not-posted shuttle services | Which of the services a schedule group's screen lists are continuous and have no record for today's term, on any weekday, read once per request | `BusScheduleNotPostedService.listNotPostedServiceIds`, injected into `UiBusGroupService` |
+| The served subway stations | Each physical station's slug and title, and each of its lines' code, name, color and marker, from subway's registry | `SubwayStationsService.listStations`, injected into `UiTransitTabService` |
+| moment-timezone | A bus group's KST dates and first-day time; a strict parse still reads `24:00` as the next midnight | `isBusGroupVisible` |
+| The translations | The titles of the scroll cards | `t` in `src/infra/i18n.ts` |
+| skkuverse-app | Nothing; it reads the routes | `GET /ui/home` and its siblings |
 
 ## Glossary
 

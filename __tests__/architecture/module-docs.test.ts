@@ -274,9 +274,9 @@ const DOC = [
   "",
   "Bus mirrors one upstream.",
   "",
-  "| System | Quirk tag | Gives | Enters at |",
-  "| --- | --- | --- | --- |",
-  "| HSSC | `hssc` | Bus positions | `HsscClient` |",
+  "| System | Gives | Enters at |",
+  "| --- | --- | --- |",
+  "| HSSC | Bus positions | `HsscClient` |",
   "",
   "## Glossary",
   "",
@@ -484,15 +484,15 @@ describe("module-docs rule applies as specified", () => {
   it("names a table that is not one of the three, and a table out of place or repeated", () => {
     // Arrange
     const reference = swap(DOC, "- A position older", "| Field | Type | Required |\n| --- | --- | --- |\n| `eta` | `string` | yes |\n\n- A position older");
-    const misplaced = swap(DOC, "## Glossary\n", "## Glossary\n\n| System | Quirk tag | Gives | Enters at |\n| --- | --- | --- | --- |\n| TOPIS | — | Arrivals | `TopisClient` |\n");
-    const twice = swap(DOC, "| HSSC | `hssc` | Bus positions | `HsscClient` |\n", "| HSSC | `hssc` | Bus positions | `HsscClient` |\n\n| System | Quirk tag | Gives | Enters at |\n| --- | --- | --- | --- |\n| TOPIS | — | Arrivals | `TopisClient` |\n");
+    const misplaced = swap(DOC, "## Glossary\n", "## Glossary\n\n| System | Gives | Enters at |\n| --- | --- | --- |\n| TOPIS | Arrivals | `TopisClient` |\n");
+    const twice = swap(DOC, "| HSSC | Bus positions | `HsscClient` |\n", "| HSSC | Bus positions | `HsscClient` |\n\n| System | Gives | Enters at |\n| --- | --- | --- |\n| TOPIS | Arrivals | `TopisClient` |\n");
 
     // Act & Assert
     expect(problems(reference)).toEqual([
       `line ${lineNo(reference, "| Field | Type |")}: table "Field | Type | Required" is not one of the three module doc tables`,
     ]);
-    expect(problems(misplaced)).toEqual([`line ${lineNo(misplaced, "| TOPIS") - 2}: table "System | Quirk tag | Gives | Enters at" belongs in Context`]);
-    expect(problems(twice)).toEqual(['2 "System | Quirk tag | Gives | Enters at" tables in Context, expected one']);
+    expect(problems(misplaced)).toEqual([`line ${lineNo(misplaced, "| TOPIS") - 2}: table "System | Gives | Enters at" belongs in Context`]);
+    expect(problems(twice)).toEqual(['2 "System | Gives | Enters at" tables in Context, expected one']);
   });
 
   it("requires no Field | App use table, and allows at most one in Structure", () => {

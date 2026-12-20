@@ -38,10 +38,6 @@ export function isNonSpecSource(file: string): boolean {
   return file.startsWith("src/") && file.endsWith(".ts") && !file.endsWith(".spec.ts");
 }
 
-export function isGeneratedSource(file: string): boolean {
-  return file.endsWith(".generated.ts");
-}
-
 export function sourceFiles(): string[] {
   return filesUnder("src").filter(isNonSpecSource);
 }

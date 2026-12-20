@@ -10,8 +10,8 @@
  *   - docs: a `src/...` path cited in docs/, CLAUDE.md or .claude/rules/ that
  *     no longer exists sends a reader, or an agent, to code that is gone.
  *     docs/archive/ is exempt: it is a snapshot of how things were. The other
- *     way round, a comment in src/ that cites a `docs/...md` path points a
- *     reader at a rationale (ADR 0027, D1), so that file must exist. A
+ *     way round, a `docs/...md` path that a comment in src/ cites must
+ *     exist. A
  *     pointer may name a section as well: `docs/x.md (Section)`,
  *     `docs/x.md ("Section")`, `docs/x.md, "Section"`, `docs/x.md §2` or
  *     `docs/x.md#anchor`. The doc must have that heading: its exact text, or,

@@ -25,9 +25,9 @@ The skeleton of docs/explanation/<module>-architecture.md (`ADR 0010, D14`). Cop
 
 What the module owns and what it only mirrors, in two or three sentences.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| <an upstream, a writer outside src/, or a store> | `<system>` or — | <what it gives the module> | <the file or class it enters through> |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| <an upstream, a writer outside src/, or a store> | <what it gives the module> | <the file or class it enters through> |
 
 ## Glossary
 

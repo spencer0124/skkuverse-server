@@ -5,7 +5,7 @@ paths:
 
 # Naming
 
-A name is how a reader, or an agent, finds code and understands it without a comment (ADR 0010, D4; ADR 0027). Rules a test can check are tests; this file holds the rest.
+A name is how a reader, or an agent, finds code and understands it without a comment (ADR 0010, D4). Rules a test can check are tests; this file holds the rest.
 
 ## Checked by tests (not restated here)
 
@@ -17,7 +17,6 @@ A name is how a reader, or an agent, finds code and understands it without a com
 | A `.rules` file exports a function, a `.constants` file none, a `.schema` file no predicate; a service, controller, repository, client or poller file declares no function beside its class | `role-contents.test.ts` |
 | A brand is minted only by its one `is<Brand>`/`to<Brand>` in the declaring folder's `.rules`; casts only there or in specs | `naming.test.ts` |
 | Repository and client verbs, and `.rules`/`.mapper` predicates, match the declared return type; an `assert…` function returns `void` | `method-verbs.test.ts` |
-| No `// --- X ---` section dividers | `section-comments.test.ts` |
 | Top-level `src/` folders are shared roles or feature modules | `folders.test.ts` |
 | One file per role in a module folder, named after the folder's module (`locker-catalog.*` in `catalog/`) | `folders.test.ts` |
 | A module with a sub-module keeps no controller or poller at its root | `folders.test.ts` |
@@ -51,14 +50,6 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 - `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `LockerSearchResult`, `toFormValue`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
 - Abbreviations: `id`, `url`, `ms`, `db`, `api`, and an upstream's own field names (`lockerCd`, `rentNo`). Nothing else.
 - A one-letter name only inside a callback of three lines or fewer: `(r) => r.hallId`. A `for (let i = …)` counter and an index signature's key are allowed too. Checked by `short-names.test.ts` in `src/`.
-- A comment that says *what* becomes a name. When a comment is allowed at all is ADR 0027: only the keep list in `CLAUDE.md`, with no tag, at most three lines.
-
-| The comment explained | It becomes |
-| --- | --- |
-| What a block does | A function named for it |
-| What a value means | A constant |
-| A compound condition | An `is…` function or a named boolean |
-| A heading over part of a file | Its own file (`locker-catalog.mapper.ts`) |
 
 ## Glossary
 

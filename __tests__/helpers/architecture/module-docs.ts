@@ -7,7 +7,7 @@ import { filesUnder, readSource } from "./tree";
 
 export const MODULE_TEMPLATE = "docs/_module-template.md";
 export const SECTIONS = ["Context", "Glossary", "Structure", "Invariants", "Open questions", "Related"];
-export const CONTEXT_HEADER = "System | Quirk tag | Gives | Enters at";
+export const CONTEXT_HEADER = "System | Gives | Enters at";
 export const GLOSSARY_HEADER = "Term | Means | Derived from | Not";
 export const FIELD_HEADER = "Field | App use";
 export const NONE_CELL = "—";

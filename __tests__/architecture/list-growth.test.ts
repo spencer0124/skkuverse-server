@@ -264,7 +264,7 @@ describe("list growth rule applies as specified", () => {
       cited: `no domain seam yet (ADR 0010 D9); ${REASON}`,
       missing: `as ADR 0010 D99 asks; ${REASON}`,
       uncited: REASON,
-      wrongDecision: `the AAA markers say so (ADR 0010 D2); ${REASON}`,
+      wrongDecision: `the repository layer says so (ADR 0010 D2); ${REASON}`,
     });
 
     // Act
@@ -279,14 +279,14 @@ describe("list growth rule applies as specified", () => {
   it("finds the rule files that read a list by its name or its path", () => {
     // Arrange
     const sources = new Map([
-      ["__tests__/architecture/test-hygiene.test.ts", 'expectAllowlisted("test-aaa", found);'],
+      ["__tests__/architecture/test-hygiene.test.ts", 'expectAllowlisted("test-assertions", found);'],
       ["eslint.config.js", 'require("./__tests__/architecture/exemptions/size-caps.json");'],
       ["__tests__/helpers/architecture/tree.ts", "export const ROOT = 1;"],
-      ["__tests__/architecture/list-growth.test.ts", '"test-aaa"'],
+      ["__tests__/architecture/list-growth.test.ts", '"test-assertions"'],
     ]);
 
     // Act & Assert
-    expect(listReaders("__tests__/architecture/allowlists/test-aaa.json", sources)).toEqual(["__tests__/architecture/test-hygiene.test.ts"]);
+    expect(listReaders("__tests__/architecture/allowlists/test-assertions.json", sources)).toEqual(["__tests__/architecture/test-hygiene.test.ts"]);
     expect(listReaders("__tests__/architecture/exemptions/size-caps.json", sources)).toEqual(["eslint.config.js"]);
   });
 
