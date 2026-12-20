@@ -17,7 +17,7 @@ This absorbs the rules once scattered through the legacy flat docs. When two doc
 
 1. **The code (`src/`)**: the final word on file names, constants and endpoints. A doc points here instead of copying values.
 2. **`README.md`**: the current stack, layout and how to run it (it reflects the 2026-05-31 NestJS migration).
-3. **`docs/` (as this index lists it)**: the Diátaxis docs. `status: accepted` is authoritative; `draft` is a draft.
+3. **`docs/` (as this index lists it)**: the Diátaxis docs. `status: accepted` is authoritative; `draft` is a draft. An ADR has no status: it holds only the decisions in force (ADR 0032).
 4. **`CLAUDE.md`**: the agent guide: commands and the hard rules, pointing at code and docs instead of copying them. Area-specific agent rules live in `.claude/rules/`.
 5. **Legacy pointer stubs** (`notices-api-architecture.md`, `skku-notice-sources.md`): kept for their inbound links. The least trusted.
 
@@ -30,8 +30,8 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 | `how-to/` | Get it done (a task) | Runbooks: the steps to reach one goal |
 | `reference/` | Look it up (information) | Facts no code states: the logging conventions and the mini-app signing protocol. An API's shape is its `src/**/*.wire.ts` file |
 | `explanation/` | Understand it (context) | Why it is the way it is: the design rationale |
-| `decisions/` | — | ADR (`NNNN-kebab-title.md`) |
-| `plans/` | — | Work queues (`type: plan`); an item is deleted when it lands |
+| `decisions/` | — | ADR (`NNNN-kebab-title.md`), in Korean, in the ADR 0032 format |
+| `plans/` | — | No plan files (ADR 0032): only a temporary Multi-phase plan from the pstack `poteto-mode` playbook, deleted when its work is done |
 | `archive/` | — | Historical snapshots (superseded) |
 
 **One doc, one need.** When steps and background mix, split the doc and link the parts to each other.
@@ -85,41 +85,7 @@ Production configuration and data are kept outside this repository.
 
 ### decisions (ADR)
 
-| Document | Status |
-| --- | --- |
-| [0001-adopt-diataxis-docs-structure.md](decisions/0001-adopt-diataxis-docs-structure.md) | accepted |
-| [0003-fcm-dispatch-cloud-function-claim-lease.md](decisions/0003-fcm-dispatch-cloud-function-claim-lease.md) | accepted (backfilled) |
-| [0004-strict-config-pre-deploy-dry-load.md](decisions/0004-strict-config-pre-deploy-dry-load.md) | accepted (backfilled) |
-| [0005-notice-dispatch-content-group.md](decisions/0005-notice-dispatch-content-group.md) | accepted |
-| [0006-building-search-relevance-ranking.md](decisions/0006-building-search-relevance-ranking.md) | accepted |
-| [0007-notice-ordering-key.md](decisions/0007-notice-ordering-key.md) | accepted |
-| [0008-dispatch-age-gate-on-publication-date.md](decisions/0008-dispatch-age-gate-on-publication-date.md) | accepted |
-| [0009-multi-origin-active-active.md](decisions/0009-multi-origin-active-active.md) | deprecated (superseded by 0012) |
-| [0010-server-architecture.md](decisions/0010-server-architecture.md) | accepted |
-| [0011-test-strategy.md](decisions/0011-test-strategy.md) | accepted |
-| [0012-runtime-roles.md](decisions/0012-runtime-roles.md) | accepted (supersedes 0009's every-role seeding) |
-| [0013-runtime-data-in-mongodb.md](decisions/0013-runtime-data-in-mongodb.md) | accepted |
-| [0014-jongro-realtime-from-topis.md](decisions/0014-jongro-realtime-from-topis.md) | accepted |
-| [0015-campus-shuttles.md](decisions/0015-campus-shuttles.md) | accepted |
-| [0017-subway-arrivals.md](decisions/0017-subway-arrivals.md) | accepted |
-| [0018-hssc-arrival-estimates.md](decisions/0018-hssc-arrival-estimates.md) | accepted |
-| [0019-bus-live-api.md](decisions/0019-bus-live-api.md) | accepted |
-| [0020-miniapp-push-link-policy.md](decisions/0020-miniapp-push-link-policy.md) | accepted |
-| [0021-academic-calendar.md](decisions/0021-academic-calendar.md) | accepted |
-| [0022-journey-and-call-spec.md](decisions/0022-journey-and-call-spec.md) | accepted |
-| [0023-perimeter-ports.md](decisions/0023-perimeter-ports.md) | accepted |
-| [0024-places-same-event-fold.md](decisions/0024-places-same-event-fold.md) | accepted |
-| [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | accepted |
-| [0026-keep-no-record-of-app-api-use.md](decisions/0026-keep-no-record-of-app-api-use.md) | accepted |
-| [0027-adopt-pstack-comment-rule.md](decisions/0027-adopt-pstack-comment-rule.md) | accepted (supersedes 0010's D10) |
-| [0028-map-overlays-one-schema-one-route-per-source.md](decisions/0028-map-overlays-one-schema-one-route-per-source.md) | accepted (backfilled) |
-| [0029-festival-places-and-hours.md](decisions/0029-festival-places-and-hours.md) | accepted (backfilled) |
-| [0030-map-layers-and-chips.md](decisions/0030-map-layers-and-chips.md) | accepted (backfilled) |
-| [0031-notice-v2-reads.md](decisions/0031-notice-v2-reads.md) | accepted (backfilled) |
-
-### plans (work queues)
-
-No plan is open. A finished plan moves to `archive/` as `<name>-YYYY-MM.md`.
+ADRs live in `decisions/` and follow ADR 0032 ([0032-decision-record-format.md](decisions/0032-decision-record-format.md)).
 
 ### archive (historical)
 
@@ -144,12 +110,12 @@ The two pointer stubs are kept for their inbound links.
 
 ### 1. Frontmatter (required)
 
-Every doc starts with YAML frontmatter:
+Every doc except an ADR starts with YAML frontmatter. An ADR has no frontmatter and no `last-updated` (ADR 0032): list a new ADR under `frontmatterExempt` in `.conventions.json`.
 
 ```yaml
 ---
 title: <Title Case title>
-type: how-to | reference | explanation | tutorial | adr | plan | postmortem
+type: how-to | reference | explanation | tutorial | plan | postmortem
 status: draft | accepted | superseded | deprecated
 owner: spencer0124
 last-updated: 2026-12-20
@@ -162,7 +128,7 @@ audience: internal | public
 
 ### 2. Skeleton
 
-After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. Then `##` sections, never skipping a level. Start a new doc from a copy of [`_template.md`](_template.md).
+After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. Then `##` sections, never skipping a level. Start a new doc from a copy of [`_template.md`](_template.md). An ADR follows ADR 0032 instead: start it from [`decisions/_template.md`](decisions/_template.md), not from the `adr` skeleton in `_template.md`.
 
 ### 3. Point at the source, never copy a value
 
@@ -184,12 +150,12 @@ After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. 
 - Every code fence **takes a language tag** (`bash`, `ts`, `js`, `json`, `jsonc`, `yaml`, `text`)
 - Structured facts (parameters, paths, options) go in a table
 - Notes and warnings use GitHub admonitions: `> [!NOTE]`, `> [!WARNING]`
-- **Write the body in English.** This is a rule shared across the maintainers' repositories. The one exception is product copy shown to users (`label.ko`, i18n strings), which is data, not documentation; this repository declares those paths in `.conventions.json`.
-  - This line once said "write the body in Korean". A Korean doc that remains has not been migrated yet: translate the part you touch.
+- **Write the body in English**, except an ADR, which is Korean (ADR 0032). This is a rule shared across the maintainers' repositories. The other exception is product copy shown to users (`label.ko`, i18n strings), which is data, not documentation; this repository declares those paths in `.conventions.json`.
+  - This line once said "write the body in Korean". A Korean doc outside `decisions/` that remains has not been migrated yet: translate the part you touch.
 - Lint: `npm run lint:md` (markdownlint-cli2). **The rules are `.markdownlint.jsonc`**, vendored from the maintainers' umbrella repository as the `conventions.markdownlint` contract and hash-locked. Do not edit it here: the maintainers change it at its source and run `sync_contracts.py pull`. Only which paths are checked (globs and ignores) stays local, in the root `.markdownlint-cli2.jsonc`. Module docs (`explanation/<module>-architecture.md`) follow [`_module-template.md`](_module-template.md) instead of `_template.md`; their fixed sections are checked by the MD043 override in `docs/.markdownlint-cli2.jsonc` and by the `module-docs` and `glossary-coverage` tests.
 
 ### 6. Lifecycle
 
 - When you split a legacy doc into Diátaxis, move the settled knowledge to `explanation/`, an ADR or a how-to and shrink the original to a `status: superseded` stub (a table of pointers). Do not delete it: that keeps its git history and inbound links.
-- A structural decision gets one ADR in `decisions/` (Context, Decision, Consequences).
+- A decision gets one ADR in `decisions/`, in the ADR 0032 format. A changed decision is edited in place, and a dropped one is deleted.
 - When you find a doc that disagrees with the code, fix it on the spot, or at least leave a `> [!WARNING]` stale banner.
