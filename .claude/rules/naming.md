@@ -34,21 +34,21 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 
 | Kind | Shape | Yes | No |
 | --- | --- | --- | --- |
-| Boolean | `is`/`has`/`can`/`needs`/`should` + … | `needsEnrichment`, `isDrawableGeometry` | `syncFailed` for a function that builds an error |
-| Collection | plural noun | `buildings`, `campusSpaces` | `docs`, `items`, `list` |
+| Boolean | `is`/`has`/`can`/`needs`/`should` + … | `needsReview`, `isDrawableGeometry` | `syncFailed` for a function that builds an error |
+| Collection | plural noun | `buildings`, `campusShapes` | `docs`, `items`, `list` |
 | Lookup map | `<value>By<key>` | `skkuIdByBuildNo` | `map`, `lookup` |
 | Count | `<singular>Count` | `spaceCount` | `spacesCount`, `numSpaces` |
-| Instant | `<event>At` (a `Date`) | `syncStartedAt`, `skkuUpdatedAt` | `syncTime` |
-| Duration, size | unit suffix | `CACHE_TTL_MS`, `REQUEST_TIMEOUT_MS` | `TIMEOUT` |
-| Limit | `MAX_`/`MIN_` + what it guards | `MIN_BUILDINGS_TO_TRUST` | `MIN_BUILDINGS` |
-| Conversion | `to<Target>` | `toBuildingSearch`, `toSyncError` | `make`, `build` |
+| Instant | `<event>At` (a `Date`) | `pushedAt`, `skkuUpdatedAt` | `pushTime` |
+| Duration, size | unit suffix | `DATASET_CACHE_TTL_MS`, `REQUEST_TIMEOUT_MS` | `TIMEOUT` |
+| Limit | `MAX_`/`MIN_` + what it guards | `MIN_PATH_POINTS_TO_TRUST` | `MIN_POINTS` |
+| Conversion | `to<Target>` | `toBuildingSearch`, `toDisplayNo` | `make`, `build` |
 | Adds a field | `with<Field>` | `withCampusLabel` | |
-| Constant | what it is | `CAMPUS_MAP_URL` | `SKKU_API` |
+| Constant | what it is | `APP_STORE_LISTING_URL` | `STORE_LINK` |
 
 ## Words
 
 - A name says only what is true: nothing called `All` filters (`listBuildings(campus?)`, not `getAllBuildings`).
-- `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `upsertResult`, `campusSpaces`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
+- `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `RankedSearchResult`, `toServedActionValue`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
 - Abbreviations: `id`, `url`, `ms`, `db`, `api`, and an upstream's own field names (`spaceCd`, `buildNo`). Nothing else.
 - A one-letter name only inside a callback of three lines or fewer: `(b) => b.campus`. A `for (let i = …)` counter and an index signature's key are allowed too. Checked by `short-names.test.ts` in `src/`.
 - A comment that says *what* becomes a name. When a comment is allowed at all, and how long it may be, is ADR 0010 D10: only what the code cannot carry, opening with a tag (`WHY:`, `QUIRK(<system>):`, `CONTRACT(<repo>):`, `EVIDENCE:`, `SEE: docs/…`; `comment-tags`), at most three lines.
