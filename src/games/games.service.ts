@@ -14,7 +14,6 @@ import type { GameEntry, GameIndex } from "./games.wire";
 
 @Injectable()
 export class GamesService {
-  // WHY: a reload every TTL re-finds the same mismatch; it is logged once per revision this process loads.
   private loggedRevision: number | null = null;
   private readonly loader: DatasetLoader<GameRegistry>;
 

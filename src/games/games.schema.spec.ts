@@ -1,15 +1,6 @@
-/**
- * gamesFile, the shape of the `games` dataset (skkuverse-app add-game-factory design D3): one entry per hosted game
- * with only what exposes it, its id, entry URL, enabled flag and minimum host game protocol. A push is refused on it
- * and the read parses with it. Revision 1 (the empty fixture) and a listed revision pass as they are; a missing or
- * misspelt field, an id outside the mini-app id grammar, an entry URL that is not https, a minimum protocol below 1
- * or fractional, and an id listed twice are refused at their paths. storedGames, the stored document as the
- * repository reads it, needs its revision and data.
- */
 import { emptyGames, listedGames } from "../../__tests__/helpers/games/games-fixture";
 import { gamesFile, storedGames } from "./games.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const listed = (): Record<string, any> => listedGames();
 
 function messagesOf(raw: unknown): string[] {
@@ -93,8 +84,6 @@ describe("gamesFile", () => {
   });
 });
 
-// WHY: the pattern alone takes a value the URL parser refuses or reads as another host, so the app would
-// load nothing, or a page the entry does not name.
 describe("gamesFile entry URL is held to the https link rule", () => {
   it.each([
     ["an authority that does not parse", "https://?x"],

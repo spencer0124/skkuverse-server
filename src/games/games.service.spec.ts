@@ -1,13 +1,4 @@
-/**
- * GamesService, the reader of the stored `games` dataset (skkuverse-app add-game-factory design D3; ADR 0013, D6),
- * over an in-memory store and a fixed clock. `index()` serves every entry of one revision in its order, disabled
- * ones included, and `detail(id)` one entry or null for an id the revision does not list. A push is seen once
- * DATASET_CACHE_TTL_MS has passed, a failed reload keeps the last good revision, and with no good revision both
- * throw the 503 GamesRegistryUnavailableError. An entry the first-party game origins in code disagree with (its
- * URL off its game's origin, or an id with none) is still served, and logged at error once per revision.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
+/** ADR 0013 D6. */
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { emptyGames, listedGames } from "../../__tests__/helpers/games/games-fixture";
 import { FakeGamesRepository } from "../../__tests__/helpers/fakes/games/games.repository.fake";
@@ -28,7 +19,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeGamesRepository();
   const games = new GamesService(asReal<GamesRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);

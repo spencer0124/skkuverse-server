@@ -1,8 +1,3 @@
-/**
- * toGameRegistry, the frozen snapshot GamesService serves one revision of the `games` dataset as: every entry in
- * the dataset's order, disabled ones included, each with only its named fields, and an entry looked up by its id.
- * toGameEntry, one entry as GET /games and GET /games/:id send it.
- */
 import { listedGames } from "../../__tests__/helpers/games/games-fixture";
 import { toGameEntry, toGameRegistry } from "./games.mapper";
 import { gamesFile, type GameEntryRaw } from "./games.schema";

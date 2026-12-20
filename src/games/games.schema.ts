@@ -5,7 +5,6 @@ import type { StoredGames } from "./games.document";
 import { toDuplicateGameIdIssues } from "./games.rules";
 import { gameEntry } from "./games.wire";
 
-// WHY: strict, because a misspelt key (`minhostProtocol`) would pass and do nothing: the reader reads these names only.
 const gameEntryRaw = gameEntry
   .extend({
     id: z.string().regex(REGISTRY_ID_RE),

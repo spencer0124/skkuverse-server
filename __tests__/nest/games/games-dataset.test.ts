@@ -1,23 +1,4 @@
-/**
- * The `games` dataset's round trip between its one writer and its reader, over a real `mongod` (ADR 0013, D3
- * and D6): what `npm run data` stores through
- * scripts/lib/datasets/store.js, GamesRepository reads back parsed as the server parses it, at the stored revision.
- * Revision 1 is created through the tool itself (scripts/data.js over the catalog loaded from `src/`) from the
- * empty fixture, and a push the schema refuses writes nothing, naming its path.
- *
- * And the checks a push keeps across datasets, run through the tool against the `_dev`
- * content database of one `mongod`:
- *   - mini apps and games share one id namespace: a games push listing an id the stored mini-app registry holds
- *     is refused, and so is a miniapps push registering an id the stored games list, each naming the id;
- *   - an entry URL must be on the origin src/infra/origins.ts maps to the game's id;
- *   - a home layout's game tile names a game the stored games list, or one of the bundled games
- *     (BUNDLED_GAME_IDS): a tile for neither is refused, naming the tile's path and the id, and a games push that drops a
- *     listed game a stored layout still names is refused, naming home-layout.
- *
- * The writer is the tool's own store module, not a copy of its document shape, so a change to how the tool stores
- * a dataset that the reader does not follow fails here. The repository comes from a Nest testing module, as the
- * app builds it.
- */
+/** ADR 0013 D3. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -26,7 +7,6 @@ import { Test } from "@nestjs/testing";
 import type { GamesRepository } from "../../../src/games/games.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 const { run } = require("../../../scripts/data");
 
@@ -52,7 +32,6 @@ let fixtures: GamesFixture;
 let registries: RegistryFixture;
 let root: string;
 
-/** Runs the tool as `npm run data -- <argv>` would, against the test mongod. */
 async function data(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = [];
   const err: string[] = [];
@@ -71,7 +50,6 @@ async function data(argv: string[]): Promise<{ code: number; out: string; err: s
   return { code, out: out.join(""), err: err.join("") };
 }
 
-/** Pulls `dataset` from `_dev`, edits its working file with `edit`, and pushes it back. */
 async function pullEditPush(dataset: string, edit: (data: never) => unknown): Promise<{ code: number; out: string; err: string }> {
   await data(["pull", dataset]);
   const file = path.join(root, ".data", "dev", `${dataset}.json`);
@@ -81,7 +59,6 @@ async function pullEditPush(dataset: string, edit: (data: never) => unknown): Pr
   return data(["push", dataset]);
 }
 
-/** The stored home layout fixture with a `game` tile `id` at the end of its grid, and that tile's id path. */
 function layoutWithGameTile(id: string): { layout: Layout; tilePath: string } {
   const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../ui/fixtures/home-layout.dataset.json"), "utf8")) as Layout & { _about?: string };
   delete layout._about;
@@ -92,7 +69,6 @@ function layoutWithGameTile(id: string): { layout: Layout; tilePath: string } {
   return { layout, tilePath: `sections.${grid}.tiles.${tiles.length - 1}.id` };
 }
 
-/** The mini-app registry fixture with a third-party mini app `id` registered. */
 function registryWith(id: string): ReturnType<RegistryFixture["fixtureRegistry"]> {
   const registry = registries.fixtureRegistry();
   registry.index.miniApps.push({ id, name: id, order: 60, homeLogo: { kind: "emoji", emoji: "🎮" } });
@@ -100,7 +76,6 @@ function registryWith(id: string): ReturnType<RegistryFixture["fixtureRegistry"]
   return registry;
 }
 
-/** Writes `body` as a plain JSON file in the working root and returns its path. */
 function jsonFile(name: string, body: unknown): string {
   const file = path.join(root, name);
   fs.writeFileSync(file, JSON.stringify(body));

@@ -5,7 +5,6 @@ import { GamesController } from "./games.controller";
 import { GamesRepository } from "./games.repository";
 import { GamesService } from "./games.service";
 
-// SEE: docs/explanation/games-architecture.md
 @Module({
   controllers: [GamesController],
   providers: [GamesService, GamesRepository, Clock],

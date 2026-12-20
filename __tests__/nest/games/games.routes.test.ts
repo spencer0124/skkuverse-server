@@ -1,14 +1,3 @@
-/**
- * GET /games and GET /games/:id through the production pipeline (buildTestApp): the real controller and service
- * over the `games` dataset stored in the registry fake (skkuverse-app add-game-factory design D3).
- *
- * The app resolves every game id against these routes, so the guards that matter are: the index lists every entry
- * in the dataset's order, disabled ones included, since a listed id is never opened from a bundled copy; a detail
- * is one entry; an unlisted id 404s GAME_NOT_FOUND, uncached by shared caches; both are cacheable for five
- * minutes, as the mini-app registry is, with an ETag a client revalidates with; revision 1, which lists no game,
- * answers an empty index. A replica that never read the dataset answers 503 GAME_REGISTRY_UNAVAILABLE on both,
- * uncached, so a client keeps its cached copy. A push is served within the dataset TTL with no restart.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { ConfigModule } from "../../../src/config/config.module";
@@ -23,7 +12,6 @@ import { FakeGamesRepository } from "../../helpers/fakes/games/games.repository.
 import { emptyGames, listedGames } from "../../helpers/games/games-fixture";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
-// WHY: one fixed instant, so nothing these routes answer depends on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-21T03:00:00.000Z") };
 
 function bootGamesApp(registry: FakeGamesRepository, clock: Clock = CLOCK): Promise<NestExpressApplication> {
@@ -121,7 +109,6 @@ describe("GET /games/:id", () => {
     // Assert
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: "GAME_NOT_FOUND", message: "Unknown game id: wave-run" } });
-    // An id listed by a later push must not stay a cached 404.
     expect(res.headers["cache-control"] ?? "").not.toMatch(/public/);
   });
 

@@ -1,12 +1,3 @@
-/**
- * The registry's rules (skkuverse-app add-game-factory designs D2 and D3). toGameNotFound is the 404 an unlisted id
- * gets on GET /games/:id. toDuplicateGameIdIssues refuses an id listed twice, at each repeat after the first.
- *
- * toGameOriginIssues holds each entry to the origin the code maps to its id: an id with no origin is refused at
- * the id, and an entry URL off that origin (another game's, a mini app's, a near-miss host, a port, a credential)
- * at the URL. toTakenIdIssues refuses, at each of a registry's ids, one the other registry holds, naming it;
- * gameIdsOf gives a games revision's ids at their paths for that check.
- */
 import { gameIdsOf, toDuplicateGameIdIssues, toGameNotFound, toGameOriginIssues, toTakenIdIssues } from "./games.rules";
 
 const OWNERS = {
