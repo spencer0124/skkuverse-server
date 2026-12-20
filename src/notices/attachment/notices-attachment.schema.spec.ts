@@ -1,7 +1,3 @@
-/**
- * The attachment route's query: a captured request passes, `url` is required and must parse as a URL (checked
- * before the host policy, which is the service's), and the optional fields are strings.
- */
 import { attachmentRequest } from "./notices-attachment.schema";
 
 const CAPTURED = {

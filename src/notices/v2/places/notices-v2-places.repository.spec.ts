@@ -1,10 +1,3 @@
-/**
- * NoticesV2PlacesRepository: every notice the day map can show, which the crawler writes. What it guards: one `find` of
- * the notices not soft-deleted, posted on or after the service start date, that store a place id in `places` on an item or a part, with only the fields the map names a notice by and the stored schedule,
- * within the hot-read bound, which FakeNoticesV2PlacesRepository follows; the read runs at most once every five minutes
- * and serves its last rows for an hour when a reload fails; a document that does not parse is left out and logged by its
- * id, a set of them once an hour.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 const mongoCollection = jest.fn(() => ({ find }));
@@ -31,7 +24,6 @@ let repository: NoticesV2PlacesRepository;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // The cached loader reads Date.now; only the clock is faked, never the promise queue.
   jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
   toArray.mockResolvedValue([ROW]);
   repository = new NoticesV2PlacesRepository();
@@ -97,7 +89,6 @@ describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
     const rows = await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS);
     await repository.listPlacedNotices();
-    // The reload past the TTL runs behind the stale answer; let it finish before the clock moves on.
     await new Promise(setImmediate);
     jest.advanceTimersByTime(HOUR_MS);
     await repository.listPlacedNotices();

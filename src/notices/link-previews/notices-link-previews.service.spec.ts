@@ -1,11 +1,3 @@
-/**
- * NoticesLinkPreviewsService over FakeNoticesLinkPreviewsRepository: the previews of a notice's links come from one
- * batched read of the distinct URLs, only a served preview is returned, no URL means no read, the URLs asked for are
- * capped, and a failed read costs the previews and nothing else: an empty answer and a `notices.link_previews.unavailable`
- * log, never an error.
- *
- * src/infra/logger.ts is mocked.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 

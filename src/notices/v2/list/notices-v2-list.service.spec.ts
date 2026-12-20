@@ -1,7 +1,3 @@
-/**
- * NoticesV2ListService over the list service and FakeNoticesListRepository: a page of the v2 items, newest first,
- * its cursor handing the next page back and no cursor on the last; a read of several sources serves an article once.
- */
 import { ObjectId } from "mongodb";
 import { FakeNoticesListRepository } from "../../../../__tests__/helpers/fakes/notices/notices-list.repository.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";

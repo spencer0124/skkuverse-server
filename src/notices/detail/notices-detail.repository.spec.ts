@@ -1,8 +1,3 @@
-/**
- * NoticesDetailRepository's driver calls: one source's notice by article number, and one notice by its share code,
- * each unless soft-deleted, with the detail projection and the hot-read bound, and the other copies of a cluster, by
- * `dupOf` in the cluster index's order (all of which FakeNoticesDetailRepository follows).
- */
 const findOne = jest.fn((..._args: unknown[]) => Promise.resolve(null));
 const toArray = jest.fn().mockResolvedValue([]);
 const sort = jest.fn(() => ({ toArray }));

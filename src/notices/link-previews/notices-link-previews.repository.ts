@@ -13,7 +13,6 @@ import { storedLinkPreview } from "./notices-link-previews.schema";
 
 @Injectable()
 export class NoticesLinkPreviewsRepository {
-  // QUIRK(skkuverse-crawler): the key is the link URL as a notice stores it, so the read is an exact match on `_id`.
   async listLinkPreviews(urls: readonly string[]): Promise<LinkPreviewDoc[]> {
     const { valid, invalid } = parseEach(
       await this.linkPreviews().find(toLinkPreviewFilter(urls), { projection: LINK_PREVIEW_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS }).toArray(),

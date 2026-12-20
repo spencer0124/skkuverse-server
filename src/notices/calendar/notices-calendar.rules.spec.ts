@@ -1,16 +1,3 @@
-/**
- * The calendar export of a notice's schedule: the items the detail serves as one iCalendar (RFC 5545) text. Each item
- * is one VEVENT whose UID is the notice's cluster key and the item id. When either end has a time, both ends are
- * DATE-TIME in Asia/Seoul under one VTIMEZONE, an end with no time closing its day and 24:00 being 00:00 of the next;
- * otherwise the item is an all-day event whose DTEND is the day after its last day. A deadline starts at its end. The
- * stored `rrule`, `exdate` and `rdate` are written as they are, with no cap: RRULE's UNTIL closes its last Seoul day,
- * EXDATE takes the series' start time, and an extra with an end is a PERIOD. An item with no `rrule` has no
- * recurrence for EXDATE to remove from, so its skipped days, like every item's gaps, go to the DESCRIPTION after its
- * parts as an agenda. The status is a STATUS (suspended exports as cancelled), and the place's words the LOCATION.
- * Lines end in CRLF, TEXT values are escaped, and a line longer than 75 octets folds without splitting a character.
- * An item dated by a range of days (`latest`) is not exportable, nor is an extra so dated written, nor an extra on a
- * day an `exdate` removes, which the served occurrences leave out.
- */
 import { ObjectId } from "mongodb";
 import type { NoticeScheduleItemV2 } from "../notices.wire";
 import { isExportable, toCalendar } from "./notices-calendar.rules";
@@ -33,7 +20,6 @@ const TALK = item({
   places: [{ text: "경영관 33101호", name: "경영관 33101", mapTarget: { skkuId: 12, spaceCd: "33101" } }],
 });
 
-/** The property lines of each VEVENT, unfolded. */
 function eventsOf(calendar: string): string[][] {
   const events: string[][] = [];
   let open: string[] | null = null;

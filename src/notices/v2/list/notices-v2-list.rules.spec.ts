@@ -1,7 +1,4 @@
-/**
- * The cursor's cross-release decoding (ADR 0007) and toListTitle: the stored `listTitle` serves its `text` when it is of the current version and the text is a non-empty
- * string; every other stored value, which is any that the server cannot read as that, serves null and never throws.
- */
+/** ADR 0007. */
 import { AppError } from "../../../http/app.error";
 import { NoticesCursorError } from "../../notices.error";
 import type { CursorPayload } from "../../notices.types";
@@ -45,7 +42,6 @@ describe("toListTitle", () => {
 describe("decodeCursor — cross-release compatibility", () => {
   it("accepts a legacy {d, c, i} cursor and preserves c", () => {
     // Act
-    // Minted by the previous release; in flight in app memory during deploy.
     const legacy = mint({ d: "2026-04-01", c: ISO, i: OID });
 
     // Assert
@@ -54,7 +50,6 @@ describe("decodeCursor — cross-release compatibility", () => {
 
   it("accepts a {d, i} cursor with no c at all", () => {
     // Act
-    // The shape this code emits once `c` is retired (a later release).
     const slim = Buffer.from(
       JSON.stringify({ d: "2026-04-01", i: OID }),
       "utf8",
@@ -77,8 +72,6 @@ describe("decodeCursor — cross-release compatibility", () => {
 });
 
 describe("decodeCursor — every stored date shape", () => {
-  // EVIDENCE: prod notices store `date` as YYYY-MM-DD (10,177 docs) and, for boards crawled before 2026-08-06,
-  // as YYYY-MM-DD HH:mm (868 docs, sscience-undergrad, liberalarts-undergrad, …); sampled 2026-10-15.
   it.each(["2026-08-05", "2026-07-21 11:15", "2026-03-09 00:00"])("round-trips a cursor minted on %s", (day) => {
     // Arrange
     const minted = mint({ d: day, c: ISO, i: OID });

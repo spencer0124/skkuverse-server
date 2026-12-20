@@ -1,27 +1,4 @@
-/**
- * Characterization of the notices routes over a real `mongod` (ADR 0011, D6):
- * what the list, detail and dispatch routes answer and
- * record today, through the production HTTP pipeline, with no repository, data
- * module or service overridden. The only doubles are at the process edge: the
- * database is a real mongod, the push Cloud Function a loopback server, the time
- * a fixed `Clock`, and INTERNAL_AUTHORIZER a fake that allows the dispatch ping
- * (ADR 0023, D7).
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The app
- * boots every notices module `src/app.module.ts` imports, so a module split needs
- * no edit here.
- *
- * Documents are built from one production document (fixtures/notice-document.json)
- * with the fields each case is about overridden. `$search` paths are out of scope.
- *
- * As in production, a poller boot ensures the indexes (ADR 0012: an api replica
- * creates none) before the api app that serves the routes boots.
- *
- * The clock: the notices services read the time through `Clock`, which stands at
- * 2026-10-19T16:30:00Z, 01:30 KST on the 20th: the KST day and the UTC day
- * differ, so the age gate's zone shows.
- */
+/** ADR 0011 D6; ADR 0012; ADR 0023 D7. */
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -54,7 +31,6 @@ const DATE_FIELDS = ["crawledAt", "aiSummaryAt", "summaryAt", "pushedAt"] as con
 const PLACE_ID_INDEXES = ["schedule.items.parts.places.id_1", "schedule.items.places.id_1"];
 const EPOCH = new Date(0);
 
-/** A production-shaped notice; `undefined` in `overrides` removes the field. */
 function notice(overrides: Record<string, unknown> = {}): Document {
   const doc: Record<string, unknown> = { _id: new ObjectId(), ...structuredClone(FIXTURE.document) };
   for (const field of DATE_FIELDS) {
@@ -67,7 +43,6 @@ function notice(overrides: Record<string, unknown> = {}): Document {
   return doc;
 }
 
-/** As the crawler leaves a notice it has just stored: never claimed, so no push fields at all. */
 function unpushed(overrides: Record<string, unknown> = {}): Document {
   return notice({
     date: "2026-10-19",
@@ -93,7 +68,6 @@ interface CfCall {
   payload: Record<string, unknown>;
 }
 
-/** The push Cloud Function (FCM_FUNCTION_URL), answering what each case sets. */
 const cf = {
   calls: [] as CfCall[],
   status: 200,
@@ -147,7 +121,6 @@ beforeAll(async () => {
   buildTestApp = (require("../../helpers/nest/build-test-app") as { buildTestApp: BuildTestApp }).buildTestApp;
 
   notices = db.getClient().db(config.notices.dbName).collection(config.notices.collections.notices);
-  // The crawler owns this unique index; production has it, so a seeding mistake fails here too.
   await notices.createIndex({ articleNo: 1, sourceId: 1 }, { unique: true });
   await ensureIndexesAsThePoller();
   app = await bootApp();
@@ -182,7 +155,6 @@ function bootApp(): Promise<NestExpressApplication> {
   });
 }
 
-/** Boots the poller with no poller registered, so nothing ticks, and waits for the list read's hinted index. */
 async function ensureIndexesAsThePoller(): Promise<void> {
   const { PollerRegistryService } = require("../../../src/scheduling/poller-registry.service") as { PollerRegistryService: Registry };
   const registered = jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation(() => undefined);
@@ -980,7 +952,6 @@ describe("the poller boot's places indexes over a real mongod", () => {
   });
 });
 
-/** The poller ensures its indexes in the background after its boot returns, so a test waits for the one it reads. */
 async function indexNamed(name: string): Promise<Document | undefined> {
   for (let waited = 0; waited <= 5_000; waited += 20) {
     const index = (await notices.indexes()).find((candidate) => candidate.name === name);

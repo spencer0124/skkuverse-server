@@ -1,8 +1,3 @@
-/**
- * The v2 list routes' input: the source or sources first, then the limit (parseInt clamped to 1 to 50, 20 by default),
- * the cursor (an empty one means none, a malformed one is refused) and the search text (trimmed, or dropped, never an
- * error). There is no `type`: it is not read, whatever it holds.
- */
 import { multiListRequestV2, sourceListRequestV2 } from "./notices-v2-list.schema";
 
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";

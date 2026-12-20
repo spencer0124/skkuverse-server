@@ -30,7 +30,6 @@ export class NoticesScheduleService {
     return toScheduleItems(items, placeIds, displays);
   }
 
-  // WHY: unlike the detail, a window grouped by building shows nothing without building, so a failed read rejects.
   async describeWindow(schedules: ReadonlyArray<readonly ScheduleItem[]>, from: string, to: string): Promise<ScheduleWindowEntry[][]> {
     const windows = schedules.map((items) => toEntriesIn(items, from, to));
     const placeIds = toEntryPlaceIds(windows.flat());
@@ -49,7 +48,6 @@ export class NoticesScheduleService {
     return [];
   }
 
-  // WHY: place names are an enrichment, as on the screen: a failed building read shows each place's words, not a 500.
   private async describePlaces(noticeId: ObjectId, placeIds: string[]): Promise<Array<PlaceDisplay | null>> {
     try {
       return await this.places.describePlaces(placeIds);

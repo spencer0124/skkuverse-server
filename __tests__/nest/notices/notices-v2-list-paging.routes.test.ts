@@ -1,10 +1,3 @@
-/**
- * How `/v2/notices` and `/v2/notices/source/:sourceId` page: across the date shapes the boards stored over time, and
- * with one row per article when several boards hold copies of it.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The list repository is a typed
- * fake and the clock is fixed.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ObjectId } from "mongodb";
 import request from "supertest";
@@ -66,7 +59,6 @@ beforeEach(() => {
 });
 
 describe("GET /v2/notices, paging across stored date shapes", () => {
-  // EVIDENCE: boards crawled before 2026-08-06 store `date` with a time ("2026-07-21 11:15"); the cursor carries it.
   const shapes = [
     { articleNo: 1, sourceId: "korean-undergrad", date: "2026-08-12" },
     { articleNo: 2, sourceId: "liberalarts-undergrad", date: "2026-07-21 11:15" },
@@ -98,8 +90,6 @@ describe("GET /v2/notices, paging across stored date shapes", () => {
 });
 
 describe("GET /v2/notices, one row per article on several boards", () => {
-  // Three copies of one article on skku-notice03 and skku-notice08: the first in list order is served, though the one on
-  // skku-notice08 was crawled last.
   const ANCHOR = new ObjectId("66a1b2c3d4e5f6a7b8c9d300");
   const copies = (): NoticeDoc[] => [
     rawDoc({ _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d305"), articleNo: 305, sourceId: "skku-notice03", date: "2026-04-10", dupOf: ANCHOR }),

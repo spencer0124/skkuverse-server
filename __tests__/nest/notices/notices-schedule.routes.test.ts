@@ -1,13 +1,3 @@
-/**
- * The notice schedule on the wire, in its v2 shape: the detail serves the stored schedule items in timeline order, each
- * with its occurrences and parts, each place named by building, as the published detail fixture shows it, and null for
- * a notice without one or with one the schema refuses, a v1 schedule included; `GET /v2/notices/:sourceId/:articleNo/schedule.ics` serves its exportable items
- * as `text/calendar`, outside the JSON envelope, writing their rules as stored, and answers 404 NOT_FOUND for a notice
- * with no exportable item or no notice at all, and 400 for a bad source, as the detail route does.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The detail repository and
- * building's two place repositories are typed fakes; the clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";

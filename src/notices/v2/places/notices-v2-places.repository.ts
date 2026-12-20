@@ -18,7 +18,6 @@ import { placedNoticeRow } from "./notices-v2-places.schema";
 export class NoticesV2PlacesRepository implements OnModuleInit {
   private readonly invalidThrottle = createLogThrottle(INVALID_NOTICES_LOG_INTERVAL_MS);
 
-  // SEE: docs/reference/notices-api.md ("GET /v2/notices/places"): one read of every placed notice serves every date.
   private readonly placedNotices = createCachedLoader({
     name: "notices.placed_notices",
     ttlMs: PLACED_NOTICES_TTL_MS,

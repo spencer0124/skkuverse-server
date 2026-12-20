@@ -22,8 +22,6 @@ export class NoticesListService {
     return { items: toListOrder(listRows, servedRows), ...toNextPage(shownRows.length > query.limit ? servedRows.at(-1) : resumeAfter) };
   }
 
-  // WHY: copies drop out of a scan, so it reads past the page until `limit + 1` rows are shown; the next scan starts
-  // after the last row scanned, and only a cluster no earlier scan held is looked up before the cursor.
   private async scanShownRows(scope: NoticeScope, query: NoticeListQuery): Promise<ShownScan> {
     const shownRows: ScannedRow[] = [];
     const decidedKeys = new Set<string>();

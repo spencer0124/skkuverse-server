@@ -1,8 +1,3 @@
-/**
- * A block with nothing to show is served as null, so the app tests one thing: an empty bullet list, an audience that
- * names no level and no status, and refs with no link, phone or email are empty, and one entry in any list makes a
- * block worth showing.
- */
 import { isEmptyAudience, isEmptyBrief, isEmptyRefs } from "./notices-blocks.rules";
 
 describe("isEmptyBrief", () => {

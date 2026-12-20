@@ -1,14 +1,3 @@
-/**
- * NoticesListService over FakeNoticesListRepository: a page of `limit` from the read of `limit + 1`, the list
- * items, and the cursor of the last item served.
- *
- * Each item's `summary` is null, whatever summary fields the document stores.
- *
- * On a read of two or more sources, each article is one row across all its pages (umbrella ADR 0001): the
- * service scans past the page and keeps a row only as its cluster's shown copy, the first in list order, and the
- * fake's member lookup finds the copies an earlier page served. A crawl that moves `crawledAt` between two page
- * reads changes no row. A read of one source collapses a board's own reposts the same way.
- */
 import { ObjectId } from "mongodb";
 import { FakeNoticesListRepository } from "../../../__tests__/helpers/fakes/notices/notices-list.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -58,7 +47,6 @@ describe("NoticesListService.listNoticePage", () => {
 
 describe("NoticesListService.listNoticePage on several boards", () => {
   const anchor = (cluster: string) => new ObjectId((0x100 + cluster.charCodeAt(0)).toString(16).padStart(24, "0"));
-  // A copy numbered n is posted on day n of October, crawled at the hour given, and points at its cluster's anchor.
   const copy = (n: number, sourceId: string, cluster: string | null, hour: number, extra: Partial<NoticeDoc> = {}): NoticeDoc =>
     doc(n, `2026-10-${String(n).padStart(2, "0")}`, {
       sourceId,
@@ -97,7 +85,6 @@ describe("NoticesListService.listNoticePage on several boards", () => {
   it("serves a page in list order when the read of its rows returns them in another order", async () => {
     // Arrange
     const repository = new FakeNoticesListRepository();
-    // The fake's read by ids returns stored order, as Mongo returns an unsorted `_id` read; this stores no list order.
     repository.docs = [copy(17, "skku-notice03", null, 1), copy(25, "skku-notice08", null, 1), copy(9, "skku-notice08", null, 1), copy(20, "skku-notice03", null, 1)];
     const service = serviceAt(repository);
 
@@ -124,10 +111,6 @@ describe("NoticesListService.listNoticePage on several boards", () => {
     }
 
     // Assert
-    // K: the first of five copies (25), though 21 was crawled later; A and D: the earlier row (20, 15) over a later
-    // crawl (18, 13); B and E: the first row (19, 14); C: a copy on a board outside the read (5) never counts; F: a
-    // deleted copy (4) never counts; G and H: the hidden copy sits pages away (2 after 10, 1 after 9); I: two copies
-    // on one board; 6: not linked yet, alone.
     expect(pages.flatMap((page) => page.items.map((notice) => notice.articleNo))).toEqual([25, 20, 19, 17, 15, 14, 11, 10, 9, 8, 6]);
     expect(pages.every((page) => page.items.length === limit || page === pages.at(-1))).toBe(true);
     expect(pages.map((page) => page.hasMore)).toEqual([...Array(pages.length - 1).fill(true), false]);
@@ -147,7 +130,6 @@ describe("NoticesListService.listNoticePage on several boards", () => {
     for (let cursor: CursorPayload | null = null, reads = 1; reads === 1 || cursor !== null; reads++) {
       const page: NoticePage = await service.listNoticePage(SCOPE, { limit, cursor });
       servedKeys.push(...page.items.map((notice) => keyById.get(notice._id.toHexString()) ?? notice._id.toHexString()));
-      // A views refresh with no edit, as the crawler's flush makes it: every copy not on this page is crawled again.
       const servedIds = new Set(page.items.map((notice) => notice._id.toHexString()));
       const refreshedAt = new Date(Date.UTC(2026, 9, 27, reads));
       repository.docs = repository.docs.map((notice) => (servedIds.has(notice._id.toHexString()) ? notice : { ...notice, views: reads, crawledAt: refreshedAt }));
@@ -209,7 +191,6 @@ describe("NoticesListService.listNoticePage on several boards", () => {
     const repository = new FakeNoticesListRepository();
     repository.docs = copies();
     const service = serviceAt(repository);
-    // K: 25 of 25, 23 and 21; A: 20; B: 16; C: 17; D: 13; E: 14; F: 11; H: 9; I: 8 of 8 and 7 (a board's own repost).
     const boardArticles = [25, 20, 17, 16, 14, 13, 11, 9, 8];
 
     // Act
@@ -225,8 +206,6 @@ describe("NoticesListService.listNoticePage on several boards", () => {
 describe("NoticesListService.listNoticePage on one board with reposts", () => {
   const original = new ObjectId("0000000000000000000000a1");
   const other = new ObjectId("0000000000000000000000b2");
-  // Article 10 was posted first; 30 and 20 repost it on the same board on later days, 25 reposts article 12, and 9
-  // is a copy on another board, which a read of this one never counts.
   const board = (): NoticeDoc[] => [
     doc(30, "2026-10-30", { dupOf: original }),
     doc(29, "2026-10-29"),

@@ -1,11 +1,4 @@
-/**
- * The choices of the places map: a notice posted on several boards shows as its earliest copy, the one with the
- * smallest id, whichever copies the read returned, and the copies come back in posting order; entries of different
- * notices that announce one event fold into the first of them (ADR 0024), compared with that first entry only, never
- * with the entries folded into it, and a group holds one entry of each notice; the window asked for none is today and the six days after it; a building's items
- * come by their first occurrence's start (a day with no time at its first minute), a deadline alone by its end (a day
- * with no time at its last minute), ties by notice and item id; and buildings come by item count, then name, then skkuId.
- */
+/** ADR 0024. */
 import { ObjectId } from "mongodb";
 import type { PlacesBuilding, PlacesItem } from "./notices-v2-places.types";
 import { foldSameEvents, orderBuildings, orderItems, selectEarliestCopies, toDefaultWindow } from "./notices-v2-places.rules";

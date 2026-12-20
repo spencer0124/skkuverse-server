@@ -1,10 +1,3 @@
-/**
- * The push payload the Cloud Function relays to devices (noticePushPayload, src/infra/fcm.wire.ts): built from
- * the group's representative and the union of topics, byte for byte; an empty category and a missing articleNo
- * are left out (umbrella issue 78), unless the push reaches one fixed tab, whose id is then the category. The title
- * is the megaphone and the tab's name and the body the notice's own title, never model text, and neither is ever
- * empty, as the function rejects an empty one.
- */
 jest.mock("../../infra/fcm", () => ({ postToFcmFunction: jest.fn().mockResolvedValue({ sent: 3, failed: 0, cleanedUp: 0 }) }));
 
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
@@ -96,8 +89,6 @@ describe("NoticesDispatchClient.sendPush text", () => {
 });
 
 describe("NoticesDispatchClient.sendPush, the category of a fixed tab's board", () => {
-  // Why: a central board's rows carry no label of their own, the board being the category, so the stored category
-  // is empty, and the function files a push without one under the general channel.
   it("sends the tab's id for an unlabelled notice whose push reaches one fixed tab", async () => {
     // Act
     await dispatchClient().sendPush(notice({ sourceId: "skku-notice05", category: "" }), ["category:recruitment"]);

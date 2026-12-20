@@ -1,9 +1,3 @@
-/**
- * GET /notices/proxy/attachment against a loopback upstream that answers raw bytes, through the real attachment
- * client and axios: a file whose header block a browser accepts is served, even where it breaks HTTP's strict
- * grammar. OUTBOUND_POLICY is FakeOutboundPolicy with an empty request config, so the request may reach 127.0.0.1;
- * the address checks are tested beside src/shared/outbound-guard.util.ts.
- */
 import type { AddressInfo } from "node:net";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -19,8 +13,7 @@ import { LoopbackServers } from "../../helpers/nest/loopback-servers";
 const PROXY = "/notices/proxy/attachment";
 const FILE = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
 
-// The header block job.skku.edu answered for a poster on 2026-12-04, without its dates, ETag and CSP. The line that
-// opens with a space continues the one above it (obs-fold, RFC 9112 section 5.2): curl and browsers show the file.
+// obs-fold, RFC 9112 section 5.2: a line that opens with a space continues the one above it.
 const FOLDED_HEADER_BLOCK = [
   "HTTP/1.1 200 OK",
   "Content-Type: image/jpeg",

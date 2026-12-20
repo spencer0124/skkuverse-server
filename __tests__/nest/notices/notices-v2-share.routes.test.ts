@@ -1,15 +1,3 @@
-/**
- * The v2 routes that read a notice by its share code and answer an article number's public form: `GET
- * /v2/notices/share/:code` answers the v2 detail the article route answers, for the notice the 8-character code
- * names, and 404 for an unknown or soft-deleted one; a malformed code is 400 before any read. `share` is never read as a
- * source id. `GET /v2/notices/:sourceId/:articleNo/public` answers `{ access: "full", notice }` with that detail for a
- * notice marked `legacyShared`, else `{ access: "card", notice: { title, sourceUrl } }`, and 404 for no notice. Both
- * routes sit under the `/v2/notices` authentication, rate limit and CORS like the article route, set no Cache-Control
- * and answer a matching If-None-Match with 304.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The detail repository and
- * building's two place repositories are typed fakes; the clock is fixed.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ObjectId } from "mongodb";
 import request from "supertest";

@@ -1,8 +1,3 @@
-/**
- * The v2 detail route's input: a source the committed sources.json holds and a numeric article number, read as a number.
- * The source is checked first, as on the released detail route. The share route's input is a share code of exactly
- * eight characters from A-Z, a-z, 0-9, `_` and `-`.
- */
 import { noticeDetailRequestV2, noticeShareRequestV2 } from "./notices-v2-detail.schema";
 
 describe("noticeDetailRequestV2", () => {

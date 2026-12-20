@@ -8,7 +8,6 @@ const DAY_MINUTES = 1440;
 const toMinuteOfDay = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const byText = (left: string, right: string): number => Number(left > right) - Number(left < right);
 
-// WHY: a cluster is shown as its copy with the smallest `_id`, whichever copies the read returned, and the copies come back in posting order, which the same-event fold reads.
 export function selectEarliestCopies<T extends Pick<NoticeDoc, "_id" | "dupOf">>(rows: readonly T[]): T[] {
   const earliest = new Map<string, T>();
   for (const row of rows) {
@@ -20,7 +19,6 @@ export function selectEarliestCopies<T extends Pick<NoticeDoc, "_id" | "dupOf">>
 
 export const toDefaultWindow = (today: string): PlacesWindow => ({ from: today, to: toCalendarDate(toDayNumber(today) + MAX_WINDOW_DAYS - 1) });
 
-// WHY: an item sorts on its first occurrence's start, a day with no time at its first minute; a deadline alone on its end, a day with no time at its last.
 function toStartMinute({ occurrences: [first] }: PlacesItem): number {
   const point = first?.start ?? first?.end;
   if (!point) return Number.POSITIVE_INFINITY;
@@ -39,7 +37,7 @@ export function orderBuildings(buildings: readonly PlacesBuilding[]): PlacesBuil
   return [...buildings].sort((a, b) => b.items.length - a.items.length || byText(a.building.name, b.building.name) || a.building.skkuId - b.building.skkuId);
 }
 
-// SEE: docs/decisions/0024-places-same-event-fold.md ("D2. Two entries are one event when four things hold"): the normalization the threshold was measured with.
+// docs/decisions/0024-places-same-event-fold.md
 const BRACKETED_TEXT = /\[[^\]]*\]|【[^】]*】|<[^>]*>|「|」|『|』/g;
 const DATES_AND_TIMES = [
   /\d{2,4}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{1,2}\.?/g,
@@ -90,7 +88,6 @@ const toNoticeKey = ({ notice: { sourceId, articleNo } }: PlacesItem): string =>
 
 interface EventGroup { lead: EventTraits; noticeKeys: Set<string>; folded: PlacesItem[] }
 
-// WHY: an entry is compared with the lead of a group only, so every folded entry matches its lead and two folded entries need not match each other.
 export function foldSameEvents(itemsInPostingOrder: readonly PlacesItem[]): PlacesItem[] {
   const groups: EventGroup[] = [];
   for (const item of itemsInPostingOrder) {

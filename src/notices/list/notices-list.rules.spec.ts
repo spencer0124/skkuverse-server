@@ -1,14 +1,9 @@
-/**
- * The list's one decision: on a read of several boards, each article is one row (umbrella ADR 0001): selectShownRows
- * keeps a scanned row only when it is its cluster's shown copy, the first in list order.
- */
 import { ObjectId } from "mongodb";
 import { selectShownRows } from "./notices-list.rules";
 
 describe("selectShownRows", () => {
   const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
   const crawled = (hour: number) => new Date(`2026-10-20T${String(hour).padStart(2, "0")}:00:00Z`);
-  // A batch is in list order: date desc, then _id desc.
   const copy = (n: number, dupOf?: number, hour = 1) => ({ _id: id(n), crawledAt: crawled(hour), ...(dupOf === undefined ? {} : { dupOf: id(dupOf) }) });
   const ids = (rows: Array<{ _id: ObjectId }>) => rows.map((row) => row._id.toHexString());
   const keys = (...ns: number[]) => new Set(ns.map((n) => id(n).toHexString()));

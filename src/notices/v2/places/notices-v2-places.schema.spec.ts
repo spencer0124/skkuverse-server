@@ -1,13 +1,6 @@
-/**
- * What the day map reads and takes. A notice as the read projects it parses with its schedule passed through unread, and
- * one missing its id, source, article number or title is refused, while a department, a `dupOf` or a schedule may be
- * absent. The route takes a window, `from` and `to` (calendar days `YYYY-MM-DD`), both or neither, `to` no earlier than
- * `from` and at most six days after it.
- */
 import { ObjectId } from "mongodb";
 import { noticePlacesRequest, placedNoticeRow } from "./notices-v2-places.schema";
 
-// The projected fields of a notice the crawler stored on 2026-11-16 (skku-main 140957), its schedule trimmed to one item.
 const CAPTURED = {
   _id: new ObjectId("6ae1ab829a7ad5ba3265285c"),
   sourceId: "skku-main",

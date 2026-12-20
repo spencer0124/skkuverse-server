@@ -1,7 +1,6 @@
 import type { NoticeDoc } from "./notices.document";
 import type { CategoryConfig, CategoryPicker, ExcludeReasonMap, SourceConfig } from "./notices.types";
 
-/** SEE: docs/decisions/0005-notice-dispatch-content-group.md — the copies of one article share the crawler's `dupOf`. */
 export function clusterKeyOf(notice: Pick<NoticeDoc, "_id" | "dupOf">): string {
   return (notice.dupOf ?? notice._id).toHexString();
 }
@@ -32,7 +31,6 @@ export function categoryReferenceProblems(categories: readonly CategoryConfig[],
   });
 }
 
-// WHY: both files come from one crawler codegen run, so a reason with no copy means a partial copy step.
 export function excludeReasonProblems(sources: readonly SourceConfig[], reasons: ExcludeReasonMap): string[] {
   return sources
     .filter((s) => s.excludeReason !== null && !(s.excludeReason in reasons))

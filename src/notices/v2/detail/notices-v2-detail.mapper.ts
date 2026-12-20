@@ -37,13 +37,11 @@ export const toPublicFull = (notice: NoticeDetailV2): NoticePublicV2 => ({ acces
 
 export const toPublicCard = ({ title, sourceUrl }: NoticeDetailRow): NoticePublicV2 => ({ access: "card", notice: { title, sourceUrl } });
 
-// WHY: a notice with no code means the crawler's mint or backfill missed it; a link built from nothing would reach a sheet unnoticed.
 function shareUrlOf(webOrigin: string, { sourceId, articleNo, shareCode }: Pick<NoticeDetailRow, "sourceId" | "articleNo" | "shareCode">): string {
   if (!shareCode) throw new Error(`notice ${sourceId}/${articleNo} has no share code`);
   return `${webOrigin}/p/notices/${shareCode}`;
 }
 
-// WHY: a source the config lacks means the crawler's config shipped ahead of this server; a guessed name would reach the sheet unnoticed.
 function sourceNameOf(sourceById: ReadonlyMap<string, SourceConfig>, sourceId: string): string {
   const source = sourceById.get(sourceId);
   if (source === undefined) throw new Error(`copy of the notice: unknown source ${sourceId}`);

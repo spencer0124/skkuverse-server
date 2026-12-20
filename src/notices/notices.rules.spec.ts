@@ -1,7 +1,3 @@
-/**
- * The root's shared decisions: the cluster key that makes the copies of one article one push and one list row, the
- * cross-references of the committed tab files.
- */
 
 import { ObjectId } from "mongodb";
 import {

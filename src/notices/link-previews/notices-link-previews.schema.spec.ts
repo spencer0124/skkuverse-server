@@ -1,8 +1,3 @@
-/**
- * storedLinkPreview: the server's reader of a `link_previews` document the crawler writes (one per link URL, keyed by
- * that URL). It keeps the key, the status and the two texts, strips the rest, and refuses a document with no string key
- * or no status. A text that is null or absent parses: only an `ok` preview with a title is ever served.
- */
 import { storedLinkPreview } from "./notices-link-previews.schema";
 
 const STORED = {

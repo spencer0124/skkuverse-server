@@ -1,7 +1,3 @@
-/**
- * Which stored link previews the detail serves: only one the crawler read successfully (`ok`) that has a title. A
- * generic page, a failed fetch, a status the crawler adds later and an empty title are served as no preview.
- */
 import { isServedPreview } from "./notices-link-previews.rules";
 
 describe("isServedPreview", () => {

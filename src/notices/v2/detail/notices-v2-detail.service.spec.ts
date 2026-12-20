@@ -1,16 +1,3 @@
-/**
- * NoticesV2DetailService over the detail service, FakeNoticesDetailRepository and the real schedule and blocks
- * services and a fake link preview read: a stored notice comes back as its v2 detail with its blocks and schedule, each
- * link of its refs with its preview from one batched read or null, a missing or soft-deleted one as null, which the
- * controller answers with 404.
- *
- * A share code names the same detail. The public answer of an article is that detail as `full` for a notice marked
- * `legacyShared`, else the title and the board page as `card`, which reads no previews, copies or schedule.
- *
- * The calendar export is built from the same schedule items.
- *
- * src/infra/logger.ts is mocked: a refused block or schedule logs.
- */
 import { ObjectId } from "mongodb";
 import type { Clock } from "../../../infra/clock";
 

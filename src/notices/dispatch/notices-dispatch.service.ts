@@ -31,10 +31,8 @@ interface SweepTally {
   sentGroups: number;
 }
 
-/** SEE: docs/decisions/0003-fcm-dispatch-cloud-function-claim-lease.md and 0005 (one push per cross-posted article). */
 @Injectable()
 export class NoticesDispatchService {
-  // WHY: one sweep at a time per process; across replicas the atomic claim keeps a notice to one push.
   private sweepInFlight = false;
 
   constructor(
@@ -43,7 +41,6 @@ export class NoticesDispatchService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: `policy` overrides config only from specs; the crawler's ping and the safety-net poller pass none.
   async sweepPending(triggerSource: string, policy: Partial<DispatchPolicy> = {}): Promise<SweepSummary> {
     if (this.sweepInFlight) {
       return { status: "in-progress", source: triggerSource, processed: 0, sent: 0, failed: 0, skippedNoTopics: 0, cfCalls: 0, dedupedDocs: 0 };
@@ -73,10 +70,6 @@ export class NoticesDispatchService {
     }
   }
 
-  /**
-   * SEE: docs/decisions/0005-notice-dispatch-content-group.md — one Cloud Function call for a group of copies, to the
-   * boards the cluster's pushes (`coveredTopics`) did not reach.
-   */
   async dispatchGroup(members: NoticeDoc[], coveredTopics: readonly string[] = []): Promise<DispatchOutcome> {
     const union = this.unionTopics(members);
     if (union.length === 0) return this.skip(members, "no-topic");
@@ -99,9 +92,6 @@ export class NoticesDispatchService {
     return this.send(members, { representative, plan });
   }
 
-  // WHY: one read per sweep for every claimed cluster, after the claim and before any send, so a copy that pushed in an
-  // earlier sweep is seen however far apart the sweeps were. A failed read rejects the sweep: the claims expire with
-  // their lease and no copy pushes in full by mistake.
   private async listCoveredTopics(claimed: NoticeDoc[]): Promise<Map<string, string[]>> {
     if (claimed.length === 0) return new Map();
     const clusterIds = [...new Map(claimed.map((notice) => [clusterKeyOf(notice), notice.dupOf ?? notice._id])).values()];
@@ -109,8 +99,6 @@ export class NoticesDispatchService {
     return toCoveredTopicsByCluster(copies, toCoverageStart(this.clock.now()));
   }
 
-  // WHY: claim the whole batch before sending any of it: cross-posted copies are crawled 5-15 s apart, so one sweep
-  // normally holds the whole family and can merge it. sweepBatchCap counts documents, not groups.
   private async claimBatch(policy: DispatchPolicy): Promise<NoticeDoc[]> {
     const claimed: NoticeDoc[] = [];
     while (claimed.length < policy.sweepBatchCap) {
@@ -135,8 +123,6 @@ export class NoticesDispatchService {
     return tally;
   }
 
-  // WHY: a device on two boards of the group is returned once by the CF's array-contains-any query, so the union
-  // cannot bring the duplicate back; over TOPIC_CAP the CF refuses the payload, so the tail is cut loudly.
   private unionTopics(members: NoticeDoc[]): string[] {
     const topics = Array.from(new Set(members.flatMap((m) => buildTopics(m))));
     if (topics.length <= TOPIC_CAP) return topics;
@@ -153,8 +139,6 @@ export class NoticesDispatchService {
     return topics.slice(0, TOPIC_CAP);
   }
 
-  // WHY: a skip is resolved, told apart from a push, so the sweep stops claiming it (umbrella issue 75) and `pushedAt` still
-  // means a push happened. "no-topic": nothing subscribable. "duplicate": the cluster's earlier push reached every board.
   private async skip(members: NoticeDoc[], reason: SkipReason, coveredTopics: readonly string[] = []): Promise<DispatchOutcome> {
     for (const member of members) await this.repository.recordSkipped(member._id, toSkippedFields(this.clock.now(), reason));
     const fields = { noticeId: String(members[0]?._id), sourceId: members[0]?.sourceId, memberCount: members.length };
@@ -166,8 +150,6 @@ export class NoticesDispatchService {
     return { result: "skippedDuplicate" };
   }
 
-  // WHY: any failure, a write after the send included, releases every member's lease for the next sweep; a failed
-  // release itself rejects, and the sweep's `finally` still frees the next one.
   private async send(members: NoticeDoc[], { representative, plan }: { representative: NoticeDoc; plan: PushPlan }): Promise<DispatchOutcome> {
     const noticeId = String(representative._id);
     const { topics, excludeTopics } = plan;

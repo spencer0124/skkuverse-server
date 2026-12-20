@@ -1,9 +1,4 @@
-/**
- * A structure pin (tests.md): the Mongo the list read sends. The page filter for the notice-list cursor
- * (skkuverse#52, ADR 0007) pages on (date, _id) only: `crawledAt` must not appear in the filter, or rows that
- * share a date flip between ticks, since the crawler rewrites it every 30 minutes.
- */
-
+/** ADR 0007. */
 import { ObjectId } from "mongodb";
 import { toCursorFilter, toNoticeListFilter } from "./notices-list.query";
 
@@ -22,8 +17,6 @@ describe("toCursorFilter", () => {
         { date: "2026-04-01", _id: { $lt: new ObjectId(OID) } },
       ],
     });
-    // Belt and braces: a future edit that reintroduces the key anywhere in
-    // the filter tree reopens the ordering flip, so assert on the whole shape.
     expect(JSON.stringify(filter)).not.toContain("crawledAt");
   });
 

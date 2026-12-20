@@ -1,13 +1,3 @@
-/**
- * storedSchedule: the server's reader of the `schedule` the crawler stores on a notice, in its v2 shape. Its agreement
- * with the crawler's vendored JSON Schema is __tests__/contracts/notice-schedule.test.ts.
- *
- * The hand-written schedule in fixtures/notice-schedule.stored.json parses and comes out equal to what was stored, less
- * the crawler's `key` and `groupId`. A copy missing any top-level key or any required key of an item does not parse,
- * nor does an item with neither a start nor an end, a repeat with no start, a part with parts of its own, an optional
- * key stored as null, an unknown status, a month-less date, 24:00 on a start, a time beside a latest day, or an id
- * that another item or part repeats. A key the mirror does not know is stripped, never refused.
- */
 import fs from "fs";
 import path from "path";
 import { storedSchedule } from "./notices-schedule.schema";

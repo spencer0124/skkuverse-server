@@ -1,8 +1,3 @@
-/**
- * NoticesCalendarService over a fixed clock: the exportable items a notice's schedule holds become one iCalendar text
- * stamped at that instant, one VEVENT each, and a schedule that is null, empty or holds only items dated by a range of
- * days exports nothing, which the routes answer with 404.
- */
 import { ObjectId } from "mongodb";
 import type { Clock } from "../../infra/clock";
 import type { NoticeScheduleItem } from "../notices.wire";

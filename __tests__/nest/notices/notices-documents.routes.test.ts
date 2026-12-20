@@ -1,13 +1,3 @@
-/**
- * Real production notice documents through the server's read path:
- * the documents in fixtures/prod-notice-documents.json, deserialized from Extended JSON into the BSON types the
- * driver hands over, are served by the list and detail routes, and every response parses with its published
- * wire schema. A drift between what the crawler stores and what the server types (an `articleNo` stored as a
- * string, a date shape the cursor refuses, a null where a string is published) fails here.
- *
- * The app boots the list and detail modules through the production pipeline; only their repositories are
- * doubles, typed fakes that apply the real reads' filters and projections. The clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -63,7 +53,6 @@ beforeAll(async () => {
   });
   httpServer = app.getHttpServer();
   listRepository.docs = documents;
-  // WHY: the fixture predates the share code, which the v2 detail refuses to serve a notice without.
   detailRepository.docs = documents.map((doc, index) => ({ ...doc, shareCode: `Ab3-_x${String(index).padStart(2, "0")}` }));
 });
 

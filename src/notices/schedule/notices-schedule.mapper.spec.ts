@@ -1,10 +1,3 @@
-/**
- * The schedule items the detail serves: each stored item and part as it was stored, less its `evidence`, with its
- * occurrences and the count of those left out, its place keeping the notice's words and adding the name and building
- * sheet building gave its stored id, or nulls for a place with no id or one building does not name. Items come in
- * timeline order, on their end, else their start; parts keep their stored order. Place ids, of items and parts, are
- * collected once each.
- */
 import type { PlaceDisplay } from "../../building/place/display/building-place-display.types";
 import type { SkkuId, SpaceCd } from "../../building/building.types";
 import type { ScheduleItem } from "./notices-schedule.schema";

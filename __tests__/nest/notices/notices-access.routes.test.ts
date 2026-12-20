@@ -1,13 +1,4 @@
-/**
- * Which notices routes ask ACCESS_POLICY, and for which class (ADR 0023): the list routes ask for `notices-list`,
- * the detail, calendar and places routes for `notices-item`, and the tab layout, the attachment proxy, the two
- * share routes and the internal dispatch ask for none. A refusal answers 401 `UNAUTHORIZED` or 403 `FORBIDDEN` before the handler runs, and
- * a rejected token still answers 401 `AUTH_INVALID` with no decision asked. Which principal a class admits is policy,
- * tested beside the implementation that holds it.
- *
- * The app boots every notices module through the production pipeline (buildTestApp). The repositories, the dispatch
- * client and the clock are fakes, and so are the perimeter ports the routes reach.
- */
+/** ADR 0023. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingRepository } from "../../../src/building/building.repository";

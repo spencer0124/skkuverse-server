@@ -1,10 +1,3 @@
-/**
- * NoticesV2PlacesService over the in-memory placed-notices and building repositories: it answers the window asked, or
- * today in Asia/Seoul on the Clock and the six days after it, from the earliest copy of each notice, parsing each stored
- * schedule and answering each window once per read rather than once per request, and a failed read reaches the caller.
- *
- * src/infra/logger.ts is mocked.
- */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { ObjectId } from "mongodb";

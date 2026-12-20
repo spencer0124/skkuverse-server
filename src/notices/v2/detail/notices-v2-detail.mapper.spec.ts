@@ -1,11 +1,3 @@
-/**
- * The v2 detail: the fields the detail screen reads, a missing view count as 0, a missing body as null, attachments as
- * name and url without the proxy's referer, `isEdited` once the content has changed, and the schedule and blocks it is
- * given beside them, the other copies of its cluster, and each link of the refs with its preview or null. Nothing of
- * the summary, the edit history, the hashes or the stored id reaches the wire. The share URL is the origin it is
- * given and the stored share code, and a notice with no code is refused. The public answer is the whole detail as
- * `full`, or only the title and the board page as `card`.
- */
 import { ObjectId } from "mongodb";
 import type { NoticeBlocks } from "../../blocks/notices-blocks.types";
 import type { NoticeDetailRow } from "../../detail/notices-detail.document";

@@ -10,12 +10,11 @@ import type { ClusterLookup, NoticeListQuery, NoticeScope } from "./notices-list
 
 @Injectable()
 export class NoticesListRepository implements OnModuleInit {
-  // WHY: three attempts and an error-level failure: without this index every list read fails its hint (issue 73).
   onModuleInit(): Promise<void> {
     return ensureIndexesAtBoot("notices", () => this.ensureIndexes(), { attempts: 3, backoffMs: 1_000, failLevel: "error" });
   }
 
-  // QUIRK(atlas): a find's first batch holds 101 documents unless `batchSize` says more; past that each batch is a round trip.
+  // A find's first batch holds 101 documents unless `batchSize` says more.
   listScannedRows(scope: NoticeScope, query: NoticeListQuery, size: number): Promise<ScannedRow[]> {
     return this.notices()
       .find<ScannedRow>(toNoticeListFilter(scope, query, config.notices.serviceStartDate), {
@@ -29,15 +28,13 @@ export class NoticesListRepository implements OnModuleInit {
       .toArray();
   }
 
-  // QUIRK(atlas): no index serves a sort on this read, and a blocking sort holds whole fetched documents, past its
-  // 32 MB limit on notices with inline images; the service orders the rows.
+  // A blocking sort holds whole fetched documents and fails past 32 MB.
   listNoticesByIds(ids: readonly ObjectId[]): Promise<NoticeListRow[]> {
     return this.notices()
       .find<NoticeListRow>({ _id: { $in: [...ids] } }, { projection: LIST_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS })
       .toArray();
   }
 
-  // WHY: the list read's scope up to the cursor: a copy there means an earlier page served its article.
   listClusterMembers(scope: NoticeScope, query: NoticeListQuery, lookup: ClusterLookup): Promise<ClusterMember[]> {
     const scopeFilter = toNoticeListFilter(scope, { ...query, cursor: null }, config.notices.serviceStartDate);
     return this.notices()
@@ -49,7 +46,6 @@ export class NoticesListRepository implements OnModuleInit {
       .toArray();
   }
 
-  // QUIRK(skkuverse-crawler): the crawler owns the unique articleNo_1_sourceId_1 index; this read index is ours.
   private async ensureIndexes(): Promise<void> {
     await this.notices().createIndex(FORCE_INDEX);
     await this.notices().createIndex(CLUSTER_INDEX);

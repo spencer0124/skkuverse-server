@@ -1,23 +1,3 @@
-/**
- * NoticesScheduleService over building's in-memory place repositories: the one door a stored `schedule` reaches a flow
- * through.
- *
- * describeSchedule serves the items in timeline order with their occurrences, each stored place id of an item or a
- * part named by building, and null for a notice with no schedule, an empty one, or one the schema refuses (a v1
- * schedule included); a refused one logs `notices.schedule.unparsed` with the notice id, at most once a minute per
- * notice on the Clock. When building cannot be read, every place keeps its words and the schedule still serves.
- *
- * parseSchedule hands a flow the stored items as the schema parses them, and none for a refused schedule, logged as
- * describeSchedule logs it.
- *
- * describeWindow finds, for each notice's parsed items, every item and part that touches a window of days, in stored
- * order, each with every occurrence that touches the window, in time order, and each of its places (`places`, else the
- * single `place`) named by building with the place sheet it opens, null for a place building names none for. A window
- * grouped by building has nothing to show without building, so a failed building read rejects, unless no entry of the
- * window has a stored place id.
- *
- * src/infra/logger.ts is mocked.
- */
 import fs from "fs";
 import path from "path";
 import { ObjectId } from "mongodb";

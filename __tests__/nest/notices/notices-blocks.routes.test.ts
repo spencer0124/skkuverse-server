@@ -1,13 +1,3 @@
-/**
- * The notice blocks on the wire (umbrella ADR 0012 D7): the v2 detail serves `brief`, `audience` and `refs` read from
- * the stored notice as the crawler writes them, each as `null` for a notice that stores none, an empty one or one the
- * schema refuses, so the app tests one thing. The `brief` of the retired pipeline, still on old documents, is one the
- * schema refuses. What is stored as evidence (the bullets' quotes, the title's question, the scored candidates, the
- * audience quotes, every run record) never reaches the wire, nor does a field the stage adds later. Nothing filters by audience.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The detail repository and
- * building's two place repositories are typed fakes; the clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";

@@ -4,7 +4,6 @@ import { toDayNumber } from "../../../shared/calendar-date.util";
 import { MAX_WINDOW_DAYS } from "./notices-v2-places.constants";
 import type { PlacedNoticeRow } from "./notices-v2-places.document";
 
-// WHY: the schedule passes through as stored: NoticesScheduleService parses it, and leaves out one it refuses.
 export const placedNoticeRow = z.object({
   _id: z.instanceof(ObjectId),
   sourceId: z.string(),

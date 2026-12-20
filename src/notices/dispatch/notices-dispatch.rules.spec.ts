@@ -1,10 +1,3 @@
-/**
- * Dispatch decisions over the push fields: the claim window (a KST day floor, the lease cutoff, the attempt
- * cap), the field values of a push, a skip and a release, the groups of copies one push serves, the group's
- * representative and the text a push shows, and what a cluster's earlier pushes cover: the window they count in,
- * the topics they reached per cluster and the topics a later copy still has to reach.
- * Its Mongo form is notices-dispatch.query.ts, pinned by the repository spec.
- */
 import { ObjectId } from "mongodb";
 import { noticesConfig } from "../notices.config";
 import type { CategoryConfig, SourceConfig } from "../notices.types";

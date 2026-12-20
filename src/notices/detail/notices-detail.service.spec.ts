@@ -1,10 +1,3 @@
-/**
- * NoticesDetailService over FakeNoticesDetailRepository: a stored notice comes back as its row with the schedule from the
- * real NoticesScheduleService and the blocks from the real NoticesBlocksService, by article or by share code; a missing or
- * soft-deleted one comes back as null, and a notice's other copies are listed by its cluster.
- *
- * src/infra/logger.ts is mocked: a refused schedule logs `notices.schedule.unparsed`.
- */
 import { ObjectId } from "mongodb";
 import type { Clock } from "../../infra/clock";
 

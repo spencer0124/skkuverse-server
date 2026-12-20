@@ -12,11 +12,8 @@ export class NoticesDispatchClient {
     return postToFcmFunction(this.toPushPayload(notice, topics, excludeTopics));
   }
 
-  // WHY: the Cloud Function relays these fields to the device, as its notice request shape names them; a push with
-  // no category is sent without one (umbrella issue 78), which the function files under its general channel.
   private toPushPayload(notice: NoticeDoc, topics: string[], excludeTopics: readonly string[]): NoticePushPayload {
     const { title, body } = toPushText(notice, noticesConfig);
-    // QUIRK(skku): a fixed category's board prints no label on its rows, so the push takes the category's id.
     const category = notice.category || toFixedCategoryId(topics);
     return {
       type: "notice",

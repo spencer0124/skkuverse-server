@@ -5,7 +5,6 @@ import type { CursorPayload } from "../../notices.types";
 import { CURSOR_MESSAGE, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT } from "./notices-v2-list.constants";
 import { decodeCursor, toSearchQuery, toSourceIds } from "./notices-v2-list.rules";
 
-// WHY: parseInt is the list routes' contract: "12abc" reads as 12, and anything unreadable is the default.
 const listLimit = z.unknown().optional().transform((raw) => {
   const parsed = parseInt(raw as string, 10);
   return Math.min(Math.max(Number.isFinite(parsed) ? parsed : DEFAULT_LIST_LIMIT, 1), MAX_LIST_LIMIT);
@@ -33,7 +32,6 @@ export const sourceListRequestV2 = z.object({
   q: listSearchText,
 });
 
-// WHY: a repeated `sourceIds` (an array) reads as none, a 400; the ids are comma-joined.
 export const multiListRequestV2 = z.object({
   sourceIds: z.unknown().optional().transform((raw) => toSourceIds(typeof raw === "string" ? raw : "", isKnownSourceId)),
   limit: listLimit,

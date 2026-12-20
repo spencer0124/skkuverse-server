@@ -1,8 +1,3 @@
-/**
- * The safety-net sweep for a lost crawler ping: registered with the poller registry only when
- * DISPATCH_SWEEP_ENABLED is "true", as "notices-dispatch-sweep" at the configured interval, sweeping as "cron";
- * a failed sweep rejects, which the registry reports.
- */
 import config from "../../infra/config";
 import type { PollerRegistryService } from "../../scheduling/poller-registry.service";
 import { NoticesDispatchPoller } from "./notices-dispatch.poller";

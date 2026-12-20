@@ -1,10 +1,3 @@
-/**
- * The places map from each notice's entries in a window: an entry is listed under each building one of its places
- * opens a sheet of, with only its places there, in the notice's order, and every occurrence that touches the window; a
- * place with no sheet is left out, and an entry left with none; entries of different notices that announce one event
- * fold into the first, which lists the others in `foldedNotices`, and a building ranks by the entries left after the
- * fold; a notice names its source, article, title and department, a department stored as "" or left out reading as null.
- */
 import { ObjectId } from "mongodb";
 import type { SkkuId } from "../../../building/building.types";
 import type { ScheduleWindowEntry } from "../../schedule/notices-schedule.types";

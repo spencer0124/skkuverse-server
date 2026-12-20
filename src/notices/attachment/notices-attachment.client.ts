@@ -10,8 +10,7 @@ import { SESSION_CACHE_TTL_MS, SESSION_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS, UPSTREAM
 import { toSessionId } from "./notices-attachment.rules";
 import type { AttachmentUpstream } from "./notices-attachment.types";
 
-// QUIRK(gnuboard): some department boards refuse a download without the PHPSESSID their board page hands out,
-// so the session is primed from the notice's page and kept per host.
+// Some gnuboard department boards refuse a download without the PHPSESSID their board page hands out.
 @Injectable()
 export class NoticesAttachmentClient implements OnModuleDestroy {
   private readonly sessions = new Map<string, { sessionId: string; fetchedAt: number }>();
@@ -50,8 +49,7 @@ export class NoticesAttachmentClient implements OnModuleDestroy {
         headers,
         responseType: "stream",
         timeout: UPSTREAM_TIMEOUT_MS,
-        // QUIRK(skku): a school file server folds a header line onto the next (obs-fold), which browsers accept and
-        // Node's strict parser refuses with HPE_INVALID_HEADER_TOKEN.
+        // A school file server folds a header line onto the next (obs-fold), which browsers accept and Node's strict parser refuses with HPE_INVALID_HEADER_TOKEN.
         insecureHTTPParser: true,
       });
       return this.toUpstream(resp.headers, resp.data);
@@ -74,7 +72,6 @@ export class NoticesAttachmentClient implements OnModuleDestroy {
     const response = this.releaseErrorBody(err);
     if (this.outbound.isBlocked(err)) return new AppError("FORBIDDEN", "host not allowed", 403);
     const code = isRecord(err) ? err.code : undefined;
-    // WHY: the school's server failing is a dead link or an outage there: a 502 and a warning, not a 500 and an Issue.
     if (typeof response?.status === "number" || typeof code === "string") {
       logger.warn({ event: "notices.attachment.upstream_failed", err, host: new URL(url).hostname }, "Attachment upstream failed");
       return new AppError("UPSTREAM_ERROR", "attachment upstream failed", 502);
@@ -82,7 +79,7 @@ export class NoticesAttachmentClient implements OnModuleDestroy {
     return err;
   }
 
-  // QUIRK(axios): a non-2xx rejects with its body stream attached; it is released here, not left to the remote end.
+  // axios rejects a non-2xx with its body stream attached.
   private releaseErrorBody(err: unknown): Record<string, unknown> | undefined {
     const response = isRecord(err) && isRecord(err.response) ? err.response : undefined;
     if (response?.data instanceof Readable) response.data.destroy();

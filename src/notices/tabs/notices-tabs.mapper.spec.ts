@@ -1,8 +1,3 @@
-/**
- * The tabs response from the committed tab files: a fixed tab names its source, a picker tab lists its sources
- * with availability and the excluded reason's copy in the requested language (en, then ko), and caps
- * maxSelection at the sources it lists. Every optional field missing has its default.
- */
 import type { CategoryConfig, SourceConfig } from "../notices.types";
 import { toTabsResponse } from "./notices-tabs.mapper";
 

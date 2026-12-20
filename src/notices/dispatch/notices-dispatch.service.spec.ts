@@ -1,22 +1,7 @@
-/**
- * Behavioral coverage for NoticesDispatchService, run against the real
- * service (the route tests override it with a stub) so an edit (filter typo,
- * reordered $inc, dropped clearTimeout, broken catch-fallback) is caught.
- *
- * Mocking strategy: stub src/infra/db.ts before the dispatch repository's
- * collection consumes it, so the real claim/dispatchGroup/sweepPending logic, its
- * repository and its push client run against our controlled mockCollection and a
- * stubbed fetch rather than a live Mongo and Cloud Function. The service, its
- * repository and its client are instantiated directly, with a clock that reads the
- * frozen Date — exercising the genuine code paths without the full Nest app.
- */
-
+/** ADR 0003; ADR 0005; ADR 0008. */
 import { ObjectId } from "mongodb";
 import moment from "moment-timezone";
 
-// Freeze Date for time-comparing assertions (claimNext age gate, lease window,
-// updateOne $set timestamps). Real timers stay live so the dispatcher's
-// AbortController setTimeout works normally.
 const FIXED_NOW = new Date("2026-05-24T12:00:00Z");
 const DO_NOT_FAKE: Array<
   | "setTimeout"
@@ -52,8 +37,6 @@ jest.mock("../../infra/db", () => ({
   getClient: jest.fn(() => mockClient),
 }));
 
-// Imported AFTER the jest.mock so the repository's collection resolves the
-// stubbed src/infra/db.ts.
 import type { Clock } from "../../infra/clock";
 import config from "../../infra/config";
 import logger from "../../infra/logger";
@@ -99,7 +82,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.setSystemTime(FIXED_NOW);
   global.fetch = jest.fn() as unknown as typeof fetch;
-  // A fresh service instance per test resets the private sweepInFlight flag.
   service = new NoticesDispatchService(new NoticesDispatchRepository(), new NoticesDispatchClient(), clock);
 });
 
@@ -107,9 +89,6 @@ afterEach(() => {
   delete (global as { fetch?: typeof fetch }).fetch;
 });
 
-// ──────────────────────────────────────────────────────────
-// dispatchGroup
-// ──────────────────────────────────────────────────────────
 describe("NoticesDispatchService.dispatchGroup", () => {
   it("records a skip, not a push, and skips fetch when topics are empty (umbrella issue 75)", async () => {
     // Arrange
@@ -148,7 +127,6 @@ describe("NoticesDispatchService.dispatchGroup", () => {
     expect(opts.method).toBe("POST");
     expect(opts.headers["X-API-Key"]).toBe(config.push.apiKey);
     expect(opts.headers["Content-Type"]).toBe("application/json");
-    // AbortController signal threaded through (the fcmTimeoutMs guard).
     expect(opts.signal).toBeDefined();
     const sent = JSON.parse(opts.body);
     expect(sent.type).toBe("notice");
@@ -216,9 +194,6 @@ describe("NoticesDispatchService.dispatchGroup", () => {
   });
 });
 
-// ──────────────────────────────────────────────────────────
-// sweepPending
-// ──────────────────────────────────────────────────────────
 describe("NoticesDispatchService.sweepPending", () => {
   function withSuccessfulFetch() {
     (global.fetch as jest.Mock).mockResolvedValue({
@@ -298,16 +273,11 @@ describe("NoticesDispatchService.sweepPending", () => {
 
     // Assert
     expect(filter.pushedAt).toBeNull();
-    // A notice is claimable as soon as it is stored: no stage of the crawler gates the push.
     expect(filter.factsAt).toBeUndefined();
     expect(filter.aiSummaryAt).toBeUndefined();
-    // Age gate is the notice's own publication date (immutable), not any
-    // crawl timestamp — a crawl stamp the crawler rewrites cannot answer
-    // "is this notice recent?". See ADR 0008.
     expect(filter.crawledAt).toBeUndefined();
     expect(filter.date).toEqual({ $gte: expect.any(String) });
     expect(filter.date.$gte).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    // $not:{$gte} so missing-field docs (fresh inserts) match.
     expect(filter.pushAttempts).toEqual({
       $not: { $gte: config.notices.dispatch.maxAttempts },
     });
@@ -322,12 +292,8 @@ describe("NoticesDispatchService.sweepPending", () => {
     expect(update.$set.dispatchClaimedAt).toBeInstanceOf(Date);
   });
 
-  it("computes the date floor in Asia/Seoul, not UTC", async () => {
+  it("computes the date floor in Asia/Seoul, not UTC, because the notice date is a KST day", async () => {
     // Arrange
-    // 2026-05-24T20:00Z is 2026-05-25 05:00 KST — the two zones disagree on
-    // what "today" is. A floor computed in UTC lands one day early here, so
-    // this is the input that separates a correct implementation from one
-    // that passes by accident for 15 hours a day.
     jest.setSystemTime(new Date("2026-05-24T20:00:00Z"));
     mockCollection.findOneAndUpdate.mockResolvedValue(null);
     await service.sweepPending("tz-check");
@@ -337,11 +303,9 @@ describe("NoticesDispatchService.sweepPending", () => {
     const { maxAgeDays } = config.notices.dispatch;
 
     // Assert
-    // KST day is the 25th, so the floor is the 25th minus maxAgeDays.
     expect(filter.date.$gte).toBe(
       moment("2026-05-25", "YYYY-MM-DD").subtract(maxAgeDays, "days").format("YYYY-MM-DD"),
     );
-    // And explicitly NOT the UTC-day answer, which is one day earlier.
     expect(filter.date.$gte).not.toBe(
       moment("2026-05-24", "YYYY-MM-DD").subtract(maxAgeDays, "days").format("YYYY-MM-DD"),
     );
@@ -349,10 +313,6 @@ describe("NoticesDispatchService.sweepPending", () => {
 
   it("gate is immune to summarization lag — no crawl timestamp in the filter", async () => {
     // Arrange
-    // The reason this gate moved off `crawledAt` (ADR 0008): a notice whose
-    // AI summary lands days after insert must still be claimable. Nothing in
-    // the filter may reference when we crawled or last touched the document,
-    // or that notice ages out before it is ever eligible.
     mockCollection.findOneAndUpdate.mockResolvedValue(null);
     await service.sweepPending("lag-check");
 
@@ -399,9 +359,7 @@ describe("NoticesDispatchService.sweepPending", () => {
     });
     mockCollection.findOneAndUpdate.mockReturnValueOnce(deferred);
 
-    // Kick off the first sweep — it parks on the deferred claim.
     const firstPromise = service.sweepPending("first");
-    // Yield one microtask so sweepInFlight=true is set before the second call.
     await Promise.resolve();
 
     // Act
@@ -420,12 +378,10 @@ describe("NoticesDispatchService.sweepPending", () => {
     });
     expect(global.fetch).not.toHaveBeenCalled();
 
-    // Release the first sweep and verify it completes normally + state resets.
     resolveClaim(null);
     const firstSummary = await firstPromise;
     expect(firstSummary.status).toBe("ok");
 
-    // Third sweep after the first finishes should proceed (lock released).
     mockCollection.findOneAndUpdate.mockResolvedValueOnce(null);
     const thirdSummary = await service.sweepPending("third");
     expect(thirdSummary.status).toBe("ok");
@@ -449,9 +405,6 @@ describe("NoticesDispatchService.sweepPending", () => {
     expect(leaseClause.dispatchClaimedAt.$lt.getTime()).toBe(
       FIXED_NOW.getTime() - claimLeaseMs,
     );
-    // Floor is maxAgeDays before FIXED_NOW *in Asia/Seoul*. Computing it in
-    // UTC would pass on most inputs and be wrong for 9 hours of every day,
-    // so the expectation is built in the same zone the gate uses.
     expect(filter.date.$gte).toBe(
       moment(FIXED_NOW).tz("Asia/Seoul").subtract(maxAgeDays, "days").format("YYYY-MM-DD"),
     );
@@ -506,14 +459,6 @@ describe("NoticesDispatchService.sweepPending", () => {
   });
 });
 
-// ──────────────────────────────────────────────────────────
-// Cross-post grouping (skkuverse-server#75)
-//
-// One article published to N board views becomes N Mongo documents (the
-// (articleNo, sourceId) unique key is crawler-owned), and the old row-at-a-time
-// dispatcher called the Cloud Function N times — so a user subscribed to
-// several of those boards got the same push N times. These pin the merge.
-// ──────────────────────────────────────────────────────────
 describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
   const HASH = "c".repeat(64);
 
@@ -525,7 +470,6 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     });
   }
 
-  /** Queues docs for claiming, then a null to drain the queue. */
   function claimQueue(docs: NoticeDoc[]) {
     let i = 0;
     mockCollection.findOneAndUpdate.mockImplementation(async () =>
@@ -533,8 +477,6 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     );
   }
 
-  // As the crawler links copies, each points at the earliest copy's `_id`, which need not be
-  // claimed in this sweep, and a copy without a contentHash points at itself.
   const EARLIEST_COPY = new ObjectId();
 
   function sibling(sourceId: string, extra: Partial<NoticeDoc> = {}) {
@@ -551,8 +493,8 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     // Arrange
     withSuccessfulFetch();
     const docs = [
-      sibling("skku-notice02"), // category:academic
-      sibling("skku-notice06"), // category:scholarship
+      sibling("skku-notice02"),
+      sibling("skku-notice06"),
       sibling("skku-notice07"), // category:event
     ];
     claimQueue(docs);
@@ -561,7 +503,6 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     const summary = await service.sweepPending("test");
 
     // Assert
-    // One call, not three — this is the bug fix.
     expect(global.fetch).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(
       (global.fetch as jest.Mock).mock.calls[0][1].body,
@@ -572,11 +513,10 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
       "category:scholarship",
     ]);
 
-    // processed stays a DOCUMENT count; all three are resolved.
     expect(summary.processed).toBe(3);
     expect(summary.sent).toBe(3);
     expect(summary.cfCalls).toBe(1);
-    expect(summary.dedupedDocs).toBe(2); // two pushes avoided
+    expect(summary.dedupedDocs).toBe(2);
     for (const doc of docs) {
       expect(mockCollection.updateOne).toHaveBeenCalledWith(
         { _id: doc._id },
@@ -590,7 +530,7 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
   it("folds a topic-less mirror (skku-main) into its siblings' group", async () => {
     // Arrange
     withSuccessfulFetch();
-    const main = sibling("skku-main"); // maps to no topic at all
+    const main = sibling("skku-main");
     const docs = [main, sibling("skku-notice02")];
     claimQueue(docs);
 
@@ -601,14 +541,12 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(summary.sent).toBe(2);
     expect(summary.skippedNoTopics).toBe(0);
-    // skku-main is resolved by the group rather than burning its own skip pass.
     expect(mockCollection.updateOne).toHaveBeenCalledWith(
       { _id: main._id },
       expect.objectContaining({
         $set: expect.objectContaining({ pushedAt: expect.any(Date) }),
       }),
     );
-    // The deep link must point at a board a subscriber can actually open.
     const payload = JSON.parse(
       (global.fetch as jest.Mock).mock.calls[0][1].body,
     );
@@ -617,10 +555,6 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
 
   it("sends all 16 topics for the 16-way department cross-post (TOPIC_CAP regression guard)", async () => {
     // Arrange
-    // Measured in prod: one teacher-training notice lands on 16 college boards, every one of
-    // them a `dept` picker source. At the old TOPIC_CAP of 10 the union would be
-    // silently sliced and 6 departments' subscribers would get NOTHING — a
-    // missed-notification regression strictly worse than the duplicate it fixes.
     withSuccessfulFetch();
     const deptSources = [
       "art-undergrad",
@@ -650,7 +584,7 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     const payload = JSON.parse(
       (global.fetch as jest.Mock).mock.calls[0][1].body,
     );
-    expect(payload.topics).toHaveLength(16); // NOT truncated to 10
+    expect(payload.topics).toHaveLength(16);
     expect(payload.topics.sort()).toEqual(
       deptSources.map((s) => `dept:${s}`).sort(),
     );
@@ -671,7 +605,6 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     const summary = await service.sweepPending("test");
 
     // Assert
-    // Content could not be verified equal → merging is declined, not guessed.
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(summary.sent).toBe(2);
     expect(summary.cfCalls).toBe(2);
@@ -717,7 +650,6 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
   it("keeps sweepBatchCap a DOCUMENT cap, not a group cap", async () => {
     // Arrange
     withSuccessfulFetch();
-    // 4 siblings of one article, but the cap admits only 2 documents.
     claimQueue([
       sibling("skku-notice02"),
       sibling("skku-notice06"),
@@ -731,23 +663,10 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     // Assert
     expect(summary.processed).toBe(2);
     expect(mockCollection.findOneAndUpdate).toHaveBeenCalledTimes(2);
-    expect(global.fetch).toHaveBeenCalledTimes(1); // the 2 claimed still merge
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
 
-// ──────────────────────────────────────────────────────────
-// dispatchGroup / updateOne failure path (catch-handler-as-fallback invariant)
-//
-// dispatchGroup has TWO updateOne sites: one inside `try` (mark-as-sent or
-// skippedNoTopics) and one inside `catch` (always-release lease on failure).
-// The catch acts as a graceful fallback: a single updateOne failure on the
-// happy path bounces into catch, the second updateOne succeeds, and the caller
-// gets `{ result: "failed" }` rather than a thrown error. dispatchGroup only
-// rejects when (a) the skippedNoTopics path's single updateOne fails, (b) both
-// updateOnes fail on the success path, or (c) the catch-path lease-release
-// updateOne fails. sweepPending does not catch dispatchGroup rejections, so they
-// propagate up — but `finally { sweepInFlight = false }` always releases.
-// ──────────────────────────────────────────────────────────
 describe("NoticesDispatchService.dispatchGroup — updateOne failure path", () => {
   it("rejects when the single updateOne on the skippedNoTopics path fails", async () => {
     // Arrange
@@ -776,7 +695,6 @@ describe("NoticesDispatchService.dispatchGroup — updateOne failure path", () =
     // Assert
     expect(out.result).toBe("failed");
     expect((out.error as Error).message).toBe("disk full");
-    // The catch handler's lease-release updateOne ran (default mockResolvedValue).
     expect(mockCollection.updateOne).toHaveBeenCalledTimes(2);
   });
 
@@ -794,8 +712,6 @@ describe("NoticesDispatchService.dispatchGroup — updateOne failure path", () =
       .mockRejectedValueOnce(new Error("lease release fail"));
 
     // Assert
-    // The rejection that propagates is the lease-release one — the original
-    // (first fail) error is shadowed because catch awaits the second updateOne.
     await expect(service.dispatchGroup([makeNotice()])).rejects.toThrow(
       "lease release fail",
     );
@@ -836,13 +752,11 @@ describe("NoticesDispatchService.dispatchGroup — updateOne failure path", () =
     );
 
     // Act
-    // skippedNoTopics path has a single updateOne — one rejection rejects dispatchGroup.
     mockCollection.updateOne.mockRejectedValueOnce(new Error("write fail"));
 
     // Assert
     await expect(service.sweepPending("propagate")).rejects.toThrow("write fail");
 
-    // Next sweep must proceed (lock released by finally), not return 'in-progress'.
     mockCollection.findOneAndUpdate.mockResolvedValueOnce(null);
     const followUp = await service.sweepPending("recovery");
     expect(followUp.status).toBe("ok");
@@ -872,8 +786,6 @@ describe("NoticesDispatchService.sweepPending over the claim-aware fake", () => 
 
 describe("NoticesDispatchService.sweepPending over copies the crawler linked", () => {
   const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
-  // Each notice carries the `dupOf` the crawler writes for it: the earliest copy with its trimmed title and contentHash,
-  // its own `_id` when it has no hash, and none at all while the crawler has not linked it yet.
   const linked = (n: number, sourceId: string, title: string, contentHash: string | null, dupOf: ObjectId | undefined) =>
     makeNotice({ _id: id(n), sourceId, articleNo: 500 + n, date: "2026-05-24", title, contentHash, ...(dupOf ? { dupOf } : {}) });
 
@@ -914,7 +826,6 @@ describe("NoticesDispatchService.sweepPending over a cluster that pushed in an e
   const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
   const ago = (ms: number) => new Date(FIXED_NOW.getTime() - ms);
   const anchor = id(1);
-  // A copy of the cluster anchored at id(1); `extra` sets its push state.
   const copy = (n: number, sourceId: string, extra: Partial<NoticeDoc> = {}) =>
     makeNotice({ _id: id(n), sourceId, articleNo: 700 + n, date: "2026-05-24", title: "수강신청 안내", contentHash: "hash-a", dupOf: anchor, ...extra });
   const earlier = (sourceId: string, pushedAgo: number, extra: Partial<NoticeDoc> = {}) =>

@@ -1,29 +1,3 @@
-/**
- * The schedule's occurrences and timeline order, in Asia/Seoul wall time whatever the host's zone.
- *
- * toOccurrences expands `rrule + rdate - exdate - gaps` in time order. A plain item is one occurrence, its start and
- * end bounding the whole span; a series repeats its first occurrence on the rule's days through `until`, DTSTART
- * always the first instance even off `byDay` (RFC 5545 section 3.8.5.3). `exdate` drops a series' or an extra's
- * occurrence that starts on the day, and cuts the whole day out of a plain span; `gaps` cut their stretch out of
- * every occurrence and drop a moment that falls in one, from its start up to but not at its end, and an occurrence of
- * no length the same way. An extra equal to an occurrence counts once. A cut that lands on
- * midnight ends the day before at 24:00, or on that day when the item has no time. The first MAX_SCHEDULE_OCCURRENCES
- * are served and the rest counted, or counted as null for a series with no `until`, whose served ones are still its
- * first in time order when gaps cut its occurrences into pieces. A series through a far `until` (2099, 9999) is counted
- * exactly, every exception included, in well under a second. Occurrences merge only when their served points are
- * equal. An item dated by a range of days (`latest`) is its one occurrence as stored.
- *
- * toOccurrencesIn finds every occurrence that touches a window of days, in time order, from the same expansion: an
- * occurrence touches each day from its start's day (a deadline's day when it has no start) through its end's day, or
- * through the `latest` day of a point dated by a range of days, and a multi-day one is found once, whole. A series is
- * found on any day through its `until`, past the served cap (inside the window too) and with no `until` at all, an
- * occurrence that runs past midnight on the day after it starts as well, and none on a removed day.
- *
- * toTimelineMinute orders items on their end, else their start: a point on its `latest` day, else its date, then its
- * time, 24:00 after 23:59, and a point with no time at the end of its day. An item with more than one occurrence (a
- * series with an `until`, extras, or both) sorts on the latest end among them; a series with no `until` on the end of
- * its first occurrence, or of a later extra.
- */
 import { MAX_SCHEDULE_OCCURRENCES } from "./notices-schedule.constants";
 import { toOccurrences, toOccurrencesIn, toTimelineMinute } from "./notices-schedule.rules";
 import type { ScheduleItem } from "./notices-schedule.schema";

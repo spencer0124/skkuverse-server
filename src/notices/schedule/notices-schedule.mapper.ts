@@ -20,13 +20,11 @@ function toServedPlace(place: StoredPlace, { placeIds, displays }: PlaceNames): 
   return { text: place.text, name: name ?? null, mapTarget: display?.mapTarget ?? null };
 }
 
-// WHY: `evidence` stays in storage until the app shows it; the detail serves the rest with its occurrences.
 function toServedEntry({ places, evidence: _evidence, parts: _parts, ...entry }: StoredEntry, names: PlaceNames): ServedEntry {
   const served = (places ?? []).map((stored) => toServedPlace(stored, names));
   return { ...entry, ...(served[0] && { place: served[0], places: served }), ...toOccurrences(entry) };
 }
 
-/** WHY: `displays` holds building's answer for each of `placeIds` at the same position, null where building names none. */
 export function toScheduleItems(items: readonly ScheduleItem[], placeIds: readonly string[], displays: ReadonlyArray<PlaceDisplay | null>): NoticeScheduleItemV2[] {
   const names = { placeIds, displays };
   return items

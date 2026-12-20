@@ -1,9 +1,3 @@
-/**
- * The v2 list item and page: a row is cut to the fields the app reads, a missing view count reads as 0 and a department
- * the crawler stored as "" or left out reads as null; the first body image is the read's first capture with the notice's
- * source URL as its referer, and null with no match; the list title is the stored one's text, or null; the page keeps
- * its cursor and `hasMore`. Nothing of the summary, the flags or the stored id reaches the item.
- */
 import { ObjectId } from "mongodb";
 import type { NoticeListRow } from "../../list/notices-list.document";
 import { toListItemV2, toListV2 } from "./notices-v2-list.mapper";

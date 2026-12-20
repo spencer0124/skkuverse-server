@@ -1,8 +1,3 @@
-/**
- * The topic mapping the push dispatch sends to: a source's fixed tab and the picker tabs that list it, under
- * TOPIC_CAP, Firestore's `array-contains-any` limit that the push Cloud Function enforces; and back, the one fixed
- * tab a push's topics reach.
- */
 import { buildTopics, TOPIC_CAP, toFixedCategoryId } from "../../../src/notices/notices.topics";
 
 describe("TOPIC_CAP", () => {

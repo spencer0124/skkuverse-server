@@ -1,9 +1,4 @@
-/**
- * The list's reshaping: the page cut from a read of limit + 1, and the cursor encoding
- * (ADR 0007: `c` is still emitted, so a rollback can decode it).
- *
- * The rows read by id come back in the served rows' order, whatever order the read returned them in.
- */
+/** ADR 0007. */
 import { ObjectId } from "mongodb";
 import { readCursor } from "../../../__tests__/helpers/notices/cursor";
 import { encodeCursor, toListOrder, toNextPage } from "./notices-list.mapper";

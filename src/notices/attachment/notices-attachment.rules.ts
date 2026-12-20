@@ -1,7 +1,6 @@
 import { EXT_MIME, INLINE_SAFE_CONTENT_TYPE, MIME_TOP_LEVEL_TYPES, SANDBOX_CSP } from "./notices-attachment.constants";
 
-// QUIRK(skku): school servers send attachments as application/octet-stream or application/unknown, so a generic
-// type yields to the file extension's.
+// School servers send attachments as application/octet-stream or application/unknown.
 export function isSpecificContentType(upstreamCt: string | undefined): upstreamCt is string {
   if (!upstreamCt || upstreamCt === "application/unknown" || upstreamCt === "application/octet-stream") return false;
   return MIME_TOP_LEVEL_TYPES.has(upstreamCt.split("/")[0] ?? "");

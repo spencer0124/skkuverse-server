@@ -1,7 +1,3 @@
-/**
- * NoticesTabsService over the committed tab files: Korean for ko, English for en and for zh (no zh labels are
- * built), the same object every time.
- */
 import { NoticesTabsService } from "./notices-tabs.service";
 
 describe("NoticesTabsService.listTabs", () => {

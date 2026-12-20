@@ -1,8 +1,3 @@
-/**
- * NoticesLinkPreviewsRepository: the `link_previews` documents the crawler writes, read by their URL keys. What it
- * guards: one `find` on `_id` in the asked URLs with status `ok`, only the key, the status and the two texts, within the hot-read bound,
- * which FakeNoticesLinkPreviewsRepository follows; a document that does not parse is left out and logged by its key.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 

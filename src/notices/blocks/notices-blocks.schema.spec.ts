@@ -1,13 +1,3 @@
-/**
- * storedBrief, storedAudience and storedRefs: the server's readers of the `brief`, `audience` and `refs` the crawler
- * stores on a notice (umbrella ADR 0012 D7), each as its stage returns it with its evidence.
- *
- * The hand-written blocks in fixtures/notice-blocks.stored.json parse to what was stored less the evidence: a bullet's
- * quotes, kind and question number, the title's question, the scored candidates, an audience quote, a run record, and
- * any field a later stage adds. A copy missing any declared key, a value outside a vocabulary, a version that is not
- * the brief's current one, a fourth bullet and the retired pipeline's brief do not parse. Empty lists parse: the
- * service decides they show nothing.
- */
 import fs from "fs";
 import path from "path";
 import { storedAudience, storedBrief, storedRefs } from "./notices-blocks.schema";

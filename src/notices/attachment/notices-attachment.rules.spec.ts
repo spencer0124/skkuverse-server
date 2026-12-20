@@ -1,8 +1,3 @@
-/**
- * The attachment response's decisions: the content type (the upstream's when specific, else the file
- * extension's), which inline types render without the sandbox CSP, the file name, the headers per mode, and the
- * gnuboard session cookie.
- */
 import {
   isInlineSafe,
   isSpecificContentType,

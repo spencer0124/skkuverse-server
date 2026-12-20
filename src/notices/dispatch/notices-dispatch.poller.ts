@@ -4,8 +4,6 @@ import logger from "../../infra/logger";
 import { PollerRegistryService } from "../../scheduling/poller-registry.service";
 import { NoticesDispatchService } from "./notices-dispatch.service";
 
-// WHY: a safety net for a lost crawler ping, off unless DISPATCH_SWEEP_ENABLED; on an api replica the registry
-// never starts it, and the atomic claim would keep a second sweeper from pushing twice anyway.
 @Injectable()
 export class NoticesDispatchPoller implements OnModuleInit {
   constructor(

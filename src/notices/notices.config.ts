@@ -34,8 +34,6 @@ function assertNone(problems: readonly string[], heading: string): void {
   throw new Error(`${heading} (${problems.length} error(s)):\n${problems.map((p) => `  • ${p}`).join("\n")}`);
 }
 
-// CONTRACT(skkuverse-crawler): the three files are its codegen output, copied by the umbrella's sync_contracts.py
-// (skkuverse-crawler/py/generated/server-sources.json); a change ships with a server deploy.
 function loadNoticesConfig(): NoticesConfig {
   const categories = parseConfigFile("categories.json", categoriesFile, readJson("categories.json"));
   const sources = parseConfigFile("sources.json", sourcesFile, readJson("sources.json"));
@@ -45,7 +43,6 @@ function loadNoticesConfig(): NoticesConfig {
   return { sources, sourceById: new Map(sources.map((s) => [s.id, s])), categories, excludeReasons };
 }
 
-// WHY: exits before Nest bootstraps: a bad file must never serve a silently broken /notices/tabs or topic set.
 function loadOrExit(): NoticesConfig {
   try {
     return loadNoticesConfig();

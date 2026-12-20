@@ -1,7 +1,3 @@
-/**
- * The previews the detail serves, by link URL: each served document as its title and site name, a missing or empty
- * site name as null, a document that is not served left out, and the last of two documents for one URL kept.
- */
 import { toLinkPreviews } from "./notices-link-previews.mapper";
 
 describe("toLinkPreviews", () => {

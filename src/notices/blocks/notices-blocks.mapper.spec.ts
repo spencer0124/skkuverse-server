@@ -1,7 +1,3 @@
-/**
- * The audience the detail serves: each value once, in stored order, whatever number of quotes stored it, and no
- * quote. The brief and the refs need no mapping: their schemas already parse to the shape they are served in.
- */
 import { toAudience } from "./notices-blocks.mapper";
 
 describe("toAudience", () => {

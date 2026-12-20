@@ -1,15 +1,4 @@
-/**
- * Route coverage for GET /notices/proxy/attachment (a security fix): a `url`
- * or `referer` the outbound policy refuses never leaves the process, every
- * outbound call carries the policy's request config, a refusal while fetching
- * surfaces as 403, the size cap (declared and mid-stream), the idle and overall
- * transfer timers, and the sandbox CSP for script-capable content types. axios
- * is mocked under the real attachment client and OUTBOUND_POLICY is
- * FakeOutboundPolicy (ADR 0023, D7); which hosts the production policy allows
- * is tested beside that implementation, and the address checks beside
- * src/shared/outbound-guard.util.ts.
- */
-
+/** ADR 0023 D7. */
 jest.mock("axios", () => ({ get: jest.fn() }));
 
 import http from "http";
@@ -47,7 +36,6 @@ const REFUSED_REFERERS = [
   "https://evilskku.edu/",
   "http://169.254.169.254/",
 ];
-// WHY: the shape of the production request config, so the assertions below read what the client hands axios.
 const POLICY_CONFIG = { proxy: false as const, maxRedirects: 5, httpAgent: {}, httpsAgent: {}, beforeRedirect: () => undefined };
 const outbound = new FakeOutboundPolicy();
 outbound.config = POLICY_CONFIG;
@@ -55,7 +43,6 @@ for (const url of [...REFUSED_URLS, ...REFUSED_REFERERS]) outbound.refused.add(u
 
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
-// WHY: the CSP every route gets from the app pipeline; a type served without the sandbox carries exactly this one.
 let controlCsp: string | undefined;
 
 function upstream(body: string, headers: Record<string, string> = {}) {
@@ -225,8 +212,6 @@ describe("inline content-type policy", () => {
     mockedGet.mockResolvedValueOnce(upstream("<script>alert(1)</script>", { "content-type": contentType }));
 
     // Act
-    // Headers are what's under test; skip supertest's body parsing (it
-    // would try to decode the multipart case).
     const res = await request(httpServer)
       .get(PROXY)
       .query({ url: "https://www.skku.edu/_attach/x" })
@@ -274,7 +259,6 @@ describe("inline content-type policy", () => {
       .query({ url: "https://www.skku.edu/_attach/missing.pdf" });
 
     // Assert
-    // A dead link on the school's site is not a fault here: no 500, no Issue.
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe("UPSTREAM_ERROR");
     expect(body.destroyed).toBe(true);
@@ -297,12 +281,10 @@ describe("inline content-type policy", () => {
 });
 
 describe("transfer limits", () => {
-  // WHY: the real limits are 100 MiB, 30 s and 10 min; the same code runs at sizes and times a test can afford.
   function limit(name: "MAX_ATTACHMENT_BYTES" | "IDLE_TRANSFER_MS" | "MAX_TRANSFER_MS", value: number): void {
     jest.replaceProperty(attachmentConstants, name, value);
   }
 
-  /** A raw GET that reports how the response ended: `complete` is false when the server cut it off. */
   function fetchRaw(url: string): Promise<{ status: number; bytes: number; complete: boolean; elapsedMs: number }> {
     const { port } = httpServer.address() as AddressInfo;
     const startedAt = Date.now();

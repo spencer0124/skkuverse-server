@@ -1,9 +1,3 @@
-/**
- * NoticesAttachmentClient over a mocked axios and FakeOutboundPolicy: every request carries the outbound policy's
- * request config, a session is cached per host until its TTL or a fresh fetch, an upstream failure becomes 403 (a
- * refusal the policy recognizes), 502 (the school's server) or the error itself, and an answer is translated to its
- * content type, declared length and body.
- */
 jest.mock("axios", () => ({ get: jest.fn() }));
 
 import { Readable } from "stream";
@@ -17,7 +11,6 @@ import { NoticesAttachmentClient } from "./notices-attachment.client";
 const get = axios.get as unknown as jest.Mock;
 let nowMs = Date.parse("2026-10-14T00:00:00Z");
 const clock: Clock = { now: () => new Date(nowMs) };
-// WHY: the shape of the production request config, so the assertions read what the client hands axios.
 const outbound = new FakeOutboundPolicy();
 outbound.config = { proxy: false, maxRedirects: 5 };
 

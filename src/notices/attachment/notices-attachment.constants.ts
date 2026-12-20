@@ -1,5 +1,4 @@
-// WHY: per-transfer caps enforced while piping: axios ignores maxContentLength for a stream, and its socket
-// timeout stops applying once the response resolves.
+// axios ignores maxContentLength for a stream, and its socket timeout stops applying once the response resolves.
 export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 export const IDLE_TRANSFER_MS = 30_000;
 export const MAX_TRANSFER_MS = 10 * 60_000;
@@ -40,6 +39,4 @@ export const MIME_TOP_LEVEL_TYPES: ReadonlySet<string> = new Set([
   "message",
 ]);
 
-// WHY: an allowlist of types safe to render inline on this origin; anything else inline gets the sandbox CSP,
-// because the set of types a browser will execute is open-ended.
 export const INLINE_SAFE_CONTENT_TYPE = /^\s*(application\/pdf|image\/(png|jpeg|gif|webp|bmp|avif)|audio\/[\w.+-]+|video\/[\w.+-]+)\s*(;|$)/i;

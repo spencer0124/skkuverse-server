@@ -13,9 +13,7 @@ export class NoticesAttachmentController {
 
   constructor(private readonly attachment: NoticesAttachmentService) {}
 
-  // QUIRK(skku): some department servers refuse a hotlink without their own Referer, so this proxy sends it. The
-  // CORP header overrides helmet's for the skkuverse.com pages that embed the file, error answers included, so the
-  // query is parsed after it is set: a parameter pipe would answer first.
+  // Some department servers refuse a hotlink without their own Referer.
   @Get("proxy/attachment")
   async proxyAttachment(@Query() query: unknown, @Res() res: Response): Promise<void> {
     res.set("Cross-Origin-Resource-Policy", "cross-origin");
@@ -24,7 +22,6 @@ export class NoticesAttachmentController {
     await this.stream(download.body, res);
   }
 
-  // WHY: headers are already on the wire when a transfer fails, so a failure ends in the destroyed response.
   private async stream(body: Readable, res: Response): Promise<void> {
     const abort = new AbortController();
     const idle = setTimeout(() => abort.abort(), IDLE_TRANSFER_MS);

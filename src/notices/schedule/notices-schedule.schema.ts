@@ -3,7 +3,6 @@ import { SCHEDULE_FREQUENCIES, SCHEDULE_STATUSES, SCHEDULE_WEEKDAYS } from "../n
 
 const day = z.iso.date();
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-// WHY: 24:00 is the end of `date`, never 00:00 of the next day, so only an end carries it.
 const END_CLOCK = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/;
 const pointWith = (clock: RegExp) =>
   z.object({ date: day, time: z.string().regex(clock).optional(), latest: day.optional() }).refine(({ time, latest }) => time === undefined || latest === undefined, { error: "a point has a time or a latest day, not both", path: [] });
@@ -41,7 +40,6 @@ const withItemChecks = <T extends z.ZodType<{ start?: { latest?: string }; end?:
     .refine(({ start, end }) => start !== undefined || end !== undefined, { error: "an item has a start or an end", path: [] })
     .refine(({ start, rrule }) => rrule === undefined || start !== undefined, { error: "a repeat needs a start", path: ["rrule"] })
     .refine(({ start, end, rrule }) => rrule === undefined || (start?.latest === undefined && end?.latest === undefined), { error: "a repeat starts and ends on a day, not on a range of days", path: ["rrule"] });
-// WHY: the schedule stage never nests parts, and the detail serves one level of them, so a part's own parts refuse the schedule.
 const partItem = withItemChecks(z.object({ ...itemShape, parts: z.never().optional() }));
 const scheduleItem = withItemChecks(z.object({ ...itemShape, parts: z.array(partItem).optional() }));
 
@@ -56,8 +54,6 @@ const run = z.object({
   places: z.array(runPlace).optional(),
 });
 
-// CONTRACT(skkuverse-crawler): skkuverse-crawler/docs/notice-schedule/notice-schedule.schema.json, vendored as
-// contracts/consumed/notice-schedule.schema.json and pinned by __tests__/contracts/notice-schedule.test.ts. An item or part id is its calendar event's identity.
 export const storedSchedule = z
   .object({ version: z.string().min(1), items: z.array(scheduleItem), run })
   .refine(({ items }) => { const ids = items.flatMap((item) => [item.id, ...(item.parts ?? []).map((part) => part.id)]); return new Set(ids).size === ids.length; }, { error: "item and part ids repeat", path: ["items"] });

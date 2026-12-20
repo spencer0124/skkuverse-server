@@ -1,8 +1,3 @@
-/**
- * The committed tab files' shapes: the real files pass, a source missing any field the server reads fails (the
- * crawler-only keys are optional and dropped), a non-array or non-object file fails with the message the boot
- * log shows, and a picker needs at least one source and a maxSelection of one or more. Cross-references are notices.rules.ts.
- */
 import fs from "fs";
 import path from "path";
 import { categoriesFile, excludeReasonsFile, sourcesFile } from "./notices.schema";

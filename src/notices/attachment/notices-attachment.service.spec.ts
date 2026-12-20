@@ -1,9 +1,3 @@
-/**
- * NoticesAttachmentService over FakeNoticesAttachmentClient and FakeOutboundPolicy: a url or referer the outbound
- * policy refuses is refused before any fetch, the referer primes a gnuboard session, an HTML answer where a file
- * was due is retried once with a fresh session, a declared length over the cap is refused before any header, and
- * the download carries its headers.
- */
 import { Readable } from "stream";
 import { FakeNoticesAttachmentClient } from "../../../__tests__/helpers/fakes/notices/notices-attachment.client.fake";
 import { FakeOutboundPolicy } from "../../../__tests__/helpers/fakes/perimeter/outbound-policy.fake";

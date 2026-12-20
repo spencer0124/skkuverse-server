@@ -1,18 +1,3 @@
-/**
- * `GET /v2/notices/places`: a window of up to seven days' notice schedule entries grouped by the campus building their
- * places stand in, for the app's map tab. An entry is any stored item or part with an occurrence in the window, listed
- * with every such occurrence, each whole, once under each building one of its places opens on the campus map, with only
- * its places there, in the notice's order. A place with no stored id, off campus or with an id building names no sheet
- * for is left out, and an entry left with none is too. A notice posted on several boards shows once, as its earliest
- * copy, and entries of different notices that announce one event show once, as the first notice's, which lists the
- * others in `foldedNotices`. Buildings come by item count, then name; items by their first occurrence. The window defaults to today in
- * Asia/Seoul and the six days after it; a bad date is a 400 INVALID_DATE, and one bound alone, `to` before `from` or more
- * than seven days a 400 INVALID_PARAMS. The answer is `private` for five minutes and names the request's language.
- *
- * The app boots the v2 notices modules through the production pipeline (buildTestApp). The placed-notices repository
- * and building's two place repositories are typed fakes; the clock is fixed at 01:30 KST on 2026-12-01, which is still
- * 2026-11-30 in UTC.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ObjectId } from "mongodb";
 import request from "supertest";
@@ -69,8 +54,6 @@ const SQUARE = { skkuId: 64, name: "금잔디광장", code: null, campus: "hssc"
 
 const place = (text: string, name: string, skkuId: number, spaceCd: string | null) => ({ text, name, mapTarget: { skkuId, spaceCd } });
 
-// WHY: one notice per behavior, all in the week from 2026-12-01: a room in each of two buildings, two rooms in one, a deadline,
-// a span of days on a facility, a weekly series, places with no sheet, and a copy.
 const FAIR = notice(1, [entry("i1", "채용설명회", { status: "rescheduled", start: at("2026-12-01", "14:00"), end: at("2026-12-01", "16:00"), places: [pinned("경영관 33B101호", "space:hssc:33B101"), pinned("자과캠 오디토리움", "space:nsc:48B108")] })], { sourceId: "skku-notice05", articleNo: 142201, title: "채용설명회 안내", department: "경력개발팀" });
 const CAMP = notice(2, [entry("i2", "겨울 진로 캠프", { start: at("2026-12-01", "10:00"), end: at("2026-12-01", "17:00"), places: [pinned("경영관 33101호", "space:hssc:33101"), pinned("경영관 33102호", "space:hssc:33102")] })]);
 const REPORT = notice(3, [entry("i1", "심사결과 보고서 제출 마감", { end: at("2026-12-01", "17:00"), places: [pinned("법학관 1층 행정실", "building:hssc:102")] })], { department: "" });

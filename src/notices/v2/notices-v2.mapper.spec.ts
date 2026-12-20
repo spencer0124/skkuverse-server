@@ -1,7 +1,3 @@
-/**
- * The text normalization the v2 mappers share: an empty or missing text is served as null, any
- * other text as it is.
- */
 import { textOrNull } from "./notices-v2.mapper";
 
 describe("textOrNull", () => {

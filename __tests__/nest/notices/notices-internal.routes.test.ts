@@ -1,23 +1,4 @@
-/**
- * POST /internal/notices/dispatch-pending — exercises the route's
- * INTERNAL_AUTHORIZER binding (InternalScopeGuard under "notices.dispatch",
- * 401 before the handler on a refusal), the triggerSource derivation and the
- * sweep it runs. Which tokens the production authorizer accepts is pinned
- * beside that implementation (ADR 0023, D7).
- *
- * The app boots the dispatch module through the production pipeline with the
- * dispatch repository and push client faked and the clock fixed; the real
- * NoticesDispatchService sweeps the claim-aware fake, so the response is the
- * summary of a real sweep. sweepPending is only watched (a spy that calls
- * through) to see the source it was handed. The returned SweepSummary is
- * enveloped by the global ResponseInterceptor (the controller returns a value,
- * NOT @Res()).
- *
- * INTERNAL_AUTHORIZER is FakeInternalAuthorizer, allowing every call until a
- * test refuses. The /internal route gets NEITHER FirebaseAuthMiddleware NOR
- * the rate limiter.
- */
-
+/** ADR 0023 D7. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ObjectId } from "mongodb";
 import request from "supertest";
@@ -45,10 +26,8 @@ let sweepPending: jest.SpyInstance;
 const repository = new FakeNoticesDispatchRepository();
 const client = new FakeNoticesDispatchClient();
 const internalAuthorizer = new FakeInternalAuthorizer();
-// WHY: 01:30 KST on 2026-10-20, so the 14-day age gate's floor is the KST day 2026-10-06.
 const fakeClock: Clock = { now: () => new Date("2026-10-19T16:30:00Z") };
 
-// WHY: a stored stage of the crawler's pipeline that the types no longer name, which no push gate reads.
 const SUMMARIZED = { aiSummaryAt: new Date("2026-10-19T15:05:00Z") };
 
 function unpushed(overrides: Partial<NoticeDoc> = {}, stored: object = SUMMARIZED): NoticeDoc {
@@ -297,7 +276,6 @@ describe("POST /internal/notices/dispatch-pending bodies", () => {
     const failed = await ping();
     client.error = null;
     const idle = await ping();
-    // WHY: the fake's async sendPush adopts a pending promise, which holds the sweep in flight until the gate opens.
     let openGate = () => {};
     const gate = new Promise<FcmResponse>((resolve) => {
       openGate = () => resolve({ sent: 1, failed: 0, cleanedUp: 0 });

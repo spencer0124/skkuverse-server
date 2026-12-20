@@ -1,9 +1,3 @@
-/**
- * NoticesListRepository's driver calls: the list scan's filter, projection, sort, index hint and size, the read of
- * the served rows, and the lookup of a scanned batch's other copies (all of which FakeNoticesListRepository follows),
- * and the boot indexes the hints name. These pin the query objects; what they match against real documents is
- * notices-characterization.routes.test.ts over a real mongod.
- */
 const toArray = jest.fn().mockResolvedValue([]);
 const limit = jest.fn(() => ({ toArray }));
 const hint = jest.fn(() => ({ limit, toArray }));
@@ -133,7 +127,6 @@ describe("NoticesListRepository.listNoticesByIds", () => {
 
     // Assert
     expect(find.mock.calls[0]).toEqual([{ _id: { $in: ids } }, { projection: LIST_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS }]);
-    // WHY: no index serves a sort on an `_id` read, so Mongo would sort whole documents in memory and fail past 32 MB.
     expect(sort).not.toHaveBeenCalled();
     expect(hint).not.toHaveBeenCalled();
     expect(limit).not.toHaveBeenCalled();
@@ -192,7 +185,6 @@ describe("NoticesListRepository.onModuleInit, the cluster index", () => {
 
     // Assert
     expect(createIndex).toHaveBeenCalledWith({ dupOf: 1, sourceId: 1, _id: 1 });
-    // toHaveBeenCalledWith ignores key order, and `dupOf` anywhere but first would make the lookup scan every notice.
     const clusterIndexKey = createIndex.mock.calls.find(([key]) => Object.hasOwn(key as object, "dupOf"))![0];
     expect(Object.keys(clusterIndexKey as object)).toEqual(["dupOf", "sourceId", "_id"]);
   });

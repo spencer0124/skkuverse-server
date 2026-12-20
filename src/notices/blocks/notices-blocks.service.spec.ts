@@ -1,13 +1,3 @@
-/**
- * NoticesBlocksService: the one door a stored `brief`, `audience` and `refs` reach a flow through.
- *
- * describeBlocks serves each block as plain content, and null for a block the notice stores none of, a null one, an
- * empty one or one the schema refuses, the retired pipeline's brief included; one block's refusal never costs the
- * others. A refused block logs `notices.block.unparsed` with its name, the notice id and the paths that failed, at
- * most once a minute per notice and block on the Clock. An empty block is no failure, and logs nothing.
- *
- * src/infra/logger.ts is mocked.
- */
 import fs from "fs";
 import path from "path";
 import { ObjectId } from "mongodb";

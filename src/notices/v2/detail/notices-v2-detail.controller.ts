@@ -37,7 +37,6 @@ export class NoticesV2DetailController {
     return notice;
   }
 
-  // SEE: docs/reference/notices-api.md ("GET /v2/notices/:sourceId/:articleNo/schedule.ics"): a file, outside the JSON envelope.
   @Get(":sourceId/:articleNo/schedule.ics")
   @AccessRoute("notices-item")
   async calendar(@RouteInput(noticeRequestPipe) { sourceId, articleNo }: NoticeDetailRequestV2): Promise<StreamableFile> {

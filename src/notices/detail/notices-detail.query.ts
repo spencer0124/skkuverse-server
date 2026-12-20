@@ -1,5 +1,3 @@
-// WHY: an inclusion list with the Markdown body only: the raw HTML and plain-text bodies, the hashes and the
-// crawler's bookkeeping are never served, and a field the crawler adds later stays out until named here.
 import type { NoticeDetailRow } from "./notices-detail.document";
 
 export const DETAIL_PROJECTION = {

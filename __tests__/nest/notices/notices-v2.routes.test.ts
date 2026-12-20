@@ -1,13 +1,3 @@
-/**
- * The v2 notice routes (`/v2/notices/...`): a list item and a detail carry exactly the fields the app reads and
- * nothing else (no summary, no type filter, no stored evidence, no hashes or edit history), a list item carries the
- * notice's first body image with the page to send as its Referer, the schedule adds every stored place of an entry in
- * `places`, and the perimeter treats the prefix as it treats `/notices`: optional authentication, the `notices`
- * limiter, CORS and no Cache-Control.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The list and detail
- * repositories and building's two place repositories are typed fakes; the clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -59,7 +49,6 @@ let app: NestExpressApplication;
 
 const idOf = (n: number): ObjectId => new ObjectId(n.toString(16).padStart(24, "0"));
 
-// WHY: production documents still hold the summary fields the types no longer name, so every notice carries them, and no route serves them.
 const STORED_SUMMARY = { summaryAt: new Date("2026-11-02T03:00:00.000Z"), summaryOneLiner: "한 줄 요약", summaryType: "event" };
 
 const notice = (n: number, extra: Partial<NoticeDoc> | Stored = {}): NoticeDoc => Object.assign({
@@ -231,7 +220,6 @@ describe("GET /v2/notices/source/:sourceId, the first body image", () => {
     ["a data URI, then a real image", `![](data:image/png;base64,iVBORw0KGgo=)\n![](${SITE}/after.png)`, `${SITE}/after.png`],
     ["a plain http URL", "![a](http://www.skku.edu/_attach/image/old.png)", "http://www.skku.edu/_attach/image/old.png"],
     ["a title after the URL", `![a](${SITE}/titled.png "제목")`, `${SITE}/titled.png`],
-    // WHY: the pattern reads Markdown text, not blocks, so a fenced example counts; the app's lexer would draw none of it.
     ["an image inside a code fence", `\`\`\`\n![x](${SITE}/fenced.png)\n\`\`\``, `${SITE}/fenced.png`],
   ])("serves %s as the image, with the notice's page as its referer", async (_case, markdown, url) => {
     // Act & Assert

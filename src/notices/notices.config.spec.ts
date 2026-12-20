@@ -1,9 +1,3 @@
-/**
- * notices.config.ts validates categories.json, sources.json and
- * exclude-reasons.json on import and exits the process on the first failure.
- * Under NODE_ENV=test it only logs, so each case loads a fresh copy with
- * NODE_ENV=production, one file replaced, and process.exit turned into a throw.
- */
 import realFs from "fs";
 import path from "path";
 
