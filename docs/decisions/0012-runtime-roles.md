@@ -1,64 +1,99 @@
----
-title: Runtime Roles — Pollers Write, Api Replicas Read
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-11-28
-audience: internal
----
+# 0012. poller가 쓰고 api replica는 읽음
 
-# 0012. Runtime Roles — Pollers Write, Api Replicas Read
+- 문제: role이 poller timer만 나눔, api가 boot에서 쓰고 poller key를 요구, local과 production 응답 차이
+- 결정: role마다 upstream 호출, MongoDB 쓰기, 필수 config, 신선도 한도를 고정
 
-> What each `ROLE` (`poller`, `api`, `combined`) may do: who calls upstream APIs, who writes MongoDB, what an api replica may do at boot, which configuration each role needs, and how soon one process's write reaches the others. Read it before you add a poller, a boot hook, a required variable or a cache in front of data another process writes. Accepted 2026-10-19 (PR #288).
+| ID | 결정 |
+| --- | --- |
+| D1 | poller가 쓰고 api replica는 읽음 |
+| D2 | api의 upstream 호출은 처리 중인 요청을 위한 것만 |
+| D3 | api는 boot에서 쓰지 않음 |
+| D4 | 필수 config는 role을 따름 |
+| D5 | runtime switch는 writer만 끔 |
+| D6 | 신선도는 TTL로, process 간 신호 없음 |
 
-## Context
+## 결정
 
-- One image boots three ways (`src/main.ts`). Production runs one poller and several api replicas against one shared database.
-- The role used to gate only the poller timers; every module and boot hook loaded everywhere. So a read could fall back to what a poller held in the same process, which only `combined` has, and a local run answered differently from production; api replicas seeded collections and ran index DDL at boot on collections other processes write; an api replica needed the pollers' upstream keys to boot; and a script's or poller's write reached the replicas only after a TTL of up to an hour, or a restart.
-- Runtime data moving into MongoDB ([ADR 0013](0013-runtime-data-in-mongodb.md)) relies on one guarantee: a writer stores it, and every replica reads the same thing soon after.
+### D1. poller가 쓰고 api replica는 읽음
 
-## Decision
+- 결정: poller를 돌리는 process(`poller`, `combined`)만 upstream data API 호출과 MongoDB 쓰기
+  - api replica는 cache를 거쳐 MongoDB만 읽음
+  - api replica는 boot와 serving 중 upstream data API 호출 없음
+  - script와 다른 저장소(skkuverse-crawler)도 writer
+- 결정: client에 주는 read는 MongoDB에서만
+  - 같은 process poller의 메모리 값 사용 금지
+  - `combined`와 `api`가 같은 저장 데이터에 같은 응답
+  - tick 사이 poller 상태는 메모리, client에는 쓴 값으로만 도달
+- 근거: `api-role-boot` 테스트가 api boot의 upstream fetch 0회 고정
+- 감수: poller는 하나라는 가정
+  - daily cap, registry pending count, shuttle 추정 동결이 의존
+  - poller 2개는 leader election 선행 필요
 
-### D1. Pollers write; api replicas read
+### D2. api의 upstream 호출은 처리 중인 요청을 위한 것만
 
-A process that runs pollers (`poller`, `combined`) calls the upstream data APIs (HSSC, TOPIS, the Seoul subway API and train map, NAVER, TMAP, data.go.kr, the SKKU campus map, the first-party mini-app manifest origins) and writes what it learns to MongoDB. An api replica reads MongoDB through caches and calls none of them, at boot or while serving. Scripts and other repositories (skkuverse-crawler) are writers too.
+- 결정: api replica는 처리 중인 요청을 위해서만 upstream 호출
+  - notice 첨부 proxy
+  - notice dispatch와 mini-app push의 FCM Cloud Function
+  - Firebase ID token 검증
+- 결정: 그 밖의 upstream 호출은 poller
 
-A read that serves a client takes its data from MongoDB only, never from a value a poller holds in the same process, so `combined` and `api` answer alike for the same stored data. State a poller carries from tick to tick (an HSSC bus's first sighting, a Jongro vehicle's last observation, a pending registry change) stays in its memory and reaches clients only through what it writes. `__tests__/nest/infra/api-role-boot.test.ts` pins that an api boot fetches nothing.
+### D3. api는 boot에서 쓰지 않음
 
-### D2. Four request-scoped upstream calls stay in api
+- 결정: api replica는 boot 중 insert, update, delete 없음
+  - index와 collection 생성 없음 (`api-role-boot`)
+  - `ensureIndexesAtBoot`는 poller가 도는 곳에서만
+- 결정: api의 read·write가 의존하는 새 index는 그 코드보다 한 배포 먼저 출하
+  - 배포 중 새 api replica가 옛 poller와 공존
+- 결정: 문서가 있어야 제공 가능한 collection은 writer가 채움, commit한 snapshot 금지
+  - Jongro poller가 빠진 registry route를 TOPIS에서 bootstrap
+  - 매일 route-line sync가 빠진 line 작성
+- 감수: 새 `_dev`·`_test` DB는 모든 Jongro route bootstrap 전까지 bus config 없음
+  - bootstrap은 버스 운행 필요, 밤에는 아침까지 대기
+  - `/bus/config`와 ui transit route는 마지막 route 저장 전까지 503
+- 감수: index는 poller boot 뒤에만 존재
+- 기각: index DDL용 별도 `ROLE=migrate` job
+  - poller가 어차피 하는 idempotent `createIndex`에 배포 단계 추가
+- 기각: 모든 role이 boot에서 Jongro registry와 route line seed
+  - poller는 모든 배포에 포함
 
-An api replica calls an upstream only on behalf of the request it serves, and only for: the notice attachment proxy, the FCM Cloud Function for notice dispatch and for mini-app push, and Firebase ID token verification. Any other upstream call belongs in a poller.
+### D4. 필수 config는 role을 따름
 
-### D3. No writes at boot from api
+- 결정: 필수 값마다 필요한 role scope 지정
+  - `poller`: poller만 쓰는 upstream key
+  - `api`: serving만 쓰는 값 (NAVER map style, 내부 dispatch token, notice 시작일)
+  - `all`: 둘 다 (MongoDB, FCM function)
+- 결정: process는 boot에서 자기 role의 빠진 값을 모두 이름과 함께 exit
+  - 다른 role의 값은 무시
+- 결정: 요구하지 않는 role에서 읽은 값은 첫 read에서 throw
+  - 잘못된 scope가 URL 속 `undefined` 대신 크게 실패
+  - 그런 값을 담은 `config` section의 spread 금지
+  - spread는 모든 getter를 읽어 그 값이 없는 role에서 throw
+- 결정: scope는 값의 존재 여부 아닌 boot 필수 조건
 
-An api replica inserts, updates and deletes nothing and creates no index or collection while it boots (`api-role-boot.test.ts`); `ensureIndexesAtBoot` runs only where pollers run. The deploy rolls the api replicas first and the poller last, so **a new or renamed index that an api read or write depends on ships one deploy ahead of the code that needs it**. Rejected: a separate `ROLE=migrate` job for index DDL, one more deploy step for idempotent `createIndex` calls the poller makes anyway.
+### D5. runtime switch는 writer만 끔
 
-A collection that must hold a document before anything can serve it gets it from a writer, never from a committed snapshot: the Jongro poller bootstraps a missing registry route from TOPIS, and the daily route-line sync writes a missing line.
+- 결정: poller를 끄는 switch(`SUBWAY`, `SHUTTLE_ETA`, `GBIS`)는 upstream 호출과 쓰기만 중단
+  - api replica의 read는 그대로
+  - 새로 쓴 값이 없으면 각 read의 missing data 규칙대로 제공
+- 결정: upstream 비용 없이 자기 환경 DB에만 쓰는 poller는 switch 없음
+  - mini-app manifest poller는 development에서도 production origin 조회
+  - mini app에는 development origin 없음
 
-Rejected: every role seeding the Jongro registry and route lines at boot, so that a host with no poller could serve on its first deploy ([ADR 0009](0009-multi-origin-active-active.md)). A poller ships in every deploy.
+### D6. 신선도는 TTL로, process 간 신호 없음
 
-### D4. Required configuration follows the role
-
-Each required value names the roles that need it (`src/infra/required-env.ts`): `poller` for the upstream keys only pollers use, `api` for what only serving uses (the NAVER map style, the internal dispatch token, the notices start date), `all` for both (MongoDB, the FCM function). A process exits at boot naming each missing value its role needs and ignores the rest. A value read in a role that does not require it throws at its first read, so a wrongly scoped value fails loudly instead of becoming `undefined` in a URL; never spread a `config` section that holds one: the spread reads every getter and throws in the role that lacks it. One rendered `.env` still feeds every container; the scope is what boot requires, not what is present.
-
-### D5. Runtime switches gate writers only
-
-A switch that turns a poller off (`SUBWAY`, `SHUTTLE_ETA`, `GBIS`) stops its upstream calls and writes, and does not change what an api replica reads: with nothing fresh written, a read serves what its own rules serve for missing data.
-
-A poller that spends no paid quota and writes only its own environment's database gets no switch: the mini-app manifest pollers fetch the production origins from development too (mini apps have no development origin), one anonymous GET per origin every four minutes.
-
-### D6. Freshness by TTL, not by cross-process signals
-
-A process sees another's write when its cache entry expires; no writer notifies readers and nothing restarts them. Rejected: a shared version document readers poll, which every writer, scripts included, must bump. A cache's bound is its TTL only if, once the TTL has passed, a read waits for the reload instead of answering from the expired value: true with no stale window, or with `serveStale: "on-reload-failure"` (`src/infra/cached-loader.ts`). A cache whose stale window also answers while a reload runs (the default mode) is late by up to TTL plus one reload, and states its bound that way. A writer may clear its own process's cache after a write. Each reader's spec that cites this decision pins its bound. A cache on top adds its TTL: the festival event overlay routes serve a `map-layer-sets` push within about 65 s (`EVENT_CACHE_TTL_MS` over the 60 s dataset read).
-
-Reference data that a database outage must not take down (bus schedules and overrides, stored holidays, route lines, datasets, mini-app manifests) keeps a stale window that covers only a failed reload: it serves the last good value and logs `cache.reload_failed`. In that mode the first read after each TTL waits for the reload, so while the database is unreachable such a read can stall for up to `serverSelectionTimeoutMS` (`src/infra/db.ts`) about once per TTL; accepted.
-
-## Consequences
-
-- **`combined` is an honest local copy of production**: a stopped poller shows locally as it does in production, as empty realtime data.
-- **api replicas boot and scale without the pollers' keys or quotas**, and a failing upstream cannot slow an api boot.
-- **A fresh `_dev` or `_test` database serves no bus configuration until the poller has bootstrapped every Jongro route from TOPIS, which needs buses running**, so overnight it waits for the morning. `/bus/config` and the ui transit routes read every Jongro route at once and answer 503 as a whole until the last is stored; no route line serves until the first daily sync. The resync how-to inserts a route by hand.
-- **An index exists only after a poller boots.** If the poller never boots, api serves without the indexes it relies on; readiness and the deploy cover that case.
-- **Shorter TTLs cost reads**: a one-minute schedule cache adds a few reads per second across all processes. If database load shows a step, the TTL and the bound rise together.
-- **Exactly one poller stays an assumption**: daily caps, the registry's pending counts and the freezing of shuttle estimates rely on it. A second poller needs leader election first (ADR 0009).
-- The Hyehwa station route (`GET /bus/station/:stationId`) was deleted, not ported: the app does not call it, and its upstream answered "no result" in every recorded sample.
+- 결정: 다른 process의 쓰기는 cache entry 만료 때 보임
+  - writer의 알림, reader 재시작 없음
+  - writer는 쓴 뒤 자기 process cache를 비울 수 있음
+- 결정: cache의 지연 한도
+  - stale window 없음 또는 `serveStale: "on-reload-failure"`: TTL
+  - TTL이 지나면 read가 만료 값 대신 reload를 기다림
+  - 기본 mode(reload 중에도 stale 제공): TTL + reload 1회
+  - 위에 얹은 cache는 자기 TTL을 더함
+  - 이 결정을 인용한 reader spec이 한도 고정
+- 결정: DB 장애에도 살아야 할 reference data는 reload 실패에만 stale window
+  - bus 시간표와 override, 저장된 공휴일, route line, dataset, mini-app manifest
+  - 마지막 정상 값 제공, `cache.reload_failed` log
+- 감수: DB 불통 중 TTL마다 첫 read가 `serverSelectionTimeoutMS`까지 지연
+- 감수: 짧은 TTL만큼 DB read 증가
+- 기각: reader가 poll하는 공유 version 문서
+  - script 포함 모든 writer가 version을 올려야 함

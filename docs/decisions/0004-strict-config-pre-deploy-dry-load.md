@@ -1,30 +1,28 @@
----
-title: Strict Config Validation + Pre-deploy Dry-load
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-10-27
-audience: internal
----
+# 0004. 빠진 config 값은 fallback 없이 boot와 배포를 멈춤
 
-# 0004. Strict Config Validation + Pre-deploy Dry-load
+- 문제: 빠진 config 값의 조용한 fallback이 데이터를 엉뚱한 DB에 쌓음
+- 결정: 데이터를 옮기는 값은 기본값 없음, 배포 전 role별로 config만 로드
 
-> Why a missing config value crashes instead of falling back, and why every deploy loads the config in a throwaway container before it replaces anything. Decided 2026-04-10 (PR #44, #45).
+## 결정
 
-## Context
+### D1. 데이터나 경계를 옮기는 값은 기본값 없이 boot 실패
 
-A silent fallback in the config, such as a missing database name falling back to another database or a missing start date to a hard-coded one, hides the difference between laptop, CI and production: each passes, and weeks later data has piled up in the wrong database.
+- 결정: DB 이름, 날짜 필터처럼 데이터나 경계를 옮기는 값은 기본값 없음
+  - 빠진 값은 boot에서 exit, 설정할 변수 이름 출력
+  - 필수 목록은 `requiredValues`, role별 scope는 ADR 0012 D4
+  - 포트, poll 간격 같은 운영 기본값은 허용
+  - 운영 기본값은 데이터 경로를 바꾸지 않음
+  - `env-manifest` 테스트가 코드와 key 목록의 불일치를 실패 처리
+- 감수: 필수 변수 추가마다 필수 목록, key 목록 2개, Jest dummy 값 수정
+- 기각: 빠진 값의 안전한 fallback
+  - laptop, CI, production 차이를 숨김
+  - 몇 주 뒤 잘못된 DB에 데이터가 쌓인 채 발견
 
-## Decision
+### D2. 배포는 컨테이너 교체 전 role마다 config만 로드
 
-- **Fail loud, not safe.** A value that redirects data or moves a boundary (a database name, a date filter) has no default: a missing one exits at boot and names the variable to set. A plain operational default (a port, a poll interval) may stay, since it redirects no data. The required list is `src/infra/required-env.ts`, scoped by role ([ADR 0012](0012-runtime-roles.md), D4).
-- **Dry-load before the rolling update.** After the image builds and before any container is replaced, the deploy loads the config (`require('./dist/src/infra/config')`) in a throwaway container with the same image, the same rendered `.env` and `NODE_ENV=production`: no port, no Mongo connection, no poller. It runs once per role, because required values differ by role and an api-only check would pass with a poller key missing. Any failure aborts with nothing replaced.
-- `.env` is rendered from the maintainers' secret store before the dry-load, and `__tests__/nest/config/env-manifest.test.ts` fails when the code and the key lists disagree.
-
-The layers, each for its own failure: a missing value → the dry-load (seconds, before any change); a crash right after start or a transient DB failure during the update → the auto-rollback; silent drift → no fallback to drift into.
-
-## Consequences
-
-- A missing value fails the deploy in seconds instead of crash-looping after it. A crash for minutes beats days of data in the wrong place.
-- Strict is inconvenient on purpose: adding a required variable touches the required list, both key lists, the secret store and `jest.setup.ts` (CLAUDE.md, Environment).
-- Not covered: a database connection lost at runtime (monitoring's job), bad production data, and a bug in the dry-load step itself, which was watched on its first deploy.
+- 결정: 새 image 빌드 뒤, 교체 전에 같은 image로 config만 로드
+  - 같은 `.env`, `NODE_ENV=production`
+  - 포트, Mongo 연결, poller 없음
+  - role마다 1회, role마다 필수 값이 다름
+  - 실패 시 아무것도 교체하지 않고 중단
+- 근거: 빠진 값이 배포 뒤 crash loop 대신 교체 전 몇 초 안에 실패

@@ -1,121 +1,164 @@
----
-title: Test Strategy — Levels, Doubles and the Guards That Keep Tests Honest
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-11-28
-audience: internal
----
+# 0011. 테스트는 레벨마다 진짜와 double을 정하고 guard가 약화를 막음
 
-# 0011. Test Strategy — Levels, Doubles and the Guards That Keep Tests Honest
+- 문제: 에이전트가 옆 테스트를 따라 쓰며 복사본과 호출 shape만 검사, 테스트 약화를 막는 장치 없음
+- 결정: 레벨, I/O 경계의 double, 결정적 실행, ratchet guard, 세션을 나누는 TDD
 
-> Which level a test belongs to, what it may double, how a run stays deterministic and off the network, and what stops a test from being weakened unseen, with the why behind each. The rules an agent follows are `.claude/rules/tests.md`; the architecture tests named below enforce them. Accepted 2026-10-22.
+| ID | 결정 |
+| --- | --- |
+| D1 | 테스트 레벨은 무엇이 진짜이고 무엇을 double하는지로 구분 |
+| D2 | double은 I/O 경계에서만, 역할로 선택 |
+| D3 | fake는 실제 read를 따름 |
+| D4 | route 테스트는 production pipeline으로 실행 |
+| D5 | 실행은 결정적 |
+| D6 | query 의미가 있는 boundary 테스트는 real `mongod` |
+| D7 | contract와 fixture는 실제 payload를 따름 |
+| D8 | ratchet이 테스트 약화를 막음 |
+| D9 | TDD 정의 하나, 필요하면 세션 분리 |
+| D12 | spec은 테스트하는 코드와 같은 커밋에서만 삭제 |
 
-## Context
+## 결정
 
-- Agents write most tests here, and an agent imitates the test next to the one it writes. Route tests stubbed whole services, service specs mocked `infra/db` and `axios` module-wide, and each route builder copied the `src/main.ts` pipeline by hand, so tests checked copies and call shapes: when the first refactored module renamed a service's methods, its "frozen" route test had to be rewritten.
-- An audit with hand mutants found the surviving bugs at the seams: query semantics (filter windows, soft-delete, pagination), cache keys and payload translation. The level that catches them was missing, not under-weighted.
-- Nothing stopped a test from being deleted, skipped or loosened to get green, and the session that implemented a change could edit its test. It happened: a regression test was once deleted because a flake blocked the gate. ImpossibleBench (2025) finds most of Claude models' test cheating is editing the test.
-- Production runs in `Asia/Seoul`, CI in UTC, laptops in KST. A route test once sent real requests to production hosts.
+### D1. 테스트 레벨은 무엇이 진짜이고 무엇을 double하는지로 구분
 
-## Decision
+- 결정: 레벨 4개
+  - Unit: 순수 판단·변환, service 조합
+  - Unit double: repository·client fake, 시간
+  - Boundary: adapter 하나와 그 대상, captured fixture
+  - Boundary double: network, real `mongod`가 없을 때 MongoDB (D6)
+  - Route: production pipeline 위 HTTP 표면 하나 (D4)
+  - Route double: repository, client, poller, poller registry, `Clock`
+  - Structural: 코드, config, contract, infra의 규칙
+  - Structural double: script가 부르는 binary
+- 결정: 레벨마다 그 레벨만 잡는 bug 담당
+  - unit: 분기와 threshold
+  - boundary: query 의미, cache key, payload 번역
+  - route: envelope, status, header, 검증, wiring
+  - structural: 선언과 실제 구조의 drift
+- 결정: route 테스트는 integration 테스트, production 동작의 증거 아님
+  - DB와 upstream이 double
+- 결정: 역할마다 테스트 종류 하나 (`service-specs`, `sibling-specs`, `spec-titles`)
+- 기각: 레벨 간 목표 비율 (pyramid, trophy, honeycomb)
+  - 뒷받침하는 통제 연구 없음
+  - 감사에서 드러난 빈틈은 비율 아닌 빠진 레벨
 
-### D1. Five levels, defined by what is real and what is doubled
+### D2. double은 I/O 경계에서만, 역할로 선택
 
-| Level | Verifies | Real | Doubled |
-| --- | --- | --- | --- |
-| Unit | A pure decision or reshaping; a service's composition | The unit and its pure collaborators | Repositories and clients as typed fakes; time |
-| Boundary | One adapter against what it adapts | The adapter, its translation, captured fixtures | The network; MongoDB unless a real `mongod` runs (D6) |
-| Route | One HTTP surface through the production pipeline (D4) | Controller, service, rules, mappers, `bootstrapHttpApp` | Repositories, clients, pollers, the poller registry, `Clock` |
-| End-to-end | The deployed system answers with the expected status and shape | Everything | Nothing; public `GET` routes only |
-| Structural | Code, config, contracts and infrastructure obey their rules | Source trees, config files, scripts | The binaries a script calls |
+- 결정: process 경계를 넘는 것과 다른 module의 export provider만 double
+  - MongoDB, HTTP, FCM, 시계
+  - unit 자신과 순수 협력자는 double 금지
+- 결정: module `jest.mock`은 그 경계의 spec에서만
+  - DB module은 repository spec, `axios`는 client spec
+  - service spec의 mock은 repository 호출 shape에 묶임
+- 결정: interaction보다 state 검증
+  - 반환값, response, fake 최종 상태를 assert
+  - 호출 assert는 호출이 곧 동작일 때만 (notice마다 FCM 1회)
+  - response로 안 보이는 인자의 호출 assert는 허용
+- 결정: `route-overrides`, `spec-mocks`가 강제
+  - 예외는 이 결정을 인용한 `spec-mocks`·`production-callers` exemption
+- 기각: 모든 협력자를 stub하는 mockist 방식
+  - 변경 감지기, service method 이름 변경에 route 테스트 재작성
 
-- Each level owns the bugs only it can catch: unit the branches and thresholds, boundary the query meaning, cache keys and payload translation, route the envelope, status, headers, validation and wiring, end-to-end the configuration and deployment, structural the drift between declared and actual layout.
-- Route tests are integration tests. Nest's docs call supertest tests "e2e", but here the database and upstreams are doubled, so a green route test is never read as proof of production behavior.
-- Each role has one kind of test (the table in `.claude/rules/tests.md`; `service-specs`, `sibling-specs` and `spec-titles` check parts of it).
+### D3. fake는 실제 read를 따름
 
-Rejected: a target ratio between levels (pyramid, trophy, honeycomb). No controlled study supports one, and the audit's gap was a missing level, not a skewed mix.
+- 결정: fake는 `class Fake<Name> implements PublicOf<<Name>>` (`fake-shape`)
+  - `PublicOf`가 method를 function 타입으로 재선언
+  - method 추가와 이름 변경은 run 아닌 `npm run typecheck`에서 실패
+- 결정: fake는 실제 read의 filter, projection, sort 적용
+  - repository spec이 그 query 객체 고정, 한쪽 변경이 다른 쪽에 드러남
+  - 문서 통째로 반환하는 fake는 빠진 projection을 숨김
+- 근거: TypeScript method 인자는 bivariant 검사, function 타입만 넓어진 실제 method 검출
+- 감수: fake가 read마다 중복, 고정한 query가 둘을 맞춤
 
-### D2. Doubles only at I/O edges, chosen by role
+### D4. route 테스트는 production pipeline으로 실행
 
-- Only what crosses the process boundary (MongoDB, HTTP, FCM, the clock) or a sibling module's exported provider may be doubled, never the unit or its pure collaborators.
-- A `jest.mock` of a module stays at its boundary: `src/infra/db` only in a repository spec, `axios` only in a client spec. A service spec that mocks them is tied to the repository's call shape.
-- State over interaction: assert the return value, the response or the fake's final state; assert a call only when the call is the behavior (one FCM send per notice) or for an argument the response cannot show.
-- Enforced by `route-overrides` and `spec-mocks`; an exception is a reasoned entry in `exemptions/spec-mocks.json` or `production-callers.json` citing this decision.
+- 결정: `buildTestApp`이 `bootstrapHttpApp`으로 module boot
+  - 실제 middleware 순서, CORS, interceptor, filter 실행
+  - `127.0.0.1`에서 한 번 listen
+- 근거: 맨 `listen(0)`은 모든 주소에 bind, macOS에서 loopback의 로컬 app이 대신 응답
+- 기각: module별 pipeline 사본을 `main`과 비교
+  - 여전히 사본을 테스트
 
-Rejected: the mockist style, which stubs every collaborator. Its tests are change detectors, as the renamed-service rewrite showed.
+### D5. 실행은 결정적
 
-### D3. A fake follows the real read
+- 결정: 테스트는 production 시간대 아닌 UTC에서 실행 (`test-timezone`)
+  - 올바른 코드는 시간대를 명시
+  - 숨은 host 시간대 의존이 우연히 통과하지 않고 실패
+  - KST 날짜 로직은 UTC와 KST 날짜가 다른 시각에서 테스트
+  - 맞는 답과 틀린 답의 부재를 함께 assert
+- 결정: 시계는 `Clock` 주입 또는 인자
+- 결정: 테스트는 기계 밖으로 나가지 않음
+  - `network-guard`가 loopback 아닌 연결, DNS 조회, `fetch`를 host 이름과 함께 실패
+  - loopback 아닌 listen 거부
+- 기각: Jest fake timer를 시계로
+  - 전역, poller와 `createCachedLoader`의 `setTimeout`도 멈춤
+- 기각: controller에서 시간 전달
+  - poller에 닿지 않음
 
-- A fake is `class Fake<Name> implements PublicOf<<Name>>` (`__tests__/helpers/fakes/public-of.ts`), checked by `fake-shape`. `PublicOf` restates each method as a function type because a class with private fields cannot be implemented directly, and TypeScript checks method parameters bivariantly: without function types, a real method widened to accept more (a new `"all"` campus) would still type-check against a fake that cannot handle it. An added or renamed method then breaks `npm run typecheck`, not a run.
-- A fake applies the real read's filter, projection and sort, and the repository spec pins that query object, so a change to one shows in the other. A fake that returns whole documents hides a dropped projection.
+### D6. query 의미가 있는 boundary 테스트는 real `mongod`
 
-### D4. Route tests run the production pipeline
+- 결정: characterization과 dataset 테스트는 `mongodb-memory-server`의 real `mongod`
+  - version은 production DB와 같은 값에 고정
+- 결정: repository spec은 fake 기반, 정확한 filter 객체 고정
+  - real `mongod`에서 query가 맞는 문서는 characterization 테스트가 검사
+- 결정: 이전을 앞둔 module의 characterization route 테스트
+  - 문서 seed, repository·service override 없음, HTTP response만 assert
+  - 이전 중 실패는 보고할 regression, 테스트 수정 사유 아님
+- 근거: 2026-10 pilot, 파일당 약 1.3 s, 전체 스위트 차이 noise 이내, 연속 10회 green
+- 감수: CI cache miss마다 약 100 MB download, 실행에 binary 필요
 
-`buildTestApp` boots the modules through `bootstrapHttpApp`, the function `src/main.ts` calls, so a route test runs the real middleware order, CORS, interceptor and filter. It listens once on `127.0.0.1`: a bare `listen(0)` binds every address, and a local app holding the port on loopback answered instead (random 401/404s on macOS).
+### D7. contract와 fixture는 실제 payload를 따름
 
-Rejected: keeping per-module copies of the pipeline and comparing them with `src/main.ts`. That still tests a copy.
+- 결정: wire schema를 선언한 route마다 `expectWire`로 실제 response 검사 (`wire-assertions`)
+  - frozen assertion 수정 아닌 새 assertion으로 추가
+  - contract 테스트가 produced contract를 wire 파일과 대조
+- 결정: fixture마다 `_about`에 출처 기록 (`fixture-provenance`)
+  - 출처, capture 날짜, 잘라낸 것
+  - 또는 합성과 그 이유
+  - 사용자 데이터 없음
+- 결정: 실제 payload와 다른 테스트 입력은 테스트에서 수정, production 코드 확장 금지
 
-### D5. Deterministic runs
+### D8. ratchet이 테스트 약화를 막음
 
-- **Tests run in UTC** (`jest.config.js`, `test-timezone.test.ts`), not production's `Asia/Seoul`, on purpose: correct code names its zone, and under UTC a hidden host-zone dependency fails instead of passing by coincidence. KST date logic is tested at an instant where UTC and KST fall on different days, asserting the right answer and the absence of the wrong one.
-- **The clock is injected** (`Clock`) or passed in. Rejected: Jest fake timers as the clock (global, and they also stop the `setTimeout` that pollers and `createCachedLoader` use); passing the time in from the controller (it never reaches a poller).
-- **No test leaves the machine.** `__tests__/helpers/network-guard.ts` fails any non-loopback connection, DNS lookup or `fetch`, naming the host, and refuses a listen on anything but loopback.
+- 결정: ADR 0010 D9 ratchet 위의 guard
+  - `test-hygiene`: focus, skip, 빈 테스트
+  - `test-floors`: module의 테스트 수와 `expect(` 수
+  - `fake-shape`, `route-overrides`, `fixture-provenance`
+  - 삭제와 병합은 같은 diff에서 floor를 내림, 그 diff가 review 신호
+- 결정: `coverageThreshold` 미만 coverage는 `npm test` 실패
+- 기각: `eslint-plugin-jest`
+  - 새 lint 의존성 (ADR 0010 D9), AST 규칙이 같은 경우 처리
+- 기각: 삭제된 `it(` 줄의 trailer 검사
+  - gate가 커밋 전에 실행
+- 기각: 구현 중 기존 테스트 파일을 read-only로 만드는 hook
+  - 정당한 red 단계 수정까지 막음
 
-### D6. Boundary tests: a real `mongod` where a query has meaning
+### D9. TDD 정의 하나, 필요하면 세션 분리
 
-- A real `mongod` (`mongodb-memory-server`, `__tests__/helpers/mongod.ts`, its version pinned to the one Atlas runs) runs the characterization and dataset tests. Adopted by the owner on 2026-10-15 on the pilot's numbers: about 1.3 s per file, the full suite within noise, ten consecutive green runs; a CI cache miss adds a ~100 MB download.
-- Repository specs stay fake-backed. What their queries match in a real `mongod` is a test under `__tests__/nest/`: the notices list, detail and dispatch claim in `notices-characterization.routes.test.ts`, the shuttle pattern and override reads in `schedule-characterization.routes.test.ts`, and the mini-app notification Idempotency-Key claim in `miniapps-notifications-claim.test.ts`.
-- A repository spec pins the exact filter object.
-- A characterization route test for a module about to move seeds documents, overrides no repository or service and asserts HTTP responses only. A failure during the move is a regression to report, never a reason to edit the test.
+- 결정: 5단계, agent test rule 문서의 "Write a test first"에 한 번만 기록
+  - 레벨 선택, 동작에서 테스트 작성, assertion에서 실패 확인
+  - 테스트 수정 없이 구현, 테스트가 틀려 보이면 중단
+  - seam마다 hand mutant 1–2개가 테스트를 실패시킴, 커밋 메시지에 기록
+  - 이미 동작하는 코드에 쓴 테스트는 첫 실행에 통과, 증명 없음
+- 결정: red와 green을 두 세션으로 분리 가능
+  - red 커밋: `Expected-Red: <test file>, …`
+  - 그 커밋이 파일을 추가·변경할 때만 인정
+  - green 커밋: `Red-Fixed: <test file>, …`, 테스트 파일 불변
+  - 테스트 작성자는 scratch worktree에서 변경 sketch로 red 테스트 먼저 실행
+  - red 테스트는 맞는 이유로 실패해도 통과 불가일 수 있음
+- 근거: ImpossibleBench (2025), Claude 모델 테스트 부정의 대부분이 테스트 수정
+- 감수: 예상된 red가 그 파일의 나머지 실패를 가림, 기간은 짧게
 
-### D7. Contracts and fixtures
+<details><summary>commit gate (저장소 밖 maintainer 로컬 hook)</summary>
 
-- Every route that declares a wire schema has a route test that checks a real response against it with `expectWire`, added as a new assertion, never as an edit to a frozen one (`wire-assertions`). `__tests__/contracts/` checks `contracts/produced/` against the wire files.
-- Every fixture states its origin in `_about`: the source, the capture date and what was trimmed, or that it is synthetic and why. No user data (`fixture-provenance`).
-- A test input that disagrees with the real payload is fixed in the test. Production code is never widened to accept it.
+- `git commit`에 들어갈 파일만 검사
+- typecheck, 수정 파일의 ESLint와 markdownlint, 관련 테스트
+- 테스트 파일이 바뀌면 아키텍처 suite, 입력이 바뀌면 파일을 읽는 suite 추가
+- `main`에 없는 커밋의 `Expected-Red`에 있고 이후 `Red-Fixed`에 없는 파일은 예상된 red
+- 차단 메시지: "Do not edit, skip or delete an existing test to get green. If a test looks wrong, stop and tell the user."
 
-### D8. Ratchets keep the tests honest
+</details>
 
-The guards run on the ratchet harness of ADR 0010 D9: `test-hygiene` (focused, skipped or empty tests, the AAA markers), `test-floors` (a module's test and `expect(` counts), `fake-shape`, `route-overrides` and `fixture-provenance`. A deletion or merge lowers its floor in the same diff, which is the review signal.
+### D12. spec은 테스트하는 코드와 같은 커밋에서만 삭제
 
-- Coverage below `coverageThreshold` fails `npm test`. Not built yet: the tighter floor (every `src/` file counted, and a CI step that fails when coverage runs more than 2 points above the threshold).
-
-Rejected:
-
-- `eslint-plugin-jest`: a new lint dependency, which ADR 0010 D9 rules out; the AST rules cover the same cases.
-- A trailer check on removed `it(` lines: the gate runs before anything is committed.
-- A hook that makes existing test files read-only while implementing: it also blocks legitimate red-phase edits. It is the next step if floor edits keep appearing in agent diffs.
-
-### D9. One definition of TDD, split across sessions when needed
-
-- Five steps, written once in `.claude/rules/tests.md` ("Write a test first"): pick the level, write the test from the behavior, watch it fail on its assertion, implement without editing it, and stop if it looks wrong. A test written against frozen code passes on its first run, which proves nothing, so each seam gets one or two hand mutants that must fail it, listed in the commit message.
-- **Red and green in two sessions**, so the implementer cannot pass a test by editing it: the red commit carries `Expected-Red: <test file>, …` (counted only if that commit adds or changes the file), the green commit `Red-Fixed: <test file>, …` and leaves the test untouched. The test author first runs the red test against a sketch of the change in a scratch worktree: a red test can fail for the right reason and still be unpassable.
-- **The commit gate** (a local hook in the maintainer's setup, outside this repository) checks the files a `git commit` will contain, not every Stop: subagents record their edits under the parent's session, so a Stop gate checked their half-done work. It runs typecheck, ESLint and markdownlint on the edited files and the related tests, plus the architecture suite when a test file changed and the file-reading suites when their inputs changed. It treats a file as expected red when the commits not yet on `main` list it in `Expected-Red` and not later in `Red-Fixed`. Its block message says: "Do not edit, skip or delete an existing test to get green. If a test looks wrong, stop and tell the user."
-
-### D10. Mutation testing reports, never gates
-
-Not built yet. Stryker on pull requests in `--incremental` mode over the changed lines of `*.rules.ts`, `*.mapper.ts` and `*.query.ts`, survivors written to the job summary, never failing the build; the owner decides after a month whether it stays.
-
-Rejected: a global mutation-score gate. No study measures one as a gate, and Google's practice is diff-scoped and shown in review.
-
-### D11. End-to-end: a read-only smoke after each deploy
-
-Not built yet. After the rolling update, the deploy compares a committed list of public `GET` routes on one replica against committed baseline shapes (`scripts/compare-responses.js` in shape mode); a difference warns first, and fails through the rollback path after two clean deploys. `npm run verify:serve` stays the manual pre-deploy check.
-
-Rejected: a scheduled synthetic monitor. Liveness is already watched; the gap is the shape after a deploy.
-
-### D12. The shape of a spec
-
-Each spec opens with a docblock naming the behavior it guards, and each test body marks `// Arrange`, `// Act`, `// Assert`, an explicit exception to ADR 0010 D10 (`test-hygiene`). A spec is deleted only in the commit that deletes the code it tests, except a spec that pins nothing but delegation, removed in a template pass and named in the commit.
-
-## Consequences
-
-- The level and the doubles are decidable from D1 and D2 rather than from the neighbouring file, and refactors inside a module's services keep its route tests green unedited.
-- Weakening a test is a visible diff: a lowered floor, an exemption or a missing marker.
-- A laptop in KST and CI in UTC get the same result, and no test reaches production.
-- Fakes duplicate each read; the pinned query keeps them in step.
-- Expected red masks the rest of its file while it lasts, so the window stays short.
-- A real `mongod` adds a binary fetched at install and startup time to the runs that use it.
-
-Out of scope: a browser or app-level end-to-end suite (the app repository's), and raising coverage as a goal.
+- 결정: spec 삭제는 테스트 대상 코드를 지우는 커밋에서만
+  - 같은 diff에서 `test-floors`의 floor를 내림
