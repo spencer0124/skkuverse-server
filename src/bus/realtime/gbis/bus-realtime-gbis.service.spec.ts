@@ -1,12 +1,3 @@
-/**
- * BusRealtimeGbisService over a scripted GBIS client and an in-memory bus_seats. A tick inside 7800's service window
- * asks GBIS once and replaces the route's seats with the answer and when it came; outside the window it calls
- * nothing and writes nothing, and a failed call or write rejects with nothing written (pollers report by rejecting).
- * The read the live route joins: each vehicle's seats left, by vehicle id, from an answer at most 200 s old; an older
- * answer, none, a vehicle GBIS did not know, and every route but a regional one (no read at all) give no seats, and a
- * bus_seats read that fails gives none too, logging `bus.gbis.read_failed` at most once a minute, so it never fails
- * the live answer.
- */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeBusRealtimeGbisClient } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-gbis.client.fake";
@@ -19,9 +10,7 @@ import type { BusRealtimeGbisRepository } from "./bus-realtime-gbis.repository";
 import { BusRealtimeGbisService } from "./bus-realtime-gbis.service";
 
 const ROUTE_7800 = REGIONAL_ROUTES.find((route) => route.code === "7800")!;
-// 20:22:50 KST on Saturday 2026-10-24, inside the window.
 const IN_SERVICE = new Date("2026-10-24T11:22:50.000Z");
-// 03:00 KST on Sunday, outside it.
 const OVERNIGHT = new Date("2026-10-24T18:00:00.000Z");
 const SEATS = [
   { vehicleId: "200010839", seatsLeft: 41 },

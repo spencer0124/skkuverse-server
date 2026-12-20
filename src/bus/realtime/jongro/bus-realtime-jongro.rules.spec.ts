@@ -1,15 +1,4 @@
-/**
- * The Jongro rules: which TOPIS header codes carry data, which of TOPIS's
- * strings read as a number, the dwell timer at a
- * stop (reset after 10 minutes) at each threshold, the cache keys, TOPIS's
- * observation time as a KST instant, and whether a bus stood still between
- * two observations (under 10 m), and whether it idles at its origin (at
- * index 0 with lastStTm 0, and not moved 10 m since the previous observation),
- * and since when a vehicle has stood at its current stop, and which vehicle
- * type TOPIS's busType code names (only 0, 1 and 2; anything else says nothing),
- * and a row's service hours: a headway of at least one minute, and first and last
- * runs that are 14-digit times, each left out otherwise.
- */
+// docs/decisions/0014-jongro-realtime-from-topis.md
 import {
   isIdlingAtOrigin,
   isNoResultHeaderCd,
@@ -92,9 +81,7 @@ describe("toDwell", () => {
   });
 });
 
-// WHY: the poller writes and every replica reads these keys, so a route's two keys are built in one place
-// from its two-digit code, never from its id (`jongro07`).
-describe("toArrivalsKey", () => {
+describe("toArrivalsKey, built in one place from the route's two-digit code, never from its id", () => {
   it("keys a route's arrivals by its code", () => {
     // Act & Assert
     expect(toArrivalsKey(route07.code)).toBe("jongro_stations_07");
@@ -125,7 +112,6 @@ describe("toTopisDecimal", () => {
   });
 });
 
-// QUIRK(topis): getBusPosByRtid's dataTm is a KST wall clock with no offset (the 2026-10-17 capture).
 describe("toObservedAt", () => {
   it.each([
     ["20261017191140", "2026-10-17T19:11:40+09:00"],
@@ -151,9 +137,7 @@ describe("toObservedAt", () => {
   });
 });
 
-// WHY: a bus idling at its origin reports stopFlag 0 (ADR 0014, D3), so standing still is judged
-// from two observations of the same vehicle.
-describe("isStationary", () => {
+describe("isStationary, judged from two observations because an idling bus reports stopFlag 0", () => {
   const observation = { sectOrd: 1, sectDist: 0.043, observedAt: "2026-10-17T19:11:40+09:00", isStationary: false };
   const LATER = "2026-10-17T19:11:58+09:00";
 
@@ -190,9 +174,7 @@ describe("isStationary", () => {
   });
 });
 
-// WHY: TOPIS stops advancing dataTm for a bus idling at its origin (bus 2009, 2026-10-18), and lastStTm, the
-// seconds to the terminal, is 0 only at sectOrd 1 (148 of 148 captured rows there, 0 of 969 elsewhere).
-describe("isIdlingAtOrigin", () => {
+describe("isIdlingAtOrigin, where TOPIS stops advancing dataTm and lastStTm is 0 only at sectOrd 1", () => {
   const previous = { sectOrd: 1, sectDist: 0.044, observedAt: "2026-10-18T11:55:13+09:00", isStationary: false };
   const atOrigin = { sectOrd: 1, sectDist: 0.044, isAtStop: false, lastStTm: 0 };
 
@@ -239,9 +221,7 @@ describe("isIdlingAtOrigin", () => {
   });
 });
 
-// WHY: an atStop bus's expected departure counts its dwell from the first observation at that stop;
-// route 08 vehicle 100000077 stood at ord 20 from 18:08:59 (2026-10-18 capture).
-describe("toAtStopSince", () => {
+describe("toAtStopSince, which counts the dwell from the first observation at the stop", () => {
   const atStop = { sectOrd: 20, isAtStop: true, observedAt: "2026-10-18T18:09:20+09:00" };
   const previous = { sectOrd: 20, sectDist: 0, observedAt: "2026-10-18T18:08:59+09:00", isStationary: false, atStopSince: "2026-10-18T18:08:59+09:00" };
 

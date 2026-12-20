@@ -1,23 +1,4 @@
-/**
- * The arrival rules: how one bus of a TOPIS arrival row becomes the arrival a
- * station serves. Its state comes from its text and wins over its numbers;
- * minutes are whole, at least 1, from the travel time in seconds (the text's
- * time when that is 0) and only while running; stops away and the car number
- * need a vehicle; the last bus is the flag or a last-bus token; crowding is the
- * congestion code (type 4) or the passenger count against the route's seat
- * count (type 2), and the count is served for type 2 only.
- *
- * Captured rows come from __tests__/nest/bus/fixtures/topis-jongro-arrivals.json.
- * Texts TOPIS did not send during that capture (the last-bus token, ended,
- * turnaround wait, no information and the spacing variants) are the forms
- * other open-source parsers of `arrmsg` on GitHub report.
- *
- * A bus read on its route (the live route's reading) counts only the stations
- * it stops at between, leaving out the ones TOPIS names `…(미정차)` that
- * its `[N번째 전]` counts, and serves no crowding or count on a route whose
- * source reports no load: 7800's rows in topis-7800-arrivals.json, captured
- * 2026-10-24, carry rerdie_Div 2 with reride_Num 0 on every bus.
- */
+// docs/decisions/0019-bus-live-api.md
 import arrivals7800 from "../../../../__tests__/nest/bus/fixtures/topis-7800-arrivals.json";
 import arrivalsFixture from "../../../../__tests__/nest/bus/fixtures/topis-jongro-arrivals.json";
 import { jongroArrivalBus, noArrivalBus } from "../../../../__tests__/helpers/bus/bus-cache-docs";
@@ -38,7 +19,6 @@ import {
 
 type FixtureResponse = (typeof arrivalsFixture)["jongro07Running"];
 
-// The test's own reading of a captured row's bus slot, so the rules are fed exactly what TOPIS sent.
 function capturedBus(response: FixtureResponse, staOrd: string, slot: "1" | "2"): JongroArrivalBus {
   const row = response.msgBody.itemList.find((r) => r.staOrd === staOrd) as Record<string, string>;
   return {
@@ -94,11 +74,7 @@ describe("toArrivalState", () => {
   });
 });
 
-// WHY: the bounds that keep both patterns linear (CWE-1333) are intended limits, not gaps. A bracket token's body
-// is at most 20 characters, so a longer one stays in the text and a time inside it is read; a time is at most
-// 999 minutes or 999 seconds, so 1000 is no time. TOPIS's own tokens (`[막차]`, `[12번째 전]`) and times are far
-// below both.
-describe("toMinutes at the bounds of the arrival text patterns", () => {
+describe("toMinutes at the bounds of the arrival text patterns, which are intended limits that keep the patterns linear", () => {
   it.each([
     ["a 19-character token holding a time is stripped", `[${"가".repeat(16)}3분후]`, null],
     ["a 20-character token holding a time is stripped", `[${"가".repeat(17)}3분후]`, null],
@@ -120,9 +96,7 @@ describe("toMinutes at the bounds of the arrival text patterns", () => {
   });
 });
 
-// WHY: arrmsg is upstream text read on every request; a backtracking pattern over a crafted or broken
-// 100k-character message would hold the event loop for seconds (security scan F8, CWE-1333).
-describe("reading a pathological 100k-character arrival text", () => {
+describe("reading a pathological 100k-character arrival text, which a backtracking pattern would hold the event loop on for seconds", () => {
   const MAX_ELAPSED_MS = 1_000;
   const PATHOLOGICAL_LENGTH = 100_000;
 
@@ -158,9 +132,7 @@ describe("isLastBus", () => {
   });
 });
 
-// WHY: community parsers flag the last bus on the last-bus word anywhere in the text, so the bare prefix TOPIS
-// also sends counts, while the ended-last-bus phrase still reads as ended (owner decision after Stage 1).
-describe("isLastBus on 막차 anywhere in the text", () => {
+describe("isLastBus on 막차 anywhere in the text, as community parsers flag it, while the ended-last-bus phrase still reads as ended", () => {
   it.each([
     [false, "막차 13분10초후[6번째 전]", true],
     [false, "막차운행종료", true],
@@ -176,8 +148,7 @@ describe("isLastBus on 막차 anywhere in the text", () => {
   });
 });
 
-// WHY: the live route serves an instant, TOPIS's mkTm plus these seconds, never rounded (ADR 0019, D1).
-describe("toTravelSeconds", () => {
+describe("toTravelSeconds, which the live route adds to mkTm as an instant, never rounded", () => {
   it.each([
     [192, "3분12초후[2번째 전]", 192],
     [112, "곧 도착", 112],
@@ -374,11 +345,9 @@ describe("toRealtimeArrival", () => {
   });
 });
 
-// 7800's virtual stations in the capture, the `…(미정차)` rows, held apart from the rule that recognizes them by name.
 const PASS_THROUGH_7800: ReadonlySet<number> = new Set([28, 29, 30, 32, 33, 34, 35, 36, 40, 42, 43, 45, 46, 47, 48, 49, 51, 52, 53]);
 const NO_PASS_THROUGH: ReadonlySet<number> = new Set();
 
-// The test's own reading of a captured 7800 row's bus slot, as BusRealtimeJongroClient reads it.
 function captured7800(staOrd: number, slot: "1" | "2"): JongroArrivalBus {
   const row = arrivals7800.msgBody.itemList.find((candidate) => Number(candidate.staOrd) === staOrd) as Record<string, string>;
   return {

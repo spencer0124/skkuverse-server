@@ -1,9 +1,4 @@
-/**
- * An HSSC stop event as the engine's anchor (ADR 0018, D1): a departure (`LEFT`, `LEFT_LAST`) is
- * departed since its own instant, any other event at the stop since the bus was first seen there. A departure from the
- * turnaround (seq 5) is not counted: the feed fires it about 70 m past the stop while a bus may lay over just beyond,
- * so the bus is at the turnaround until its next stop's event (ADR 0018, D7).
- */
+// docs/decisions/0018-hssc-arrival-estimates.md
 import { toHsscAnchor } from "./bus-realtime-hssc-eta.mapper";
 
 const EVENT_AT = new Date("2026-10-20T00:59:30Z");

@@ -1,7 +1,3 @@
-/**
- * BusRealtimeHsscPoller registers one 10 s poller named `hssc`, and its tick is
- * the service's refresh, so a failed tick rejects to the registry.
- */
 import type { PollerRegistryService } from "../../../scheduling/poller-registry.service";
 import { BusRealtimeHsscPoller } from "./bus-realtime-hssc.poller";
 import type { BusRealtimeHsscService } from "./bus-realtime-hssc.service";

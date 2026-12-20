@@ -1,8 +1,3 @@
-/**
- * BusRealtimeHsscClient over a mocked axios: the HSSC API answers a bare
- * array, handed back as it comes; any other body rejects as an UpstreamError
- * so the poller registry counts the tick as failed.
- */
 jest.mock("axios", () => ({ get: jest.fn() }));
 
 import { BusRealtimeHsscClient } from "./bus-realtime-hssc.client";

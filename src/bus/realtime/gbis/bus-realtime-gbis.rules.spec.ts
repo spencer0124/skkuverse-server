@@ -1,10 +1,3 @@
-/**
- * The GBIS seat rules: the poller calls only inside 7800's service window, 04:50 to 02:30 KST every day, so the
- * daily quota holds; a cached answer is served for at most 200 s after this server fetched it; a negative
- * remainSeatCnt is no information, never a seat count; resultCode 4 is GBIS's "no result"; and a data.go.kr refusal
- * of the key's spent daily quota is told apart, in the gateway's XML or JSON envelope; and any gateway refusal is read as
- * its returnReasonCode and message, errMsg unless it is the generic SERVICE ERROR, else returnAuthMsg.
- */
 import { isFreshSeats, isInServiceWindow, isNoResult, isQuotaExceeded, toGatewayRefusal, toSeatsLeft } from "./bus-realtime-gbis.rules";
 
 describe("isInServiceWindow", () => {

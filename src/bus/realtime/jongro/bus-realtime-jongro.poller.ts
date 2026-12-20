@@ -12,8 +12,6 @@ export class BusRealtimeJongroPoller implements OnModuleInit {
     private readonly jongro: BusRealtimeJongroService,
   ) {}
 
-  // WHY: one poller per route, so one dead route does not mark the others down; REGIONAL_BUS=off (the development
-  // default) registers no regional route, whose TOPIS quota production has little to spare of.
   onModuleInit(): void {
     for (const route of TOPIS_ROUTES) {
       const name = `jongro-${route.code}`;

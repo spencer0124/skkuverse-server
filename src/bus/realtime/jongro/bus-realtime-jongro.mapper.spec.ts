@@ -1,15 +1,9 @@
-/**
- * The Jongro mapper: a sighting placed on a registry stop becomes the cached
- * bus position the realtime route reads, at its section ord with its vehicle
- * fields, and since when it has stood at its stop, and its bus type when
- * TOPIS named one (left out otherwise, as a poller older than the field wrote it).
- * The two TOPIS URLs every Jongro route polls: the arrival URL byte-identical
- * to the one production has called since the registry was introduced, and the
- * position URL of getBusPosByRtid, which answers the whole route (no ord
- * range) and names its turnaround stop. An arrival text is cut to 64
- * characters, so the per-request arrival patterns read bounded text.
- */
+// docs/decisions/0019-bus-live-api.md
+import arrivals7800 from "../../../../__tests__/nest/bus/fixtures/topis-7800-arrivals.json";
+import arrivalsServiceHours from "../../../../__tests__/nest/bus/fixtures/topis-arrivals-service-hours.json";
+import arrivalsJongro from "../../../../__tests__/nest/bus/fixtures/topis-jongro-arrivals.json";
 import { jongroSighting } from "../../../../__tests__/helpers/bus/jongro-sighting";
+import { MAX_ARRMSG_LENGTH } from "./bus-realtime-jongro.constants";
 import { toArrmsg, toJongroArrivalsUrl, toJongroBusPosition, toJongroPositionsUrl } from "./bus-realtime-jongro.mapper";
 
 describe("toJongroBusPosition", () => {
@@ -47,7 +41,6 @@ describe("toJongroBusPosition", () => {
     });
 
     // Assert
-    // WHY: the position carries the vehicle fields beside its other fields, plainNo the full plate (ADR 0019, D6).
     expect(position).toEqual({
       sequence: "6",
       stationName: "명륜새마을금고",
@@ -133,5 +126,29 @@ describe("toJongroPositionsUrl", () => {
     expect(toJongroPositionsUrl("100900004", FIXED_KEY)).toBe(
       `http://ws.bus.go.kr/api/rest/buspos/getBusPosByRtid?serviceKey=${FIXED_KEY}&busRouteId=100900004&resultType=json`,
     );
+  });
+});
+
+describe("toArrmsg", () => {
+  it("never cuts a captured arrmsg: the longest one TOPIS sent is within MAX_ARRMSG_LENGTH", () => {
+    // Arrange
+    const texts: string[] = [];
+    const collect = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(collect);
+      else if (node !== null && typeof node === "object") {
+        for (const [key, value] of Object.entries(node)) {
+          if (/^arrmsg[12]$/.test(key) && typeof value === "string") texts.push(value);
+          else collect(value);
+        }
+      }
+    };
+    [arrivalsJongro, arrivals7800, arrivalsServiceHours].forEach(collect);
+
+    // Act
+    const longest = Math.max(...texts.map((text) => text.length));
+
+    // Assert
+    expect(texts.length).toBeGreaterThan(0);
+    expect(longest).toBeLessThanOrEqual(MAX_ARRMSG_LENGTH);
   });
 });

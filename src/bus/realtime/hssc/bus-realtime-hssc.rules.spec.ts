@@ -1,13 +1,5 @@
-/**
- * The HSSC rules: the circular → linear stop sequence, the dwell timer that
- * keeps a bus's first sighting at a stop, and the stale windows (3 minutes at
- * the turnaround, 10 elsewhere) at each threshold, and a feed event's key and
- * its strictly parsed stop index and time, and a feed none of whose rows
- * parse. A row that would put a fresh bus 1 to 5 positions back in its lap,
- * such as the feed's seq 10 for a bus that already passed seq 1, the same
- * Hyehwa Rotary, is held off by the bus's previous anchor row while that row is
- * fresh (ADR 0018, D8); the live route anchors on the held row.
- */
+// docs/decisions/0018-hssc-arrival-estimates.md
+// docs/decisions/0019-bus-live-api.md
 import "moment/locale/ko";
 import moment from "moment-timezone";
 import type { HsscBusDoc } from "../../cache/bus-cache.document";
@@ -76,8 +68,7 @@ describe("isFresh", () => {
   });
 });
 
-// WHY: the live route waits out a layover for 15 minutes, the deprecated realtime route 3 (ADR 0019, D8).
-describe("isLiveFresh", () => {
+describe("isLiveFresh, where the live route waits out a layover for 15 minutes and the deprecated route for 3", () => {
   it.each([
     ["농구장 (셔틀버스정류소)", 14, true],
     ["농구장 (셔틀버스정류소)", 15, true],
@@ -154,8 +145,6 @@ describe("toFeedEventTiming", () => {
   });
 });
 
-// WHY: the live route anchors each cached bus on its latest event, parsed where the feed's date formats live
-// (ADR 0018, D1).
 describe("toHsscStopEvent", () => {
   it("reads the line, the stop index, the event and both instants of a cached bus", () => {
     // Act
@@ -198,8 +187,7 @@ describe("toHsscStopEvent with a held anchor row", () => {
   });
 });
 
-// WHY: past seq 1 the feed reports seq 10, the same rotary, on about 27% of passes (ADR 0018, D8).
-describe("toHeldAnchorRow", () => {
+describe("toHeldAnchorRow, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
   const ROTARY = "혜화동로터리 [미정차]";
   const TURNAROUND = "농구장 (셔틀버스정류소)";
   const previousRow = (seq: string, stationName: string, minutesAgo = 1) =>

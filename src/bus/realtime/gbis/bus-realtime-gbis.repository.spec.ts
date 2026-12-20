@@ -1,8 +1,3 @@
-/**
- * BusRealtimeGbisRepository over a mocked Mongo seam (src/infra/db): a route's seats replace its one `bus_seats`
- * document, keyed by the route id, and the read finds that document by id under the hot-read time bound, behind a
- * 5 s in-memory layer per route (a memory hit, a cached null, a re-read after the TTL). It ensures no index.
- */
 const mockReplaceOne = jest.fn().mockResolvedValue({ upsertedCount: 1 });
 const mockFindOne = jest.fn();
 const mockCreateIndex = jest.fn();

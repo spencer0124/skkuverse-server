@@ -1,13 +1,3 @@
-/**
- * The realtime group mappers: a cached bus becomes the served bus (1-based
- * sequence → 0-based stationIndex, coordinates only when the source has them,
- * no buses before a route's first tick), an estimated bus says so in its kind,
- * a tracked bus carries its tracking under `tracked` with the running-only
- * fields only when running, and the clock reads as the KST wall time
- * "hh:mm AM/PM". A running or atStop bus serves its trajectory knots with
- * their instants at +09:00, and an instant reads
- * as ISO-8601 at +09:00.
- */
 import { jongroPositionDoc } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import { toClockTime, toDeprecatedCaller, toRealtimeBuses, toTrackedBus } from "./bus-realtime-group.mapper";
 import type { JongroBusTracking } from "./bus-realtime-group.types";
@@ -21,7 +11,6 @@ describe("toRealtimeBuses", () => {
     ]);
 
     // Assert
-    // WHY: every bus carries kind beside its other fields.
     expect(buses[0]).toEqual({ stationIndex: 2, carNumber: "1234", estimatedTime: 120, latitude: "37.5", longitude: "127.0", kind: "estimated" });
     expect(buses[1]).toEqual({ stationIndex: 0, carNumber: "5678", estimatedTime: 60, kind: "estimated" });
     expect(buses[1]).not.toHaveProperty("latitude");
@@ -49,7 +38,6 @@ describe("toTrackedBus", () => {
 
   it("serves a running bus with its legacy fields and its tracking", () => {
     // Act & Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(toTrackedBus(position, tracking)).toEqual({
       stationIndex: 16,
       carNumber: "2008",
@@ -77,7 +65,6 @@ describe("toTrackedBus", () => {
 
     // Assert
     expect(bus).toMatchObject({ kind: "tracked" });
-    // WHY: a running or atStop bus carries a trajectory.
     expect("tracked" in bus && bus.tracked).toEqual({
       status,
       vehicleId: "100000058",
@@ -101,7 +88,6 @@ describe("toClockTime", () => {
 });
 
 describe("toTrackedBus with a trajectory", () => {
-  // Route 02 vehicle 100000088 running at ord 8 at 18:07:45 (pos_/arr_100900008_1792314485).
   const position = jongroPositionDoc({ sequence: "8", carNumber: "5501", vehicleId: "100000088" });
   const tracking: JongroBusTracking = {
     status: "running",

@@ -1,14 +1,3 @@
-/**
- * BusRealtimeGbisClient over a mocked axios: GBIS getBusLocationListv2 for a regional route, asked by its GBIS route
- * id (TOPIS's busRouteId for 7800) with DATA_GO_KR_SERVICE_KEY raw in the query parameters, which axios encodes once.
- * The 2026-10-24 capture translates to each bus's vehId (the TOPIS id of the same bus) and seats left; a negative
- * remainSeatCnt is no information; resultCode 4 (no bus running) is an empty list; one bus answered as an object is
- * one bus; any other result code, an answer not in its shape, or a failed request rejects as an UpstreamError that
- * keeps the status or code and never the key; a data.go.kr gateway refusal other than the quota (its XML or JSON
- * envelope, in a 200 or an HTTP error) rejects naming its returnReasonCode and message. A data.go.kr refusal of the key's spent daily quota (code 22), in a
- * 200 or an HTTP error, rejects the same way and also logs `bus.gbis.quota_exceeded`, at most once a minute, which an
- * alert reads: only seats are lost until the quota resets.
- */
 jest.mock("axios", () => ({ get: jest.fn(), isAxiosError: (err: unknown) => (err as { isAxiosError?: boolean }).isAxiosError === true }));
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 

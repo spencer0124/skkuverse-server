@@ -1,10 +1,3 @@
-/**
- * BusRealtimeHsscRepository over a mocked Mongo seam (src/infra/db): feed
- * events are appended unordered into hssc_feed_events, an event the unique
- * index already holds counts as not inserted rather than failing the write,
- * any other failure rejects, an empty batch touches no collection, and boot
- * ensures the unique event index and the 180-day TTL on polledAt.
- */
 jest.mock("../../../infra/db", () => ({ getClient: jest.fn(), HOT_READ_MAX_TIME_MS: 3_000 }));
 jest.mock("../../../infra/config", () => ({ mongo: { dbName: "bus_campus_test" } }));
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));

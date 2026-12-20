@@ -27,9 +27,9 @@ function toStationEta(route: JongroRouteStations, arrival: CachedArrivalFields):
   return station ? { stationIndex: station.sequence - 1, eta: arrival.eta } : null;
 }
 
-// QUIRK(topis): a row is placed by its ord, confirmed by the stop ID there, since a loop lists its terminal
-// twice (02: ord 1 departing, ord 27 arriving); a reordered stop falls back to its ID. Names never match:
-// TOPIS renames stops without notice, and loops pass same-named stops twice.
+// a row is placed by its ord, confirmed by the stop ID there, since a loop lists its terminal
+// twice (02: ord 1 departing, ord 27 arriving). Names never match: TOPIS renames stops without notice,
+// and loops pass same-named stops twice.
 export function toStationEtas(route: JongroRouteStations, arrivals: readonly CachedArrivalFields[] | undefined): PlacedStationEta[] {
   return (arrivals ?? [])
     .map((arrival) => toStationEta(route, arrival))
@@ -52,16 +52,12 @@ export function toHighestSectOrd(rows: readonly Pick<JongroArrivalDoc, "buses">[
   return sectOrds.length > 0 ? Math.max(...sectOrds) : undefined;
 }
 
-// EVIDENCE: the arrival API counts the section toward the next stop, one past the position's sectOrd in 966 of
-// 1,032 same-moment pairs (2026-10-17 capture); two past means the position is a section stale.
 const MIN_LAGGING_SECTION_GAP = 2;
 
 export function isLaggingPosition(position: Pick<JongroBusPositionDoc, "sequence">, highestSectOrd: number | undefined): boolean {
   return highestSectOrd !== undefined && highestSectOrd - Number(position.sequence) >= MIN_LAGGING_SECTION_GAP;
 }
 
-// WHY: an idling bus at a terminal reports stopFlag 0, so standing still there is waiting (ADR 0014, D3); the last
-// index is a terminal (route 02's is its origin's stop again) and never running.
 export function toTrackedStatus(
   position: JongroBusPositionDoc,
   { stationCount, turnaroundTopisId, nextStopState, highestSectOrd }: StatusContext,
@@ -78,13 +74,12 @@ export function toProgress(sectDist: number, fullSectDist: number): number {
   return fullSectDist > 0 ? Math.min(1, Math.max(0, sectDist / fullSectDist)) : 0;
 }
 
-// QUIRK(topis): mkTm is a KST wall clock, "yyyy-MM-dd HH:mm:ss.S", with no offset.
+// mkTm is a KST wall clock, "yyyy-MM-dd HH:mm:ss.S", with no offset.
 export function toMadeAtMs(mkTm: string): number | null {
   const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(mkTm.trim());
   return match ? Date.parse(`${match[1]}T${match[2]}+09:00`) : null;
 }
 
-// WHY: traTime counts from when TOPIS made the row, and the bus was observed at another moment.
 export function toNextStopInSec(nextStop: NextStopBus | undefined, observedAt: string): number | null {
   const madeAtMs = nextStop ? toMadeAtMs(nextStop.madeAt) : null;
   if (!nextStop || madeAtMs === null) return null;
@@ -96,7 +91,6 @@ function toDepartureMs({ atStopSince }: Pick<JongroBusPositionDoc, "atStopSince"
   return observedAtMs + Math.max(0, DWELL_SECONDS - dwelledSeconds) * 1000;
 }
 
-// WHY: TOPIS's re-based time; the first next stop without one from the rest of its section (all of it after a departure).
 function toStopArrivalMs(position: JongroBusPositionDoc, row: NextStopBus | undefined, start: { isNextStop: boolean; progress: number; departureMs: number }): number | null {
   const inSec = toNextStopInSec(row, position.observedAt);
   if (inSec !== null) return Date.parse(position.observedAt) + inSec * 1000;
@@ -105,8 +99,6 @@ function toStopArrivalMs(position: JongroBusPositionDoc, row: NextStopBus | unde
   return start.departureMs + Math.round(remainingMeters / ASSUMED_SPEED_METERS_PER_SECOND) * 1000;
 }
 
-// WHY: the knots the app moves a bus through: its observation, an atStop bus's departure,
-// then each next stop at its re-based travel time (the first by distance without one), held MIN_SEGMENT_SECONDS apart.
 export function toTrajectory(position: JongroBusPositionDoc, status: JongroBusTracking["status"], { stationCount, namedBuses }: Pick<TrackingContext, "stationCount" | "namedBuses">): TrajectoryKnot[] {
   if (status === "waiting") return [];
   const stationIndex = Number(position.sequence) - 1;
@@ -144,8 +136,6 @@ export function toJongroBusTracking(position: JongroBusPositionDoc, context: Tra
   };
 }
 
-// WHY: TOPIS prints its arriving-soon text at the next stop for a bus idling at its origin
-// (ADR 0014, D3), so a waiting vehicle's arrivals follow its joined position.
 export function toWaitingArrival(arrival: RealtimeArrival): RealtimeArrival {
   return { ...arrival, state: "waiting", minutes: null };
 }

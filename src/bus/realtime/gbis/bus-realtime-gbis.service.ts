@@ -10,7 +10,6 @@ import { BusRealtimeGbisRepository } from "./bus-realtime-gbis.repository";
 import { isFreshSeats, isInServiceWindow } from "./bus-realtime-gbis.rules";
 
 const NO_SEATS: ReadonlyMap<string, number> = new Map();
-// WHY: a database that stays unreadable would otherwise log one line per live request.
 const READ_FAILED_LOG_INTERVAL_MS = 60_000;
 
 @Injectable()
@@ -23,14 +22,12 @@ export class BusRealtimeGbisService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: outside the window the tick resolves without a call, so the daily quota holds (bus-realtime-gbis.constants.ts).
   async refresh(route: JongroRoute): Promise<void> {
     if (!isInServiceWindow(this.clock.now())) return;
     const seats = await this.client.fetchSeats(route);
     await this.repository.upsertSeats({ _id: route.id, seats, checkedAt: this.clock.now() });
   }
 
-  // WHY: GBIS serves only the Gyeonggi routes, so a Jongno route reads nothing; an answer past its bound serves none.
   async findSeatsLeft(routeId: string): Promise<ReadonlyMap<string, number>> {
     if (!REGIONAL_ROUTES.some((route) => route.id === routeId)) return NO_SEATS;
     const stored = await this.findStoredSeats(routeId);
@@ -38,7 +35,6 @@ export class BusRealtimeGbisService {
     return new Map(stored.seats.flatMap(({ vehicleId, seatsLeft }) => (seatsLeft === null ? [] : [[vehicleId, seatsLeft] as const])));
   }
 
-  // WHY: seats are an extra on the live answer, so a failed read serves none rather than failing arrivals bus_cache holds.
   private async findStoredSeats(routeId: string): Promise<BusSeatsDocument | null> {
     try {
       return await this.repository.findSeats(routeId);

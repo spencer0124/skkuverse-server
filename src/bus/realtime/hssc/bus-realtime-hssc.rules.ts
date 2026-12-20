@@ -16,13 +16,10 @@ import type { HsscFeedEventTiming, HsscStopEvent } from "./bus-realtime-hssc.typ
 
 const SEQ_PATTERN = /^\d+$/;
 
-// QUIRK(hssc): seq is the stop's index on the circular route (0-10); the app counts stops 1-11 from the
-// first stop after the turnaround, so 5 → 1 … 10 → 6 and 0 → 7 … 4 → 11.
 export function toLinearSequence(seq: number): number {
   return seq >= 5 ? seq - 4 : seq + 7;
 }
 
-// WHY: a bus seen at the same stop on the previous tick keeps its first sighting, so its dwell time grows.
 export function toFirstSeenAt(item: HsscApiBus, previous: readonly HsscBusDoc[]): moment.Moment {
   const seen = previous.find((bus) => bus.line_no === item.line_no && bus.stop_no === item.stop_no);
   if (seen && seen.eventDate) return moment.tz(seen.eventDate, HSSC_EVENT_DATE_FORMAT, KST_TIME_ZONE);
@@ -50,19 +47,16 @@ function isFreshWithin(bus: FreshnessFields, now: Date, staleMinutesAtTurnaround
   return !firstSeenAt.isBefore(cutoff);
 }
 
-// WHY: the feed repeats an event on every tick until the bus reaches its next stop; this is the event's identity.
 export function toFeedEventKey(item: HsscApiBus): string {
   return [item.line_no, item.seq, item.get_date, item.inout].join("|");
 }
 
-// WHY: strict, so a row in another shape is left out of the event log rather than stored at a guessed instant.
 export function toFeedEventTiming(item: Pick<HsscApiBus, "seq" | "get_date">): HsscFeedEventTiming | null {
   const getDate = moment.tz(item.get_date, HSSC_API_DATE_FORMAT, "ko", true, KST_TIME_ZONE);
   if (!SEQ_PATTERN.test(item.seq) || !getDate.isValid()) return null;
   return { seq: parseInt(item.seq, 10), getDate: getDate.toDate() };
 }
 
-// WHY: an entry an older poller wrote has no anchor row, so the feed's row anchors (ADR 0012, D1).
 export function toHsscStopEvent(bus: HsscBusDoc): HsscStopEvent | null {
   const row = bus.anchorRow ?? bus;
   const timing = toFeedEventTiming(row);
@@ -71,13 +65,11 @@ export function toHsscStopEvent(bus: HsscBusDoc): HsscStopEvent | null {
   return { vehicleId: bus.line_no, seq: timing.seq, inout: row.inout, eventAt: timing.getDate, firstSeenAt: firstSeenAt.toDate() };
 }
 
-// WHY: the turnaround is never held off, since a lap ends there (ADR 0018, D8).
 function isBackwardInLap(from: HsscAnchorRow, to: HsscAnchorRow): boolean {
   const backward = (toLinearSequence(parseInt(from.seq, 10)) - toLinearSequence(parseInt(to.seq, 10)) + HSSC_POSITION_COUNT) % HSSC_POSITION_COUNT;
   return to.stationName !== TURNAROUND_STATION_NAME && backward >= 1 && backward <= MAX_BACKWARD_POSITIONS;
 }
 
-/** WHY: the bus's previous anchor row, held while still fresh against a feed row that puts the bus back in its lap. */
 export function toHeldAnchorRow(bus: HsscBusDoc, previous: readonly HsscBusDoc[], now: Date): HsscAnchorRow | null {
   const seen = previous.find((previousBus) => previousBus.line_no === bus.line_no);
   if (!seen) return null;

@@ -1,20 +1,5 @@
-/**
- * The HSSC ETA engine (ADR 0018): what one fresh bus, anchored on its latest stop event,
- * means for one stop of the loop. A bus ahead of the stop in its lap is en route, expected at an instant summed from
- * the measured dwell and travel medians, each overdue part counting 0; a bus at the stop is arriving; a bus whose path
- * crosses the turnaround layover (seq 5) it has not left (laying over there, or past the stop in this lap) is waiting to depart,
- * with no instant, except that the turnaround itself is reached by every bus heading to it. Stops away counts the stops the
- * bus reaches before this one, plus one, skipping the two rotary passes (seq 1 and 10; ADR 0019, D4): 0 at the stop,
- * a lap (9) for a bus that has left it. A stop's ETAs come nearest first, a bus laying over at the turnaround first there.
- * A bus at a stop leaves it after the rest of its dwell, and its lap times run stop by stop to the turnaround.
- * A departed bus whose next stop event is overdue past 120 s (ADR 0018, D6) never slides with the clock: it is unknown
- * at every stop, with no lap times; a bus at a stop is never overdue. A departure from the turnaround is never counted
- * (ADR 0018, D7), so a bus there lays over until its next stop's event, with no bound.
- *
- * The seconds below are the medians of `SEGMENTS_BY_SEQ` (ADR 0018, D3), as seq: dwell, travel to the next:
- * 0: 174, 30; 1: 12, 70; 2: 63, 28; 3: 30, 57; 4: 33, 30; 5: layover, 21; 6: 24, 54; 7: 24, 111; 8: 24, 94; 9: 21, 24;
- * 10: 12, 81.
- */
+// docs/decisions/0018-hssc-arrival-estimates.md
+// docs/decisions/0019-bus-live-api.md
 import { isConfirmedDeparture, isDepartureEvent, isHsscStop, isLayingOver, toHsscEta, toLapTimes, toSeq, toStationIndex, toStopEtas, toStopsAway } from "./bus-realtime-hssc-eta.rules";
 import type { HsscBusAnchor, HsscEta } from "./bus-realtime-hssc-eta.types";
 
@@ -228,8 +213,7 @@ describe("isDepartureEvent", () => {
   });
 });
 
-// WHY: the turnaround's LEFT fires about 70 m past the stop, and a bus laying over parks about 80 m past it (ADR 0018, D7).
-describe("isConfirmedDeparture", () => {
+describe("isConfirmedDeparture, because the turnaround's LEFT fires about 70 m past the stop, where a bus lays over", () => {
   it.each([
     [6, "LEFT", true],
     [10, "LEFT_LAST", true],

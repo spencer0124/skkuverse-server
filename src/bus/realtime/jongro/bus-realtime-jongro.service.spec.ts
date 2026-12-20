@@ -1,24 +1,6 @@
-/**
- * BusRealtimeJongroService over a scripted client, an in-memory bus_cache and
- * a registry holding the routes stored on 2026-10-17: a route's tick stores
- * its arrivals and its bus positions under the route's code, places each bus
- * on the registry's stop (sequence and name), times its dwell at that stop,
- * hands the arrival list and turnaround stops to the registry sync (applied at
- * the third identical tick, never blocking the cache writes) and each stop's
- * first and last run to the registry, kept through a tick with no rows, and rejects on
- * any failure, so the poller registry counts it. A route with no registry
- * document writes no bus_cache key: its tick hands both lists to the
- * registry's bootstrap and rejects until the tick that inserts the route
- * resolves, so the poller registry alerts on a route that stays missing
- * (ADR 0012, D3).
- * Each stored bus keeps its vehicle fields, sits at its section ord, and is
- * stationary when its vehicle stood still since the poller's previous
- * observation of it (never on the first after a restart), or when it idles at
- * its origin: at index 0 with lastStTm 0 and not moved 10 m since the previous
- * observation, a frozen observation time included, or at its first
- * observation off a stop. A bus at a stop keeps since when its vehicle has
- * stood there, from the poller's memory.
- */
+// docs/decisions/0012-runtime-roles.md
+// docs/decisions/0014-jongro-realtime-from-topis.md
+// docs/decisions/0019-bus-live-api.md
 jest.mock("../../../infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -59,7 +41,6 @@ let busCache: FakeBusCacheRepository;
 let registryRepository: FakeBusRegistryRepository;
 let service: BusRealtimeJongroService;
 
-/** Runs every route's tick; returns their outcomes (a failed tick rejects). */
 async function runTickAndFlush(): Promise<PromiseSettledResult<unknown>[]> {
   return Promise.allSettled(jongroRoutes.map((r) => service.refresh(r)));
 }
@@ -129,7 +110,6 @@ describe("BusRealtimeJongroService.listArrivals", () => {
   });
 });
 
-// WHY: the live route reads each key with when the poller wrote it (ADR 0019, D6).
 describe("BusRealtimeJongroService.findArrivalsEntry", () => {
   it("answers the stored rows with their write instant, and null before a tick", async () => {
     // Arrange
@@ -173,7 +153,6 @@ describe("BusRealtimeJongroService.listPositions", () => {
     // Assert
     const result = await service.listPositions("07");
     expect(result).toHaveLength(1);
-    // That stop is TOPIS ord 6 of route 07; the registry mirrors TOPIS order.
     expect(result![0]).toMatchObject({
       sequence: "6",
       stationName: "명륜새마을금고",
@@ -214,8 +193,7 @@ describe("BusRealtimeJongroService.listPositions", () => {
   });
 });
 
-// WHY: every role reads bus_cache only, so combined answers as an api replica does (ADR 0012, D1).
-describe("BusRealtimeJongroService reads after its own tick", () => {
+describe("BusRealtimeJongroService reads after its own tick, because every role reads bus_cache only", () => {
   it("serves no arrivals once the bus_cache entry is gone, though a tick filled the process's memory", async () => {
     // Arrange
     client.arrivals = [jongroArrivalDoc()];
@@ -289,9 +267,7 @@ describe("BusRealtimeJongroService.refresh", () => {
   });
 });
 
-// WHY: TOPIS lists no bus overnight; a written empty list keeps the key alive, so a missing key means the
-// poller stopped writing (bus.cache.missing) rather than a quiet night.
-describe("BusRealtimeJongroService.refresh with no bus listed", () => {
+describe("BusRealtimeJongroService.refresh with no bus listed, which keeps the key alive with an empty list so a missing key means a stopped poller", () => {
   it("writes both of the route's keys as empty lists", async () => {
     // Arrange
     client.arrivals = [];
@@ -305,7 +281,6 @@ describe("BusRealtimeJongroService.refresh with no bus listed", () => {
   });
 });
 
-// WHY: the poller follows TOPIS's stop list through the registry (ADR 0014, D4).
 describe("BusRealtimeJongroService.refresh and the registry", () => {
   const arrivalsOf = (topisIds: readonly string[]): JongroArrivalDoc[] =>
     topisIds.map((stationId, index) => jongroArrivalDoc({ stationId, sequence: String(index + 1), stationName: `stop ${stationId}`, stationNumber: `0${index}` }));
@@ -372,8 +347,7 @@ describe("BusRealtimeJongroService.refresh and the registry", () => {
   });
 });
 
-// WHY: a fresh database gets its routes from TOPIS through the poller, not a snapshot (ADR 0012, D3).
-describe("BusRealtimeJongroService.refresh for a route with no registry document", () => {
+describe("BusRealtimeJongroService.refresh for a route with no registry document, which a fresh database gets from TOPIS through the poller, not a snapshot", () => {
   const TURNAROUND_08 = "100000153";
   const arrivalsOf = (topisIds: readonly string[]): JongroArrivalDoc[] =>
     topisIds.map((stationId, index) => jongroArrivalDoc({ stationId, sequence: String(index + 1), stationName: `stop ${stationId}`, stationNumber: `0${index}` }));
@@ -448,9 +422,7 @@ describe("BusRealtimeJongroService.refresh for a route with no registry document
   });
 });
 
-// WHY: the realtime response tracks each bus from its stored vehicle fields.
 describe("BusRealtimeJongroService.refresh vehicle tracking", () => {
-  // Route 02 vehicle 100000018 idling at ord 1 (pos_100900008_1792231921 and _1792231942, 2026-10-17 capture).
   const idle18 = (observedAt: string, sectDist = 0.043) =>
     jongroSighting({
       stationId: "100900204",
@@ -476,7 +448,6 @@ describe("BusRealtimeJongroService.refresh vehicle tracking", () => {
     await service.refresh(route("02"));
 
     // Assert
-    // WHY: plainNo is the full plate (ADR 0019, D6); every other field is as before.
     expect(busCache.values.get("jongro_locations_02")).toEqual([
       {
         sequence: "1",
@@ -571,7 +542,6 @@ describe("BusRealtimeJongroService.refresh vehicle tracking", () => {
     // Arrange
     client.sightings = [idle18("2026-10-17T19:11:40+09:00")];
     await service.refresh(route("02"));
-    // The same vehicle id on 07 moved, so 02 would read it as moving if the routes shared one memory.
     client.sightings = [jongroSighting({ vehicleId: "100000018", sectOrd: 1, stationId: "100900220", sectDist: 0.2, observedAt: "2026-10-17T19:11:58+09:00" })];
     await service.refresh(route("07"));
     client.sightings = [idle18("2026-10-17T19:11:58+09:00")];
@@ -584,9 +554,7 @@ describe("BusRealtimeJongroService.refresh vehicle tracking", () => {
   });
 });
 
-// WHY: TOPIS stops advancing dataTm for a bus idling at its origin, so the still-across-two-observations rule
-// alone served bus 2009 running on 2026-10-18; lastStTm 0 marks the origin.
-describe("BusRealtimeJongroService.refresh origin idling", () => {
+describe("BusRealtimeJongroService.refresh origin idling, where the still-across-two-observations rule alone served an idling bus as running", () => {
   const { firstAtOrigin, creepingOut, leftOrigin } = originIdling.vehicle100000018;
   const stationaryAcross = async (ticks: JongroBusSighting[]) => {
     const stationary: boolean[] = [];
@@ -631,8 +599,6 @@ describe("BusRealtimeJongroService.refresh origin idling", () => {
   });
 });
 
-// WHY: an atStop bus's expected departure counts its dwell from the first observation at that stop.
-// Route 02 vehicle 100000058 (pos_100900008_1792314511, _531, _551, _612).
 describe("BusRealtimeJongroService.refresh time at a stop", () => {
   const sighting58 = (sectOrd: number, stationId: string, isAtStop: boolean, observedAt: string, sectDist = 0) =>
     jongroSighting({ stationId, carNumber: "2008", vehicleId: "100000058", sectOrd, sectDist, fullSectDist: 0.135, isAtStop, observedAt });
@@ -674,7 +640,6 @@ describe("BusRealtimeJongroService.refresh time at a stop", () => {
   });
 });
 
-// WHY: 7800 runs through this flow unchanged (docs/archive/7800-unified-arrivals-2026-10.md, section 4), keyed by its code.
 describe("BusRealtimeJongroService.refresh over 7800's capture", () => {
   it("stores its 80 arrival rows and 15 buses under its code, each bus on a stored station, and warns nothing", async () => {
     // Arrange

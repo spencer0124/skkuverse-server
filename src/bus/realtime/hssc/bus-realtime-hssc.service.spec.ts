@@ -1,14 +1,6 @@
-/**
- * BusRealtimeHsscService over a scripted client and an in-memory bus_cache:
- * what a tick keeps and stores. Stale thresholds, the stop-name mapping and
- * the circular → linear sequence math are asserted exactly, and every failure
- * rejects so the poller registry counts it, leaving the served list as it was.
- * Each tick also appends the feed's events to the event log once each, every
- * row the feed sends including the ones too stale to serve, after bus_cache,
- * and warns once when the feed's rows stop parsing, a format change. A row that
- * puts a fresh bus back in its lap is stored as the feed sent it, beside the
- * bus's previous anchor row, which the live route reads instead (ADR 0018, D8).
- */
+// docs/decisions/0012-runtime-roles.md
+// docs/decisions/0018-hssc-arrival-estimates.md
+// docs/decisions/0019-bus-live-api.md
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../../infra/logger", () => mockLogger);
 
@@ -74,7 +66,6 @@ describe("BusRealtimeHsscService.listBuses", () => {
   });
 });
 
-// WHY: the live route reads the cached buses as stop events with when the poller wrote them (ADR 0019, D6).
 describe("BusRealtimeHsscService.findStopEvents", () => {
   it("answers each cached bus as its latest stop event, with the write instant", async () => {
     // Arrange
@@ -95,8 +86,7 @@ describe("BusRealtimeHsscService.findStopEvents", () => {
   });
 });
 
-// WHY: every role reads bus_cache only, so combined answers as an api replica does (ADR 0012, D1).
-describe("BusRealtimeHsscService.listBuses after its own tick", () => {
+describe("BusRealtimeHsscService.listBuses after its own tick, because every role reads bus_cache only", () => {
   it("serves no bus once the bus_cache entry is gone, though a tick filled the process's memory", async () => {
     // Arrange
     client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
@@ -228,7 +218,6 @@ describe("BusRealtimeHsscService.refresh", () => {
       expect((await service.listBuses()).length).toBe(1);
     });
 
-    // WHY: the poller keeps a layover for the live route's 15 minutes; the deprecated route still serves 3 (ADR 0019, D8).
     it("keeps a 농구장 bus laying over 4 minutes in bus_cache, which listBuses leaves out", async () => {
       // Arrange
       client.buses = [createApiItem("농구장정류소", "5", koreanNow(4))];
@@ -280,8 +269,6 @@ describe("BusRealtimeHsscService.refresh", () => {
       expect(await service.listBuses()).toEqual([]);
     });
 
-    // Failures reject so the poller registry can count them (it logs the
-    // transitions); the served list stays as it was.
     it("rejects on an API error and keeps the previous state", async () => {
       // Arrange
       client.failWith = new Error("Network error");
@@ -333,8 +320,7 @@ describe("BusRealtimeHsscService.refresh", () => {
   });
 });
 
-// WHY: the deprecated route reads the feed's own row and the live route the held one (ADR 0018, D8; ADR 0019, D11).
-describe("BusRealtimeHsscService.refresh with a row that goes back in the lap", () => {
+describe("BusRealtimeHsscService.refresh with a row that goes back in the lap, which the deprecated route reads as the feed's row and the live route as the held one", () => {
   const atRotary = (seq: string, inout: string, get_date: string) => ({ line_no: "32149", inout, stop_no: `2842${seq}`, seq, stop_name: "혜화동로터리", get_date });
 
   it("stores the feed's row for the deprecated route and holds the previous anchor row for the live route", async () => {

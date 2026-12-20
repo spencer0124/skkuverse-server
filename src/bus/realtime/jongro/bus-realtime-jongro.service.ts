@@ -24,8 +24,6 @@ export class BusRealtimeJongroService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: rejects on a failed fetch, a bus_cache write, a registry write or a route still bootstrapping, so the poller
-  // registry reports the tick; the registry sync runs after both keys are written, so a held change never blocks them.
   async refresh(route: JongroRoute): Promise<void> {
     const registryRoute = await this.registry.findRouteOf(route.id);
     if (registryRoute === null) return this.bootstrapRegistry(route);
@@ -34,17 +32,14 @@ export class BusRealtimeJongroService {
     await this.registry.observeServiceHours(registryRoute, arrivals);
   }
 
-  // WHY: each stop's last-known first and last run, which the stored rows lack overnight (TOPIS answers none then).
   listServiceHours(routeId: string): Promise<StationServiceHours[]> {
     return this.registry.listServiceHours(routeId);
   }
 
-  // WHY: the realtime group places a route's rows by the stations this flow polls with.
   registryRouteOf(routeId: string): Promise<RegistryRoute> {
     return this.registry.routeOf(routeId);
   }
 
-  // WHY: never the poller's own memory, so combined answers as an api replica does (ADR 0012, D1).
   async listArrivals(code: string): Promise<JongroArrivalDoc[] | undefined> {
     return (await this.cache.read(toArrivalsKey(code))) ?? undefined;
   }
@@ -53,7 +48,6 @@ export class BusRealtimeJongroService {
     return (await this.cache.read(toPositionsKey(code))) ?? undefined;
   }
 
-  // WHY: the live route tells "no bus" from a stopped poller by when it wrote (ADR 0019, D6).
   findArrivalsEntry(code: string): Promise<BusCacheEntry<`jongro_stations_${string}`> | null> {
     return this.cache.readEntry(toArrivalsKey(code));
   }
@@ -62,7 +56,6 @@ export class BusRealtimeJongroService {
     return this.cache.readEntry(toPositionsKey(code));
   }
 
-  // WHY: with no stations a bus has no stop to sit at, so the tick only observes TOPIS until the route is stored.
   private async bootstrapRegistry(route: JongroRoute): Promise<void> {
     const [arrivals, sightings] = await Promise.all([this.client.fetchArrivals(route), this.client.fetchSightings(route)]);
     await this.registry.bootstrap(route, arrivals, sightings.map((sighting) => sighting.turnaroundStationId));
@@ -83,7 +76,6 @@ export class BusRealtimeJongroService {
     return sightings;
   }
 
-  // WHY: only this tick's vehicles are remembered, so the memory never grows and a vehicle that left starts over.
   private observeVehicles(code: string, sightings: readonly JongroBusSighting[]): Map<string, JongroVehicleObservation> {
     const previousByVehicleId = this.observationByVehicleIdByCode.get(code) ?? new Map<string, JongroVehicleObservation>();
     const observationByVehicleId = new Map<string, JongroVehicleObservation>();

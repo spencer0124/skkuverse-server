@@ -1,34 +1,7 @@
-/**
- * BusRealtimeJongroClient over a mocked axios: TOPIS's arrival and position
- * envelopes translated to the cached shapes (an arrival row's two buses with
- * their numbers parsed, a row without them rejected), "0" and "4" accepted, any other
- * header code rejected with the code attached, "4" (no result, TOPIS's
- * overnight answer) read as an empty list, and any other answer without a
- * list rejected; a position row's vehicle, section, stop flag and KST
- * observation time kept, a row with one of them malformed rejected, and its
- * lastStTm kept as a number when it is one, and both endpoints' busType kept
- * as the vehicle's type, left out when TOPIS sends none or a code it does not
- * document. Each URL is built from the route's
- * TOPIS id and SEOUL_BUS_SERVICE_KEY at the call, so importing the route config
- * needs no key, and a role that does not poll refuses to build one (ADR 0012, D4).
- * 7800, which TOPIS answers by its GBIS route id, reads the same way.
- * Each arrival row keeps the route's headway (`term`, minutes) and the station's
- * first and last run (`firstTm`, `lastTm`) as instants at +09:00, a last run after
- * midnight on the next day as TOPIS dates it; a value that is no number or no
- * 14-digit time is left out rather than guessed (ADR 0022, D7).
- * An answer saying the key's daily quota is spent, in TOPIS's envelope or the
- * data.go.kr gateway's (code 22), rejects as a spent quota and also logs
- * `bus.topis.quota_exceeded` with the data.go.kr operation, at most once a
- * minute per operation, which an alert reads: every TOPIS route of that
- * operation stops until the quota resets. A failed call rejects with what
- * failed, from what TOPIS answered on 2026-11-03: the gateway's 401 for no or
- * an unregistered key as a refused key, which also logs `bus.topis.key_refused`
- * the same way, Apache's 503 page as an outage, a timeout as one; the logged
- * rejection carries neither the key nor the request.
- * A bus's arrival text (and the station's eta, the first bus's text) is cut
- * to 64 characters: every captured text is 15 or fewer, and the arrival rules
- * match patterns on it per request (security scan F8).
- */
+// docs/decisions/0012-runtime-roles.md
+// docs/decisions/0014-jongro-realtime-from-topis.md
+// docs/decisions/0019-bus-live-api.md
+// docs/decisions/0022-journey-and-call-spec.md
 jest.mock("axios", () => ({ get: jest.fn() }));
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
@@ -52,7 +25,6 @@ const axios = require("axios") as { get: jest.Mock };
 const route07 = jongroRoutes.find((r) => r.code === "07")!;
 const KEY = process.env.SEOUL_BUS_SERVICE_KEY;
 const respond = (data: unknown) => axios.get.mockResolvedValue({ data });
-// What TOPIS sends in a row's bus fields when it names no bus (topis-jongro-arrivals.json, the second bus of jongro07Waiting ord 2).
 const NO_BUS_FIELDS = Object.fromEntries(
   ["1", "2"].flatMap((slot) => [
     [`vehId${slot}`, "0"],
@@ -180,8 +152,6 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
   });
 });
 
-// WHY: the realtime route derives each station's arrivals from the two buses a row names, so the client keeps
-// both as TOPIS sent them, numbers parsed, next to the fields served before arrivals.
 describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
   const stationAt = async (response: unknown, staOrd: string) => {
     respond(response);
@@ -335,7 +305,6 @@ describe("BusRealtimeJongroClient.fetchSightings", () => {
     const result = await new BusRealtimeJongroClient().fetchSightings(route07);
 
     // Assert
-    // WHY: the row carries the vehicle fields as TOPIS does, plainNo the full plate as TOPIS sent it (ADR 0019, D6).
     expect(result).toEqual([
       {
         stationId: "100900197",
@@ -400,7 +369,6 @@ describe("BusRealtimeJongroClient.fetchSightings", () => {
   });
 });
 
-// WHY: the registry sync follows the turnaround stop TOPIS names on every position row (ADR 0014, D4).
 describe("BusRealtimeJongroClient.fetchSightings turnaround stop", () => {
   it("keeps each row's turnaround stop id (trnstnid)", async () => {
     // Arrange
@@ -417,9 +385,7 @@ describe("BusRealtimeJongroClient.fetchSightings turnaround stop", () => {
   });
 });
 
-// WHY: getBusPosByRtid is the position endpoint that names the turnaround stop; it puts the coordinates in gpsY/gpsX
-// and leaves tmX/tmY null (the 2026-10-17 capture), so a row without a stop or a coordinate is not its shape.
-describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid", () => {
+describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid, which names the turnaround stop and puts coordinates in gpsX/gpsY", () => {
   it("reads the coordinates from gpsY and gpsX, as strings", async () => {
     // Arrange
     respond(positionsFixture.jongro07);
@@ -428,7 +394,6 @@ describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid", () => {
     const sightings = await new BusRealtimeJongroClient().fetchSightings(route07);
 
     // Assert
-    // WHY: each sighting also carries its vehicle fields, pinned below.
     expect(sightings.map(({ stationId, latitude, longitude, carNumber, turnaroundStationId }) => ({ stationId, latitude, longitude, carNumber, turnaroundStationId }))).toEqual([
       { stationId: "100900221", latitude: "37.586893", longitude: "126.994075", carNumber: "5538", turnaroundStationId: "100900028" },
       { stationId: "100900043", latitude: "37.576948", longitude: "127.002008", carNumber: "5537", turnaroundStationId: "100900028" },
@@ -462,8 +427,6 @@ describe("BusRealtimeJongroClient.fetchSightings over getBusPosByRtid", () => {
   });
 });
 
-// WHY: the vehicle, its place in the section, the stop flag and TOPIS's observation time are what the realtime
-// response tracks a bus by; none was malformed in the 1,117 captured rows.
 describe("BusRealtimeJongroClient.fetchSightings vehicle fields", () => {
   it("keeps each captured row's vehicle, section, stop flag and observation time", async () => {
     // Arrange
@@ -516,8 +479,6 @@ describe("BusRealtimeJongroClient.fetchSightings vehicle fields", () => {
   });
 });
 
-// WHY: lastStTm, the seconds to the terminal, is 0 only at the origin, which tells an idling bus there
-// apart from one creeping out; every one of the 1,117 captured rows carried it.
 describe("BusRealtimeJongroClient.fetchSightings seconds to the terminal", () => {
   it("keeps each captured row's lastStTm as a number", async () => {
     // Arrange
@@ -574,10 +535,7 @@ describe("BusRealtimeJongroClient outside a polling role", () => {
   });
 });
 
-// WHY: TOPIS answers 7800 (GBIS route 200000150) exactly as a Jongro route (2026-10-24 capture), so the client reads it
-// unchanged: GPS on every bus, Gyeonggi plates, Sadang as the turnaround and busType 2, which the live route serves as no
-// low-floor answer (ADR 0019, D13).
-describe("BusRealtimeJongroClient over 7800's capture", () => {
+describe("BusRealtimeJongroClient over 7800's capture, which TOPIS answers exactly as a Jongro route", () => {
   const route7800 = { code: "7800", busRouteId: "200000150" };
 
   it("reads all 15 position rows, busType 0 as general and 2 as articulated", async () => {
@@ -623,9 +581,7 @@ describe("BusRealtimeJongroClient over 7800's capture", () => {
   });
 });
 
-// WHY: the low-floor flag is the vehicle's, which both endpoints name per bus (2026-10-23 capture: route 07's bus 5538 is
-// busType 1 on its position row and on every arrival slot naming it); a value TOPIS does not document is no information.
-describe("BusRealtimeJongroClient bus type", () => {
+describe("BusRealtimeJongroClient bus type, the vehicle's own, which both endpoints name per bus", () => {
   it("keeps each position row's busType as the sighting's bus type", async () => {
     // Arrange
     respond(busTypesFixture.positions);
@@ -674,9 +630,7 @@ describe("BusRealtimeJongroClient bus type", () => {
   });
 });
 
-// WHY: every caller of production's key, a laptop's included, spends the same daily quota (docs/explanation/bus-architecture.md,
-// "Invariants"), so a spent quota is told apart from any other refusal for its alert.
-describe("BusRealtimeJongroClient over a spent daily quota", () => {
+describe("BusRealtimeJongroClient over a spent daily quota, which is told apart from any other refusal for its alert", () => {
   const GATEWAY_REFUSAL =
     "<OpenAPI_ServiceResponse><cmmMsgHeader><errMsg>SERVICE ERROR</errMsg><returnAuthMsg>LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR</returnAuthMsg><returnReasonCode>22</returnReasonCode></cmmMsgHeader></OpenAPI_ServiceResponse>";
   const quotaLines = () => jest.mocked(logger.error).mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.topis.quota_exceeded").map(([fields]) => fields);
@@ -750,10 +704,7 @@ describe("BusRealtimeJongroClient over a spent daily quota", () => {
   });
 });
 
-
-// WHY: the log line alone tells an outage from a refused key or a spent quota, so a refused key, the one a person
-// must act on, is told apart without probing TOPIS by hand.
-describe("BusRealtimeJongroClient over a failed call", () => {
+describe("BusRealtimeJongroClient over a failed call, whose log line tells an outage from a refused key or a spent quota", () => {
   const URL_WITH_KEY = `http://ws.bus.go.kr/api/rest/arrive/getArrInfoByRouteAll?serviceKey=${KEY}&busRouteId=100900004&resultType=json`;
   const failWith = (fields: { response?: { status: number; data: unknown }; code?: string }) =>
     axios.get.mockRejectedValue(Object.assign(new Error("Request failed"), { config: { url: URL_WITH_KEY } }, fields));

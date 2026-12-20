@@ -1,7 +1,3 @@
-/**
- * The GBIS location schemas: the 2026-10-24 capture of 7800 passes whole, a bus missing any field the client reads
- * fails, and an answer without msgBody (GBIS's "no result") or with one bus as an object still parses.
- */
 import capture from "../../../../__tests__/nest/bus/fixtures/gbis-location-7800.json";
 import { gbisBusLocation, gbisLocationAnswer } from "./bus-realtime-gbis.schema";
 

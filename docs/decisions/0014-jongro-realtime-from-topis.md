@@ -3,7 +3,7 @@ title: Jongro Realtime from TOPIS — What We Measured and Rely On
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-10-24
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -59,3 +59,14 @@ Superseded 2026-10-24: skkuverse-crawler deleted the module instead, so it never
 - Showing seconds, correcting a TOPIS prediction or trusting the passenger count needs new measurements first.
 - Gating the origin rule on `dataTm` brings back a bus that reads `running` while it idles at its origin.
 - When TOPIS changes an answer, re-measure and amend this record, not the code comments alone.
+
+## Measurements
+
+Captures behind constants and rules in `src/bus/realtime/` and `src/bus/live/`, moved here from the comments that carried them.
+
+- **A stop's dwell** (`DWELL_SECONDS`). TOPIS held `stopFlag` 1 for one to three observations, about 0–40 s (2026-10-18 sample). 23 complete runs on routes 02 and 08 spanned 0–68 s between the first and last observation, median 13 s (2026-10-18, 18:07–18:13 KST).
+- **Spacing of next-stop times** (`MIN_SEGMENT_SECONDS`). In the same capture, the next-stop ETAs of one vehicle were never inverted and at least 27 s apart (247 pairs). 27 of 125 next stops were under 20 s past the observation, 5 before it.
+- **The section in an arrival row.** The arrival API counts the section toward the next stop: one past the position's `sectOrd` in 966 of 1,032 same-moment pairs (2026-10-17). Two past means the position is a section stale.
+- **Age of a position.** `dataTm` was a median 15 s and a p90 40 s old at fetch (2026-10-17).
+- **The origin's `lastStTm`.** `lastStTm` is 0 on 148 of 148 rows at `sectOrd` 1 and on 0 of 969 elsewhere (2026-10-17), which is why D3 reads it as the origin.
+- **The last-bus text.** One bus's rows can disagree: on 2026-10-22 종로08's arriving-soon rows carried no last-bus text beside its other rows', so a bus is the last one when any row naming it says so.

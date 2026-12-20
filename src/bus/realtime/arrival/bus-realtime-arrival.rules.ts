@@ -41,14 +41,12 @@ function toWholeMinutes(seconds: number): number {
   return Math.max(1, Math.round(seconds / 60));
 }
 
-// WHY: the seconds from when TOPIS made the row; a 0 travel time falls back to the text's own time.
 export function toTravelSeconds(bus: JongroArrivalBus): number | null {
   if (bus.traTime > 0) return bus.traTime;
   const timed = toTimedText(bus.arrmsg);
   return timed ? timed.minutes * 60 + timed.seconds : null;
 }
 
-// WHY: whole minutes only, since a 0–3 min prediction is off by about a minute (ADR 0014, D1).
 export function toMinutes(bus: JongroArrivalBus): number | null {
   const seconds = toArrivalState(bus.arrmsg) === "running" ? toTravelSeconds(bus) : null;
   return seconds === null ? null : toWholeMinutes(seconds);
@@ -87,15 +85,15 @@ export function toRealtimeArrival(bus: JongroArrivalBus, seatCount: number | nul
   };
 }
 
-// QUIRK(topis): staOrd − sectOrd also counts the stations between that the bus passes without stopping (7800's
-// toll gate (staOrd 31) reads `[5번째 전]` for a bus with two stops between, 2026-10-24); ADR 0019 D4 counts stops only.
+// staOrd − sectOrd also counts the stations between that the bus passes without stopping (7800's toll gate
+// (staOrd 31) reads `[5번째 전]` for a bus with two stops between).
 export function toStoppingStopsAway(bus: JongroArrivalBus, passThroughOrds: ReadonlySet<number>): number | null {
   const stopsAway = toStopsAway(bus);
   if (stopsAway === null) return null;
   return stopsAway - [...passThroughOrds].filter((ord) => ord >= bus.sectOrd && ord < bus.staOrd).length;
 }
 
-// WHY: a route whose source never reports load serves none (ADR 0019, D2): TOPIS sends 7800's buses as type 2 with 0 aboard.
+// TOPIS sends 7800's buses as type 2 with 0 aboard.
 export function toRouteArrival(bus: JongroArrivalBus, { seatCount, capabilities, passThroughOrds }: RouteArrivalFacts): RealtimeArrival {
   const arrival = { ...toRealtimeArrival(bus, seatCount), stopsAway: toStoppingStopsAway(bus, passThroughOrds) };
   return capabilities.occupancy ? arrival : { ...arrival, crowding: null, passengerCount: null };

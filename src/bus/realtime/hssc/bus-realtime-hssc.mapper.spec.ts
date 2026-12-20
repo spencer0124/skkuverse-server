@@ -1,10 +1,3 @@
-/**
- * toHsscBus keeps the API row whole and adds what the realtime and station
- * routes read: the linear sequence as a string, the app's stop name (the API's
- * when unmapped), the event time in KST and the seconds there; and
- * toHsscFeedEventDoc renames a row's fields for the feed event log, keeping
- * get_date as received beside its parsed instant.
- */
 import moment from "moment-timezone";
 import { toHsscBus, toHsscFeedEventDoc } from "./bus-realtime-hssc.mapper";
 

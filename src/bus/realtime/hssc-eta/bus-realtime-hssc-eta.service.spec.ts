@@ -1,7 +1,4 @@
-/**
- * BusRealtimeHsscEtaService, the engine's door for the live route: stop events become anchors, and a station of the
- * HSSC line is asked about by its index, which the engine turns into the feed's seq.
- */
+// docs/decisions/0018-hssc-arrival-estimates.md
 import { BusRealtimeHsscEtaService } from "./bus-realtime-hssc-eta.service";
 
 const NOW = new Date("2026-10-20T01:00:00Z");
@@ -47,8 +44,7 @@ describe("BusRealtimeHsscEtaService.toStationIndex", () => {
   });
 });
 
-// WHY: a LEFT at the turnaround anchors the bus there (ADR 0018, D7), so it lays over with no bound.
-describe("BusRealtimeHsscEtaService.isLayingOver", () => {
+describe("BusRealtimeHsscEtaService.isLayingOver, where a LEFT at the turnaround anchors the bus there with no bound", () => {
   it.each([
     ["at the turnaround, 10 min after its feed said it left", 5, 10 * 60_000, true],
     ["at 600주년(하교), just left the turnaround", 6, 0, false],

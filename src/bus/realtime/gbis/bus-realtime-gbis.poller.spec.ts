@@ -1,8 +1,3 @@
-/**
- * BusRealtimeGbisPoller registers one 90 s poller per regional route, `gbis-seats-7800`, with GBIS on, and nothing
- * with it off, saying so once per poller; its tick is the service's refresh of that route, so a failed tick rejects
- * to the registry.
- */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import config from "../../../infra/config";

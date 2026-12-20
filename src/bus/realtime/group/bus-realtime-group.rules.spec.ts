@@ -1,19 +1,4 @@
-/**
- * toStationEtas places TOPIS busList rows by TOPIS ord, confirmed by the
- * station ID at that ord. Name matching dropped ETAs when TOPIS renamed a
- * stop and piled both ETAs of a same-named stop pair onto the first one. ID
- * matching alone can't tell 02's loop terminal (ord 1 departing, ord 27
- * arriving) apart.
- *
- * A tracked Jongro bus: its rows found by vehicle,
- * its status (waiting at a terminal or by its next-stop text, at a stop,
- * running), its progress through the section and its seconds to the next
- * stop re-based to TOPIS's observation time; a position a full section behind
- * its arrival rows served running, and a waiting vehicle's arrivals read
- * waiting (ADR 0014, D3). Its trajectory: the observation,
- * an atStop bus's expected departure, then up to three next stops at their
- * re-based travel times, each at least 20 s after the previous knot.
- */
+// docs/decisions/0014-jongro-realtime-from-topis.md
 
 import { storedBusRegistryService } from "../../../../__tests__/helpers/bus/bus-registry";
 import type { RegistryRoute } from "../../registry/bus-registry.types";
@@ -34,7 +19,6 @@ import {
 } from "./bus-realtime-group.rules";
 
 describe("toStationEtas", () => {
-  // WHY: the routes as production stored them on 2026-10-17, which these stop ids come from.
   let r02: RegistryRoute;
   let r07: RegistryRoute;
 
@@ -103,12 +87,9 @@ describe("toStationEtas", () => {
   });
 });
 
-// 2026-10-17 production capture (pos_/arr_<busRouteId>_<epoch>.json): route 02 = 27 stops, turnaround 100900121;
-// route 07 = 22 stops, turnaround 100900028.
 const ROUTE02 = { stationCount: 27, turnaroundTopisId: "100900121" };
 const ROUTE07 = { stationCount: 22, turnaroundTopisId: "100900028" };
 
-// Route 02 vehicle 100000058 at ord 17, observed 19:12:02 (pos_100900008_1792231942).
 const running58 = jongroPositionDoc({
   sequence: "17",
   stationId: "100000104",
@@ -120,7 +101,6 @@ const running58 = jongroPositionDoc({
   observedAt: "2026-10-17T19:12:02+09:00",
   isStationary: false,
 });
-// Its bus on the ord 18 row made at 19:12:10 (arr_100900008_1792231942).
 const next58 = {
   bus: jongroArrivalBus({ vehId: "100000058", plainNo: "서울75사2008", staOrd: 18, sectOrd: 18, traTime: 20, arrmsg: "곧 도착", rerideDiv: 2, rerideNum: 1 }),
   madeAt: "2026-10-17 19:12:10.0",
@@ -231,7 +211,6 @@ describe("toJongroBusTracking", () => {
     });
 
     // Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(tracking).toEqual({
       status: "running",
       vehicleId: "100000058",
@@ -265,7 +244,6 @@ describe("toJongroBusTracking", () => {
     const tracking = toJongroBusTracking(position, { ...ROUTE07, nextStop, arrival: { state: "arriving", crowding: "relaxed", isLastBus: false }, namedBuses: [nextStop] });
 
     // Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(tracking).toEqual({
       status: "atStop",
       vehicleId: "100000103",
@@ -300,9 +278,7 @@ describe("toJongroBusTracking", () => {
   });
 });
 
-// WHY: the arrival API counts the section toward the next stop, one ahead of the position's sectOrd, so a gap of
-// 2 means the position is a section stale (966 of 1,032 same-epoch pairs at 1).
-describe("isLaggingPosition", () => {
+describe("isLaggingPosition, where the arrival API counts the section toward the next stop, so a gap of 2 means the position is a section stale", () => {
   it.each([
     ["no row names the vehicle", undefined, false],
     ["the next stop's section", 6, false],
@@ -334,9 +310,7 @@ describe("toHighestSectOrd", () => {
 });
 
 describe("toTrackedStatus with a lagging position", () => {
-  // Route 07 vehicle 100000035's position at 19:22:58 (pos_100900004_1792232595), stopFlag 1 at ord 5.
   const stale35 = jongroPositionDoc({ sequence: "5", stationId: "100000421", vehicleId: "100000035", sectDist: 0, fullSectDist: 0.225, isAtStop: true, observedAt: "2026-10-17T19:22:58+09:00" });
-  // Route 02 vehicle 100000018 standing still at its origin at 19:21:01 (pos_100900008_1792232472).
   const idle18 = jongroPositionDoc({ sequence: "1", stationId: "100900204", vehicleId: "100000018", sectDist: 0.031, fullSectDist: 0.259, isStationary: true });
 
   it.each([
@@ -361,7 +335,6 @@ describe("toTrackedStatus with a lagging position", () => {
     });
 
     // Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(tracking).toEqual({
       status: "running",
       vehicleId: "100000035",
@@ -371,7 +344,6 @@ describe("toTrackedStatus with a lagging position", () => {
       progress: 0,
       segmentMeters: 225,
       nextStopInSec: null,
-      // WHY: the next stop from its 225 m at 4 m/s (56 s), agreed with skkuverse-app.
       trajectory: [
         { atMs: Date.parse("2026-10-17T19:22:58+09:00"), s: 4 },
         { atMs: Date.parse("2026-10-17T19:23:54+09:00"), s: 5 },
@@ -395,7 +367,6 @@ describe("toWaitingArrival", () => {
 describe("toWaitingVehicleIds", () => {
   it("collects the vehicles of tracked buses whose status is waiting", () => {
     // Arrange
-    // An atStop bus carries its trajectory.
     const common = { stationIndex: 0, carNumber: "5512", estimatedTime: 0 };
     const tracked = { observedAt: "2026-10-17T19:21:01+09:00", crowding: null, isLastBus: false };
     const buses = [
@@ -409,18 +380,14 @@ describe("toWaitingVehicleIds", () => {
   });
 });
 
-// WHY: the app interpolates a tracked bus through knots of (instant, s). The rows are
-// the 2026-10-18 production capture's (pos_/arr_<busRouteId>_<epoch>), unless a case says it is hand-edited.
 describe("toTrajectory", () => {
   const ROUTE08 = { stationCount: 31 };
   const at = (hhmmss: string) => Date.parse(`2026-10-18T${hhmmss}+09:00`);
   const named = (vehId: string, madeAt: string, ...rows: Array<[staOrd: number, traTime: number]>) =>
     rows.map(([staOrd, traTime]) => ({ bus: jongroArrivalBus({ vehId, staOrd, traTime }), madeAt: `2026-10-18 ${madeAt}.0` }));
 
-  // Route 02 vehicle 100000088 running at ord 8 at 18:07:45 (epoch 1792314485), named at ords 9 to 13.
   const running88 = jongroPositionDoc({ sequence: "8", vehicleId: "100000088", sectDist: 0.015, fullSectDist: 0.118, observedAt: "2026-10-18T18:07:45+09:00" });
   const rows88 = named("100000088", "18:07:53", [9, 15], [10, 47], [11, 161], [12, 208], [13, 324]);
-  // Route 02 vehicle 100000058 at a stop at ord 19 at 18:08:33 (epoch 1792314531), its first observation there.
   const atStop58 = jongroPositionDoc({ sequence: "19", vehicleId: "100000058", sectDist: 0, fullSectDist: 0.135, isAtStop: true, observedAt: "2026-10-18T18:08:33+09:00" });
   const rows58 = named("100000058", "18:08:36", [20, 58], [21, 114], [22, 158], [23, 197]);
 
@@ -467,8 +434,6 @@ describe("toTrajectory", () => {
 
   it("counts a dwell from the first observation at the stop and stops at the first stop no row names the vehicle there", () => {
     // Arrange
-    // Route 08 vehicle 100000010 at a stop at ord 11 since 18:08:29, observed at 18:08:34 (epoch 1792314531) and
-    // named on the ord 12 row only.
     const position = jongroPositionDoc({ sequence: "11", vehicleId: "100000010", sectDist: 0.057, fullSectDist: 0.257, isAtStop: true, observedAt: "2026-10-18T18:08:34+09:00", atStopSince: "2026-10-18T18:08:29+09:00" });
 
     // Act
@@ -484,8 +449,6 @@ describe("toTrajectory", () => {
 
   it("moves a next stop already due at the observation to 20 s after it, and keeps later stops", () => {
     // Arrange
-    // Route 08 vehicle 100000077 at ord 20 at 18:10:45 (epoch 1792314652): its ord 21 row, made at 18:10:33, has it
-    // there at 18:10:38, before the observation; it reached ord 21 by 18:11:19.
     const position = jongroPositionDoc({ sequence: "20", vehicleId: "100000077", sectDist: 0.101, fullSectDist: 0.304, observedAt: "2026-10-18T18:10:45+09:00", isStationary: true });
 
     // Act
@@ -533,7 +496,6 @@ describe("toTrajectory", () => {
 
   it("goes no further than the last index (route 08 vehicle 100000078 at ord 29, epoch 1792314485)", () => {
     // Arrange
-    // The ord 32 row is hand-added: route 08 ends at ord 31, so no stop past it may be reached.
     const position = jongroPositionDoc({ sequence: "29", vehicleId: "100000078", sectDist: 0.038, fullSectDist: 0.176, observedAt: "2026-10-18T18:07:55+09:00" });
     const rows = [...named("100000078", "18:07:51", [30, 30], [31, 59]), ...named("100000078", "18:07:51", [32, 90])];
 
@@ -561,8 +523,6 @@ describe("toTrajectory", () => {
     const trajectory = toTrajectory(running88, "running", { ...ROUTE02, namedBuses: named("100000088", "18:07:53", [10, 47]) });
 
     // Assert
-    // WHY: the distance fallback is part of the contract agreed with skkuverse-app:
-    // 103 m left of 118 m at 4 m/s is 26 s.
     expect(trajectory).toEqual([
       { atMs: at("18:07:45"), s: 7 + 0.015 / 0.118 },
       { atMs: at("18:08:11"), s: 8 },
@@ -595,14 +555,10 @@ describe("toNamedBuses", () => {
   });
 });
 
-// WHY: with a trajectory the app ignores nextStopInSec and segmentMeters, so a next stop TOPIS gives no time for is
-// still reached at the app's own 4 m/s (agreed with skkuverse-app).
-describe("toTrajectory without a travel time", () => {
+describe("toTrajectory without a travel time, which the app's own 4 m/s reaches the next stop at", () => {
   const at = (hhmmss: string) => Date.parse(`2026-10-18T${hhmmss}+09:00`);
   const named = (vehId: string, madeAt: string, ...rows: Array<[staOrd: number, traTime: number]>) =>
     rows.map(([staOrd, traTime]) => ({ bus: jongroArrivalBus({ vehId, staOrd, traTime }), madeAt: `2026-10-18 ${madeAt}.0` }));
-  // Route 02 vehicle 100000058 running at ord 21 at 18:10:53 (epoch 1792314672), 88 m into a 165 m section and named
-  // at ords 23 to 25 but not at ord 22.
   const ahead58 = jongroPositionDoc({ sequence: "21", vehicleId: "100000058", sectDist: 0.088, fullSectDist: 0.165, observedAt: "2026-10-18T18:10:53+09:00" });
   const rows58 = named("100000058", "18:11:10", [23, 37], [24, 92], [25, 136]);
 
@@ -611,7 +567,6 @@ describe("toTrajectory without a travel time", () => {
     const trajectory = toTrajectory(ahead58, "running", { ...ROUTE02, namedBuses: rows58 });
 
     // Assert
-    // 77 m left at 4 m/s is 19 s, so the knot is held 20 s after the observation.
     expect(trajectory).toEqual([
       { atMs: at("18:10:53"), s: 20 + 0.088 / 0.165 },
       { atMs: at("18:11:13"), s: 21 },
@@ -622,14 +577,12 @@ describe("toTrajectory without a travel time", () => {
 
   it("reaches an atStop bus's next stop from its departure over the whole section (hand-edited: its ord 20 row removed)", () => {
     // Arrange
-    // Route 02 vehicle 100000058 at a stop at ord 19 at 18:08:33 (epoch 1792314531), first observed there.
     const position = jongroPositionDoc({ sequence: "19", vehicleId: "100000058", sectDist: 0, fullSectDist: 0.135, isAtStop: true, observedAt: "2026-10-18T18:08:33+09:00" });
 
     // Act
     const trajectory = toTrajectory(position, "atStop", { ...ROUTE02, namedBuses: named("100000058", "18:08:36", [21, 114]) });
 
     // Assert
-    // 135 m at 4 m/s is 34 s after the 18:08:48 departure.
     expect(trajectory).toEqual([
       { atMs: at("18:08:33"), s: 18 },
       { atMs: at("18:08:48"), s: 18 },
@@ -655,9 +608,7 @@ describe("toTrajectory without a travel time", () => {
   });
 });
 
-// WHY: s is in stationIndex's index space and knot 0 stays in the bus's own section, floor(s) == stationIndex
-// (agreed with skkuverse-app), even when TOPIS's sectDist reaches or passes fullSectDist.
-describe("toTrajectory's first knot", () => {
+describe("toTrajectory's first knot, whose floor is stationIndex even when sectDist reaches fullSectDist", () => {
   it.each([
     ["at the stop it passed", 0, 0.3, "running"],
     ["halfway", 0.15, 0.3, "running"],

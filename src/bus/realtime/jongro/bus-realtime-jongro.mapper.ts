@@ -10,7 +10,7 @@ export function toJongroArrivalsUrl(busRouteId: string, serviceKey: string): str
   return `${SEOUL_BUS_API_URL}/arrive/getArrInfoByRouteAll?serviceKey=${serviceKey}&busRouteId=${busRouteId}&resultType=json`;
 }
 
-// QUIRK(topis): getBusPosByRtid answers the whole route with each row's turnaround stop; getBusPosByRouteSt does not.
+// getBusPosByRtid answers the whole route with each row's turnaround stop; getBusPosByRouteSt does not.
 export function toJongroPositionsUrl(busRouteId: string, serviceKey: string): string {
   return `${SEOUL_BUS_API_URL}/buspos/getBusPosByRtid?serviceKey=${serviceKey}&busRouteId=${busRouteId}&resultType=json`;
 }

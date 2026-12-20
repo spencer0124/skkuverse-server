@@ -1,10 +1,3 @@
-/**
- * BusRealtimeJongroPoller registers one 25 s poller per registry route, named
- * `jongro-<code>`, so one dead route does not mark the others down; a tick is
- * that route's refresh and rejects with it. A regional route (7800) is polled
- * every 30 s after them with REGIONAL_BUS on, and with it off is not
- * registered, which the poller says once per route.
- */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import config from "../../../infra/config";

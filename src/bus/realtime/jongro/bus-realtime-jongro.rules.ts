@@ -12,7 +12,7 @@ export function toPositionsKey(code: string): BusCacheKey & `jongro_locations_${
   return `jongro_locations_${code}`;
 }
 
-// QUIRK(topis): "0" is data and "4" no result (overnight); any other code is an upstream error.
+// "0" is data and "4" no result (overnight); any other code is an upstream error.
 export function isUsableHeaderCd(headerCd: string | undefined): boolean {
   return !headerCd || headerCd === "0" || isNoResultHeaderCd(headerCd);
 }
@@ -21,19 +21,15 @@ export function isNoResultHeaderCd(headerCd: string | undefined): boolean {
   return headerCd === "4";
 }
 
-// QUIRK(topis): numbers arrive as strings; anything else is not a number.
 export function toTopisInteger(text: string | null | undefined): number | null {
   const trimmed = text?.trim() ?? "";
   return /^-?\d+$/.test(trimmed) ? Number(trimmed) : null;
 }
 
-// WHY: a code TOPIS does not document is no information, never a guess at the nearest type.
 export function toBusType(text: string | null | undefined): JongroBusType | null {
   return BUS_TYPE_BY_CODE.get(text?.trim() ?? "") ?? null;
 }
 
-// WHY: TOPIS gives no arrival time, so a bus's time at its last passed station counts from the first tick that
-// saw a bus there; the dwell is per station, not per bus.
 export function toDwell(firstSeenAt: string | undefined, now: Date): JongroBusDwell {
   const minutesHeld = firstSeenAt ? (now.getTime() - new Date(firstSeenAt).getTime()) / 1000 / 60 : 0;
   if (!firstSeenAt || minutesHeld > DWELL_RESET_MINUTES) return { firstSeenAt: now.toISOString(), dwellSeconds: 0 };
@@ -45,7 +41,7 @@ export function toTopisDecimal(text: string | null | undefined): number | null {
   return /^\d+(?:\.\d+)?$/.test(trimmed) ? Number(trimmed) : null;
 }
 
-// QUIRK(topis): dataTm is a KST wall clock, yyyyMMddHHmmss, with no offset.
+// dataTm is a KST wall clock, yyyyMMddHHmmss, with no offset.
 export function toObservedAt(dataTm: string | null | undefined): string | null {
   const match = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(dataTm?.trim() ?? "");
   if (!match) return null;
@@ -53,7 +49,6 @@ export function toObservedAt(dataTm: string | null | undefined): string | null {
   return `${year}-${month}-${day}T${hour}:${minute}:${second}+09:00`;
 }
 
-// WHY: a headway or run time TOPIS sends malformed (7800's origin rows read 2026102500) is no information, left out.
 export function toServiceHours(row: { term?: string; firstTm?: string; lastTm?: string }): Pick<JongroArrivalDoc, "term" | "firstTm" | "lastTm"> {
   const term = toTopisInteger(row.term);
   const firstTm = toObservedAt(row.firstTm);
@@ -61,8 +56,6 @@ export function toServiceHours(row: { term?: string; firstTm?: string; lastTm?: 
   return { ...(term !== null && term > 0 && { term }), ...(firstTm !== null && { firstTm }), ...(lastTm !== null && { lastTm }) };
 }
 
-// WHY: TOPIS repeats an observation across polls, so only an advanced observation time is new evidence;
-// sectDist comes in km with three decimals, compared in whole meters.
 export function isStationary(
   previous: JongroVehicleObservation | undefined,
   current: Omit<JongroVehicleObservation, "isStationary">,
@@ -72,8 +65,6 @@ export function isStationary(
   return toMovedMeters(previous, current) < MAX_STATIONARY_MOVE_METERS;
 }
 
-// WHY: TOPIS stops advancing dataTm for a bus idling at its origin, so a repeated observation counts as not moved;
-// lastStTm 0 is the origin (EVIDENCE: 148 of 148 rows at sectOrd 1 on 2026-10-17, 0 of 969 elsewhere).
 export function isIdlingAtOrigin(
   previous: JongroVehicleObservation | undefined,
   current: Pick<JongroBusSighting, "sectOrd" | "sectDist" | "isAtStop" | "lastStTm">,
@@ -83,7 +74,6 @@ export function isIdlingAtOrigin(
   return previous.sectOrd === current.sectOrd && toMovedMeters(previous, current) < MAX_STATIONARY_MOVE_METERS;
 }
 
-// WHY: an atStop bus's dwell counts from the first observation at its stop, so its departure is not reset each tick.
 export function toAtStopSince(
   previous: JongroVehicleObservation | undefined,
   current: Pick<JongroBusSighting, "sectOrd" | "isAtStop" | "observedAt">,

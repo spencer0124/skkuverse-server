@@ -7,7 +7,6 @@ import { mongoCollection } from "../../../infra/mongo";
 import type { BusSeatsDocument } from "./bus-realtime-gbis.document";
 
 const COLLECTION = "bus_seats";
-// WHY: each replica answers a burst of live requests from one read per route per 5 s, as bus_cache does.
 const MEMORY_TTL_MS = 5_000;
 
 @Injectable()
@@ -29,7 +28,6 @@ export class BusRealtimeGbisRepository {
       name: `bus_seats.${routeId}`,
       ttlMs: MEMORY_TTL_MS,
       load: () => this.busSeats().findOne({ _id: routeId }, { maxTimeMS: HOT_READ_MAX_TIME_MS }),
-      // WHY: the memory bounds reads per replica rather than staleness, so CACHE=off keeps it.
       keepWhenCacheOff: true,
     });
     this.loaders.set(routeId, loader);

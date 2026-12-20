@@ -9,8 +9,6 @@ export function isDepartureEvent(inout: string): boolean {
   return DEPARTURE_INOUTS.includes(inout);
 }
 
-// WHY: the turnaround's LEFT fires about 70 m past the stop, where a bus may park and lay over on, so only the next
-// stop's event confirms the bus left (ADR 0018, D7).
 export function isConfirmedDeparture(seq: number, inout: string): boolean {
   return seq !== TURNAROUND_SEQ && isDepartureEvent(inout);
 }
@@ -19,7 +17,6 @@ export function isHsscStop(seq: number): boolean {
   return Number.isInteger(seq) && seq >= 0 && seq < HSSC_POSITION_COUNT && !isHsscPassThrough(toStationIndex(seq));
 }
 
-// WHY: a lap starts as a bus leaves the turnaround, so a position counts from there (0) to the stop before it (10), the line's index.
 export function toStationIndex(seq: number): number {
   return (seq - TURNAROUND_SEQ + HSSC_POSITION_COUNT) % HSSC_POSITION_COUNT;
 }
@@ -40,7 +37,6 @@ function dwellSecondsOf(seq: number): number {
   return dwellSeconds;
 }
 
-// WHY: the stops the bus reaches before this one, plus one, the rotary passes never counted (ADR 0019, D4).
 export function toStopsAway(anchor: HsscBusAnchor, targetSeq: number): number {
   const ahead = (toStationIndex(targetSeq) - toStationIndex(anchor.seq) + HSSC_POSITION_COUNT) % HSSC_POSITION_COUNT;
   if (ahead === 0 && !anchor.isDeparted) return 0;
@@ -48,8 +44,6 @@ export function toStopsAway(anchor: HsscBusAnchor, targetSeq: number): number {
   return passedSeqs.filter(isHsscStop).length + 1;
 }
 
-// WHY: a departed bus whose next stop event is past its travel median by more than the bound is stalled, so an
-// estimate stops sliding with the clock (ADR 0018, D6); a bus at a stop is still standing there.
 function isStalled(anchor: HsscBusAnchor, now: Date): boolean {
   if (!anchor.isDeparted) return false;
   const overdueMs = now.getTime() - anchor.since.getTime() - segmentOf(anchor.seq).travelSeconds * SECOND_MS;
@@ -60,8 +54,6 @@ export function isLayingOver(anchor: HsscBusAnchor): boolean {
   return anchor.seq === TURNAROUND_SEQ && !anchor.isDeparted;
 }
 
-// WHY: the layover's end cannot be predicted (ADR 0018, D2), so no time crosses it; the turnaround
-// itself is reached by every bus heading to it.
 function isBehindLayover(anchor: HsscBusAnchor, targetSeq: number): boolean {
   if (isLayingOver(anchor)) return true;
   if (targetSeq === TURNAROUND_SEQ) return false;
@@ -69,20 +61,17 @@ function isBehindLayover(anchor: HsscBusAnchor, targetSeq: number): boolean {
   return busLap > targetLap || (busLap === targetLap && anchor.isDeparted);
 }
 
-// WHY: what is left of a stopped bus's dwell, the overdue part counting 0 (design D3).
 function toRestOfDwellMs(anchor: HsscBusAnchor, nowMs: number): number {
   const elapsedMs = Math.max(0, nowMs - anchor.since.getTime());
   return Math.max(dwellSecondsOf(anchor.seq) * SECOND_MS - elapsedMs, 0);
 }
 
-// WHY: the rest of the current dwell and the travel after it, each overdue part counting 0 (design D3).
 function toFirstLegMs(anchor: HsscBusAnchor, nowMs: number): number {
   const travelMs = segmentOf(anchor.seq).travelSeconds * SECOND_MS;
   if (!anchor.isDeparted) return toRestOfDwellMs(anchor, nowMs) + travelMs;
   return Math.max(travelMs - Math.max(0, nowMs - anchor.since.getTime()), 0);
 }
 
-/** WHY: the bus's arrival and departure at each position ahead in its lap, up to the turnaround, never across a layover. */
 export function toLapTimes(anchor: HsscBusAnchor, now: Date): HsscLapTime[] {
   if (isLayingOver(anchor) || isStalled(anchor, now)) return [];
   const times: HsscLapTime[] = [];
@@ -112,16 +101,12 @@ export function toHsscEta(anchor: HsscBusAnchor, targetSeq: number, now: Date): 
   return { status: "enRoute", ...common, arrivesAt: toArrivesAt(anchor, targetSeq, now) };
 }
 
-// WHY: a bus laying over at the turnaround is the one a rider boards there (ADR 0019, D9); a stalled bus, which
-// clients skip, comes last so it never takes a served slot from a bus they show.
 function toRank(eta: HsscEta): [number, number] {
   if (eta.status === "arriving" || (eta.status === "waitingToDepart" && eta.stopsAway === 0)) return [0, 0];
   if (eta.status === "enRoute") return [1, eta.arrivesAt.getTime()];
   return eta.status === "waitingToDepart" ? [2, eta.stopsAway] : [3, eta.stopsAway];
 }
 
-// WHY: nearest first: a bus at the stop, then by expected arrival, then the buses behind the layover by stops away,
-// then the stalled ones.
 export function toStopEtas(anchors: readonly HsscBusAnchor[], targetSeq: number, now: Date): HsscEta[] {
   return anchors
     .map((anchor) => toHsscEta(anchor, targetSeq, now))

@@ -15,7 +15,6 @@ export function toHsscBus(item: HsscApiBus, { sequence, firstSeenAt, dwellSecond
   };
 }
 
-// WHY: no key when the feed's row anchors, so the stored entry keeps the shape the deprecated route pins (ADR 0019, D11).
 export function withAnchorRow(bus: HsscBusDoc, anchorRow: HsscAnchorRow | null): HsscBusDoc {
   return anchorRow ? { ...bus, anchorRow } : bus;
 }

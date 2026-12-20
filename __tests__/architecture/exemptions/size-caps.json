@@ -36,15 +36,15 @@
     "reason": "ADR 0010 D9, no reachable seam: the trajectory (`toTrajectory`) is built from the same joined position and vehicle rows as the tracked status and the next-stop countdown (`toProgress`, `toNextStopInSec`, `toNamedBuses`, `toStopArrivalMs`), and a sibling sub-module cannot hold them, since `BusRealtimeGroupService` is at the four-dependency constructor cap in eslint.config.js and a parent never imports a child (sub-modules.test.ts)."
   },
   "src/bus/realtime/group/bus-realtime-group.types.ts": {
-    "max": 84,
+    "max": 67,
     "reason": "ADR 0010 D9, no reachable seam: `JongroReading`, `PlacedArrivalRow` and `TrackedPosition` describe the joined Jongno reading that `BusRealtimeGroupService.findJongroReading` answers the live route from (ADR 0019), built from the same tracking types (`JongroBusTracking`) the realtime view serves; a parent never imports a child and a root `.types` cannot name a child's types (sub-modules.test.ts), so they stay beside the tracking types they extend."
   },
   "src/bus/realtime/group/bus-realtime-group.wire.ts": {
-    "max": 91,
-    "reason": "ADR 0010 D9, no domain seam: `realtimeGroup` is one response body, and its bus variants (`kind`, the `tracked` status union) and station arrivals are pieces of it, not flows; a `.wire` imports only zod, other wires and constants, and a sibling never imports another sub-module's wire (sub-modules.test.ts), so the bus schema cannot move to a sub-module, and the CONTRACT, QUIRK and EVIDENCE comments the app relies on count toward the cap."
+    "max": 78,
+    "reason": "ADR 0010 D9, no domain seam: `realtimeGroup` is one response body, and its bus variants (`kind`, the `tracked` status union) and station arrivals are pieces of it, not flows; a `.wire` imports only zod, other wires and constants, and a sibling never imports another sub-module's wire (sub-modules.test.ts), so the bus schema cannot move to a sub-module, and the doc comments on its wire fields count toward the cap."
   },
   "src/bus/realtime/hssc-eta/bus-realtime-hssc-eta.rules.ts": {
-    "max": 112,
+    "max": 97,
     "reason": "ADR 0010 D9, no reachable seam: the overdue bound (`isStalled`, ADR 0018 D6) and the layover (`isLayingOver`) decide the same anchor's lap times, layover and per-stop status from the same segment medians (`segmentOf`) the rest of the engine sums, and a sibling sub-module cannot hold them, since a sibling's rules are never imported across sub-modules (sub-modules.test.ts) and `BusLiveHsscService` is at the four-dependency constructor cap in eslint.config.js."
   },
   "src/bus/stop-index/bus-stop-index.types.ts": {

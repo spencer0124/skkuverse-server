@@ -1,17 +1,6 @@
-/**
- * BusRealtimeGroupService over scripted clients and an in-memory bus_cache:
- * the HSSC group serves the cached HSSC buses and no ETAs, a Jongro group its
- * route's positions and arrival ETAs with each station's arrivals placed by
- * the registry's stations and its stations version, a missing registry route
- * is a 503, an unknown group is a 404, and meta carries the KST clock and the
- * bus count. Every bus says its kind: HSSC buses are estimated, and each
- * Jongro bus is tracked from its cached position joined with its vehicle's
- * arrival rows (waiting, at a stop or running, with its countdown); a waiting
- * vehicle's arrivals read waiting, and a position a full section behind its
- * arrival rows is served running. A running or atStop bus carries its
- * trajectory, a waiting one none, and meta carries the server's instant at
- * +09:00.
- */
+// docs/decisions/0012-runtime-roles.md
+// docs/decisions/0014-jongro-realtime-from-topis.md
+// docs/decisions/0019-bus-live-api.md
 jest.mock("../../../infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -83,9 +72,7 @@ describe("BusRealtimeGroupService.getGroup", () => {
 
     // Assert
     expect(group).toEqual({
-      // WHY: every bus carries kind.
       data: { groupId: "hssc", buses: [{ stationIndex: 1, carNumber: "0000", estimatedTime: 30, kind: "estimated" }], stationEtas: [] },
-      // WHY: meta carries serverNow.
       meta: { currentTime: "10:00 AM", totalBuses: 1, serverNow: "2026-10-20T10:00:00+09:00" },
     });
   });
@@ -104,8 +91,6 @@ describe("BusRealtimeGroupService.getGroup", () => {
     const group = await service.getGroup("jongro07");
 
     // Assert
-    // WHY: each station carries its arrivals and the group its stationsVersion; the bus is tracked, its crowding
-    // from the ord 1 row naming it, and its trajectory is the observation alone, since no row names its next stop.
     expect(group.data).toEqual({
       groupId: "jongro07",
       stationsVersion: versionOf("jongro07"),
@@ -126,7 +111,6 @@ describe("BusRealtimeGroupService.getGroup", () => {
             progress: 0.5,
             segmentMeters: 300,
             nextStopInSec: null,
-            // WHY: the next stop from its 150 m left at 4 m/s, agreed with skkuverse-app.
             trajectory: [
               { at: "2026-10-20T10:00:00+09:00", s: 5.5 },
               { at: "2026-10-20T10:00:38+09:00", s: 6 },
@@ -231,9 +215,7 @@ describe("BusRealtimeGroupService.getGroup", () => {
   });
 });
 
-// WHY: the deprecated route is frozen (ADR 0019, D11): it serves the HSSC line and the three Jongro routes it served
-// when frozen, by an explicit list, so a TOPIS route added later is served on /bus/live only.
-describe("BusRealtimeGroupService.getGroup frozen groups", () => {
+describe("BusRealtimeGroupService.getGroup frozen groups, served by an explicit list so a TOPIS route added later is live-only", () => {
   it.each(["hssc", "jongro02", "jongro07", "jongro08"])("serves %s", async (groupId) => {
     // Act
     const group = await service.getGroup(groupId);
@@ -248,9 +230,7 @@ describe("BusRealtimeGroupService.getGroup frozen groups", () => {
   });
 });
 
-// WHY: the realtime response names the stations version it was placed by, so the app can tell its config is stale;
-// without a stored route there is nothing to place by (ADR 0012, D3).
-describe("BusRealtimeGroupService.getGroup and the registry", () => {
+describe("BusRealtimeGroupService.getGroup and the registry, whose stations version places a bus, so no stored route means a 503", () => {
   it("places arrivals by the stored stations and serves their version", async () => {
     // Arrange
     const doc = registryRepository.routes.get("jongro07")!;
@@ -290,9 +270,7 @@ describe("BusRealtimeGroupService.getGroup and the registry", () => {
   });
 });
 
-// WHY: each Jongro bus is tracked by joining its cached position with its vehicle's arrival rows at serve time.
-// The rows are the 2026-10-17 production capture's (pos_/arr_<busRouteId>_<epoch>).
-describe("BusRealtimeGroupService.getGroup tracked buses", () => {
+describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its cached position and its vehicle's arrival rows at serve time", () => {
   const trackedOf = async (groupId: string) => (await service.getGroup(groupId)).data.buses.map((bus) => ("tracked" in bus ? bus.tracked : bus.kind));
 
   it("serves a running bus with its countdown re-based to its observation (종로02 vehicle 100000058, epoch 1792231942)", async () => {
@@ -341,7 +319,6 @@ describe("BusRealtimeGroupService.getGroup tracked buses", () => {
     const group = await service.getGroup("jongro02");
 
     // Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(group.data.buses).toEqual([
       {
         stationIndex: 16,
@@ -385,7 +362,6 @@ describe("BusRealtimeGroupService.getGroup tracked buses", () => {
     ]);
 
     // Act & Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(await trackedOf("jongro07")).toEqual([
       {
         status: "atStop",
@@ -452,9 +428,7 @@ describe("BusRealtimeGroupService.getGroup tracked buses", () => {
   });
 });
 
-// WHY: production showed route 02's 2009 waiting at its origin while its own arrivals read arriving at stop 1
-// (ADR 0014, D3). The rows are the 2026-10-17 capture's (pos_/arr_<busRouteId>_<epoch>).
-describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging positions", () => {
+describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging positions, as when a bus waits at its origin while its own arrivals read arriving at stop 1", () => {
   it("serves a waiting vehicle's arrivals as waiting and leaves other vehicles' (종로02 vehicle 100000018, epoch 1792232472)", async () => {
     // Arrange
     busCache.values.set("jongro_locations_02", [
@@ -535,7 +509,6 @@ describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging position
     const group = await service.getGroup("jongro07");
 
     // Assert
-    // WHY: a running or atStop bus carries a trajectory.
     expect(group.data.buses).toEqual([
       {
         stationIndex: 4,
@@ -553,8 +526,6 @@ describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging position
           progress: 0,
           segmentMeters: 225,
           nextStopInSec: null,
-          // WHY: the next stop from its 225 m at 4 m/s, agreed with skkuverse-app,
-          // then the rows' ords 7 and 8.
           trajectory: [
             { at: "2026-10-17T19:22:58+09:00", s: 4 },
             { at: "2026-10-17T19:23:54+09:00", s: 5 },
@@ -567,8 +538,6 @@ describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging position
   });
 });
 
-// WHY: the app interpolates each tracked bus through its trajectory against meta.serverNow.
-// The rows are route 02's at epoch 1792314485 (pos_/arr_100900008, 2026-10-18 capture).
 describe("BusRealtimeGroupService.getGroup trajectories", () => {
   const madeAt = "2026-10-18 18:07:53.0";
   const bus88 = { vehId: "100000088", plainNo: "서울75사5501", sectOrd: 9, rerideDiv: 2, rerideNum: 6 };
@@ -635,7 +604,6 @@ describe("BusRealtimeGroupService.getGroup trajectories", () => {
   });
 });
 
-// WHY: s is in stationIndex's index space and knot 0 stays in the bus's own section (agreed with skkuverse-app).
 describe("BusRealtimeGroupService.getGroup trajectory index space", () => {
   it.each([0, 0.15, 0.3, 0.31])("serves knot 0 with floor(s) equal to the bus's stationIndex at sectDist %d of 0.3", async (sectDist) => {
     // Arrange
@@ -650,10 +618,7 @@ describe("BusRealtimeGroupService.getGroup trajectory index space", () => {
   });
 });
 
-
-// WHY: the live route maps a Jongno group from the same reads and joins as this view, with when each key was written
-// (ADR 0019, D6).
-describe("BusRealtimeGroupService.findJongroReading", () => {
+describe("BusRealtimeGroupService.findJongroReading, the live route's reads and joins with when each key was written", () => {
   it("answers the route, each position with its tracking, each placed row read slot by slot, and the write instants", async () => {
     // Arrange
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", vehicleId: "100000103" })]);
@@ -702,9 +667,7 @@ describe("BusRealtimeGroupService.findJongroReading", () => {
   });
 });
 
-// WHY: the deprecated route is still served; an hourly line per group, app version and platform counts its callers
-// (ADR 0019, D11).
-describe("BusRealtimeGroupService.recordDeprecatedCall", () => {
+describe("BusRealtimeGroupService.recordDeprecatedCall, an hourly line per group counting app version and platform", () => {
   const calls = () => jest.mocked(logger.warn).mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.realtime.deprecated_route_called");
 
   it("logs a call once an hour per group, app version and platform, counting the calls it skipped", () => {
@@ -727,9 +690,7 @@ describe("BusRealtimeGroupService.recordDeprecatedCall", () => {
   });
 });
 
-// WHY: 7800 is on no card, so the attributes dataset holds no entry for it (docs/archive/7800-unified-arrivals-2026-10.md,
-// section 4); its source reports no load, so no seat count is needed to read it.
-describe("BusRealtimeGroupService.findJongroReading for 7800", () => {
+describe("BusRealtimeGroupService.findJongroReading for 7800, which is on no card, so the attributes dataset has no entry, and whose source reports no load", () => {
   it("reads 7800's cached rows and buses on its stored stations with no attributes stored for it", async () => {
     // Arrange
     registryRepository.routes.set("gyeonggi7800", registryDoc7800());
