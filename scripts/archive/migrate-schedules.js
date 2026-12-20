@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Migrate INJA/JAIN schedule data from old per-collection format
- * to new unified bus_schedules collection in dev DB.
- *
- * Usage: node scripts/migrate-schedules.js
- *
- * - Reads from: bus_campus (production DB, read-only)
- * - Writes to:  bus_campus_dev.bus_schedules + bus_campus_dev.bus_overrides
- * - Old collections are NOT modified
- */
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 
@@ -18,7 +8,6 @@ if (!MONGO_URL) {
   process.exit(1);
 }
 
-// Transform old entry format → new entry format
 function transformEntry(doc) {
   return {
     index: doc.index,
@@ -37,7 +26,6 @@ async function main() {
   const sourceDb = client.db("bus_campus");
   const targetDb = client.db("bus_campus_dev");
 
-  // --- Read old collections ---
   const collections = {
     INJA_weekday: await sourceDb.collection("INJA_weekday").find().sort({ index: 1 }).toArray(),
     INJA_friday: await sourceDb.collection("INJA_friday").find().sort({ index: 1 }).toArray(),
@@ -50,18 +38,17 @@ async function main() {
     console.log(`  ${name}: ${docs.length} entries`);
   }
 
-  // --- Build new bus_schedules documents ---
   const schedules = [
     {
       serviceId: "campus-inja",
       patternId: "weekday",
-      days: [1, 2, 3, 4], // Mon-Thu (ISO weekday)
+      days: [1, 2, 3, 4],
       entries: collections.INJA_weekday.map(transformEntry),
     },
     {
       serviceId: "campus-inja",
       patternId: "friday",
-      days: [5], // Fri
+      days: [5],
       entries: collections.INJA_friday.map(transformEntry),
     },
     {
@@ -77,9 +64,7 @@ async function main() {
       entries: collections.JAIN_friday.map(transformEntry),
     },
   ];
-  // Note: Sat/Sun have no patterns → falls back to nonOperatingDayDisplay:"noService"
 
-  // --- Sample overrides for testing ---
   const overrides = [
     {
       serviceId: "campus-inja",
@@ -115,29 +100,23 @@ async function main() {
     },
   ];
 
-  // --- Write to dev DB ---
   const schedulesCol = targetDb.collection("bus_schedules");
   const overridesCol = targetDb.collection("bus_overrides");
 
-  // Clear existing data (dev only!)
   await schedulesCol.deleteMany({});
   await overridesCol.deleteMany({});
   console.log("\nCleared existing dev data");
 
-  // Ensure indexes
   await schedulesCol.createIndex({ serviceId: 1, patternId: 1 }, { unique: true });
   await overridesCol.createIndex({ serviceId: 1, date: 1 }, { unique: true });
   console.log("Indexes ensured");
 
-  // Insert schedules
   const schedResult = await schedulesCol.insertMany(schedules);
   console.log(`Inserted ${schedResult.insertedCount} schedule patterns`);
 
-  // Insert overrides
   const overResult = await overridesCol.insertMany(overrides);
   console.log(`Inserted ${overResult.insertedCount} overrides`);
 
-  // --- Verify ---
   console.log("\n--- Verification ---");
   const allSchedules = await schedulesCol.find().toArray();
   for (const s of allSchedules) {

@@ -13,24 +13,7 @@
  *   --layer-set-id <id>    default: the importer's and the window script's (eskara-2026)
  *
  * It only ever writes `_dev`. NODE_ENV=production or `--prod` anywhere in the
- * arguments exits before anything runs, and both steps run as child processes
- * with NODE_ENV=development: that is what makes import-eventmap-places.js
- * resolve `<name>_dev`, and eventmap-window.js is never handed `--prod`.
- *
- * The import passes `--delete-missing`, so `_dev` mirrors the sheet exactly. A
- * dev database left behind by an earlier rehearsal is a stale subset (54 of 77
- * places on 2026-10-09), and a partial revive looks like a rendering bug.
- *
- * What a revive does not bring back:
- * - Only a local server reads `_dev`. Beta and TestFlight builds call
- *   api.skkuverse.com, which reads production. Point a dev build at the local
- *   server with EXPO_PUBLIC_BASE_URL
- *   (docs/how-to/run-the-server-locally.md).
- * - The home layout, campus banners and mini-app registry are datasets in the
- *   content database, not eventmap data. Restore them in `_dev` with
- *   `npm run data` (docs/how-to/edit-runtime-data.md).
- * - The app hides festival layers unless its festival gate is open
- *   (`__DEV__ || beta`, or FESTIVAL_OVERRIDE in skkuverse-app).
+ * arguments exits before anything runs.
  */
 const { spawnSync } = require("child_process");
 const path = require("path");
@@ -46,7 +29,6 @@ function takeValue(argv, i, flag) {
   return value;
 }
 
-/** The two child invocations, or a throw if the request could touch production. */
 function planSteps(argv, env) {
   if (env.NODE_ENV === "production") {
     throw new Error("refusing: NODE_ENV=production. This script only writes the _dev databases.");
@@ -67,7 +49,6 @@ function planSteps(argv, env) {
   const layerSet = layerSetId ? ["--layer-set-id", layerSetId] : [];
   return [
     ["import-eventmap-places.js", "--file", file, ...layerSet, "--delete-missing"],
-    // eventmap-window.js validates --minutes itself (it rejects 1e2, -5, …).
     ["eventmap-window.js", "open", "--minutes", minutes, ...layerSet],
   ];
 }

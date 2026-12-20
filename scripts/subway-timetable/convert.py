@@ -1,22 +1,7 @@
 #!/usr/bin/env python3
-"""Build the subway timetables, one file per part of the `subway-timetables` dataset
-(docs/how-to/update-subway-timetables.md; ADR 0013, D3). The server reads the stored
-dataset; `npm run data` is its only writer and checks every file with the server's own schema and coverage rule.
+"""Build the subway timetables, one file per part of the `subway-timetables` dataset.
 
-When to rerun:
-
-    - Korail publishes a new 1호선 timetable (a 사업계획변경 신고, usually with a new semester or a
-      timetable change notice on korail.com). Update KORAIL_WEEKDAY_URL, KORAIL_HOLIDAY_URL and
-      KORAIL_REVISION below to the new files, then rerun. The same for a new 수인분당선 file
-      (KORAIL_K1_URL, KORAIL_K1_REVISION; Korail publishes two or three a year).
-    - Seoul Metro changes the 2/3/4/8호선 timetable (a 열차운행시각 조정 notice). Rerun; the Seoul API
-      already serves the new table. `--line 2` (repeatable) rebuilds one line only.
-    - 신분당선 posts a new 역별 열차시각표 (all_kor.zip; a reversal of the 2026-10 speed cut would bring one).
-      Update SHINBUNDANG_FILES, SHINBUNDANG_PLAN and SHINBUNDANG_REVISION to the new edition, then rerun.
-    - A served station or one of its upstream or watched stations changes (the line's entry in LINES:
-      its stations and served platforms).
-
-How to rerun (from the repository root; docs/how-to/update-subway-timetables.md):
+How to rerun (from the repository root):
 
     npm run data -- pull subway-timetables
     python3 -I scripts/subway-timetable/convert.py --out .data/dev/subway-timetables/parts [--line 2]
@@ -24,19 +9,16 @@ How to rerun (from the repository root; docs/how-to/update-subway-timetables.md)
     npm run data -- push subway-timetables --note "Seoul Metro 2026-11 timetable"
 
 then the same against production with --prod, from a production pull. `--out` is required: the converter writes
-only into the pulled directory, and a rebuild of one source or line leaves the other files as pulled. The push
-reports each table as unchanged, changed, added or removed, and stores only the changed ones.
+only into the pulled directory, and a rebuild of one source or line leaves the other files as pulled.
 
 --seoul-rows scripts/subway-timetable/seoul-rows reads each Seoul answer saved there (<STATION_CD>.json, the fields the
 converter reads, one row per line) and saves each one it has to fetch; --seoul-keep-pulled keeps the stop times of the
 stations a pulled Seoul table already lists, rebuilt as the rows the API would answer, and calls only for the others.
-Together they add a station to a line without calling for the stations it had: 사당, 금정 and the stretches around them
-were added so (2026-10-25), their answers committed under seoul-rows/. A new Seoul Metro timetable needs neither option.
 
-The Seoul part reads SEOUL_OPENAPI_GENERAL_KEY from the environment, and no other variable; no service
-reads that key. `--only korail` needs no key. `--korail-weekday FILE` and `--korail-holiday FILE` read local
+The Seoul part reads SEOUL_OPENAPI_GENERAL_KEY from the environment, and no other variable.
+`--only korail` needs no key. `--korail-weekday FILE` and `--korail-holiday FILE` read local
 copies of the two 1호선 Korail URLs instead of downloading them, `--korail-k1 FILE` of the 수인분당 one,
-`--shinbundang-zip FILE` of all_kor.zip. Only the Seoul part needs the key.
+`--shinbundang-zip FILE` of all_kor.zip.
 
 What it writes, one file per operator line and day type, named by its part key (<operator>-<line>-<dayType>):
 
@@ -45,58 +27,26 @@ What it writes, one file per operator line and day type, named by its part key (
     S1-{2,3,4,8}-{weekday,saturday,holiday}.json               2/3/4/8호선, SearchSTNTimeTableByIDService
     DX-D1-weekday.json, DX-D1-holiday.json                     신분당선, the operator's per-station PDFs
 
-A rebuilt Seoul table whose trains equal the pulled file's keeps the pulled revision (keep_revision), so it pushes
-as unchanged.
-
-Each file lists the trains that stop at one of its line's served platforms (LINES) with their stops among
-the covered stations, in travel order. A line covers every station between its served platforms and, on each side,
-far enough that every train is in view for at least 10 minutes before it reaches a served platform, or from where it
-starts (ADR 0017, D6): a gap in the covered stations is a stretch where the tracker
-loses a train, and on lines that report no departure it holds the train at the last station it saw, late.
 Times are seconds after 00:00 of the service day. A clock time before SERVICE_DAY_START (03:00)
 belongs to the previous service day and gets 86400 added, so 00:13:30 is 87210; Seoul already writes
 those as 24:13:30. Either way the times must then increase along the train, or the run fails.
 
 Rules taken from the data (checked on the 2026-08-28 Korail files and the 2026-10-16 Seoul tables):
 
-    - Train numbers keep their digits, zero-padded to four: K602 -> 0602, S418 -> 0418,
-      K4302 -> 4302, K1902 -> 1902, and the Seoul timetable's Korail-run 3호선 3024K -> 3024.
     - Korail: a station is a stop when its arrival row has a time. The origin has only a departure,
       the terminus only an arrival. A departure-row time without an arrival mid-route is a pass:
       only express trains pass a covered station. A local may pass an uncovered one: on the 2026-08-28
       경인 sheets most trains pass 마전, far north of every covered station.
-    - Korail destinations: the 종착역 row writes the underground platforms of the Seoul Metro section
-      short (1지청 for 청량리, 지하서 for 서울); each is written as the train map and the Seoul API
-      write it (KORAIL_ABBREVIATIONS), any other name must be in KORAIL_TERMINI, and a name in neither
-      fails the run. The tracker reads a train's direction off its destination.
     - Korail express: train numbers 1000-1999 (the K19xx 급행; the 서울급행 sheet holds only those).
-      A train with a pass outside that range fails the run.
     - 수인분당선: the sheets 평일상행/평일하행/휴일상행/휴일하행 of one file, Saturday counting as 휴일. The
-      xlsx writes 인천 as 신인천 and 수원 as 신수원. Its express is K63xx, and an express that passes a
-      covered station from 왕십리 to 죽전 fails the run: on 2026-08-22 every 분당 express stops at each of them
-      and passes 보정, 구성 and 신갈.
-    - Seoul express: EXPRESS_YN "G" is 일반, "D" is 급행; any other value fails the run. Every
-      2026-10-16 row was "G". ARRIVETIME or LEFTTIME "00:00:00" means none (the origin or terminus);
-      the one mid-route hole of 2026-10-17 is filled from SEOUL_ARRIVAL_FIXES.
-    - Seoul joins one train across the line's station codes by its normalized number, within one
-      WEEK_TAG and INOUT_TAG. A number that appears twice at one station is split into runs by time
-      continuity: each row joins the run of the same number that left an earlier station at most
-      MAX_HOP_SECONDS before it. No number repeated on 2026-10-16.
-    - 2호선: INOUT_TAG 1 is 내선순환 (up). The API and the timetable name nearly every circle trip 성수 in
-      both directions, so a 성수 destination is written as 내선순환 or 외선순환 by direction, as the train
-      map writes it; real termini (신도림, 삼성, ...) stay named. A 성수지선 or 신정지선 number (15xx-17xx,
-      55xx-57xx) fails the run: no covered station sees a branch train.
-    - No destination names trains of both directions (check_one_direction), except one the line declares
-      with its evidence: the tracker reads a train's direction off its destination.
-    - 신분당선: the PDFs give each station's minutes per direction and no train numbers. Runs are chained
-      station to station with no overtaking (shinbundang_chain), get arrival = departure = the minute, and
-      are numbered 1002, 1004, ... up and 1001, 1003, ... down in order of their first time. A minute marked
+      xlsx writes 인천 as 신인천 and 수원 as 신수원. Its express is K63xx.
+    - Seoul express: EXPRESS_YN "G" is 일반, "D" is 급행. ARRIVETIME or LEFTTIME "00:00:00" means none
+      (the origin or terminus).
+    - 2호선: INOUT_TAG 1 is 내선순환 (up).
+    - 신분당선: the PDFs give each station's minutes per direction and no train numbers. A minute marked
       (정자) belongs to a run that ends at 정자, whose arrival there is derived from the segment's most
       common run time, because 정자's page leaves it out. The termini's pages list no arrivals, so through
       runs end at 광교중앙 or 논현.
-
-Only the standard library is used (zipfile and xml.etree read the xlsx, zlib and re the PDFs). The API key is never printed:
-failures name only the station code, the tags and the HTTP status or API result code.
 """
 
 import argparse
@@ -133,13 +83,9 @@ MAX_HOP_SECONDS = 600
 
 # Arrivals the Seoul API leaves out mid-route, keyed by (STATION_CD, WEEK_TAG, INOUT_TAG, TRAIN_NO, LEFTTIME). On
 # 2026-10-17 it answered 3305 at 교대 (0330) on Saturdays with ARRIVETIME 00:00:00, though the train starts at 구파발
-# (0310); its holiday row, identical to the Saturday table everywhere else, reads 21:08:00. A key that no longer
-# matches is printed, so the entry can go once the API is fixed.
+# (0310); its holiday row, identical to the Saturday table everywhere else, reads 21:08:00.
 SEOUL_ARRIVAL_FIXES = {("0330", "2", "2", "3305", "21:08:30"): "21:08:00"}
 
-# KRIC code (운영기관_역사_코드정보, 2022-08-26; 명학 and 안양 as in the 2026-05-11 list, 관악 to 회기 as in the 2026-07-11
-# list) and the Korail xlsx short name, south to north: 병점, ten minutes before 성균관대 for the 급행 too, through 금정 and
-# the underground Seoul Metro section (S1-1-150 서울역 to S1-1-158 청량리) to 회기, ten minutes before 종로5가 southbound.
 LINE1_STATIONS = (
     ("KR-1-P157", "병점"),
     ("KR-1-1715", "세류"),
@@ -178,8 +124,6 @@ LINE1_STATIONS = (
     ("KR-1-123", "회기"),
 )
 
-# KRIC code and the Seoul STATION_CD (SearchSTNBySubwayLineInfo, 2026-10-25), north to south: 수유, ten minutes before 혜화
-# southbound, through 사당 and the Korail section from 선바위 (KR-4-435) to 상록수, ten minutes before 금정 northbound.
 # The Seoul timetable writes a Korail train K4302 and the Seoul Metro stations 4302: the same train (it leaves 금정
 # 05:18:30 and reaches 서울역 05:59:30 in the 2026-10 weekday tables).
 LINE4_STATIONS = (
@@ -198,14 +142,6 @@ KORAIL_TERMINI = frozenset((
 # S1-1-150 서울역), which the train map and the Seoul API write as 청량리 and 서울.
 KORAIL_ABBREVIATIONS = {"1지청": "청량리", "지하서": "서울"}
 
-# One entry per line. Keys:
-#   line, operator     the file's line and operator, which the server matches to a platform id
-#   file               the output name before -<day type>.json
-#   source             korail (an xlsx per day type) or seoul (SearchSTNTimeTableByIDService)
-#   stations           (KRIC code, Korail short name or Seoul STATION_CD) in the order the file lists them
-#   up_order           "listed" when up trains travel the stations in that order, "reversed" otherwise
-#   served             the platforms a train must stop at to be written
-#   termini, abbreviations, is_express   Korail only: see korail_destination and korail_train
 LINE1 = {
     "line": "1",
     "operator": "KR",
@@ -213,8 +149,6 @@ LINE1 = {
     "stations": LINE1_STATIONS,
     "up_order": "listed",
     "served": ("KR-1-P153", "KR-1-P149", "S1-1-154"),
-    # 구로 ends trains from 병점 northbound and from 회기 southbound, 서울 underground ones from 회기 and the 서울급행 at
-    # ground level from 병점 (2026-08-28 weekday file); every number is even up and odd down, so the tracker reads parity.
     "two_direction_destinations": ("구로", "서울"),
     "termini": KORAIL_TERMINI,
     "abbreviations": KORAIL_ABBREVIATIONS,
@@ -231,16 +165,9 @@ LINE4 = {
     "stations": LINE4_STATIONS,
     "up_order": "reversed",
     "served": ("S1-4-420", "S1-4-433", "KR-4-443"),
-    # The last Korail trains end at 금정 from both sides (K4706 up from 오이도, K4335 down from 사당, weekday 2026-10-25),
-    # and a Saturday train ends at 사당 northbound (4684) besides the southbound short turns; every line 4 number at the
-    # covered stations is even up and odd down (2026-10-25 tables), so the tracker reads their parity.
     "two_direction_destinations": ("금정", "사당"),
 }
 
-# KRIC code and the Seoul STATION_CD (SearchInfoBySubwayNameService, 2026-10-17 and 2026-10-18), in line order: 건대입구
-# (212) to 구로디지털단지 (232), ten minutes before 사당 on the outer circle; 내선순환 (up) runs in this order. 성수 (211), one
-# station further, stays out: every 내선 trip that reaches 잠실 starts there, and an outer-circle trip starts its lap
-# there under the number it reaches 잠실 with an hour later, so a sighting there would read as that trip having passed.
 LINE2 = {
     "line": "2",
     "operator": "S1",
@@ -254,10 +181,8 @@ LINE2 = {
     "circle_labels": {"up": "내선순환", "down": "외선순환"},
     # 성수지선 and 신정지선 trips, which never stop in these windows.
     "branch_trains": ((1500, 1799), (5500, 5799)),
-    # The last trips of both circles end at 삼성 (2520 inner and 2517 outer, weekday 2026-10-17).
     "two_direction_destinations": ("삼성",),
 }
-# 압구정 (326), ten minutes before 양재 toward 오금, to the 오금 terminus (342); up runs toward 대화, against this order.
 LINE3 = {
     "line": "3",
     "operator": "S1",
@@ -266,11 +191,8 @@ LINE3 = {
     "up_order": "reversed",
     "served": ("S1-3-332", "S1-3-334", "S1-3-340"),
 }
-# 장자호수공원 to the 모란 terminus, in line order: about ten minutes of running before 잠실 and from 모란 to 복정; up runs
-# toward 별내, against this order. North of 천호 and at 남위례 (opened after the numbering) the KRIC code and the
-# STATION_CD differ: KRIC writes 장자호수공원 GU-8-2808 (구리도시공사) and 암사역사공원 S1-8-2809, the STATION_CDs are 2809
-# and 2810. 산성 to 모란 are written as S1-8-<STATION_CD> (2822 to 2827, SearchInfoBySubwayNameService 2026-11-10), as every
-# Seoul Metro station of the line from 천호 on is; the KRIC list itself was not read for them, and 남위례's 2828 follows 모란's 2827.
+# North of 천호 and at 남위례 (opened after the numbering) the KRIC code and the STATION_CD differ: KRIC writes
+# 장자호수공원 GU-8-2808 (구리도시공사) and 암사역사공원 S1-8-2809, the STATION_CDs are 2809 and 2810.
 LINE8 = {
     "line": "8",
     "operator": "S1",
@@ -286,10 +208,6 @@ LINE8 = {
     "up_order": "reversed",
     "served": ("S1-8-2815", "S1-8-2817", "S1-8-2818", "S1-8-2821"),
 }
-# KRIC code (2026-05-11 list) and the xlsx short name, in line order: 왕십리 (K210), where most trains to 도곡 start,
-# through 도곡 and 정자 to 기흥 (K237), the express's first stop south of 죽전, about twelve minutes before 정자 for a
-# local and an express alike. 청량리 (K209) stays out: no position row named it on 2026-10-18, and the few trains from
-# it are in view from 왕십리 for fourteen minutes. Up runs toward 왕십리/청량리, against this order.
 LINEK1 = {
     "line": "K1",
     "operator": "KR",
@@ -339,7 +257,7 @@ LINEK1 = {
     "sheets": {"weekday": ("평일상행", "평일하행"), "holiday": ("휴일상행", "휴일하행")},
 }
 # KRIC code (2026-05-11 list) and the page title of the operator's per-station PDF, which is the KRIC name without its
-# parenthesized suffix, in line order. Up runs toward 신사, against this order.
+# parenthesized suffix, in line order.
 LINED1 = {
     "line": "D1",
     "operator": "DX",
@@ -364,7 +282,6 @@ LINED1 = {
     ),
     "up_order": "reversed",
     "served": ("DX-D1-4307", "DX-D1-4308", "DX-D1-4312", "DX-D1-D13", "DX-D1-4318"),
-    # The weekday PDF ends one 신사-bound run at 정자 (광교 10:18), besides four 광교-bound ones.
     "two_direction_destinations": ("정자",),
 }
 LINES = (LINE1, LINEK1, LINE2, LINE3, LINE4, LINE8, LINED1)
@@ -375,7 +292,6 @@ def station_codes(line):
 
 
 def travel_order(line, direction):
-    """The line's KRIC codes in the order a train of that direction reaches them."""
     codes = station_codes(line)
     forward = (direction == "up") == (line["up_order"] == "listed")
     return codes if forward else codes[::-1]
@@ -389,8 +305,6 @@ class ConvertError(Exception):
     pass
 
 
-# ---------------------------------------------------------------- shared rules
-
 def normalize_train_no(raw):
     """K602 -> 0602, S418 -> 0418, K4302 -> 4302, 1906 -> 1906, and the Seoul timetable's Korail-run 3024K -> 3024."""
     match = re.fullmatch(r"\s*(?:[A-Z]*(\d{1,4})|(\d{4})K)\s*", raw or "")
@@ -400,7 +314,6 @@ def normalize_train_no(raw):
 
 
 def service_seconds(clock_seconds):
-    """Seconds after 00:00 of the service day: a clock time before 03:00 belongs to the previous day."""
     return clock_seconds + DAY if clock_seconds < SERVICE_DAY_START else clock_seconds
 
 
@@ -427,7 +340,6 @@ def stop_time(stop):
 
 
 def validate_train(train, served, label):
-    """The train stops at a served station (one KRIC code or several), and its times increase along its stops."""
     served = (served,) if isinstance(served, str) else tuple(served)
     if not any(stop["station"] in served for stop in train["stops"]):
         raise ConvertError("%s: train %s (%s) has no stop at %s" % (label, train["trainNo"], train["direction"], " or ".join(served)))
@@ -450,8 +362,6 @@ def sort_trains(trains):
 
 
 def check_one_direction(trains, label, line):
-    """No destination names trains of both directions, except one the line declares: the tracker reads a train's
-    direction off its destination (toDirectionByDestination)."""
     by_direction = {d: {t["destination"] for t in trains if t["direction"] == d} for d in ("up", "down")}
     both = sorted(by_direction["up"] & by_direction["down"] - set(line.get("two_direction_destinations", ())))
     if both:
@@ -467,8 +377,6 @@ def check_unique(trains, label, allow_split):
         seen[key] = True
 
 
-# ---------------------------------------------------------------- xlsx
-
 def column_index(ref):
     letters = re.match(r"[A-Z]+", ref).group(0)
     index = 0
@@ -478,7 +386,6 @@ def column_index(ref):
 
 
 def read_workbook(data):
-    """{sheet name: {row number: {column index: str | float}}} from xlsx bytes, cached values only."""
     import io
 
     archive = zipfile.ZipFile(io.BytesIO(data))
@@ -515,10 +422,7 @@ def read_workbook(data):
     return sheets
 
 
-# ---------------------------------------------------------------- Korail
-
 def korail_code(name, where, line=LINE1):
-    """The KRIC code of a covered short name, None for an uncovered station; refuses a near miss."""
     names = {short: code for code, short in line["stations"]}
     if name in names:
         return names[name]
@@ -569,7 +473,6 @@ def sheet_direction(sheet):
 
 
 def korail_direction(station_rows, sheet, line=LINE1):
-    """up when the block lists the covered stations in up travel order, down when in down travel order."""
     codes = [code for _, _, code in station_rows if code is not None]
     if not any(code in line["served"] for code in codes):
         raise ConvertError("%s: no row of a served station (%s)" % (sheet, ", ".join(line["served"])))
@@ -592,7 +495,6 @@ def korail_direction(station_rows, sheet, line=LINE1):
 
 
 def korail_train(rows, sheet, column, station_rows, direction, line=LINE1):
-    """One train column as a train with its stops at covered stations, or None if it stops at no served station."""
     where = "%s column %d" % (sheet, column + 1)
     raw_no = rows[4][column]
     try:
@@ -643,7 +545,6 @@ def korail_train(rows, sheet, column, station_rows, direction, line=LINE1):
 
 
 def korail_destination(name, where, line=LINE1):
-    """The name the train map and the Seoul API write for a Korail 종착역; refuses a name in neither table."""
     abbreviations = line["abbreviations"]
     if name in abbreviations:
         return abbreviations[name]
@@ -664,7 +565,6 @@ def korail_sheet_selected(line, sheet, day_type):
 
 
 def korail_trains(sheets, line=LINE1, day_type=None):
-    """Every train of the selected sheets that stops at a served station."""
     trains = []
     for sheet, rows in sheets.items():
         if not korail_sheet_selected(line, sheet, day_type):
@@ -689,13 +589,7 @@ def korail_trains(sheets, line=LINE1, day_type=None):
     return trains
 
 
-# ---------------------------------------------------------------- Seoul
-
 def seoul_trips(rows_by_station, direction, line=LINE4):
-    """Join one direction's station rows into trains, by normalized number and time continuity.
-
-    rows_by_station: [(KRIC code, [API row, ...])] in the order the API was asked, any order.
-    """
     order = travel_order(line, direction)
     candidates = []
     for code, rows in rows_by_station:
@@ -760,7 +654,6 @@ def seoul_trips(rows_by_station, direction, line=LINE4):
 
 
 def seoul_fetch(key, code, week, inout):
-    """Every row of one station, day type and direction, paged by SEOUL_PAGE."""
     rows = []
     start = 1
     label = "station %s WEEK_TAG %s INOUT_TAG %s" % (code, week, inout)
@@ -795,7 +688,6 @@ def seoul_fetch(key, code, week, inout):
 
 
 def with_arrival_fixes(rows, station_cd, week, inout):
-    """The rows with each SEOUL_ARRIVAL_FIXES arrival filled in where the API wrote 00:00:00."""
     fixed = []
     for row in rows:
         key = (station_cd, week, inout, row.get("TRAIN_NO"), row.get("LEFTTIME"))
@@ -809,7 +701,6 @@ SEOUL_ROW_FIELDS = ("TRAIN_NO", "ARRIVETIME", "LEFTTIME", "SUBWAYENAME", "EXPRES
 
 
 def render_saved_rows(saved):
-    """A station's saved answers, one row per line, so a rerun's diff shows the rows that changed."""
     answers = []
     for tag in sorted(saved["answers"]):
         answer = saved["answers"][tag]
@@ -820,8 +711,6 @@ def render_saved_rows(saved):
 
 
 def saved_fetch(directory, fetch, today):
-    """fetch(code, week, inout) that reads an answer saved in directory, <STATION_CD>.json, and saves one it had to
-    fetch, with only the fields the converter reads, so a rerun over the same stations calls nothing."""
     def read(code, week, inout):
         path = os.path.join(directory, "%s.json" % code)
         try:
@@ -849,8 +738,6 @@ def clock_text(seconds):
 
 
 def pulled_rows(table, line):
-    """{(STATION_CD, INOUT_TAG): rows} for each station the pulled table lists, as the Seoul API would answer them for its
-    trains: what --seoul-keep-pulled keeps instead of calling again."""
     station_cd = dict(line["stations"])
     inout = dict(SEOUL_INOUT)
     circle_labels = set(line.get("circle_labels", {}).values())
@@ -876,10 +763,7 @@ def seoul_trains(fetch, week, line=LINE4):
     return trains
 
 
-# ---------------------------------------------------------------- PDF (신분당선)
-
-# 신분당선 역별 열차시각표 (all_kor.zip on shinbundang.co.kr): one PDF per day type, a page per station in route
-# order. 기본계획번호 SBL4020, 적용기간 from 2026-09-28, printed after the speed cut from 90 to 80 km/h.
+# 신분당선 역별 열차시각표 (all_kor.zip on shinbundang.co.kr): one PDF per day type, a page per station in route order.
 SHINBUNDANG_ZIP_URL = "https://www.shinbundang.co.kr/util/download.jsp?fPath=/files/notice/&fName=all_kor.zip"
 SHINBUNDANG_PLAN = "SBL4020"
 SHINBUNDANG_REVISION = "2026-09-28"
@@ -949,7 +833,6 @@ def pdf_stream(objects, number, what):
 
 
 def pdf_pages(objects):
-    """Page object numbers in page order."""
     catalogs = [n for n, (head, _) in objects.items() if re.search(rb"/Type\s*/Catalog\b", head)]
     if len(catalogs) != 1:
         raise ConvertError("PDF: %d catalogs" % len(catalogs))
@@ -970,7 +853,6 @@ def pdf_pages(objects):
 
 
 def pdf_cmap(text, where):
-    """A ToUnicode CMap with two-byte codes as {code: text}."""
     if re.findall(r"<([0-9A-Fa-f]+)>\s*<[0-9A-Fa-f]+>\s*endcodespacerange", text) != ["0000"]:
         raise ConvertError("%s: the ToUnicode CMap does not use two-byte codes" % where)
     cmap = {}
@@ -1025,7 +907,6 @@ def pdf_page_fonts(objects, page):
 
 
 def pdf_literal(content, i):
-    """The bytes of the literal string that opens at content[i], and the index after it."""
     out = bytearray()
     depth = 0
     i += 1
@@ -1055,7 +936,6 @@ def pdf_literal(content, i):
 
 
 def pdf_tokens(content):
-    """(kind, value) tokens of a content stream: str (bytes), num, name, op, and [ ] as op."""
     i = 0
     while i < len(content):
         c = content[i:i + 1]
@@ -1092,7 +972,6 @@ def pdf_tokens(content):
 
 
 def pdf_text_runs(objects, page):
-    """(x, y, text) of every string a page shows, at the text matrix's origin when it is shown."""
     fonts = pdf_page_fonts(objects, page)
     head = objects[page][0]
     contents = re.search(rb"/Contents\s*\[?\s*((?:\d+\s+\d+\s+R\s*)+)\]?", head)
@@ -1170,11 +1049,8 @@ def pdf_rows(runs):
 
 
 def shinbundang_page(runs, where):
-    """One station page: {"title", "plan", "from", "days", "columns": {"신사방면" | "광교방면": [(seconds, short turn)]}}.
-
-    The page heads a table with 신사방면, 시 and 광교방면; each row below holds an hour in the 시 column and that
-    hour's minutes in each direction's column, a minute followed by (정자) for a train that ends at 정자.
-    """
+    """The page heads a table with 신사방면, 시 and 광교방면; each row below holds an hour in the 시 column and that
+    hour's minutes in each direction's column, a minute followed by (정자) for a train that ends at 정자."""
     rows = pdf_rows(runs)
     joined = ["".join(text for _, text in cells) for _, cells in rows]
     page = "".join(joined)
@@ -1233,13 +1109,6 @@ def shinbundang_page(runs, where):
 
 
 def shinbundang_chain(pages, direction, line=LINED1):
-    """Join one direction's per-station times into runs, in travel order, with no overtaking.
-
-    Each open run takes the earliest unclaimed time at the next station that is at least SHINBUNDANG_MIN_HOP after
-    its last one; a time no run takes starts a run, which only the line's first station and SHINBUNDANG_ENTRIES may
-    do. A run marked (정자) ends at 정자, which its page does not list: it arrives there one segment time after its
-    last time, the most common time of the runs that make that segment. Returns [[(KRIC code, seconds, listed)]].
-    """
     column = SHINBUNDANG_COLUMNS[direction]
     order = travel_order(line, direction)
     pages_by_code = dict(zip(station_codes(line), pages))
@@ -1302,7 +1171,6 @@ def shinbundang_chain(pages, direction, line=LINED1):
 
 
 def shinbundang_pages(data, day_type, line=LINED1):
-    """The station pages of one day type's PDF, checked against the line's stations, edition and day type."""
     objects = pdf_objects(data)
     name = SHINBUNDANG_FILES[day_type][0]
     pages = [shinbundang_page(pdf_text_runs(objects, page), "%s page %d" % (name, index + 1)) for index, page in enumerate(pdf_pages(objects))]
@@ -1310,8 +1178,6 @@ def shinbundang_pages(data, day_type, line=LINED1):
 
 
 def check_shinbundang_pages(pages, day_type, line=LINED1):
-    """The pages, when their titles are the line's KRIC names in route order and each is the edition and day type
-    SHINBUNDANG_FILES expects; refuses them otherwise."""
     name, days = SHINBUNDANG_FILES[day_type]
     titles = [page["title"] for page in pages]
     expected = [title for _, title in line["stations"]]
@@ -1324,8 +1190,6 @@ def check_shinbundang_pages(pages, day_type, line=LINED1):
 
 
 def shinbundang_trains(pages, line=LINED1):
-    """Every run of both directions as a train: arrival and departure at each listed minute, numbered per direction
-    in order of its first time with the direction's parity, to its terminus or, marked (정자), to 정자."""
     trains = []
     for direction in ("up", "down"):
         order = travel_order(line, direction)
@@ -1362,8 +1226,6 @@ def clock(seconds):
     return "%02d:%02d" % (seconds // 3600, seconds % 3600 // 60)
 
 
-# ---------------------------------------------------------------- output
-
 def timetable(kind, ref, revision, operator, line, day_type, stations, trains):
     return {
         "source": {"kind": kind, "ref": ref, "revision": revision},
@@ -1380,7 +1242,6 @@ def render(document):
 
 
 def keep_revision(path, document):
-    """A rerun over unchanged trains keeps the file's revision, so the output is byte-identical."""
     try:
         with open(path, encoding="utf-8") as handle:
             existing = json.load(handle)
@@ -1392,7 +1253,6 @@ def keep_revision(path, document):
 
 
 def part_key(document):
-    """The table's key in the subway-timetables dataset, which `npm run data` keys its part by (toTimetableKey)."""
     return "%s-%s-%s" % (document["operator"], document["line"], document["dayType"])
 
 

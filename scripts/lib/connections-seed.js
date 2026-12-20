@@ -1,10 +1,3 @@
-/**
- * The building connections (연결통로) that scripts/seed-connections.js writes,
- * and the document it writes for each once both buildings' skkuIds are looked
- * up by name. Kept apart from the script so a test can run them through the
- * server's read schema (connectionEnds in
- * src/building/catalog/building-catalog.schema.ts) without a database.
- */
 const CONNECTIONS = [
   { a: "법학관",       aFloor: { ko: "2층", en: "2F" },  b: "수선관",       bFloor: { ko: "3층", en: "3F" } },
   { a: "수선관",       aFloor: { ko: "1층", en: "1F" },  b: "수선관(별관)",  bFloor: { ko: "1층", en: "1F" } },
@@ -19,7 +12,6 @@ const CONNECTIONS = [
   { a: "600주년기념관", aFloor: { ko: "지하2층", en: "B2" }, b: "국제관", bFloor: { ko: "1층", en: "1F" } },
 ];
 
-/** The connection document for one row, given the skkuIds of its two ends. */
 function toConnectionDoc(conn, aId, bId) {
   return {
     campus: "hssc",

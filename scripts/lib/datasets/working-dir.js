@@ -1,17 +1,3 @@
-/**
- * The directory `npm run data -- pull` writes for a parted dataset and `push`
- * reads (ADR 0013, D1):
- *
- *   .data/<dev|prod>/<dataset>/working.json
- *     { "dataset", "target": "dev" | "prod", "baseRevision", "pulledAt", "manifest" }
- *   .data/<dev|prod>/<dataset>/parts/<key>.json   each part's data
- *
- * `working.json` plays the working file's role (working-file.js): the revision
- * a push is based on, and the database it may go back to. A push reads every
- * `*.json` under `parts/` and keys each by the dataset's `keyOf`, not by its
- * file name, so a converter may write the files under any name. `/.data/` is
- * git-ignored: the stored dataset is the source of truth.
- */
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -27,7 +13,6 @@ function writeWorking(dir, { dataset, target, baseRevision, pulledAt, manifest }
   fs.writeFileSync(path.join(dir, WORKING), `${JSON.stringify({ dataset, target, baseRevision, pulledAt, manifest }, null, 2)}\n`);
 }
 
-/** Replaces the directory's parts with `parts` (`{ key, data }`), one `<key>.json` each, and writes `working`. */
 function writeWorkingDir(dir, working, parts) {
   const partsDir = path.join(dir, PARTS);
   fs.rmSync(partsDir, { recursive: true, force: true });
@@ -39,7 +24,6 @@ function writeWorkingDir(dir, working, parts) {
   writeWorking(dir, working);
 }
 
-/** Every `*.json` directly in `dir`, by name, as `{ file, data }`; throws naming a file that is not JSON. */
 function readPartFiles(dir) {
   if (!fs.existsSync(dir)) throw new Error(`no directory at ${dir}`);
   const names = fs
@@ -57,7 +41,6 @@ function readPartFiles(dir) {
   });
 }
 
-/** `{ working, files }` of the directory at `dir`; throws naming what is wrong with it. */
 function readWorkingDir(dir) {
   const file = path.join(dir, WORKING);
   if (!fs.existsSync(file)) throw new Error(`no working directory at ${dir}: run \`pull\` first`);

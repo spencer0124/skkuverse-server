@@ -1,47 +1,13 @@
-/**
- * Pure parse/build/diff for the committed shuttle timetables.
- *
- * Kept separate from set-campus-schedule.js so this module stays importable by
- * jest without inheriting argv parsing, dotenv or process.exit — the same split
- * map-places-file.js has from import-eventmap-places.js. Requiring this file
- * has no side effects and it never opens a connection.
- *
- * Each timetable lives in a file under scripts/data/ (campus-schedule.json for
- * 인자셔틀, commute-schedule.json for 통학셔틀), which is the single source of
- * truth for what bus_schedules is supposed to contain for its services. It is a
- * committed file rather than a script constant so that a semester change is a
- * reviewable git diff, and so a wrong timetable can be reverted rather than
- * re-typed.
- *
- * A file declares its own route types: they are the join key with the app's
- * badges, and each shuttle has different ones.
- */
 const moment = require("moment-timezone");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * Sort key for entries: time ascending, then the file's declared route-type
- * order at the same time. Not cosmetic — the diff in diffEntries is keyed on
- * (time, routeType), and a stable declared order is what lets the reader trust
- * that a `-` line and a `+` line at the same minute are really two different
- * buses.
- */
 function entryRank(entry, routeTypes) {
   const routeRank = String(routeTypes.indexOf(entry.routeType)).padStart(2, "0");
   return `${entry.time}#${routeRank}`;
 }
 
-/**
- * `stopTimes` lists the time at each stop of the run, in the order the bus
- * reaches them; the stop sequence itself (names, board/alight, scheduled or
- * estimated) is the service's in the stored bus-stops dataset, and
- * stopTimesMismatches (below) checks the two have the same length. `null` is a
- * time nobody knows (only allowed at an estimated stop — also checked there).
- * The first stop is where the run departs, so it must equal `time`, which
- * every client already reads.
- */
 function checkStopTimes(entry, patternId) {
   const at = `${patternId} ${entry.time}`;
   const { stopTimes } = entry;
@@ -70,11 +36,6 @@ function entryKey(entry) {
   return `${entry.time}|${entry.routeType}`;
 }
 
-/**
- * Validates the raw file and returns it. Every failure throws — an ops script
- * must not paper over a malformed timetable, because the failure it would
- * produce instead is a wrong departure time on a live screen.
- */
 function parseTimetableFile(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("timetable must be a JSON object");
@@ -139,10 +100,6 @@ function parseTimetableFile(raw) {
       }
       seenPatternKeys.add(key);
 
-      // Two patterns of one service in one file must never claim the same
-      // weekday: they share the file's range, so both would apply to every such
-      // date. ScheduleService only logs a pattern_conflict and serves one of
-      // them; the file is where the mistake can still be refused.
       const claimed = daysByService.get(serviceId) || new Set();
       for (const day of days) {
         if (claimed.has(day)) {
@@ -160,9 +117,6 @@ function parseTimetableFile(raw) {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
         throw new Error(`${patternId}: each entry must be an object`);
       }
-      // Rejected by name, not ignored. index is derived from array position by
-      // buildDocuments; a hand-written one is how you get two entries numbered
-      // 5 after an insertion, and silently accepting it would hide that.
       if ("index" in entry) {
         throw new Error(`${patternId}: entry must not carry "index" — it is derived from position`);
       }
@@ -213,12 +167,6 @@ function parseTimetableFile(raw) {
   return raw;
 }
 
-/**
- * Expands the patterns into the bus_schedules documents, one per
- * (serviceId, patternId). index is assigned here from array position, and the
- * file's range is written into every document: the engine reads it per
- * pattern, and replaceOne drops an effectiveUntil the file stops declaring.
- */
 function buildDocuments(timetable) {
   const docs = [];
   for (const pattern of timetable.patterns) {
@@ -234,7 +182,6 @@ function buildDocuments(timetable) {
           routeType: entry.routeType,
           busCount: entry.busCount,
           notes: entry.notes,
-          // Only when the file has them, so 인자셔틀 documents stay byte-identical.
           ...(entry.stopTimes ? { stopTimes: [...entry.stopTimes] } : {}),
         })),
       };
@@ -247,7 +194,6 @@ function buildDocuments(timetable) {
   return docs;
 }
 
-/** The range lines of a document diff; empty when both bounds agree. */
 function diffRange(current, target) {
   const lines = [];
   for (const field of ["effectiveFrom", "effectiveUntil"]) {
@@ -268,14 +214,6 @@ function rangesOverlap(a, b) {
   return aFrom <= bUntil && bFrom <= aUntil;
 }
 
-/**
- * Pairs of patterns that would both apply to some date: a document the file
- * writes, and one already in the database for the same service under another
- * patternId, sharing a weekday with an overlapping range. Writing either would
- * leave the engine to pick one (ScheduleService logs pattern_conflict), so the
- * tool refuses. Ranges that only meet end to end — one ending 2026-12-18, the
- * next starting 2026-12-21 — do not overlap.
- */
 function findOverlaps(targetDocs, existingDocs) {
   const targetKeys = new Set(targetDocs.map((d) => `${d.serviceId}/${d.patternId}`));
   const overlaps = [];
@@ -292,13 +230,6 @@ function findOverlaps(targetDocs, existingDocs) {
   return overlaps;
 }
 
-/**
- * Diffs two entry arrays keyed on (time, routeType) rather than position.
- *
- * Positional diffing is useless for this data: inserting a 10:10 bus shifts
- * `index` on every later entry, so a positional diff renders ten spurious
- * changes and buries the two that matter.
- */
 function diffEntries(currentEntries, targetEntries, routeTypes) {
   const current = new Map((currentEntries || []).map((e) => [entryKey(e), e]));
   const target = new Map(targetEntries.map((e) => [entryKey(e), e]));
@@ -334,21 +265,6 @@ function stopTimesMismatch(entry, sequence) {
   return unknown === -1 ? null : `no time at stop ${unknown}, which the sequence schedules`;
 }
 
-/**
- * The entries of `docs` (bus_schedules documents, or what buildDocuments makes
- * of a file) whose stop times do not follow their sequence in `sequences`, the
- * stored bus-stops dataset's `data.sequences` (service id -> route type -> the
- * stops of every run): a count other than the sequence's stops, a null where
- * the sequence schedules the stop, no stop times, or stop times for a route
- * type with no sequence. A service with no sequence whose entries carry no stop
- * times is not checked. Each as { serviceId, routeType, patternId, time,
- * message }, the message naming all four.
- *
- * Both writers run it over the served half of splitExpired: `npm run data -- push bus-stops`
- * against the target's stored timetables, and `npm run schedule` against the
- * target's stored bus-stops. It reads the sequences raw,
- * counting stops and reading `timing`, since this is CommonJS outside dist/.
- */
 function stopTimesMismatches(docs, sequences) {
   return docs.flatMap((doc) => {
     const byRouteType = sequences[doc.serviceId];
@@ -362,25 +278,10 @@ function stopTimesMismatches(docs, sequences) {
   });
 }
 
-/** `now`'s date in Seoul, the date ScheduleService resolves today by (src/bus/schedule/bus-schedule.service.ts). */
 function kstDateOf(now) {
   return moment(now).tz("Asia/Seoul").format("YYYY-MM-DD");
 }
 
-/**
- * The documents of `docs` that serve a date from today (KST) on, and the rest,
- * each with the line that says why it is not checked. It mirrors
- * isPatternInEffect in src/bus/schedule/bus-schedule.rules.ts, which serves a
- * date only while it is not after `effectiveUntil`: a pattern ending today
- * still serves today, and one with no end never stops.
- *
- * Both writers check only the served half with stopTimesMismatches:
- * `npm run schedule` never deletes a pattern, so an old semester's stays
- * stored, and checking its stop times against a new sequence length would
- * refuse both tools for good. The smart
- * view may still show it on an earlier day of this week, where the estimate
- * mapper leaves an entry that does not fit its sequence as stored.
- */
 function splitExpired(docs, now) {
   const today = kstDateOf(now);
   const isExpired = (doc) => doc.effectiveUntil !== undefined && doc.effectiveUntil < today;

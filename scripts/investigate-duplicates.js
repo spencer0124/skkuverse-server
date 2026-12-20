@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-/**
- * Investigate duplicate buildNo and verify skkuId uniqueness.
- */
 
 const axios = require("axios");
 const BASE = "https://www.skku.edu/skku/about/campusInfo/campusMap.do";
@@ -15,7 +12,6 @@ async function main() {
   const nsc = r2.data.buildItems.map((b) => ({ ...b, campusLabel: "nsc" }));
   const all = [...hssc, ...nsc];
 
-  // 1. skkuId (id) uniqueness
   const idMap = new Map();
   for (const b of all) {
     if (!idMap.has(b.id)) idMap.set(b.id, []);
@@ -36,7 +32,6 @@ async function main() {
     console.log();
   }
 
-  // 2. Duplicate buildNo analysis
   const buildNoMap = new Map();
   for (const b of all) {
     const key = b.buildNo || "(null)";
@@ -77,7 +72,6 @@ async function main() {
   console.log(`Same-campus duplicates:  ${sameCampus}`);
   console.log(`Null buildNo groups:     ${nullGroup}`);
 
-  // 3. (campus, buildNo) compound key uniqueness
   const compoundMap = new Map();
   for (const b of all) {
     const key = `${b.campusLabel}_${b.buildNo || "null"}`;
@@ -96,7 +90,6 @@ async function main() {
     }
   }
 
-  // 4. Buildings with null/empty buildNo
   const nullBuildings = all.filter((b) => !b.buildNo);
   if (nullBuildings.length > 0) {
     console.log(`\n=== Buildings with null/empty buildNo (${nullBuildings.length}) ===`);
@@ -105,7 +98,6 @@ async function main() {
     }
   }
 
-  // 5. Full building list sorted by campus+buildNo for reference
   console.log("\n=== Full building list ===");
   const sorted = [...all].sort((a, b) => {
     if (a.campusLabel !== b.campusLabel) return a.campusLabel.localeCompare(b.campusLabel);

@@ -2,39 +2,13 @@
 /**
  * Interim winter-vacation runs for the campus shuttles, 2026-12-21 to 2027-02-26.
  *
- * The school has not published this winter's timetable, so until the shuttle
- * timetables come from published data the 인자셔틀 and 자인셔틀 show last
- * winter's runs: one 인자셔틀 run at 10:00 and one 자인셔틀 run at 13:30 on every
- * weekday. A replace override serves its own runs for the whole day, so the
- * semester timetable (and its Friday hakbu runs) does not show on these dates.
- *
- * Public holidays and school rest days are skipped. An override beats both
- * (toDay in src/bus/schedule/bus-schedule.rules.ts), so one
- * written on a holiday would serve runs on a day the shuttle is closed. The
- * skipped dates come from what the server reads for them: the target's
- * public_holidays, academic_calendars and skku-rest-days dataset. A year with
- * no public_holidays document stops the run; the server would answer it from
- * rules, and this script does not.
- *
- * Each entry has the shape of scripts/data/campus-schedule.json, stopTimes
- * included, so arrival estimates and the week view treat it like a timetable
- * run. The run checks every entry against the target's stored bus-stops
- * sequences first (stopTimesMismatches in scripts/lib/campus-schedule-file.js).
- *
  * Usage:
  *   node scripts/seed-vacation-2026-winter.js --dry-run   # print, write nothing
  *   node scripts/seed-vacation-2026-winter.js             # write to the _dev databases
  *   node scripts/seed-vacation-2026-winter.js --prod      # write to the production databases
  *
- * Flags follow scripts/set-campus-schedule.js (--prod, never NODE_ENV).
- * Idempotent: replaceOne upserts on the unique {serviceId, date} index. It
- * refuses, writing nothing, when a date of the range already holds an override
- * whose content differs from what this run would write. A past date is never
- * read again, so nothing needs undoing afterwards; delete the rest when the
- * published timetable takes over.
- *
- * NOTE: every process reloads a cached week a minute after it read it
- * (WEEK_CACHE_TTL_MS), so the write is served within a minute; no restart.
+ * It refuses, writing nothing, when a date of the range already holds an
+ * override whose content differs from what this run would write.
  */
 const path = require("node:path");
 const { isDeepStrictEqual } = require("node:util");
@@ -72,7 +46,6 @@ function parseArgs(argv) {
   return args;
 }
 
-/** Same suffixing as set-campus-schedule.js resolveDbName, for the .env name `variable`. */
 function resolveDbName(variable, isProd) {
   const base = process.env[variable];
   if (!base) {
@@ -93,17 +66,11 @@ function weekdaysBetween(from, to) {
   return dates;
 }
 
-/** Mirrors toAcademicYear in src/calendar/calendar.rules.ts. */
 function academicYearOf(date) {
   const year = Number(date.slice(0, 4));
   return date.slice(5) >= ACADEMIC_YEAR_FIRST_DAY ? year : year - 1;
 }
 
-/**
- * The dates of `dates` the server treats as a public holiday or a school rest
- * day, each with why: the answer of CalendarService.dayOf over the same three
- * sources. Throws when a source the server needs is missing.
- */
 async function readClosedDays(client, names, dates) {
   const years = [...new Set(dates.map((date) => Number(date.slice(0, 4))))];
   const holidayYears = await client.db(names.bus).collection("public_holidays").find({ _id: { $in: years } }).toArray();
@@ -151,7 +118,6 @@ function buildDocuments(dates) {
 
 const keyOf = (doc) => `${doc.serviceId}/${doc.date}`;
 
-/** The stored documents of the range, and those that differ from `wanted`, including ones it would not write. */
 async function findConflicts(col, wanted) {
   const stored = await col.find({ serviceId: { $in: SERVICE_IDS }, date: { $gte: FROM, $lte: TO } }).toArray();
   const wantedByKey = new Map(wanted.map((doc) => [keyOf(doc), doc]));
@@ -221,7 +187,6 @@ async function main() {
     }
 
     if (pending.length > 0) {
-      // WHY: insert-only, so an override another writer stored after the conflict check fails the run on the unique { serviceId, date } index instead of being overwritten.
       const res = await col.bulkWrite(pending.map((doc) => ({ insertOne: { document: doc } })));
       console.log(`written    ${res.insertedCount} inserted`);
     }

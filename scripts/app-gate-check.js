@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Check the force-update gate /app/config serves against the live store listing,
- * before and after raising a minimum version (docs/how-to/raise-the-minimum-app-version.md).
+ * before and after raising a minimum version.
  *
  * Usage:
  *   npm run app-gate:check

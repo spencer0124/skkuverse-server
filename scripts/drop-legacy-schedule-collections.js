@@ -2,26 +2,13 @@
 /**
  * Drop the pre-2026-03 per-day-type schedule collections.
  *
- * Until 2026-03-08 the campus shuttle timetable lived in one collection per
- * (service, day type): INJA_weekday, JAIN_friday and so on, read through a
- * dynamic `config.mongo.collections[key]` lookup in features/bus/campus.data.js.
- * Commit 944f05b replaced all of it with bus_schedules + bus_overrides and
- * deleted that reader; the migration copied the data across but never removed
- * the originals. Nothing in src/ has read them since.
- *
- * They were harmless while they agreed with bus_schedules. The 2026-2 timetable
- * made them disagree, so they now hold a second, wrong copy of a timetable
- * somebody will eventually grep for and believe.
- *
  * Usage:
  *   node scripts/drop-legacy-schedule-collections.js --dry-run   # list, no writes
  *   node scripts/drop-legacy-schedule-collections.js             # bus_campus_dev
  *   node scripts/drop-legacy-schedule-collections.js --prod      # bus_campus
  *
  * Every run dumps each collection to __backups__/ before dropping it. The drop
- * is irreversible and these documents exist nowhere else — the 2026-03-03
- * backups in that directory predate the routeType migration, so they are not a
- * substitute.
+ * is irreversible.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -29,9 +16,6 @@ const path = require("node:path");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { MongoClient } = require("mongodb");
 
-// An explicit allowlist, never a prefix match. A regex like /^(INJA|JAIN)_/
-// would happily drop a collection somebody adds next year; this list can only
-// ever drop the eight things it names.
 const LEGACY_COLLECTIONS = [
   "INJA_weekday",
   "INJA_friday",
@@ -43,7 +27,6 @@ const LEGACY_COLLECTIONS = [
   "JAIN_friday_sorted",
 ];
 
-// The replacement must be provably in place before the original goes.
 const REPLACEMENT = "bus_schedules";
 const EXPECTED_REPLACEMENT_DOCS = 4;
 
@@ -85,9 +68,6 @@ async function main() {
     const db = client.db(dbName);
     const present = new Set((await db.listCollections().toArray()).map((c) => c.name));
 
-    // Guard: never drop the old copy unless the new one is healthy. If
-    // bus_schedules is missing or short, these collections may be the only
-    // surviving timetable and dropping them would destroy it.
     if (!present.has(REPLACEMENT)) {
       throw new Error(`${REPLACEMENT} does not exist in ${dbName} — refusing to drop anything`);
     }
@@ -125,8 +105,6 @@ async function main() {
       return;
     }
 
-    // Back up first, always. The drop is irreversible and these documents live
-    // nowhere else.
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     console.log("");

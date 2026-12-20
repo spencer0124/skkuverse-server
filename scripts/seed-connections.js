@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * Seed building connections (연결통로) into the connections collection.
- * Looks up skkuId from buildings collection by name.ko.
- *
- * Usage: node scripts/seed-connections.js
- */
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 const { CONNECTIONS, toConnectionDoc } = require("./lib/connections-seed");
@@ -33,7 +27,6 @@ async function main() {
   const buildingsCol = db.collection("buildings");
   const connectionsCol = db.collection("connections");
 
-  // Build name.ko → skkuId mapping for hssc buildings
   const hsscBuildings = await buildingsCol
     .find({ campus: "hssc" }, { projection: { _id: 1, "name.ko": 1 } })
     .toArray();
@@ -41,7 +34,6 @@ async function main() {
 
   console.log(`Found ${hsscBuildings.length} hssc buildings`);
 
-  // Build upsert operations
   const ops = [];
   for (const conn of CONNECTIONS) {
     const aId = nameToId.get(conn.a);
@@ -79,7 +71,6 @@ async function main() {
     `\nBulkWrite: ${result.upsertedCount} inserted, ${result.modifiedCount} modified, ${result.matchedCount} matched`,
   );
 
-  // Verify
   console.log("\n--- Verification ---");
   const all = await connectionsCol.find({}).toArray();
   console.log(`Total connections in collection: ${all.length}`);

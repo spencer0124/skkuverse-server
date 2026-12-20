@@ -1,25 +1,4 @@
 /**
- * Phase 0a perf gate for Notice Search v1.
- *
- * Validates that adding a regex $or on (title, brief.bullets.text) to the
- * existing _findNotices query does NOT break:
- *   - sourceId equality prefix bound (ESR rule first key)
- *   - in-memory SORT absence (index covers sort)
- *   - executionTimeMillis budget
- *   - selectivity (keysExamined / nReturned ratio)
- *
- * 4 cases (worst-case coverage):
- *   1) single source + q               — fixed-tab search
- *   2) multi-source $in (5 src) + q    — picker-tab worst case
- *   3) multi-source $in (20 src) + q   — app "전체" scope, matching term
- *   4) multi-source $in (20 src) + q'  — same, term matching NOTHING
- *
- * Cases 3–4 gate the sourceIds cap raise 5 → 20 (src/notices/notices.constants.ts
- * MAX_SOURCE_IDS). Case 4 is the one that matters: the regex is a
- * post-filter, not index-covered, so a term with no matches forces the scan
- * to exhaust all 20 merge-sorted index branches instead of short-circuiting
- * once `limit` rows accumulate. A passing case 3 says nothing about case 4.
- *
  * Run:
  *   cd skkuverse-server
  *   NODE_ENV=production node scripts/explain-notices-search.js
@@ -33,9 +12,6 @@
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 
-// Reads MONGO_URL, MONGO_NOTICES_DB_NAME and NOTICES_SERVICE_START_DATE from the environment or .env, without the
-// server's config module, which refuses to boot outside a perimeter mode. NODE_ENV=production reads the bare
-// database name; any other value reads the `_dev` one, as dbNameFor does.
 const config = {
   env: process.env.NODE_ENV,
   notices: {
@@ -48,18 +24,11 @@ let mongoClient;
 const getClient = () => (mongoClient ??= new MongoClient(process.env.MONGO_URL, { serverSelectionTimeoutMS: 5_000 }));
 const closeClient = () => mongoClient?.close();
 
-const SEARCH_TERM = "공지"; // 매치 보장 한국어 (no zero-result false-fail)
-// Deliberately unmatchable — the worst case for a wide $in, because the scan
-// cannot stop early. Kept ASCII+Hangul nonsense so no future notice can
-// accidentally start matching it and silently turn this into a soft case.
+const SEARCH_TERM = "공지";
 const NO_MATCH_TERM = "zzqx없는검색어zzqx";
 const LIMIT = 21;
-// Mirrors MAX_SOURCE_IDS in src/notices/notices.constants.ts. If that changes, change
-// this — the point of the case is to measure the contract's actual ceiling.
 const MAX_MULTI_SOURCE_IDS = 20;
 
-// MUST stay in sync with escapeRegex in src/shared/regex.util.ts, which
-// toNoticeListFilter uses.
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -81,9 +50,6 @@ function buildFilter({ sourceId, sourceIds, q }) {
   const filter = { isDeleted: { $ne: true } };
   filter.sourceId = sourceIds ? { $in: sourceIds } : sourceId;
 
-  // Mirror toNoticeListFilter (src/notices/list/notices-list.query.ts). Search $or
-  // goes INSIDE $and so it composes with cursor keyset $or without
-  // top-level conflict (plan §"$and 합성 순서").
   const andClauses = [{ date: { $gte: config.notices.serviceStartDate } }];
   if (q) {
     const escaped = escapeRegex(q);
@@ -109,7 +75,6 @@ async function main() {
   console.log("> serviceStartDate:", config.notices.serviceStartDate);
   console.log("> search term:", JSON.stringify(SEARCH_TERM));
 
-  // Find busiest sources for realistic perf measurement
   const busiest = await col
     .aggregate([
       { $match: { isDeleted: { $ne: true } } },
@@ -133,15 +98,11 @@ async function main() {
   console.log(`> top5 sources: ${top5.join(", ")}`);
   console.log(`> top${topN.length} sources (전체 scope stand-in): ${topN.join(", ")}`);
   if (topN.length < MAX_MULTI_SOURCE_IDS) {
-    // Not fatal, but the 20-source cases are then measuring less than the
-    // contract allows — say so rather than let a green run over-promise.
     console.log(
       `⚠ only ${topN.length} sources have notices; cases 3-4 under-measure the ${MAX_MULTI_SOURCE_IDS}-source ceiling`,
     );
   }
 
-  // Inventory all indexes — surfacing any index the app didn't declare
-  // so we know what choices the planner has.
   const indexes = await col.indexes();
   console.log("> indexes on collection:");
   for (const ix of indexes) {
@@ -150,17 +111,9 @@ async function main() {
     );
   }
 
-  // FORCE_INDEX and LIST_SORT in src/notices/list/notices-list.query.ts.
   const HINT = { sourceId: 1, date: -1, _id: -1 };
   const SORT = { date: -1, _id: -1 };
 
-  // Every case mirrors production behavior — NoticesListRepository
-  // unconditionally .hint()s FORCE_INDEX. Without
-  // this, multi-source $in falls into the orphan 2-key sourceId_1_date_-1
-  // index and incurs an in-memory SORT (Phase 0a 2026-04-26 prod measurement:
-  // unhinted multiIn → keysExamined=904, sortStage=present, time=9ms;
-  // hinted multiIn → keysExamined=465, no SORT, time=3ms). Do not remove
-  // the hint without re-running this script and observing the regression.
   const cases = {
     single: {
       filter: buildFilter({ sourceId: top1, q: SEARCH_TERM }),
@@ -170,8 +123,6 @@ async function main() {
       filter: buildFilter({ sourceIds: top5, q: SEARCH_TERM }),
       hint: HINT,
     },
-    // Cap-raise gate (5 → 20). See header note: the no-match variant is the
-    // real test, since it cannot short-circuit on `limit`.
     multiIn20: {
       filter: buildFilter({ sourceIds: topN, q: SEARCH_TERM }),
       hint: HINT,

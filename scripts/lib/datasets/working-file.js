@@ -1,15 +1,3 @@
-/**
- * The file `npm run data -- pull` writes and `push` reads
- * (ADR 0013, D3 and D4):
- *
- *   .data/<dev|prod>/<dataset>.json
- *   { "dataset", "target": "dev" | "prod", "baseRevision", "pulledAt", "data" }
- *
- * `baseRevision` is what makes a push optimistic: the push stores only while
- * the dataset is still at it. `target` keeps a file pulled from one database
- * from being pushed to the other. `/.data/` is git-ignored: the stored dataset
- * is the source of truth, never this file.
- */
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -24,7 +12,6 @@ function writeWorkingFile(file, { dataset, target, baseRevision, pulledAt, data 
   fs.writeFileSync(file, `${JSON.stringify({ dataset, target, baseRevision, pulledAt, data }, null, 2)}\n`);
 }
 
-/** The working file at `file`; throws naming what is wrong with it. */
 function readWorkingFile(file) {
   if (!fs.existsSync(file)) throw new Error(`no working file at ${file}: run \`pull\` first`);
   let parsed;

@@ -1,6 +1,4 @@
 #!/bin/sh
-# `npm run env:pull`, which `npm run dev` and `npm run dev:prod-api` run first: renders .env from the secret store
-# with the project and config this checkout was set up with (`doppler setup`), so the repository names neither.
 # Arguments go on to scripts/render_env.py: `npm run env:pull -- --force` discards a hand edit of .env.
 set -eu
 cd "$(dirname "$0")/.."

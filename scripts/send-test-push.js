@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * Send, or by default only validate, one FCM message to one device token, with
- * no key file and no env var. The runbook, with the project and the sender to
- * pass, is kept outside this repository.
+ * no key file and no env var.
  *
  * Usage:
  *   node scripts/send-test-push.js --token <FCM registration token>
@@ -22,10 +21,6 @@
  *   --channel      the Android channel; the app creates notice_general and
  *                  miniapp_v2.
  *   --data         a JSON object of string values, sent as the data payload.
- *
- * The message mirrors the alert the app's push function builds
- * (Android high priority with a channel, APNs default sound and
- * mutable-content) with no `data.type`, so a tap only opens the app.
  *
  * Prints the mode, then only the message id or the error code and the first
  * line of its message; when gcloud could not mint a token, its own first

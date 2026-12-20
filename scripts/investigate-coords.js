@@ -1,14 +1,9 @@
 #!/usr/bin/env node
-/**
- * Investigate: Do spaces within the same building have different coordinates?
- * Compare building coords (from buildList) vs space coords (from spaceList).
- */
 
 const axios = require("axios");
 const BASE = "https://www.skku.edu/skku/about/campusInfo/campusMap.do";
 
 async function main() {
-  // Fetch buildings and spaces
   const [r1, r2, s1, s2] = await Promise.all([
     axios.get(`${BASE}?mode=buildList&mode=list&srSearchValue=&campusCd=1`, { timeout: 15000 }),
     axios.get(`${BASE}?mode=buildList&mode=list&srSearchValue=&campusCd=2`, { timeout: 15000 }),
@@ -19,7 +14,6 @@ async function main() {
   const buildings = [...r1.data.buildItems, ...r2.data.buildItems];
   const spaces = [...s1.data.items, ...s2.data.items];
 
-  // Build lookup: buildNo → building coords
   const buildingCoords = new Map();
   for (const b of buildings) {
     if (b.buildNo) {
@@ -31,14 +25,12 @@ async function main() {
     }
   }
 
-  // Group spaces by buildNo
   const spacesByBuilding = new Map();
   for (const s of spaces) {
     if (!spacesByBuilding.has(s.buildNo)) spacesByBuilding.set(s.buildNo, []);
     spacesByBuilding.get(s.buildNo).push(s);
   }
 
-  // Analyze: for each building, do its spaces have different coords?
   let buildingsAllSame = 0;
   let buildingsWithDiff = 0;
   const diffExamples = [];
@@ -50,7 +42,6 @@ async function main() {
     const uniqueCoords = new Set(bSpaces.map((s) => `${s.latitude},${s.longtitude}`));
     const buildingCoord = `${building.lat},${building.lng}`;
 
-    // Check if all spaces have the same coords as the building
     const allMatchBuilding = uniqueCoords.size === 1 && uniqueCoords.has(buildingCoord);
     const allSameButDiffFromBuilding = uniqueCoords.size === 1 && !uniqueCoords.has(buildingCoord);
 
@@ -98,7 +89,6 @@ async function main() {
     }
   }
 
-  // Extra: check if ANY space has a coord different from its building
   let spacesMatchingBuilding = 0;
   let spacesDiffFromBuilding = 0;
   let spacesNoBuildingRef = 0;

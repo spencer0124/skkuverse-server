@@ -5,16 +5,9 @@ const moment = require("moment-timezone");
 const fs = require("fs");
 const path = require("path");
 
-// SKKU campusMap.do는 단일 endpoint에 mode/campusCd/buildNo/id로 분기하므로 params로 표현.
-// 다른 bus API는 URL 그대로 GET. building_info는 buildList 응답에서 id를 알아야 호출 가능
-// → 별도 헬퍼로 처리 (PR4b에서 buildList + spaceList만 정적 캡처, buildInfo는 동적).
 const SKKU_CAMPUS_MAP =
   "https://www.skku.edu/skku/about/campusInfo/campusMap.do";
 
-// Mirrors the URL composition of src/bus/realtime/jongro/bus-realtime-jongro.client.ts: one shared service key and
-// each route's busRouteId from JONGRO_ROUTES in src/bus/bus.constants.ts, read from the compiled dist/ (run
-// `npm run build` first). Keep the fixture names as `${route.id}_list` / `_loc` so legacy paths
-// `__fixtures__/<date>/jongro07_list/<time>.json` stay stable.
 const SEOUL_BUS_BASE = "http://ws.bus.go.kr/api/rest";
 const SEOUL_BUS_KEY = process.env.SEOUL_BUS_SERVICE_KEY;
 const BUS_CONSTANTS = path.join(__dirname, "..", "dist", "src", "bus", "bus.constants.js");
@@ -32,7 +25,6 @@ const jongroApis = jongroRoutes.flatMap((r) => [
 const APIs = [
   { name: "hssc", url: process.env.API_HSSC_NEW_PROD },
   ...jongroApis,
-  // --- SKKU building APIs (PR4b types.ts 검증용; 30-min cron으로 captured) ---
   {
     name: "building_list_hssc",
     url: SKKU_CAMPUS_MAP,
@@ -115,7 +107,6 @@ async function collectAll() {
   );
 }
 
-// Validate env vars before starting
 if (!SEOUL_BUS_KEY) {
   console.error(
     "Missing env variable: SEOUL_BUS_SERVICE_KEY (required for every jongro_* fixture). Check your .env file.",
@@ -130,10 +121,8 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-// 시작 즉시 1회 실행 (00:00 데이터 누락 방지)
 collectAll();
 
-// 이후 매 :00, :30에 실행
 cron.schedule("*/30 * * * *", collectAll, { timezone: "Asia/Seoul" });
 
 console.log("Data collector started. Press Ctrl+C to stop.");

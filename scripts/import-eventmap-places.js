@@ -2,15 +2,7 @@
 /**
  * Import the ops sheet into eventmap `places`.
  *
- * ONE file, one script. There used to be two of each — a CSV of plots and a JSON
- * of sessions, joined on `placeId` at import time — because a place and its
- * occupancy were separate documents. They are one document now, so there is
- * nothing left to join and the second importer had nothing left to import.
- *
- * The sheet is the source of truth for a layer set; this script is the only way
- * that truth reaches Mongo. It refuses to write anything if any place is bad,
- * because a half-imported map is worse than no map: the missing booths are
- * invisible, and the ones that made it look authoritative.
+ * It refuses to write anything if any place is bad.
  *
  * Usage:
  *   node scripts/import-eventmap-places.js [options]
@@ -26,17 +18,7 @@
  *
  * `--file` has no default, and with NODE_ENV=production a sheet that is not
  * real is refused before anything connects: one whose `_readme` calls it
- * synthetic, or that names an `example_club_` handle. The committed
- * `scripts/data/eskara-2026-places.json` is such a sheet (its Instagram handles
- * are placeholders for the public repository), so importing it into production
- * would overwrite the real handles. Production imports the maintainer's real
- * sheet, kept outside this repository.
- *
- * `--delete-missing` really deletes. There is no `lifecycle: "retired"` to fall
- * back on any more, and that is the point: a cancelled booth is removed from the
- * sheet and removed from Mongo, which is what leaves an empty `hours` free to
- * mean "always open" and nothing else. It is opt-in because a truncated sheet
- * plus an automatic delete is how a festival disappears mid-afternoon.
+ * synthetic, or that names an `example_club_` handle.
  */
 require("dotenv").config();
 const fs = require("fs");
@@ -47,12 +29,6 @@ const { ensureActivation, readMiniAppIds, resolveContentDbName, resolveDbName, u
 
 const DEFAULT_LAYER_SET_ID = "eskara-2026";
 
-/**
- * The next argv entry, refusing a flag.
- *
- * `--file --dry-run` would otherwise take "--dry-run" as the filename and
- * silently disarm the dry run — the one flag whose absence is dangerous.
- */
 function takeValue(argv, i, flag) {
   const value = argv[i];
   if (value === undefined || value.startsWith("--")) {
@@ -83,11 +59,6 @@ function parseArgs(argv) {
 
 const SYNTHETIC_HANDLE = /example_club_/i;
 
-/**
- * Why a sheet must not reach production, or null. A `_readme` that calls the
- * sheet synthetic, or a placeholder handle anywhere in it, marks a sheet made
- * for the public repository rather than one taken from the organisers.
- */
 function productionRefusal(text) {
   if (SYNTHETIC_HANDLE.test(text)) return "it names an example_club_ handle, a placeholder for a real one";
   let readme;
@@ -101,7 +72,6 @@ function productionRefusal(text) {
   return null;
 }
 
-/** How many places carry each number of opening windows. */
 function windowHistogram(docs) {
   const counts = new Map();
   for (const doc of docs) {
@@ -113,11 +83,6 @@ function windowHistogram(docs) {
     .join("  ");
 }
 
-/**
- * The sheet parsed against the mini app registry `contentDb` holds, so a
- * `miniapp` action naming an id that database's server would not serve is
- * refused here rather than dropped at read.
- */
 async function parseSheet(text, { layerSetId, contentDb }) {
   const miniAppIds = await readMiniAppIds(contentDb);
   return parsePlacesFile(text, { layerSetId, miniAppIds });
@@ -151,8 +116,6 @@ async function main() {
     console.log(`parsed     ${docs.length} place(s), ${errors.length} problem(s)`);
     if (docs.length > 0) console.log(`windows    ${windowHistogram(docs)}`);
 
-    // Abort before writing. A rejected place means the sheet is wrong, and
-    // importing the other 60 would hide that behind a map that looks fine.
     if (errors.length > 0) {
       console.error("\nRejected — nothing was written:");
       for (const e of errors) console.error(`  ${e}`);
@@ -192,8 +155,6 @@ async function main() {
       reportOrphans(orphans, args.deleteMissing, false);
     }
 
-    // Insert-only. See the INVARIANT block in lib/eventmap-db.js: this must
-    // never be able to switch a live event off.
     const activation = await ensureActivation(activations, args.layerSetId, now);
     console.log(
       activation.created
@@ -213,7 +174,6 @@ function reportOrphans(orphans, deleteMissing, dryRun) {
   if (!deleteMissing) console.log("  (pass --delete-missing to remove them)");
 }
 
-// Guard so tests and other scripts can require this file without connecting.
 if (require.main === module) {
   main().catch((err) => {
     console.error(err.message);
