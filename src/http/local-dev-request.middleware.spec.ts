@@ -20,7 +20,7 @@ function run(headers: Record<string, string>): { status: number | undefined; bod
   return outcome;
 }
 
-describe("LocalDevRequestMiddleware.use (ADR 0023, D2)", () => {
+describe("ADR 0023 D2: LocalDevRequestMiddleware.use", () => {
   it.each(["localhost:3000", "localhost", "127.0.0.1:3000", "127.0.0.2", "[::1]:3000", "[::1]", "[0:0:0:0:0:0:0:1]:3000", "[::ffff:127.0.0.1]:3000"])("passes a request for %s", (host) => {
     const outcome = run({ host });
 

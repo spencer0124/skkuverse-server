@@ -126,7 +126,7 @@ function crashingAtHeader(real: Db): Db {
   });
 }
 
-describe("parts.create and parts.push (ADR 0013, D1)", () => {
+describe("ADR 0013 D1: parts.create and parts.push", () => {
   it("stores each part under `<dataset>/<key>@<sha256 prefix>` and a header manifest ordered by key", async () => {
     const result = await parts.create(db, DATASET, [partOf(weekday2), partOf(weekday1)], { by: ALICE, now: NOW, note: "import" });
 

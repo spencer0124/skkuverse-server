@@ -19,7 +19,7 @@ beforeEach(() => {
   jest.useRealTimers();
 });
 
-describe("mongoCollection (ADR 0012)", () => {
+describe("mongoCollection", () => {
   it("opens the named collection of the named database", () => {
     expect(mongoCollection("building_dev", "spaces")).toEqual({ name: "spaces" });
     expect(db).toHaveBeenCalledWith("building_dev");
@@ -105,7 +105,7 @@ describe("ensureIndexesAtBoot does not hold the boot", () => {
   });
 });
 
-describe("ensureIndexesAtBoot follows the role", () => {
+describe("ADR 0012 D3: ensureIndexesAtBoot follows the role", () => {
   const withRole = async (role: string, run: () => Promise<void>): Promise<void> => {
     const previous = process.env.ROLE;
     process.env.ROLE = role;

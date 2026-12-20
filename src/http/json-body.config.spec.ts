@@ -9,7 +9,7 @@ function rawBodyOf(paths: readonly string[], url: string): Buffer | undefined {
   return req.rawBody;
 }
 
-describe("jsonBodyOptions (ADR 0023, D6)", () => {
+describe("ADR 0023 D6: jsonBodyOptions", () => {
   it.each([
     ["/miniapps/eskara-2026/notifications", true],
     ["/miniapps/eskara-2026/notifications?dryRun=1", true],

@@ -22,7 +22,7 @@ const stopCall = (extra: Partial<StopCall> = {}): StopCall => ({
   ...extra,
 });
 
-describe("toCall (ADR 0022, D2 and D5)", () => {
+describe("ADR 0022 D2, ADR 0022 D5: toCall", () => {
   it("serves each instant at +09:00 to the second, KST's date past midnight where UTC's is the day before, and keeps nulls", () => {
     const served = toCall(stopCall());
 

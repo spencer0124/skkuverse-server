@@ -28,7 +28,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("startMongod (ADR 0011, D6)", () => {
+describe("ADR 0011 D6: startMongod", () => {
   it("serves on loopback, through the app's own client", () => {
     expect(mongod.uri).toMatch(/^mongodb:\/\/127\.0\.0\.1:\d+\/$/);
     expect(process.env.MONGO_URL).toBe(mongod.uri);

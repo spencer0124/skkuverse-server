@@ -48,7 +48,7 @@ async function storeRevisions(db: Db, dataset: string, last: number): Promise<vo
   }
 }
 
-describe("store.create (ADR 0013, D4)", () => {
+describe("ADR 0013 D4: store.create", () => {
   it("stores revision 1 with its data, time, author and history entry", async () => {
     const result = await store.create(dev, "home-layout", layout("a"), { by: ALICE, now: NOW, note: "import" });
 

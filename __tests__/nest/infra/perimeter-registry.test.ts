@@ -57,7 +57,7 @@ async function compileRegistry(mode: "overlay" | "local-dev", role: string): Pro
   }
 }
 
-describe("perimeterProviders (ADR 0023, D4)", () => {
+describe("ADR 0023 D4: perimeterProviders", () => {
   it.each<[string, "overlay" | "local-dev", () => PerimeterClasses]>([
     ["the overlay entry's classes", "overlay", () => loadOverlayEntry().classes],
     ["the LocalDev classes", "local-dev", () => LOCAL_DEV_CLASSES],

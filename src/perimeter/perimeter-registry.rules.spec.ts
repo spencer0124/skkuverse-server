@@ -3,7 +3,7 @@ import { loadOverlayEntry } from "./perimeter-overlay.rules";
 import { perimeterClassesFor, toTestStub } from "./perimeter-registry.rules";
 import { PORT_NAMES, PORT_TOKENS } from "./perimeter.ports";
 
-describe("perimeterClassesFor (ADR 0023, D2 and D4)", () => {
+describe("ADR 0023 D2, ADR 0023 D4: perimeterClassesFor", () => {
   it("loads the overlay entry in overlay mode and the LocalDev classes in local-dev mode", () => {
     expect(perimeterClassesFor("overlay")).toBe(loadOverlayEntry().classes);
     expect(perimeterClassesFor("overlay")).not.toBe(LOCAL_DEV_CLASSES);

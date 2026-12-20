@@ -73,7 +73,7 @@ async function bootAndSettle(role: "api" | "poller"): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
-describe("booting every module on an empty database (ADR 0012, D1, D3 and D4)", () => {
+describe("ADR 0012 D1, ADR 0012 D3, ADR 0012 D4: booting every module on an empty database", () => {
   it("as an api replica creates no database, so no document, index or collection", async () => {
     await bootAndSettle("api");
 
