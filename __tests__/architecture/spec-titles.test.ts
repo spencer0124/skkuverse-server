@@ -1,29 +1,3 @@
-/**
- * A sibling spec names what it tests after the real export (ADR 0011, D1):
- * in `src/**\/<name>.<role>.spec.ts`, a top-level `describe` whose title opens
- * with a code-shaped name opens with one that `<name>.<role>.ts` next to it
- * exports: the identifier itself, `@Name` of an exported decorator, or
- * `Class.member` of an exported class that declares that member. A parity
- * wrapper named after a function that no longer exists (`resolveHomeLayout`
- * for `toHomeLayout`) fails here, so a rename that leaves the spec behind
- * shows.
- *
- * Code-shaped means `@`-prefixed, dotted, lowerCamelCase with an inner
- * capital, PascalCase with two words, an UPPER_CASE constant, or a title
- * that is one identifier (`resolve`, `Gone`); a title that opens in prose
- * ("the reads' query objects", "committed schedule-stops.json") describes a
- * scenario and is not checked. A name the sibling re-exports through
- * `export *` or destructures counts as exported.
- *
- * A spec may not hide a wrapper behind a prose title either: a top-level
- * function the spec defines, with a code-shaped name the sibling does not
- * export, whose whole body is one call to a sibling export, fails as
- * `wrapper <name>`; call the export where the test uses it. Nested describes, `describe.each` and route tests in
- * `__tests__/` are out of scope.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
 import ts from "typescript";
 import { exportedNamesDeep, exportsOf, parseSource, skipOuter } from "../helpers/architecture/ast";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -34,6 +8,7 @@ const RULE = "spec-titles";
 const LEADING_NAME = /^@?[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?/;
 const ONE_IDENTIFIER = /^@?[A-Za-z_$][\w$]*(?:\.[\w$]+)?$/;
 const CODE_SHAPED = [/^@/, /\./, /^[a-z][A-Za-z0-9]*[A-Z]/, /^[A-Z][a-z0-9]+[A-Z]/, /^[A-Z][A-Z0-9_]+$/];
+const DECISION_PREFIX = /^(?:ADR \d{4} D\d+, )*ADR \d{4} D\d+: /;
 
 interface Exports {
   names: ReadonlySet<string>;
@@ -72,8 +47,9 @@ export function topLevelDescribeTitles(file: string, source: string): string[] {
 }
 
 export function isTitleOfExport(title: string, exported: Exports): boolean {
-  const leading = LEADING_NAME.exec(title)?.[0] ?? "";
-  if (!ONE_IDENTIFIER.test(title.trim()) && !CODE_SHAPED.some((shape) => shape.test(leading))) return true;
+  const subject = title.replace(DECISION_PREFIX, "");
+  const leading = LEADING_NAME.exec(subject)?.[0] ?? "";
+  if (!ONE_IDENTIFIER.test(subject.trim()) && !CODE_SHAPED.some((shape) => shape.test(leading))) return true;
   const name = leading.replace(/^@/, "");
   if (exported.names.has(name)) return true;
   const [cls, member] = name.split(".");
@@ -131,7 +107,7 @@ export function specTitleViolations(files: readonly string[], read: (file: strin
     .sort();
 }
 
-describe("spec title rule applies as specified", () => {
+describe("ADR 0011 D1: spec title rule applies as specified", () => {
   const source = [
     "export function toHomeLayout(): void {}",
     "export const homeLayoutFile = 1;",
@@ -158,6 +134,9 @@ describe("spec title rule applies as specified", () => {
     "the reads' query objects",
     "miniapp_feed section",
     "building tiers",
+    "ADR 0013 D6: toHomeLayout",
+    "ADR 0013 D2, ADR 0013 D6: UiHomeService.getHomeLayout",
+    "ADR 0013 D6: the reads' query objects",
   ])("passes %p", (title) => {
     expect(isTitleOfExport(title, exported)).toBe(true);
   });
@@ -172,6 +151,8 @@ describe("spec title rule applies as specified", () => {
     "resolve",
     "Gone",
     "OLD_LIMIT",
+    "ADR 0013 D6: resolveHomeLayout",
+    "ADR 0013 D2, ADR 0013 D6: Gone",
   ])("fails %p, which the sibling does not export", (title) => {
     expect(isTitleOfExport(title, exported)).toBe(false);
   });
@@ -206,7 +187,7 @@ describe("spec title rule applies as specified", () => {
   });
 });
 
-describe("spec title rule reads exports and wrappers", () => {
+describe("ADR 0011 D1: spec title rule reads exports and wrappers", () => {
   it("passes a name the sibling exports through export * or destructuring", () => {
     const sources: Record<string, string> = {
       "src/x/x.mapper.ts": 'export * from "./y";\nexport const { aB } = obj;',
@@ -240,7 +221,7 @@ describe("spec title rule reads exports and wrappers", () => {
   });
 });
 
-describe("src/ sibling specs", () => {
+describe("ADR 0011 D1: src/ sibling specs", () => {
   it("open each top-level describe with a name their sibling exports", () => {
     expectAllowlisted(RULE, specTitleViolations(filesUnder("src"), readSource));
   });
