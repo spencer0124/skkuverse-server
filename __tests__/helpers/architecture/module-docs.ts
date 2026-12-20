@@ -17,6 +17,7 @@ export const MODULE_TEMPLATE = "docs/_module-template.md";
 export const SECTIONS = ["Context", "Glossary", "Structure", "Invariants", "Open questions", "Related"];
 export const CONTEXT_HEADER = "System | Quirk tag | Gives | Enters at";
 export const GLOSSARY_HEADER = "Term | Means | Derived from | Not";
+/** Still allowed in Structure, and required of no doc: the app's use of the API is not recorded here (ADR 0026, D4). */
 export const FIELD_HEADER = "Field | App use";
 /** Written in a cell that has nothing to name. */
 export const NONE_CELL = "—";
@@ -62,7 +63,7 @@ export interface Heading {
 }
 
 export interface Table {
-  /** The header cells joined by ` | `: `Field | App use`. */
+  /** The header cells joined by ` | `: `Term | Means | Derived from | Not`. */
   header: string;
   columns: string[];
   rows: string[][];

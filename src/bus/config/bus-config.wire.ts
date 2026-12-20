@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 import { servedSequenceStop, servedStop } from "../bus.wire";
 
 const visibility = z.discriminatedUnion("type", [
@@ -6,7 +7,7 @@ const visibility = z.discriminatedUnion("type", [
   z.object({ type: z.literal("dateRange"), from: z.string(), fromTime: z.string().optional(), until: z.string() }),
 ]);
 
-const card = z.object({ themeColor: z.string(), iconType: z.string(), busTypeText: z.string(), subtitle: z.string() });
+const card = z.object({ themeColor: hexColor, iconType: z.string(), busTypeText: z.string(), subtitle: z.string() });
 
 const station = z.object({
   index: z.int(),
@@ -26,7 +27,6 @@ const station = z.object({
 
 const feature = z.object({ type: z.string(), url: z.string() });
 
-// CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/bus/parser.ts drops a target it does not know (`crowding`).
 const serviceRefresh = z.object({ targets: z.array(z.enum(["traffic"])), intervalSec: z.int().positive() });
 
 const service = z.object({
@@ -47,7 +47,7 @@ const realtimeScreen = z.object({
   features: z.array(feature),
   /** WHY: a Jongro route's stations version; the realtime response carries the same while this config is current. */
   stationsVersion: z.string().optional(),
-  /** WHY: the live route the app moves to by OTA; dataEndpoint never changes, since installed bundles call it (ADR 0019, D11). */
+  /** WHY: the live route that supersedes dataEndpoint, which stays unchanged while its deprecated route is served (ADR 0019, D11). */
   liveEndpoint: z.string(),
   /** WHY: on a loop a trajectory's s may pass the last index; place a marker at s mod the station count (ADR 0019, D7). */
   isLoop: z.boolean(),
@@ -60,12 +60,11 @@ const scheduleScreen = z.object({
   serviceSelector: z.string().optional(),
   services: z.array(service),
   heroCard: z.null(),
-  routeBadges: z.array(z.object({ id: z.string(), label: z.string(), color: z.string() })),
+  routeBadges: z.array(z.object({ id: z.string(), label: z.string(), color: hexColor })),
   stops: z.array(servedStop).optional(),
   features: z.array(feature),
 });
 
-/** CONTRACT(skkuverse-app): parsed by skkuverse-app/packages/shared/src/bus/parser.ts (parseBusGroup). */
 export const busGroup = z.object({
   id: z.string(),
   screenType: z.enum(["realtime", "schedule"]),

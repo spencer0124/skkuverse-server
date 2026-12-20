@@ -1,14 +1,16 @@
 /**
  * Every feature module has one architecture doc in one fixed shape
  * (ADR 0010, D14): `docs/explanation/<m>-architecture.md`,
- * linked from the explanation table of docs/README.md, loaded for agents by
- * `.claude/rules/<m>.md` and pointed to by a `SEE:` line above `@Module`.
+ * linked from the explanation table of docs/README.md and loaded for agents by
+ * `.claude/rules/<m>.md`.
  *
  * A doc has the six frontmatter keys, one H1 equal to its title and a `> `
  * summary, exactly the six H2 sections and nothing deeper, `None.` in an empty
- * section, only the three named tables, one flowchart in Structure, no digit
- * outside code spans, fences, links and frontmatter, no history phrase, at
- * most 200 lines, and links that resolve. docs/_module-template.md passes the
+ * section, the context table and the glossary once each, no other table but
+ * at most one `Field | App use` table in Structure, which no doc needs (ADR
+ * 0026, D4), one flowchart in Structure, no digit outside code spans, fences,
+ * links and frontmatter, no history phrase, at most 200 lines, and links that
+ * resolve. docs/_module-template.md passes the
  * same structure checks, and the MD043 override in docs/.markdownlint-cli2.jsonc
  * names the template and exactly the feature modules' docs.
  */
@@ -26,7 +28,6 @@ import {
   featureModules,
   linkTargets,
   linkTexts,
-  moduleFileOf,
   parseDoc,
   readIfExists,
   rulesPathOf,
@@ -35,9 +36,7 @@ import {
   withoutLinks,
   type ParsedDoc,
 } from "../helpers/architecture/module-docs";
-import { routesIn } from "../helpers/architecture/routes";
-import { filesUnder, isNonSpecSource, readSource } from "../helpers/architecture/tree";
-import { isExemptPath } from "../helpers/architecture/wire-routes";
+import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const MAX_LINES = 200;
 const FRONTMATTER_KEYS = ["title", "type", "status", "owner", "last-updated", "audience"];
@@ -56,8 +55,6 @@ export interface DocOptions {
   title: string;
   /** The template keeps `<Module> Architecture` and `YYYY-MM-DD`. */
   template: boolean;
-  /** The module serves a route other than `/health*` and `/internal/*`. */
-  clientFacing: boolean;
   exists: (rel: string) => boolean;
 }
 
@@ -120,7 +117,7 @@ function sectionViolations(doc: ParsedDoc): string[] {
   return out;
 }
 
-function tableViolations(doc: ParsedDoc, clientFacing: boolean): string[] {
+function tableViolations(doc: ParsedDoc): string[] {
   const out: string[] = [];
   for (const table of doc.tables) {
     const home = TABLE_HOMES.get(table.header);
@@ -129,10 +126,9 @@ function tableViolations(doc: ParsedDoc, clientFacing: boolean): string[] {
   }
   for (const [header, home] of TABLE_HOMES) {
     const count = doc.tables.filter((t) => t.header === header && t.section === home).length;
-    const required = header !== FIELD_HEADER || clientFacing;
-    if (count > 1 || (count === 0 && required)) {
-      const why = header === FIELD_HEADER ? " (the module serves a client-facing route)" : "";
-      out.push(`${count} ${show(header)} tables in ${home}, expected one${why}`);
+    const optional = header === FIELD_HEADER;
+    if (count > 1 || (count === 0 && !optional)) {
+      out.push(`${count} ${show(header)} tables in ${home}, expected ${optional ? "at most one" : "one"}`);
     }
   }
   return out;
@@ -186,7 +182,7 @@ export function docViolations(text: string, opts: DocOptions): string[] {
     ...frontmatterViolations(doc, opts),
     ...headViolations(doc, opts.title),
     ...sectionViolations(doc),
-    ...tableViolations(doc, opts.clientFacing),
+    ...tableViolations(doc),
     ...diagramViolations(doc),
     ...digitViolations(doc),
     ...historyViolations(doc),
@@ -222,54 +218,26 @@ function rulesViolations(module: string, text: string | undefined): string[] {
   return out;
 }
 
-/** The exact `// SEE:` line sits in the run of line comments that ends just above `@Module`. */
-export function hasSeePointer(file: string, source: string, module: string): boolean {
-  const expected = `// SEE: ${docPathOf(module)}`;
-  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const lineOf = (pos: number) => sf.getLineAndCharacterOfPosition(pos).line;
-  const moduleClass = sf.statements
-    .filter(ts.isClassDeclaration)
-    .find((c) =>
-      (ts.getDecorators(c) ?? []).some(
-        (d) => ts.isCallExpression(d.expression) && ts.isIdentifier(d.expression.expression) && d.expression.expression.text === "Module",
-      ),
-    );
-  if (!moduleClass) return false;
-  const run: string[] = [];
-  let above = lineOf(moduleClass.getStart(sf));
-  for (const range of [...(ts.getLeadingCommentRanges(source, moduleClass.getFullStart()) ?? [])].reverse()) {
-    if (range.kind !== ts.SyntaxKind.SingleLineCommentTrivia || lineOf(range.end) !== above - 1) break;
-    run.push(source.slice(range.pos, range.end).trimEnd());
-    above = lineOf(range.pos);
-  }
-  return run.includes(expected);
-}
-
 export interface ModuleDocInput {
   module: string;
   doc: string | undefined;
   readme: string;
   rules: string | undefined;
-  moduleSource: string | undefined;
-  clientFacing: boolean;
   exists: (rel: string) => boolean;
 }
 
-/** Everything that keeps one module's doc from conforming: the doc, its index entry, its rules file, its `SEE:` line. */
+/** Everything that keeps one module's doc from conforming: the doc, its index entry, its rules file. */
 export function moduleDocViolations(input: ModuleDocInput): string[] {
   const { module } = input;
   const file = docPathOf(module);
   const out =
     input.doc === undefined
       ? [`${file}: missing`]
-      : docViolations(input.doc, { file, title: titleOf(module), template: false, clientFacing: input.clientFacing, exists: input.exists });
+      : docViolations(input.doc, { file, title: titleOf(module), template: false, exists: input.exists });
   if (!indexedDocs(input.readme).includes(`explanation/${module}-architecture.md`)) {
     out.push(`docs/README.md: the explanation table does not link explanation/${module}-architecture.md`);
   }
   out.push(...rulesViolations(module, input.rules));
-  if (!hasSeePointer(moduleFileOf(module), input.moduleSource ?? "", module)) {
-    out.push(`${moduleFileOf(module)}: no "// SEE: ${file}" in the comments just above @Module`);
-  }
   return out;
 }
 
@@ -282,15 +250,12 @@ export function overrideFilterViolations(jsonc: string, modules: readonly string
   return [`${MD_CONFIG}: overrides[0].filter is ${JSON.stringify(filter)}, expected ${JSON.stringify(expected)}`];
 }
 
-function realModuleInput(module: string, files: readonly string[]): ModuleDocInput {
-  const controllers = files.filter((f) => f.startsWith(`src/${module}/`) && isNonSpecSource(f) && f.endsWith(".controller.ts"));
+function realModuleInput(module: string): ModuleDocInput {
   return {
     module,
     doc: readIfExists(docPathOf(module)),
     readme: readSource("docs/README.md"),
     rules: readIfExists(rulesPathOf(module)),
-    moduleSource: readIfExists(moduleFileOf(module)),
-    clientFacing: controllers.flatMap((f) => routesIn(f, readSource(f))).some((r) => !isExemptPath(r.path)),
     exists: existsInRepo,
   };
 }
@@ -356,18 +321,9 @@ const README = [
   "",
 ].join("\n");
 const RULES = ["---", "paths:", '  - "src/bus/**"', '  - "__tests__/nest/bus/**"', "---", "", "# bus", "", "Read `docs/explanation/bus-architecture.md` first.", ""].join("\n");
-const MODULE_SOURCE = [
-  'import { Module } from "@nestjs/common";',
-  "",
-  "// SEE: docs/explanation/bus-architecture.md",
-  "// WHY: a reason the module is wired this way.",
-  "@Module({})",
-  "export class BusModule {}",
-  "",
-].join("\n");
 const EXISTS = (rel: string) => rel === "docs/decisions/0010-server-architecture.md";
-const OPTIONS: DocOptions = { file: DOC_FILE, title: "Bus Architecture", template: false, clientFacing: true, exists: EXISTS };
-const INPUT: ModuleDocInput = { module: "bus", doc: DOC, readme: README, rules: RULES, moduleSource: MODULE_SOURCE, clientFacing: true, exists: EXISTS };
+const OPTIONS: DocOptions = { file: DOC_FILE, title: "Bus Architecture", template: false, exists: EXISTS };
+const INPUT: ModuleDocInput = { module: "bus", doc: DOC, readme: README, rules: RULES, exists: EXISTS };
 
 /** `text` with `from` replaced; throws when `from` is absent, so a stale fixture never passes silently. */
 function swap(text: string, from: string, to: string): string {
@@ -381,7 +337,7 @@ const problems = (text: string, opts: Partial<DocOptions> = {}) =>
 const TEMPLATE_DOC = swap(swap(swap(DOC, "title: Bus Architecture", `title: ${TEMPLATE_TITLE}`), "# Bus Architecture", `# ${TEMPLATE_TITLE}`), "last-updated: 2026-10-11", `last-updated: ${TEMPLATE_DATE}`);
 
 describe("module-docs rule applies as specified", () => {
-  it("passes a conforming doc, index entry, rules file and SEE: line", () => {
+  it("passes a conforming doc, index entry and rules file", () => {
     // Act
     const violations = moduleDocViolations(INPUT);
 
@@ -546,17 +502,15 @@ describe("module-docs rule applies as specified", () => {
     expect(problems(twice)).toEqual(['2 "System | Quirk tag | Gives | Enters at" tables in Context, expected one']);
   });
 
-  it("requires the Field | App use table only of a module with a client-facing route", () => {
+  it("requires no Field | App use table, and allows at most one in Structure", () => {
     // Arrange
-    const text = swap(DOC, "| Field | App use |\n| --- | --- |\n| `eta` | `BusScreen` |\n", "");
+    const table = "| Field | App use |\n| --- | --- |\n| `eta` | `BusScreen` |\n";
+    const without = swap(DOC, table, "");
+    const twice = swap(DOC, table, `${table}\n${table}`);
 
-    // Act
-    const clientFacing = problems(text);
-    const healthLike = problems(text, { clientFacing: false });
-
-    // Assert
-    expect(clientFacing).toEqual(['0 "Field | App use" tables in Structure, expected one (the module serves a client-facing route)']);
-    expect(healthLike).toEqual([]);
+    // Act & Assert
+    expect(problems(without)).toEqual([]);
+    expect(problems(twice)).toEqual(['2 "Field | App use" tables in Structure, expected at most one']);
   });
 
   it.each([
@@ -642,28 +596,6 @@ describe("module-docs rule applies as specified", () => {
     expect(moduleDocViolations({ ...INPUT, rules: undefined })).toEqual([".claude/rules/bus.md: missing"]);
   });
 
-  it.each([
-    ["no SEE: line", MODULE_SOURCE.replace("// SEE: docs/explanation/bus-architecture.md\n", ""), false],
-    ["a SEE: line cut off by a blank line", MODULE_SOURCE.replace("// WHY:", "\n// WHY:"), false],
-    ["a SEE: line for another doc", MODULE_SOURCE.replace("bus-architecture", "map-architecture"), false],
-    ["a SEE: line in a block comment", MODULE_SOURCE.replace("// SEE: docs/explanation/bus-architecture.md", "/* SEE: docs/explanation/bus-architecture.md */"), false],
-    ["a SEE: line in the run above @Module", MODULE_SOURCE, true],
-  ])("reads %s above @Module", (_name, source, found) => {
-    // Act
-    const pointed = hasSeePointer("src/bus/bus.module.ts", source, "bus");
-
-    // Assert
-    expect(pointed).toBe(found);
-  });
-
-  it("names the module file whose class lacks the SEE: line", () => {
-    // Act
-    const violations = moduleDocViolations({ ...INPUT, moduleSource: MODULE_SOURCE.replace("// SEE: docs/explanation/bus-architecture.md\n", "") });
-
-    // Assert
-    expect(violations).toEqual(['src/bus/bus.module.ts: no "// SEE: docs/explanation/bus-architecture.md" in the comments just above @Module']);
-  });
-
   it("wants the MD043 override to name the template and exactly the feature modules' docs", () => {
     // Arrange
     const config = (filter: string[]) => `{\n  // the module docs\n  "overrides": [{ "filter": ${JSON.stringify(filter)}, "config": {} }]\n}`;
@@ -684,9 +616,9 @@ describe("module docs", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 
-  it.each(modules)("of %s: the doc, its index entry, its rules file and its SEE: line conform", (module) => {
+  it.each(modules)("of %s: the doc, its index entry and its rules file conform", (module) => {
     // Act
-    const violations = moduleDocViolations(realModuleInput(module, files));
+    const violations = moduleDocViolations(realModuleInput(module));
 
     // Assert
     expect(violations).toEqual([]);
@@ -698,7 +630,6 @@ describe("module docs", () => {
       file: MODULE_TEMPLATE,
       title: TEMPLATE_TITLE,
       template: true,
-      clientFacing: false,
       exists: existsInRepo,
     });
 

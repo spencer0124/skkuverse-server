@@ -1,6 +1,6 @@
 /**
- * A BusScheduleEndedService over a real BusScheduleService on in-memory stores: no stored timetable, revision 1 of
- * `bus-service-notices` and of `skku-rest-days`, and the shuttle facts of the revisions it is given (none: no
+ * A BusScheduleService, and a BusScheduleEndedService over it, on in-memory stores: no stored timetable, revision 1 of
+ * `bus-service-notices` and of `skku-rest-days`, and the shuttle facts of the term versions they are given (none: no
  * subject has published, so no service has ended).
  */
 import type { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
@@ -13,8 +13,12 @@ import { asReal } from "../fakes/public-of";
 import { storedScheduleContentRepository, storedScheduleContentService } from "./schedule-content";
 import { storedShuttleFactsRepository, storedShuttleFactsService } from "./shuttle-facts";
 
-export function storedBusScheduleEndedService(clock: Clock, ...revisions: Array<Record<string, any>>): BusScheduleEndedService {
-  const facts = storedShuttleFactsService(clock, storedShuttleFactsRepository(...revisions));
+export function storedBusScheduleService(clock: Clock, ...termVersions: Array<Record<string, any>>): BusScheduleService {
+  const facts = storedShuttleFactsService(clock, storedShuttleFactsRepository(...termVersions));
   const content = storedScheduleContentService(clock, storedScheduleContentRepository(), storedCalendarService(clock), facts);
-  return new BusScheduleEndedService(new BusScheduleService(asReal<BusScheduleRepository>(new FakeBusScheduleRepository()), content, clock));
+  return new BusScheduleService(asReal<BusScheduleRepository>(new FakeBusScheduleRepository()), content, clock);
+}
+
+export function storedBusScheduleEndedService(clock: Clock, ...termVersions: Array<Record<string, any>>): BusScheduleEndedService {
+  return new BusScheduleEndedService(storedBusScheduleService(clock, ...termVersions));
 }

@@ -23,9 +23,11 @@ export class UiTransitTabService {
       stationIds: servedStations.map((station) => station.id),
       campuslessStationIds: servedStations.filter((station) => station.campus === null).map((station) => station.id),
     });
+    const shownBusGroups = await this.busGroups.listShownBusGroups(lang);
     const context = {
       lang,
-      busGroupById: new Map((await this.busGroups.listShownBusGroups(lang)).map((group) => [group.id, group])),
+      busGroupById: new Map(shownBusGroups.map((group) => [group.id, group])),
+      notPostedGroupIds: new Set(await this.busGroups.listNotPostedBusGroupIds(shownBusGroups)),
       stationById: new Map(servedStations.map((station) => [station.id, station])),
     };
     const sections = layout.sections.map((section) => toTransitSection(section, context));

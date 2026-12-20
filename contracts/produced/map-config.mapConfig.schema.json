@@ -145,10 +145,12 @@
             "type": "object",
             "properties": {
               "color": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[0-9A-Fa-f]{6}$"
               },
               "outlineColor": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[0-9A-Fa-f]{6}$"
               },
               "outlineWidth": {
                 "type": "number"

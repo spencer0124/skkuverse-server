@@ -417,9 +417,9 @@ describe("MiniappsNotificationsService.send — an Idempotency-Key repeat answer
 });
 
 /**
- * A push's map target: `chipId` and `placeId` keep the route and tell a current app which chip or place to
- * open the map with (skkuverse-app ADR 0022, decision 7). They are stored on the row, handed to the Cloud
- * Function, and part of what a repeat must match; a malformed one is refused with the draft's other problems.
+ * A push's map target: `chipId` and `placeId` keep the route and name the chip or place to open the map with.
+ * They are stored on the row, handed to the Cloud Function, and part of what a repeat must match; a malformed
+ * one is refused with the draft's other problems.
  */
 describe("send — the map target keys", () => {
   const targeted = { ...validDraft, actionType: "route", actionValue: "/campus", chipId: "day1", placeId: "bus_stop:hssc-600th" };

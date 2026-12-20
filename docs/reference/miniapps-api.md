@@ -3,7 +3,7 @@ title: Mini-App Registry API Reference
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -36,7 +36,7 @@ audience: internal
 | Tests | `__tests__/nest/miniapps/` |
 
 The registry is one dataset, the same for every client and every language: a push reaches every
-replica within 60 seconds, with no deploy, and the app's 5-minute `Cache-Control` on top. A replica
+replica within 60 seconds, with no deploy, and the response's 5-minute `Cache-Control` on top. A replica
 that has never read a good registry answers `503 MINIAPP_REGISTRY_UNAVAILABLE`, with no
 `Cache-Control`, on every route here. The broadcast log (`sent_notifications`) is kept in the
 miniapps database — see §5.
@@ -66,7 +66,7 @@ language: a shared cache keys without `Accept-Language`.
 
 | Field | Meaning |
 | --- | --- |
-| `version` | The dataset's `index.version`. Bumped only on a breaking schema change; not gated on by any released client yet |
+| `version` | The dataset's `index.version`. Bumped only on a breaking schema change |
 | `miniApps` | Ordered by `order` ascending (`toMiniAppRegistry` sorts once per revision) |
 | `id` | Stable kebab-case slug: the deep-link path (`/m/<id>`), the cache key, the key of its detail under `details`. Never the display name, so it survives a rename or a translation |
 | `name` | Full service name — shell header, share sheet |
@@ -330,15 +330,15 @@ must be one of `route`, `webview`, `external`, `miniapp` — the app's navigable
 A URL or another screen is not a `route`: `/webview?url=…`, `/mini-app?id=…` and `/games/<id>` are refused.
 Nothing is written or sent on a 400.
 
-`chipId?` and `placeId?` name where a current app opens the map for the push: a route stays one of the
-screens above (`/campus` for the map), and these ride beside it as extra data keys, which installed builds
-ignore (skkuverse-app ADR 0022, decision 7). Absent or `null` is no key. They are stored on the row,
+`chipId?` and `placeId?` name where the map opens for the push: a route stays one of the
+routes above (`/campus` for the map), and these ride beside it as extra data keys
+(skkuverse-app ADR 0022, decision 7). Absent or `null` is no key. They are stored on the row,
 sent to the Cloud Function, and compared on an Idempotency-Key repeat like the action:
 
 | Key | Must be | 400 `INVALID_PAYLOAD` message |
 | --- | --- | --- |
 | `chipId` | 1-64 characters of `a-z`, `0-9`, `_` and `-`, starting with a letter or digit (`day1`, `eskara-2026_all`) | `chipId must be 1-64 characters of a-z, 0-9, _ and -, starting with a letter or digit` |
-| `placeId` | the app's place reference `[<kind>:]<id>`: `<kind>` one of `PUSH_PLACE_KINDS` (`skku_building`, `event`, `bus_stop`, `subway_station`), `<id>` 1-128 characters of `a-z`, `0-9` and `-`; a bare id is an event place (`bus_stop:hssc-600th`, `subway_station:hyehwa`) | `placeId must be [<kind>:]<id>, kind one of skku_building, event, bus_stop, subway_station and id 1-128 characters of a-z, 0-9 and -` |
+| `placeId` | a place reference `[<kind>:]<id>`: `<kind>` one of `PUSH_PLACE_KINDS` (`skku_building`, `event`, `bus_stop`, `subway_station`), `<id>` 1-128 characters of `a-z`, `0-9` and `-`; a bare id is an event place (`bus_stop:hssc-600th`, `subway_station:hyehwa`) | `placeId must be [<kind>:]<id>, kind one of skku_building, event, bus_stop, subway_station and id 1-128 characters of a-z, 0-9 and -` |
 
 The Cloud Function (maintained outside this repository) copies a fixed list of keys into
 the device's data, and that list does not hold `chipId` or `placeId` yet: until it does, a device

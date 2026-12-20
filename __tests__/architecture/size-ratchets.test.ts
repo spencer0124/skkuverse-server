@@ -11,7 +11,7 @@
  *
  * The per-role caps (blocks "size/<role>") are held the
  * same way: each `max-lines` within 10 of the largest file it covers, measured
- * with the block's own options (comment lines count, D10), none covering no
+ * with the block's own options (comment lines count, D9), none covering no
  * file, and every role with a file under src/ capped. So are their function caps (block "size-ratchets/migrated"): lines
  * within 10 of the longest function, `max-depth`, `max-params` and
  * `complexity` at the worst, over every module scope's files.

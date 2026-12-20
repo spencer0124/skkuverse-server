@@ -3,7 +3,7 @@
  * breadcrumb the SDK records for each call (`data.url`, its query already cut
  * off), and not in an event's message, exception values or breadcrumb
  * messages, where an error that quotes its request URL would carry it.
- * A Healthchecks.io ping URL is a credential in its path: its outgoing-call
+ * A heartbeat ping URL is a credential in its path: its outgoing-call
  * breadcrumb is dropped and a quoted copy loses its path.
  */
 import type { Breadcrumb, ErrorEvent } from "@sentry/nestjs";
@@ -31,7 +31,7 @@ describe("scrubBreadcrumb", () => {
     expect(out?.data).toEqual({ status_code: 200, url: MASKED_SUBWAY_URL, "http.method": "GET" });
   });
 
-  it("drops the breadcrumb of a Healthchecks.io ping, whose path is the check's credential", () => {
+  it("drops the breadcrumb of a heartbeat ping, whose path is the check's credential", () => {
     // Arrange
     const breadcrumb: Breadcrumb = {
       category: "http",
@@ -108,7 +108,7 @@ describe("scrubEvent", () => {
     ]);
   });
 
-  it("drops a Healthchecks.io ping breadcrumb and keeps the others", () => {
+  it("drops a heartbeat ping breadcrumb and keeps the others", () => {
     // Arrange
     const event = {
       type: undefined,

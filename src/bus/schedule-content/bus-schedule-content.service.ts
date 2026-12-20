@@ -51,11 +51,19 @@ export class BusScheduleContentService {
     };
   }
 
-  // WHY: a refused subject never falls back to its stored patterns, which the school's newer posting replaced.
+  // WHY: a refused subject, or a term with no readable version, never falls back to stored patterns or another term,
+  // which the school's newer posting replaced; its dates answer 503.
   private servedTimetablesOf(facts: ShuttleFactsSnapshot, serviceId: string): ServedTimetables {
     const timetables = facts.timetablesOf(serviceId);
     if (timetables.status === "refused") throw new BusScheduleContentUnavailableError();
-    return timetables;
+    if (timetables.status === "unpublished") return timetables;
+    if (timetables.operation === "fixed-term") return { ...timetables, dayOn: (on) => this.servedDay(timetables.dayOn(on)) };
+    return { ...timetables, dayOn: (on) => this.servedDay(timetables.dayOn(on)) };
+  }
+
+  private servedDay<Day extends { kind: string }>(day: Day): Exclude<Day, { kind: "refused" }> {
+    if (day.kind === "refused") throw new BusScheduleContentUnavailableError();
+    return day as Exclude<Day, { kind: "refused" }>;
   }
 
   // WHY: the calendar answers 503 while it holds no school rest days, and the shuttle facts while no read succeeded;

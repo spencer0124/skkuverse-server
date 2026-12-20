@@ -478,9 +478,14 @@
                             "type": "string"
                           },
                           "color": {
-                            "type": [
-                              "string",
-                              "null"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9A-Fa-f]{6}$"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           },
                           "line": {
@@ -1503,9 +1508,14 @@
                             "type": "string"
                           },
                           "color": {
-                            "type": [
-                              "string",
-                              "null"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9A-Fa-f]{6}$"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           },
                           "path": {
@@ -1771,9 +1781,14 @@
                             "type": "string"
                           },
                           "color": {
-                            "type": [
-                              "string",
-                              "null"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9A-Fa-f]{6}$"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },

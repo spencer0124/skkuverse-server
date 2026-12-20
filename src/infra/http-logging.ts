@@ -40,7 +40,7 @@ export function accessLogLevel(
   return "info";
 }
 
-/** WHY: health probes run every 30 s per container (docker-compose.yml), and are watched elsewhere. */
+/** WHY: health probes come often, from outside this repository, and their answers are watched there. */
 function isHealthProbe(req: IncomingMessage): boolean {
   return (req.url ?? "").startsWith("/health");
 }

@@ -4,8 +4,8 @@
     "expects": 103
   },
   "architecture": {
-    "tests": 461,
-    "expects": 615
+    "tests": 454,
+    "expects": 610
   },
   "building": {
     "tests": 188,

@@ -3,13 +3,13 @@ title: Building Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-12-18
+last-updated: 2026-12-20
 audience: internal
 ---
 
 # Building Architecture
 
-> What `src/building/` mirrors from SKKU, what each id means, and which app screen reads which field. Read it before you change building, or before you build on its data in `map`.
+> What `src/building/` mirrors from SKKU and what each id means. Read it before you change building, or before you build on its data in `map`.
 
 ## Context
 
@@ -83,31 +83,7 @@ flowchart LR
   lex["place-lexicon.json"] -->|placeLexicon| index["BuildingPlaceService<br/>toPlaceIndex"]
   bld & spc -->|BuildingRepository, BuildingPlaceRepository, cached| index
   index -->|toPlaceDisplay, toPlaceSheet| display["BuildingPlaceDisplayService"]
-  detail -->|building, floors, connections, cafeterias, facilities| sheet["app: BuildingDetailSheet"]
-  search -->|buildings, spaces, facilities, counts| sscreen["app: SearchScreen"]
-  map -->|pins, footprints| cscreen["app: map tab"]
 ```
-
-What the app reads, from `skkuverse-app/apps/mobile/src/features/map/building/building.schema.ts` and the screens that use it:
-
-| Field | App use |
-| --- | --- |
-| `GET /building/list` | No caller in the app, web or mini sources; the app holds only an endpoint constant |
-| `_id`, `campus` | Search: a tap moves the map to the building and switches campus; the detail sheet opens by `_id` |
-| `displayNo`, `name`, `campusLabel` | `BuildingHeader` in `BuildingDetailSheet`, and the rows of `SearchScreen` |
-| `name.ko` | `BuildingDetailSheet` matches it through `getHsscBuildingName` for the HSSC floor map, so an SKKU rename unlinks it silently |
-| `description` | `BuildingDetailSheet`, clamped with a more button |
-| `image.url` | `BuildingHeader` thumbnail |
-| `accessibility.elevator`, `accessibility.toilet` | `BuildingHeader` badges |
-| `location` | Search: the camera target. Served and not used in detail |
-| `floors[].floor`, `floors[].spaces[].spaceCd`, `floors[].spaces[].name` | The floor accordion of `BuildingDetailSheet`; a search hit expands and highlights its `spaceCd` |
-| `connections[].targetName`, `targetDisplayNo`, `fromFloor`, `toFloor`, `targetSkkuId` | `ConnectionsSection` and the floor chips; a tap opens the target's sheet |
-| `spaces[].buildingName`, `items[].spaceCd`, `items[].name`, `items[].floor`, `spaces[].skkuId` | `SearchScreen` space rows; a row with a `null` `skkuId` ignores the tap |
-| `meta.buildingCount`, `meta.spaceCount`, `meta.counts` | `SearchScreen` section counts and the campus tabs |
-| `cafeterias[].id`, `name`, `floor`, `spaceCd` | Not read yet: the planned chip that opens a cafeteria's menu, by the crawler's cafeteria id. `floor` is the Korean floor name, the key of `floors[].floor.ko` |
-| `floors[].departments`, `facilities[]`, the search's `facilities[]` and `meta.facilityCount` | Not read yet: the redesigned building sheet and its search inside one building ([ADR 0025](../decisions/0025-building-detail-floor-labels-and-facilities.md)). A detail facility's `floor` is the Korean floor name or `null`. It matches a `floors[].floor.ko` only when `spaces` lists a room on that floor, so a client joining the two lists keeps an unmatched facility; a search hit's `floor` is bilingual |
-| `buildNo`, `type`, `image.filename`, `attachments`, `conspaceCd`, `targetBuildNo`, `spaces[].displayNo`, `spaces[].campusLabel`, `meta.keyword` | Parsed, not rendered |
-| `accessibility.detail`, `skkuCreatedAt`, `skkuUpdatedAt`, `updatedAt`, `meta.limits` | Served, not parsed |
 
 ## Invariants
 
@@ -129,8 +105,8 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/map/building/bu
 
 ## Open questions
 
-- The places skkumap lacks (`extraFacilities`) and the buildings only their spaces name have no `buildings` document, so no `skkuId` for the campus map to open them by. `NoticesScreenService` gives them no `map` action until they have one.
-- `GET /building/list` has no caller in the app, web or mini sources, and only the response-compare script called it in the logs checked. Removing it waits for several days of logs or per-app-version counts.
+- The places skkumap lacks (`extraFacilities`) and the buildings only their spaces name have no `buildings` document, so no `skkuId` for the campus map to open them by. `toPlaceDisplay` gives them no map target until they have one.
+- `GET /building/list` may have no caller left: only the response-compare script called it in the logs checked. Removing it waits for several days of logs and the check of [ADR 0026, D3](../decisions/0026-keep-no-record-of-app-api-use.md).
 - A version stamp that api replicas check, so a crawler run reaches them before their TTL, is open.
 - Why spaceList stamps a `conspaceCd` on some rooms and not on others. The detail serves it on each space, and nothing joins on it there.
 - buildInfo also sends a floor code (`floor`), which `spaces` does not carry; `floorSortKey` orders floors by the Korean floor name instead.

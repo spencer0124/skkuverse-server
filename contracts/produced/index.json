@@ -181,6 +181,11 @@
     "export": "campus",
     "routes": []
   },
+  "color.hexColor": {
+    "source": "src/shared/color.wire.ts",
+    "export": "hexColor",
+    "routes": []
+  },
   "fcm.miniAppPushPayload": {
     "source": "src/infra/fcm.wire.ts",
     "export": "miniAppPushPayload",
@@ -194,6 +199,11 @@
   "fcm.pushPayload": {
     "source": "src/infra/fcm.wire.ts",
     "export": "pushPayload",
+    "routes": []
+  },
+  "fcm.pushPlaceKind": {
+    "source": "src/infra/fcm.wire.ts",
+    "export": "pushPlaceKind",
     "routes": []
   },
   "games.gameEntry": {

@@ -3,7 +3,7 @@ title: Resync the Jongro Registry
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-10-27
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -18,7 +18,7 @@ Each Jongro route's stations live in one `jongro_routes` document in `bus_campus
 | Log line (level) | Meaning | What serves meanwhile |
 | --- | --- | --- |
 | `bus.jongro.registry_change_held` (error) | TOPIS answered a list three ticks in a row that changes more than 30% of the stops | The stored list, as before the change |
-| `bus.jongro.registry_missing` (error), `JONGRO_REGISTRY_UNAVAILABLE` 503s | A route's document is gone, and no bus has run since to bootstrap it | Nothing for that route: its realtime screen, `/bus/config` and the ui transit routes answer 503 |
+| `bus.jongro.registry_missing` (error), `JONGRO_REGISTRY_UNAVAILABLE` 503s | A route's document is gone, and no bus has run since to bootstrap it | Nothing for that route: its realtime routes, `/bus/config` and the ui transit routes answer 503 |
 
 An applied change logs `bus.jongro.registry_synced` (warn) with `fromVersion`, `toVersion` and the stops added, removed, moved and renamed; a bootstrapped route logs `bus.jongro.registry_bootstrapped` (warn) with its `stationsVersion`, `turnaroundTopisId` and `stationCount`. Neither needs action.
 
@@ -84,7 +84,7 @@ To serve the route before then, insert it by hand:
 - **`bus.jongro.registry_sync_conflict` (warn).** The stored version changed between the poller's read and its write, usually a hand write as above. Nothing was written; the next ticks compare against the new document.
 - **`bus.jongro.registry_bootstrap_conflict` (warn).** A document appeared between the poller's third observation and its insert, usually a hand insert. The stored one is kept.
 - **`bus.jongro.registry_unmatched_transfer` (warn, once per route, ARS number and revision).** A `transferLinesByArsId` entry in the stored `jongro-route-attributes` names an ARS number no stored station has, so that stop's subway badges are gone. After a renumbered stop, fix the key with a push, no deploy ([edit-runtime-data.md](edit-runtime-data.md#edit-a-jongro-routes-card-or-seat-count)).
-- **The realtime screen and `/bus/config` disagree on `stationsVersion`.** `/bus/config` is cached by clients for up to five minutes (`private, max-age=300`); this clears by itself.
+- **A realtime answer and `/bus/config` disagree on `stationsVersion`.** `/bus/config` is cached by clients for up to five minutes (`private, max-age=300`); this clears by itself.
 
 ## Related
 

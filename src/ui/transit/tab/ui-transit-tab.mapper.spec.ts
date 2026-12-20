@@ -5,7 +5,9 @@
  * line's code, name, color and marker (in place of an icon), and a link item
  * its own text in the request language and its served action. Every kind carries a
  * title, a subtitle and an action, never a live arrival, and a bus item whose
- * group is not among the visible ones is left out. A group item serves its own
+ * group is not among the visible ones is left out. A bus item has a mark, null
+ * unless its group is among those whose term the school has not posted, then
+ * that fact in the request language. A group item serves its own
  * text, icon and initial state, and its children exactly as at the top of a
  * section, with no action and never its `visibleWith`; it is left out while
  * its `visibleWith` bus group is not visible, and when no child is left.
@@ -90,9 +92,9 @@ function section(...items: ItemRaw[]): SectionRaw {
   return { type: "item_list", id: "hssc", title: { ko: "인사캠", en: "HSSC" }, items };
 }
 
-function resolve(raw: SectionRaw, lang: "ko" | "en" | "zh" = "ko", groups: BusGroup[] = [group()]) {
+function resolve(raw: SectionRaw, lang: "ko" | "en" | "zh" = "ko", groups: BusGroup[] = [group()], notPostedGroupIds: string[] = []) {
   const busGroupById = new Map(groups.map((busGroup) => [busGroup.id, busGroup]));
-  return toTransitSection(raw, { lang, busGroupById, stationById: new Map([HYEHWA, JEONGJA].map((station) => [station.id, station])) });
+  return toTransitSection(raw, { lang, busGroupById, notPostedGroupIds: new Set(notPostedGroupIds), stationById: new Map([HYEHWA, JEONGJA].map((station) => [station.id, station])) });
 }
 
 const parsesAsWire = (resolved: ReturnType<typeof resolve>): boolean => transitLayout.safeParse({ version: 1, sections: [resolved] }).success;
@@ -114,6 +116,7 @@ describe("toTransitSection", () => {
           groupId: "hssc",
           title: "인사캠 셔틀버스",
           subtitle: "정차소 ↔ 600주년 기념관",
+          mark: null,
           icon: { type: "shuttle", color: "003626", text: "성대" },
           action: { actionType: "route", actionValue: "/bus/realtime?groupId=hssc" },
         },
@@ -135,6 +138,22 @@ describe("toTransitSection", () => {
       subtitle: null,
       action: { actionType: "route", actionValue: "/bus/schedule?groupId=campus" },
     });
+    expect(parsesAsWire(resolved)).toBe(true);
+  });
+
+  it.each([
+    ["ko", "시간표 공지 전"],
+    ["en", "Timetable not posted yet"],
+    ["zh", "时刻表尚未公布"],
+  ] as const)("marks a bus item whose group's term is not posted, in %s, and no other", (lang, mark) => {
+    // Arrange
+    const campus = group({ id: "campus", screenType: "schedule", label: "인자셔틀" });
+
+    // Act
+    const resolved = resolve(section({ kind: "bus", groupId: "campus" }, { kind: "bus", groupId: "hssc" }), lang, [campus, group()], ["campus"]);
+
+    // Assert
+    expect(resolved.items.map((item) => item.kind === "bus" && item.mark)).toEqual([mark, null]);
     expect(parsesAsWire(resolved)).toBe(true);
   });
 
@@ -196,7 +215,7 @@ describe("toTransitSection", () => {
     const items: ItemRaw[] = [{ kind: "bus", groupId: "hssc" }, ...stations.map((station) => ({ kind: "subway" as const, stationId: station.id }))];
 
     // Act
-    const resolved = toTransitSection(section(...items), { lang, busGroupById: new Map([["hssc", group()]]), stationById });
+    const resolved = toTransitSection(section(...items), { lang, busGroupById: new Map([["hssc", group()]]), notPostedGroupIds: new Set(), stationById });
 
     // Assert
     expect(resolved.items.map((item) => [item.kind, item.subtitle])).toEqual([["bus", "정차소 ↔ 600주년 기념관"], ...stations.map(() => ["subway", null])]);
@@ -209,7 +228,7 @@ describe("toTransitSection", () => {
     const items = stations.map((station) => ({ kind: "subway" as const, stationId: station.id }));
 
     // Act
-    const resolved = toTransitSection(section(...items), { lang: "zh", busGroupById: new Map(), stationById });
+    const resolved = toTransitSection(section(...items), { lang: "zh", busGroupById: new Map(), notPostedGroupIds: new Set(), stationById });
 
     // Assert
     const served = resolved.items.map((item) => (item.kind === "subway" ? item.lines : []));

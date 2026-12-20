@@ -222,7 +222,7 @@ describe("SUBWAY_LINES and SUBWAY_STATIONS", () => {
   });
 });
 
-// WHY: the app's light row background (skkuverse-app SDS `bg.layerDefault`), and WCAG 2.x AA for text under 18.66 px bold.
+// WHY: the light row background a marker sits on, and WCAG 2.x AA for text under 18.66 px bold.
 const LIGHT_ROW_BACKGROUND = "FFFFFF";
 const MIN_TEXT_CONTRAST = 4.5;
 

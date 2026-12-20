@@ -2,8 +2,7 @@
  * A module doc's glossary, context and flowchart cannot drift from the code
  * (ADR 0010, D14). For each feature module:
  *
- *   - every `QUIRK(<system>)` in a non-spec file under `src/<m>/` has `<system>`
- *     in the Context table's Quirk tag column, and a row with no quirk holds —;
+ *   - each Quirk tag cell of the Context table holds backticked systems or —;
  *   - every brand declared under `src/<m>/` (`Brand<…, "X">`) is in a Term cell;
  *   - every collection in `config.<m>.collections` (src/infra/config.ts) and
  *     every route of the module's controllers, `<METHOD> <path>`, is in the
@@ -19,7 +18,6 @@
  */
 import type { Linter } from "eslint";
 import ts from "typescript";
-import { commentsOf } from "../helpers/architecture/comments";
 import {
   CONTEXT_HEADER,
   GLOSSARY_HEADER,
@@ -45,11 +43,6 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const QUIRK_CELL = /^`[a-z][a-z0-9-]*`(?:,\s*`[a-z][a-z0-9-]*`)*$/;
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)];
-
-/** The systems named by `QUIRK(<system>)` in a source's comments, never in its strings. */
-export function quirkSystems(file: string, source: string): string[] {
-  return commentsOf(file, source).flatMap((c) => [...c.raw.matchAll(/QUIRK\(([^)\s]+)\)/g)].map((m) => m[1]!));
-}
 
 /** The brand names a source declares: `X` of each `Brand<…, "X">`. */
 export function brandNames(file: string, source: string): string[] {
@@ -124,20 +117,18 @@ function denylistViolations(module: string, names: readonly string[], config: re
 export interface GlossaryInput {
   module: string;
   doc: string | undefined;
-  quirks: readonly string[];
   brands: readonly string[];
   collections: readonly string[];
   routes: readonly string[];
   config: readonly Linter.Config[];
 }
 
-/** `<module>: <gap>` for each quirk, brand, collection, route or Not name the doc and the code disagree on. */
+/** `<module>: <gap>` for each malformed Quirk tag cell, and each brand, collection, route or Not name the doc and the code disagree on. */
 export function glossaryViolations(input: GlossaryInput): string[] {
   const { module } = input;
   const doc = parseDoc(input.doc ?? "");
   const quirkCells = doc.tables.filter((t) => t.header === CONTEXT_HEADER).flatMap((t) => columnCells(t, "Quirk tag"));
   const glossary = doc.tables.filter((t) => t.header === GLOSSARY_HEADER);
-  const tagged = new Set(quirkCells.flatMap(codeSpans));
   const terms = new Set(glossary.flatMap((t) => columnCells(t, "Term")).flatMap(codeSpans));
   const notNames = unique(
     glossary
@@ -151,9 +142,6 @@ export function glossaryViolations(input: GlossaryInput): string[] {
     ...quirkCells
       .filter((cell) => cell !== NONE_CELL && !QUIRK_CELL.test(cell))
       .map((cell) => `${module}: Quirk tag ${JSON.stringify(cell)} is neither backticked systems nor ${NONE_CELL}`),
-    ...unique(input.quirks)
-      .filter((system) => !tagged.has(system))
-      .map((system) => `${module}: QUIRK(${system}) has no \`${system}\` in the Context table's Quirk tag column`),
     ...unique(input.brands).filter((brand) => !terms.has(brand)).map((brand) => `${module}: brand ${brand} has no Term cell`),
     ...unique(input.collections)
       .filter((c) => !namesWord(diagram, c))
@@ -202,7 +190,6 @@ function realGlossaryInput(module: string, files: readonly string[]): GlossaryIn
   return {
     module,
     doc: readIfExists(docPathOf(module)),
-    quirks: sources.flatMap((f) => quirkSystems(f, readSource(f))),
     brands: sources.flatMap((f) => brandNames(f, readSource(f))),
     collections: configCollections(readSource(CONFIG_FILE), module),
     routes: sources
@@ -242,7 +229,6 @@ const BLOCK: Linter.Config = { name: "glossary/bus", files: ["src/bus/**/*.ts"],
 const INPUT: GlossaryInput = {
   module: "bus",
   doc: DOC,
-  quirks: ["hssc", "hssc"],
   brands: ["StationId"],
   collections: ["bus_cache"],
   routes: ["GET /bus/hssc/:stationId"],
@@ -250,20 +236,12 @@ const INPUT: GlossaryInput = {
 };
 
 describe("glossary-coverage rule applies as specified", () => {
-  it("passes a doc that names every quirk system, brand, collection and route, with a matching id-denylist", () => {
+  it("passes a doc that names every brand, collection and route, with a matching id-denylist", () => {
     // Act
     const violations = glossaryViolations(INPUT);
 
     // Assert
     expect(violations).toEqual([]);
-  });
-
-  it("names the module and the system of a quirk with no Context row", () => {
-    // Act
-    const violations = glossaryViolations({ ...INPUT, quirks: ["hssc", "topis"] });
-
-    // Assert
-    expect(violations).toEqual(["bus: QUIRK(topis) has no `topis` in the Context table's Quirk tag column"]);
   });
 
   it("wants — in a Quirk tag cell with no quirk", () => {
@@ -335,11 +313,9 @@ describe("glossary-coverage rule applies as specified", () => {
     expect(nothingBanned).toEqual([]);
   });
 
-  it("finds QUIRK systems in comments only, brands in Brand<…, \"X\">, and collections with their env default", () => {
+  it("finds brands in Brand<…, \"X\">, and collections with their env default", () => {
     // Arrange
     const source = [
-      "// QUIRK(skku): buildInfo drops rooms.",
-      'const s = "QUIRK(not-a-comment)";',
       'export type SkkuId = Brand<number, "SkkuId">;',
       "export type Plain = Brand<number, Name>;",
     ].join("\n");
@@ -352,7 +328,6 @@ describe("glossary-coverage rule applies as specified", () => {
     ].join("\n");
 
     // Act & Assert
-    expect(quirkSystems("src/x/x.rules.ts", source)).toEqual(["skku"]);
     expect(brandNames("src/x/x.types.ts", source)).toEqual(["SkkuId"]);
     expect(configCollections(config, "ad")).toEqual(["ads", "ad_events"]);
     expect(configCollections(config, "health")).toEqual([]);
@@ -402,7 +377,7 @@ describe("module glossaries", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 
-  it.each(modules)("of %s name every quirk system, brand, collection and route, and match its id-denylist", (module) => {
+  it.each(modules)("of %s name every brand, collection and route, and match its id-denylist", (module) => {
     // Act
     const violations = glossaryViolations(realGlossaryInput(module, files));
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { call } from "../../shared/call.wire";
+import { hexColor } from "../../shared/color.wire";
 import { instant } from "../../shared/instant.wire";
 
 /** WHY: nullable for a terminus, which has no station on one side. */
@@ -17,13 +18,12 @@ const directionArrivals = z.object({
 });
 
 /**
- * WHY: one character in the request language, drawn in an outlined circle; `color`, six hex digits with no `#`,
- * is the outline's and the text's on the app's light background, so it may be darker than the line's `color`.
+ * WHY: one character in the request language, drawn in an outlined circle; `color` is the outline's and the text's,
+ * so it may be darker than the line's `color` to read as small text on a light background.
  */
-const lineMarker = z.object({ text: z.string(), color: z.string() });
+const lineMarker = z.object({ text: z.string(), color: hexColor });
 
-/** WHY: a line's display data comes from the server, so the app keeps no line table; `color` is six hex digits, no `#`. */
-const subwayLine = z.object({ code: z.string(), name: z.string(), color: z.string(), marker: lineMarker });
+const subwayLine = z.object({ code: z.string(), name: z.string(), color: hexColor, marker: lineMarker });
 
 const lineArrivals = z.object({
   line: subwayLine,

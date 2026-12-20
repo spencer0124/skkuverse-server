@@ -496,7 +496,7 @@ describe("MapConfigService", () => {
     for (const id of ["jongro02_route", "jongro07_route", "jongro08_route", "hssc_route"]) {
       expect(tabsById.get(id)).toEqual(["transit"]);
     }
-    // Absent, not ["map"]: an absent field is what installed builds already read as the map tab.
+    // Absent, not ["map"]: an absent field is the map tab.
     const festivalLayers = ko.layers.filter((l) => EVENT_LAYER_IDS.has(l.id));
     expect(festivalLayers.length).toBeGreaterThan(0);
     for (const layer of festivalLayers) expect(layer).not.toHaveProperty("tabs");
@@ -507,8 +507,7 @@ describe("MapConfigService", () => {
     const ko = await svc.getMapConfig("ko");
 
     // Assert
-    // Installed builds treat any grouped layer as festival content and hide its toggle, so a
-    // grouped route line would take the Jongno route toggles away from every user on an old build.
+    // A layer in a chip group is festival content, and a route line is not.
     const transitLayers = ko.layers.filter((l) => l.tabs?.includes("transit"));
     expect(transitLayers.length).toBeGreaterThan(0);
     for (const layer of transitLayers) expect(layer.chipGroupId).toBeNull();

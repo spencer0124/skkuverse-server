@@ -3,7 +3,7 @@ title: Miniapps Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -26,7 +26,7 @@ The registry is the `miniapps` dataset in the content database ([ADR 0013](../de
 
 ## Glossary
 
-One noun, two spellings, by rule: a class is `Miniapps<Flow><Role>`, because `class-name` derives it from the file name (`miniapps-catalog.service.ts`), and a constant or error code writes `MINIAPP` (`MINIAPP_NOT_FOUND`, which the app reads). Every other name, type and wire field writes it as two words, `miniApp` or `MiniApp` (`MiniAppDetail`, `miniAppId`, `MiniAppPushPayload`), as skkuverse-app's types do; a new name follows that, and the ESLint block `naming/miniapp-spelling` refuses `miniappX` or `MiniappX` anywhere in `src/`.
+One noun, two spellings, by rule: a class is `Miniapps<Flow><Role>`, because `class-name` derives it from the file name (`miniapps-catalog.service.ts`), and a constant or error code writes `MINIAPP` (`MINIAPP_NOT_FOUND`). Every other name, type and wire field writes it as two words, `miniApp` or `MiniApp` (`MiniAppDetail`, `miniAppId`, `MiniAppPushPayload`), as skkuverse-app's types do; a new name follows that, and the ESLint block `naming/miniapp-spelling` refuses `miniappX` or `MiniappX` anywhere in `src/`.
 
 | Term | Means | Derived from | Not |
 | --- | --- | --- | --- |
@@ -68,22 +68,7 @@ flowchart LR
   service -->|sendPush| fcm["push Cloud Function"]
   coll -->|FEED_CACHE_TTL_MS| r3["GET /miniapps/:id/notifications"]
   coll --> r7["GET /miniapps/:id/notifications/history"]
-  r1 --> grid["app: HomeScreen grid"]
-  r2 --> shellScreen["app: mini-app screen"]
-  r3 --> feed["app: MiniAppFeedSection, MiniAppFeedScreen"]
 ```
-
-What the app reads, from `skkuverse-app/apps/mobile/src/features/web/web.schema.ts` and `skkuverse-app/apps/mobile/src/features/web/feed/feed.rules.ts`:
-
-| Field | App use |
-| --- | --- |
-| `/miniapps` `miniApps` | The home grid tiles, ordered by `order`; `hidden` keeps an entry off the grid but resolvable |
-| `/miniapps` `shortName`, `name` | The tile label, and the feed screen's title |
-| `/miniapps` `homeLogo`, `shellLogo` | The tile, and the shell's title pill and info sheet |
-| `/miniapps` `version` | Parsed, not gated on |
-| `/miniapps/:id` `startUrl`, `shell` | The mini-app screen opens the start URL inside the shell |
-| `/miniapps/:id` `verified`, `description`, `relatedLinks`, `noticeBanner` | The page-info sheet |
-| `/miniapps/:id/notifications` | The feed card and screen; an entry without a parseable `sentAt` is skipped |
 
 ## Invariants
 
@@ -101,7 +86,7 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/web/web.schema.
 
 ## Open questions
 
-- Feed rows sent before [ADR 0020](../decisions/0020-miniapp-push-link-policy.md) may carry a `route` a send now refuses (`/mini-app?id=…`); the feed serves them as stored, and only the app's feed rule checks them.
+- Feed rows sent before [ADR 0020](../decisions/0020-miniapp-push-link-policy.md) may carry a `route` a send now refuses (`/mini-app?id=…`); the feed serves them as stored.
 
 ## Related
 

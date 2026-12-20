@@ -239,8 +239,8 @@ describe("GET /bus/realtime/data/jongro02 tracked buses", () => {
   });
 });
 
-// WHY: installed apps read only stationIndex and eta, so arrivals is added beside them and eta stays TOPIS's
-// first-bus text exactly.
+// WHY: the deprecated route only gains arrivals: stationIndex and eta stay as served, eta TOPIS's first-bus text
+// exactly.
 describe("GET /bus/realtime/data/jongro07 arrivals", () => {
   it("keeps every eta byte for byte and adds arrivals to every entry", async () => {
     // Arrange
@@ -319,7 +319,8 @@ describe("GET /bus/realtime/data/:groupId and the registry", () => {
   });
 });
 
-// WHY: the route is frozen and superseded by GET /bus/live/:groupId (ADR 0019, D11); installed bundles read no header.
+// WHY: the route is frozen and superseded by GET /bus/live/:groupId (ADR 0019, D11); its body stays byte for byte,
+// so only headers announce it.
 describe("GET /bus/realtime/data/:groupId deprecation", () => {
   it("answers Deprecation (RFC 9745) and a Link to its successor, its body unchanged", async () => {
     // Act

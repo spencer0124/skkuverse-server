@@ -181,7 +181,7 @@ describe("BusRealtimeJongroClient.fetchArrivals", () => {
 });
 
 // WHY: the realtime route derives each station's arrivals from the two buses a row names, so the client keeps
-// both as TOPIS sent them, numbers parsed, next to the fields installed apps already read.
+// both as TOPIS sent them, numbers parsed, next to the fields served before arrivals.
 describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
   const stationAt = async (response: unknown, staOrd: string) => {
     respond(response);
@@ -238,7 +238,7 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
     });
   });
 
-  it("keeps eta as the first bus's text and every field installed apps read", async () => {
+  it("keeps eta as the first bus's text and every field served before arrivals", async () => {
     // Act
     const station = await stationAt(arrivalsFixture.jongro07Waiting, "2");
 

@@ -3,7 +3,7 @@ title: Health Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -19,7 +19,7 @@ Health owns no data and serves no app screen. It answers the probes that decide 
 | --- | --- | --- | --- |
 | The container healthcheck in `docker-compose.yml` | — | A probe of each api container (the poller binds no port and has none) | `GET /health/ready` |
 | The rolling deploy, run outside this repository | — | A wait on each api replica before the next restarts | `GET /health/ready` |
-| External monitors, run outside this repository | — | Probes that alert on failure | `GET /health/ready` |
+| Other probes, run outside this repository | — | A check of the status code | `GET /health/ready` |
 | MongoDB | — | A ping | `ping` in `src/infra/db.ts` |
 | The poller registry | — | Whether the pollers have started | `PollerRegistryService.isReady` |
 
@@ -35,7 +35,7 @@ Health owns no data and serves no app screen. It answers the probes that decide 
 
 ```mermaid
 flowchart LR
-  probe["container healthcheck, rolling deploy, monitors"] --> ready["GET /health/ready"]
+  probe["container healthcheck, rolling deploy, other probes"] --> ready["GET /health/ready"]
   probe2["manual check"] --> live["GET /health"]
   ready -->|ping| db[("MongoDB")]
   ready -->|isReady, unless ROLE=api| reg["PollerRegistryService"]

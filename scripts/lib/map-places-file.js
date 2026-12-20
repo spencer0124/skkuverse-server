@@ -234,7 +234,7 @@ function asActions(value, where, errors, miniAppIds) {
 // __tests__/nest/map/map-places-import.test.ts pins each to its source, and the
 // serve path re-checks every URL anyway, so drift can only ever drop a block.
 
-/** src/map/map.constants.ts PLACE_KINDS — CLOSED on the client. */
+/** src/map/map.constants.ts PLACE_KINDS. */
 const PLACE_KINDS = ["pub", "booth", "promo", "foodTruck", "goods", "facility", "stage", "etc"];
 /** src/map/map.constants.ts PLACE_BLOCK_TYPES. */
 const BLOCK_TYPES = ["text", "list", "table", "image", "notice"];
@@ -306,9 +306,7 @@ function instagramSegments(value) {
 /**
  * Copy of src/map/event-details/map-event-details.rules.ts `isInstagramProfileUrl`.
  *
- * Mirrors what the app will actually open (skkuverse-app `instagram.ts`): a
- * profile is exactly one path segment that is not one of Instagram's own pages.
- * Anything else is accepted by a looser check and then does NOTHING on tap.
+ * A profile is exactly one path segment that is not one of Instagram's own pages.
  */
 function isInstagramProfileUrl(value) {
   const segments = instagramSegments(value);

@@ -59,9 +59,11 @@ SUBWAY_ACCURACY_TOKEN=placeholder
 Then start it:
 
 ```bash
-npm run dev        # builds, then watches; listens on http://127.0.0.1:3000
+npm run dev --ignore-scripts   # builds, then watches; listens on http://127.0.0.1:3000
 curl http://127.0.0.1:3000/health/ready
 ```
+
+`--ignore-scripts` skips `predev`, which renders the maintainers' `.env` from their secret store before every start and stops without access to it.
 
 `npm run dev` sets `NODE_ENV=development`, `PERIMETER_MODE=local-dev` and `HOST=127.0.0.1`:
 
@@ -69,7 +71,7 @@ curl http://127.0.0.1:3000/health/ready
 - **A stand-in perimeter.** `local-dev` mode answers authentication, rate limiting and the other access decisions with simple stand-ins that work only on loopback (ADR 0023, [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md)).
 - **Paid and limited APIs off.** Development turns off push delivery, caching and the paid or quota-limited upstream calls (`src/infra/runtime-switches.ts`).
 - **Pollers that fail are reported, not fatal.** A poller whose upstream rejects a placeholder key logs `poller.failing`; the rest of the server keeps serving. Pollers still call the public upstreams that development leaves on, such as the Seoul bus API (TOPIS), with your placeholder key, and get refused.
-- **Simulator and emulator only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. The iOS simulator reaches `http://localhost:3000`, and the Android emulator does after `adb reverse tcp:3000 tcp:3000`. A physical phone needs `overlay` mode, which needs the production configuration ([docs/how-to/test-the-app-against-a-local-server.md](docs/how-to/test-the-app-against-a-local-server.md)).
+- **Simulator and emulator only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. The iOS simulator reaches `http://localhost:3000`, and the Android emulator does after `adb reverse tcp:3000 tcp:3000`. A physical phone needs `overlay` mode, which needs the production configuration ([docs/how-to/run-the-server-locally.md](docs/how-to/run-the-server-locally.md)).
 
 ### What answers on an empty database
 
@@ -89,7 +91,7 @@ An empty database is enough to boot. The production data is not part of this rep
 
 ```bash
 npm test                 # Jest with coverage; thresholds in jest.config.js
-NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/nest/bus/schedule.routes.test.ts   # one file; Jest needs the flag for the ESM-only NestJS packages
+npm test -- __tests__/nest/bus/schedule.routes.test.ts --coverage=false   # one file; coverage off, since the thresholds are global
 npm run typecheck        # Jest does not type-check, so run this after a TypeScript change
 npm run lint             # ESLint, then markdownlint over docs/; 0 errors and 0 warnings
 ```
@@ -100,17 +102,17 @@ Tests need no network and no database of yours: they start an in-memory `mongod`
 
 | Read | For |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md) | Commands, the `src/` map and the rules, written for coding agents and humans alike |
+| [CLAUDE.md](CLAUDE.md) | Commands and rules, written for coding agents and humans alike |
 | [docs/decisions/0010-server-architecture.md](docs/decisions/0010-server-architecture.md) | Where code goes: one module shape, `src/building/` is the reference module |
 | [docs/decisions/0011-test-strategy.md](docs/decisions/0011-test-strategy.md) | How the code is tested |
 | [docs/decisions/0012-runtime-roles.md](docs/decisions/0012-runtime-roles.md) | One image, three roles: `poller`, `api` replicas, `combined` |
 | [docs/decisions/0013-runtime-data-in-mongodb.md](docs/decisions/0013-runtime-data-in-mongodb.md) | Runtime data lives in MongoDB as datasets, edited with `npm run data` |
 | [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md) | The ports every access decision sits behind |
-| [docs/README.md](docs/README.md) | The docs index: reference, explanation, how-to and every decision record |
+| [docs/README.md](docs/README.md) | The docs index and every decision record |
 
-In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/` (`bus`, `subway`, `journey`, `notices`, `map`, `building`, `meals`, `miniapps`, `ui` and others), split into one sub-module per flow. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both.
+In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/`, split into one sub-module per flow. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both.
 
-Every success is `{ meta: { lang }, data }` and every error `{ error: { code, message } }`. The module docs under [docs/reference/](docs/reference/) hold the request and response contracts, and `contracts/produced/` holds a JSON Schema for every shape the server sends to another repository.
+Every success is `{ meta: { lang }, data }` and every error `{ error: { code, message } }`. `contracts/produced/` holds a JSON Schema for every shape the server sends to another repository.
 
 ## What is not in this repo
 
@@ -127,7 +129,7 @@ Data copied from school and public sites (timetables, the notice source lists) b
 
 skkuverse 앱의 API 서버입니다. 셔틀·시내버스 실시간 위치, 셔틀 시간표, 지하철 도착 정보, 학과 공지와 푸시 알림, 건물 검색, 캠퍼스·축제 지도, 서버 주도 홈 화면을 제공합니다. <!-- conventions:allow-korean: C3 summary -->
 
-- **로컬 실행:** Node.js 26과 직접 띄운 MongoDB만 있으면 됩니다. 위 [Quick start](#quick-start)의 `.env`를 만들고 `npm run dev`를 실행하세요. 운영자의 계정이나 비밀 값은 필요 없습니다. <!-- conventions:allow-korean: C3 summary -->
+- **로컬 실행:** Node.js 26과 직접 띄운 MongoDB만 있으면 됩니다. 위 [Quick start](#quick-start)의 `.env`를 만들고 `npm run dev --ignore-scripts`를 실행하세요. 운영자의 계정이나 비밀 값은 필요 없습니다. <!-- conventions:allow-korean: C3 summary -->
 - **테스트:** `npm test`. 인메모리 MongoDB를 쓰고 외부 네트워크에 접속하지 않습니다. <!-- conventions:allow-korean: C3 summary -->
 - **이 저장소에 없는 것:** 운영 환경의 설정과 데이터. 로컬 실행과 테스트에는 필요 없습니다. <!-- conventions:allow-korean: C3 summary -->
 - **기여:** 이슈는 환영합니다. 풀 리퀘스트는 요청받은 경우에만 받습니다([CONTRIBUTING.md](CONTRIBUTING.md)). 보안 취약점은 [SECURITY.md](SECURITY.md)에 따라 비공개로 제보해 주세요. <!-- conventions:allow-korean: C3 summary -->

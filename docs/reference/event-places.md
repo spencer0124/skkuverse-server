@@ -3,7 +3,7 @@ title: Event Places — Storage, Authoring and Operations
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -216,7 +216,7 @@ One file per layer set: `scripts/data/<layerSetId>-places.json`.
 
 What a tapped place's sheet shows beyond its pin: an operator, a menu, photos, notices. Served on its
 own route, `GET /map/overlays/event/details` ([map-overlays-api.md §5.4](map-overlays-api.md)), never on
-the overlay. The shape is the app's `PlaceDetail` — a typed head and an ordered list of blocks the
+the overlay. The shape is `PlaceSheet` — a typed head and an ordered list of blocks the
 author composes — declared in `src/map/event-details/map-event-details.wire.ts`.
 
 ```json
@@ -356,9 +356,8 @@ npm run eventmap -- close                      # end it early (no --prod: _dev)
 ```
 
 It refuses `NODE_ENV=production` and `--prod`, and runs both steps with `NODE_ENV=development`. Only a
-local server reads `_dev`, so point a dev build at it (`EXPO_PUBLIC_BASE_URL`,
-[test-the-app-against-a-local-server.md](../how-to/test-the-app-against-a-local-server.md)); beta and
-TestFlight builds call production. The campus banners and the home layout are the `campus-banners`
+local server reads `_dev`, so point a dev build at it
+([run-the-server-locally.md](../how-to/run-the-server-locally.md)). The campus banners and the home layout are the `campus-banners`
 and `home-layout` datasets: push the festival versions to `_dev` with `npm run data`
 ([configure-home.md](../how-to/configure-home.md)). A banner whose window has passed is left out, so
 in the `_dev` copy move each festival banner's `startAt` and `endAt` around the replay before you push.

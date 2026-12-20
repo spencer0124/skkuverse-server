@@ -14,7 +14,8 @@
             "type": "string"
           },
           "themeColor": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{6}$"
           },
           "iconType": {
             "type": "string"

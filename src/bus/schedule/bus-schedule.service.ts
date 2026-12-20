@@ -100,15 +100,15 @@ export class BusScheduleService {
     return this.toShownDays(week.days, content.suspendOf(serviceId));
   }
 
-  // SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the published periods")
+  // WHY: only a fixed-term service ends; a continuous one shows `notPosted` for a term with no record (ADR 0015, D9).
   async hasEnded(serviceId: string): Promise<boolean> {
-    const content = await this.content.current();
-    const timetables = content.timetablesOf(serviceId);
-    if (timetables.status !== "published") return false;
-    const today = moment(this.clock.now()).tz(KST_TIME_ZONE);
-    const date = today.format(DATE_FORMAT);
-    const { academicPeriodName } = await content.dayOf(date);
-    return timetables.dayOn({ date, weekday: today.isoWeekday(), academicPeriodName }).kind === "ended";
+    const today = await this.publishedToday(serviceId);
+    return today !== null && today.timetables.operation === "fixed-term" && today.timetables.dayOn(today.period).kind === "ended";
+  }
+
+  async isTimetableNotPosted(serviceId: string): Promise<boolean> {
+    const today = await this.publishedToday(serviceId);
+    return today !== null && today.timetables.operation === "continuous" && today.timetables.isNotPosted(today.period.academicPeriodName);
   }
 
   // WHY: the week view serves a suspended service's timetable as stored; the estimate pollers plan no run inside it.
@@ -116,6 +116,15 @@ export class BusScheduleService {
     const content = await this.content.current();
     const window = toSuspendWindow(content.suspendOf(serviceId), moment.tz(date, DATE_FORMAT, KST_TIME_ZONE));
     return window !== null && !window.invalid && window.resumeDate !== null;
+  }
+
+  private async publishedToday(serviceId: string) {
+    const content = await this.content.current();
+    const timetables = content.timetablesOf(serviceId);
+    if (timetables.status !== "published") return null;
+    const now = moment(this.clock.now()).tz(KST_TIME_ZONE);
+    const date = now.format(DATE_FORMAT);
+    return { timetables, period: { date, weekday: now.isoWeekday(), academicPeriodName: (await content.dayOf(date)).academicPeriodName } };
   }
 
   private toShownDays(days: readonly ScheduleDay[], suspend: SuspendDates | null): ScheduleDay[] {
@@ -162,7 +171,7 @@ export class BusScheduleService {
     this.weeks.clear();
   }
 
-  // WHY: a service whose subject has published reads only its published periods; the stored patterns serve the rest.
+  // WHY: a service whose subject has published reads only its term records; the stored patterns serve the rest.
   private async loadWeek({ serviceId, from, serviceConfig, content }: WeekRequest): Promise<ScheduleWeek> {
     const monday = moment.tz(from, DATE_FORMAT, KST_TIME_ZONE);
     const timetables = content.timetablesOf(serviceId);
@@ -187,7 +196,7 @@ export class BusScheduleService {
     const calendarDay = needsCalendarDay ? await content.dayOf(date.format(DATE_FORMAT)) : null;
     const restDayLabel = calendarDay && serviceConfig.respectsKoreanHolidays ? toNonOperatingDayLabel(calendarDay) : null;
     const timetable = override || restDayLabel ? undefined : this.timetableOn(sources, date, calendarDay);
-    return toDay(date, { override, restDayLabel, timetable, serviceNotices, config: serviceConfig });
+    return toDay(date, { override, restDayLabel, timetable, serviceNotices });
   }
 
   private timetableOn({ serviceId, timetables, patterns }: WeekSources, date: moment.Moment, calendarDay: CalendarDay | null): TimetableDay | undefined {

@@ -5,7 +5,6 @@ import { i18nText } from "../map.wire";
 const head = { id: z.string(), title: i18nText.nullable() };
 const listItem = z.object({ emoji: z.string().nullable(), title: i18nText, description: i18nText.nullable() });
 
-/** CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/map/placeDetail.ts drops a block type it does not know. */
 const placeBlock = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), ...head, body: i18nText }),
   z.object({ type: z.literal("list"), ...head, items: z.array(listItem) }),
@@ -19,7 +18,6 @@ const detailAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("link"), id: z.string(), label: i18nText, url: z.string() }),
 ]);
 
-/** CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/types/placeDetail.ts; `placeId` is the overlay's `tap.placeId`. */
 const placeSheet = z.object({
   placeId: z.string(),
   kind: z.enum(PLACE_KINDS),

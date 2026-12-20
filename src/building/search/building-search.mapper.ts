@@ -103,8 +103,6 @@ function toBuildingSearch(
       spaceCount: spaceResult.items.length,
       facilityCount: facilityHits.length,
       counts: { building: buildingResult.counts, space: spaceResult.counts },
-      // CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/building/parser.ts ignores
-      // unknown meta keys, so meta can grow.
       limits: {
         building: toSearchLimit(BUILDING_SEARCH_LIMIT, buildingResult),
         space: toSearchLimit(SPACE_SEARCH_LIMIT, spaceResult),

@@ -176,8 +176,8 @@ describe("parsePlacesFile — the committed sheet", () => {
     // overlapping ZONES are a design choice rather than a collision to resolve
     // — see `map-overlay.types.ts` — so a ring has no business in this ladder.
     //
-    // Keyed at six decimals, the way the app keys a pin (`coordKey` in
-    // skkuverse-app `packages/shared/src/map/pins.ts`), not on the exact pair.
+    // Keyed at six decimals, the way a pin is keyed on the device, not on the
+    // exact pair.
     // An exact key let plot 1 through while it sat 0.04 m from `toilet-bar`:
     // distinct here, one pin on the device, and the pub hid the toilet all night.
     const byCoord = new Map<string, typeof docs>();

@@ -4,7 +4,7 @@
  * exactly as before. The fixture was captured from
  * `getGroupById` / `computeGroupEtag` on the code as it stood before v2
  * (2026-10-08). If it ever has to be re-captured, the change that does so is
- * changing what installed apps receive — say so in the commit. The `campus`
+ * changing what the route serves — say so in the commit. The `campus`
  * group left it when it gained v2 fields; campus-shuttle.test.ts checks its v1
  * fields against fixtures/bus-config-campus-v1.json instead.
  *
@@ -117,8 +117,8 @@ describe("BusConfigService.getBusGroups", () => {
     }
   });
 
-  // WHY: the app moves to the live route by OTA, so a realtime group names it beside the dataEndpoint installed
-  // bundles call, and says what its source can never supply (ADR 0019, D2, D7, D11).
+  // WHY: a realtime group names its live route beside the deprecated dataEndpoint, and says what its source can
+  // never supply (ADR 0019, D2, D7, D11).
   it("realtime groups name their live route, whether they loop and what their source can supply, keeping dataEndpoint", async () => {
     // Act
     const screens = new Map((await service.getBusGroups("ko")).filter((g) => g.screenType === "realtime").map((g) => [g.id, g.screen]));

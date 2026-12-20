@@ -1,10 +1,11 @@
 /**
- * The published shuttle revisions of fixtures/shuttle-revisions.json of bus (shuttle.campus: the 2026 summer
- * vacation and second semester; shuttle.commute-jeongja: the pilot's dated period), fresh copies a test may change,
- * in-memory repositories holding them, and a BusShuttleFactsService over one.
+ * The term versions of fixtures/shuttle-terms.json of bus (shuttle.campus: the 2026 summer vacation and second
+ * semester; shuttle.commute-jeongja: the pilot, the 2026 second semester with its dates), fresh copies a test may
+ * change, in-memory repositories holding them, and a BusShuttleFactsService over one.
  */
 import fs from "fs";
 import path from "path";
+import type { AcademicPeriodName } from "../../../src/calendar/calendar.types";
 import type { BusShuttleFactsRepository } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.repository";
 import { BusShuttleFactsService } from "../../../src/bus/shuttle-facts/bus-shuttle-facts.service";
 import type { Clock } from "../../../src/infra/clock";
@@ -13,33 +14,50 @@ import { asReal } from "../fakes/public-of";
 
 type StoredDoc = Record<string, any>;
 
-const FIXTURE = path.join(__dirname, "../../nest/bus/fixtures/shuttle-revisions.json");
+const FIXTURE = path.join(__dirname, "../../nest/bus/fixtures/shuttle-terms.json");
 
-/** A fresh copy of the fixture's revision of `subject`, as revision `revision`. */
-export function shuttleRevision(subject: "shuttle.campus" | "shuttle.commute-jeongja", revision = 1): StoredDoc {
-  const { revisions } = JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as { revisions: StoredDoc[] };
-  const doc = revisions.find((stored) => stored.subject === subject)!;
-  return { ...doc, _id: `${subject}:${revision}`, revision };
+const termKey = ({ year, kind }: AcademicPeriodName): string => `${year}-${kind}`;
+
+function fixtureVersions(): StoredDoc[] {
+  return (JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as { terms: StoredDoc[] }).terms;
 }
 
+/** A fresh copy of the fixture's version of `subject`'s `term`, as version `version`. */
+export function shuttleTermVersion(subject: "shuttle.campus" | "shuttle.commute-jeongja", term: AcademicPeriodName, version = 1): StoredDoc {
+  const doc = fixtureVersions().find((stored) => stored.subject === subject && termKey(stored.term) === termKey(term));
+  if (doc === undefined) throw new Error(`the fixture holds no ${termKey(term)} version of ${subject}`);
+  return { ...doc, _id: `${subject}:${termKey(term)}:${version}`, version };
+}
+
+/** `doc` as `term`'s version `version`, its facts as they are, with the posting's title and dates when given. */
+export function asTermVersion(doc: StoredDoc, term: AcademicPeriodName, version = 1, facts: { title?: string; dates?: { start: string; end: string } | null } = {}): StoredDoc {
+  return { ...structuredClone(doc), _id: `${doc.subject}:${termKey(term)}:${version}`, term, version, facts: { ...structuredClone(doc.facts), ...facts } };
+}
+
+/** The campus subject's two fixture terms, the 2026 summer vacation and the 2026 second semester. */
+export function campusTermVersions(version = 1): StoredDoc[] {
+  return [shuttleTermVersion("shuttle.campus", { year: 2026, kind: "summer" }, version), shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }, version)];
+}
+
+export const COMMUTE_PILOT_TERM: AcademicPeriodName = { year: 2026, kind: "semester2" };
+
 /**
- * The commute pilot's revision as `line`'s subject would publish it (shuttle.commute-<line>): the same dated period
- * and runs, the service renamed. The fixture holds only Jeongja's. `endsOn` moves the period's last day, and
- * `nextStartsOn` adds a copy of it from that day to 2027-06-19, a period ahead of any date before it.
+ * The commute pilot as `line`'s subject would publish it (shuttle.commute-<line>): the same term and dates, the
+ * service renamed. The fixture holds only Jeongja's. `endsOn` moves the posting's last day, and `nextStartsOn` adds
+ * the next posting, a copy of the pilot's runs from that day to 2027-06-19 as the 2027 first semester.
  */
-export function commuteShuttleRevision(
+export function commuteTermVersions(
   line: "jeongja" | "jamsil" | "dogok" | "gangnam-yangjae" | "gwanggyo",
   options: { endsOn?: string; nextStartsOn?: string } = {},
-): StoredDoc {
-  const doc = shuttleRevision("shuttle.commute-jeongja");
+): StoredDoc[] {
+  const pilot = shuttleTermVersion("shuttle.commute-jeongja", COMMUTE_PILOT_TERM);
   const [subject, serviceId] = [`shuttle.commute-${line}`, `commute-${line}`];
-  doc.facts.services.forEach((service: StoredDoc) => (service.id = serviceId));
-  doc.facts.periods.forEach((dated: StoredDoc) => dated.timetables.forEach((timetable: StoredDoc) => (timetable.service = serviceId)));
-  if (options.endsOn !== undefined) doc.facts.periods[0].period.end = options.endsOn;
-  if (options.nextStartsOn !== undefined) {
-    doc.facts.periods.push({ ...structuredClone(doc.facts.periods[0]), period: { type: "dated", start: options.nextStartsOn, end: "2027-06-19" } });
-  }
-  return { ...doc, _id: `${subject}:1`, subject };
+  pilot.facts.services.forEach((service: StoredDoc) => (service.id = serviceId));
+  if (options.endsOn !== undefined) pilot.facts.dates.end = options.endsOn;
+  const renamed = { ...pilot, _id: `${subject}:${termKey(COMMUTE_PILOT_TERM)}:1`, subject };
+  if (options.nextStartsOn === undefined) return [renamed];
+  const next = asTermVersion(renamed, { year: 2027, kind: "semester1" }, 1, { dates: { start: options.nextStartsOn, end: "2027-06-19" } });
+  return [renamed, next];
 }
 
 /** An in-memory repository holding `docs`; none means no subject has published. */

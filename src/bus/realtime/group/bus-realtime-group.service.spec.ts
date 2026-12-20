@@ -702,8 +702,8 @@ describe("BusRealtimeGroupService.findJongroReading", () => {
   });
 });
 
-// WHY: installed bundles call the deprecated route until their devices update; an hourly line per group, app version
-// and platform counts them (ADR 0019, D11), since the app sends no OTA bundle id.
+// WHY: the deprecated route is still served; an hourly line per group, app version and platform counts its callers
+// (ADR 0019, D11).
 describe("BusRealtimeGroupService.recordDeprecatedCall", () => {
   const calls = () => jest.mocked(logger.warn).mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.realtime.deprecated_route_called");
 

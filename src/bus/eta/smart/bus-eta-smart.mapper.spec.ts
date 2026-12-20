@@ -7,8 +7,7 @@
  * times as instants, the served estimate and the latest one at its estimated
  * stops, and whether it is the day's last run of its route type.
  * withStatusMessage gives a status other than active its reason in the request
- * language, and a service past its last published period the ended reason
- * under the same noData status (ADR 0015, D9).
+ * language; an ended service is an active view with an ended day, so it needs none (ADR 0015, D9).
  */
 import type { SmartSchedule } from "../../schedule/bus-schedule.wire";
 import type { SequenceStop } from "../../stops/bus-stops.types";
@@ -252,15 +251,13 @@ describe("withStatusMessage", () => {
   const noData: SmartSchedule = { serviceId: "commute-jeongja", status: "noData", from: null, selectedDate: null, days: [] };
 
   it.each([
-    ["an active schedule, with no message", smart(["10:00", null]), false, "ko", undefined],
-    ["a suspension", { ...noData, status: "suspended" as const, resumeDate: "2027-03-02" }, false, "en", "Service is suspended"],
-    ["no data while a period lies ahead", noData, false, "ko", "시간표 정보를 준비 중입니다"],
-    ["no data for an ended service", noData, true, "ko", "운행이 종료되었습니다"],
-    ["no data for an ended service, in English", noData, true, "en", "This service has ended"],
-    ["a suspension of an ended service", { ...noData, status: "suspended" as const, resumeDate: "2027-03-02" }, true, "ko", "운휴 기간입니다"],
-  ] as const)("answers %s", (_name, result, hasEnded, lang, message) => {
+    ["an active schedule, with no message", smart(["10:00", null]), "ko", undefined],
+    ["a suspension", { ...noData, status: "suspended" as const, resumeDate: "2027-03-02" }, "en", "Service is suspended"],
+    ["no data", noData, "ko", "시간표 정보를 준비 중입니다"],
+    ["no data, in English", noData, "en", "Schedule information is being prepared"],
+  ] as const)("answers %s", (_name, result, lang, message) => {
     // Act
-    const shown = withStatusMessage(result, lang, hasEnded);
+    const shown = withStatusMessage(result, lang);
 
     // Assert
     expect(shown).toEqual(message === undefined ? result : { ...result, message });

@@ -8,7 +8,7 @@ type GatePlatform = "ios" | "android";
 
 const storeUpdateUrl = (platform: GatePlatform) => z.string().refine((value) => isOwnStoreListing(platform, value));
 
-// WHY: stricter than the wire, which a reader parses leniently: the stored gate must be one the app can compare.
+// WHY: stricter than the wire: a stored gate holds no other key, always an OS floor, and only this app's own listing.
 const storedPlatformGate = (osVersionPattern: RegExp, updateUrl: z.ZodType<string | null>) =>
   z.strictObject({
     ...appClientConfig.shape.ios.shape,

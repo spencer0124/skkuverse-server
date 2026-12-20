@@ -14,6 +14,7 @@
             "groupId": "campus",
             "title": "인자셔틀",
             "subtitle": "인사캠 ↔ 자과캠",
+            "mark": null,
             "icon": {
               "type": "shuttle",
               "color": "003626",
@@ -59,6 +60,7 @@
             "groupId": "hssc",
             "title": "인사캠 셔틀버스",
             "subtitle": "정차소(인문.농구장) ↔ 600주년 기념관",
+            "mark": null,
             "icon": {
               "type": "shuttle",
               "color": "003626",
@@ -75,6 +77,7 @@
             "groupId": "jongro02",
             "title": "종로 02",
             "subtitle": "성균관대학교 ↔ 종각역.YMCA",
+            "mark": null,
             "icon": {
               "type": "village",
               "color": "4CAF50",
@@ -91,6 +94,7 @@
             "groupId": "jongro07",
             "title": "종로 07",
             "subtitle": "성균관대운동장 ↔ 600주년기념관",
+            "mark": null,
             "icon": {
               "type": "village",
               "color": "4CAF50",
@@ -107,6 +111,7 @@
             "groupId": "jongro08",
             "title": "종로 08",
             "subtitle": "명륜3가 ↔ 종로5가",
+            "mark": null,
             "icon": {
               "type": "village",
               "color": "4CAF50",
@@ -152,6 +157,7 @@
             "groupId": "commute",
             "title": "자과캠 통학 셔틀버스",
             "subtitle": "역 ↔ 자과캠 시범 운행",
+            "mark": null,
             "icon": {
               "type": "shuttle",
               "color": "003626",

@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 
 const scrollCard = z.object({
   title: z.string(),
   icon: z.string(),
   pageLink: z.string(),
-  color: z.string().optional(),
+  color: hexColor.optional(),
   pageWebviewLink: z.string().optional(),
   altPageLink: z.string(),
   useAltPageLink: z.boolean(),

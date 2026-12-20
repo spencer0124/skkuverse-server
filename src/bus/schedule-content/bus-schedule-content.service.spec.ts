@@ -11,7 +11,7 @@
  * key, folding the notices revision, the calendar's revision key and the
  * shuttle facts' revision key, that a cache derived from it is keyed by. Each
  * service's published timetables come from the shuttle facts; a refused subject's
- * service, and shuttle facts never read, answer the schedule's own 503. While the calendar has no school rest
+ * service, a day of a term no version of which reads, and shuttle facts never read, answer the schedule's own 503. While the calendar has no school rest
  * days it answers the schedule's own 503. A service the dataset leaves out has
  * neither notices nor a suspension; a stored id the code does not define is
  * ignored and logged once per revision.
@@ -26,7 +26,7 @@ import path from "path";
 import { restDaysFixture, storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
 import { FakeBusScheduleContentRepository } from "../../../__tests__/helpers/fakes/bus/bus-schedule-content.repository.fake";
 import { FakeCalendarRepository } from "../../../__tests__/helpers/fakes/calendar/calendar.repository.fake";
-import { shuttleRevision, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
+import { asTermVersion, campusTermVersions, shuttleTermVersion, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { Clock } from "../../infra/clock";
 import logger from "../../infra/logger";
@@ -284,7 +284,10 @@ describe("BusScheduleContentService.current school rest days", () => {
 });
 
 describe("BusScheduleContentService.current shuttle facts", () => {
-  const WINTER_MONDAY = { date: "2026-12-21", weekday: 1, academicPeriodName: { year: 2026, kind: "winter" as const } };
+  const WINTER = { year: 2026, kind: "winter" as const };
+  const SEMESTER2 = { year: 2026, kind: "semester2" as const };
+  const WINTER_MONDAY = { date: "2026-12-21", weekday: 1, academicPeriodName: WINTER };
+  const SEMESTER_THURSDAY = { date: "2026-12-17", weekday: 4, academicPeriodName: SEMESTER2 };
   const contentOver = (facts: ReturnType<typeof storedShuttleFactsRepository>) =>
     new BusScheduleContentService(asReal<BusScheduleContentRepository>(repository), storedCalendarService(clock, calendar), storedShuttleFactsService(clock, facts), clock);
 
@@ -293,11 +296,13 @@ describe("BusScheduleContentService.current shuttle facts", () => {
     repository.storeServiceNotices(fixtureNotices());
 
     // Act
-    const content = await contentOver(storedShuttleFactsRepository(shuttleRevision("shuttle.campus"))).current();
+    const content = await contentOver(storedShuttleFactsRepository(...campusTermVersions())).current();
     const inja = content.timetablesOf("campus-inja");
 
     // Assert
-    expect(inja.status === "published" && inja.dayOn(WINTER_MONDAY)).toMatchObject({ kind: "previous", runs: [{ time: "10:00" }] });
+    const thursday = inja.status === "published" ? inja.dayOn(SEMESTER_THURSDAY) : null;
+    expect(thursday?.kind === "posted" && thursday.runs[0]?.time).toBe("07:00");
+    expect(inja.status === "published" && inja.dayOn(WINTER_MONDAY)).toEqual({ kind: "notPosted", term: WINTER });
     expect(content.timetablesOf("commute-jeongja")).toEqual({ status: "unpublished" });
   });
 
@@ -307,24 +312,39 @@ describe("BusScheduleContentService.current shuttle facts", () => {
 
     // Act
     const unpublished = await contentOver(storedShuttleFactsRepository()).current();
-    const published = await contentOver(storedShuttleFactsRepository(shuttleRevision("shuttle.campus"))).current();
+    const published = await contentOver(storedShuttleFactsRepository(...campusTermVersions())).current();
 
     // Assert
     expect(published.revisionKey).not.toBe(unpublished.revisionKey);
   });
 
-  it("answers BUS_SCHEDULE_UNAVAILABLE (503) for a service whose subject's every revision is refused", async () => {
+  it("answers BUS_SCHEDULE_UNAVAILABLE (503) for a service whose subject's versions cannot say their term", async () => {
     // Arrange
     repository.storeServiceNotices(fixtureNotices());
-    const refused = shuttleRevision("shuttle.campus");
-    refused.facts.periods[0].timetables[0].patterns[0].runs[0].time = "25:00";
+    const unreadable = { ...shuttleTermVersion("shuttle.campus", SEMESTER2), version: "1" };
 
     // Act
-    const content = await contentOver(storedShuttleFactsRepository(refused)).current();
+    const content = await contentOver(storedShuttleFactsRepository(unreadable)).current();
 
     // Assert
     expect(() => content.timetablesOf("campus-inja")).toThrow(expect.objectContaining({ code: "BUS_SCHEDULE_UNAVAILABLE", httpStatus: 503 }));
     expect(content.timetablesOf("commute-jeongja")).toEqual({ status: "unpublished" });
+  });
+
+  it("answers BUS_SCHEDULE_UNAVAILABLE (503) for a day of a term no version of which reads, and serves the other terms", async () => {
+    // Arrange
+    repository.storeServiceNotices(fixtureNotices());
+    const refused = shuttleTermVersion("shuttle.campus", SEMESTER2);
+    refused.facts.services[0].timetable[0].runs[0].time = "25:00";
+    const summer = asTermVersion(shuttleTermVersion("shuttle.campus", { year: 2026, kind: "summer" }), { year: 2026, kind: "summer" });
+
+    // Act
+    const content = await contentOver(storedShuttleFactsRepository(refused, summer)).current();
+    const inja = content.timetablesOf("campus-inja");
+
+    // Assert
+    expect(inja.status === "published" && inja.dayOn({ date: "2026-07-02", weekday: 4, academicPeriodName: { year: 2026, kind: "summer" } }).kind).toBe("posted");
+    expect(() => inja.status === "published" && inja.dayOn(SEMESTER_THURSDAY)).toThrow(expect.objectContaining({ code: "BUS_SCHEDULE_UNAVAILABLE", httpStatus: 503 }));
   });
 
   it("answers BUS_SCHEDULE_UNAVAILABLE (503) while the shuttle facts were never read", async () => {

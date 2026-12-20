@@ -1,4 +1,5 @@
 import type { BusGroup } from "../../../bus/config/bus-config.wire";
+import { t } from "../../../infra/i18n";
 import type { SupportedLang } from "../../../infra/types";
 import type { ServedStation } from "../../../subway/stations/subway-stations.types";
 import { toLocalizedText } from "../../ui.mapper";
@@ -17,10 +18,11 @@ type TransitChildRaw = GroupItemRaw["items"][number];
 interface TransitSectionContext {
   lang: SupportedLang;
   busGroupById: ReadonlyMap<string, BusGroup>;
+  notPostedGroupIds: ReadonlySet<string>;
   stationById: ReadonlyMap<string, ServedStation>;
 }
 
-function toBusTransitItem(group: BusGroup): TransitChild {
+function toBusTransitItem(group: BusGroup, { lang, notPostedGroupIds }: TransitSectionContext): TransitChild {
   const screen = group.screenType === "realtime" ? "/bus/realtime" : "/bus/schedule";
   return {
     kind: "bus",
@@ -29,6 +31,7 @@ function toBusTransitItem(group: BusGroup): TransitChild {
     title: group.label,
     // WHY: `||`, not `??`: a blank subtitle is served as null too, as the bus list serves it.
     subtitle: group.card.subtitle || null,
+    mark: notPostedGroupIds.has(group.id) ? t("buslist.mark.timetableNotPosted", lang) : null,
     icon: { type: group.card.iconType, color: group.card.themeColor, text: group.card.busTypeText },
     action: { actionType: "route", actionValue: `${screen}?groupId=${group.id}` },
   };
@@ -68,7 +71,7 @@ function toTransitChildren(item: TransitChildRaw, context: TransitSectionContext
   if (item.kind === "link") return [toLinkTransitItem(item, context.lang)];
   if (item.kind === "bus") {
     const group = context.busGroupById.get(item.groupId);
-    return group === undefined ? [] : [toBusTransitItem(group)];
+    return group === undefined ? [] : [toBusTransitItem(group, context)];
   }
   const station = context.stationById.get(item.stationId);
   if (station === undefined) throw new Error(`transit layout places subway station "${item.stationId}", which is not served`);

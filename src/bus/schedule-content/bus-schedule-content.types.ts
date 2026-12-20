@@ -1,5 +1,5 @@
-import type { CalendarDay } from "../../calendar/calendar.types";
-import type { ServiceTimetables } from "../shuttle-facts/bus-shuttle-facts.types";
+import type { AcademicPeriodName, CalendarDay } from "../../calendar/calendar.types";
+import type { ContinuousDay, FixedTermDay, PeriodDate } from "../shuttle-facts/bus-shuttle-facts.types";
 import type { ServiceContent } from "./bus-schedule-content.schema";
 
 export interface ServiceNoticesRevision {
@@ -17,8 +17,13 @@ export type StoredServiceNotice = ServiceContent["notices"][number];
 
 export type SuspendDates = NonNullable<ServiceContent["suspend"]>;
 
-/** WHY: a service's published timetables, or none published; a refused subject answers 503 instead. */
-export type ServedTimetables = Exclude<ServiceTimetables, { status: "refused" }>;
+type Served<Day extends { kind: string }> = Exclude<Day, { kind: "refused" }>;
+
+/** WHY: a service's published timetables, or none published; a refused subject or term answers 503 instead, so a day is never `refused` here. */
+export type ServedTimetables =
+  | { status: "unpublished" }
+  | { status: "published"; operation: "continuous"; dayOn(on: PeriodDate): Served<ContinuousDay>; isNotPosted(term: AcademicPeriodName): boolean }
+  | { status: "published"; operation: "fixed-term"; dayOn(on: PeriodDate): Served<FixedTermDay> };
 
 /** WHY: one snapshot of every dataset a timetable folds in, the published shuttle facts and the calendar it asks per
  * date; a cache built from it is keyed by `revisionKey`, which folds in the calendar's and the facts'. */

@@ -3,7 +3,7 @@ title: Docs Index & Conventions
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-18
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -18,7 +18,7 @@ This absorbs the rules once scattered through the legacy flat docs. When two doc
 1. **The code (`src/`)**: the final word on file names, constants and endpoints. A doc points here instead of copying values.
 2. **`README.md`**: the current stack, layout and how to run it (it reflects the 2026-05-31 NestJS migration).
 3. **`docs/` (as this index lists it)**: the Diátaxis docs. `status: accepted` is authoritative; `draft` is a draft.
-4. **`CLAUDE.md`**: the agent guide: commands, the `src/` map and the hard rules, pointing at code and docs instead of copying them. Area-specific agent rules live in `.claude/rules/`.
+4. **`CLAUDE.md`**: the agent guide: commands and the hard rules, pointing at code and docs instead of copying them. Area-specific agent rules live in `.claude/rules/`.
 5. **Legacy pointer stubs** (`notices-api-architecture.md`, `skku-notice-sources.md`): kept for their inbound links. The least trusted.
 
 ## Folder structure (Diátaxis)
@@ -43,8 +43,8 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 | Document | Summary |
 | --- | --- |
 | [verify-notices-changes.md](how-to/verify-notices-changes.md) | How to verify a `/notices/*` or `/v2/notices/*` change before merging and deploying it |
-| [test-the-app-against-a-local-server.md](how-to/test-the-app-against-a-local-server.md) | Pointing a simulator or phone at `npm run dev` — the `PUSH_DELIVERY`/`CACHE` switches a local run defaults to off, the base URL per device, and what still reaches production |
-| [configure-home.md](how-to/configure-home.md) | What `GET /ui/home` serves — the banner carousel (images, rotation, the app default's place, time windows) and the tile grids (mini apps, bundled games and links, mixed); uploading a banner and why released apps still read `hidden` |
+| [run-the-server-locally.md](how-to/run-the-server-locally.md) | Running `npm run dev` for a client on a simulator, an emulator or a phone — the `PUSH_DELIVERY`/`CACHE` switches a local run defaults to off, the address per device, and what still reaches production |
+| [configure-home.md](how-to/configure-home.md) | What `GET /ui/home` serves — the banner carousel (images, rotation, the app default's place, time windows) and the tile grids (mini apps, games and links, mixed), and uploading a banner |
 | [edit-runtime-data.md](how-to/edit-runtime-data.md) | Editing a dataset in the content database with `npm run data` — pull, edit, push, history, rollback, copying production into `_dev`, the `_dev` default and the production confirmation, and `check --prod` before a schema change or removing a referenced identity |
 | [change-a-shuttle-timetable.md](how-to/change-a-shuttle-timetable.md) | Changing what a timetabled shuttle serves — a semester's timetable with `npm run schedule`, a day off as a rest day or an override, a day with its own runs, and the code a new timetabled service needs |
 | [edit-bus-stops.md](how-to/edit-bus-stops.md) | Changing a shuttle stop, its photo, street view or map guide, a sequence's labels, or an HSSC station label with `npm run data -- pull/push bus-stops` and no deploy — what a push checks, what stays in code, `_dev` then production, roll back |
@@ -76,20 +76,20 @@ Production configuration and data are kept outside this repository.
 
 | Document | Summary |
 | --- | --- |
-| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices`, `/v2/notices` and their routes serve, the crawler documents, link previews and tab files they read, the push dispatch, and which app screen reads which field |
-| [map-architecture.md](explanation/map-architecture.md) | What `/map/config` and the three overlay routes serve, the `map-layer-sets` dataset and the collections they read, the glossary, and which app screen reads which field |
+| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices`, `/v2/notices` and their routes serve, the crawler documents, link previews and tab files they read, and the push dispatch |
+| [map-architecture.md](explanation/map-architecture.md) | What `/map/config` and the three overlay routes serve, the `map-layer-sets` dataset and the collections they read, and the glossary |
 | [web-origins.md](explanation/web-origins.md) | Why every first-party host is a constant in `src/infra/origins.ts`, bridge vs CORS, the first-party mini-app table, and why the web view and media URL checks are strict |
 | [bus-architecture.md](explanation/bus-architecture.md) | What `/bus` and its routes serve, the pollers, timetables and estimates behind them, and which app screen reads which field |
-| [building-architecture.md](explanation/building-architecture.md) | What `src/building/` mirrors from SKKU's campus map, what each id means, the three routes, and which app screen reads which field |
+| [building-architecture.md](explanation/building-architecture.md) | What `src/building/` mirrors from SKKU's campus map, what each id means, and the three routes |
 | [app-config-architecture.md](explanation/app-config-architecture.md) | What `GET /app/config` tells the app at boot: the version gate and minimum OS per platform and the origins it may trust |
 | [health-architecture.md](explanation/health-architecture.md) | What `/health` and `/health/ready` answer, who probes them, and what a 503 means |
-| [meals-architecture.md](explanation/meals-architecture.md) | What `src/meals/` serves for the cafeteria-menu screen: the cafeterias it lists and where they come from, and the daily menus it reads from skkuverse-crawler on `GET /meals` |
+| [meals-architecture.md](explanation/meals-architecture.md) | What `src/meals/` serves: the cafeterias it lists and where they come from, and the daily menus it reads from skkuverse-crawler on `GET /meals` |
 | [calendar-architecture.md](explanation/calendar-architecture.md) | What `src/calendar/` answers about a date: the public holiday it mirrors from the official special-day calendar, the school rest day and the semester or vacation it reads from the rest days dataset and the crawled academic calendars, and what happens when a source fails |
-| [journey-architecture.md](explanation/journey-architecture.md) | What `GET /journey/routes` plans for the route planner, the `journey-routes` dataset it reads, the doors departures come through and how each cited place resolves |
+| [journey-architecture.md](explanation/journey-architecture.md) | What `GET /journey/routes` plans, the `journey-routes` dataset it reads, the doors departures come through and how each cited place resolves |
 | [subway-architecture.md](explanation/subway-architecture.md) | What `src/subway/` serves about the stations nearest the two campuses, how a station is identified, where its data comes from, and what adding a station or a provider touches |
 | [ui-architecture.md](explanation/ui-architecture.md) | What `/ui/home` and its four siblings serve, the datasets and modules they read, and which app screen reads which field |
-| [miniapps-architecture.md](explanation/miniapps-architecture.md) | What `/miniapps` and its routes serve, the registry and manifests they read, the broadcast feed and its send path, and which app screen reads which field |
-| [games-architecture.md](explanation/games-architecture.md) | What `/games` and `/games/:id` serve: the registry of hosted games, which says only whether and where the app may open each one, and which app screen reads which field |
+| [miniapps-architecture.md](explanation/miniapps-architecture.md) | What `/miniapps` and its routes serve, the registry and manifests they read, and the broadcast feed and its send path |
+| [games-architecture.md](explanation/games-architecture.md) | What `/games` and `/games/:id` serve: the registry of hosted games, which says only whether and where the app may open each one |
 
 ### decisions (ADR)
 
@@ -118,6 +118,8 @@ Production configuration and data are kept outside this repository.
 | [0023-perimeter-ports.md](decisions/0023-perimeter-ports.md) | accepted |
 | [0024-places-same-event-fold.md](decisions/0024-places-same-event-fold.md) | accepted |
 | [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | accepted |
+| [0026-keep-no-record-of-app-api-use.md](decisions/0026-keep-no-record-of-app-api-use.md) | accepted |
+| [0027-adopt-pstack-comment-rule.md](decisions/0027-adopt-pstack-comment-rule.md) | accepted (supersedes 0010's D10) |
 
 ### plans (work queues)
 

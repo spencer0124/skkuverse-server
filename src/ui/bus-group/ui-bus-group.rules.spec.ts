@@ -2,10 +2,11 @@
  * The rules of the bus groups both transit flows show: a group shows always, or from the first to the last day of its
  * date range, both whole days in KST. The instants below fall on different dates in UTC and KST, so a check in the
  * host's zone fails them. A first-day time that does not parse throws rather than hiding the group. A group that lists
- * services has ended, and leaves the list, once every one of them has (ADR 0015, D9); a realtime group lists none.
+ * services has ended, and leaves the list, once every one of them has (ADR 0015, D9); a realtime group lists none. A group
+ * is marked not posted when it lists services and every one of them shows a term the school has not posted.
  */
 import type { BusGroup } from "../../bus/config/bus-config.wire";
-import { isBusGroupVisible, toBusGroupServiceIds, withoutEndedBusGroups } from "./ui-bus-group.rules";
+import { isBusGroupVisible, toBusGroupServiceIds, toNotPostedBusGroupIds, withoutEndedBusGroups } from "./ui-bus-group.rules";
 
 const pilot = { type: "dateRange", from: "2026-10-20", until: "2026-12-18" } as const;
 
@@ -80,5 +81,26 @@ describe("withoutEndedBusGroups", () => {
   it("never drops a realtime group, which lists no service to have ended", () => {
     // Act & Assert
     expect(withoutEndedBusGroups([HSSC], new Set(["campus-inja"]))).toEqual([HSSC]);
+  });
+});
+
+describe("toNotPostedBusGroupIds", () => {
+  it.each<[string, string[], string[]]>([
+    ["no service is not posted", [], []],
+    ["one of a group's services is not posted", ["campus-inja"], []],
+    ["every service of a group is not posted", ["campus-inja", "campus-jain"], ["campus"]],
+    ["a service no group lists is not posted", ["fasttrack-inja"], []],
+    ["every service of every schedule group is not posted", ["campus-inja", "campus-jain", "commute-jeongja", "commute-jamsil"], ["campus", "commute"]],
+  ])("names the groups in order when %s", (_case, notPosted, marked) => {
+    // Act
+    const ids = toNotPostedBusGroupIds([HSSC, CAMPUS, COMMUTE], new Set(notPosted));
+
+    // Assert
+    expect(ids).toEqual(marked);
+  });
+
+  it("never marks a realtime group, which lists no service to be not posted", () => {
+    // Act & Assert
+    expect(toNotPostedBusGroupIds([HSSC], new Set(["campus-inja"]))).toEqual([]);
   });
 });

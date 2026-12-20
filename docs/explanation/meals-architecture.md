@@ -3,17 +3,17 @@ title: Meals Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-10-24
+last-updated: 2026-12-20
 audience: internal
 ---
 
 # Meals Architecture
 
-> What `src/meals/` serves for the app's cafeteria-menu screen: which cafeterias it lists and where they come from, and the daily menus it reads from skkuverse-crawler. Read it before adding a meals route or changing how a menu is served.
+> What `src/meals/` serves: which cafeterias it lists and where they come from, and the daily menus it reads from skkuverse-crawler. Read it before adding a meals route or changing how a menu is served.
 
 ## Context
 
-Meals serves the cafeterias and their menus to the app's cafeteria-menu screen. It owns no data. The cafeterias are building's: skkuverse-crawler mirrors SKKU's facility registry into `facilities`, building parses the cafeteria rows where it reads them, and meals reads them through `BuildingCafeteriaListService` and their buildings through `BuildingService`, the doors building opens to other features ([ADR 0010, D1](../decisions/0010-server-architecture.md)). The menus are skkuverse-crawler's: it crawls SKKU's menu pages for this week and next and writes one document per cafeteria, KST date and served meal into `meals` (database `MONGO_MEALS_DB_NAME`), which this module only reads.
+Meals serves the cafeterias and their menus. It owns no data. The cafeterias are building's: skkuverse-crawler mirrors SKKU's facility registry into `facilities`, building parses the cafeteria rows where it reads them, and meals reads them through `BuildingCafeteriaListService` and their buildings through `BuildingService`, the doors building opens to other features ([ADR 0010, D1](../decisions/0010-server-architecture.md)). The menus are skkuverse-crawler's: it crawls SKKU's menu pages for this week and next and writes one document per cafeteria, KST date and served meal into `meals` (database `MONGO_MEALS_DB_NAME`), which this module only reads.
 
 | System | Quirk tag | Gives | Enters at |
 | --- | --- | --- | --- |
@@ -44,21 +44,11 @@ flowchart LR
   fac -->|BuildingCafeteriaListService.listCafeterias, cached| svc["MealsCatalogService"]
   bld[("buildings")] -->|BuildingService.listAllBuildings, cached| svc
   svc -->|toCafeteriaList| route["GET /meals/cafeterias"]
-  route -->|cafeterias| screen["app: cafeteria-menu screen"]
   page["SKKU menu pages"] -->|skkuverse-crawler meals module| menus[("meals")]
   menus -->|MealsMenusRepository.listMenus, by _id, cached per date| msvc["MealsMenusService"]
   svc -->|listCafeterias| msvc
   msvc -->|toDailyMeals| mroute["GET /meals"]
-  mroute -->|daily meals| screen
 ```
-
-| Field | App use |
-| --- | --- |
-| `cafeterias[].id` | The key of a cafeteria card, and the building sheet's link into the screen |
-| `cafeterias[].name`, `campus`, `building`, `floor` | The cafeteria card's header and the link to the building's sheet by `building.skkuId` |
-| `cafeterias[].meals[].code` | The meal tabs: only the codes some cafeteria serves that day |
-| `meals[].corners[]` | The corner rows: `isFixedMenu` folds a standing board apart, `needsReview` shows `rawText` instead of `items`, `likes` is shown only |
-| `corners[].items[]` | The menu lines: name, price, set dishes, quantity, priced options and tags |
 
 ## Invariants
 

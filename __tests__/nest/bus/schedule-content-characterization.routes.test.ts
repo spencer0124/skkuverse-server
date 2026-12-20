@@ -49,10 +49,8 @@
  * as `BusConfigService` computes it, and with every `stopId` removed it is the
  * captured body. The capture is unchanged.
  *
- * The smart and week views changed on purpose after the capture: each timetable entry states its basis (ADR 0015, D9),
- * `"posted"` for every entry here, since no shuttle facts are published. Each body is the captured one with exactly
- * that field added (__tests__/helpers/bus/run-basis.ts), its ETag the md5 of that data, and with every `basis` removed
- * it is the captured body.
+ * The smart and week views answer the captured bytes again: an entry states no `basis` (ADR 0015, D9), the field the
+ * wire carried for a while and dropped with the term records.
  */
 import crypto from "crypto";
 import fs from "fs";
@@ -66,7 +64,6 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { md5EtagOf, withStationStopIds, withoutStationStopIds } from "../../helpers/bus/station-stop-ids";
 import { withLiveScreen, withoutLiveScreen } from "../../helpers/bus/live-screen";
 import { withLineDirections, withoutLineDirections } from "../../helpers/bus/line-directions";
-import { withPostedBasis, withoutBasis } from "../../helpers/bus/run-basis";
 import captured from "./fixtures/schedule-production.capture.json";
 
 // scripts/ is plain CommonJS outside tsconfig, so require rather than import.
@@ -211,8 +208,7 @@ afterAll(async () => {
 }, MONGOD_STOP_TIMEOUT_MS);
 
 function expectCaptured(res: request.Response, pinned: Captured): void {
-  const capture = withPostedBasis(pinned);
-  expect(withoutBasis(res.body)).toEqual(pinned.body);
+  const capture = pinned;
   expect(res.status).toBe(capture.status);
   expect(res.body).toEqual(capture.body);
   expect(res.text).toBe(JSON.stringify(capture.body));

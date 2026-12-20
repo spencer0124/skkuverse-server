@@ -3,7 +3,7 @@ title: Map Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -71,26 +71,7 @@ flowchart LR
   transit -->|TRANSIT_CACHE_CONTROL or DEGRADED_TRANSIT_CACHE_CONTROL| r5["GET /map/overlays/transit"]
   event -->|EVENT_CACHE_CONTROL| r3["GET /map/overlays/event"]
   details -->|EVENT_CACHE_CONTROL| r4["GET /map/overlays/event/details"]
-  r1 --> screen["app: map screen"]
-  r2 --> screen
-  r5 --> screen
-  r3 --> screen
-  r4 --> sheet["app: place sheet"]
 ```
-
-What the app reads, from `skkuverse-app/apps/mobile/src/features/map/map-config.schema.ts`, `overlay.schema.ts` and `eventmap/place-detail.schema.ts`:
-
-| Field | App use |
-| --- | --- |
-| `/map/config` `campuses` | The campus toggle, each campus's camera, and `radiusM` to tell which campus the camera is on |
-| `/map/config` `layers` | The layer list and filter sheet; `defaultVisibleWhen`, `userConfigurable` and `style` decide what is on and how it draws; `tabs` names the tabs whose lens draws it, and installed builds ignore it, so they treat every layer as the map tab's |
-| `/map/config` `chips` | The chip row; a `focus` tap moves the camera, swaps layers within the chip group and opens the chip's list, a `webview` tap opens its page; `tabs` and `opensIn` place a chip on a tab; a chip of an action kind a build does not parse is dropped, as older installed builds drop `link` and `layers` |
-| `/map/config` `cameraDefaults` | The camera for a marker tap, a search result and a campus switch |
-| overlay `kind`, `geometry`, `layerId` | The renderer and the layer that draws it; an unknown `kind` is skipped |
-| overlay `tap` | A building sheet, a place sheet, or a chip run; `null` draws a backdrop |
-| overlay `hours`, `facets`, `orderByOption`, `pinPriority` | The open-now filter, the chip's list filters and order, and the collision ladder |
-| overlay `fields` | Parsed, and drawn nowhere |
-| `/map/overlays/event/details` `details` | The sheet of a tapped place, looked up by its `tap.placeId` |
 
 ## Invariants
 
@@ -101,13 +82,13 @@ What the app reads, from `skkuverse-app/apps/mobile/src/features/map/map-config.
 - A push reaches `/map/config` within `DATASET_CACHE_TTL_MS`, a minute, and the event routes, which cache their answer for `EVENT_CACHE_TTL_MS` on top, within that plus five seconds. The `/map/config` ETag is the hash of the body, so it changes with a revision exactly when the served body does.
 - A bad base chip stops the boot: `assertValidChipSpecs` against the base layers, and `assertValidLinkChips`, which refuses any `miniapp` link chip since a code-held chip may not name data, when Nest builds `MapLayerSetService`. A bad layer set, place, button, block or facet value is dropped and logged, never thrown into a request. With no mini-app registry ever read, every `miniapp` button is dropped as unresolved and `map.event_overlays.registry_unavailable` logs at error once a minute; the places still serve.
 - A link chip's `webview` value is served absolute (`toServedActionValue`); its other values are served as written. A layer set authors only `focus` chips.
-- A layer the transit tab draws keeps `chipGroupId: null`: installed builds read any grouped layer as festival content and hide its toggle, so a grouped route line would take the Jongno route toggles away from them. A `layers` chip therefore asks no chip group, only that each layer it names exists.
+- A layer the transit tab draws keeps `chipGroupId: null`, and a `layers` chip asks no chip group, only that each layer it names exists.
 - The activation read is cached for `EVENT_CACHE_TTL_MS` with an `EVENT_STALE_WINDOW_MS` stale window, and a cached activation is still checked against the clock, so its window closes on time. `/map/config` answers with the base layers when the lookup fails.
 - Both event routes cache their whole projection on the same TTL, and both overlay collections are one response per data source, pins and shapes together.
 - A stored geometry is served as stored: points and lines by reference, polygon rings rewound (`toWirePolygon`); the only rebuilt pair is a building's, from its `location`.
 - The event map is timezone-free: windows and facet options are absolute instants, compared with no zone arithmetic.
 - `degraded` never reaches the wire. The campus fallback is sent with `DEGRADED_CACHE_CONTROL` (`no-store`), the transit answer with a route left out with `DEGRADED_TRANSIT_CACHE_CONTROL` (a minute), so the line shows within a minute of its first sync.
-- A transit overlay is the stored line as stored on its route line layer (a Jongno line unclosed as TOPIS draws it, the HSSC loop closed as measured); the route line layers are off by default, so an installed app fetches `/map/overlays/transit` only once a user turns one on.
+- A transit overlay is the stored line as stored on its route line layer (a Jongno line unclosed as TOPIS draws it, the HSSC loop closed as measured); the route line layers are off by default.
 - The HSSC loop comes after the Jongno lines and changes none of them. With no good `hssc-route-line` ever read, the transit overlay serves the Jongno lines alone, degraded, logged at error by the bus module ([ADR 0013, D6](../decisions/0013-runtime-data-in-mongodb.md#d6-the-read-contract)), never a `503` of its own; a Jongno read failure still answers the Jongno `503`.
 - The Jongno route line layers share one style, the map's own village-bus green in `ROUTE_LINE_LAYER`, never a route's stored card color; `hssc_route` takes SKKU green (`003626`) with a white edge, a constant too, so `/map/config` reads no bus dataset. Their order in `BASE_LAYERS` is their draw order: the app adds them in that order and the later one lies on top, so `jongro07_route` comes after `jongro08_route`, and `hssc_route` last ([Draw order](../reference/map-overlays-api.md#draw-order)).
 - `/map/overlays/campus`, `/map/overlays/transit` and both event routes are publicly cacheable, and a shared cache keys without `Accept-Language`, so their bodies carry every language and their `meta` names none: `ResponseInterceptor` leaves `lang` out of any response with a `public` or `s-maxage` `Cache-Control`.

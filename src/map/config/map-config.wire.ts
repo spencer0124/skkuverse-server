@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 import { linkActionType } from "../../shared/link-action.wire";
 
 // SEE: docs/reference/map-overlays-api.md ("8.9 Tabs"): absent `tabs` is the map tab, absent `opensIn` the tapped tab.
@@ -11,7 +12,7 @@ const layerVisibility = z.discriminatedUnion("kind", [
 ]);
 const size = z.number().optional();
 const layerStyle = z
-  .object({ color: z.string().optional(), outlineColor: z.string().optional(), outlineWidth: size, fillOpacity: size })
+  .object({ color: hexColor.optional(), outlineColor: hexColor.optional(), outlineWidth: size, fillOpacity: size })
   .extend({ minZoom: size, maxZoom: size, width: size, height: size, size, captionTextSize: size, zIndex: size });
 const layer = z.object({
   id: z.string(),
@@ -26,7 +27,6 @@ const layer = z.object({
 });
 
 const cameraMotion = z.object({ zoom: z.number(), tilt: z.number(), bearing: z.number(), durationMs: z.number() });
-// CONTRACT(skkuverse-app): skkuverse-app/apps/mobile/src/features/map/map-config.schema.ts drops a chip whose action kind chipActionSchema does not list.
 const chipAction = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("webview"), url: z.string() }),
   z.object({ kind: z.literal("focus"), camera: cameraMotion.extend({ lat: z.number(), lng: z.number() }), layerIds: z.array(z.string()) }),
@@ -49,7 +49,6 @@ const chip = z.object({
 
 const campus = z.object({ id: z.enum(["hssc", "nsc"]), label: z.string(), centerLat: z.number(), centerLng: z.number() });
 
-/** CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/map/parser.ts reads this and ignores a field it does not know. */
 export const mapConfig = z.object({
   naver: z.object({ styleId: z.string().optional() }),
   campuses: z.array(campus.extend({ defaultZoom: z.number(), defaultTilt: z.number(), defaultBearing: z.number(), radiusM: z.number() })),

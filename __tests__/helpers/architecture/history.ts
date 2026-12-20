@@ -1,5 +1,5 @@
 /**
- * Phrases that narrate history (ADR 0010, D10): what code or a doc used to be,
+ * Phrases that narrate history (ADR 0027, D3): what code or a doc used to be,
  * what it was ported from, what it always did. Shared by the history-comments
  * rule over src/ comments and the module-docs rule over module docs.
  */

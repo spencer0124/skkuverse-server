@@ -2,18 +2,20 @@
  * The timetable rules: the non-operating-day label (the school rest day
  * first, then the public holiday, null on an ordinary day), the week-start
  * parameter, which pattern a date resolves to, the suspension window, and a
- * day the smart view shows inside it, and an override day's entries, each
- * posted and numbered by position when stored without an index, as the app
- * requires one. Which dates are public holidays and
+ * day the smart view shows inside it, an override day's entries, numbered by
+ * position when stored without an index, as the app requires one, and the
+ * state each day takes: an override, then a rest day, then the timetable's
+ * own state (the service's notices come with its runs and the service's start
+ * date, never with a term the school has not posted or an end), then hidden;
+ * and which states the smart view may open on. Which dates are public holidays and
  * school rest days, and the RangeError on a date the holiday lookup cannot
  * take, are CalendarService's (src/calendar/calendar.service.spec.ts).
  */
 
 import moment from "moment-timezone";
-import { SERVICE_CONFIG } from "../bus.constants";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import { isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
-import type { ScheduleDay } from "./bus-schedule.wire";
+import { isSelectable, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
+import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
 import type { SchoolRestDay } from "../../calendar/calendar.types";
 
 describe("toNonOperatingDayLabel", () => {
@@ -137,9 +139,9 @@ type OverrideEntries = NonNullable<BusOverrideDoc["entries"]>;
 describe("toDay", () => {
   const override = (entries: OverrideEntries): BusOverrideDoc => ({ serviceId: "campus-inja", date: "2026-12-21", type: "replace", label: "방학", notices: [], entries });
   const dayOf = (entries: OverrideEntries) =>
-    toDay(moment.tz("2026-12-21", "Asia/Seoul"), { override: override(entries), restDayLabel: null, timetable: undefined, serviceNotices: [], config: SERVICE_CONFIG["campus-inja"]! });
+    toDay(moment.tz("2026-12-21", "Asia/Seoul"), { override: override(entries), restDayLabel: null, timetable: undefined, serviceNotices: [] });
 
-  it("numbers an override's entries stored without an index by their position, each posted", () => {
+  it("numbers an override's entries stored without an index by their position", () => {
     // Act
     const day = dayOf([
       { time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] },
@@ -148,8 +150,8 @@ describe("toDay", () => {
 
     // Assert
     expect(day.schedule).toEqual([
-      { index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" },
-      { index: 2, time: "13:30", routeType: "regular", busCount: 1, notes: null, stopTimes: ["13:30", null], basis: "posted" },
+      { index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] },
+      { index: 2, time: "13:30", routeType: "regular", busCount: 1, notes: null, stopTimes: ["13:30", null] },
     ]);
   });
 
@@ -161,6 +163,62 @@ describe("toDay", () => {
     const day = dayOf([entry]);
 
     // Assert
-    expect(JSON.stringify(day.schedule)).toBe(JSON.stringify([{ ...entry, basis: "posted" }]));
+    expect(JSON.stringify(day.schedule)).toBe(JSON.stringify([entry]));
+  });
+});
+
+describe("toDay by timetable state", () => {
+  const MONDAY = moment.tz("2026-12-21", "Asia/Seoul");
+  const SERVICE_NOTICE: ScheduleNotice = { style: "info", text: "무료 · 킹고M QR 탑승", source: "service" };
+  const STATE_NOTICE: ScheduleNotice = { style: "info", text: "상태 안내", source: "service" };
+  const RUN = { index: 1, time: "07:45", routeType: "regular", busCount: 1, notes: null, stopTimes: ["07:45", null] };
+  const EMPTY = { override: undefined, restDayLabel: null, timetable: undefined, serviceNotices: [SERVICE_NOTICE] };
+
+  it.each([
+    ["schedule", [SERVICE_NOTICE, STATE_NOTICE], [RUN]],
+    ["upcoming", [SERVICE_NOTICE, STATE_NOTICE], [RUN]],
+    ["notPosted", [STATE_NOTICE], []],
+    ["ended", [STATE_NOTICE], []],
+  ] as const)("takes the display of a %s timetable, and the service's notices only when it has runs to show", (display, notices, schedule) => {
+    // Act
+    const day = toDay(MONDAY, { ...EMPTY, timetable: { display, entries: [...schedule], notices: [STATE_NOTICE] } });
+
+    // Assert
+    expect(day).toEqual({ date: "2026-12-21", dayOfWeek: 1, display, label: null, notices, schedule });
+  });
+
+  it("is hidden, with no label, notice or run, when no timetable gives the date a day", () => {
+    // Act
+    const day = toDay(MONDAY, EMPTY);
+
+    // Assert
+    expect(day).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "hidden", label: null, notices: [], schedule: [] });
+  });
+
+  it("leaves a rest day as no service with its label, whatever the timetable says", () => {
+    // Act
+    const day = toDay(MONDAY, { ...EMPTY, restDayLabel: "성탄절", timetable: { display: "notPosted", entries: [], notices: [STATE_NOTICE] } });
+
+    // Assert
+    expect(day).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "noService", label: "성탄절", notices: [], schedule: [] });
+  });
+});
+
+describe("isSelectable", () => {
+  const day = (display: string, notices: ScheduleNotice[] = []): ScheduleDay => ({ date: "2026-12-21", dayOfWeek: 1, display, label: null, notices, schedule: [] });
+  const NOTICE: ScheduleNotice = { style: "info", text: "안내", source: "override" };
+
+  it.each([
+    ["schedule", day("schedule"), true],
+    ["upcoming", day("upcoming"), true],
+    ["notPosted", day("notPosted"), true],
+    ["ended", day("ended"), true],
+    ["noService with a notice", day("noService", [NOTICE]), true],
+    ["noService with none", day("noService"), false],
+    ["hidden", day("hidden"), false],
+    ["a display the server never sends", day("unknown"), false],
+  ])("%s → %s", (_name, scheduleDay, expected) => {
+    // Act & Assert
+    expect(isSelectable(scheduleDay)).toBe(expected);
   });
 });

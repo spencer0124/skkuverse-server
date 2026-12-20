@@ -1,11 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { Clock } from "../../infra/clock";
 import { createDatasetLoader, type DatasetLoader } from "../../infra/dataset-loader";
+import { serviceConfigOf } from "../bus.rules";
 import { SERVICE_IDS_BY_SUBJECT, SHUTTLE_FACTS_LOG_INTERVAL_MS } from "./bus-shuttle-facts.constants";
 import { BusShuttleFactsReadError, BusShuttleFactsUnavailableError } from "./bus-shuttle-facts.error";
 import { BusShuttleFactsRepository } from "./bus-shuttle-facts.repository";
-import { toPeriodDay } from "./bus-shuttle-facts.rules";
-import type { ServiceTimetables, ShuttleFactsSnapshot, SubjectFacts } from "./bus-shuttle-facts.types";
+import { isTermNotPosted, toContinuousDay, toFixedTermDay, toServedKey, toSubjectFacts } from "./bus-shuttle-facts.rules";
+import type { ServiceRecords, ServiceTimetables, ShuttleFactsSnapshot, SubjectFacts } from "./bus-shuttle-facts.types";
 
 // SEE: docs/decisions/0010-server-architecture.md (D1): the door to the published shuttle facts for other flows.
 @Injectable()
@@ -31,7 +32,7 @@ export class BusShuttleFactsService {
   async current(): Promise<ShuttleFactsSnapshot> {
     const subjects = await this.subjects.get();
     return {
-      revisionKey: [...subjects].map(([subject, facts]) => `${subject}@${facts.status === "published" ? facts.revision : facts.status}`).join("|"),
+      revisionKey: [...subjects].map(([subject, facts]) => `${subject}@${toServedKey(facts)}`).join("|"),
       timetablesOf: (serviceId) => this.timetablesOf(subjects, serviceId),
     };
   }
@@ -40,23 +41,25 @@ export class BusShuttleFactsService {
     const subject = this.subjectIdByServiceId.get(serviceId);
     const facts = subject === undefined ? undefined : subjects.get(subject);
     if (facts === undefined || facts.status !== "published") return facts ?? { status: "unpublished" };
-    const periods = facts.facts.periods.flatMap(({ period, timetables }) =>
-      timetables.filter(({ service }) => service === serviceId).map(({ patterns }) => ({ period, patterns })),
-    );
-    return { status: "published", dayOn: (on) => toPeriodDay(periods, on) };
+    const config = serviceConfigOf(serviceId);
+    if (config === undefined) throw new Error(`${subject} publishes ${serviceId}, which the service config does not define`);
+    const records: ServiceRecords = {
+      terms: facts.terms.flatMap(({ term, facts: served }) =>
+        served.services.filter(({ id }) => id === serviceId).map(({ timetable }) => ({ term, dates: served.dates, patterns: timetable })),
+      ),
+      refusedTerms: facts.refusedTerms,
+    };
+    if (config.operation === "fixed-term") return { status: "published", operation: "fixed-term", dayOn: (on) => toFixedTermDay(records, on) };
+    return {
+      status: "published",
+      operation: "continuous",
+      dayOn: (on) => toContinuousDay(records, config.usualWeekdays, on),
+      isNotPosted: (term) => isTermNotPosted(records, term),
+    };
   }
 
   private async loadSubjects(): Promise<ReadonlyMap<string, SubjectFacts>> {
     const subjects = Object.keys(SERVICE_IDS_BY_SUBJECT);
-    return new Map(await Promise.all(subjects.map(async (subject) => [subject, await this.servedFactsOf(subject, null)] as const)));
-  }
-
-  // WHY: a revision the mirror refuses is passed over for the next older one, so the last good revision keeps serving
-  // (umbrella ADR 0015, D3); with none good left, the subject is refused, never answered from the stored patterns.
-  private async servedFactsOf(subject: string, below: number | null): Promise<SubjectFacts> {
-    const stored = await this.repository.findNewestRevision(subject, below);
-    if (stored === null) return below === null ? { status: "unpublished" } : { status: "refused" };
-    if (stored.facts !== null) return { status: "published", revision: stored.revision, facts: stored.facts };
-    return stored.revision === null ? { status: "refused" } : this.servedFactsOf(subject, stored.revision);
+    return new Map(await Promise.all(subjects.map(async (subject) => [subject, toSubjectFacts(await this.repository.listTermVersions(subject))] as const)));
   }
 }

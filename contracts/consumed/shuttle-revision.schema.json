@@ -1,17 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://skkuverse.com/schemas/content/shuttle-revision/1.json",
+  "$id": "https://skkuverse.com/schemas/content/shuttle-revision/2.json",
   "title": "shuttleRevision",
-  "description": "One revision of a subject's published facts, never changed once written. `_id` is `<subject>:<revision>`, so two writers of the same number collide instead of both winning. One document of `content_revisions` in the bus database, written only by skkuverse-crawler (umbrella ADR 0015, D1). The highest revision of a subject is live. `publishedAt` is a BSON date; this schema validates its JSON form, an ISO 8601 string.",
+  "description": "One version of a subject's term record, never changed or deleted once written. `_id` is `<subject>:<term>:<version>`, so two writers of the same number collide instead of both winning. The newest version of a term is the one readers serve. One document of `content_terms` in the bus database, written only by skkuverse-crawler (ops ADR 0038, D23): a version of the term record of one subject and term, appended once and never changed or deleted. The highest `version` of a term is the one served. `publishedAt` and `source.fetchedAt` are BSON dates; this schema validates their JSON form, an ISO 8601 string.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "_id",
     "subject",
-    "revision",
+    "term",
+    "version",
     "contentHash",
     "facts",
-    "sources",
+    "source",
     "changeId",
     "origin",
     "rollbackOf",
@@ -24,20 +25,27 @@
     "subject": {
       "type": "string"
     },
-    "revision": {
+    "term": {
+      "$ref": "#/$defs/AcademicPeriod"
+    },
+    "version": {
       "type": "integer"
     },
     "contentHash": {
       "type": "string"
     },
     "facts": {
-      "$ref": "#/$defs/ShuttleFacts"
+      "$ref": "#/$defs/TermFacts"
     },
-    "sources": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/SourceRef"
-      }
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "changeId": {
       "type": "string"
@@ -46,7 +54,8 @@
       "enum": [
         "collect",
         "propose",
-        "rollback"
+        "rollback",
+        "backfill"
       ]
     },
     "rollbackOf": {
@@ -61,26 +70,57 @@
     }
   },
   "$defs": {
-    "ShuttleFacts": {
-      "description": "What a shuttle subject publishes: its services, the periods with their timetables, and its contacts.",
+    "AcademicPeriod": {
+      "description": "A term: the academic year (March-based) and kind. The label of a posting's title gives it, and the academic calendar gives each date its term (D23). Its dates come from the academic calendar.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "services",
-        "periods",
-        "contacts"
+        "year",
+        "kind"
       ],
       "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "semester1",
+            "summer",
+            "semester2",
+            "winter"
+          ]
+        }
+      }
+    },
+    "TermFacts": {
+      "description": "What one school posting states for its term (D23): the posting's `title`, the `dates` when it states them, the term's services with their timetables, the contacts and the notes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "dates",
+        "services",
+        "contacts",
+        "notes"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "dates": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dates"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "services": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Service"
-          }
-        },
-        "periods": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Period"
           }
         },
         "contacts": {
@@ -88,18 +128,47 @@
           "items": {
             "$ref": "#/$defs/Contact"
           }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Dates": {
+      "description": "Inclusive dates, only when the posting states them, as the commute pages do (D23).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         }
       }
     },
     "Service": {
-      "description": "A shuttle service, by skkuverse-server's serviceId, with its boarding places, fare and hours as the school states them.",
+      "description": "A shuttle service, by skkuverse-server's serviceId, in one term: its timetable by day pattern, boarding places, fare, hours and notes as the school states them (D23). A service that runs no timetable, such as the HSSC loop, has an empty `timetable`.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "id",
         "boarding",
         "fare",
-        "hours"
+        "hours",
+        "notes",
+        "timetable"
       ],
       "properties": {
         "id": {
@@ -121,6 +190,18 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Hours"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timetable": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DayPattern"
           }
         }
       }
@@ -162,111 +243,6 @@
         }
       }
     },
-    "Period": {
-      "description": "A service period and its timetables. `label` is how the source names the posting, such as \"2026년 하계방학\".",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "period",
-        "label",
-        "timetables"
-      ],
-      "properties": {
-        "period": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/AcademicPeriod"
-            },
-            {
-              "$ref": "#/$defs/DatedPeriod"
-            }
-          ]
-        },
-        "label": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "timetables": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Timetable"
-          }
-        }
-      }
-    },
-    "AcademicPeriod": {
-      "description": "Named by the academic year (March-based) and kind. Its dates come from the academic calendar.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "year",
-        "kind"
-      ],
-      "properties": {
-        "type": {
-          "const": "academic"
-        },
-        "year": {
-          "type": "integer"
-        },
-        "kind": {
-          "enum": [
-            "semester1",
-            "summer",
-            "semester2",
-            "winter"
-          ]
-        }
-      }
-    },
-    "DatedPeriod": {
-      "description": "Inclusive dates, as a source that states its own dates states them.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "start",
-        "end"
-      ],
-      "properties": {
-        "type": {
-          "const": "dated"
-        },
-        "start": {
-          "type": "string",
-          "format": "date",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-        },
-        "end": {
-          "type": "string",
-          "format": "date",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-        }
-      }
-    },
-    "Timetable": {
-      "description": "One service's runs in one period, by day pattern.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "service",
-        "patterns"
-      ],
-      "properties": {
-        "service": {
-          "type": "string"
-        },
-        "patterns": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/DayPattern"
-          }
-        }
-      }
-    },
     "DayPattern": {
       "description": "The runs on each of `days`. A day is in at most one pattern of a timetable.",
       "type": "object",
@@ -293,7 +269,7 @@
       }
     },
     "Run": {
-      "description": "One departure: its time at the first stop and at each stop, with null where it does not stop. `basis` is \"posted\" when the school posted this period's timetable, and \"previous\" when the run is the previous period's of the same kind because the school has not posted this one yet (umbrella ADR 0015, D4).",
+      "description": "One departure: its time at the first stop and at each stop, with null where it does not stop. The school states a time and a place. No run states where it comes from: no timetable is served from another term (D21).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -301,8 +277,7 @@
         "routeType",
         "busCount",
         "notes",
-        "stopTimes",
-        "basis"
+        "stopTimes"
       ],
       "properties": {
         "time": {
@@ -330,12 +305,6 @@
             ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           }
-        },
-        "basis": {
-          "enum": [
-            "posted",
-            "previous"
-          ]
         }
       }
     },
@@ -357,29 +326,27 @@
       }
     },
     "SourceRef": {
-      "description": "A page the facts were read from.",
+      "description": "The posting a version was read from (D23): its url, the school's id of it (`srId`) and when it was fetched. A version that a person proposed has none.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "url",
-        "label",
-        "postId"
+        "srId",
+        "fetchedAt"
       ],
       "properties": {
         "url": {
           "type": "string"
         },
-        "label": {
+        "srId": {
           "type": [
             "string",
             "null"
           ]
         },
-        "postId": {
-          "type": [
-            "string",
-            "null"
-          ]
+        "fetchedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     }

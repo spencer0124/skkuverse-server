@@ -7,8 +7,8 @@ import config from "./config";
 import { maskQuery, maskUrl, pickHeaders } from "./log-redact";
 import { isRecord } from "../shared/object.util";
 
-// QUIRK(healthchecks): Healthchecks.io issues ping URLs on this host, and the path after it is the
-// check's credential; the configured ping URL's own host counts too.
+// QUIRK(healthchecks): the heartbeat service issues ping URLs on this host, and the path after it is
+// the check's credential; the configured ping URL's own host counts too.
 const HEALTHCHECKS_PING_HOST = "hc-ping.com";
 
 export function scrubEvent(event: ErrorEvent): ErrorEvent {

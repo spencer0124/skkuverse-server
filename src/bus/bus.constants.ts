@@ -41,16 +41,16 @@ export const ESTIMATES_MAX_AGE_S = 60;
 // WHY: the commute shuttle's pilot window lives on its timetable patterns (scripts/data/commute-schedule.json), its
 // notices in the bus-service-notices dataset; a new entry per service, so a change to one leaves the others.
 const commuteService = (): ServiceConfigEntry => ({
-  nonOperatingDayDisplay: "hidden",
+  operation: "fixed-term",
   respectsKoreanHolidays: true,
   eta: { routeTypes: ["up", "down"] },
 });
-const campusService = (): ServiceConfigEntry => ({ nonOperatingDayDisplay: "hidden", respectsKoreanHolidays: true, eta: { routeTypes: ["regular", "hakbu"] } });
+const campusService = (): ServiceConfigEntry => ({ operation: "continuous", usualWeekdays: [1, 2, 3, 4, 5], respectsKoreanHolidays: true, eta: { routeTypes: ["regular", "hakbu"] } });
 
 export const SERVICE_CONFIG: ServiceConfigMap = {
   "campus-inja": campusService(),
   "campus-jain": campusService(),
-  "fasttrack-inja": { nonOperatingDayDisplay: "hidden" },
+  "fasttrack-inja": { operation: "fixed-term" },
   "commute-jeongja": commuteService(),
   "commute-jamsil": commuteService(),
   "commute-dogok": commuteService(),

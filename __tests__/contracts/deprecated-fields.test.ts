@@ -1,8 +1,8 @@
 /**
- * Fields a wire keeps only for installed builds are published as deprecated,
+ * Fields a wire keeps while deprecated are published as deprecated,
  * so a client generated from contracts/produced/ learns which field to move
  * off: the realtime group's `stationEtas[].eta`, superseded by
- * `arrivals[].message` (the arrivals OTA). The flag
+ * `arrivals[].message`. The flag
  * survives the draft-07 export the artifacts use, and the committed artifact
  * carries it.
  */
@@ -34,7 +34,7 @@ describe("realtimeGroup stationEtas[].eta", () => {
     expect(eta?.deprecated).toBe(true);
   });
 
-  it("stays required, so installed builds keep receiving it", () => {
+  it("stays required while deprecated", () => {
     // Act
     const items = (z.toJSONSchema(realtimeGroup, { io: "input", target: "draft-7" }) as unknown as { properties: { stationEtas: { items: { required: string[] } } } })
       .properties.stationEtas.items;

@@ -216,7 +216,7 @@ describe("GET /app/config", () => {
 
 /**
  * The platform gates, read from the stored `app-platform-gates` dataset (ADR 0013): served as stored, in
- * the key order installed apps were served (`minVersion`, `updateUrl`, `minOsVersion`). The values here
+ * the key order the route has always served (`minVersion`, `updateUrl`, `minOsVersion`). The values here
  * are none production used, so a gate hard-coded or read from elsewhere fails.
  */
 describe("GET /app/config platform gates", () => {
@@ -291,8 +291,8 @@ describe("/app/config body against its wire schema", () => {
 });
 
 /**
- * No `features` key: the app's one kill switch, `sharedMapShell`, is retired. Installed builds read an
- * absent `features` as every switch off, and only an exact `true` turned one on.
+ * No `features` key: its one kill switch, `sharedMapShell`, is retired, and an absent `features` meant
+ * every switch off, as only an exact `true` turned one on.
  */
 describe("GET /app/config without features", () => {
   it("serves no features key, ending the body at games", async () => {

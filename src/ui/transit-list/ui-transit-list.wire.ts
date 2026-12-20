@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { hexColor } from "../../shared/color.wire";
 
 const busGroupCard = z.object({
   groupId: z.string(),
   card: z.object({
     label: z.string(),
-    themeColor: z.string(),
+    themeColor: hexColor,
     iconType: z.string(),
     busTypeText: z.string(),
     subtitle: z.string().nullable(),
@@ -15,10 +16,7 @@ const busGroupCard = z.object({
   }),
 });
 
-/**
- * CONTRACT(skkuverse-app): parsed for the transit tab by installed builds, from skkuverse-app/packages/shared/src/bus/parser.ts
- * on app main; app dev reads /ui/home/transit instead and keeps this route frozen (packages/shared/src/api/endpoints.ts).
- */
+/** WHY: frozen; GET /ui/home/transit supersedes it. */
 export const transitList = z.array(busGroupCard);
 
 export const transitListMeta = z.object({ busListCount: z.int() });

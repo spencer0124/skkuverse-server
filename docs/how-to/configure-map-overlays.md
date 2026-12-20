@@ -3,7 +3,7 @@ title: Configure Map Overlays
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-11-06
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -70,7 +70,7 @@ The single most useful question before any change: **does this need a deploy?**
 | Which layer a booth category lands on | the layer set's category table (`itemDefaults`) | No |
 | Whether a category is tappable | the layer set's category table (`itemDefaults`) | No |
 | Add a permanent layer | `map.constants.ts` | Yes |
-| Add a new `kind` | the type union, a producer, and the client | Yes, plus an app release |
+| Add a new `kind` | the type union and a producer | Yes |
 
 ## Prerequisites
 
@@ -248,8 +248,7 @@ trusted answer; no line is committed
   draws over an earlier one, so `jongro07_route` comes after
   `jongro08_route` ([Draw order](../reference/map-overlays-api.md#draw-order)).
 - **On by default:** set `defaultVisibleWhen` to `{ kind: "always" }` on the
-  layer. It reaches every installed app with the next `/map/config`, so decide
-  it with the app owner first.
+  layer. It is served with the next `/map/config`.
 - **A line that did not update:** look for `bus.jongro.path_change_held` in the
   poller's log. A change of more than `MAX_PATH_CHANGE_SHARE_TO_APPLY` of the
   points or the length, a line of fewer than `MIN_PATH_POINTS_TO_TRUST` points
@@ -287,16 +286,13 @@ sheet. Set `tapChip` to a chip id on its **category**:
 The wire carries `tap: { "kind": "chip", "chipId": … }`, and the app runs that
 chip exactly as the chip row would. The details route serves no sheet for the
 category. A push is refused for a `tapChip` naming no authored chip, and one on an
-`interactive: false` category. App builds older than the kind draw the shape
-inert. Contract: [map-overlays-api.md §2.6](../reference/map-overlays-api.md).
+`interactive: false` category. Contract: [map-overlays-api.md §2.6](../reference/map-overlays-api.md).
 
 ### Say a category's pins name an area, not a spot
 
 When a category's places have no spot of their own — placed on the day,
 stacked on one point for an area — set `locationAccuracy: "area"` on the
-category. Absent means `"exact"`. The app opens such a place's sheet at its
-tallest detent, since the low one only keeps a pin in view that points at
-nothing. Contract: [map-overlays-api.md §2.7](../reference/map-overlays-api.md).
+category. Absent means `"exact"`. Contract: [map-overlays-api.md §2.7](../reference/map-overlays-api.md).
 
 ### Style a layer
 
@@ -325,8 +321,7 @@ a teardrop reads better and there is no density to relieve — and the server do
 not currently declare it at all, so opting out means adding the member to
 `MapLayerStyle` first. Never put a shape in `markerStyle`: that is a closed
 allowlist on the client, and an unrecognised member falls through to the
-building-number rendering, drawing every booth as a green numbered circle on any
-build older than the value.
+building-number rendering.
 
 Two of these are not optional in practice, and the reason is the client's own
 defaults: its polygon overlay defaults `color` to **opaque black** and
@@ -354,8 +349,8 @@ edits:
 2. **A producer branch** — whichever mapper emits it (`map-campus.mapper.ts`,
    `map-transit.mapper.ts`, `map-event.mapper.ts`), plus its structural guard so a malformed document is skipped and
    counted rather than thrown.
-3. **The client** — a renderer component and a `kind` the parser accepts. Until
-   this lands the overlay is served and silently skipped.
+3. **The client**, in the app repository. Until it draws the new `kind`, the
+   overlay is served and skipped.
 
 The three that cannot be geometry-tagged (`circle`, `multiPath`, `groundImage`)
 are the reason the union is tagged on the renderer at all; the argument is in
@@ -372,7 +367,6 @@ Work top-down — the earlier entries are far more common.
 | Festival shape imported, lands on the wrong layer | Its `category` is not in the category table | An unmapped category silently falls back rather than dropping the booth — check the table in the layer set (`npm run data -- pull map-layer-sets`) |
 | Festival window open, the map shows the base layers only | The layer set is missing from `map-layer-sets`, was left out at read, or the dataset cannot be read | Grep the logs for `map.eventmap.activation_unservable` (its `reason` and `issues`) and `map.layer_sets.unavailable`; push a fixed set |
 | Shape appears but cannot be tapped | The category is authored `interactive: false`, or a campus shape has `skkuId: null` | Both resolve to `tap: null`, which is the intended spelling for a backdrop |
-| Tapping a shape does nothing on one phone and runs a chip on another | Its category has `tapChip`, and the first phone's app predates the `chip` tap kind | Expected: an older build parses the tap as `null` and draws the shape inert |
 | Zone renders as a dark blob covering the booths | Its layer has no `fillOpacity` | The client defaults the fill to opaque — see [Style a layer](#style-a-layer) |
 | Zone has no border | Its layer sends `outlineWidth: 0`, as every festival layer does through `EVENT_SHAPE_STYLE` | Expected for festival zones; a border needs a style change and a deploy |
 | Nothing on the campus route but a dozen buildings | The buildings collection read empty and the fallback engaged | The response is `no-store` in that state, so it self-heals; check the buildings sync |

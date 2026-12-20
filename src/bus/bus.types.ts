@@ -31,13 +31,16 @@ export interface JongroRouteAttributes {
   readonly transferLinesByArsId: Readonly<Record<string, ReadonlyArray<TransferLine>>>;
 }
 
-export interface ServiceConfigEntry {
-  nonOperatingDayDisplay: "hidden" | "visible" | string;
+// WHY: set here, as the school's page never says it (ADR 0015, D9). A `continuous` service never ends and lists its
+// `usualWeekdays` (isoWeekday) as not posted while its term has no record; a `fixed-term` one leaves every list after its dates.
+export type ServiceOperation = { operation: "continuous"; usualWeekdays: readonly number[] } | { operation: "fixed-term" };
+
+export type ServiceConfigEntry = ServiceOperation & {
   /** WHY: opt-in, so a new shuttle never loses its timetable to a holiday by default. */
   respectsKoreanHolidays?: boolean;
   /** WHY: opt-in per route type; each one's stop sequence is checked at each bus-stops push. */
   eta?: { routeTypes: string[] };
-}
+};
 
 export type ServiceConfigMap = Record<string, ServiceConfigEntry>;
 

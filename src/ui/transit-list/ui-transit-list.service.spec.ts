@@ -19,7 +19,8 @@ jest.mock("../../infra/logger", () => ({
 }));
 
 import { storedBusScheduleEndedService } from "../../../__tests__/helpers/bus/bus-schedule-ended";
-import { commuteShuttleRevision } from "../../../__tests__/helpers/bus/shuttle-facts";
+import { storedBusScheduleNotPostedService } from "../../../__tests__/helpers/bus/bus-schedule-not-posted";
+import { commuteTermVersions } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { FakeBusConfigService } from "../../../__tests__/helpers/fakes/bus/bus-config.service.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { BusConfigService } from "../../bus/config/bus-config.service";
@@ -64,8 +65,11 @@ const FROM_NOON = busGroup("commute", { type: "dateRange", from: "2026-10-12", f
 
 let busConfig: FakeBusConfigService;
 
-const listOver = (clock: Clock, ...revisions: Array<Record<string, any>>): UiTransitListService =>
-  new UiTransitListService(new UiBusGroupService(asReal<BusConfigService>(busConfig), storedBusScheduleEndedService(clock, ...revisions), clock), clock);
+const listOver = (clock: Clock, ...termVersions: Array<Record<string, any>>): UiTransitListService =>
+  new UiTransitListService(
+    new UiBusGroupService(asReal<BusConfigService>(busConfig), storedBusScheduleEndedService(clock, ...termVersions), storedBusScheduleNotPostedService(clock, ...termVersions), clock),
+    clock,
+  );
 
 function serviceAt(iso: string): UiTransitListService {
   return listOver({ now: () => new Date(iso) });
@@ -82,15 +86,15 @@ describe("UiTransitListService.listBusGroupCards with ended shuttle services", (
   const AFTER_PILOT = "2026-12-21T01:00:00.000Z";
   const COMMUTE = scheduleGroup("commute", COMMUTE_LINES.map((line) => `commute-${line}`), { type: "always" });
 
-  async function groupIdsAfterPilot(...revisions: Array<Record<string, any>>): Promise<string[]> {
+  async function groupIdsAfterPilot(...termVersions: Array<Record<string, any>>): Promise<string[]> {
     busConfig.busGroupsByLang.set("ko", [ALWAYS, COMMUTE]);
-    const cards = await listOver({ now: () => new Date(AFTER_PILOT) }, ...revisions).listBusGroupCards("ko");
+    const cards = await listOver({ now: () => new Date(AFTER_PILOT) }, ...termVersions).listBusGroupCards("ko");
     return cards.map((card) => card.groupId);
   }
 
   it("leaves out a group once every service it lists has ended, and keeps a realtime group", async () => {
     // Act
-    const groupIds = await groupIdsAfterPilot(...COMMUTE_LINES.map((line) => commuteShuttleRevision(line)));
+    const groupIds = await groupIdsAfterPilot(...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line)));
 
     // Assert
     expect(groupIds).toEqual(["hssc"]);
@@ -98,7 +102,7 @@ describe("UiTransitListService.listBusGroupCards with ended shuttle services", (
 
   it("keeps a group while one service it lists has not ended", async () => {
     // Act
-    const groupIds = await groupIdsAfterPilot(commuteShuttleRevision("jeongja"));
+    const groupIds = await groupIdsAfterPilot(...commuteTermVersions("jeongja"));
 
     // Assert
     expect(groupIds).toEqual(["hssc", "commute"]);

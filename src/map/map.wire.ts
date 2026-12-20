@@ -40,7 +40,6 @@ const overlayBase = {
   tap: overlayTap.nullable(),
 };
 
-/** CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/map/parser.ts skips a `kind` it does not know. */
 export const mapOverlay = z.discriminatedUnion("kind", [
   z.object({
     ...overlayBase,

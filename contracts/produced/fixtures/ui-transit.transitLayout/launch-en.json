@@ -14,6 +14,7 @@
             "groupId": "campus",
             "title": "INJA Shuttle",
             "subtitle": "HSSC ↔ NSC",
+            "mark": null,
             "icon": {
               "type": "shuttle",
               "color": "003626",
@@ -59,6 +60,7 @@
             "groupId": "hssc",
             "title": "HSSC Shuttle Bus",
             "subtitle": "Bus Stop (Humanities) ↔ 600th Anniversary Hall",
+            "mark": null,
             "icon": {
               "type": "shuttle",
               "color": "003626",
@@ -75,6 +77,7 @@
             "groupId": "jongro02",
             "title": "Jongro 02",
             "subtitle": "SKKU ↔ Jonggak Stn. YMCA",
+            "mark": null,
             "icon": {
               "type": "village",
               "color": "4CAF50",
@@ -91,6 +94,7 @@
             "groupId": "jongro07",
             "title": "Jongro 07",
             "subtitle": "SKKU Sports Ground ↔ 600th Anniversary Hall",
+            "mark": null,
             "icon": {
               "type": "village",
               "color": "4CAF50",
@@ -107,6 +111,7 @@
             "groupId": "jongro08",
             "title": "Jongro 08",
             "subtitle": "Myeongnyun 3-ga ↔ Jongno 5-ga",
+            "mark": null,
             "icon": {
               "type": "village",
               "color": "4CAF50",
@@ -152,6 +157,7 @@
             "groupId": "commute",
             "title": "NSC Commuter Shuttle Bus",
             "subtitle": "Stations ↔ NSC pilot",
+            "mark": null,
             "icon": {
               "type": "shuttle",
               "color": "003626",

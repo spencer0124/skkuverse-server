@@ -1,5 +1,5 @@
 /**
- * No section-divider comments in src/ (ADR 0010, D10). A `// --- Sync ---`
+ * No section-divider comments in src/ (ADR 0027, D3). A `// --- Sync ---`
  * heading groups code by a comment that nothing checks, and the grouping
  * drifts: in the pilot, response mappers sat under "Enrichment". A part of a
  * file that needs a heading becomes its own file (`building-sync.mapper.ts`)

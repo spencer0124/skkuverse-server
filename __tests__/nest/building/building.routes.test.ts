@@ -320,7 +320,6 @@ describe("GET /building/:skkuId", () => {
     // Assert
     expect(detail.body.data.building).not.toHaveProperty("sync");
     expect(detail.body.data.building).not.toHaveProperty("enrichVersion");
-    // No client reads extensions: skkuverse-app's parser falls back to {} (packages/shared/src/building/parser.ts).
     expect(detail.body.data.building).not.toHaveProperty("extensions");
     expect(list.body.data.buildings[0]).not.toHaveProperty("sync");
     expect(list.body.data.buildings[0]).not.toHaveProperty("enrichVersion");

@@ -12,7 +12,7 @@ import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-pa
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops";
 import { storedBusScheduleEndedService } from "../../../__tests__/helpers/bus/bus-schedule-ended";
-import { commuteShuttleRevision } from "../../../__tests__/helpers/bus/shuttle-facts";
+import { commuteTermVersions } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { FakeBusRoutePathService } from "../../../__tests__/helpers/fakes/bus/bus-route-path.service.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import type { BusRoutePathService } from "../route-path/bus-route-path.service";
@@ -23,7 +23,7 @@ const NOW = new Date("2026-10-23T05:00:00.000Z");
 // WHY: past the dataset loader's TTL (DATASET_CACHE_TTL_MS, 60 s), so the next read sees a new revision.
 const PAST_DATASET_TTL_MS = 61_000;
 
-function setup(...revisions: Array<Record<string, any>>) {
+function setup(...termVersions: Array<Record<string, any>>) {
   const stopsRepository = storedBusStopsRepository();
   const registryRepository = storedBusRegistryRepository();
   const routePaths = new FakeBusRoutePathService();
@@ -33,7 +33,7 @@ function setup(...revisions: Array<Record<string, any>>) {
   };
   const clock = { now: () => new Date() };
   const index = new BusStopIndexService(storedBusStopsService(stopsRepository, clock), storedBusRegistryService(registryRepository), asReal<BusRoutePathService>(routePaths), clock);
-  return { service: new BusStopListService(index, storedBusScheduleEndedService(clock, ...revisions)), stopsRepository, registryRepository };
+  return { service: new BusStopListService(index, storedBusScheduleEndedService(clock, ...termVersions)), stopsRepository, registryRepository };
 }
 
 beforeEach(() => {
@@ -145,7 +145,7 @@ describe("BusStopListService.listStops with ended shuttle services", () => {
   it("leaves out an ended service's routes, and a stop only it served, and keeps the other services", async () => {
     // Arrange
     jest.setSystemTime(AFTER_COMMUTE_PILOT);
-    const { service } = setup(commuteShuttleRevision("jeongja"));
+    const { service } = setup(...commuteTermVersions("jeongja"));
 
     // Act
     const list = await service.listStops();
@@ -161,7 +161,7 @@ describe("BusStopListService.listStops with ended shuttle services", () => {
   it("keeps a stop other services still serve, with only their routes", async () => {
     // Arrange
     jest.setSystemTime(AFTER_COMMUTE_PILOT);
-    const { service } = setup(commuteShuttleRevision("jeongja"));
+    const { service } = setup(...commuteTermVersions("jeongja"));
 
     // Act
     const list = await service.listStops();
@@ -173,10 +173,10 @@ describe("BusStopListService.listStops with ended shuttle services", () => {
     expect(timetableIds).not.toContain("commute-jeongja");
   });
 
-  it("keeps every service while its next period lies ahead", async () => {
+  it("keeps every service while its next record lies ahead", async () => {
     // Arrange
     jest.setSystemTime(AFTER_COMMUTE_PILOT);
-    const { service } = setup(commuteShuttleRevision("jeongja", { nextStartsOn: "2027-03-02" }));
+    const { service } = setup(...commuteTermVersions("jeongja", { nextStartsOn: "2027-03-02" }));
 
     // Act
     const list = await service.listStops();
@@ -192,7 +192,7 @@ describe("BusStopListService.listStops with ended shuttle services", () => {
 
     // Act
     const unpublished = await setup().service.listStops();
-    const ended = await setup(commuteShuttleRevision("jeongja")).service.listStops();
+    const ended = await setup(...commuteTermVersions("jeongja")).service.listStops();
 
     // Assert
     expect(serviceIdsOf(unpublished)).toContain("commute-jeongja");

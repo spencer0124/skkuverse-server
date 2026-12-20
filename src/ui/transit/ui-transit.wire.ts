@@ -18,7 +18,8 @@ const lineMarker = z.object({ text: z.string(), color: z.string() });
 /** WHY: a line's display data comes from the server, so the app keeps no line table; `color` is six hex digits, no `#`. */
 const transitLine = z.object({ code: z.string(), name: z.string(), color: z.string(), marker: lineMarker });
 
-const busTransitItem = z.object({ kind: z.literal("bus"), groupId: z.string(), ...rowFields, icon: transitIcon });
+/** WHY: `mark` is a short line drawn on the card in the request language, null when there is none: the school has not posted the group's timetable yet. */
+const busTransitItem = z.object({ kind: z.literal("bus"), groupId: z.string(), ...rowFields, mark: z.string().nullable(), icon: transitIcon });
 /** WHY: one physical station; a marker per line in `lines` takes the place of the icon. */
 const subwayTransitItem = z.object({ kind: z.literal("subway"), stationId: z.string(), ...rowFields, lines: z.array(transitLine).min(1) });
 const linkTransitItem = z.object({ kind: z.literal("link"), ...rowFields, icon: transitIcon });

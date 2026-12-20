@@ -377,8 +377,8 @@ function loadCatalog(load) {
         referencesOf: () => [],
         idsOf: ({ index }) => index.miniApps.map((entry) => entry.id),
       },
-      // Only what exposes each hosted game; who owns a game origin stays in src/infra/origins.ts (skkuverse-app add-game-factory D3).
-      // Its ids are what home-layout's game tiles name, but for the games installed builds ship bundled.
+      // Only what exposes each hosted game; who owns a game origin stays in src/infra/origins.ts.
+      // Its ids are what home-layout's game tiles name, but for the bundled games (BUNDLED_GAME_IDS).
       games: {
         owner: "src/games",
         schema: gamesFile,

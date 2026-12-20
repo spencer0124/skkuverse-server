@@ -2,7 +2,7 @@ import moment from "moment-timezone";
 import type { CalendarDay } from "../../calendar/calendar.types";
 import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import type { DaySources, PickedPattern, SuspendWindow } from "./bus-schedule.types";
+import type { DaySources, PickedPattern, SuspendWindow, TimetableDay } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
 
 const DATE_FORMAT = "YYYY-MM-DD";
@@ -22,9 +22,11 @@ export function toNonOperatingDayLabel({ schoolRestDay, publicHoliday }: Pick<Ca
   return publicHoliday || schoolRestDay?.label || null;
 }
 
-/** WHY: a day the smart view may open on: one with a timetable, or a no-service day that carries notices. */
+const SELECTABLE_DISPLAYS: readonly string[] = ["schedule", "upcoming", "notPosted", "ended"];
+
+/** WHY: a day the smart view may open on: one that shows a timetable or states why it has none, or a no-service day that carries notices. */
 export function isSelectable(day: ScheduleDay): boolean {
-  return day.display === "schedule" || (day.display === "noService" && day.notices.length > 0);
+  return SELECTABLE_DISPLAYS.includes(day.display) || (day.display === "noService" && day.notices.length > 0);
 }
 
 /** WHY: dates are YYYY-MM-DD, so string order is date order. */
@@ -52,21 +54,26 @@ function overrideDay(override: BusOverrideDoc, serviceNotices: readonly Schedule
   // WHY: a no-service day shows only its own notices; "no weekend service" is noise on a day without service.
   if (override.type === "noService") return { display: "noService", label: override.label, notices, schedule: [] };
   // WHY: the app drops an entry with no index, and a script may store an override without one; position is its index.
-  const schedule = override.entries.map((entry, position) => ({ ...(entry.index === undefined && { index: position + 1 }), ...entry, basis: "posted" }));
+  const schedule = override.entries.map((entry, position) => ({ ...(entry.index === undefined && { index: position + 1 }), ...entry }));
   return { display: "schedule", label: override.label, notices: [...serviceNotices, ...notices], schedule };
 }
 
-/** WHY: precedence: an override, then a rest day or holiday, then the date's timetable, then the fallback display. */
+/** WHY: precedence: an override, then a rest day or holiday, then the date's timetable, then hidden: a day no source gives a state is left out of the smart view. */
 export function toDay(date: moment.Moment, sources: DaySources): ScheduleDay {
-  const { override, restDayLabel, timetable, serviceNotices, config } = sources;
+  const { override, restDayLabel, timetable, serviceNotices } = sources;
   const head = { date: date.format(DATE_FORMAT), dayOfWeek: date.isoWeekday() };
   if (override) {
     const { display, label, notices, schedule } = overrideDay(override, serviceNotices);
     return { ...head, display, label, notices, schedule };
   }
   if (restDayLabel) return { ...head, display: "noService", label: restDayLabel, notices: [], schedule: [] };
-  if (timetable) return { ...head, display: "schedule", label: null, notices: [...serviceNotices, ...timetable.notices], schedule: timetable.entries };
-  return { ...head, display: config.nonOperatingDayDisplay, label: null, notices: [], schedule: [] };
+  if (timetable) return { ...head, display: timetable.display, label: null, notices: toTimetableNotices(timetable, serviceNotices), schedule: timetable.entries };
+  return { ...head, display: "hidden", label: null, notices: [], schedule: [] };
+}
+
+// WHY: the service's notices belong with runs a rider can take; a term not posted or an ended service states only why it has none.
+function toTimetableNotices({ display, notices }: TimetableDay, serviceNotices: readonly ScheduleNotice[]): ScheduleNotice[] {
+  return display === "schedule" || display === "upcoming" ? [...serviceNotices, ...notices] : notices;
 }
 
 /** WHY: null when the service has no suspension window; resumeDate null when today is outside it. */

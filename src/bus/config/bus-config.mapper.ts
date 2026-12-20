@@ -119,8 +119,7 @@ function toHsscGroup(lang: SupportedLang, stations: BusGroupSources["hsscStation
 }
 
 // WHY: the regular shuttle every weekday and the Friday hakbu runs as route types; its v1 fields are the v1 ones
-// unchanged, and it keeps the segmented selector, so there is no `serviceSelector` key. `heroCard: null` hides
-// the retired driving-ETA card in every app build.
+// unchanged, and it keeps the segmented selector, so there is no `serviceSelector` key.
 function toCampusGroup(lang: SupportedLang, { sequences, stops }: ResolvedStops, webviewOrigin: string) {
   return {
     id: "campus",

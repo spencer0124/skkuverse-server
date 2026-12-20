@@ -365,8 +365,8 @@ describe("PollerRegistryService", () => {
     });
   });
 
-  // The Healthchecks.io check notices from outside the process when the pings stop.
-  describe("Healthchecks.io heartbeat ping", () => {
+  // A check outside this repository notices when the pings stop.
+  describe("heartbeat ping", () => {
     const PING_URL = "https://hc-ping.com/0f0e0d0c-test-ping-uuid";
     const HEARTBEAT_MS = 5 * 60_000;
     const WEEK_MS = 7 * 24 * 60 * 60_000;
