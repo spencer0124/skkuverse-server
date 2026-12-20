@@ -472,7 +472,6 @@ describe("GET /bus/schedule/data/:serviceId/week with a far from", () => {
   });
 });
 
-// date-holidays' isHoliday never returns for an Invalid Date (an impossible day, or a year-10000 day of a 9999-12-27 week), so a `from` that reached the week build would block the event loop.
 describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the holiday lookup", () => {
   const HANG_BUDGET_MS = 2_000;
 

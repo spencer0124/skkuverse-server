@@ -1,9 +1,3 @@
-/**
- * The fixture-key walker (`__tests__/helpers/contracts/undeclared-keys.ts`)
- * reports every property a value carries that its JSON Schema does not
- * declare, through objects, arrays, tuples, records and unions, and nothing
- * for a value the schema fully declares.
- */
 import { z } from "zod";
 import { undeclaredKeys } from "../helpers/contracts/undeclared-keys";
 

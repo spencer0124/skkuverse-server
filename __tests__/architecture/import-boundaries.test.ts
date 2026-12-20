@@ -1,9 +1,3 @@
-/**
- * The ESLint import boundaries (eslint.config.js, blocks named `boundaries/...`)
- * are strict: a block's `ignores` holds globs that exempt a role (repositories,
- * specs) and the two Mongo owners, never a single file that breaks the rule.
- * ESLint never reports an ignored file, so a listed violator would pass silently.
- */
 import fs from "fs";
 import path from "path";
 import { Linter } from "eslint";

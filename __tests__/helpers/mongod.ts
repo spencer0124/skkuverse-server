@@ -6,7 +6,6 @@ export const MONGOD_START_TIMEOUT_MS = 30_000;
 
 export const MONGOD_STOP_TIMEOUT_MS = 20_000;
 
-// mongodb-memory-server's own launch limit is 10 s by default.
 const MONGOD_LAUNCH_TIMEOUT_MS = 20_000;
 
 export const APP_BOOT_TIMEOUT_MS = 15_000;

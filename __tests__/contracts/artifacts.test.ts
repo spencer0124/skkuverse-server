@@ -1,11 +1,3 @@
-/**
- * How the produced contracts are computed from `.wire` modules
- * (`__tests__/helpers/contracts/artifacts.ts`): which exports become ids, the
- * id shape, the exact bytes of a schema artifact and of `index.json`, and the
- * routes each id lists. The drift check and the export script compare and
- * write exactly these bytes, so a change here shows as a diff in
- * `contracts/produced/`.
- */
 import { z } from "zod";
 import { routeWireRefs } from "../helpers/architecture/wire-routes";
 import {

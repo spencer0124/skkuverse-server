@@ -1,25 +1,3 @@
-/**
- * The lists beside the rules change only the way their kind allows
- * (`__tests__/helpers/architecture/lists.ts`; PR 227 F2, PR 229 F2,
- * PR 234 F1 F2):
- *
- *   - `list-growth`: against the base branch, an allowlist or a ratchet gains
- *     an entry only through commits that each carry
- *     `Architecture-Debt: <list path>` and change a rule file that reads the
- *     list; a size cap's `max`, or a cap in `caps/` (`role-max-lines.json`,
- *     the per-role `max-lines` eslint.config.js applies), rises only in
- *     commits that carry the trailer for its file; and an exemption gains an
- *     entry only when its reason cites a decision that `docs/decisions/`
- *     declares and that `EXEMPTION_DECISIONS` allows for its file.
- *   - `list-registry`: every file in `allowlists/`, `caps/` and `exemptions/` is read
- *     by a rule (an architecture test or helper, or `eslint.config.js`, names
- *     it), every exemption file is in `EXEMPTION_DECISIONS` with decisions
- *     that exist, and every file in `ratchets/` is registered in
- *     `RATCHET_DECISIONS` with a decision that exists. A stray list holds
- *     nothing back.
- *   - `exemption-reasons`: no reason is shared between two entries of any
- *     exemption file, so a reason cannot be pasted as boilerplate.
- */
 import fs from "fs";
 import os from "os";
 import path from "path";

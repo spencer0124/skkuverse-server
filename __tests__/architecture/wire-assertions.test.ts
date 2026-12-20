@@ -1,25 +1,3 @@
-/**
- * Every route that declares a published wire schema has a route test that
- * checks a real response against it (PR 234 F7, option A). `tsc` lets a
- * handler return more than its wire type declares, and `wire-routes` reads only
- * the declared type, so without this a body can drift from its contract with
- * every suite green.
- *
- * The routes and their schemas come from the contract index
- * (`contracts/produced/index.json`): each pair of a route and a schema its
- * payload types reference (both `T` and `M` of `WithMeta<T, M>`). A pair is
- * covered when one test body under `__tests__/nest/` holds a URL literal that
- * the route's path matches and calls `expectWire(<schema>, …)` with that
- * schema imported from its `.wire` file. A URL is a string or template literal
- * starting with `/`; a template's substitution stands for one path segment,
- * and a query string is allowed. A URL two routes match counts for the one
- * with more static segments, as Nest's route order serves it. The method is
- * not matched.
- *
- * Routes that declare no wire type (`internal/*` without one, `health`, the
- * attachment stream) have no schema to check; `wire-routes` decides which
- * routes must declare one. The rule is strict: no route is exempt.
- */
 import ts from "typescript";
 import { importsOf, parseSource } from "../helpers/architecture/ast";
 import { parseTestFile } from "../helpers/architecture/tests";

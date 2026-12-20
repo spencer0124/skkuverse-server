@@ -1,15 +1,3 @@
-/**
- * The server's zod mirror of the crawler's stored link preview (src/notices/link-previews/notices-link-previews.schema.ts)
- * against the vendored JSON Schema (contracts/consumed/link-preview.schema.json).
- *
- * Each fixture is judged by the vendored schema through Ajv and by the mirror. A value the crawler adds to `status`, a
- * key it renames, or a rule it tightens turns a verdict here. The mirror reads four keys and strips the rest, so the
- * differences from the schema are deliberate and pinned below:
- *   - an unknown key: the schema refuses it, the mirror strips it, as every reader of a crawler record does;
- *   - a key the mirror never reads (`url`, `finalUrl`, `reason`, `fetchedAt`, `attempts`): the schema requires it;
- *   - `title` and `siteName`: the schema requires them as a string or null, the mirror also takes them absent;
- *   - a status the schema does not list: the mirror keeps it open, so a status the crawler adds later parses.
- */
 import Ajv2020 from "ajv/dist/2020";
 import fs from "fs";
 import path from "path";

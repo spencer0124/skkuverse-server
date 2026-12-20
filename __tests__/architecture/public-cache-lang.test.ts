@@ -1,25 +1,3 @@
-/**
- * A response a shared cache may store does not depend on the request's
- * language. Cloudflare's cache key
- * leaves out `Accept-Language` and it does not honor `Vary` on these
- * responses: measured 2026-10-14, `/map/overlays/campus` with
- * `Accept-Language: en` came back HIT carrying `ko`. A language-dependent
- * response is therefore `private` (or `no-store`), never `public`; varying
- * would not help.
- *
- * Code that reads the language is a route handler with a `@Lang()`, `@Req()`
- * or `@Headers()` parameter, or any function with a `SupportedLang`
- * parameter. Such code declares no shared-cacheable `Cache-Control` (one with
- * `public` or `s-maxage`): not in a `@CacheControl(…)` on it, not in a
- * `Cache-Control` it sets on the response (`setHeader`, `set`, `header`), and
- * not as the third argument of a `withEtag(…)` it returns. A value is a
- * string or template literal, a `const` under src/ bound to one (every
- * binding of that name counts), or a conditional of those; any other value
- * cannot be checked and fails as if it were public.
- *
- * The envelope's half of the decision, no `meta.lang` on a shared-cacheable
- * response, is `src/http/response.interceptor.spec.ts`.
- */
 import ts from "typescript";
 import { calleeName, collect, parseSource, skipOuter } from "../helpers/architecture/ast";
 import { sourceFiles, readSource } from "../helpers/architecture/tree";

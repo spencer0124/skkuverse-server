@@ -1,15 +1,3 @@
-/**
- * scripts/import-eventmap-places.js writes the festival sheet into eventmap
- * `places`, and production when NODE_ENV=production. The committed sheet holds
- * synthetic Instagram handles (`example_club_NN`) in place of the real ones, so
- * a production run must name its sheet and must never import a synthetic one:
- * it would overwrite the real handles the map serves. What it guards: `--file`
- * has no default, and with NODE_ENV=production a sheet whose `_readme` calls it
- * synthetic, or that names an `example_club_` handle, is refused before any
- * connection. The script runs as a child process in an empty folder with no
- * MONGO_URL, so a run that gets past the refusal stops at "MONGO_URL not set"
- * and nothing reaches a database.
- */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

@@ -1,10 +1,3 @@
-/**
- * No ratchet list points into a module scope (scopes.ts; eslint.config.js derives the same list): no
- * allowlist entry and no file in an ESLint boundary block's `ignores` names a file under `src/` or a
- * module's `__tests__/nest/<module>/` tests. Every rule is strict there. A file in `ratchets/` may hold
- * such an entry only while `RATCHET_DECISIONS` (lists.ts) names the decision it waits on; any other
- * ratchet file counts like an allowlist here.
- */
 import fs from "fs";
 import path from "path";
 import { Linter } from "eslint";

@@ -368,7 +368,6 @@ describe("ADR 0013 D3, ADR 0013 D4: npm run data", () => {
   });
 
   it("never prints a replica host of an SRV MONGO_URL, or an IP address, that an error names", async () => {
-    // An SRV URL names only the cluster host; the driver's errors name the replica hosts it resolved to, and raw IPs.
     const env = { MONGO_URL: `mongodb+srv://skku:${SENTINEL}@cluster0.abcde.mongodb.net/?retryWrites=true`, MONGO_CONTENT_DB_NAME: BASE };
     const failingWith = (message: string) => () => {
       throw new Error(message);

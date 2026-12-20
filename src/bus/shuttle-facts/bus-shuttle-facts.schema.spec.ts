@@ -28,14 +28,11 @@ describe("storedTermVersion", () => {
     ["hours stored as label and text, before they were lines", [{ label: "학기중", text: "월요일~금요일: 07:00 ~ 23:00" }]],
     ["hours of both shapes", [{ label: "학기중", text: "07:00 ~ 23:00" }, "※ (방학중) 07:00 ~ 19:00"]],
   ])("reads %s as they are", (_name, hours) => {
-    // Arrange
     const doc = campus();
     doc.facts.services[0].hours = hours as never;
 
-    // Act
     const parsed = storedTermVersion.safeParse(doc);
 
-    // Assert
     expect(parsed.success && parsed.data.facts.services[0]!.hours).toEqual(hours);
   });
 
@@ -44,11 +41,9 @@ describe("storedTermVersion", () => {
     ["null", [null]],
     ["a label with no text", [{ label: "학기중" }]],
   ])("refuses an hours entry that is %s, at the entry", (_name, hours) => {
-    // Arrange
     const doc = campus();
     doc.facts.services[0].hours = hours as never;
 
-    // Act & Assert
     expect(issuesOf(doc).every((path) => path.startsWith("facts.services.0.hours.0"))).toBe(true);
     expect(issuesOf(doc)).not.toEqual([]);
   });

@@ -1,10 +1,3 @@
-/**
- * The files an agent loads with every session or edit (`CLAUDE.md`,
- * `.claude/rules/**`) name no concept the refactor retired (PR 255 F3): an
- * agent reads "unmigrated modules keep their mocks" as permission, though
- * every rule is strict in every module since the close-out. The ADRs keep
- * their dated history and are not read.
- */
 import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const RETIRED: ReadonlyArray<readonly [string, RegExp]> = [

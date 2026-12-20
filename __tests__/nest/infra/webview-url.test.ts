@@ -9,7 +9,6 @@ describe("toWebviewUrl — accepts", () => {
     ["a deep path", "/a/b/c"],
     ["a query string, which addresses a real page", "/eskara/entry?day=1"],
     ["an absolute URL on our own origin", `${O}/eskara/entry`],
-    // URL.origin drops the default port and lowercases the host.
     ["the default port spelled out", `${O}:443/x`],
     ["an uppercase host", "https://WEBVIEW.SKKUVERSE.COM/x"],
   ];

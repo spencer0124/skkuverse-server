@@ -1,4 +1,3 @@
-// A VS Code file-nesting `*` pattern cannot tell `building.module.ts` from `building-search.module.ts`.
 import fs from "fs";
 import path from "path";
 import { isSharedLayer } from "../helpers/architecture/ast";

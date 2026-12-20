@@ -56,7 +56,6 @@ export class LocalFirebaseSigningKey {
   }
 
   sign(claims: IdTokenClaims, { key = this.keyPair.privateKey, isExpired = false }: SignOptions = {}): string {
-    // firebase-admin checks iat and exp against its own clock, which a test cannot fix.
     const issuedAtSeconds = Math.floor(Date.now() / 1000) - (isExpired ? 7200 : 0);
     const header = encode({ alg: "RS256", kid: KEY_ID, typ: "JWT" });
     const payload = encode({

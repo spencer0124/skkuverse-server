@@ -492,8 +492,6 @@ describe("claude.yml", () => {
     expect(post).toMatch(/gh api "repos\/\$REPO\/issues\/\$NUMBER\/comments"/);
   });
 
-  // The runner image loads Ubuntu's bwrap-userns-restrict AppArmor profile, whose unpriv_bwrap child profile
-  // strips the capabilities the sandbox's seccomp helper needs.
   it("replaces Ubuntu's bubblewrap profile and checks a nested user namespace before Claude runs", () => {
     const steps = answer.split(/^ {6}- /m);
     const install = steps.findIndex((step) => /^name: Install the sandbox$/m.test(step));
@@ -506,7 +504,6 @@ describe("claude.yml", () => {
     expect(steps[install]).toMatch(/^ {10}bwrap .*--unshare-user .* -- unshare --user --map-root-user true$/m);
   });
 
-  // The action's Agent SDK run starts in the default mode whatever permissions.defaultMode says.
   it("starts Claude in dontAsk mode from the command line", () => {
     expect(answer).toMatch(/^ {12}--permission-mode dontAsk$/m);
   });
@@ -515,8 +512,6 @@ describe("claude.yml", () => {
     expect(answer).toMatch(/^ {4}environment: claude$/m);
   });
 
-  // The `claude` environment admits only the default branch: a review or a review comment runs on the pull
-  // request's merge ref and would start without the secret.
   it("listens only to issue comments", () => {
     expect(triggerNames(claude)).toEqual(["issue_comment"]);
   });

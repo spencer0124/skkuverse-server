@@ -1,11 +1,3 @@
-/**
- * scripts/send-test-push.js is run by hand when a push does not arrive, so a
- * failure must say what to fix: a mistyped option is a usage error (exit 2,
- * one line, no stack trace), and when gcloud cannot mint a token the output
- * carries gcloud's own first error line, which tells "not logged in" from
- * "no token-creator grant". The script is run as a child process with a fake
- * `gcloud` first on PATH, so nothing reaches Google.
- */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

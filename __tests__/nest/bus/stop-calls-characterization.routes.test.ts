@@ -69,7 +69,6 @@ const PATHS_BY_INSTANT: Record<InstantName, string[]> = {
 const SHUTTLE_STOP_PATHS: readonly string[] = SHUTTLE_STOP_IDS.map((stopId) => `/bus/stops/${stopId}/arrivals`);
 const langsOf = (instant: InstantName, routePath: string): Lang[] => (SHUTTLE_STOP_PATHS.includes(routePath) && instant !== "friday 08:30" ? ["ko"] : LANGS);
 
-// mongod's TTL monitor drops a bus_cache key a minute after `_updatedAt`; one written in 2099 outlives the suite.
 const CACHE_UPDATED_AT = new Date("2099-01-01T00:00:00.000Z");
 const ESTIMATES_EXPIRE_AT = new Date("2099-01-01T00:00:00.000Z");
 const STORED_BY = { by: "characterization@example.com", now: new Date(INSTANTS["friday 08:30"]) };

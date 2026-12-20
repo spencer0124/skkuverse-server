@@ -1,17 +1,3 @@
-/**
- * Pins the production bootstrap wiring, through the pipeline itself (bootstrapHttpApp, via buildTestApp):
- *
- *  1. LangMiddleware runs app-wide as raw Express middleware, ahead of every module's own middleware. Those answer
- *     early (auth, rate limit) and read the response timer it starts, so req.lang and Vary must land on a module
- *     middleware that answers before the handler, as they land on a handler.
- *
- *  2. express.json is the only body parser ({ bodyParser: false } keeps Nest's own off), so a form body reaches no
- *     handler parsed. It decodes gzip, deflate, br and zstd, and a malformed or oversized compressed body is a 4xx
- *     that leaves the process serving.
- *
- * Each case boots a minimal module (no DB / external APIs), so it covers the wiring without the full AppModule's
- * env + Mongo requirements.
- */
 import { Controller, Get, Injectable, Module, Post, Req, type MiddlewareConsumer, type NestMiddleware, type NestModule } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type express from "express";
@@ -121,8 +107,6 @@ describe("CORS policy", () => {
     const res = await request(app.getHttpServer())
       .get("/ping")
       .set("Origin", "https://evil.test");
-    // The response still succeeds — CORS is enforced by the browser, not the
-    // server — but without the header the browser discards it.
     expect(res.headers["access-control-allow-origin"]).toBeUndefined();
   });
 
@@ -258,7 +242,6 @@ function layerNames(app: NestExpressApplication): string[] {
   return instance.router.stack.map((layer) => layer.name);
 }
 
-/** The first `count` layers: the ones bootstrapHttpApp mounts before Nest adds its own. Express 5 adds none ahead of them. */
 function pipelineLayers(app: NestExpressApplication, count: number): string[] {
   return layerNames(app).slice(0, count);
 }
@@ -275,7 +258,6 @@ describe("bootstrapHttpApp pipeline", () => {
   });
 
   it("mounts helmet, request logging, the JSON parser and the lang middleware in that order", () => {
-    // pino-http's middleware is named `result`; the lang wrapper is an inline arrow.
     const expected = ["helmetMiddleware", "requestContext", "result", "jsonParser", "<anonymous>"];
 
     const layers = pipelineLayers(app, expected.length + 1);

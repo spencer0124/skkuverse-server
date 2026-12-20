@@ -1,23 +1,3 @@
-/**
- * Comments in src/ are English (CLAUDE.md, "English everywhere"): no comment
- * in a `src/**\/*.ts` file, specs included, holds Hangul. Korean is allowed
- * only in product copy, the files `.conventions.json` lists under
- * `productCopy`, in strings, which this rule does not read, and inside a
- * backticked code span in a comment: a comment that quotes the exact
- * upstream input (`q=관`) quotes data. Prose around it is English, so a block
- * that quotes Hangul also holds at least MIN_ENGLISH_WORDS English words
- * outside its spans (a whole Korean sentence in backticks is not a quote);
- * a comment that needs a Korean name says it in English or points at the
- * constant that holds it. The umbrella repo's English check
- * (`.conventions.json` names it) reads markdown only; this one covers the
- * comments.
- *
- * Blocks as `commentBlocks` (helpers/architecture/comments.ts) joins them,
- * labelled by their first line.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
 import { commentBlocks, commentsOf, numberedKeys } from "../helpers/architecture/comments";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource } from "../helpers/architecture/tree";

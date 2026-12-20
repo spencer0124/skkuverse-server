@@ -1,11 +1,3 @@
-/**
- * Fields a wire keeps while deprecated are published as deprecated,
- * so a client generated from contracts/produced/ learns which field to move
- * off: the realtime group's `stationEtas[].eta`, superseded by
- * `arrivals[].message`. The flag
- * survives the draft-07 export the artifacts use, and the committed artifact
- * carries it.
- */
 import fs from "fs";
 import path from "path";
 import { z } from "zod";

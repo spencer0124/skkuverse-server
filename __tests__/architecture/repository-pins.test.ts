@@ -1,26 +1,3 @@
-/**
- * A repository's reads are pinned in its own spec (`.claude/rules/tests.md`,
- * "What to double"): a fake applies the real read's filter, projection and
- * sort, so the repository spec must hold the query object the fake copies, or
- * a dropped filter passes every test while the fake keeps filtering.
- *
- * In a module scope, each public method of a `*.repository.ts` class that
- * reads (a `find`, `findOne`, `aggregate`, `countDocuments`,
- * `estimatedDocumentCount` or `distinct` in its body, in a private method it
- * calls, or in the `load` of a `createCachedLoader` whose `.get()` it calls)
- * is called inside a test of the sibling `*.repository.spec.ts` that also
- * asserts on the Mongo stub's calls: `expect(<stub>…)` reading `.mock.calls`,
- * or matched with `toHaveBeenCalledWith`, `toHaveBeenNthCalledWith` or
- * `toHaveBeenLastCalledWith`, with at least one argument that is not
- * `expect.anything()` or `expect.any(…)`. The stub is what the spec's
- * `jest.mock` of `infra/db` or `infra/mongo` is built from (its factory's
- * names, and the declarations and assignments they reach), so an assertion
- * on the logger or another mock does not pin a read. A call counts by
- * the method's name, so a spec's same-named wrapper
- * (`const listBuildings = () => repository.listBuildings()`) counts too.
- *
- * Every module scope is checked, and there is no allowlist.
- */
 import ts from "typescript";
 import { MONGO_READS, NEST_LIFECYCLE, collect, importsOf, isNonPublic, parseSource, resolveSpecifier, skipOuter } from "../helpers/architecture/ast";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";

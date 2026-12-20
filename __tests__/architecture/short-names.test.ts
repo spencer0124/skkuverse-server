@@ -1,20 +1,3 @@
-/**
- * A one-letter name only inside a callback of three lines or fewer
- * (`.claude/rules/naming.md`): `(b) => b.campus` reads at a glance, while a
- * `b` that lives for fifteen lines, or a function parameter `o`, makes the
- * reader carry the type in their head.
- *
- * In a module scope's non-spec sources, a one-letter variable, parameter,
- * destructured binding or function name is allowed only:
- *
- *   - in the parameters of an arrow or function expression passed as a call's
- *     argument whose text spans at most three lines;
- *   - as the counter a `for (let i = …; …; …)` statement declares;
- *   - as the key name of an index signature (`[k: string]: unknown`).
- *
- * `_` (an ignored parameter) is not a name. A name used beyond these that the
- * module has a reason to keep is exempt in `exemptions/short-names.json`.
- */
 import ts from "typescript";
 import { expectExempted } from "../helpers/architecture/exemptions";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";

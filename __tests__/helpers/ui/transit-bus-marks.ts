@@ -15,7 +15,6 @@ export function withBusMarks<T>(body: T): T {
   return { ...body, data: { ...data, sections: data.sections.map((section) => ({ ...section, items: section.items.map(withBusItemMark) })) } };
 }
 
-// Express's default weak ETag: W/"<length hex>-<first 27 chars of the base64 SHA-1>" of the body bytes.
 export function weakEtagOf(text: string): string {
   const bytes = Buffer.from(text, "utf8");
   return `W/"${bytes.length.toString(16)}-${crypto.createHash("sha1").update(bytes).digest("base64").substring(0, 27)}"`;

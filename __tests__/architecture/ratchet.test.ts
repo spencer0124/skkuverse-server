@@ -1,11 +1,3 @@
-/**
- * The ratchet every architecture rule runs through. A rule may only lose
- * allowlisted violations, never gain one, and a fixed entry must be deleted.
- *
- * The allowlists under test are written to a temp dir, not kept under
- * `fixtures/`: an allowlist is a JSON array, and `fixture-provenance` requires
- * every fixture to be an object with an `_about` string.
- */
 import fs from "fs";
 import os from "os";
 import path from "path";

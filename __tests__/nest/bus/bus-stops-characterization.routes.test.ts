@@ -77,7 +77,6 @@ interface GroupBody {
   id: string;
 }
 
-// Express's default weak ETag, W/"<length hex>-<first 27 chars of the base64 SHA-1>" of the body bytes.
 function weakEtagOf(text: string): string {
   const body = Buffer.from(text, "utf8");
   const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);

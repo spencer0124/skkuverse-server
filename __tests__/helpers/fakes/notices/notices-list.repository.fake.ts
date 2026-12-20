@@ -9,7 +9,6 @@ import type { PublicOf } from "../public-of";
 
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-// Mongo orders strings by code unit, not locale, and stored dates mix "YYYY-MM-DD" with "YYYY-MM-DD HH:mm".
 const newestFirst = (a: NoticeDoc, b: NoticeDoc): number =>
   byCodeUnit(b.date, a.date) || byCodeUnit(b._id.toHexString(), a._id.toHexString());
 

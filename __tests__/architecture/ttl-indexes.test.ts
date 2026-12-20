@@ -1,8 +1,3 @@
-/**
- * A TTL index deletes documents on its own, so `expireAfterSeconds` appears in
- * `src/`, specs left out, only in the repositories listed here. A new TTL index
- * takes a reviewed entry in this list, naming the collection it expires.
- */
 import { sourceFiles, readSource } from "../helpers/architecture/tree";
 
 const TTL_REPOSITORIES: Readonly<Record<string, readonly string[]>> = {

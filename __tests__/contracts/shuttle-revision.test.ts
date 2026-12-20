@@ -1,24 +1,3 @@
-/**
- * The server's zod mirror of the crawler's published term version (src/bus/shuttle-facts/bus-shuttle-facts.schema.ts)
- * against the vendored JSON Schema (contracts/consumed/shuttle-revision.schema.json).
- *
- * Each document is judged twice, by the vendored schema through Ajv and by the mirror, and the two verdicts must match:
- * the three term versions the route tests serve (built through the crawler's own models and migration), hand-written
- * ones for each shape the schema allows (a rollback, terms with and without dates, each nullable field null and set,
- * empty lists), each enum value the vendored schema lists, a copy missing each required key the mirror reads, and one
- * break of each rule the schema states. What the mirror accepts it hands over whole: the subject, the term, the version
- * and the facts. A value or a required key the crawler adds, or a key it renames, turns a verdict here. Ajv runs
- * without format checks, which it would refuse to compile; the date pattern still runs, and `publishedAt` is bookkeeping.
- *
- * Four differences are deliberate, and pinned below so a move on either side shows:
- *   - an unknown key: the schema refuses it, the mirror strips it, as every reader of a crawler record does;
- *   - the bookkeeping keys (`_id`, `contentHash`, `source`, `changeId`, `origin`, `rollbackOf`, `publishedAt`): the
- *     schema requires them, the mirror never reads them;
- *   - a weekday in two patterns of one timetable, or a service listed twice in one term, either of which would give
- *     a date two timetables;
- *   - dates that end before they start, and a day no calendar has: the schema lets both through, the crawler's audit
- *     holds them, and the mirror refuses them.
- */
 import Ajv2020 from "ajv/dist/2020";
 import fs from "fs";
 import path from "path";

@@ -1,10 +1,3 @@
-/**
- * A notices `v2` flow reaches another flow of the module only through its `.module` and `.service` and the stored
- * shapes of its `.document` and `.types`: never a wire, controller, mapper, schema, rules, query or constants file of
- * the list, detail, tabs, attachment or dispatch flows, so each flow can change its own wire without touching a `v2`
- * file. A `v2` file may import the notices root and its own folder. A spec may also name another flow's `.repository`,
- * to put a fake under the service it builds.
- */
 import path from "path";
 import { importsOf, parseSource, resolveRelative } from "../helpers/architecture/ast";
 import { filesUnder, readSource } from "../helpers/architecture/tree";

@@ -1,23 +1,3 @@
-/**
- * A route test pins the instant it runs at (`.claude/rules/tests.md`, "What
- * to double"; PR 229 F6). The ESLint block `specs/fixed-clock` refuses
- * `new Clock()` in a spec, but a route test gets the real Clock from Nest
- * whenever it boots a module that provides or injects it, and its answer then
- * depends on the day it runs.
- *
- * In a module scope's tests (`__tests__/nest/<module>/`), each
- * `buildTestApp({ imports })` or `Test.createTestingModule({ imports })` whose
- * imports reach a Clock-dependent module overrides `Clock`: its `overrides`
- * (or the testing module's `.overrideProvider(Clock)` chain, or its `providers`)
- * holds `{ provide: Clock, … }`. A module is Clock-dependent when it provides
- * `Clock`, provides a class whose constructor takes a `Clock` (by name, through
- * `useClass`, or as a factory's `inject`), or imports such a module.
- *
- * The rule fails closed (PR 234 D2): it reads `imports` through casts and
- * parentheses, a variable assigned in the same file, spreads, and
- * `appModulesUnder(…)` (`__tests__/helpers/nest/app-modules.ts`); a boot whose
- * options or imports it cannot resolve that way fails, override or not.
- */
 import ts from "typescript";
 import { calleeName, collect, parseSource, skipOuter } from "../helpers/architecture/ast";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";

@@ -1,28 +1,3 @@
-/**
- * Two kinds of path that fail only outside the test run:
- *
- *   - assets: tsc emits only .js, so every JSON file under src/ that the code
- *     reads at runtime reaches dist/ only through scripts/copy-build-assets.js.
- *     A missing entry boots fine locally and crashes in production. Every JSON
- *     file under src/ must be listed there, every listed source must exist,
- *     and every literal `path.join(__dirname, "...json")` must name a listed
- *     file.
- *   - docs: a `src/...` path cited in docs/, CLAUDE.md or .claude/rules/ that
- *     no longer exists sends a reader, or an agent, to code that is gone.
- *     docs/archive/ is exempt: it is a snapshot of how things were. The other
- *     way round, a `docs/...md` path that a comment in src/ cites must
- *     exist. A
- *     pointer may name a section as well: `docs/x.md (Section)`,
- *     `docs/x.md ("Section")`, `docs/x.md, "Section"`, `docs/x.md §2` or
- *     `docs/x.md#anchor`. The doc must have that heading: its exact text, or,
- *     for a numbered id (`D1`, `2`, `6.2`), a heading that opens with it
- *     (`D1. Layers`, `2. places`, `6.2 The window`). Sections are read in
- *     src/ comments and in every line of scripts/, whose JSON strings cite
- *     docs too.
- *   - scripts: a `src/...` path cited in scripts/ (code, comments, a data
- *     file's `_about`) that no longer exists, the same as docs. scripts/archive/
- *     is exempt like docs/archive/.
- */
 import fs from "fs";
 import path from "path";
 import { commentLines, commentsOf } from "../helpers/architecture/comments";
@@ -249,7 +224,6 @@ describe("docs", () => {
       readSource(doc)
         .split("\n")
         .flatMap(citedPaths)
-        // A module specifier (`src/infra/db` in a jest.mock example) has no extension.
         .filter((p) => !fs.existsSync(path.join(ROOT, p)) && !fs.existsSync(path.join(ROOT, `${p}.ts`)))
         .map((p) => `${doc}: ${p}`),
     );

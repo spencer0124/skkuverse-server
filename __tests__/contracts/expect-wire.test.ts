@@ -1,9 +1,3 @@
-/**
- * `expectWire(schema, body)` (`__tests__/helpers/contracts/expect-wire.ts`)
- * passes a body that parses with its wire schema and carries only declared
- * properties, and fails, naming the reason, a body that does not parse or
- * carries a property the schema does not publish.
- */
 import { z } from "zod";
 import { expectWire } from "../helpers/contracts/expect-wire";
 

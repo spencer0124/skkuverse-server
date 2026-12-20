@@ -74,7 +74,7 @@ describe("GET /bus/realtime/data/:groupId", () => {
     expect(res.status).toBe(200);
     expect(res.body.meta.totalBuses).toBe(1);
     expect(jongro.body.data.buses[0]).toEqual({
-      stationIndex: 2, // 3 - 1
+      stationIndex: 2,
       carNumber: "1234",
       estimatedTime: 120,
       latitude: "37.5",

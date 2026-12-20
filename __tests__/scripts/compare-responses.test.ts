@@ -1,9 +1,3 @@
-/**
- * scripts/compare-responses.js is the before/after check every refactor
- * deploy rests on: a diff that misses a change lets a contract break ship, and
- * one that flags live-data churn in shape mode trains people to ignore it.
- * Only the pure logic is tested here; the fetch loop needs the network.
- */
 const {
   buildRecord,
   compareRecords,

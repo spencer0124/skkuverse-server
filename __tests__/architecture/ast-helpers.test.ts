@@ -1,16 +1,3 @@
-/**
- * The syntax helpers every architecture rule shares
- * (`__tests__/helpers/architecture/ast.ts`) read exports and imports in every
- * form TypeScript writes them, and no rule keeps its own copy: a copied
- * export walker is how one rule read a re-export and the next missed it
- * (PR 226 F7, PR 227 F7, PR 229 F13).
- *
- * The copy check reads `__tests__/architecture/*.test.ts` and the other
- * helpers for a hand-written export predicate (`SyntaxKind.ExportKeyword`),
- * a literal list of the shared layers, a lifecycle-hook set, a relative
- * import resolved with `path.posix.join`, or an import walk of its own
- * (`.moduleSpecifier` read outside ast.ts: use `importsOf`).
- */
 import ts from "typescript";
 import {
   MONGO_READS,
