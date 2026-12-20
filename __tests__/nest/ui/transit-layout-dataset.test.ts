@@ -1,15 +1,5 @@
-/**
- * The transit layout's round trip between its one writer and its reader, over a
- * real `mongod` (ADR 0013, D3 and D6): what
- * `npm run data` stores through scripts/lib/datasets/store.js, UiTransitRepository
- * reads back unchanged, at the stored revision, and a document whose data the
- * server's schema refuses reads as `null`, so it is never served.
- *
- * The writer is the tool's own store module, not a copy of its document shape,
- * so a change to how the tool stores a dataset that the reader does not follow
- * fails here. The repository comes from a Nest testing module, as the app
- * builds it.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D3, D6)
+
 import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
@@ -17,7 +7,6 @@ import { Test } from "@nestjs/testing";
 import type { UiTransitRepository } from "../../../src/ui/transit/ui-transit.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type Config = typeof import("../../../src/infra/config");

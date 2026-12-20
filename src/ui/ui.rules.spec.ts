@@ -1,14 +1,3 @@
-/**
- * The rules the ui flows share: a banner shows inside its half-open window
- * [startAt, endAt), and the first repeat of an id is found where it repeats.
- *
- * A `miniapp` link action names the mini app its target parses to, a reference
- * the data tool resolves against the registry.
- *
- * Data that names no mini app is checked against the grammar alone: no id is
- * registered, so a target that does not parse is broken as it is against the
- * registry, and the grammar answers as the registry's own.
- */
 import { fixtureMiniappsService } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { findRepeatedId, isBannerShowing, toGrammarOnlyRegistry, toMiniAppTargetReferences } from "./ui.rules";
 

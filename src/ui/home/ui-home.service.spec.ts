@@ -1,22 +1,5 @@
-/**
- * UiHomeService over an in-memory dataset store, the real mini app registry
- * and a fixed clock (ADR 0013, D6): the home
- * layout is read from the stored `home-layout` dataset, cached for
- * DATASET_CACHE_TTL_MS so a push serves within a minute, kept through a failed
- * or invalid reload inside DATASET_STALE_WINDOW_MS, and unavailable (503) when
- * no good layout was ever read, remembered for one TTL so a missing layout is
- * read once a minute, and a fault in this code is not turned into one. An item that names a mini app the registry no
- * longer holds is left out and logged once per revision.
- *
- * And the registry revision each request reads: a layout that names a mini app
- * takes one registry snapshot per request, so a registry push reaches it within a TTL with the layout unchanged,
- * and a left-out item is logged once per pair of revisions. A layout that names none reads no registry, so it
- * serves while the registry is unavailable, and a game tile, which names the games dataset, is not a mini app;
- * one that names a mini app answers MINIAPP_REGISTRY_UNAVAILABLE.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time; the mapper's clock stays the injected one.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -44,7 +27,6 @@ const mockedLogger = logger as unknown as Record<"info" | "warn" | "error", jest
 const callsOf = (level: "warn" | "error", event: string) =>
   mockedLogger[level].mock.calls.filter(([fields]) => fields?.event === event).map(([fields]) => fields);
 
-// A copy of revision 1 of the stored home-layout dataset as of 2026-10-19.
 const DATASET_FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/home-layout.dataset.json");
 
 function storedLayout(): Record<string, unknown> {
@@ -203,7 +185,6 @@ describe("UiHomeService.getHomeLayout", () => {
 });
 
 describe("UiHomeService.getHomeLayout with no good layout", () => {
-  // WHY: the unavailable state is timed by the injected clock, the loader by the system time; both move together here.
   let at = NOW;
   const movingClock: Clock = { now: () => at };
   const moveTo = (ms: number) => {

@@ -1,11 +1,3 @@
-/**
- * toCampusSheet serves the resolved banner carousel as the sheet's only
- * section, and drops it once every banner is outside its window: the campus
- * sheet has no default banner to draw in an empty slot, and its service
- * buttons moved to the map's chip row. Revision 1 of the dataset
- * (fixtures/campus-banners.dataset.json) shows until the end of ESKARA 2026
- * and nothing after.
- */
 import fs from "fs";
 import path from "path";
 import { toCampusSheet } from "./ui-campus.mapper";

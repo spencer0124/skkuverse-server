@@ -1,34 +1,6 @@
-/**
- * UiTransitTabService, over UiTransitService on an in-memory dataset store seeded with revision 1 of
- * the `transit-layout` dataset (fixtures/transit-layout.dataset.json), the
- * real bus groups (through a fake BusConfigService that can move a group's
- * visibility), the real served stations and a fixed Clock. What it guards: a
- * bus item shows only while its group is visible in KST (the commute
- * shuttle's card opens at 11:55 KST on 2026-10-12 and closes after
- * 2026-12-18), subway items always show, a section left with no item is not
- * served, and the text follows the request language. Layouts with a group are
- * stored as other revisions: a group shows only while its `visibleWith` bus
- * group does, never serves `visibleWith`, loses its hidden bus children, is
- * not served when none is left, and keeps its initial state.
- *
- * The layout is read through createDatasetLoader (ADR 0013, D6):
- * a push serves after DATASET_CACHE_TTL_MS, a
- * never-read layout answers 503, and each load is checked against the bus
- * groups and stations the server serves. An item naming one it does not
- * serve is left out, and a served one the layout does not place is not
- * served; each is logged once per revision, and neither throws.
- *
- * Revision 1 holds no `miniapp` link, so the tab reads no mini app registry: a
- * replica that has never read it, while it cannot be read, serves the tab.
- *
- * A bus item also leaves the tab once every service its group's screen lists has ended (ADR 0015, D9), and the group
- * of stations visible with the commute card goes with it; one service not ended keeps both. A campus card whose term
- * the school has not posted stays, its bus item marked, and no other item is. Which groups are shown, and which are
- * marked, is UiBusGroupService's, specified in its own spec.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time; the mapper's clock stays the injected one.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+// docs/decisions/0015-campus-shuttles.md (D9)
+
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -61,7 +33,6 @@ const mockedLogger = logger as unknown as Record<"info" | "warn" | "error", jest
 const callsOf = (level: "warn" | "error", event: string) =>
   mockedLogger[level].mock.calls.filter(([fields]) => fields?.event === event).map(([fields]) => fields);
 
-// Revision 1 of the transit-layout dataset, as stored on 2026-10-19.
 function fixtureLayout(): Record<string, unknown> {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../../__tests__/nest/ui/fixtures/transit-layout.dataset.json"), "utf8")) as Record<string, unknown>;
   delete fixture._about;
@@ -113,10 +84,8 @@ afterEach(() => {
 });
 
 const COMMUTE_LINES = ["jeongja", "jamsil", "dogok", "gangnam-yangjae", "gwanggyo"] as const;
-// WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18); the card is held open so only the services' end can drop it.
 const AFTER_COMMUTE_PILOT = "2026-12-21T01:00:00Z";
 
-/** The tab at `iso` over shuttle facts holding `termVersions`, with the commute card open on every date. */
 function tabAtWith(iso: string, ...termVersions: Array<Record<string, any>>): UiTransitTabService {
   withVisibility({ commute: { type: "always" } });
   const clock: Clock = { now: () => new Date(iso) };
@@ -297,7 +266,6 @@ describe("UiTransitTabService.getTransitLayout with a group", () => {
   const ICON = { type: "subway", color: "8B95A1", text: { ko: "환승", en: "Transfer" } };
 
   function commuteStations(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-    // WHY: hyehwa stands in for the commute stations, so these layouts hold one group child whatever the registry serves.
     const items = [{ kind: "subway", stationId: "hyehwa" }];
     const visibleWith = { kind: "bus", groupId: "commute" };
     return { kind: "group", id: "commute-stations", title: { ko: "통학버스 정류장 지하철" }, icon: ICON, initialState: "collapsed", visibleWith, items, ...overrides };

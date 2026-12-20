@@ -1,18 +1,5 @@
-/**
- * UiCampusRepository: the read of the stored `campus-banners` dataset, which
- * `npm run data` writes and the server only parses (ADR 0013, D6).
- *
- * The query object is pinned here, since FakeUiCampusRepository copies it: one
- * document by `_id`, projecting only the revision and the data, bounded by
- * `maxTimeMS`, on the content database's `datasets`. A missing document and
- * one that fails the schema both read as `null`, each logged at error so a
- * person looks, at most once a minute (an invalid one once a minute per
- * revision): the service then serves its last good banners or a 503. A failed
- * read rejects as UiCampusBannersReadError.
- *
- * src/infra/db.ts (whose client src/infra/mongo.ts opens collections on) and
- * src/infra/logger.ts are mocked.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 import fs from "fs";
 import path from "path";
 
@@ -39,7 +26,6 @@ import { HOT_READ_MAX_TIME_MS } from "../../infra/db";
 import { logText } from "../../../__tests__/helpers/log-text";
 import { UiCampusRepository } from "./ui-campus.repository";
 
-// A copy of revision 1 of the campus-banners dataset as stored on 2026-10-19.
 const DATASET_FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/campus-banners.dataset.json");
 const BANNERS = JSON.parse(fs.readFileSync(DATASET_FIXTURE, "utf8")) as Record<string, unknown>;
 delete BANNERS._about;

@@ -1,11 +1,5 @@
-/**
- * UiBusGroupService over a fake BusConfigService and real shuttle facts on in-memory stores: the groups both transit
- * flows show are the bus config's, in its order, that are visible at the Clock's instant and not ended. A group that
- * lists services has ended once every one has (ADR 0015, D9): one still running, one between two records, one
- * whose subject has not published, a continuous one whose term has no record, and a realtime group, which lists none,
- * keep it. A group outside its visibility is left out whether or not its services ended. Of the groups it is given, it
- * names those whose every service shows a term the school has not posted, for the home card's mark.
- */
+// docs/decisions/0015-campus-shuttles.md (D9)
+
 import { storedBusScheduleEndedService } from "../../../__tests__/helpers/bus/bus-schedule-ended";
 import { storedBusScheduleNotPostedService } from "../../../__tests__/helpers/bus/bus-schedule-not-posted";
 import { campusTermVersions, commuteTermVersions } from "../../../__tests__/helpers/bus/shuttle-facts";
@@ -18,7 +12,6 @@ import type { Clock } from "../../infra/clock";
 import { UiBusGroupService } from "./ui-bus-group.service";
 
 const COMMUTE_LINES = ["jeongja", "jamsil"] as const;
-// Monday 10:00 KST, after the commute pilot's last day (2026-12-18).
 const AFTER_PILOT = new Date("2026-12-21T01:00:00.000Z");
 const IN_PILOT = new Date("2026-12-18T03:00:00.000Z");
 
@@ -43,7 +36,6 @@ function realtimeGroup(id: string, visibility: BusGroupVisibility = { type: "alw
   };
 }
 
-/** A schedule group listing `serviceIds`, visible as given. */
 function scheduleGroup(id: string, serviceIds: readonly string[], visibility: BusGroupVisibility = { type: "always" }): BusGroup {
   const services = serviceIds.map((serviceId) => ({ serviceId, label: serviceId, endpoint: `/bus/schedule/data/${serviceId}/smart` }));
   return { ...realtimeGroup(id, visibility), screenType: "schedule", screen: { defaultServiceId: serviceIds[0]!, services, heroCard: null, routeBadges: [], features: [] } };
@@ -120,7 +112,6 @@ describe("UiBusGroupService.listShownBusGroups", () => {
 
 describe("UiBusGroupService.listNotPostedBusGroupIds", () => {
   const CAMPUS = scheduleGroup("campus", ["campus-inja", "campus-jain"]);
-  // Thursday 10:00 KST, inside the 2026 second semester, whose campus timetable the fixtures hold.
   const IN_SEMESTER = new Date("2026-12-17T01:00:00.000Z");
 
   it("names a continuous group whose term has no record, whatever the weekday, and not a realtime or a fixed-term group", async () => {

@@ -1,18 +1,8 @@
-/**
- * The structure of a home layout: revision 1 of the stored dataset parses, a
- * copy missing either top-level field does not, a feed section without a limit gets the
- * default one, and ids repeat neither across sections and banners nor across
- * tiles.
- *
- * And the stored `home-layout` dataset as the repository reads it: a document
- * `npm run data` stored passes, and one missing its revision or its data does not.
- */
 import fs from "fs";
 import path from "path";
 import { DEFAULT_MINIAPP_FEED_LIMIT } from "./ui-home.constants";
 import { homeLayoutFile, storedHomeLayout } from "./ui-home.schema";
 
-// A copy of revision 1 of the stored home-layout dataset as of 2026-10-19.
 const DATASET_FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/home-layout.dataset.json");
 
 function storedLayout(): Record<string, unknown> {
@@ -96,7 +86,6 @@ function feedSection(overrides: Record<string, unknown> = {}): Record<string, un
 const tilesOf = (...list: Record<string, unknown>[]) => tileGrid({ tiles: list });
 const layoutOf = (...sections: Record<string, unknown>[]): Record<string, unknown> => ({ version: 1, sections });
 
-/** Each issue as `path: message`, the way a refused push or boot words it. */
 function issueLines(raw: unknown): string[] {
   const parsed = homeLayoutFile.safeParse(raw);
   return parsed.success ? [] : parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
@@ -189,7 +178,6 @@ describe("homeLayoutFile refuses each structural mistake the boot check refused"
   });
 });
 
-/** A `datasets` document as scripts/lib/datasets/store.js writes it, with the fixture as its data. */
 function storedDocument(): Record<string, unknown> {
   return { _id: "home-layout", revision: 3, data: storedLayout(), updatedAt: new Date("2026-10-19T03:00:00.000Z"), updatedBy: "alice@example.com" };
 }

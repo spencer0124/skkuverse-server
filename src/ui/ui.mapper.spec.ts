@@ -1,9 +1,3 @@
-/**
- * The carousel as served: text in the request language with en and then ko
- * behind it, the default item kept where it sits, a closed image dropped, an
- * image's action sent only when it has one, and nothing kept only on disk (the
- * window, the untranslated alt) on the wire.
- */
 import { WEBVIEW_ORIGIN } from "../shared/webview-origin.constants";
 import { toBannerCarousel, toLocalizedText } from "./ui.mapper";
 import type { BannerImageRaw } from "./ui.schema";

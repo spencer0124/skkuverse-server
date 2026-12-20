@@ -1,14 +1,4 @@
-/**
- * UiTransitListService over a fake BusConfigService and a fixed Clock: the
- * request's language picks the groups, the Clock's instant decides which
- * date-range groups show (whole KST days, opened later on the first day by
- * `fromTime`), and each shown group becomes its card in the order given.
- * Several instants fall on different dates in UTC and KST. A group whose every service has ended (ADR 0015, D9) is
- * left out, as in the transit tab, and one service not ended keeps it.
- * Each call is
- * counted by a deprecation warn line, at most one an hour on the Clock, which
- * carries how many calls it held back.
- */
+// docs/decisions/0015-campus-shuttles.md (D9)
 
 jest.mock("../../infra/logger", () => ({
   warn: jest.fn(),
@@ -53,7 +43,6 @@ function busGroup(id: string, visibility: BusGroupVisibility, label = id): BusGr
   };
 }
 
-/** A schedule group listing `serviceIds`, with the realtime group's card. */
 function scheduleGroup(id: string, serviceIds: readonly string[], visibility: BusGroupVisibility): BusGroup {
   const services = serviceIds.map((serviceId) => ({ serviceId, label: serviceId, endpoint: `/bus/schedule/data/${serviceId}/smart` }));
   return { ...busGroup(id, visibility), screenType: "schedule", screen: { defaultServiceId: serviceIds[0]!, services, heroCard: null, routeBadges: [], features: [] } };
@@ -82,7 +71,6 @@ beforeEach(() => {
 
 describe("UiTransitListService.listBusGroupCards with ended shuttle services", () => {
   const COMMUTE_LINES = ["jeongja", "jamsil"] as const;
-  // WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18).
   const AFTER_PILOT = "2026-12-21T01:00:00.000Z";
   const COMMUTE = scheduleGroup("commute", COMMUTE_LINES.map((line) => `commute-${line}`), { type: "always" });
 
@@ -138,7 +126,6 @@ describe("UiTransitListService.listBusGroupCards", () => {
 
   it("shows a range on its KST first day while the UTC date is still the day before", async () => {
     // Arrange
-    // 01:30 KST on the 20th is 16:30 UTC on the 19th: a check in UTC would still hide the pilot.
     const service = serviceAt("2026-10-19T16:30:00Z");
 
     // Act

@@ -1,21 +1,5 @@
-/**
- * UiCampusService over an in-memory dataset store, the real mini app registry
- * and a fixed clock (ADR 0013, D6): the campus
- * sheet is built from the stored `campus-banners` dataset, cached for
- * DATASET_CACHE_TTL_MS so a push serves within a minute, kept through an
- * invalid reload, and unavailable (503) when no good banners were ever read.
- * A banner whose action names a mini app the registry no longer holds is left
- * out and logged once per revision; a carousel left with no banner is left out
- * as one whose every banner has closed.
- *
- * And the registry revision each request reads: banners that name a mini app
- * take one registry snapshot per request, so a registry push reaches them within a TTL with the banners
- * unchanged, and a left-out banner is logged once per pair of revisions. Banners that name none read no
- * registry, so they serve while it is unavailable; banners that name one answer MINIAPP_REGISTRY_UNAVAILABLE.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time; the mapper's clock stays the injected one.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -47,7 +31,6 @@ function carousel(...items: Array<Record<string, unknown>>): Record<string, unkn
   return { type: "banner_carousel", id: "campus_banners", aspectRatio: 6, autoRotateSec: 4, items };
 }
 
-// Revision 1 of the campus-banners dataset: every banner closed on 2026-10-03.
 function fixtureBanners(): Record<string, unknown> {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/ui/fixtures/campus-banners.dataset.json"), "utf8")) as Record<string, unknown>;
   delete fixture._about;

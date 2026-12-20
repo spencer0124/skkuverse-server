@@ -1,24 +1,3 @@
-/**
- * The home layout checks a schema cannot hold, because they read the mini app
- * registry: every mini app a tile or feed names is registered, every link
- * action's value is valid for its type (a `miniapp` target by the registry's
- * grammar and ids), and an emoji icon is exactly one emoji. Each issue names
- * its path, so a push can say where and a reader can leave that item out.
- *
- * The registry is the snapshot of revision 1 of the `miniapps` dataset fixture
- * (__tests__/nest/miniapps/fixtures/miniapps.dataset.json): an id the tests
- * treat as registered is in it, and "nope" is not.
- *
- * And the mini apps a layout references, wherever it names one, so a push can
- * refuse a dangling one and a removal can find who still names it. A target is
- * read with the registry's own grammar, so its path is not part of the id. A
- * game tile references the games dataset, unless it names one of the bundled
- * games (BUNDLED_GAME_IDS), which need no listing.
- *
- * And what a reader serves when a stored layout names a mini app a deploy has
- * removed: the layout without each item an issue points into, an emptied grid
- * left out with it, everything else in its order.
- */
 import fs from "fs";
 import path from "path";
 import { fixtureRegistrySnapshot } from "../../../__tests__/helpers/miniapps/registry-fixture";
@@ -28,7 +7,6 @@ import { homeLayoutFile } from "./ui-home.schema";
 
 const registry = fixtureRegistrySnapshot();
 
-// A copy of revision 1 of the stored home-layout dataset as of 2026-10-19.
 const DATASET_FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/home-layout.dataset.json");
 
 const IMAGE_URL = "https://media.skkuverse.com/home/banners/test-00000000.jpg";
@@ -71,7 +49,6 @@ function feed(overrides: Record<string, unknown> = {}): Record<string, unknown> 
 
 const tiles = (...list: Record<string, unknown>[]) => grid({ tiles: list });
 
-/** A layout through the schema first, as the checks only ever see a parsed one. */
 function layout(...sections: Record<string, unknown>[]) {
   return homeLayoutFile.parse({ version: 1, sections });
 }
@@ -287,7 +264,6 @@ describe("homeLayoutReferences", () => {
 });
 
 describe("withoutUnresolvedItems", () => {
-  // The registry after a deploy that removed mukja, as the reader sees it.
   const withoutMukja: MiniAppRegistry = {
     isRegistered: (id) => id !== "mukja" && registry.isRegistered(id),
     isKnownMiniAppTarget: (value) => {

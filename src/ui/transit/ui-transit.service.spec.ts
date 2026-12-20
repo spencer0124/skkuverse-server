@@ -1,24 +1,5 @@
-/**
- * UiTransitService, the stored transit layout's door, over an in-memory
- * dataset store and the real mini app registry (ADR 0013, D6).
- * It reads the `transit-layout` dataset through
- * createDatasetLoader, so a push serves after DATASET_CACHE_TTL_MS, an invalid
- * reload keeps the last good layout, and a layout never read answers 503
- * TRANSIT_LAYOUT_UNAVAILABLE. Against the bus groups and stations its caller
- * serves, it leaves out each item that names one not served or a link that no
- * longer resolves (`ui.transit_layout.item_left_out`), and logs each served
- * one the layout does not place (`ui.transit_layout.unplaced`) without adding
- * it, each once per revision.
- *
- * And the registry revision each request reads: a layout with a `miniapp`
- * link takes one registry snapshot per request, so a registry push reaches it within a TTL with the layout
- * unchanged, and a left-out link is logged once per pair of revisions. A layout with no `miniapp` link reads
- * no registry, so it serves while the registry is unavailable; one with a link answers
- * MINIAPP_REGISTRY_UNAVAILABLE.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeUiTransitRepository } from "../../../__tests__/helpers/fakes/ui/ui-transit.repository.fake";

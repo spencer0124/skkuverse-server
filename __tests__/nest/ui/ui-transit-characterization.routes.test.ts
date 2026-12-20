@@ -1,39 +1,7 @@
-/**
- * Characterization of GET /ui/home/transit (ADR 0011, D6): the bytes, `Cache-Control`, `Vary` and `ETag` it answers in
- * `ko`, `en` and `zh` for the layout in fixtures/transit-layout.dataset.json,
- * through the production pipeline with only `Clock` overridden. The app boots
- * every module `src/app.module.ts` imports under `src/ui/transit/`, over a
- * real `mongod` whose `jongro_routes` holds the three Jongno routes as
- * production stored them (fixtures/jongro-registry-routes.json of bus).
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The
- * expected values were pinned while the layout was still a committed file,
- * of which revision 1 of the dataset, and so the fixture, is a copy; serving
- * it from the content database changed no byte here.
- *
- * The layout is stored in the real `mongod`'s content database the way
- * `npm run data` stores it: the fixture's data pushed through the tool's own
- * scripts/lib/datasets/store.js, as revision 1 of `transit-layout`.
- * The mini app registry is stored beside it the same way, as revision 1 of
- * `miniapps` (__tests__/nest/miniapps/fixtures/miniapps.dataset.json); no link
- * names a mini app, so the route reads no registry (docs/explanation/miniapps-architecture.md, Invariants).
- * So are the Jongro route attributes the bus cards take their color and icon
- * from, as revision 1 of `jongro-route-attributes` (ADR 0013, D2).
- *
- * The bus groups' visibility windows are the only input that moves with the
- * time, so four clocks pin the tab:
- * - at the production capture (2026-10-19T14:05:27Z, source commit 5c0ee5a9)
- *   and at 10:00 KST on 2026-10-20, the commute card is open and fasttrack's
- *   week is past: each body and weak `ETag` equals what production served
- *   (fixtures/transit-production.capture.json), but for the `mark: null` each
- *   bus item states since ADR 0015, D9 (helpers/ui/transit-bus-marks.ts);
- * - one second before the commute card opens (11:54:59 KST on 2026-10-12),
- *   the commute card is hidden, and with it the group of commute-stop stations
- *   that is visible with it;
- * - in fasttrack's week (12:00 KST on 2026-03-03), the fasttrack card shows
- *   after the campus shuttle's, and the commute card is hidden.
- */
+// docs/decisions/0011-test-strategy.md (D6)
+// docs/decisions/0013-runtime-data-in-mongodb.md (D2)
+// docs/decisions/0015-campus-shuttles.md (D9)
+
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -45,7 +13,6 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { weakEtagOf, withBusItemMarks, withBusMarks } from "../../helpers/ui/transit-bus-marks";
 import pinned from "./fixtures/transit-production.capture.json";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
@@ -58,7 +25,6 @@ type RouteAttributesHelpers = typeof import("../../helpers/bus/route-attributes"
 
 type Lang = "ko" | "en" | "zh";
 const LANGS: Lang[] = ["ko", "en", "zh"];
-// The production capture, with the `mark` each bus item states since ADR 0015, D9; with every `mark` removed it is the capture.
 const captured = { ko: withBusItemMarks(pinned.ko), en: withBusItemMarks(pinned.en), zh: withBusItemMarks(pinned.zh) };
 
 interface ItemBody {
@@ -88,7 +54,6 @@ const FASTTRACK_TEXTS: Record<Lang, { label: string; subtitle: string }> = {
   zh: { label: "快速通道", subtitle: "测试巴士" },
 };
 
-/** The fasttrack card in `lang`, key order included; production served none in the capture's week. */
 function fasttrackItem(lang: Lang): ItemBody {
   const { label, subtitle } = FASTTRACK_TEXTS[lang];
   return {
@@ -103,7 +68,6 @@ function fasttrackItem(lang: Lang): ItemBody {
   } as ItemBody;
 }
 
-/** The layout fixtures/transit-layout.dataset.json holds, without its provenance note. */
 function fixtureLayout(): Record<string, unknown> {
   const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/transit-layout.dataset.json"), "utf8")) as Record<string, unknown>;
   delete layout._about;
@@ -116,7 +80,6 @@ function capturedBody(lang: Lang): TransitBody {
 
 const sectionOf = (body: TransitBody, id: string): SectionBody => body.data.sections.find((section) => section.id === id)!;
 
-/** The captured body with the commute card and the group visible with it left out. */
 function bodyBeforeCommuteOpens(lang: Lang): TransitBody {
   const body = capturedBody(lang);
   const nsc = sectionOf(body, "nsc");
@@ -124,7 +87,6 @@ function bodyBeforeCommuteOpens(lang: Lang): TransitBody {
   return body;
 }
 
-/** The body before the commute card opens, with the fasttrack card after the campus shuttle's. */
 function bodyInFasttrackWeek(lang: Lang): TransitBody {
   const body = bodyBeforeCommuteOpens(lang);
   sectionOf(body, "campus").items.push(fasttrackItem(lang));

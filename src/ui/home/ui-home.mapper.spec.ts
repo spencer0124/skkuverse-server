@@ -1,10 +1,3 @@
-/**
- * toHomeLayout resolves the checked layout for one request: a banner shows only
- * inside its window, an emptied carousel stays, text is in the request language
- * with ko behind it, a feed section without a limit gets the default one, a
- * media icon becomes a uri, and nothing kept only in the stored layout (a
- * window, the untranslated text) reaches the wire.
- */
 import { WEBVIEW_ORIGIN } from "../../shared/webview-origin.constants";
 import type { SupportedLang } from "../../infra/types";
 import { fixtureMiniappsService } from "../../../__tests__/helpers/miniapps/registry-fixture";

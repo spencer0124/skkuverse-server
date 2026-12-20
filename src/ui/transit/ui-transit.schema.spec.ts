@@ -1,18 +1,3 @@
-/**
- * The structure of the transit-layout dataset: version 1, sections of type
- * `item_list` with a slug id, an optional localized title and at least one item, and
- * items that place a bus group, a subway station, a written link or a group.
- * A group has a slug id, a localized title, an optional subtitle, an icon, a
- * required initial state, an optional `visibleWith` bus group and at least one
- * child, which is a bus, subway or link item and never a group. Section ids
- * and item ids, group children and `group:<id>` included, each repeat nowhere
- * in the layout, so a bus group or a station is placed at most once. Unknown
- * keys and kinds are refused.
- *
- * storedTransitLayout parses the `transit-layout` document as
- * scripts/lib/datasets/store.js writes it: a positive whole revision and the
- * layout as its data.
- */
 import fs from "fs";
 import path from "path";
 import { storedTransitLayout, transitLayoutFile } from "./ui-transit.schema";
@@ -201,7 +186,6 @@ describe("transitLayoutFile", () => {
 describe("storedTransitLayout", () => {
   const FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/transit-layout.dataset.json");
 
-  /** A `datasets` document as scripts/lib/datasets/store.js writes it, with revision 1 of the layout as its data. */
   function storedDocument(): Record<string, unknown> {
     const data = JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as Record<string, unknown>;
     delete data._about;
@@ -241,10 +225,6 @@ describe("storedTransitLayout", () => {
   });
 });
 
-/**
- * A section's optional `campus` tag: `hssc` or `nsc` places it on one campus for the app's ordering, and
- * no tag places it on both. Any other value is refused at the section's path.
- */
 describe("transitLayoutFile campus tag", () => {
   it("parses a section tagged hssc, one tagged nsc and one with no tag", () => {
     // Arrange

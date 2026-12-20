@@ -1,30 +1,5 @@
-/**
- * The /ui home routes over main.ts's pipeline: the general limiter (UiModule
- * binds it on /ui), the four sub-module controllers, ResponseInterceptor and
- * HttpExceptionFilter. The SDUI payloads, i18n text and meta counts come from
- * the real code, the committed config files and the real bus groups.
- *
- * Asserts the dynamic meta.busListCount / meta.itemCount, item shapes, lang
- * defaulting, the English i18n switch, the /home/campus section structure, the
- * Cache-Control of /home and /home/campus, and that /home/transitlist and
- * /home/scroll send none.
- *
- * The home layout is the stored `home-layout` dataset (ADR 0013), read through
- * FakeUiHomeRepository seeded from fixtures/home-layout.dataset.json. Two more
- * apps boot over other stores: one that never held a layout answers 503 with no
- * Cache-Control, and one whose layout names a mini app the registry does not
- * hold serves the rest of the layout.
- *
- * The campus banners are the stored `campus-banners` dataset, read through
- * FakeUiCampusRepository seeded from fixtures/campus-banners.dataset.json. Two
- * more apps boot over other stores: one that never held banners answers 503
- * CAMPUS_BANNERS_UNAVAILABLE with no Cache-Control, and one whose banner opens
- * a mini app the registry does not hold serves the other banner.
- *
- * The mini app registry is the stored `miniapps` dataset, read through
- * FakeMiniappsRepository seeded from the dataset fixture
- * (__tests__/nest/miniapps/fixtures/miniapps.dataset.json).
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md
+
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -65,10 +40,8 @@ import { homeLayout } from "../../../src/ui/home/ui-home.wire";
 import { scrollCards, scrollCardsMeta } from "../../../src/ui/scroll/ui-scroll.wire";
 import { transitList, transitListMeta } from "../../../src/ui/transit-list/ui-transit-list.wire";
 
-// WHY: one fixed instant (12:00 KST, 2026-10-14), so the answers do not depend on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-14T03:00:00.000Z") };
 
-/** The layout fixtures/home-layout.dataset.json holds, as `npm run data` stores it. */
 function fixtureLayout(): Record<string, unknown> {
   const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/home-layout.dataset.json"), "utf8")) as Record<string, unknown>;
   delete layout._about;
@@ -81,7 +54,6 @@ function storedHomeLayout(layout: Record<string, unknown> | null): FakeUiHomeRep
   return repository;
 }
 
-/** The banners fixtures/campus-banners.dataset.json holds, as `npm run data` stores them. */
 function fixtureBanners(): Record<string, unknown> {
   const banners = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/campus-banners.dataset.json"), "utf8")) as Record<string, unknown>;
   delete banners._about;
@@ -215,8 +187,6 @@ describe("GET /ui/home/campus", () => {
     // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta.lang).toBe("ko");
-    // Every banner of revision 1 ended with ESKARA 2026 (ui-campus.mapper.spec.ts
-    // pins the window), and the service buttons moved to the map's chip row.
     expect(res.body.data).toEqual({ minAppVersion: "2.0.0", sections: [] });
   });
 
@@ -263,11 +233,6 @@ describe("GET /ui/home", () => {
   });
 });
 
-/**
- * Each served body against its wire schema (PR 219 F2): the contract fixtures were captured once,
- * so a field the mappers start to serve without a wire declaring it shows only here. The envelope's
- * own `meta.lang` is not part of a meta wire.
- */
 describe("/ui bodies against their wire schemas", () => {
   it("serves /ui/home as homeLayout declares", async () => {
     // Act

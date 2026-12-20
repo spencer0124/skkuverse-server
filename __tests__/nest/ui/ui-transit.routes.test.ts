@@ -1,21 +1,3 @@
-/**
- * GET /ui/home/transit over main.ts's pipeline (the general limiter UiModule
- * binds on /ui, ResponseInterceptor, HttpExceptionFilter), with the stored
- * `transit-layout` dataset read through FakeUiTransitRepository seeded from
- * fixtures/transit-layout.dataset.json (revision 1 of the dataset), the
- * real bus groups and the real served stations on a fixed clock (2026-10-20,
- * the commute pilot running, fasttrack closed).
- *
- * Asserts the envelope, the three sections in order in Korean, each subway
- * row as one physical station by slug with its lines and no icon, the commute
- * stations group below the commute bus row with its stations, the English
- * titles under unchanged ids, the private five-minute Cache-Control, that no
- * item carries live arrival data, and the wire.
- *
- * Two more apps boot over other stores: one that never held a layout answers
- * 503 TRANSIT_LAYOUT_UNAVAILABLE with no Cache-Control, and one whose layout
- * places a station the server no longer serves serves the rest with 200.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -46,12 +28,10 @@ import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
-// WHY: 12:00 KST on 2026-10-20, so the commute card is open and the answer does not depend on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-20T03:00:00.000Z") };
 
 const ARRIVAL_KEY = /arriv|eta|countdown|remaining/i;
 
-/** The layout fixtures/transit-layout.dataset.json holds, as `npm run data` stores it. */
 function fixtureLayout(): Record<string, unknown> {
   const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/transit-layout.dataset.json"), "utf8")) as Record<string, unknown>;
   delete layout._about;

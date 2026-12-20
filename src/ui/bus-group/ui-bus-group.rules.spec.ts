@@ -1,10 +1,5 @@
-/**
- * The rules of the bus groups both transit flows show: a group shows always, or from the first to the last day of its
- * date range, both whole days in KST. The instants below fall on different dates in UTC and KST, so a check in the
- * host's zone fails them. A first-day time that does not parse throws rather than hiding the group. A group that lists
- * services has ended, and leaves the list, once every one of them has (ADR 0015, D9); a realtime group lists none. A group
- * is marked not posted when it lists services and every one of them shows a term the school has not posted.
- */
+// docs/decisions/0015-campus-shuttles.md (D9)
+
 import type { BusGroup } from "../../bus/config/bus-config.wire";
 import { isBusGroupVisible, toBusGroupServiceIds, toNotPostedBusGroupIds, withoutEndedBusGroups } from "./ui-bus-group.rules";
 
@@ -46,7 +41,6 @@ describe("isBusGroupVisible", () => {
   });
 });
 
-/** A group whose screen lists `serviceIds`, none for a realtime screen (`null`). */
 function groupListing(id: string, serviceIds: readonly string[] | null): Pick<BusGroup, "id" | "screen"> {
   const screen = serviceIds === null ? { stations: [] } : { services: serviceIds.map((serviceId) => ({ serviceId, label: serviceId, endpoint: `/bus/schedule/data/${serviceId}/smart` })) };
   return { id, screen } as unknown as Pick<BusGroup, "id" | "screen">;

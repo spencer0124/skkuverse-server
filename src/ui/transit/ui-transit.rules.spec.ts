@@ -1,28 +1,5 @@
-/**
- * A transit item's id, unique across the layout and sent as the analytics
- * item id of a tap: a bus item is `bus:<groupId>`, a subway item
- * `subway:<stationId>`, a group `group:<id>`, and a link item keeps the slug
- * written in the layout, which holds no colon and so never collides with the
- * other three.
- *
- * The checks a layout needs beyond its schema,
- * pure, so `npm run data` refuses a push on any issue and the reader leaves
- * out the items an issue points into:
- * - toTransitLayoutIssues finds a bus group or station the code does not
- *   serve, a broken link action, a `visibleWith` group unknown or not placed
- *   in its section, and each served group or station the layout leaves
- *   unplaced (at `sections`), a group's children counting as placed, and a
- *   station with no campus, which has no section to sit in (ADR 0022 D7),
- *   never counting as unplaced;
- * - transitLayoutReferences lists every bus group, station and mini app the
- *   layout names, at its path;
- * - withoutUnresolvedItems drops each item an issue points into (a group whole
- *   when the issue is its own, a child alone otherwise) and ignores the
- *   unplaced issues, which name no item.
- *
- * Revision 1 of the dataset (fixtures/transit-layout.dataset.json) has no
- * issue against the real bus groups, stations and registry.
- */
+// docs/decisions/0022-journey-and-call-spec.md (D7)
+
 import fs from "fs";
 import path from "path";
 import { BusConfigService } from "../../bus/config/bus-config.service";
@@ -233,7 +210,6 @@ describe("toTransitLayoutIssues", () => {
   it("finds no issue in revision 1 of the dataset against the real bus groups, stations and registry", () => {
     // Arrange
     const real: TransitLayoutReferences = {
-      // BusConfigService.listGroupIds reads neither of its providers.
       busGroupIds: new BusConfigService(null as never, null as never, null as never, null as never).listGroupIds(),
       stationIds: new SubwayStationsService().listStations().map((station) => station.id),
       campuslessStationIds: new SubwayStationsService()

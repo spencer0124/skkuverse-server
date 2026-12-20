@@ -1,7 +1,3 @@
-/**
- * The three scroll cards in a fixed order, their titles in the request
- * language and the lost-and-found card's page on the given web view origin.
- */
 import { toScrollCards } from "./ui-scroll.mapper";
 import { scrollCards } from "./ui-scroll.wire";
 

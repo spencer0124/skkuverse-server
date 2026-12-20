@@ -1,17 +1,3 @@
-/**
- * toTransitSection resolves one checked section for a request: a bus item
- * takes its group's label, card and screen, a subway item its physical
- * station's title, a null subtitle (its markers name its lines) and each
- * line's code, name, color and marker (in place of an icon), and a link item
- * its own text in the request language and its served action. Every kind carries a
- * title, a subtitle and an action, never a live arrival, and a bus item whose
- * group is not among the visible ones is left out. A bus item has a mark, null
- * unless its group is among those whose term the school has not posted, then
- * that fact in the request language. A group item serves its own
- * text, icon and initial state, and its children exactly as at the top of a
- * section, with no action and never its `visibleWith`; it is left out while
- * its `visibleWith` bus group is not visible, and when no child is left.
- */
 import type { BusGroup } from "../../../bus/config/bus-config.wire";
 import { WEBVIEW_ORIGIN } from "../../../shared/webview-origin.constants";
 import { SubwayStationsService } from "../../../subway/stations/subway-stations.service";
@@ -42,7 +28,6 @@ const HYEHWA: ServedStation = {
   lines: [{ code: "4", name: { ko: "4호선", en: "Line 4", zh: "4号线" }, color: "00A5DE", marker: { text: { ko: "4", en: "4", zh: "4" }, color: "007FAB" } }],
 };
 
-// WHY: hand-written, since the registry serves Jeongja only once its lines are registered.
 const JEONGJA: ServedStation = {
   id: "jeongja",
   title: { ko: "정자역", en: "Jeongja Station", zh: "亭子站" },
@@ -361,7 +346,6 @@ describe("toTransitSection", () => {
   });
 });
 
-/** A section's `campus` tag is served as written; a section with no tag is served without the key, which means both campuses. */
 describe("toTransitSection campus tag", () => {
   it.each(["hssc", "nsc"] as const)("serves a section tagged %s with that campus", (campus) => {
     // Arrange

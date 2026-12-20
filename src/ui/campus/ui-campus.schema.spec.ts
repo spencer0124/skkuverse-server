@@ -1,19 +1,9 @@
-/**
- * The structure of the campus-banners dataset: revision 1
- * (fixtures/campus-banners.dataset.json) parses, a copy missing any carousel
- * field does not, and the carousel id and its banner ids are one namespace.
- *
- * storedCampusBanners parses the `campus-banners` document as
- * scripts/lib/datasets/store.js writes it: a positive whole revision and the
- * carousel as its data.
- */
 import fs from "fs";
 import path from "path";
 import { campusBannersFile, storedCampusBanners } from "./ui-campus.schema";
 
 const FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/campus-banners.dataset.json");
 
-/** Revision 1 of the campus banners, without the fixture's provenance note. */
 function revisionOne(): Record<string, unknown> {
   const data = JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as Record<string, unknown>;
   delete data._about;
@@ -94,7 +84,6 @@ describe("campusBannersFile, on carousels a push refuses", () => {
 });
 
 describe("storedCampusBanners", () => {
-  /** A `datasets` document as scripts/lib/datasets/store.js writes it, with revision 1 of the banners as its data. */
   function storedDocument(): Record<string, unknown> {
     return { _id: "campus-banners", revision: 2, data: revisionOne(), updatedAt: new Date("2026-10-19T03:00:00.000Z"), updatedBy: "alice@example.com" };
   }

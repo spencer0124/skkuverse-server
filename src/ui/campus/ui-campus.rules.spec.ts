@@ -1,18 +1,3 @@
-/**
- * The checks a campus carousel needs beyond its schema, as pure functions:
- * `npm run data` refuses a push on any issue,
- * and the reader leaves out each banner an issue points into.
- *
- * - toCampusBannerIssues finds every banner whose action value fails its
- *   type's check against the mini app registry, an unregistered `miniapp`
- *   target included, at the banner's `actionValue` path.
- * - campusBannerReferences lists one `miniapps` reference per `miniapp`
- *   action, by the id its target names, so the tool resolves it.
- * - withoutUnresolvedBanners drops exactly the banners an issue points into.
- *
- * Revision 1 of the dataset (fixtures/campus-banners.dataset.json) has no
- * issue and names no mini app.
- */
 import fs from "fs";
 import path from "path";
 import { fixtureRegistrySnapshot } from "../../../__tests__/helpers/miniapps/registry-fixture";
