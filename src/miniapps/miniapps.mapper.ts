@@ -39,7 +39,6 @@ export function toIndexEntry(entry: MiniAppIndexEntryRaw, webOrigin: string): Re
   });
 }
 
-// Copy of the @skkuverse/miniapp SDK's tolerant manifest parse: that package is ESM-only and this server CommonJS.
 export function parseShellFields(value: unknown): Partial<ShellConfig> {
   if (!isRecord(value)) return {};
   const bar = pick(value.bar, SHELL_BARS);

@@ -495,7 +495,7 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     const docs = [
       sibling("skku-notice02"),
       sibling("skku-notice06"),
-      sibling("skku-notice07"), // category:event
+      sibling("skku-notice07"),
     ];
     claimQueue(docs);
 

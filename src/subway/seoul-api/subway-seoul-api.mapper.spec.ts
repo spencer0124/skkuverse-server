@@ -424,7 +424,6 @@ describe("toCountdownRows", () => {
 
 const CAPTURED_ARRIVAL_STATIONS = ["sungkyunkwan", "geumjeong", "jongno5ga", "hyehwa", "sadang", "gangnam", "jamsil", "yangjae", "dogok", "garak-market", "songpa", "bokjeong", "jeongja", "migeum"];
 
-/** `<rows with a countdown>/<rows>` per line, each row served at its own statnId and fetched at its own recptnDt, so only its barvlDt decides. */
 function countedOfEachLine(rows: readonly SeoulArrivalRow[]): Record<string, string> {
   const tally = new Map<string, { counted: number; total: number }>();
   for (const arrival of rows) {

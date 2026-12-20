@@ -4,7 +4,6 @@ const noticeListItemV2 = z.object({
   sourceId: z.string(),
   articleNo: z.number(),
   title: z.string(),
-  /** Null when none is stored; the app shows `title` then. */
   listTitle: z.string().nullable(),
   department: z.string().nullable(),
   /** `YYYY-MM-DD`; a board crawled before 2026-08-06 may append a space and `HH:mm`, so read the first ten characters. */

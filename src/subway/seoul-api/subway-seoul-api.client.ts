@@ -11,13 +11,12 @@ import {
   type SeoulPositionRow,
 } from "./subway-seoul-api.schema";
 
-// swopenapi.seoul.go.kr serves HTTP only: a TLS connect to port 443 times out, so the key in the path travels in cleartext.
+// swopenapi.seoul.go.kr serves HTTP only: a TLS connect to port 443 times out.
 const API_ROOT = "http://swopenapi.seoul.go.kr/api/subway";
 const REQUEST_TIMEOUT_MS = 5_000;
 const MAX_POSITION_ROWS = 400;
 const MAX_ARRIVAL_ROWS = 50;
 const SUCCESS_CODE = "INFO-000";
-// "No data" is a code, not an empty list; a station answers it at night.
 const NO_DATA_CODE = "INFO-200";
 const UNEXPECTED_SHAPE = "unexpected_shape";
 const OK_STATUS = 200;

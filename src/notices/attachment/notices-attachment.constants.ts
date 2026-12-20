@@ -1,4 +1,3 @@
-// axios ignores maxContentLength for a stream, and its socket timeout stops applying once the response resolves.
 export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 export const IDLE_TRANSFER_MS = 30_000;
 export const MAX_TRANSFER_MS = 10 * 60_000;

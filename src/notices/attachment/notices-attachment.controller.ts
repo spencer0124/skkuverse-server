@@ -13,7 +13,6 @@ export class NoticesAttachmentController {
 
   constructor(private readonly attachment: NoticesAttachmentService) {}
 
-  // Some department servers refuse a hotlink without their own Referer.
   @Get("proxy/attachment")
   async proxyAttachment(@Query() query: unknown, @Res() res: Response): Promise<void> {
     res.set("Cross-Origin-Resource-Policy", "cross-origin");

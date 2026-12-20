@@ -10,7 +10,6 @@ import { SESSION_CACHE_TTL_MS, SESSION_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS, UPSTREAM
 import { toSessionId } from "./notices-attachment.rules";
 import type { AttachmentUpstream } from "./notices-attachment.types";
 
-// Some gnuboard department boards refuse a download without the PHPSESSID their board page hands out.
 @Injectable()
 export class NoticesAttachmentClient implements OnModuleDestroy {
   private readonly sessions = new Map<string, { sessionId: string; fetchedAt: number }>();
@@ -79,7 +78,6 @@ export class NoticesAttachmentClient implements OnModuleDestroy {
     return err;
   }
 
-  // axios rejects a non-2xx with its body stream attached.
   private releaseErrorBody(err: unknown): Record<string, unknown> | undefined {
     const response = isRecord(err) && isRecord(err.response) ? err.response : undefined;
     if (response?.data instanceof Readable) response.data.destroy();

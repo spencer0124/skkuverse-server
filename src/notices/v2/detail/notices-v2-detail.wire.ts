@@ -42,7 +42,6 @@ export type NoticeDetailV2 = z.input<typeof noticeDetailV2>;
 
 const noticeCardV2 = z.object({ title: z.string(), sourceUrl: z.string() });
 
-/** `full` carries the whole detail, `card` the title and the board page only. */
 export const noticePublicV2 = z.discriminatedUnion("access", [
   z.object({ access: z.literal("full"), notice: noticeDetailV2 }),
   z.object({ access: z.literal("card"), notice: noticeCardV2 }),

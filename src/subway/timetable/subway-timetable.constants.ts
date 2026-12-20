@@ -8,7 +8,6 @@ export const TIMETABLE_DAY_TYPES: Readonly<Record<TimetableSource, readonly DayT
   shinbundang: ["weekday", "holiday"],
 };
 
-// Korail's xlsx times Jongno 5-ga on Seoul Metro's section and the Seoul timetable Geumjeong on Korail's.
 export const TIMETABLE_OPERATOR_BY_SOURCE: Readonly<Record<TimetableSource, string>> = { korail: "KR", "seoul-station": "S1", shinbundang: "DX" };
 
 const HOUR_SEC = 3600;

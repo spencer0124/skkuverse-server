@@ -28,7 +28,6 @@ export class NoticesListRepository implements OnModuleInit {
       .toArray();
   }
 
-  // A blocking sort holds whole fetched documents and fails past 32 MB.
   listNoticesByIds(ids: readonly ObjectId[]): Promise<NoticeListRow[]> {
     return this.notices()
       .find<NoticeListRow>({ _id: { $in: [...ids] } }, { projection: LIST_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS })

@@ -19,7 +19,6 @@ export class MiniappsManifestClient {
     }
   }
 
-  // A manual redirect answers with an opaque status-0 response.
   private assertReadable(res: Response, origin: string): void {
     if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
       throw new Error(`manifest redirected from ${origin}`);

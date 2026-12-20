@@ -27,8 +27,6 @@ const PREDICTION_INDEXES: IndexDescription[] = [
   { key: { madeAt: 1 }, name: "made_at_ttl", expireAfterSeconds: HISTORY_TTL_SEC },
 ];
 
-// createCollection fails with NamespaceExists (48) when the collection is there, as after the first boot or when another
-// replica booting at once made it first.
 const NAMESPACE_EXISTS = 48;
 
 @Injectable()

@@ -1,6 +1,5 @@
 export interface CursorPayload {
   d: string;
-  // Emitted for the release before: docs/decisions/0007-notice-ordering-key.md
   c?: string;
   i: string;
 }

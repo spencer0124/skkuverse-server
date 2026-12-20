@@ -7,7 +7,6 @@ import type { CountdownPlatform, PositionPlatformIds } from "./subway-seoul-api.
 
 const RECPTN_DT_FORMAT = "YYYY-MM-DD HH:mm:ss";
 
-// Train status `3` (left the previous station) names the station a train is heading for, not one it has reached.
 const STATE_BY_TRAIN_STTUS: Readonly<Record<SeoulPositionRow["trainSttus"], TrainState | null>> = {
   "0": "approaching",
   "1": "arrived",
@@ -15,8 +14,6 @@ const STATE_BY_TRAIN_STTUS: Readonly<Record<SeoulPositionRow["trainSttus"], Trai
   "3": null,
 };
 
-// A position row's `updnLine` is `0` for an up train and `1` for a down one, but a train leaving a terminus keeps its
-// old value for a minute or more while its destination has already turned.
 const DIRECTION_BY_UPDN_LINE: Readonly<Record<SeoulPositionRow["updnLine"], SubwayDirection>> = { "0": "up", "1": "down" };
 
 export function toTrainEvents(

@@ -1,6 +1,5 @@
 import type { NoticeDoc } from "../notices.document";
 
-// `$regexFind` in a find projection answers null for no match and for a body that is null or absent.
 export interface FirstImageMatch {
   captures: string[];
 }

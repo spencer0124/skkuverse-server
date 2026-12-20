@@ -4,7 +4,6 @@ import type { ClusterMember, NoticeListRow, ScannedRow } from "./notices-list.do
 import type { CursorPayload } from "../notices.types";
 import type { ClusterLookup, NoticeListQuery, NoticeScope } from "./notices-list.types";
 
-// A hint against a missing index throws BadValue.
 export const FORCE_INDEX = { sourceId: 1, date: -1, _id: -1 } as const;
 
 export const CLUSTER_INDEX = { dupOf: 1, sourceId: 1, _id: 1 } as const;

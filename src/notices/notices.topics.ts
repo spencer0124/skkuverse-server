@@ -1,7 +1,6 @@
 import { noticesConfig } from "./notices.config";
 import type { CategoryConfig, CategoryFixed } from "./notices.types";
 
-// Firestore's `array-contains-any` accepts at most this many values.
 const TOPIC_CAP = 30;
 
 interface NoticeForTopic {

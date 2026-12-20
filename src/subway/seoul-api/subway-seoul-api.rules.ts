@@ -7,8 +7,6 @@ const MAX_ARRIVAL_ROW_AHEAD_MS = 30_000;
 const OPERATOR_LETTERED_NO = /^[A-Z]?(\d{1,4})[A-Z]?$/;
 const TRAINSET_NO = /^\d{1,4}$/;
 const TRAIN_NO_DIGITS = 4;
-// Line 2 position rows lead with another digit than the timetable's `2` (`3361` for `2361`), the last three digits and
-// parity alike; branch trains lead with `1` or `5`.
 const MAIN_LINE_CIRCLE_NO = /^[02-46-8](\d{3})$/;
 const CIRCLE_TRAIN_NO_PREFIX = "2";
 const BRANCH_DESTINATIONS: ReadonlySet<string> = new Set(["성수지선", "신도림지선"]);
