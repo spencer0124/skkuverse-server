@@ -4,7 +4,7 @@
     "reason": "ADR 0010 D9, no domain seam: the root module lists every feature module and sub-module in the order Nest registers their routes (route-order.test.ts replays it), and a parent module never imports its sub-modules (D3), so no feature module can hold a share of the list. Its max rises with each module added: that commit carries the Architecture-Debt trailer for this file and needs no other reason."
   },
   "src/building/building.document.ts": {
-    "max": 145,
+    "max": 122,
     "reason": "ADR 0010 D9, no domain seam: `FacilityDoc` is the stored shape of a `kind: \"facility\"` row that the catalog and the search flows both read (ADR 0025), and siblings meet only through a `.module` or `.service` (sub-modules.test.ts), so it sits in the building root beside `CafeteriaDoc`, the other row shape those flows share."
   },
   "src/building/building.schema.ts": {
@@ -64,7 +64,7 @@
     "reason": "ADR 0010 D9, no domain seam: `layerSetFile` is one zod composite over one operator-edited layer set, `checkedLayerSet` runs its cross-reference and served-chip checks, `layerSetsDataset` is the `map-layer-sets` dataset a push checks and `storedLayerSets` the envelope MapLayerSetRepository parses, set by set; all four describe the one dataset, and its leaves (camera, i18n text, nullable defaults) are not flows, so a sub-module would hold schema pieces and nothing else."
   },
   "src/map/map.constants.ts": {
-    "max": 63,
+    "max": 49,
     "reason": "ADR 0010 D9, no domain seam: `BASE_LAYERS` is the one ordered layer catalogue /map/config serves, typed `as const` so `BaseLayerId` names its ids; the campus rules, the layer-set loader and service and the config flow all read it, so it stays at the map root, which holds one `.constants` file, beside the event cache constants several flows share. The Jongno route layers, then the HSSC route layer and then the `tabs` each base layer states took it past the role cap."
   },
   "src/notices/schedule/notices-schedule.rules.ts": {
