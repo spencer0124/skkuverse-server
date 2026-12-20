@@ -46,6 +46,8 @@ Strong then weak keeps relevance order for free, since every strong score is abo
 
 Rejected: no cap at all. `q=실` would ship ~1.5 MB and 6,173 rows to a phone.
 
+Buildings number 78, so only the weak cap binds: it trims description-only hits, `q=관` returning 29 of 69. The search reads `spaces` with a longer `maxTimeMS` than a hot point read, because one full scan measured about 20 ms.
+
 **The bands do not bound a one-digit numeric query, and cannot**: `^2` matches 1,839 rooms, all strong, and `q=2` is what fires while someone types "27101". The server cannot tell that from someone who means building 2, so the client must virtualize its result list. The two are complementary: the bands drop pointless rows, virtualization drops the cost of legitimate ones. **Open (skkuverse-app):** its `SearchScreen` still mounts every row in a `ScrollView` with an eager `.map()` on `dev` (2026-10-22); the virtualized list sits unmerged on its branch `feat/search-virtualized-list`.
 
 Under the cap and without `campus`, `meta.spaceCount` equals `meta.counts.space.total`, so the section header and the campus tab agree. With `campus` they differ by design.

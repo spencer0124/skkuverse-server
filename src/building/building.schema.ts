@@ -21,8 +21,6 @@ const buildNo = z.string().refine(isBuildNo);
 
 const spaceCd = z.string().refine(isSpaceCd);
 
-// CONTRACT(scripts): scripts/import-campus-shapes.js writes campus_shapes, so it is parsed where it
-// is read (ADR 0010, D2). A document that fails is left out and logged, not fatal to the map.
 export const campusShapeDoc = z.object({
   _id: z.string(),
   campus,
@@ -34,8 +32,6 @@ export const campusShapeDoc = z.object({
   order: z.number(),
 }) satisfies z.ZodType<CampusShapeDoc>;
 
-// CONTRACT(skkuverse-crawler): `FacilityDoc` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/models.py writes
-// `facilities`, so a cafeteria is parsed where it is read (ADR 0010, D2); one that fails is left out and logged.
 export const cafeteriaDoc = z.object({
   _id: z.string().min(1),
   kind: z.literal("cafeteria"),
@@ -49,8 +45,6 @@ export const cafeteriaDoc = z.object({
   location: buildingCard.shape.location.nullable(),
 }) satisfies z.ZodType<Omit<CafeteriaDoc, "syncedAt">>;
 
-// CONTRACT(skkuverse-crawler): `to_doc` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/sisul.py writes a
-// `kind: "facility"` row, so it is parsed where it is read (ADR 0010, D2); one that fails is left out and logged.
 export const facilityDoc = z.object({
   _id: z.string().min(1),
   kind: z.literal("facility"),
@@ -62,8 +56,6 @@ export const facilityDoc = z.object({
   keywords: z.array(z.string()),
 }) satisfies z.ZodType<FacilityDoc>;
 
-// CONTRACT(skkuverse-crawler): `EnrichedBuilding` and `Space` of skkuverse-crawler/py/src/skkuverse_crawler/modules/campusmap/models.py
-// write `buildings` and `spaces`. Read tolerantly (ADR 0010, D2): SKKU's stamps as any string.
 export const storedBuilding = buildingCard.omit({ campusLabel: true, displayNo: true }).extend({
   _id: skkuId,
   buildNo: buildNo.nullable(),

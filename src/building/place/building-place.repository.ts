@@ -16,8 +16,6 @@ const MAX_LOGGED_INVALID_SPACES = 10;
 
 const PLACE_SPACE_FIELDS = { _id: 0, spaceCd: 1, buildNo: 1, campus: 1, buildingName: 1 } as const;
 
-// WHY: the sort follows the spaces' unique index (spaceCd, buildNo, campus), which the writer creates, so the whole
-// read needs no in-memory sort.
 @Injectable()
 export class BuildingPlaceRepository {
   private readonly spacesCache = createCachedLoader({

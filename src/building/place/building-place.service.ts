@@ -9,10 +9,8 @@ import { BuildingPlaceRepository } from "./building-place.repository";
 import { toPlaceIndex } from "./building-place.rules";
 import type { PlaceIndex } from "./building-place.types";
 
-// WHY: the index is rebuilt once per cache reload, so the same gaps would be reported every few minutes.
 const LEXICON_GAPS_LOG_INTERVAL_MS = 60 * 60 * 1000;
 
-// WHY: both reads return the same arrays until their cache reloads, so the index is rebuilt only for new data.
 @Injectable()
 export class BuildingPlaceService {
   private readonly gapsThrottle = createLogThrottle(LEXICON_GAPS_LOG_INTERVAL_MS);

@@ -3,7 +3,6 @@ import type { BuildNo, Campus, SpaceCd } from "../../building.types";
 import type { IndexedPlace, PinnedPlace, PlaceId, PlaceIndex, ResolvedPlace } from "../building-place.types";
 import type { CampusBuilding, CampusPrimaryPlace, PlaceDisplay, PlaceMapTarget, PlaceSheet, StoredPlace } from "./building-place-display.types";
 
-// WHY: a room says the most about where a session is, then a building, then a facility.
 const SPECIFICITY: Readonly<Record<PinnedPlace["kind"], number>> = { space: 0, building: 1, facility: 2 };
 
 const isPinned = (place: ResolvedPlace): place is PinnedPlace => place.kind !== "unresolved";

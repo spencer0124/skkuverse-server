@@ -13,12 +13,10 @@ function withCampusLabel<T extends { campus: Campus }>(item: T, lang: SupportedL
   return { ...item, campusLabel: campusLabel(item.campus, lang) };
 }
 
-/** WHY: `displayNo` is building's own derivation, so a read derives it rather than trust the writer's copy. */
 function withDisplayNo<T extends { buildNo: BuildNo | null; campus: Campus }>(building: T): T & Pick<BuildingDoc, "displayNo"> {
   return { ...building, displayNo: toDisplayNo(building.buildNo, building.campus) };
 }
 
-/** WHY: `updatedAt` becomes the ISO string JSON already made of the Date, so the card fits its wire type. */
 function toBuildingCard(building: BuildingDoc, lang: SupportedLang): BuildingCard {
   return { ...withCampusLabel(building, lang), updatedAt: building.updatedAt?.toISOString() };
 }

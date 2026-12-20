@@ -18,7 +18,6 @@ const CAMPUS_SHAPES_TTL_MS = 5 * 60 * 1000;
 
 const CAMPUS_SHAPES_STALE_WINDOW_MS = 60 * 60 * 1000;
 
-// WHY: every reload re-parses the same documents, so a bad set is reported hourly, not every TTL.
 const INVALID_DOCUMENTS_LOG_INTERVAL_MS = 60 * 60 * 1000;
 
 const CAMPUS_SHAPE_FIELDS = {
@@ -38,8 +37,6 @@ export class BuildingRepository implements OnModuleInit {
 
   private readonly invalidBuildingsThrottle = createLogThrottle(INVALID_DOCUMENTS_LOG_INTERVAL_MS);
 
-  // WHY: no stale window: a failed read must reach the map's campus overlay, which then
-  // marks itself degraded and is not cached.
   private readonly buildingsCache = createCachedLoader({
     name: "all buildings",
     ttlMs: BUILDING_CACHE_TTL_MS,
@@ -54,8 +51,6 @@ export class BuildingRepository implements OnModuleInit {
     },
   });
 
-  // WHY: a failed reload serves the last good shapes: a shapes failure does not mark the
-  // overlay degraded, so an empty set would go out with its 24 h Cache-Control.
   private readonly campusShapesCache = createCachedLoader({
     name: "campus shapes",
     ttlMs: CAMPUS_SHAPES_TTL_MS,
@@ -83,7 +78,6 @@ export class BuildingRepository implements OnModuleInit {
 
     await Promise.all([
       campusShapes.createIndex({ order: 1, _id: 1 }),
-      // WHY: no geo query runs; the 2dsphere index makes Mongo reject a malformed ring at insert.
       campusShapes.createIndex({ geometry: "2dsphere" }),
     ]);
   }

@@ -7,7 +7,6 @@ import { toBuildingSearch } from "./building-search.mapper";
 import { BuildingSearchRepository } from "./building-search.repository";
 import type { BuildingSearch, InBuildingSearch, RankedSearchResult } from "./building-search.types";
 
-/** WHY: a search inside one building lists no building, and a building with no buildNo holds no space. */
 const NO_RANKED_ROWS: RankedSearchResult<never> = { items: [], counts: { hssc: 0, nsc: 0, total: 0 }, total: 0, truncated: false };
 
 @Injectable()
@@ -26,7 +25,6 @@ export class BuildingSearchService {
     return toBuildingSearch({ keyword, buildings, spaces }, allBuildings, lang);
   }
 
-  /** WHY: null when no building has `skkuId`, as the detail route's 404; the cached list resolves it, so a miss costs no query. */
   async searchInBuilding({ skkuId, keyword, campus }: InBuildingSearch, lang: SupportedLang): Promise<BuildingSearch | null> {
     const allBuildings = await this.buildings.listBuildings();
     const building = allBuildings.find((candidate) => candidate._id === skkuId);

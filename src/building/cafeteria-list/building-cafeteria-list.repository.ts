@@ -15,7 +15,6 @@ import { listedCafeteria } from "./building-cafeteria-list.schema";
 
 const LISTED_CAFETERIA_FIELDS = { _id: 1, campus: 1, name: 1, buildNo: 1, floor: 1, spaceCd: 1, location: 1 } as const;
 
-// WHY: a handful of documents, read whole and filtered in memory, so no index serves the read.
 @Injectable()
 export class BuildingCafeteriaListRepository {
   private readonly cafeteriasCache = createCachedLoader({

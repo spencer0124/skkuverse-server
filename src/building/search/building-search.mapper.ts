@@ -8,7 +8,6 @@ import { BUILDING_SEARCH_LIMIT, SPACE_SEARCH_LIMIT, isFacilityHit } from "./buil
 import type { BuildingSearch, RankedSearchResult, SearchLimit, SpaceGroup } from "./building-search.types";
 import type { FacilityHit } from "./building-search.wire";
 
-/** WHY: groups keep first-seen order, so the relevance ranking survives grouping. */
 function groupSpacesByBuilding(
   spaces: readonly SpaceDoc[],
   skkuIdByBuildNo: ReadonlyMap<BuildNo, SkkuId>,
@@ -44,7 +43,6 @@ interface RankedSearch {
   keyword: string;
   buildings: RankedSearchResult<BuildingDoc>;
   spaces: RankedSearchResult<SpaceDoc>;
-  /** WHY: only a search inside one building names its facilities. */
   facilities?: readonly FacilityDoc[];
 }
 
@@ -52,7 +50,6 @@ function compareKo(text: string, other: string): number {
   return text.localeCompare(other, "ko", { numeric: true });
 }
 
-/** WHY: a PC room (`toFacilityKind` is null) and a row with no floor have no place on a floor, so a hit leaves them out. */
 function toFacilityHits(facilities: readonly FacilityDoc[], keyword: string): FacilityHit[] {
   const hits = facilities.flatMap((facility): FacilityHit[] => {
     const kind = toFacilityKind(facility);

@@ -1,4 +1,3 @@
-/** WHY: every served field but `displayNo`, which the read derives (`buildingDoc`); the writer's bookkeeping stays out. */
 const SERVED_BUILDING_FIELDS = {
   _id: 1,
   buildNo: 1,

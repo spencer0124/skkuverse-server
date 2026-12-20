@@ -3,7 +3,7 @@ import { FACILITY_KINDS } from "../building.constants";
 import { bilingualText, buildingCard } from "../building.wire";
 
 const spaceGroup = z.object({
-  /** WHY: null when no building carries the space's `buildNo`; the app then ignores the tap. */
+  /** null when no building carries the space's `buildNo`. */
   skkuId: z.int().nullable(),
   buildNo: z.string(),
   displayNo: z.string().nullable(),
@@ -12,7 +12,6 @@ const spaceGroup = z.object({
   buildingName: bilingualText.optional(),
   items: z.array(
     z.object({
-      /** QUIRK(skku): two production spaces have no code; they are served as stored. */
       spaceCd: z.string().nullable(),
       name: bilingualText,
       floor: bilingualText,
@@ -21,7 +20,6 @@ const spaceGroup = z.object({
 });
 
 const facilityHit = z.object({
-  /** QUIRK(skku): the registry's `conspaceCd`. */
   id: z.string(),
   kind: z.enum(FACILITY_KINDS),
   label: bilingualText,
@@ -30,7 +28,7 @@ const facilityHit = z.object({
   spaceCd: z.string().nullable(),
 });
 
-/** WHY: per campus whatever `campus` asked for, so the app's campus toggle shows both. */
+/** per campus whatever `campus` asked for. */
 const searchCounts = z.object({
   hssc: z.int(),
   nsc: z.int(),
@@ -46,7 +44,7 @@ const searchLimit = z.object({
 export const buildingSearchData = z.object({
   buildings: z.array(buildingCard),
   spaces: z.array(spaceGroup),
-  /** WHY: filled only for a search inside one building (`skkuId`); empty otherwise. */
+  /** filled only for a search inside one building (`skkuId`); empty otherwise. */
   facilities: z.array(facilityHit),
 });
 

@@ -3,7 +3,6 @@ import { GeneralRateLimitMiddleware } from "../http/general-rate-limit.middlewar
 import { BuildingRepository } from "./building.repository";
 import { BuildingService } from "./building.service";
 
-// SEE: docs/explanation/building-architecture.md
 @Module({
   providers: [BuildingService, BuildingRepository],
   exports: [BuildingService, BuildingRepository],
