@@ -22,7 +22,6 @@ import type { ScheduleDay, ScheduleWeek, SmartSchedule } from "./bus-schedule.wi
 
 const DATE_FORMAT = "YYYY-MM-DD";
 const HOUR_MS = 60 * 60_000;
-// SEE: docs/explanation/bus-architecture.md ("Invariants")
 const WEEK_CACHE_TTL_MS = 60_000;
 const WEEK_STALE_WINDOW_MS = HOUR_MS;
 
@@ -30,7 +29,6 @@ const WEEK_STALE_WINDOW_MS = HOUR_MS;
 export class BusScheduleService {
   private readonly weeks = new Map<string, CachedLoader<ScheduleWeek>>();
   private weeksRevisionKey: string | null = null;
-  // WHY: each is evaluated per request; once an hour per service is enough to see them.
   private readonly weekCallThrottle = createLogThrottle(HOUR_MS);
   private readonly noDataThrottle = createLogThrottle(HOUR_MS);
   private readonly patternConflictThrottle = createLogThrottle(HOUR_MS);
@@ -41,7 +39,6 @@ export class BusScheduleService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: old app builds still call the deprecated week view; an hourly line per service counts them.
   async getWeek(serviceId: string, from: string | undefined): Promise<WithEtag<ScheduleWeek>> {
     const ticket = this.weekCallThrottle.take(serviceId);
     if (ticket) {
@@ -89,8 +86,6 @@ export class BusScheduleService {
     return { serviceId, status: "active", from: shown.from, selectedDate, days: this.toShownDays(shown.days, suspend) };
   }
 
-  // WHY: the week after a smart schedule's `from`, shown as the smart view shows its own week, for a caller that
-  // lists runs past the shown week's end (the stop page).
   async resolveFollowingWeek(serviceId: string, from: string): Promise<ScheduleDay[] | null> {
     const serviceConfig = serviceConfigOf(serviceId);
     if (!serviceConfig) return null;
@@ -100,7 +95,6 @@ export class BusScheduleService {
     return this.toShownDays(week.days, content.suspendOf(serviceId));
   }
 
-  // WHY: only a fixed-term service ends; a continuous one shows `notPosted` for a term with no record (ADR 0015, D9).
   async hasEnded(serviceId: string): Promise<boolean> {
     const today = await this.publishedToday(serviceId);
     return today !== null && today.timetables.operation === "fixed-term" && today.timetables.dayOn(today.period).kind === "ended";
@@ -111,7 +105,6 @@ export class BusScheduleService {
     return today !== null && today.timetables.operation === "continuous" && today.timetables.isNotPosted(today.period.academicPeriodName);
   }
 
-  // WHY: the week view serves a suspended service's timetable as stored; the estimate pollers plan no run inside it.
   async isSuspendedOn(serviceId: string, date: string): Promise<boolean> {
     const content = await this.content.current();
     const window = toSuspendWindow(content.suspendOf(serviceId), moment.tz(date, DATE_FORMAT, KST_TIME_ZONE));
@@ -145,8 +138,6 @@ export class BusScheduleService {
     return { serviceId, status: "noData", from: null, selectedDate: null, days: [] };
   }
 
-  // WHY: CACHE=off (the development default) reads the database every time, so `npm run schedule` shows at once.
-  // A week is keyed by the content revision it folds in, so a push reaches it with no second TTL on top.
   private weekLoader(request: WeekRequest): CachedLoader<ScheduleWeek> {
     const { serviceId, from, content } = request;
     this.dropWeeksOfOtherRevisions(content.revisionKey);
@@ -171,7 +162,6 @@ export class BusScheduleService {
     this.weeks.clear();
   }
 
-  // WHY: a service whose subject has published reads only its term records; the stored patterns serve the rest.
   private async loadWeek({ serviceId, from, serviceConfig, content }: WeekRequest): Promise<ScheduleWeek> {
     const monday = moment.tz(from, DATE_FORMAT, KST_TIME_ZONE);
     const timetables = content.timetablesOf(serviceId);

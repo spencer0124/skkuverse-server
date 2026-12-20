@@ -7,7 +7,6 @@ const SECOND_MS = 1000;
 const MEDIAN = { numerator: 1, denominator: 2 };
 const P90 = { numerator: 9, denominator: 10 };
 
-// WHY: the Mongo form of isResolvableBy (subway-history.rules.ts), `resolvedAt` being the tick that first saw the row.
 export function toObservedArrivalFilter(arrival: ObservedArrival, resolvedAt: Date): Filter<SubwayPredictionDoc> {
   const { serviceDate, trainNo, platformId: stationId, observedState } = arrival;
   return {
@@ -21,8 +20,6 @@ export function toObservedArrivalFilter(arrival: ObservedArrival, resolvedAt: Da
   };
 }
 
-// WHY: the pipeline form of toErrorSec (subway-history.rules.ts): each record's own predicted instant minus the one
-// observed instant, so one update resolves every horizon of the train.
 export function toObservedArrivalUpdate(arrival: ObservedArrival, resolvedAt: Date): Document[] {
   const { observedAt, observedState } = arrival;
   const errorSec = { $divide: [{ $subtract: ["$predictedAt", observedAt] }, SECOND_MS] };
@@ -37,8 +34,6 @@ export function toUnresolvedUpdate(markedAt: Date): UpdateFilter<SubwayPredictio
   return { $set: { status: "unresolved", resolvedAt: markedAt } };
 }
 
-// WHY: nearest rank, the element at ceil(p × n) − 1 of the sorted values, so every figure is a recorded error; p is a
-// fraction of integers so 0.9 × 30 cannot round past 27.
 function toNearestRank(sorted: string, rank: { numerator: number; denominator: number }): Document {
   const size = { $size: sorted };
   const index = { $subtract: [{ $toInt: { $ceil: { $divide: [{ $multiply: [rank.numerator, size] }, rank.denominator] } } }, 1] };

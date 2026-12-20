@@ -8,7 +8,7 @@ const menuItem = z.object({
   name: z.string(),
   priceKrw: z.int().nullable(),
   kind: z.enum(["single", "set"]),
-  /** WHY: a set's dishes, the first being `name`; empty for a single. */
+  /** a set's dishes, the first being `name`; empty for a single. */
   dishes: z.array(z.string()),
   quantity: z.string().nullable(),
   options: z.array(z.object({ name: z.string(), extraKrw: z.int() })),
@@ -22,7 +22,7 @@ const menuCorner = z.object({
   likes: z.int().nullable(),
   imageUrl: z.string().nullable(),
   items: z.array(menuItem),
-  /** WHY: the parse was incomplete, so the app shows `rawText`, SKKU's own text, instead of `items`. */
+  /** the parse was incomplete: `rawText`, SKKU's own text, stands in for `items`. */
   needsReview: z.boolean(),
   rawText: z.string(),
 });
@@ -33,17 +33,16 @@ const meal = z.object({
 });
 
 const cafeteriaMeals = z.object({
-  /** CONTRACT(skkuverse-crawler): SKKU's conspaceCd, the `cafeteriaId` skkuverse-crawler/py/src/skkuverse_crawler/modules/meals/models.py stores. */
   id: z.string(),
   name: bilingualText,
   building: z.object({ skkuId: z.int(), name: bilingualText }).nullable(),
   floor: bilingualText.nullable(),
-  /** WHY: only the meals served that day, in MEAL_CODES order; empty for a cafeteria with no menu that day. */
+  /** only the meals served that day, in MEAL_CODES order; empty for a cafeteria with no menu that day. */
   meals: z.array(meal),
 });
 
 export const dailyMeals = z.object({
-  /** WHY: a KST calendar date, `YYYY-MM-DD`. */
+  /** a KST calendar date, `YYYY-MM-DD`. */
   date: z.string(),
   campus: z.enum(CAFETERIA_CAMPUSES),
   cafeterias: z.array(cafeteriaMeals),

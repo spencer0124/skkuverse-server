@@ -1,23 +1,3 @@
-/**
- * A route test pins the instant it runs at (`.claude/rules/tests.md`, "What
- * to double"; PR 229 F6). The ESLint block `specs/fixed-clock` refuses
- * `new Clock()` in a spec, but a route test gets the real Clock from Nest
- * whenever it boots a module that provides or injects it, and its answer then
- * depends on the day it runs.
- *
- * In a module scope's tests (`__tests__/nest/<module>/`), each
- * `buildTestApp({ imports })` or `Test.createTestingModule({ imports })` whose
- * imports reach a Clock-dependent module overrides `Clock`: its `overrides`
- * (or the testing module's `.overrideProvider(Clock)` chain, or its `providers`)
- * holds `{ provide: Clock, … }`. A module is Clock-dependent when it provides
- * `Clock`, provides a class whose constructor takes a `Clock` (by name, through
- * `useClass`, or as a factory's `inject`), or imports such a module.
- *
- * The rule fails closed (PR 234 D2): it reads `imports` through casts and
- * parentheses, a variable assigned in the same file, spreads, and
- * `appModulesUnder(…)` (`__tests__/helpers/nest/app-modules.ts`); a boot whose
- * options or imports it cannot resolve that way fails, override or not.
- */
 import ts from "typescript";
 import { calleeName, collect, parseSource, skipOuter } from "../helpers/architecture/ast";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";
@@ -33,7 +13,6 @@ const property = (o: ts.ObjectLiteralExpression, key: string): ts.Expression | u
   return p !== undefined && ts.isPropertyAssignment(p) ? p.initializer : undefined;
 };
 
-/** What a provider entry names: `X`, or the `provide`, `useClass`, `useExisting` and `inject` of `{ provide: X, … }`. */
 function providerNames(e: ts.Expression): string[] {
   const x = skipOuter(e);
   if (ts.isIdentifier(x)) return [x.text];
@@ -49,7 +28,6 @@ function providerNames(e: ts.Expression): string[] {
 const providerList = (e: ts.Expression | undefined): string[] =>
   e !== undefined && ts.isArrayLiteralExpression(skipOuter(e)) ? (skipOuter(e) as ts.ArrayLiteralExpression).elements.flatMap(providerNames) : [];
 
-/** The Nest modules of `sources` that reach `Clock`, by class name. */
 export function clockDependentModules(sources: ReadonlyMap<string, string>): Set<string> {
   const injectsClock = new Set<string>();
   const modules = new Map<string, { imports: string[]; providers: string[] }>();
@@ -78,7 +56,6 @@ export function clockDependentModules(sources: ReadonlyMap<string, string>): Set
   return new Set([...modules.keys()].filter(reaches));
 }
 
-/** The expressions a file assigns to `name`: `const name = …` and `name = …`. */
 function assignedTo(sf: ts.SourceFile, name: string): ts.Expression[] {
   const declared = collect(sf, ts.isVariableDeclaration).flatMap((d) =>
     ts.isIdentifier(d.name) && d.name.text === name && d.initializer !== undefined ? [d.initializer] : [],
@@ -91,12 +68,10 @@ function assignedTo(sf: ts.SourceFile, name: string): ts.Expression[] {
 
 interface ListItems {
   items: ts.Expression[];
-  /** Module names an `appModulesUnder(…)` call stands for. */
   modules: string[];
   unresolved: string[];
 }
 
-/** The entries of a list expression, through casts, spreads, same-file variables and `appModulesUnder(…)`. */
 function listItems(sf: ts.SourceFile, expression: ts.Expression, appModuleSource: () => string, seen: ReadonlySet<string> = new Set()): ListItems {
   const e = skipOuter(expression);
   const out: ListItems = { items: [], modules: [], unresolved: [] };
@@ -123,7 +98,6 @@ function listItems(sf: ts.SourceFile, expression: ts.Expression, appModuleSource
 
 const isClockIdentifier = (e: ts.Expression | undefined): boolean => e !== undefined && ts.isIdentifier(skipOuter(e)) && (skipOuter(e) as ts.Identifier).text === "Clock";
 
-/** `{ provide: Clock, … }`, written in place or bound to a same-file variable. */
 function isClockOverride(sf: ts.SourceFile, e: ts.Expression): boolean {
   const x = skipOuter(e);
   if (ts.isObjectLiteralExpression(x)) return isClockIdentifier(property(x, "provide"));
@@ -132,10 +106,6 @@ function isClockOverride(sf: ts.SourceFile, e: ts.Expression): boolean {
 
 const readAppModule = (): string => readSource(APP_MODULE_FILE);
 
-/**
- * `<file>:<line>` for each app a test builds from a Clock-dependent module without overriding Clock, and
- * `<file>:<line> cannot resolve <what>` for a boot whose options or imports the rule cannot read.
- */
 export function unpinnedClockApps(file: string, source: string, clockModules: ReadonlySet<string>, appModuleSource: () => string = readAppModule): string[] {
   const sf = parseSource(file, source);
   return collect(sf, ts.isCallExpression).flatMap((call) => {
@@ -176,12 +146,10 @@ describe("route clock rule applies as specified", () => {
   ]);
 
   it("finds the modules that provide or inject Clock, directly or through an import", () => {
-    // Act & Assert
     expect([...clockDependentModules(sources)].sort()).toEqual(["XModule", "YModule", "ZModule"]);
   });
 
   it("flags an app built from such a module without a Clock override, and passes one with it", () => {
-    // Arrange
     const test = [
       "app = await buildTestApp({ imports: [YModule], overrides: [{ provide: XRepository, useValue: repo }] });",
       "app = await buildTestApp({ imports: [YModule], overrides: [{ provide: Clock, useValue: clock }] });",
@@ -190,10 +158,8 @@ describe("route clock rule applies as specified", () => {
       "const ok = await Test.createTestingModule({ imports: [ZModule] }).overrideProvider(Clock).useValue(clock).compile();",
     ].join("\n");
 
-    // Act
     const violations = unpinnedClockApps("__tests__/nest/ui/ui.routes.test.ts", test, clockDependentModules(sources));
 
-    // Assert
     expect(violations).toEqual(["__tests__/nest/ui/ui.routes.test.ts:1", "__tests__/nest/ui/ui.routes.test.ts:4"]);
   });
 });
@@ -218,10 +184,8 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
   const check = (...lines: string[]): string[] => unpinnedClockApps(file, lines.join("\n"), clockDependentModules(sources), () => appModule);
 
   it("counts a provider object's useClass and a factory's inject", () => {
-    // Act
     const modules = clockDependentModules(sources);
 
-    // Assert
     expect(modules.has("UModule")).toBe(true);
     expect(modules.has("VModule")).toBe(true);
   });
@@ -234,10 +198,8 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
     ["a spread", ["const base = [YModule];", "app = await buildTestApp({ imports: [...base, WModule] });"]],
     ["appModulesUnder", ['app = await buildTestApp({ imports: appModulesUnder("src/y/") });']],
   ])("flags an unpinned boot through %s", (_case, lines) => {
-    // Act
     const violations = check(...lines);
 
-    // Assert
     expect(violations).toEqual([`${file}:${lines.length}`]);
   });
 
@@ -248,7 +210,6 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
     ["appModulesUnder", ['app = await buildTestApp({ imports: appModulesUnder("src/y/", "src/w/"), overrides: [{ provide: Clock, useValue: clock }] });']],
     ["appModulesUnder over modules that read no clock", ['app = await buildTestApp({ imports: appModulesUnder("src/w/") });']],
   ])("passes a boot through %s", (_case, lines) => {
-    // Act & Assert
     expect(check(...lines)).toEqual([]);
   });
 
@@ -259,10 +220,8 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
     ["an import that is not a class name", ["app = await buildTestApp({ imports: [forwardRef(() => WModule)] });"], "cannot resolve the imports forwardRef(() => WModule)"],
     ["an unbound identifier", ["app = await buildTestApp({ imports: modules });"], "cannot resolve the imports modules"],
   ])("fails a boot it cannot resolve: %s, override or not", (_case, lines, message) => {
-    // Act
     const violations = check(...lines);
 
-    // Assert
     expect(violations).toHaveLength(1);
     expect(violations[0]).toContain(`${file}:${lines.length} ${message}`);
   });
@@ -270,15 +229,12 @@ describe("route clock rule fails closed on the spellings it must resolve", () =>
 
 describe("route tests in the module scopes", () => {
   it("override Clock when they boot a module that reads it", () => {
-    // Arrange
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
     const clockModules = clockDependentModules(sources);
     const tests = filesUnder("__tests__/nest").filter((f) => f.endsWith(".ts") && moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act
     const violations = tests.flatMap((f) => unpinnedClockApps(f, readSource(f), clockModules));
 
-    // Assert
     expect(clockModules.size).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });

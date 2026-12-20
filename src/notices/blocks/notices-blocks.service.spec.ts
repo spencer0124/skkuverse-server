@@ -1,13 +1,3 @@
-/**
- * NoticesBlocksService: the one door a stored `brief`, `audience` and `refs` reach a flow through.
- *
- * describeBlocks serves each block as plain content, and null for a block the notice stores none of, a null one, an
- * empty one or one the schema refuses, the retired pipeline's brief included; one block's refusal never costs the
- * others. A refused block logs `notices.block.unparsed` with its name, the notice id and the paths that failed, at
- * most once a minute per notice and block on the Clock. An empty block is no failure, and logs nothing.
- *
- * src/infra/logger.ts is mocked.
- */
 import fs from "fs";
 import path from "path";
 import { ObjectId } from "mongodb";
@@ -39,10 +29,8 @@ beforeEach(() => {
 
 describe("NoticesBlocksService.describeBlocks", () => {
   it("serves each stored block as plain content, and logs nothing", () => {
-    // Act
     const blocks = service.describeBlocks(notice({ brief: FIXTURE.brief, audience: FIXTURE.audience, refs: FIXTURE.refs }));
 
-    // Assert
     expect(blocks.brief?.bullets).toHaveLength(3);
     expect(blocks.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["completed", "leave"] }, version: "audience-1" });
     expect(blocks.refs).toEqual({
@@ -55,20 +43,16 @@ describe("NoticesBlocksService.describeBlocks", () => {
   });
 
   it("serves an audience-2 block without the levels it excludes, and refs-3 as refs-2", () => {
-    // Act
     const second = service.describeBlocks(notice({ audience: FIXTURE.audience2, refs: FIXTURE.refs3 }));
 
-    // Assert
     expect(second.audience).toEqual({ level: { include: ["grad"] }, status: { include: ["enrolled"], exclude: ["leave"] }, version: "audience-2" });
     expect(second.refs?.links.map((link) => link.url)).toEqual(["https://www.example-department.skku.edu/apply", "https://forms.gle/MPL67yBXabiokje77"]);
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
   it("serves null for an audience-2 block that names only an excluded level, as for any empty audience", () => {
-    // Act
     const { audience } = service.describeBlocks(notice({ audience: { level: { include: [], exclude: [{ value: "undergrad" }] }, status: { include: [], exclude: [] }, version: "audience-2" } }));
 
-    // Assert
     expect(audience).toBeNull();
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
@@ -78,32 +62,26 @@ describe("NoticesBlocksService.describeBlocks", () => {
     ["null blocks", { brief: null, audience: null, refs: null }],
     ["empty blocks", { brief: { ...FIXTURE.brief, bullets: [] }, audience: { level: { include: [] }, status: { include: [], exclude: [] }, version: "audience-1" }, refs: { links: [], phones: [], emails: [], version: "refs-2" } }],
   ])("serves null for each block of a notice with %s, and logs nothing", (_case, blocks) => {
-    // Act & Assert
     expect(service.describeBlocks(notice(blocks))).toEqual({ brief: null, audience: null, refs: null });
     expect(mockLogger.warn).not.toHaveBeenCalled();
   });
 
   it("serves null for a block the schema refuses and keeps the others", () => {
-    // Act
     const blocks = service.describeBlocks(notice({ brief: FIXTURE.retiredBrief, audience: { ...FIXTURE.audience, level: { include: [{ value: "postdoc" }] } }, refs: FIXTURE.refs }));
 
-    // Assert
     expect(blocks.brief).toBeNull();
     expect(blocks.audience).toBeNull();
     expect(blocks.refs?.version).toBe("refs-2");
   });
 
   it("logs a refused block once a minute per notice and block, naming the paths that failed", () => {
-    // Arrange
     const refused = notice({ audience: { ...FIXTURE.audience, version: "" }, refs: { ...FIXTURE.refs, phones: [{ purpose: "inquiry" }], emails: null } });
 
-    // Act
     service.describeBlocks(refused);
     service.describeBlocks(refused);
     instant = new Date(START.getTime() + NOTICES_BLOCKS_LOG_INTERVAL_MS);
     service.describeBlocks(refused);
 
-    // Assert
     expect(mockLogger.warn).toHaveBeenCalledTimes(4);
     expect(logText(mockLogger.warn.mock.calls[0])).toContain("notices.block.unparsed");
     expect(mockLogger.warn.mock.calls[0]![0]).toMatchObject({ block: "audience", noticeId: NOTICE_ID.toHexString(), paths: "version" });
@@ -113,14 +91,11 @@ describe("NoticesBlocksService.describeBlocks", () => {
   });
 
   it("throttles each notice on its own, and names the retired brief's version as its failure", () => {
-    // Arrange
     const other = new ObjectId("6a5ed9e520097db8672d2098");
 
-    // Act
     service.describeBlocks(notice({ brief: FIXTURE.retiredBrief }));
     service.describeBlocks(notice({ brief: FIXTURE.retiredBrief }, other));
 
-    // Assert
     expect(mockLogger.warn).toHaveBeenCalledTimes(2);
     expect(mockLogger.warn.mock.calls[0]![0]).toMatchObject({ block: "brief", paths: "version" });
     expect(mockLogger.warn.mock.calls[1]![0]).toMatchObject({ noticeId: other.toHexString() });

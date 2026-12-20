@@ -1,8 +1,3 @@
-/**
- * SubwayTrackingService for a flow that registers with the tracker: it keeps the run matcher and the tick
- * listeners registered, for a spec to call as a tick would, and tracks nothing itself. How a tick calls them is
- * subway-tracking.service.spec.ts's.
- */
 import type { SubwayArrivalsDoc } from "../../../../src/subway/subway.document";
 import type { SubwayTrackingService } from "../../../../src/subway/tracking/subway-tracking.service";
 import type { RunMatcher, TrackedTickListener } from "../../../../src/subway/tracking/subway-tracking.types";

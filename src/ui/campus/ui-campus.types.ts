@@ -10,7 +10,6 @@ export interface CampusBannersRevision {
   banners: CampusBannerCarouselRaw;
 }
 
-/** WHY: keyed `<banners revision>@<registry revision>`, `-` for none read, so a push of either recomputes it. */
 export interface ResolvedCampusBanners {
   key: string;
   banners: CampusBannerCarouselRaw;

@@ -16,7 +16,6 @@ export interface ClusterLookup {
 
 export interface ShownScan {
   shownRows: ScannedRow[];
-  /** WHY: set only when the page ran out of scans: its next page starts after this row, not after the last one served. */
   resumeAfter: ScannedRow | undefined;
 }
 

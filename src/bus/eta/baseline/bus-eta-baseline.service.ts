@@ -14,14 +14,8 @@ interface TickState {
   firstError: unknown;
 }
 
-/**
- * WHY: `shuttle-eta-baseline`: a prediction for every run the smart view shows from now on outside a suspension, when
- * missing, expired or older than the latest 04:00 KST; a bus-lane run reuses a fixed value, others are TMAP calls 250 ms
- * apart, a failed one waiting 30 minutes so one bad run cannot use up the day's calls. Failures report as the live one's.
- */
 export class BusEtaBaselineService {
   private failure: unknown = null;
-  // WHY: etaDocId → when the run may be tried again.
   private readonly retryAt = new Map<string, number>();
 
   constructor(private readonly deps: BaselineEtaDeps) {}
@@ -36,7 +30,6 @@ export class BusEtaBaselineService {
     return this.settle(state);
   }
 
-  // WHY: one service's unreadable timetable fails the tick after the others are written, not before.
   private async upcomingRuns(now: Date, state: TickState): Promise<SequencedRun[]> {
     const runs: SequencedRun[] = [];
     for (const sequence of await this.deps.sequences()) {
@@ -65,8 +58,6 @@ export class BusEtaBaselineService {
     });
   }
 
-  // WHY: a bus-lane run with a fixed value to reuse is written from it, before any TMAP call can spend the cap; the
-  // runs left need TMAP.
   private async reuseFixed(due: SequencedRun[], now: Date, state: TickState): Promise<SequencedRun[]> {
     if (due.length === 0) return [];
     const fixedByRun = await this.deps.forecast.reusableFixedByRun(due.map((item) => item.run), now);
@@ -77,7 +68,6 @@ export class BusEtaBaselineService {
     });
   }
 
-  // WHY: false once the day's cap is spent, which ends the tick.
   private async fetchOne({ sequence, run }: SequencedRun, now: Date, state: TickState): Promise<boolean> {
     const id = etaDocId(run, "baseline");
     try {

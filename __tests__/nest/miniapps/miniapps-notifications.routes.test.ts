@@ -1,12 +1,3 @@
-/**
- * The public mini-app feed, GET /miniapps/:id/notifications: unauthenticated by design (the feed carries no user
- * dimension at all), so what is worth pinning is that it stays declared ahead of GET /miniapps/:id and is not
- * swallowed by it, that an unknown slug is 404, its Cache-Control, and its wire shape. The signed send and history
- * routes are miniapps-push.routes.test.ts.
- *
- * Through the production pipeline (buildTestApp), over the sent_notifications fake, spied on so each test sees what
- * was read.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
@@ -33,7 +24,6 @@ import { miniAppFeed } from "../../../src/miniapps/notifications/miniapps-notifi
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
 
-/** A slug that is really in the registry, so 404s in these tests mean what they say. */
 const KNOWN_ID = "hssc";
 
 const CLOCK: Clock = { now: () => new Date("2026-10-14T03:00:00.000Z") };
@@ -68,8 +58,6 @@ beforeEach(() => {
 });
 
 describe("GET /miniapps/:id/notifications", () => {
-  // The app is shared across tests and the feed is cached per replica, so each
-  // test jumps the clock past the TTL to start from a cold cache.
   let clock = Date.now();
   beforeEach(() => {
     clock += 60 * 60 * 1000;
@@ -80,7 +68,6 @@ describe("GET /miniapps/:id/notifications", () => {
   });
 
   it("is not swallowed by GET /miniapps/:id", async () => {
-    // Arrange
     listSentNotifications.mockResolvedValue([
       {
         _id: "n1",
@@ -95,59 +82,45 @@ describe("GET /miniapps/:id/notifications", () => {
     ]);
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.data)).toBe(true);
     expect(res.body.data[0].id).toBe("n1");
-    // The detail route would have returned an object with a startUrl.
     expect(res.body.data).not.toHaveProperty("startUrl");
   });
 
   it("needs no auth", async () => {
-    // Arrange
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.status).toBe(200);
   });
 
   it("404s an unknown slug rather than returning an empty feed", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps/not-a-real-mini-app/notifications");
 
-    // Act & Assert
     expect(res.status).toBe(404);
     expect(listSentNotifications).not.toHaveBeenCalled();
   });
 
   it("sets a private Cache-Control no longer than the server's own cache — read seconds after a push, in the request's language", async () => {
-    // Arrange
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.headers["cache-control"]).toBe("private, max-age=3");
   });
 
   it("returns an empty array, not an error, when nothing has been sent", async () => {
-    // Arrange
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Act & Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([]);
   });
 
   it("answers a failed read with 500 and no public Cache-Control", async () => {
-    // Arrange
     listSentNotifications.mockRejectedValue(new Error("feed read failed"));
 
-    // Act
     const res = await request(httpServer).get(`/miniapps/${KNOWN_ID}/notifications`);
 
-    // Assert
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
-    // A shared cache must not keep the error.
     expect(res.headers["cache-control"] ?? "").not.toMatch(/public|max-age/);
   });
 });
@@ -155,8 +128,6 @@ describe("GET /miniapps/:id/notifications", () => {
 
 describe("GET /miniapps/:id/notifications wire", () => {
   it("serves the published feed shape", async () => {
-    // Arrange
-    // Another mini app than the tests above read, so its feed cache starts cold.
     listSentNotifications.mockResolvedValue([
       {
         _id: "n1",
@@ -172,10 +143,8 @@ describe("GET /miniapps/:id/notifications wire", () => {
       },
     ]);
 
-    // Act
     const res = await request(httpServer).get("/miniapps/nsc/notifications");
 
-    // Assert
     expect(res.body.data).toHaveLength(1);
     expectWire(miniAppFeed, res.body.data);
   });

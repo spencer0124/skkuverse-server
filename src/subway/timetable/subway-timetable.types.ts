@@ -54,11 +54,9 @@ export interface PlatformSchedule {
 
 export interface PlatformSchedules {
   schedules: PlatformSchedule[];
-  // WHY: a tick writes the platforms it could schedule, then rejects with this, naming the tables it had none of.
   unavailable: SubwayTimetablesUnavailableError | null;
 }
 
-/** WHY: one revision of the stored manifest, each table's part id by key, and when a manifest first named each part. */
 export interface ManifestSnapshot {
   revision: number;
   partIdByKey: ReadonlyMap<string, string>;

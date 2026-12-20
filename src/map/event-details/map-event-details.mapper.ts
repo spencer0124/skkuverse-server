@@ -62,7 +62,6 @@ function drop(dropped: string[], reason: string): null {
   return null;
 }
 
-// WHY: a bad block or button is dropped on its own and logged; the importer cannot see a hand edit in Mongo.
 function toBlock(raw: unknown, where: string, dropped: string[]): Block | null {
   if (!isRecord(raw) || !isNonBlankId(raw.id)) return drop(dropped, `${where}: not a block with an id`);
   const at = `${where}.${raw.id}`;
@@ -78,7 +77,6 @@ function toInstagramAction(raw: Raw, head: { id: string; label: I18nText; at: st
   if (!isInstagramProfileUrl(raw.profileUrl)) {
     return drop(dropped, `${head.at}: profileUrl "${String(raw.profileUrl)}" is not an Instagram profile`);
   }
-  // WHY: a bad post URL costs the post, not the button: the profile still opens.
   const postUrl = isInstagramPostUrl(raw.postUrl) ? raw.postUrl : null;
   if (raw.postUrl != null && postUrl === null) dropped.push(`${head.at}: postUrl "${String(raw.postUrl)}" is not an Instagram post`);
   return { type: "instagram", id: head.id, label: head.label, profileUrl: raw.profileUrl, postUrl };

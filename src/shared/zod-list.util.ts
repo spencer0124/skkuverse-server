@@ -10,7 +10,6 @@ export function issuePaths(error: z.ZodError): string {
   return [...new Set(paths)].join(", ");
 }
 
-/** WHY: one bad item must not cost the others; each is named `<key>: <issue paths>` for the caller to log. */
 export function parseEach<T>(
   items: readonly unknown[],
   schema: z.ZodType<T>,

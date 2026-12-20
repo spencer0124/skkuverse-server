@@ -20,13 +20,11 @@ function runsOn({ patterns }: ServiceTerm, weekday: number): PublishedRun[] {
   return patterns.find(({ days }) => days.includes(weekday))?.runs ?? [];
 }
 
-// WHY: a posted term lists no run on the weekdays its patterns leave out, so those days are left out, never guessed.
 function toPostedDay(record: ServiceTerm, weekday: number): { kind: "posted"; runs: PublishedRun[] } | { kind: "hidden" } {
   const runs = runsOn(record, weekday);
   return runs.length === 0 ? { kind: "hidden" } : { kind: "posted", runs };
 }
 
-// SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the term records")
 export function toContinuousDay(records: ServiceRecords, usualWeekdays: readonly number[], on: PeriodDate): ContinuousDay {
   const term = on.academicPeriodName;
   if (isRefused(records, term)) return { kind: "refused" };
@@ -39,7 +37,6 @@ export function isTermNotPosted(records: ServiceRecords, term: AcademicPeriodNam
   return !isRefused(records, term) && !records.terms.some((served) => isSameTerm(served.term, term));
 }
 
-// SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the term records")
 export function toFixedTermDay(records: ServiceRecords, on: PeriodDate): FixedTermDay {
   const term = on.academicPeriodName;
   if (isRefused(records, term)) return { kind: "refused" };
@@ -57,7 +54,6 @@ function isWithinDates({ dates }: ServiceTerm, date: string): boolean {
 
 type DatedServiceTerm = ServiceTerm & { dates: NonNullable<ServiceTerm["dates"]> };
 
-// WHY: dates are YYYY-MM-DD, so string order is date order.
 function nextToStart(terms: readonly ServiceTerm[], date: string): DatedServiceTerm | undefined {
   return terms
     .filter((served): served is DatedServiceTerm => served.dates !== null && date < served.dates.start)
@@ -66,9 +62,6 @@ function nextToStart(terms: readonly ServiceTerm[], date: string): DatedServiceT
 
 const isIdentified = (stored: StoredTermVersion): stored is IdentifiedTermVersion => stored.term !== null;
 
-// WHY: each term serves its newest readable version, so a refused newer one passes over to the last good one (umbrella
-// ADR 0015, D3). A term with none is refused for its own dates; versions that cannot say their term refuse the subject.
-// `versions` come newest first.
 export function toSubjectFacts(versions: readonly StoredTermVersion[]): SubjectFacts {
   if (versions.length === 0) return { status: "unpublished" };
   const identified = versions.filter(isIdentified);
@@ -84,7 +77,6 @@ export function toSubjectFacts(versions: readonly StoredTermVersion[]): SubjectF
   return { status: "published", terms, refusedTerms };
 }
 
-/** WHY: names each served version, so a week cached from older versions is dropped when one changes. */
 export function toServedKey(facts: SubjectFacts): string {
   if (facts.status !== "published") return facts.status;
   return [...facts.terms.map(({ term, version }) => `${toTermKey(term)}:${version}`), ...facts.refusedTerms.map((term) => `${toTermKey(term)}:refused`)].join(",");

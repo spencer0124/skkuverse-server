@@ -1,10 +1,3 @@
-/**
- * The GBIS seat rules: the poller calls only inside 7800's service window, 04:50 to 02:30 KST every day, so the
- * daily quota holds; a cached answer is served for at most 200 s after this server fetched it; a negative
- * remainSeatCnt is no information, never a seat count; resultCode 4 is GBIS's "no result"; and a data.go.kr refusal
- * of the key's spent daily quota is told apart, in the gateway's XML or JSON envelope; and any gateway refusal is read as
- * its returnReasonCode and message, errMsg unless it is the generic SERVICE ERROR, else returnAuthMsg.
- */
 import { isFreshSeats, isInServiceWindow, isNoResult, isQuotaExceeded, toGatewayRefusal, toSeatsLeft } from "./bus-realtime-gbis.rules";
 
 describe("isInServiceWindow", () => {
@@ -21,12 +14,10 @@ describe("isInServiceWindow", () => {
     ["02:31 KST", "2026-10-24T17:31:00Z", false],
     ["03:00 KST", "2026-10-24T18:00:00Z", false],
   ])("at %s answers %s", (_label, at, expected) => {
-    // Act & Assert
     expect(isInServiceWindow(new Date(at))).toBe(expected);
   });
 
   it("reads the clock in KST, not UTC: 17:30Z is 02:30 KST, closed, though 17:30 UTC would be inside", () => {
-    // Act & Assert
     expect(isInServiceWindow(new Date("2026-10-19T17:30:00Z"))).toBe(false);
     expect(isInServiceWindow(new Date("2026-10-19T07:30:00Z"))).toBe(true);
   });
@@ -44,7 +35,6 @@ describe("isFreshSeats", () => {
     ["a millisecond past 200 s", 200_001, false],
     ["a minute before it was fetched (another host's clock)", -60_000, true],
   ])("is %s fresh: %s", (_label, ageMs, expected) => {
-    // Act & Assert
     expect(isFreshSeats(checkedAt, after(ageMs))).toBe(expected);
   });
 });
@@ -56,7 +46,6 @@ describe("toSeatsLeft", () => {
     [1, 1],
     [70, 70],
   ])("serves remainSeatCnt %s as %s", (remainSeatCnt, expected) => {
-    // Act & Assert
     expect(toSeatsLeft(remainSeatCnt)).toBe(expected);
   });
 });
@@ -68,7 +57,6 @@ describe("isNoResult", () => {
     [4, true],
     [5, false],
   ])("resultCode %s: %s", (resultCode, expected) => {
-    // Act & Assert
     expect(isNoResult(resultCode)).toBe(expected);
   });
 });
@@ -91,7 +79,6 @@ describe("toGatewayRefusal", () => {
     ["an HTML page", "<html>404</html>", null],
     ["nothing", undefined, null],
   ])("reads %s", (_label, body, expected) => {
-    // Act & Assert
     expect(toGatewayRefusal(body)).toEqual(expected);
   });
 });
@@ -109,7 +96,6 @@ describe("isQuotaExceeded", () => {
     ["GBIS's own answer", { response: { msgHeader: { resultCode: 0 }, msgBody: { busLocationList: [] } } }, false],
     ["nothing", undefined, false],
   ])("%s: %s", (_label, body, expected) => {
-    // Act & Assert
     expect(isQuotaExceeded(body)).toBe(expected);
   });
 });

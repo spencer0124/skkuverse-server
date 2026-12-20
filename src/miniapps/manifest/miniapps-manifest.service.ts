@@ -29,14 +29,11 @@ export class MiniappsManifestService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: logs no failure itself; the poller registry reports the rejection, and a failed fetch writes nothing,
-  // so the origin's last good manifest stays stored.
   async refresh(origin: string): Promise<void> {
     const shell = await this.client.fetchShellFields(origin);
     await this.repository.upsertManifest(origin, shell, this.clock.now());
   }
 
-  // WHY: `{}` merges as no override: a manifest only restyles the shell, so a missing one never fails a detail.
   async shellFieldsFor(startUrl: string): Promise<Partial<ShellConfig>> {
     const origin = firstPartyOrigin(startUrl, FIRST_PARTY_MINIAPP_ORIGINS);
     if (!origin) return {};

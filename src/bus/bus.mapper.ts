@@ -12,7 +12,6 @@ export function toTopisAnswer(err: unknown): TopisAnswer {
 
 type LineStation = { name: string; stopId: string | null };
 
-/** WHY: each stop of the HSSC line named as its own stop page names it; a position with no stop keeps the line's name. */
 export function toCatalogNamedLine(line: readonly LineStation[], stops: ReadonlyArray<{ id: string; name: I18n }>, lang: SupportedLang): LineStation[] {
   return line.map(({ name, stopId }) => {
     if (stopId === null) return { name, stopId };

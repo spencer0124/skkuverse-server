@@ -19,19 +19,16 @@ export function toLegBasis(board: StopCall, alight: StopCall): StopCall["basis"]
 
 const timeMsOf = (call: StopCall): number => toBoardTime(call)?.getTime() ?? Number.NaN;
 
-// WHY: a vehicle with no seat left is skipped; unknown seats count as boardable, as 7800 seats no standing riders (ADR 0022, D7).
 function isCatchable({ board }: Departure, readyAtMs: number, { vehicles }: DepartureBoard): boolean {
   return timeMsOf(board) >= readyAtMs && (board.vehicleId === null || vehicles[board.vehicleId]?.seatsLeft !== 0);
 }
 
-// WHY: past the source's listed vehicles, the next one comes on average half a headway after the rider is ready (ADR 0022, D7).
 function toHeadwayDeparture({ continuation, departures }: DepartureBoard, readyAtMs: number): Departure | null {
   if (continuation.kind !== "headway" || (continuation.serviceEndsAt !== null && readyAtMs >= continuation.serviceEndsAt.getTime())) return null;
   const board: StopCall = { status: "unknown", ...NO_INSTANTS, expectedArrivalAt: new Date(readyAtMs + continuation.headwaySec * 500), basis: "estimate", ...UNKNOWN_RUN };
   return { lineId: departures[0]?.lineId ?? "", board, alight: null, observedAt: null };
 }
 
-// WHY: with no alight call from the door, the ride takes the dataset's minutes for its board's time of day, as an estimate of this server (ADR 0022, D5).
 function toAlight({ board, alight }: Departure, { rideMinutes, rideMinutesBands }: RideLeg, boardAt: Date): StopCall {
   if (alight) return alight;
   const minutes = rideMinutesBands?.[isKstRestDay(boardAt) ? "weekend" : "weekday"]?.filter((band) => band.from <= toKstTimeOfDay(boardAt)).at(-1)?.minutes ?? rideMinutes;
@@ -51,7 +48,6 @@ function toRide(leg: RideLeg, board: DepartureBoard, { arrivedAtMs, readyAtMs, n
   return { planned, boardAtMs, alightAtMs: toAlightTime(alight)?.getTime() ?? Number.NaN };
 }
 
-// WHY: the legs before the first ride start as late as the boarding allows, so the option says when to leave.
 function timedBack(steps: readonly PlannedStep[], leaveAtMs: number): PlannedStep[] {
   let atMs = leaveAtMs;
   return steps.map((step) => {
@@ -63,20 +59,17 @@ function timedBack(steps: readonly PlannedStep[], leaveAtMs: number): PlannedSte
 
 type FirstRide = { leaveAtMs: number; boardAtMs: number; nextServiceAt: Date | null };
 
-// WHY: a later ride's next first run is caught by boarding the first ride as much earlier, never before it runs again (ADR 0022, D7).
 function toChainNextServiceAt(first: FirstRide | null, endedNextAt: Date | null, readyAtMs: number): Date | null {
   if (first === null || endedNextAt === null) return endedNextAt;
   return new Date(Math.max(endedNextAt.getTime() - (readyAtMs - first.boardAtMs), first.nextServiceAt?.getTime() ?? 0));
 }
 
-// WHY: an estimated arrival may come this much later: by the estimate's error, and by half the headway for a ride boarded on one.
 function toArrivalUncertaintySec({ board, alight }: PlannedRide, { continuation }: DepartureBoard): number {
   if (toLegBasis(board, alight) !== "estimate") return 0;
   const headwaySec = continuation.kind === "headway" && board.runId === null && board.vehicleId === null ? continuation.headwaySec : 0;
   return ESTIMATE_UNCERTAINTY_SEC + headwaySec / 2;
 }
 
-// WHY: a named run's estimated board may come early by its error; a headway names no run to miss, a first ride no ride before it.
 function toConnectionWarnings({ board, waitSec }: PlannedRide, arrivingUncertaintySec: number | null, legIndex: number): PlannedWarning[] {
   if (arrivingUncertaintySec === null) return [];
   const isNamedEstimate = board.basis === "estimate" && (board.runId !== null || board.vehicleId !== null);
@@ -85,13 +78,11 @@ function toConnectionWarnings({ board, waitSec }: PlannedRide, arrivingUncertain
   return codes.map((code) => ({ code, legIndex }));
 }
 
-// WHY: an option whose next run falls later in this service day has not started; one whose next run is in another, or unknown, has ended.
 function toNoService(nextServiceAt: Date | null, now: Date): PlannedOption {
   const [nextDate, nowDate] = [nextServiceAt, now].map((at) => at && toKstDate(new Date(at.getTime() - SERVICE_DAY_START_MS)));
   return { status: "notRunning", reason: nextDate !== null && nextDate === nowDate ? "notStarted" : "ended", nextServiceAt };
 }
 
-/** WHY: each ride boards the first run catchable a catch margin after the legs before it (ADR 0022, D5 and D7). */
 export function planOption(option: JourneyOption, { now, catchMarginSec, lineById, boards }: PlanContext): PlannedOption {
   const [marginMs, legs, warnings]: [number, PlannedLeg[], PlannedWarning[]] = [catchMarginSec * 1000, [], []];
   let atMs = now.getTime();
@@ -120,7 +111,6 @@ export function planOption(option: JourneyOption, { now, catchMarginSec, lineByI
   return { status: "running", leaveAt: new Date(first === null ? now.getTime() : first.leaveAtMs), arriveAt: new Date(atMs), legs, warnings };
 }
 
-/** WHY: no "fastest" flag: running options by arrival, data order breaking a tie, then the rest in data order (ADR 0022, D7). */
 export function toOptionOrder(options: readonly PlannedOption[]): number[] {
   const arrivals = options.map((option) => (option.status === "running" ? option.arriveAt.getTime() : Number.POSITIVE_INFINITY));
   const arrivalAt = (index: number): number => arrivals[index] ?? Number.POSITIVE_INFINITY;

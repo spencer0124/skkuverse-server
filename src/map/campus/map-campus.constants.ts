@@ -1,20 +1,15 @@
 import type { Campus } from "../../building/building.types";
 import type { BaseLayerId } from "../map.types";
 
-// WHY: typed against the catalogue: the app matches `layerId` to a /map/config layer, and a rename on one side draws nothing.
 export const LAYER_NUMBERS: BaseLayerId = "building_numbers";
 export const LAYER_LABELS: BaseLayerId = "building_labels";
 
-// WHY: a day: buildings change when the university renames one, never during a session.
 export const CAMPUS_CACHE_CONTROL = "public, max-age=86400";
 
-// WHY: the 12-building fallback is never cached: a brief empty read would otherwise pin it for a day.
 export const DEGRADED_CACHE_CONTROL = "no-store";
 
-// WHY: projected on every request from cached shapes, so a bad set is reported hourly, not per request.
 export const SHAPES_SKIPPED_LOG_INTERVAL_MS = 60 * 60_000;
 
-/** WHY: a last resort, so an empty buildings collection still draws a recognisable campus. */
 export const FALLBACK_MARKERS: ReadonlyArray<{ id: string; code: string; name: string; campus: Campus; lat: number; lng: number }> = [
   { id: "hssc_1", code: "1", name: "수선관", campus: "hssc", lat: 37.587361, lng: 126.994479 },
   { id: "hssc_2", code: "2", name: "양현재", campus: "hssc", lat: 37.587441, lng: 126.990506 },

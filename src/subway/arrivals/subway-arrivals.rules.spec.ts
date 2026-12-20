@@ -1,13 +1,3 @@
-/**
- * The arrivals route's lookups and decisions: a station is found by its slug
- * with its platforms, and a previous or next platform named in every language
- * (a served one by its station's name).
- * A call's stops away (ADR 0022, D2) counts the stations with a stop before this one, plus one: 1 approaching
- * and 0 standing here, i + 2 approaching the upstream platform at index i and i + 1 standing at or leaving it,
- * leaving out the platforms the train's row passes, and null beyond the upstream platforms.
- * A call's status: arriving when approaching or standing at this platform, enRoute when seen at an upstream
- * platform, scheduled when only the timetable knows it and nothing has seen it, and unknown otherwise.
- */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { SubwayPlatform } from "../subway.types";
 import { findPlatformName, findSubwayStation, toCallStatus, toCallStopsAway } from "./subway-arrivals.rules";
@@ -25,20 +15,16 @@ describe("findSubwayStation", () => {
     ["yangjae", ["S1-3-332", "DX-D1-4308"], "양재", { ko: "양재", en: "Yangjae", zh: "良才" }],
     ["gwanggyo-jungang", ["DX-D1-4318"], "광교중앙", { ko: "광교중앙", en: "Gwanggyojungang", zh: "光教中央" }],
   ])("finds %s with its platforms, its Seoul name and its names", (slug, platformIds, seoulName, name) => {
-    // Act
     const station = findSubwayStation(slug, REGISTRY);
 
-    // Assert
     expect(station?.platforms.map((platform) => platform.id)).toEqual(platformIds);
     expect(station?.seoulName).toBe(seoulName);
     expect(station?.name).toEqual(name);
   });
 
   it.each(["S1-4-420", "KR-1-P153", "Hyehwa", "seoul", ""])("finds no station for %j", (slug) => {
-    // Act
     const station = findSubwayStation(slug, REGISTRY);
 
-    // Assert
     expect(station).toBeNull();
   });
 });
@@ -77,19 +63,16 @@ describe("findPlatformName", () => {
     ["DX-D1-4308", { ko: "양재", en: "Yangjae", zh: "良才" }],
     ["KR-1-P151", { ko: "당정", en: "Dangjeong", zh: "堂井" }],
   ])("names %s in every language", (platformId, name) => {
-    // Act & Assert
     expect(findPlatformName(platformId, REGISTRY)).toEqual(name);
   });
 
   it.each(["S1-2-212", "S1-4-499"])("finds no name for %s, which is neither a named neighbor nor served", (platformId) => {
-    // Act & Assert
     expect(findPlatformName(platformId, REGISTRY)).toBeNull();
   });
 });
 
-describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
+describe("ADR 0022 D2: toCallStopsAway, the call's stops away", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
-  // WHY: Sungkyunkwan Univ. down's upstream platforms, nearest first: Uiwang, Dangjeong, Gunpo.
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });
 
@@ -106,7 +89,6 @@ describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
     ["at 금정, beyond the upstream platforms", at("KR-1-P149", "departed"), null],
     ["at 화서, after the served platform", at("KR-1-P154", "arrived"), null],
   ] as const)("counts a local %s as %p", (_label, position, stopsAway) => {
-    // Act & Assert
     expect(toCallStopsAway(DOWN, "KR-1-P153", { position, passedPlatformIds: [] })).toBe(stopsAway);
   });
 
@@ -116,24 +98,20 @@ describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
     ["leaving 당정, which it passes", at("KR-1-P151", "departed"), ["KR-1-P151"], 2],
     ["approaching 군포, with 의왕 and 당정 passed", at("KR-1-P150", "approaching"), ["KR-1-P152", "KR-1-P151"], 2],
   ] as const)("does not count the platforms an express's row passes: %s is %p", (_label, position, passedPlatformIds, stopsAway) => {
-    // Act & Assert
     expect(toCallStopsAway(DOWN, "KR-1-P153", { position, passedPlatformIds })).toBe(stopsAway);
   });
 
   it("counts every upstream platform for a document written before the poller stored the passes", () => {
-    // Act & Assert
     expect(toCallStopsAway(DOWN, "KR-1-P153", { position: at("KR-1-P150", "approaching") })).toBe(4);
   });
 
   it("knows nothing of a train nothing has reported", () => {
-    // Act & Assert
     expect(toCallStopsAway(DOWN, "KR-1-P153", { position: null, passedPlatformIds: [] })).toBeNull();
   });
 });
 
-describe("toCallStatus", () => {
+describe("ADR 0022 D2: toCallStatus", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
-  // WHY: Sungkyunkwan Univ. down's upstream platforms, nearest first: Uiwang, Dangjeong, Gunpo.
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });
 
@@ -151,7 +129,6 @@ describe("toCallStatus", () => {
     ["unseen, with a countdown", null, "live", "unknown"],
     ["unseen, with an estimate", null, "estimated", "unknown"],
   ] as const)("reads a train %s as %s", (_label, position, source, status) => {
-    // Act & Assert
     expect(toCallStatus(DOWN, "KR-1-P153", { position, source })).toBe(status);
   });
 });

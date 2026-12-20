@@ -1,6 +1,5 @@
 import type { LogThrottle } from "./log-throttle.types";
 
-// WHY: keys are config-sized, never per user, so this is a backstop, not a cache size.
 const MAX_KEYS = 1000;
 
 export function createLogThrottle(intervalMs: number, now: () => number = Date.now): LogThrottle {

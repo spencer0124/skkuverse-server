@@ -7,8 +7,6 @@ import { toQuotaRefusal } from "./miniapps-notifications.rules";
 import { MiniappsNotificationsService } from "./miniapps-notifications.service";
 import type { MiniAppNotificationHistory, SendOutcome } from "./miniapps-notifications.wire";
 
-// SEE: docs/reference/miniapps-api.md ("5.4 Signed calls") — a mini app's backend, signing each call; under the
-// general limiter MiniappsModule binds on /miniapps. History is not GET :id/notifications, the public feed.
 @Controller("miniapps")
 export class MiniappsNotificationsController {
   constructor(
@@ -16,8 +14,6 @@ export class MiniappsNotificationsController {
     private readonly notifications: MiniappsNotificationsService,
   ) {}
 
-  // WHY: set before the read, so a failed read's 500 is never stored either. A GET signs the hash of no bytes, so its
-  // raw body is not kept.
   @Get(":id/notifications/history")
   async history(@Param("id") id: string, @Req() req: Request): Promise<MiniAppNotificationHistory> {
     await this.senders.authorize({ senderId: id, scope: "push.history", request: toPerimeterRequest(req), rawBody: undefined });
@@ -25,8 +21,6 @@ export class MiniappsNotificationsController {
     return this.notifications.history(id);
   }
 
-  // WHY: 200, not Nest's 201 for a POST: a send repeated under its Idempotency-Key answers the first one's outcome
-  // and creates nothing.
   @Post(":id/notifications")
   @HttpCode(200)
   async send(@Param("id") id: string, @Body() body: Record<string, unknown> | undefined, @Req() req: Request): Promise<SendOutcome> {

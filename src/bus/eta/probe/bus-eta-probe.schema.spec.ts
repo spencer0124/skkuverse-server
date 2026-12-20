@@ -1,7 +1,3 @@
-/**
- * The TOPIS bus position answer: the captured list and each captured bus pass, with numbers and the KST GPS time
- * parsed, and a bus missing any field fails at that field.
- */
 import fs from "fs";
 import path from "path";
 import { topisPosition, topisPositionList } from "./bus-eta-probe.schema";
@@ -13,10 +9,8 @@ const capturedBus = (): Record<string, unknown> => ({ ...CAPTURED.msgBody.itemLi
 
 describe("topisPosition", () => {
   it("parses a captured bus: numbers from strings, and dataTm as KST wall time", () => {
-    // Act
     const parsed = topisPosition.parse(capturedBus());
 
-    // Assert
     expect(parsed).toEqual({
       vehId: "228000155",
       gpsX: 127.215442,
@@ -27,22 +21,17 @@ describe("topisPosition", () => {
   });
 
   it("passes every captured bus", () => {
-    // Act
     const results = CAPTURED.msgBody.itemList.map((bus) => topisPosition.safeParse(bus).success);
 
-    // Assert
     expect(results).toEqual([true, true, true]);
   });
 
   it.each(Object.keys(topisPosition.shape))("fails a bus without %s at that field", (field) => {
-    // Arrange
     const bus = capturedBus();
     delete bus[field];
 
-    // Act
     const result = topisPosition.safeParse(bus);
 
-    // Assert
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([[field]]);
   });
 
@@ -52,13 +41,10 @@ describe("topisPosition", () => {
     ["gpsX", ""],
     ["sectOrd", "6.5"],
   ])("fails %s %j", (field, value) => {
-    // Arrange
     const bus = { ...capturedBus(), [field]: value };
 
-    // Act
     const result = topisPosition.safeParse(bus);
 
-    // Assert
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([[field]]);
   });
 });
@@ -69,15 +55,12 @@ describe("topisPositionList", () => {
     ["no result, with itemList null", { msgHeader: { headerCd: "4" }, msgBody: { itemList: null } }],
     ["one bus as an object, not a list", { msgHeader: { headerCd: "0" }, msgBody: { itemList: capturedBus() } }],
   ])("passes %s", (_case, body) => {
-    // Act & Assert
     expect(topisPositionList.safeParse(body).success).toBe(true);
   });
 
   it("fails an answer with no header code", () => {
-    // Act
     const result = topisPositionList.safeParse({ msgBody: { itemList: [] } });
 
-    // Assert
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([["msgHeader"]]);
   });
 });

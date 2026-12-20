@@ -1,50 +1,4 @@
-/**
- * Every Mongo read in a `*.repository.ts` is bounded or cached (ADR 0010, D2).
- * An unbounded hot read is a cost and an outage risk at once.
- *
- * A read is a call to `find`, `findOne`, `aggregate`, `countDocuments`,
- * `estimatedDocumentCount` or `distinct`. It is:
- *
- *   - bounded when its options object literal has a `maxTimeMS` property, or
- *     a `.maxTimeMS(...)` call follows it in the cursor chain;
- *   - cached when it sits inside a `createCachedLoader(...)` call, or inside a
- *     method or function that the loader's `load` callback calls
- *     (`load: () => this.loadAll()`, `load: loadAll`).
- *
- * `maxTimeMS: 0` means no limit, so it does not count.
- *
- * `find`/`findOne` whose first argument is a function are Array methods, not
- * reads. The check is syntactic: an options object passed through a variable
- * does not count, so write the literal at the call.
- *
- * Data written outside src/ is parsed where it is read (ADR 0010, D2;
- * `.claude/rules/architecture.md`). A document type is written outside src/
- * when a repository reads it and no `src/` repository creates a document of
- * it: no `insertOne` or `insertMany`, and no write whose arguments, or the
- * locals they name, hold `upsert: true`. A type src/ only updates stays
- * written outside src/, as the push fields the dispatch stamps on a crawler
- * notice leave `NoticeDoc` the crawler's. An upsert the check cannot see
- * leaves its type checked, so a miss fails loudly rather than switching the
- * check off. A read that D2 types instead of parsing is a reasoned entry in
- * `exemptions/repository-reads.json`.
- * In a module scope a repository opens a collection only in a private
- * accessor declared to return `Collection<Type>` whose whole body returns
- * `mongoCollection(…)`. A repository read of a collection of that type
- * (`this.<accessor>().find(…)`, or through a local `const` assigned from the
- * accessor) must:
- *
- *   - pass a `projection` of at least one included field in its options
- *     object literal (written there, a top-level `const` it names, or a
- *     `const` a `.query` file exports, which a fake can share), so it loads
- *     only what the flow uses; and
- *   - parse the read's result through a schema imported from a `.schema` file
- *     (`parseEach(docs, schema, …)`, `schema.parse(…)`, `schema.safeParse(…)`):
- *     the read itself or the local it is assigned to, in the member that
- *     reads, or handed to a member that parses its parameter.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
+// MongoDB reads `maxTimeMS: 0` as no limit, so it does not bound a read.
 import ts from "typescript";
 import {
   MONGO_READ_OPTIONS_ARG,
@@ -86,7 +40,6 @@ function hasMaxTimeMs(arg: ts.Expression | undefined): boolean {
   );
 }
 
-/** `.find(...).sort(...).maxTimeMS(n)`: walk up the cursor chain. */
 function chainedMaxTimeMs(call: ts.CallExpression): boolean {
   let node: ts.Node = call;
   while (ts.isPropertyAccessExpression(node.parent) && ts.isCallExpression(node.parent.parent)) {
@@ -120,10 +73,6 @@ function insideLoader(node: ts.Node): boolean {
   return false;
 }
 
-/**
- * Violations as `<file>: <enclosing method> <read>` (`#2`, `#3` for repeats), so
- * an allowlist entry survives edits that move lines.
- */
 export function unboundedReads(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
   const loaderNames = new Set<string>();
@@ -131,7 +80,6 @@ export function unboundedReads(file: string, source: string): string[] {
 
   const visit = (node: ts.Node): void => {
     if (isLoaderCall(node)) {
-      // Only what `load` runs: its callees (`this.loadAll()`), or the function it names.
       const options = node.arguments[0];
       const load =
         options && ts.isObjectLiteralExpression(options)
@@ -186,7 +134,6 @@ function schemaImports(sf: ts.SourceFile): Set<string> {
   return new Set(importsOf(sf).filter((i) => !i.isType && i.specifier.endsWith(".schema")).map((i) => i.local));
 }
 
-/** The node an initializer or argument stands for: the top-level `const` an identifier names, else itself. */
 function resolveLocalConst(e: ts.Expression, sf: ts.SourceFile): ts.Expression {
   const n = skipOuter(e);
   if (!ts.isIdentifier(n)) return n;
@@ -207,7 +154,6 @@ const readIfPresent: ModuleReader = (file) => {
   }
 };
 
-/** The initializer of the `const` an identifier imports from a `.query` file, when that file exports one. */
 function resolveQueryConst(n: ts.Identifier, sf: ts.SourceFile, readModule: ModuleReader): ts.Expression | undefined {
   const imported = importsOf(sf).find((i) => i.local === n.text && i.specifier.endsWith(".query"));
   if (imported === undefined) return undefined;
@@ -218,7 +164,6 @@ function resolveQueryConst(n: ts.Identifier, sf: ts.SourceFile, readModule: Modu
   return ts.isIdentifier(resolved) ? undefined : resolved;
 }
 
-/** An inclusion projection of at least one field: `projection: { a: 1 }`, a top-level `const` holding one, or one a `.query` exports. */
 function hasProjection(arg: ts.Expression | undefined, sf: ts.SourceFile, readModule: ModuleReader): boolean {
   if (arg === undefined || !ts.isObjectLiteralExpression(skipOuter(arg))) return false;
   const options = skipOuter(arg) as ts.ObjectLiteralExpression;
@@ -235,7 +180,6 @@ function hasProjection(arg: ts.Expression | undefined, sf: ts.SourceFile, readMo
   });
 }
 
-/** `Collection<T>` accessors of a class: the accessor's name → `T`. */
 function collectionAccessors(cls: ts.ClassDeclaration, sf: ts.SourceFile): Map<string, string> {
   const out = new Map<string, string>();
   for (const m of cls.members) {
@@ -248,7 +192,6 @@ function collectionAccessors(cls: ts.ClassDeclaration, sf: ts.SourceFile): Map<s
   return out;
 }
 
-/** The document type a receiver is: `this.<accessor>()`, or a local `const` assigned from one in `member`. */
 function receiverType(receiver: ts.Expression, accessors: ReadonlyMap<string, string>, member: ts.Node): string | undefined {
   const r = skipOuter(receiver);
   if (ts.isCallExpression(r) && ts.isPropertyAccessExpression(r.expression) && r.expression.expression.kind === ts.SyntaxKind.ThisKeyword) {
@@ -267,7 +210,6 @@ interface CollectionCall {
   type: string;
 }
 
-/** Every driver call on a `Collection<T>` of a repository source's classes, with the member it sits in. */
 function collectionCalls(sf: ts.SourceFile): Array<{ cls: ts.ClassDeclaration; calls: CollectionCall[] }> {
   return sf.statements.filter(ts.isClassDeclaration).map((cls) => {
     const accessors = collectionAccessors(cls, sf);
@@ -289,13 +231,11 @@ const INSERTS: ReadonlySet<string> = new Set(["insertOne", "insertMany"]);
 const isUpsertFlag = (n: ts.Node): boolean =>
   ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && n.name.text === "upsert" && n.initializer.kind === ts.SyntaxKind.TrueKeyword;
 
-/** An insert, or a write whose arguments, or the locals they name, hold `upsert: true`. */
 function createsDocuments(c: CollectionCall): boolean {
   if (INSERTS.has(c.method)) return true;
   return MONGO_WRITES.has(c.method) && c.call.arguments.some((a) => derivesFrom(a, isUpsertFlag, c.memberNode));
 }
 
-/** The document types a repository source reads, and those it creates a document of. */
 export function collectionUse(file: string, source: string): { reads: Set<string>; creates: Set<string> } {
   const reads = new Set<string>();
   const creates = new Set<string>();
@@ -308,7 +248,6 @@ export function collectionUse(file: string, source: string): { reads: Set<string
   return { reads, creates };
 }
 
-/** The document types a repository reads and no `src/` repository creates a document of: written outside src/. */
 export function externallyWrittenTypes(repositories: ReadonlyMap<string, string>): Set<string> {
   const reads = new Set<string>();
   const creates = new Set<string>();
@@ -320,7 +259,6 @@ export function externallyWrittenTypes(repositories: ReadonlyMap<string, string>
   return new Set([...reads].filter((t) => !creates.has(t)));
 }
 
-/** `<file>: <member> mongoCollection outside a Collection<T> accessor` for each collection a repository opens any other way. */
 export function collectionAccessorViolations(file: string, source: string): string[] {
   const sf = parseSource(file, source);
   return collect(sf, ts.isCallExpression)
@@ -342,10 +280,6 @@ export function collectionAccessorViolations(file: string, source: string): stri
     });
 }
 
-/**
- * Whether `arg` comes from what `isSource` accepts: it holds it, or it names a local assigned from such an
- * expression, or a callback parameter of a call on one (`docs.map((d) => schema.parse(d))`).
- */
 function derivesFrom(arg: ts.Expression, isSource: (n: ts.Node) => boolean, member: ts.Node, depth = 0): boolean {
   if (depth > 8) return false;
   if (isSource(arg) || collect(arg, (x): x is ts.Node => isSource(x)).length > 0) return true;
@@ -362,7 +296,6 @@ function derivesFrom(arg: ts.Expression, isSource: (n: ts.Node) => boolean, memb
   );
 }
 
-/** The parse calls in a node: `parseEach(x, schema, …)` → x, `schema.parse(x)` → x. */
 function parsedArguments(node: ts.Node, schemas: ReadonlySet<string>): ts.Expression[] {
   return collect(node, ts.isCallExpression).flatMap((n) => {
     const callee = n.expression;
@@ -373,7 +306,6 @@ function parsedArguments(node: ts.Node, schemas: ReadonlySet<string>): ts.Expres
   });
 }
 
-/** `<file>: <member> <read> of <Type>: no projection` / `: no .schema parse`, for each read of an externally written type. */
 export function externalReadViolations(
   file: string,
   source: string,
@@ -422,7 +354,7 @@ export function externalReadViolations(
   return out;
 }
 
-describe("external read rule applies as specified", () => {
+describe("ADR 0010 D2: external read rule applies as specified", () => {
   const REPOSITORY = `
 import { placeDoc } from "./x.schema";
 import { parseEach } from "../shared/zod-list.util";
@@ -448,10 +380,8 @@ export class XRepository {
 }`;
 
   it("passes a projected read parsed in its member or a member it calls, and leaves other types alone", () => {
-    // Act
     const violations = externalReadViolations("src/x/x.repository.ts", REPOSITORY, new Set(["PlaceDoc"]));
 
-    // Assert
     expect(violations).toEqual([
       "src/x/x.repository.ts: findUnprojected findOne of PlaceDoc: no projection",
       "src/x/x.repository.ts: listUnparsed find of PlaceDoc: no .schema parse",
@@ -459,18 +389,15 @@ export class XRepository {
   });
 
   it("does not count a parse through a schema that no .schema file exports", () => {
-    // Arrange
     const source = REPOSITORY.replace('import { placeDoc } from "./x.schema";', 'import { placeDoc } from "./x.wire";');
 
-    // Act
     const violations = externalReadViolations("src/x/x.repository.ts", source, new Set(["PlaceDoc"]));
 
-    // Assert
     expect(violations.filter((v) => v.endsWith("no .schema parse"))).toHaveLength(4);
   });
 });
 
-describe("repository read rule applies as specified", () => {
+describe("ADR 0010 D2: repository read rule applies as specified", () => {
   const FIXTURE = `
 import { createCachedLoader } from "../infra/cached-loader";
 import { HOT_READ_MAX_TIME_MS } from "../infra/db";
@@ -544,7 +471,7 @@ export class R {
   });
 });
 
-describe("repository reads", () => {
+describe("ADR 0010 D2: repository reads", () => {
   it("are bounded by maxTimeMS or served through createCachedLoader", () => {
     expectAllowlisted(
       "repository-reads",
@@ -555,7 +482,7 @@ describe("repository reads", () => {
   });
 });
 
-describe("external read rule reads every shape of a read (PR 229)", () => {
+describe("ADR 0010 D2: external read rule reads every shape of a read (PR 229)", () => {
   const T = new Set(["PlaceDoc"]);
   const repository = (body: string): string => `
 import { placeDoc } from "./x.schema";
@@ -570,7 +497,6 @@ ${body}
     ["an exclusion projection", "async listOut() { return placeDoc.parse(await this.places().findOne({}, { projection: { a: 0 }, maxTimeMS: 1 })); }", ["listOut findOne of PlaceDoc: no projection"]],
     ["a parse of something other than the read", "async listOther() { placeDoc.safeParse({}); return this.places().find({}, { projection: { a: 1 }, maxTimeMS: 1 }).toArray(); }", ["listOther find of PlaceDoc: no .schema parse"]],
   ])("flags %s", (_case, body, problems) => {
-    // Act & Assert
     expect(externalReadViolations("src/x/x.repository.ts", repository(body), T)).toEqual(problems.map((p) => `src/x/x.repository.ts: ${p}`));
   });
 
@@ -579,30 +505,24 @@ ${body}
     ["a projection held in a top-level const", "async list() { const docs = await this.places().find({}, { projection: FIELDS, maxTimeMS: 1 }).toArray(); return parseEach(docs, placeDoc, String); }"],
     ["a parse in a member the read is handed to", "async list() { const docs = await this.places().find({}, { projection: { a: 1 }, maxTimeMS: 1 }).toArray(); return this.parseAll(docs); }\n  private parseAll(docs: unknown[]) { return docs.map((d) => placeDoc.parse(d)); }"],
   ])("passes %s", (_case, body) => {
-    // Arrange
     const source = `const FIELDS = { a: 1 } as const;\n${repository(body)}`;
 
-    // Act & Assert
     expect(externalReadViolations("src/x/x.repository.ts", source, T)).toEqual([]);
   });
 
   it("passes a projection a sibling .query file exports, and flags one it cannot find there", () => {
-    // Arrange
     const body = "async list() { const docs = await this.places().find({}, { projection: X_FIELDS, maxTimeMS: 1 }).toArray(); return parseEach(docs, placeDoc, String); }";
     const source = `import { X_FIELDS } from "./x.query";\n${repository(body)}`;
     const queries = new Map([["src/x/x.query.ts", "export const X_FIELDS = { a: 1 } as const;"]]);
 
-    // Act
     const found = externalReadViolations("src/x/x.repository.ts", source, T, (f) => queries.get(f));
     const missing = externalReadViolations("src/x/x.repository.ts", source, T, () => undefined);
 
-    // Assert
     expect(found).toEqual([]);
     expect(missing).toEqual(["src/x/x.repository.ts: list find of PlaceDoc: no projection"]);
   });
 
   it("flags a collection opened anywhere but a private Collection<T> accessor", () => {
-    // Arrange
     const source = `
 export class XRepository {
   listInline() { return mongoCollection<PlaceDoc>("db", "p").find({}, { maxTimeMS: 1 }).toArray(); }
@@ -611,7 +531,6 @@ export class XRepository {
   private typed(): Collection<PlaceDoc> { return mongoCollection<PlaceDoc>("db", "places"); }
 }`;
 
-    // Act & Assert
     expect(collectionAccessorViolations("src/x/x.repository.ts", source)).toEqual([
       "src/x/x.repository.ts: listInline mongoCollection outside a Collection<T> accessor",
       "src/x/x.repository.ts: untyped mongoCollection outside a Collection<T> accessor",
@@ -621,9 +540,8 @@ export class XRepository {
 
 });
 
-describe("external read rule finds the types written outside src/", () => {
+describe("ADR 0010 D2: external read rule finds the types written outside src/", () => {
   it("counts a type as written outside src/ when src/ reads it and no repository creates a document of it", () => {
-    // Arrange
     const repositories = new Map([
       [
         "src/x/x.repository.ts",
@@ -658,17 +576,14 @@ describe("external read rule finds the types written outside src/", () => {
       ],
     ]);
 
-    // Act
     const external = externallyWrittenTypes(repositories);
 
-    // Assert
     expect([...external].sort()).toEqual(["NoticeDoc", "PlaceDoc"]);
   });
 });
 
-describe("external read rule checks a type src/ only updates (PR 249 F9)", () => {
+describe("ADR 0010 D2: external read rule checks a type src/ only updates (PR 249 F9)", () => {
   it("asks the projection and the parse of a read whose type src/ stamps but never creates", () => {
-    // Arrange
     const source = `
 export class XRepository {
   list() { return this.notices().find({}, { maxTimeMS: 1 }).toArray(); }
@@ -677,10 +592,8 @@ export class XRepository {
 }`;
     const external = externallyWrittenTypes(new Map([["src/x/x.repository.ts", source]]));
 
-    // Act
     const violations = externalReadViolations("src/x/x.repository.ts", source, external);
 
-    // Assert
     expect(violations).toEqual([
       "src/x/x.repository.ts: list find of NoticeDoc: no projection",
       "src/x/x.repository.ts: list find of NoticeDoc: no .schema parse",
@@ -688,24 +601,19 @@ export class XRepository {
   });
 });
 
-describe("repository reads of documents written outside src/", () => {
+describe("ADR 0010 D2: repository reads of documents written outside src/", () => {
   it("open collections only through a private Collection<T> accessor, in the module scopes", () => {
-    // Arrange
     const files = sourceFiles().filter((f) => f.endsWith(".repository.ts") && moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act & Assert
     expect(files.flatMap((f) => collectionAccessorViolations(f, readSource(f)))).toEqual([]);
   });
 
   it("project and parse through a .schema", () => {
-    // Arrange
     const repositories = new Map(sourceFiles().filter((f) => f.endsWith(".repository.ts")).map((f) => [f, readSource(f)]));
     const externalTypes = externallyWrittenTypes(repositories);
 
-    // Act
     const violations = [...repositories].flatMap(([f, source]) => externalReadViolations(f, source, externalTypes));
 
-    // Assert
     expectExempted("repository-reads", violations);
   });
 });

@@ -1,14 +1,3 @@
-/**
- * The accuracy history's decisions: a horizon is
- * recorded on the tick the served lead time first falls to or below it, never
- * for a train first seen inside it; an observed arrival is an arrived row at its
- * time or an approaching row 30 s on (the approach lead), never a
- * departure; the error is the predicted instant minus the observed one; and a
- * record is unresolved once its predicted arrival is 30 minutes past. A record
- * is written open, and only a row first seen at a later tick than the one that
- * made it resolves it, never the row it was predicted from (F6), within those
- * 30 minutes; an arrived row also replaces an approaching row's resolution.
- */
 import { isResolvableBy, toCrossedHorizons, toErrorSec, toObservedArrivalAt, toPredictionDoc, toUnresolvedCutoff } from "./subway-history.rules";
 import type { PredictionMade } from "./subway-history.types";
 
@@ -27,18 +16,14 @@ describe("toCrossedHorizons", () => {
     ["a train first seen 2 min out", undefined, 2 * MIN, []],
     ["a train first seen 12 min out", undefined, 12 * MIN, []],
   ])("records the horizons crossed from %s", (_label, previousLeadMs, leadMs, horizons) => {
-    // Act & Assert
     expect(toCrossedHorizons(previousLeadMs, leadMs)).toEqual(horizons);
   });
 
   it("gives a train first seen 2 min out only its 1-minute horizon over the following ticks", () => {
-    // Arrange
     const leads = [120_000, 90_000, 61_000, 59_000, 30_000];
 
-    // Act
     const crossed = leads.flatMap((leadMs, index) => toCrossedHorizons(index === 0 ? undefined : leads[index - 1], leadMs));
 
-    // Assert
     expect(crossed).toEqual([1]);
   });
 });
@@ -49,7 +34,6 @@ describe("toObservedArrivalAt", () => {
     ["approaching", "21:05:20", at("21:05:50")],
     ["departed", "21:06:20", null],
   ] as const)("reads a %s row at %s", (state, kst, observedAt) => {
-    // Act & Assert
     expect(toObservedArrivalAt({ state, stateChangedAt: at(kst) })).toEqual(observedAt);
   });
 });
@@ -61,17 +45,14 @@ describe("toErrorSec", () => {
     ["on time", at("21:05:50"), at("21:05:50"), 0],
     ["a crawl time 250 ms past the second", at("21:05:30"), new Date(at("21:05:50").getTime() + 250), -20.25],
   ])("is the error for %s", (_label, predictedAt, observedAt, errorSec) => {
-    // Act & Assert
     expect(toErrorSec(predictedAt, observedAt)).toBe(errorSec);
   });
 });
 
 describe("toUnresolvedCutoff", () => {
   it("leaves open a record predicted for exactly 30 minutes ago and marks one predicted a millisecond earlier", () => {
-    // Act
     const cutoff = toUnresolvedCutoff(at("21:35:30"));
 
-    // Assert
     expect(cutoff).toEqual(at("21:05:30"));
     expect(new Date(at("21:05:30").getTime() - 1) < cutoff).toBe(true);
   });
@@ -88,7 +69,6 @@ describe("toPredictionDoc", () => {
   };
 
   it("writes the prediction served then, open", () => {
-    // Act & Assert
     expect(toPredictionDoc(made)).toEqual({
       serviceDate: "2026-10-16",
       trainNo: "0692",
@@ -130,7 +110,6 @@ describe("isResolvableBy", () => {
     ["a record predicted exactly 30 minutes before the tick", true, "arrived", predictedAt(ms(seenAt, -30 * MIN))],
     ["a record predicted 30 minutes and a millisecond before the tick", false, "arrived", predictedAt(ms(seenAt, -30 * MIN - 1))],
   ] as const)("%s: resolvable %s", (_label, isResolvable, observedState, record) => {
-    // Act & Assert
     expect(isResolvableBy(record, { observedState }, seenAt)).toBe(isResolvable);
   });
 });

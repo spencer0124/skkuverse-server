@@ -1,41 +1,8 @@
-/**
- * The authoring reader: one JSON file → one `MapPlaceDoc` per place.
- *
- * Replaces a CSV reader for plots and a JSON reader for sessions. Those existed
- * because a place and its occupancy were two documents; they are one now, so the
- * join that used to happen at import time does not happen at all.
- *
- * JSON rather than a spreadsheet, for the reason the old sessions reader already
- * gave: `hours`, `fields` and `actions` are nested, and a CSV cell cannot carry
- * a list without inventing a separator to get wrong later.
- *
- * PURE. No Mongo, no clock, no filesystem — text in, documents out — so the
- * committed sheet can be parsed in a unit test and every rule pinned there.
- *
- * ## Failure posture
- *
- * Accumulates every error rather than throwing at the first, and names the exact
- * path in each. The caller aborts wholesale on a non-empty list: a partial
- * festival import is worse than none, because the missing half is invisible on
- * the map and nobody knows to look for it.
- */
-
 const ACTION_TYPES = ["content", "route", "webview", "external", "miniapp"];
 const STYLES = ["primary", "secondary"];
 
-// Shared with the campus sheet, so the two authoring files cannot disagree
-// about what a valid ring is.
 const { asGeometry } = require("./geojson-geometry");
 
-/**
- * Keys that were meaningful in the OLD two-file format and would now be read as
- * nothing at all.
- *
- * Rejected by name rather than ignored. `days: [1, 2]` is the exact key the old
- * importer expanded into `-d1` and `-d2` documents — the duplication this format
- * exists to remove — so a pasted old-format file has to fail loudly rather than
- * import each place once and silently lose its second day.
- */
 const RETIRED_PLACE_KEYS = {
   days: "a place is one document now — write one entry in `hours` per day",
   slot: "no longer read; the windows in `hours` say when a place is open",
@@ -56,9 +23,6 @@ const RETIRED_ROOT_KEYS = {
 };
 
 function asI18n(value, where, errors) {
-  // A bare string is Korean shorthand. The sheet is hand-typed and overwhelmingly
-  // Korean-only, so requiring {"ko": …} on every one of ~200 strings would be
-  // noise around the few that actually carry a translation.
   if (typeof value === "string") {
     if (value.trim() === "") {
       errors.push(`${where} must not be blank`);
@@ -92,9 +56,6 @@ function asInstant(value, where, errors) {
     return null;
   }
   const date = new Date(value);
-  // An Invalid Date round-trips into Mongo happily, and every comparison against
-  // it is false — so the place would simply never be open, with nothing anywhere
-  // saying why.
   if (!Number.isFinite(date.getTime())) {
     errors.push(`${where} "${value}" is not a parseable instant`);
     return null;
@@ -103,11 +64,6 @@ function asInstant(value, where, errors) {
 }
 
 function asHours(value, where, errors) {
-  // Absent means always open. That is the ONE meaning of an empty list, and the
-  // reason a window without a START is refused below: it would give `hours` a
-  // second way to say "no limit", which is exactly the ambiguity that used to
-  // force a `status` field to exist. A window without an END is different — the
-  // start still gates it — and means the end has not been announced.
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) {
     errors.push(`${where} must be an array of {startAt, endAt?, label?}`);
@@ -187,9 +143,6 @@ function asActions(value, where, errors, miniAppIds) {
       errors.push(`${at}.style must be one of [${STYLES.join(", ")}]`);
       return;
     }
-    // A mini-app target is checked here rather than left to the serve-time drop:
-    // a typo'd id would import clean and ship a sheet with the button silently
-    // missing, which nobody would know to look for.
     if (raw.actionType === "miniapp") {
       const target = parseMiniAppTarget(raw.actionValue);
       if (!target) {
@@ -208,11 +161,6 @@ function asActions(value, where, errors, miniAppIds) {
       id: raw.id,
       label,
       actionType: raw.actionType,
-      // Left EXACTLY as authored, root-relative included. Resolving a webview
-      // path needs WEBVIEW_ORIGIN, which is server config; an importer holding
-      // its own copy would disagree with the server the moment it changed, and
-      // the stored value would be a stale absolute URL nobody could see was
-      // wrong. `map-event-markers.data.ts` resolves at serve time instead.
       actionValue: raw.actionValue,
     };
     if (raw.style) action.style = raw.style;
@@ -221,37 +169,17 @@ function asActions(value, where, errors, miniAppIds) {
   return out;
 }
 
-// --- Place detail -----------------------------------------------------------
-//
-// The sheet body a tapped place opens (`src/map/event-details/map-event-details.wire.ts`).
-// STRICT, unlike the rest of this reader's tolerance for unknown keys: every
-// level refuses a key it does not know, because a misspelled optional key —
-// `captoin` — would otherwise import clean and render as nothing, which is the
-// silent failure the whole detail exists to end.
-//
-// The constants below are COPIES of server values, because scripts/ is plain
-// CommonJS and cannot import TypeScript. A parity test in
-// __tests__/nest/map/map-places-import.test.ts pins each to its source, and the
-// serve path re-checks every URL anyway, so drift can only ever drop a block.
-
-/** src/map/map.constants.ts PLACE_KINDS. */
 const PLACE_KINDS = ["pub", "booth", "promo", "foodTruck", "goods", "facility", "stage", "etc"];
-/** src/map/map.constants.ts PLACE_BLOCK_TYPES. */
 const BLOCK_TYPES = ["text", "list", "table", "image", "notice"];
-/** src/map/map.constants.ts PLACE_DETAIL_ACTION_TYPES. */
 const DETAIL_ACTION_TYPES = ["instagram", "link"];
-/** src/infra/origins.ts MEDIA_ORIGIN. */
 const MEDIA_ORIGIN = "https://media.skkuverse.com";
 
 const WHITESPACE_RE = /\s/;
-/** src/shared/link-target.constants.ts ABSOLUTE_HTTPS_RE. */
 const ABSOLUTE_HTTPS_RE = /^https:\/\/[^\s/\\\p{Cc}\p{Cf}][^\s\\\p{Cc}\p{Cf}]*$/u;
 const INSTAGRAM_HOSTS = ["instagram.com", "www.instagram.com"];
-/** Paths that are Instagram's own pages, not a username. */
 const INSTAGRAM_RESERVED_PATHS = ["accounts", "direct", "explore", "p", "reel", "reels", "stories"];
 const INSTAGRAM_MEDIA_KINDS = ["p", "reel", "reels"];
 
-/** Copy of src/infra/media-url.ts `isMediaUrl` — see there for each rule. */
 function isMediaUrl(value) {
   if (typeof value !== "string" || value === "" || WHITESPACE_RE.test(value)) return false;
   let url;
@@ -266,19 +194,15 @@ function isMediaUrl(value) {
   return true;
 }
 
-/** Copy of src/shared/link-target.util.ts `isAbsoluteHttpsUrl`. */
 function isAbsoluteHttpsUrl(value) {
   if (typeof value !== "string" || !ABSOLUTE_HTTPS_RE.test(value) || !URL.canParse(value)) return false;
   const url = new URL(value);
   return url.hostname !== "" && url.username === "" && url.password === "";
 }
 
-/** src/shared/link-target.constants.ts ROOT_RELATIVE_PATH_RE. */
 const ROOT_RELATIVE_PATH_RE = /^\/(?!\/)[^\s\\\p{Cc}\p{Cf}]*$/u;
-/** TARGET_RE in src/shared/miniapp-target.util.ts. */
 const MINIAPP_TARGET_RE = /^([a-z0-9-]+)(\/.*)?$/;
 
-/** Copy of `parseMiniAppTarget` in src/shared/miniapp-target.util.ts — see there for the grammar. */
 function parseMiniAppTarget(value) {
   if (typeof value !== "string" || value === "" || WHITESPACE_RE.test(value)) return null;
   const match = MINIAPP_TARGET_RE.exec(value);
@@ -290,7 +214,6 @@ function parseMiniAppTarget(value) {
   return { id, path };
 }
 
-/** The path segments of an https Instagram URL, or null for anything else. */
 function instagramSegments(value) {
   if (!isAbsoluteHttpsUrl(value)) return null;
   let url;
@@ -303,11 +226,6 @@ function instagramSegments(value) {
   return url.pathname.split("/").filter(Boolean);
 }
 
-/**
- * Copy of src/map/event-details/map-event-details.rules.ts `isInstagramProfileUrl`.
- *
- * A profile is exactly one path segment that is not one of Instagram's own pages.
- */
 function isInstagramProfileUrl(value) {
   const segments = instagramSegments(value);
   return (
@@ -317,7 +235,6 @@ function isInstagramProfileUrl(value) {
   );
 }
 
-/** Copy of src/map/event-details/map-event-details.rules.ts `isInstagramPostUrl`: `/p|reel|reels/<code>`. */
 function isInstagramPostUrl(value) {
   const segments = instagramSegments(value);
   return (
@@ -339,7 +256,6 @@ function rejectUnknownKeys(raw, allowed, at, errors) {
   }
 }
 
-/** Absent or null is `null` — never `undefined`, which would re-diff on every import. */
 function asOptionalI18n(value, where, errors) {
   if (value === undefined || value === null) return null;
   return asI18n(value, where, errors);
@@ -358,7 +274,6 @@ function asUniqueId(value, at, seen, errors) {
   return value;
 }
 
-/** A non-empty array, each element read by `read`. */
 function asNonEmptyList(value, where, errors, read) {
   if (!Array.isArray(value) || value.length === 0) {
     errors.push(`${where} must be a non-empty array`);
@@ -485,7 +400,6 @@ function asDetailAction(raw, at, seenIds, errors) {
   }
 
   rejectUnknownKeys(raw, ["type", "id", "label", "url"], at, errors);
-  // The app opens a link as `external`, so it has to be a complete https URL.
   if (!isAbsoluteHttpsUrl(raw.url)) {
     errors.push(`${at}.url must be an absolute https:// URL`);
   }
@@ -504,8 +418,6 @@ function asDetail(raw, where, errors) {
     errors,
   );
 
-  // No default. The kind drives the list's filters, and a silent "etc" would
-  // file a truck under nothing while looking deliberate.
   if (!PLACE_KINDS.includes(raw.kind)) {
     errors.push(`${where}.kind must be one of [${PLACE_KINDS.join(", ")}]`);
   }
@@ -525,7 +437,6 @@ function asDetail(raw, where, errors) {
     } else {
       const seen = new Set();
       actions = raw.actions.map((a, i) => asDetailAction(a, `${where}.actions[${i}]`, seen, errors));
-      // The app follows the first one only; a second is authored and never shown.
       if (actions.filter((a) => a && a.type === "instagram").length > 1) {
         errors.push(`${where}.actions has more than one instagram action — the sheet shows one`);
       }
@@ -552,16 +463,6 @@ function asDetail(raw, where, errors) {
   };
 }
 
-/**
- * `facets`: tag values per list facet — `{ "org": ["council"] }`. Shape only:
- * which facet ids and option ids exist is the layer set config's business, and
- * the test over the committed sheet checks this file against it
- * (`map-places-import.test.ts`). The server drops, and logs, anything the
- * config does not offer.
- *
- * Absent means `{}`, stated rather than omitted, so the importer's `$set`
- * clears a tag that was removed from the sheet.
- */
 function asFacets(value, where, errors) {
   if (value === undefined || value === null) return {};
   if (typeof value !== "object" || Array.isArray(value)) {
@@ -587,7 +488,6 @@ function asFacets(value, where, errors) {
   return out;
 }
 
-/** `orderByOption`: `{ "day1": 3 }`, option id → finite number. Absent means `{}`. */
 function asOrderByOption(value, where, errors) {
   if (value === undefined || value === null) return {};
   if (typeof value !== "object" || Array.isArray(value)) {
@@ -606,10 +506,6 @@ function asOrderByOption(value, where, errors) {
 }
 
 function asPlace(raw, i, ctx, errors) {
-  // Anything this place contributes lands here first, so a place with ANY
-  // problem can be excluded whole. Pushing straight into `errors` and returning
-  // a document anyway made the importer's "N valid, M rejected" line count
-  // messages against places — two errors on one row read as two rejected rows.
   const own = [];
   const where = `places[${i}]`;
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -635,14 +531,9 @@ function asPlace(raw, i, ctx, errors) {
     own.push(`${where2}.category must be a non-empty string`);
   }
   if (typeof raw.order !== "number" || !Number.isFinite(raw.order)) {
-    // No default. A silent 0 would make the list order arbitrary while looking
-    // deliberate, and every real sheet has this column already.
     own.push(`${where2}.order must be a finite number`);
   }
 
-  // A place carries EITHER named lat/lng (a hand-typed point) OR a pasted
-  // GeoJSON `geometry` (a ring or a line). Never both, and never neither —
-  // see scripts/lib/geojson-geometry.js for why the two forms exist.
   const hasPoint = raw.lat !== undefined || raw.lng !== undefined;
   const hasGeometry = raw.geometry !== undefined && raw.geometry !== null;
 
@@ -656,17 +547,11 @@ function asPlace(raw, i, ctx, errors) {
   } else {
     const lat = raw.lat;
     const lng = raw.lng;
-    // Two INDEPENDENT checks, not a chain. A wholesale transposition makes both
-    // wrong, and this file's whole posture is that one run names everything —
-    // an `else if` would hand the author one message, then the other on a
-    // second round trip.
     const latOk =
       typeof lat === "number" && Number.isFinite(lat) && Math.abs(lat) <= 90;
     const lngOk =
       typeof lng === "number" && Number.isFinite(lng) && Math.abs(lng) <= 180;
     if (!latOk) {
-      // Cheap swap detector, and it works here for the same reason it works in the
-      // camera validator: SKKU's longitude (126) is outside latitude's ±90 range.
       own.push(`${where2}.lat ${lat} is not a latitude — lat and lng may be swapped`);
     }
     if (!lngOk) {
@@ -692,14 +577,10 @@ function asPlace(raw, i, ctx, errors) {
   const facets = asFacets(raw.facets, `${where2}.facets`, own);
   const orderByOption = asOrderByOption(raw.orderByOption, `${where2}.orderByOption`, own);
 
-  // ONE verdict per place. A document that failed any rule is not returned, so
-  // `docs.length` is the number of places that would actually be written.
   errors.push(...own);
   if (own.length > 0 || !title || !location) return null;
 
   return {
-    // Prefixed, so two festivals can hold a `bar-01` without colliding and an id
-    // read off a deep link says which festival it belongs to.
     _id: `${ctx.layerSetId}-${raw.id}`,
     layerSetId: ctx.layerSetId,
     campus: ctx.campus,
@@ -718,16 +599,6 @@ function asPlace(raw, i, ctx, errors) {
   };
 }
 
-/**
- * `miniAppIds` are the ids of the mini app registry the target database holds
- * (the `miniapps` dataset; the importer reads them with `readMiniAppIds` in
- * eventmap-db.js), so a `miniapp` action is checked against the registry the
- * server will serve it with. Required: no list would pass every id.
- *
- * @param {string} text     the file's contents
- * @param {{layerSetId: string, miniAppIds: string[]}} opts  the layer set being imported, and the registered ids
- * @returns {{docs: object[], errors: string[]}}
- */
 function parsePlacesFile(text, { layerSetId, miniAppIds }) {
   if (!Array.isArray(miniAppIds)) throw new Error("parsePlacesFile needs miniAppIds, the ids of the stored mini app registry");
   const errors = [];
@@ -777,7 +648,6 @@ function parsePlacesFile(text, { layerSetId, miniAppIds }) {
 
 module.exports = {
   parsePlacesFile,
-  // Exported for the parity test only — each is a copy of a server value.
   PLACE_KINDS,
   BLOCK_TYPES,
   DETAIL_ACTION_TYPES,

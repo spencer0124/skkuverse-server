@@ -1,38 +1,3 @@
-/**
- * Characterization of the live ETA tick's bus-lane estimates (ADR 0011, D6):
- * every live value one `shuttle-eta-live` tick stores in
- * `shuttle_eta`, with its travel model and corridor diagnostics, the probe spans it
- * records in `bus_lane_spans`, and the points it sends NAVER and the routes it asks
- * TOPIS for. The app boots every module `src/app.module.ts` imports under
- * `src/scheduling/` and `src/bus/` as the poller, over a real `mongod`, with the
- * upstream clients replaced by scripted fakes (__tests__/helpers/bus/bus-poller-app.ts) and a fixed `Clock`; the poller
- * registry is spied on, so the test runs the live tick itself.
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The
- * expected values were pinned while the corridor was the committed
- * src/bus/eta/lane/bus-lane.json, of which revision 1 of `bus-lane-corridor`
- * (fixtures/bus-lane-corridor.dataset.json) is a copy; the content database
- * holds that revision, stored through the tool's own
- * scripts/lib/datasets/store.js, and reading it changed no value here.
- *
- * The timetable is synthetic: one Friday pattern of `campus-inja` with a 14:00
- * `hakbu` run, inside the lane hours, and a 21:30 `regular` run, past them, which
- * the committed timetable has none of, and one of `campus-jain` with a 16:00
- * `regular` run, outside every other case's window. The day is Friday 2026-10-23,
- * neither a public holiday nor a rest day; the content database holds revision 1 of the
- * schedule content datasets. Four cases, each on a fresh app:
- *
- *   - the 14:00 run: the tick at 12:50 primes the probe, and the tick at 13:00
- *     opens the run's window with a bus on each probe route ten minutes past its
- *     12:50 position, which covers most of the corridor leg: a bus-lane value;
- *   - the 21:30 run at 20:30: a car run, so no probe request and no travel model;
- *   - the 14:00 run at 13:00 with every position request failing: the car route
- *     is stored with travel model `car`, then the tick rejects;
- *   - a 16:00 `campus-jain` run, northbound, from a second Friday pattern: primed
- *     at 14:50 and a bus-lane value at 15:00 from the same buses driving north,
- *     pinned on the pre-dataset code (588ab7b2) like the others.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Db as MongoDb } from "mongodb";
 import { UpstreamError } from "../../../src/infra/upstream.error";
@@ -41,7 +6,6 @@ import { FakeBusEtaProbeClient } from "../../helpers/fakes/bus/bus-eta-probe.cli
 import { FakeBusEtaTravelClient } from "../../helpers/fakes/bus/bus-eta-travel.client.fake";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 const store = require("../../../scripts/lib/datasets/store");
 
@@ -95,8 +59,6 @@ const ROUTE_TIMES = { stopOffsetsSec: [0, 4380], legsSec: [900, 2400, 1080] };
 const CAR_OFFSETS_SEC = [0, 5040];
 const PROBE_ROUTE_IDS = ["200000205", "228000174", "228000175"];
 
-// One southbound bus per probe route, on the corridor centerline, in a section of that route's southbound range.
-// Ten minutes later each is about 7 km further south: about 42 km/h.
 const POSITIONS_1250: Record<string, LanePosition[]> = {
   "200000205": [{ vehId: "8800-1", lat: 37.512052, lng: 127.015332, sectOrd: 46, dataTm: at("12:49", 15) }],
   "228000174": [{ vehId: "5000-1", lat: 37.448212, lng: 127.054112, sectOrd: 77, dataTm: at("12:49", 15) }],
@@ -108,8 +70,6 @@ const POSITIONS_1300: Record<string, LanePosition[]> = {
   "228000175": [{ vehId: "5005-1", lat: 37.32589, lng: 127.103519, sectOrd: 72, dataTm: at("12:59", 15) }],
 };
 
-// The same buses northbound, each in a section of its route's northbound range: at 14:50 where the southbound one
-// was at 13:00, and ten minutes later where it was at 12:50.
 const POSITIONS_1450: Record<string, LanePosition[]> = {
   "200000205": [{ vehId: "8800-2", lat: 37.455513, lng: 127.047499, sectOrd: 24, dataTm: at("14:49", 15) }],
   "228000174": [{ vehId: "5000-2", lat: 37.397689, lng: 127.10061, sectOrd: 50, dataTm: at("14:49", 15) }],
@@ -174,7 +134,6 @@ interface LivePoller {
   tickAt(now: Date): Promise<unknown>;
 }
 
-/** Boots the poller app and returns its `shuttle-eta-live` tick at a given instant, over scripted NAVER and TOPIS. */
 async function bootLivePoller(): Promise<LivePoller> {
   const ticks = new Map<string, () => unknown>();
   jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation((fn, _intervalMs, name) => {
@@ -205,18 +164,15 @@ const setPositions = (topis: FakeBusEtaProbeClient, positions: Record<string, La
 const storedLiveValues = () => busDb.collection("shuttle_eta").find({ kind: "live" }).sort({ _id: 1 }).toArray();
 const storedSpans = () => busDb.collection("bus_lane_spans").find({}).sort({ _id: 1 }).toArray();
 
-describe("the shuttle-eta-live tick on a bus-lane run in its window", () => {
+describe("ADR 0011 D6: the shuttle-eta-live tick on a bus-lane run in its window", () => {
   it("primes the probe at 12:50 and stores the 14:00 hakbu run's bus-lane value at 13:00, with its corridor diagnostics", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1250);
     await expect(poller.tickAt(at("12:50"))).resolves.toEqual({ calls: 0, written: 0 });
     setPositions(poller.topis, POSITIONS_1300);
 
-    // Act
     const result = await poller.tickAt(at("13:00"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(await storedLiveValues()).toEqual([
       {
@@ -287,16 +243,13 @@ describe("the shuttle-eta-live tick on a bus-lane run in its window", () => {
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("the shuttle-eta-live tick on a run past the lane hours", () => {
+describe("ADR 0011 D6: the shuttle-eta-live tick on a run past the lane hours", () => {
   it("stores the 21:30 run's car value at 20:30, with no travel model and no position request", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1300);
 
-    // Act
     const result = await poller.tickAt(at("20:30"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(await storedLiveValues()).toEqual([
       {
@@ -318,20 +271,17 @@ describe("the shuttle-eta-live tick on a run past the lane hours", () => {
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("the shuttle-eta-live tick when the position requests fail", () => {
+describe("ADR 0011 D6: the shuttle-eta-live tick when the position requests fail", () => {
   it("stores the 14:00 run's car-route value with travel model car at 13:00, then rejects with the TOPIS error", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     const outage = new UpstreamError("TOPIS outage (getBusPosByRtid 228000175, 503)", "topis", { failure: { kind: "outage", status: 503 } });
     poller.topis.failWith = outage;
 
-    // Act
     const outcome = await Promise.resolve(poller.tickAt(at("13:00"))).then(
       () => null,
       (err: unknown) => err,
     );
 
-    // Assert
     expect(outcome).toBe(outage);
     expect(await storedLiveValues()).toEqual([
       {
@@ -362,18 +312,15 @@ describe("the shuttle-eta-live tick when the position requests fail", () => {
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("the shuttle-eta-live tick on a northbound bus-lane run in its window", () => {
+describe("ADR 0011 D6: the shuttle-eta-live tick on a northbound bus-lane run in its window", () => {
   it("primes the probe at 14:50 and stores the 16:00 campus-jain run's bus-lane value at 15:00, with its corridor diagnostics", async () => {
-    // Arrange
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1450);
     await expect(poller.tickAt(at("14:50"))).resolves.toEqual({ calls: 0, written: 0 });
     setPositions(poller.topis, POSITIONS_1500);
 
-    // Act
     const result = await poller.tickAt(at("15:00"));
 
-    // Assert
     expect(result).toEqual({ calls: 1, written: 1 });
     expect(await storedLiveValues()).toEqual([
       {

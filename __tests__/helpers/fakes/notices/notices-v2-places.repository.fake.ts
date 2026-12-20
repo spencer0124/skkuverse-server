@@ -1,10 +1,3 @@
-/**
- * In-memory NoticesV2PlacesRepository over `docs`, with the real read's filter (pinned in
- * notices-v2-places.repository.spec.ts): every notice not soft-deleted, posted on or after the service start date, that
- * stores a place id in `places` on an item or a part, with only the fields of
- * PLACED_NOTICE_PROJECTION, parsed with `placedNoticeRow`. The read returns the same array until `docs` is replaced, as the
- * cached read does within its TTL. `failWith` makes the read reject, as a database error would.
- */
 import config from "../../../../src/infra/config";
 import type { NoticeDoc } from "../../../../src/notices/notices.document";
 import type { PlacedNoticeRow } from "../../../../src/notices/v2/places/notices-v2-places.document";
@@ -21,7 +14,7 @@ const project = (doc: NoticeDoc): unknown => Object.fromEntries(Object.keys(PLAC
 const isStored = (value: unknown): value is Stored => typeof value === "object" && value !== null && !Array.isArray(value);
 const storedIn = (value: unknown): Stored[] => (Array.isArray(value) ? value.filter(isStored) : []);
 
-// WHY: `$exists` on a path skips a null or malformed element, so a pinned sibling still selects the notice.
+// MongoDB's `$exists` on a path skips a null or malformed element.
 const entriesOf = (schedule: unknown): Stored[] => storedIn(isStored(schedule) ? schedule.items : undefined).flatMap((item) => [item, ...storedIn(item.parts)]);
 
 const hasPlaceId = (entry: Stored): boolean => storedIn(entry.places).some((place) => place.id !== undefined);

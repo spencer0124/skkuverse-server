@@ -11,7 +11,6 @@ import type { RealtimeGroup, RealtimeGroupMeta } from "./bus-realtime-group.wire
 export class BusRealtimeGroupController {
   constructor(private readonly realtime: BusRealtimeGroupService) {}
 
-  // WHY: deprecated (ADR 0019, D11): the body stays byte for byte, the headers name its successor.
   @Get("data/:groupId")
   @CacheControl("no-store")
   getGroup(@Param("groupId") groupId: string, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<WithMeta<RealtimeGroup, RealtimeGroupMeta>> {

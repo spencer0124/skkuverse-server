@@ -1,61 +1,81 @@
----
-title: Jongro Realtime from TOPIS — What We Measured and Rely On
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-10-24
-audience: internal
----
+# 0014. 종로 실시간은 측정한 TOPIS 동작 위에 구현
 
-# 0014. Jongro Realtime from TOPIS — What We Measured and Rely On
+- 문제: TOPIS 가이드(data.go.kr 15000314)가 실제 응답과 다름, `traTime`은 초
+- 결정: 측정한 응답을 기준으로 TOPIS 값을 보정 없이 사용
+- 측정: 2026-10-17 종로02·07·08 35분, 20초 간격, 위치 1,117행과 도착 예측 약 4,600건
 
-> The measured behavior of Seoul TOPIS that the Jongro realtime screen, the station registry and the route lines are built on, and the choices that follow from it. Read it before you change how a Jongro arrival, a tracked bus's status or the registry sync is derived, or add a TOPIS field. Accepted 2026-10-22, for what shipped in PR #275, #276, #278, #280 and #285; the rules are in [bus architecture](../explanation/bus-architecture.md).
+| ID | 결정 |
+| --- | --- |
+| D1 | 도착은 TOPIS 예측 그대로, 분은 정수 |
+| D2 | 승객 수는 TOPIS 보고값 그대로 제공 |
+| D3 | 기점 정차 판정은 TOPIS 관측 시각 무시 |
+| D4 | registry는 매 tick 도착 목록으로 동기화 |
+| D5 | `getStaionByRoute`의 첫차·막차 시각 미사용 |
+| D7 | 버스 유형은 차량 단위, TOPIS 코드 그대로 |
+| D8 | 정류장 방면은 TOPIS 값, 노선선과 함께 저장 |
+| D9 | 종로 궤적의 정차·구간 시간은 측정값 기준 |
 
-## Context
+## 결정
 
-- The poller reads `getArrInfoByRouteAll` and `getBusPosByRtid` for each route every `POLL_INTERVAL_MS`; the route-path poller reads `busRouteInfo` once a day. What the code relies on comes from production captures: 2026-10-17 (35 min at 20 s over 종로02, 07 and 08: 1,117 position rows, about 4,600 arrival predictions) and 2026-10-18 (route lines, 16 same-moment pairs).
-- TOPIS's guide (data.go.kr 15000314) is wrong in places (`traTime` is seconds). The measurements are the reference.
+### D1. 도착은 TOPIS 예측 그대로, 분은 정수
 
-## Decision
+- 결정: TOPIS 도착 예측의 보정과 tick 사이 보간 없음
+  - 옛 realtime 경로 `minutes`는 정수 분, 초 카운트다운 없음
+  - live 경로 시각은 ADR 0019 D1
+- 근거: 2026-10-17 위치 API 대비 p90 오차, 0–3분 예측 60–80초, 3–10분 예측 1.5–2.5분
 
-### D1. Arrivals are whole minutes, from TOPIS as is
+### D2. 승객 수는 TOPIS 보고값 그대로 제공
 
-Against the arrival seen in the position API, the p90 error is 60–80 s for 0–3 min predictions and 1.5–2.5 min for 3–10 min. So `minutes` is whole minutes, with no seconds countdown, and the server neither corrects TOPIS's predictions nor interpolates them between ticks.
+- 결정: `passengerCount`는 `rerdie_Div` 2 행의 `reride_Num` 그대로
+  - `crowding`은 노선별 좌석 수 대비 3단계 배지
+  - 위치 API `congetion` 미사용, 측정값 항상 0
+- 근거: 2026-10-17 `reride_Num`은 승차 태그 − 하차 태그, 0–33
+- 감수: 하차 태그 생략 승객만큼 과다, 종점에서 0 근처
 
-### D2. Passenger counts are served as reported
+### D3. 기점 정차 판정은 TOPIS 관측 시각 무시
 
-With `rerdie_Div` 2, `reride_Num` is card taps in minus taps out (0–33 observed): it overcounts riders who skip the tap-out and falls near 0 at the terminal. The Jongro routes send type 2 (0 in about 3.5% of rows), never 4, and the position API's `congetion` is always 0. `passengerCount` is served uncorrected, and `crowding` is a coarse three-level badge against a per-route seat count.
+- 결정: ord 1에서 `lastStTm` 0인 버스의 반복 관측은 정지로 판정
+  - 기점 대기 버스는 TOPIS가 `dataTm` 갱신 중단
+  - 그 버스는 `stopFlag` 0, 도착 행에서 자주 빠짐
+  - `waiting`은 도착 문구로 끝나지 않음
+    - 정지한 기점 관측 21건 전부 1번 정류장에 곧 도착이나 시각 표시
+- 근거: 2026-10-17 `sectOrd` 1의 148행 전부 `lastStTm` 0, 그 밖 969행 0건
+- 기각: `dataTm`으로 기점 정차 판정
+  - 기점 대기 버스가 `running`으로 보임
 
-### D3. Standing still at the origin ignores TOPIS's observation time
+### D4. registry는 매 tick 도착 목록으로 동기화
 
-For a bus idling at its origin, TOPIS stops advancing `dataTm` (2026-10-18: 종로02 bus 2009 repeated its 11:55:33 observation on the next poll). Such a bus reports `stopFlag` 0 and is often on no arrival row (vehicle 100000018 sat about five minutes at ord 1 on none). So at ord 1 with `lastStTm` 0, a repeated observation counts as not moved.
+- 결정: `jongro_routes` 정류장 목록을 매 tick `getArrInfoByRouteAll` 행과 비교
+  - 도착 행이 모든 정류장과 ord 포함, 추가 호출 없음
+  - route-path poller는 `getStaionByRoute`를 부르지만 `jongro_routes`에 쓰지 않음
+  - 컬렉션마다 쓰는 주체 하나
+- 기각: `busRouteInfo/getStaionByRoute`로 매일 동기화
+  - poller가 매 tick 읽는 목록에 호출과 일정 하나 추가
 
-TOPIS prints 곧 도착 or a time at stop 1 for such a bus: all 21 truly still origin observations had one. So `waiting` never ends on the arrival text.
+### D5. `getStaionByRoute`의 첫차·막차 시각 미사용
 
-### D4. The registry follows the arrival list
+- 결정: 정류장별 `beginTm`·`lastTm` 저장과 제공 없음
+- 근거: 2026-10-18 종로07 값이 `18:17`이나 `:`
 
-The station list is compared with each tick's `getArrInfoByRouteAll` rows, which name every stop with its ord, so the sync costs no call. Rejected: a daily sync from `busRouteInfo/getStaionByRoute`, one more call and schedule for a list the poller already reads every tick. The route-path poller calls `getStaionByRoute` for the map's coordinates but never writes `jongro_routes`: each collection keeps one writer.
+### D7. 버스 유형은 차량 단위, TOPIS 코드 그대로
 
-### D5. No first or last bus times from TOPIS
+- 결정: poller는 TOPIS 가이드의 코드 3개만 저장, 그 밖 코드는 생략
+  - `0` 일반, `1` 저상, `2` 굴절
+  - 위치의 `busType`, 도착 slot의 `busType1`·`busType2`
+  - live 경로는 차량 단위로 읽음, ADR 0019 D13
+- 근거: 2026-10-23 두 API의 유형이 모든 버스에서 일치, 버스 없는 slot은 `0`
 
-`getStaionByRoute`'s per-stop `beginTm`/`lastTm` read `18:17` or `:` on 종로07 (2026-10-18), so they are neither stored nor served.
+### D8. 정류장 방면은 TOPIS 값, 노선선과 함께 저장
 
-### D6. skkuverse-crawler's bus module reads the registry before it runs again
+- 결정: `getStaionByRoute`의 정류장별 `direction`을 `jongro_route_paths`에 저장
+  - 매일 노선선 동기화가 이미 호출, 추가 호출 없음
+  - 값 없음이나 빈 값은 `null`, 문자열 아닌 값은 응답 거부
+  - 노선선 version 해시에 `direction` 포함
+  - `/bus/config`가 realtime 노선의 방면으로 제공, ADR 0019 D16
+- 근거: 2026-10-23 종로 3개 노선 모두 회차 다음 정류장(`transYn: Y`)에서 방면 전환
 
-skkuverse-crawler's `bus-jongro` module, paused in production, polls TOPIS from its own copy of the route list from before the registry. It must read `jongro_routes` before it is re-enabled, and its calls count against the same TOPIS key.
+### D9. 종로 궤적의 정차·구간 시간은 측정값 기준
 
-Superseded 2026-10-24: skkuverse-crawler deleted the module instead, so it never runs again and nothing outside this server calls TOPIS.
-
-### D7. The bus type is the vehicle's, kept as TOPIS codes it
-
-`getBusPosByRtid` names each bus's type (`busType`) and `getArrInfoByRouteAll` each slot's (`busType1`, `busType2`): `0` general, `1` low-floor, `2` articulated in TOPIS's guide. On 2026-10-23 the two agreed for every bus (종로07's 서울70사5538 read `1` on its position and on each slot naming it), and a slot with no bus read `0`. The poller keeps the three documented codes and leaves anything else out; the live route reads it per vehicle ([ADR 0019, D13](0019-bus-live-api.md)).
-
-### D8. A station's direction is TOPIS's, stored with the route line
-
-`getStaionByRoute` names on each station the terminal the bus heads to (`direction`). On 2026-10-23 it split 종로07 into 이화사거리 (seq 1 to 13) and 성균관대운동장 (14 to 22), 종로02 into 종각역YMCA and 성균관대학교, and 종로08 into 종로5가 and 명륜3가, each flipping at the station after the turnaround (`transYn: Y`), as NAVER Map's direction tabs do. The route-path sync, which already calls the operation daily, stores it per station in `jongro_route_paths` (no extra call); a row without one, or a blank one, stores `null`, and one that is not text fails the answer. The path version hashes it, so the first sync after the field shipped rewrote every stored line. `/bus/config` serves the split as each realtime line's directions ([ADR 0019, D16](0019-bus-live-api.md)).
-
-## Consequences
-
-- Showing seconds, correcting a TOPIS prediction or trusting the passenger count needs new measurements first.
-- Gating the origin rule on `dataTm` brings back a bus that reads `running` while it idles at its origin.
-- When TOPIS changes an answer, re-measure and amend this record, not the code comments alone.
+- 결정: 정차 버스의 출발 예상은 정류장 첫 관측 뒤 `DWELL_SECONDS`
+  - 다음 정류장 시각 사이 최소 `MIN_SEGMENT_SECONDS`
+- 근거: 2026-10-18 종로02·08 정차 23회 중앙값 13초, 같은 차 ETA 간격 최소 27초

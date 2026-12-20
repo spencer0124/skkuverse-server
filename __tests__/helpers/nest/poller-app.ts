@@ -1,13 +1,3 @@
-/**
- * Every module `src/app.module.ts` imports, booted as the poller (ROLE=poller)
- * with every upstream client a poller calls replaced by its fake, and a fixed
- * `Clock`. The repositories stay real: the caller provides the database (a
- * test `mongod`), so a poller's reads and writes run as in production.
- *
- * A caller that strips env vars or starts `mongod` before the boot requires
- * this file only after doing so: it loads `src/`, and src/infra/config.ts reads
- * the env at import.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { BusEtaForecastClient } from "../../../src/bus/eta/forecast/bus-eta-forecast.client";
 import { BusEtaProbeClient } from "../../../src/bus/eta/probe/bus-eta-probe.client";

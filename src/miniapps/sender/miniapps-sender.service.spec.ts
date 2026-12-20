@@ -1,12 +1,3 @@
-/**
- * MiniappsSenderService.authorize, the push routes' sender binding (ADR 0023, D1 and D6), over the registry door on
- * an in-memory dataset and a scripted MINIAPP_PUSH_AUTHORIZER. What it guards: the authorizer is asked with the
- * sender in the path, the scope, the request, the raw body and the registry's credentials for that sender; its
- * refusal answers before an unknown sender's 404, so an unauthenticated caller learns no slug; a signed decision
- * over a body the route cannot vouch for is refused whatever the authorizer said; an allowed, registered sender is
- * answered with the registry snapshot it was checked against. checkDraft and takeQuota are pinned where a send
- * uses them, in src/miniapps/notifications/miniapps-notifications.service.spec.ts.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsRepository } from "../../../__tests__/helpers/fakes/miniapps/miniapps.repository.fake";
@@ -47,22 +38,18 @@ const refusalOf = (pending: Promise<unknown>): Promise<[number, string] | "allow
     (err: AppError) => [err.httpStatus, err.code],
   );
 
-describe("MiniappsSenderService.authorize", () => {
+describe("ADR 0023 D1, ADR 0023 D6: MiniappsSenderService.authorize", () => {
   it("answers an allowed, registered sender with the registry snapshot it was checked against", async () => {
-    // Act
     const sender = await senders.authorize({ senderId: "hssc", scope: "push.send", request: SEND, rawBody: BODY });
 
-    // Assert
     expect(sender.miniAppId).toBe("hssc");
     expect(sender.registry.isKnownMiniAppTarget("hssc")).toBe(true);
   });
 
   it("asks the authorizer with the sender, the scope, the request, the raw body and the registry's credentials", async () => {
-    // Act
     await senders.authorize({ senderId: "hssc", scope: "push.history", request: SEND, rawBody: BODY });
     await refusalOf(senders.authorize({ senderId: "no-such-app", scope: "push.send", request: SEND, rawBody: undefined }));
 
-    // Assert
     expect(authorizer.calls).toEqual([
       { senderId: "hssc", scope: "push.history", request: SEND, rawBody: BODY, credentials: { status: "pending", scopes: [], signingKeys: [] } },
       { senderId: "no-such-app", scope: "push.send", request: SEND, rawBody: undefined, credentials: null },
@@ -77,10 +64,8 @@ describe("MiniappsSenderService.authorize", () => {
     ["a forbidden call for a registered sender", "hssc", { allowed: false, reason: "forbidden" }, [403, "FORBIDDEN"]],
     ["an allowed call for a registered sender", "hssc", { allowed: true, keyId: null }, "allowed"],
   ])("answers %s with %p", async (_label, senderId, authorization, answer) => {
-    // Arrange
     authorizer.authorization = authorization;
 
-    // Act & Assert
     expect(await refusalOf(senders.authorize({ senderId, scope: "push.send", request: SEND, rawBody: BODY }))).toEqual(answer);
   });
 
@@ -88,22 +73,17 @@ describe("MiniappsSenderService.authorize", () => {
     ["a call signed by a key", { allowed: true, keyId: "key-1" }, "key-1"],
     ["a call signed by no key", { allowed: true, keyId: null }, null],
   ])("answers %s with the key that signed it", async (_label, authorization, keyId) => {
-    // Arrange
     authorizer.authorization = authorization;
 
-    // Act
     const sender = await senders.authorize({ senderId: "hssc", scope: "push.send", request: SEND, rawBody: BODY });
 
-    // Assert
     expect(sender.keyId).toBe(keyId);
   });
 
   it("refuses a decision signed by a key over a body sent with a Content-Encoding, as unauthenticated", async () => {
-    // Arrange
     authorizer.authorization = { allowed: true, keyId: "key-1" };
     const gzipped = perimeterRequest({ method: "POST", target: "/miniapps/hssc/notifications", headers: { "Content-Encoding": "gzip" } });
 
-    // Act & Assert
     expect(await refusalOf(senders.authorize({ senderId: "hssc", scope: "push.send", request: gzipped, rawBody: BODY }))).toEqual([401, "UNAUTHORIZED"]);
   });
 });

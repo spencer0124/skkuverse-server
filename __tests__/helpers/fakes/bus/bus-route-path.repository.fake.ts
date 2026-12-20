@@ -1,10 +1,3 @@
-/**
- * In-memory BusRoutePathRepository: one document per route id, kept as the
- * real writes keep them (insertRoutePath never overwrites, updateRoutePath
- * writes only where the stored version is the one read; both pinned in
- * bus-route-path.repository.spec.ts). Reads return copies in insertion order.
- * `failWith` makes every call reject.
- */
 import type { JongroRoutePathDocument } from "../../../../src/bus/route-path/bus-route-path.document";
 import type { BusRoutePathRepository } from "../../../../src/bus/route-path/bus-route-path.repository";
 import type { PublicOf } from "../public-of";

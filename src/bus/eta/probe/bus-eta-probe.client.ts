@@ -16,7 +16,6 @@ import type { LanePosition } from "./bus-eta-probe.types";
 const TIMEOUT_MS = 5_000;
 const RETRY_DELAY_MS = 3_000;
 const MAX_ATTEMPTS = 2;
-// QUIRK(topis): "0" is data and "4" no result; any other header code is a refusal (a bad key, a bad route).
 const DATA_HEADER_CD = "0";
 const NO_RESULT_HEADER_CD = "4";
 
@@ -24,7 +23,7 @@ const NO_RESULT_HEADER_CD = "4";
 export class BusEtaProbeClient {
   private readonly cap = new DailyCap("topis", config.shuttleEta.topisDailyCap);
 
-  // QUIRK(topis): `getBusPosByRtidList` on data.go.kr. The key is stored URL-encoded and goes into the URL as it is:
+  // `getBusPosByRtidList` on data.go.kr. The key is stored URL-encoded and goes into the URL as it is:
   // axios `params` would encode it again.
   async fetchPositions(routeId: string, now: Date, opts: { retryDelayMs?: number } = {}): Promise<LanePosition[]> {
     this.cap.take(now);
@@ -33,8 +32,6 @@ export class BusEtaProbeClient {
     return this.toPositions(routeId, body);
   }
 
-  // WHY: asked once more, 3 s later, after a failure TOPIS may be over by then (isRetryable); the rejection carries
-  // what failed, never the axios error, whose URL holds the key.
   private async fetchBody(url: string, what: string, retryDelayMs: number): Promise<unknown> {
     for (let attempt = 1; ; attempt += 1) {
       const answer = await axios.get<unknown>(url, { timeout: TIMEOUT_MS }).then(({ data }) => ({ body: data }), toTopisAnswer);

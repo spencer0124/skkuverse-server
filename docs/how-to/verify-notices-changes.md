@@ -9,7 +9,7 @@ audience: internal
 
 # Verify Notices Changes
 
-> The checks to run after changing `/notices/*` or `/v2/notices/*` code, before merging and deploying it. The contract is [reference/notices-api.md](../reference/notices-api.md).
+> The checks to run after changing `/notices/*` or `/v2/notices/*` code, before merging and deploying it. The wire is each flow's `.wire.ts` under `src/notices/`.
 
 ## Before you start
 
@@ -54,5 +54,5 @@ After changing `src/notices/dispatch/` (service, poller, internal controller):
 
 ## Related
 
-- [reference/notices-api.md](../reference/notices-api.md): the route contracts
+- [decisions/0031](../decisions/0031-notice-v2-reads.md): the v2 list, schedule, calendar and places reads
 - [explanation/notices-architecture.md](../explanation/notices-architecture.md): the design behind these checks

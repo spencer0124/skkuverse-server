@@ -3,7 +3,6 @@ import type { NetworkIssue, NetworkPlatform, NetworkStation, SubwayLine, SubwayN
 
 type IssuePath = NetworkIssue["path"];
 
-// WHY: unreachable for a served platform: the subway.rules spec refuses a platform of an unlisted line in SUBWAY_STATIONS.
 export function toSubwayLine(code: string): SubwayLine {
   const line = SUBWAY_LINES.find((listed) => listed.code === code);
   if (!line) throw new Error(`subway network: no line "${code}"`);
@@ -46,7 +45,6 @@ function platformLineIssues(network: SubwayNetwork): NetworkIssue[] {
   ];
 }
 
-/** WHY: no boot check of code against code; the data tool runs it before a topology push (ADR 0013, D2). */
 export function toNetworkIssues(network: SubwayNetwork): NetworkIssue[] {
   return [...duplicateIssues(network), ...platformLineIssues(network)];
 }

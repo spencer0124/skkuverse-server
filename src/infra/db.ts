@@ -1,17 +1,8 @@
 import { MongoClient, type MongoClientOptions } from "mongodb";
 import config from "./config";
 
-/**
- * WHY: a hot read past this is already a failed request to the client, and running on only holds a
- * pooled connection the next request needs. Long-running work must not use it.
- */
 export const HOT_READ_MAX_TIME_MS = 3_000;
 
-/**
- * WHY: bounded, so a slow cluster fails requests fast instead of queueing them until the reverse proxy
- * times out every upstream. The pool wait is bounded on `api` only: poller bulk writes hold every connection
- * by design. No socket or operation timeout: long operations are legitimate; hot reads carry their own.
- */
 export function mongoClientOptions(
   role: string = config.role(),
 ): MongoClientOptions {

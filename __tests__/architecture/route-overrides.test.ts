@@ -1,18 +1,3 @@
-/**
- * A route test replaces only what leaves the process or reads the time
- * (ADR 0011, D2): every provider it overrides is imported
- * from a `*.repository`, `*.client` or `*.poller` file, or is the poller registry
- * (tests.md: a poller's double is a spy on it), the Clock, or a perimeter port
- * class of `src/perimeter/perimeter.ports.ts`, replaced by its fake. Overriding a
- * service, a controller or a config stubs the code the route test exists to run.
- *
- * A route test is a test file, or a `__tests__/helpers/nest/` helper, that boots
- * an app: it calls `buildTestApp` or `createNestApplication` (a `build<Name>App`
- * wrapper around either counts too). Its overrides are every `{ provide: X, use… }` object
- * in it, passed to a builder, kept in a variable or listed in a stub module, and
- * every `.override<Kind>(X)` call on a testing module builder. `jest.mock` of a
- * module is not covered.
- */
 import ts from "typescript";
 import { calleeName, importsOf, parseSource, skipOuter } from "../helpers/architecture/ast";
 import { parse } from "../helpers/architecture/names";
@@ -23,9 +8,7 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 const RULE = "route-overrides";
 const BUILDERS_DIR = "__tests__/helpers/nest";
 const DOUBLE_ROLES = new Set(["repository", "client", "poller"]);
-/** `<file>#<export>` of the tokens a route test may override whatever their file's role. */
 const DOUBLE_TOKENS = new Set(["src/infra/clock.ts#Clock", "src/scheduling/poller-registry.service.ts#PollerRegistryService"]);
-/** Every class of the perimeter ports file is a port, which a route test replaces with its fake (ADR 0023, D7). */
 const PORTS_FILE = "src/perimeter/perimeter.ports.ts";
 const PROVIDER_KEYS = new Set(["useValue", "useClass", "useFactory", "useExisting"]);
 const OVERRIDE_CALLS = new Set([
@@ -45,7 +28,6 @@ function propertyName(p: ts.ObjectLiteralElementLike): string | null {
   return p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : null;
 }
 
-/** The `provide` of an object with a `use…` key, or null when the object is no provider. */
 function providedToken(node: ts.ObjectLiteralExpression): ts.Expression | null {
   const names = node.properties.map(propertyName);
   if (!names.some((n) => n !== null && PROVIDER_KEYS.has(n))) return null;
@@ -54,7 +36,6 @@ function providedToken(node: ts.ObjectLiteralExpression): ts.Expression | null {
   return ts.isPropertyAssignment(provide) ? provide.initializer : (provide.name as ts.Identifier);
 }
 
-/** Local name → `<repo path>.ts#<export>`, or the package specifier for a non-relative import. */
 function importOrigins(source: ts.SourceFile): Map<string, string> {
   const out = new Map<string, string>();
   for (const i of importsOf(source)) {
@@ -71,7 +52,6 @@ function isDouble(origin: string): boolean {
   return file.endsWith(".ts") && DOUBLE_ROLES.has(parse(file).parts.at(-1) ?? "");
 }
 
-/** `<file>: <token> (<origin>)` for each overridden token that is no repository, client, poller or clock. */
 export function routeOverrideViolations(file: string, text: string): string[] {
   const source = parseSource(file, text);
   const tokens: ts.Expression[] = [];
@@ -81,7 +61,6 @@ export function routeOverrideViolations(file: string, text: string): string[] {
       const name = calleeName(node);
       if (name && bootsApp(name)) boots = true;
       const [arg] = node.arguments;
-      // A builder's `overrideProvider(o.provide)` loop: the `{ provide }` objects it reads are counted where written.
       if (name && OVERRIDE_CALLS.has(name) && arg && ts.isIdentifier(skipOuter(arg))) tokens.push(skipOuter(arg));
     }
     if (ts.isObjectLiteralExpression(node)) {
@@ -103,7 +82,7 @@ export function routeOverrideViolations(file: string, text: string): string[] {
   return [...new Set(violations)].sort();
 }
 
-describe("route overrides rule applies as specified", () => {
+describe("ADR 0011 D2: route overrides rule applies as specified", () => {
   const FILE = "__tests__/nest/bus/schedule.routes.test.ts";
   const routeTest = (imports: string, overrides: string): string =>
     `${imports}\nimport { buildTestApp } from "../../helpers/nest/build-test-app";\n` +
@@ -210,13 +189,11 @@ describe("route overrides rule applies as specified", () => {
       [],
     ],
   ])("%s", (_case, text, expected) => {
-    // Act & Assert
     expect(routeOverrideViolations(FILE, text)).toEqual(expected);
   });
 });
 
-// WHY: a perimeter port is replaced by its fake in a route test (ADR 0023, D7), as a client is.
-describe("route overrides rule applies to perimeter ports", () => {
+describe("ADR 0011 D2: route overrides rule applies to perimeter ports", () => {
   const FILE = "__tests__/nest/notices/notices-proxy.test.ts";
 
   it.each([
@@ -234,23 +211,18 @@ describe("route overrides rule applies to perimeter ports", () => {
       [`${FILE}: PerimeterModule (src/perimeter/perimeter.module.ts)`],
     ],
   ])("%s", (_case, imports, overrides, expected) => {
-    // Arrange
     const text = `${imports}\nbeforeAll(async () => { app = await buildTestApp({ imports: [NoticesModule], overrides: [${overrides}] }); });\n`;
 
-    // Act & Assert
     expect(routeOverrideViolations(FILE, text)).toEqual(expected);
   });
 });
 
-describe("route overrides", () => {
+describe("ADR 0011 D2: route overrides", () => {
   it("replace only repositories, clients, pollers and the clock in a route test", () => {
-    // Arrange
     const files = [...testFiles(), ...filesUnder(BUILDERS_DIR).filter((f) => f.endsWith(".ts"))];
 
-    // Act
     const violations = files.flatMap((f) => routeOverrideViolations(f, readSource(f)));
 
-    // Assert
     expectAllowlisted(RULE, violations);
   });
 });

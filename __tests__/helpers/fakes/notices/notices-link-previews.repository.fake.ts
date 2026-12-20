@@ -1,9 +1,3 @@
-/**
- * In-memory NoticesLinkPreviewsRepository over `docs`, with the real read's filter (pinned in
- * notices-link-previews.repository.spec.ts): the `ok` previews whose `_id` is one of the asked URLs, with only the fields
- * of LINK_PREVIEW_PROJECTION, parsed with `storedLinkPreview` as the real read parses them, a document that does not
- * parse left out. It keeps each ask in `reads`, and rejects with `failure` once a test sets one.
- */
 import type { LinkPreviewDoc } from "../../../../src/notices/link-previews/notices-link-previews.document";
 import { LINK_PREVIEW_PROJECTION } from "../../../../src/notices/link-previews/notices-link-previews.query";
 import type { NoticesLinkPreviewsRepository } from "../../../../src/notices/link-previews/notices-link-previews.repository";

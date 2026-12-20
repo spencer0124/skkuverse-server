@@ -1,21 +1,3 @@
-/**
- * Integration over the week (BusScheduleController) and smart
- * (BusEtaSmartController) routes on the production pipeline (buildTestApp),
- * with the timetable and estimate stores faked in memory and the clock fixed.
- *
- * Asserts the wire format: envelope shape, 200/404 status + error codes, ETag
- * format regexes ("week-…"/"smart-…"), 304 on If-None-Match, Cache-Control
- * max-age=300 (60 with arrival estimates; smart is private, being in the
- * request's language), i18n message presence/absence per
- * status + en translations, and X-Response-Time present on 200 but ABSENT on
- * 304. The last block applies stored arrival estimates from the faked
- * estimate store. Public holidays come
- * from the faked calendar store, empty unless a test stores a year, so a day
- * is answered by the rule-based lookup as before the calendar existed. Each
- * service's notices and suspension come from the faked content store, holding
- * revision 1 of `bus-service-notices` unless a test stores another.
- */
-
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -68,7 +50,6 @@ interface TestApp {
   content: FakeBusScheduleContentRepository;
 }
 
-// WHY: the clock reads the (possibly fake-timer) Date, so a test fixes or advances the time with jest.
 async function bootApp(content = storedScheduleContentRepository(), holidays = storedCalendarRepository()): Promise<TestApp> {
   const timetable = new FakeBusScheduleRepository();
   const estimates = new FakeBusEtaRepository();
@@ -114,10 +95,8 @@ afterEach(async () => {
 
 describe("GET /bus/schedule/data/:serviceId/week", () => {
   it("returns 200 with correct shape", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-03-09");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({
       serviceId: "campus-inja",
@@ -130,79 +109,62 @@ describe("GET /bus/schedule/data/:serviceId/week", () => {
   });
 
   it("returns 404 SERVICE_NOT_FOUND for unknown serviceId", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/unknown/week");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("SERVICE_NOT_FOUND");
   });
 
   it("returns 400 INVALID_DATE_FORMAT for bad from param", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=bad");
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("INVALID_DATE_FORMAT");
   });
 
   it("returns 400 INVALID_DATE_FORMAT for repeated from (?from=A&from=B coercion)", async () => {
-    // Act
     const res = await request(httpServer).get(
       "/bus/schedule/data/campus-inja/week?from=2026-03-09&from=2026-03-10",
     );
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("INVALID_DATE_FORMAT");
   });
 
   it("response includes ETag header", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-03-09");
 
-    // Assert
     expect(res.headers.etag).toBeDefined();
   });
 
   it("returns 304 when If-None-Match matches ETag (no body, no X-Response-Time)", async () => {
-    // Arrange
     const res1 = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-03-09");
     const etag = res1.headers.etag;
 
-    // Act
     const res2 = await request(httpServer)
       .get("/bus/schedule/data/campus-inja/week?from=2026-03-09")
       .set("If-None-Match", etag);
 
-    // Assert
     expect(res2.status).toBe(304);
     expect(res2.text).toBe("");
     expect(res2.headers["x-response-time"]).toBeUndefined();
   });
 
   it("sets Cache-Control header", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-03-09");
 
-    // Assert
     expect(res.headers["cache-control"]).toContain("max-age=300");
   });
 
   it("ETag format is week-{serviceId}-{from}-{hash}", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-03-09");
 
-    // Assert
     expect(res.headers.etag).toMatch(/^"week-campus-inja-2026-03-09-[a-f0-9]{32}"$/);
   });
 
   it("works when from is omitted", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(resolveWeek).toHaveBeenCalledWith("campus-inja", undefined);
   });
@@ -210,10 +172,8 @@ describe("GET /bus/schedule/data/:serviceId/week", () => {
 
 describe("GET /bus/schedule/data/:serviceId/smart", () => {
   it("returns 200 with selectedDate and no hidden days", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({
       serviceId: "campus-inja",
@@ -228,63 +188,49 @@ describe("GET /bus/schedule/data/:serviceId/smart", () => {
   });
 
   it("returns 404 SERVICE_NOT_FOUND for unknown serviceId", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/unknown/smart");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("SERVICE_NOT_FOUND");
   });
 
   it("response includes ETag header with smart- prefix", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.headers.etag).toBeDefined();
     expect(res.headers.etag).toMatch(/^"smart-campus-inja-/);
   });
 
   it("returns 304 when If-None-Match matches ETag", async () => {
-    // Arrange
     const res1 = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
     const etag = res1.headers.etag;
 
-    // Act
     const res2 = await request(httpServer)
       .get("/bus/schedule/data/campus-inja/smart")
       .set("If-None-Match", etag);
 
-    // Assert
     expect(res2.status).toBe(304);
   });
 
   it("sets Cache-Control header: 60 s for a service with arrival estimates, 300 s otherwise", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.headers["cache-control"]).toBe("private, max-age=60");
     const fasttrack = await request(httpServer).get("/bus/schedule/data/fasttrack-inja/smart");
     expect(fasttrack.headers["cache-control"]).toBe("private, max-age=300");
   });
 
   it("ETag format is smart-{serviceId}-{from}-{hash} for active", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.headers.etag).toMatch(/^"smart-campus-inja-2026-03-09-[a-f0-9]{32}"$/);
   });
 
   it("suspended response includes i18n message and resumeDate", async () => {
-    // Arrange
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-03-01", until: "2026-08-31" }));
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe("suspended");
     expect(res.body.data.message).toBeDefined();
@@ -294,13 +240,10 @@ describe("GET /bus/schedule/data/:serviceId/smart", () => {
   });
 
   it("noData response includes i18n message", async () => {
-    // Arrange
     timetable.patterns = [];
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe("noData");
     expect(res.body.data.message).toBeDefined();
@@ -309,60 +252,46 @@ describe("GET /bus/schedule/data/:serviceId/smart", () => {
   });
 
   it("active response does not include message", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe("active");
     expect(res.body.data.message).toBeUndefined();
   });
 
   it("ETag uses status when from is null (suspended)", async () => {
-    // Arrange
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-03-01", until: "2026-08-31" }));
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.headers.etag).toMatch(/^"smart-campus-inja-suspended-[a-f0-9]{32}"$/);
   });
 
   it("ETag uses status when from is null (noData)", async () => {
-    // Arrange
     timetable.patterns = [];
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.headers.etag).toMatch(/^"smart-campus-inja-noData-[a-f0-9]{32}"$/);
   });
 
   it("suspended with Accept-Language: en returns English message", async () => {
-    // Arrange
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-03-01", until: "2026-08-31" }));
 
-    // Act
     const res = await request(httpServer)
       .get("/bus/schedule/data/campus-inja/smart")
       .set("Accept-Language", "en");
 
-    // Assert
     expect(res.body.data.message).toBe("Service is suspended");
   });
 
   it("noData with Accept-Language: en returns English message", async () => {
-    // Arrange
     timetable.patterns = [];
 
-    // Act
     const res = await request(httpServer)
       .get("/bus/schedule/data/campus-inja/smart")
       .set("Accept-Language", "en");
 
-    // Assert
     expect(res.body.data.message).toBe("Schedule information is being prepared");
   });
 });
@@ -374,7 +303,6 @@ describe("GET …/smart with arrival estimates", () => {
   let estimates: FakeBusEtaRepository;
   const FETCHED = new Date("2026-10-12T00:20:00.000Z");
 
-  // A Monday of the 인자셔틀: one regular run at 10:00, stored with null drop-offs.
   const monday = (serviceId: string) =>
     pattern(serviceId, [1], [
       { index: 1, time: "07:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["07:00", null] },
@@ -400,7 +328,7 @@ describe("GET …/smart with arrival estimates", () => {
 
   beforeEach(async () => {
     await app.close();
-    jest.setSystemTime(new Date("2026-10-12T00:30:00.000Z")); // Mon 09:30 KST
+    jest.setSystemTime(new Date("2026-10-12T00:30:00.000Z"));
     ({ app: etaApp, timetable: etaTimetable, estimates } = await bootApp());
     app = etaApp;
     etaTimetable.patterns = [monday("campus-inja"), monday("commute-jeongja")];
@@ -408,12 +336,10 @@ describe("GET …/smart with arrival estimates", () => {
   });
 
   it.each(["live", "frozen", "predicted"] as const)("Live entry: fills the drop-offs and names the source (%s)", async (source) => {
-    // Arrange
     store(estimate(source));
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
     const [early, run] = res.body.data.days[0].schedule;
 
-    // Act & Assert
     expect(run.stopTimes).toEqual(["10:00", "10:51"]);
     expect(run.eta).toEqual({ source, updatedAt: "2026-10-12T00:20:00.000Z" });
     expect(early.stopTimes).toEqual(["07:00", null]);
@@ -421,33 +347,26 @@ describe("GET …/smart with arrival estimates", () => {
   });
 
   it("New live value: the ETag changes with the estimate, and the header is max-age=60", async () => {
-    // Arrange
     store(estimate("live"));
     const first = await request(server).get("/bus/schedule/data/campus-inja/smart");
-    // A later live value, read once the 30 s cache and its 10-minute stale window have passed.
     store({ ...estimate("live", [0, 3360]), fetchedAt: new Date("2026-10-12T00:38:00.000Z") });
     jest.setSystemTime(new Date("2026-10-12T00:41:00.000Z"));
 
-    // Act
     const second = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(second.body.data.days[0].schedule[1].stopTimes).toEqual(["10:00", "10:56"]);
     expect(second.headers.etag).not.toBe(first.headers.etag);
     expect(second.headers["cache-control"]).toBe("private, max-age=60");
   });
 
   it("Commute 등교 run: fills the campus drop-off and is cached like every estimated service", async () => {
-    // Arrange
     etaTimetable.patterns = [
       pattern("commute-jeongja", [1], [{ index: 1, time: "10:00", routeType: "up", busCount: 1, notes: null, stopTimes: ["10:00", "10:03", null] }]),
     ];
     store({ ...estimate("live", [0, 180, 3060], "commute-jeongja"), _id: "commute-jeongja|up|2026-10-12|10:00|live", routeType: "up" });
 
-    // Act
     const res = await request(server).get("/bus/schedule/data/commute-jeongja/smart");
 
-    // Assert
     const [run] = res.body.data.days[0].schedule;
     expect(run.stopTimes).toEqual(["10:00", "10:03", "10:51"]);
     expect(run.eta).toEqual({ source: "live", updatedAt: "2026-10-12T00:20:00.000Z" });
@@ -455,52 +374,39 @@ describe("GET …/smart with arrival estimates", () => {
   });
 
   it("Estimate store unavailable: 200 with the stored stopTimes and no eta", async () => {
-    // Arrange
     estimates.failWith = new Error("connection pool closed");
 
-    // Act
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.days[0].schedule[1].stopTimes).toEqual(["10:00", null]);
     expect(res.body.data.days[0].schedule[1]).not.toHaveProperty("eta");
   });
 
   it.each(["live", "frozen", "predicted"] as const)("A body with %s estimates parses with the published smartSchedule wire", async (source) => {
-    // Arrange
     store(estimate(source));
 
-    // Act
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.body.data.days[0].schedule[1].eta.source).toBe(source);
     expectWire(smartSchedule, res.body.data);
   });
 
   it("leaves the cached schedule unmutated", async () => {
-    // Arrange
     const schedule = etaApp.get(BusScheduleService);
     const before = JSON.stringify(await schedule.resolveSmartSchedule("campus-inja"));
     store(estimate("frozen"));
 
-    // Act
     await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(JSON.stringify(await schedule.resolveSmartSchedule("campus-inja"))).toBe(before);
   });
 
   it("Diagnostics stay internal: a live value's travel model changes nothing in the body", async () => {
-    // Arrange
     store({ ...estimate("live"), travel: { model: "busLane", corridorCarSec: 1920, corridorSec: 1080, spanCount: 6, coverage: 0.81 } });
 
-    // Act
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
-    // The entry a live value without the model gives ("Live entry: … (live)").
     expect(res.body.data.days[0].schedule[1]).toEqual(expect.objectContaining({ stopTimes: ["10:00", "10:51"], eta: { source: "live", updatedAt: "2026-10-12T00:20:00.000Z" } }));
     expect(Object.keys(res.body.data.days[0].schedule[1]).sort()).toEqual(Object.keys(res.body.data.days[0].schedule[0]).concat("eta").sort());
     expect(JSON.stringify(res.body)).not.toMatch(/travel|model|corridor|spanCount|coverage/);
@@ -508,92 +414,67 @@ describe("GET …/smart with arrival estimates", () => {
   });
 
   it("A prediction that reuses a fixed value is served as predicted, dated by its refresh, without the value it came from", async () => {
-    // Arrange
     const refreshedAt = new Date("2026-10-11T19:00:00.000Z");
     store({ ...estimate("predicted"), source: "naver", fetchedAt: refreshedAt, derivedFrom: "campus-inja|regular|2026-10-05|10:00|live" });
 
-    // Act
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.body.data.days[0].schedule[1]).toEqual(expect.objectContaining({ stopTimes: ["10:00", "10:51"], eta: { source: "predicted", updatedAt: "2026-10-11T19:00:00.000Z" } }));
     expect(JSON.stringify(res.body)).not.toMatch(/derivedFrom|2026-10-05/);
     expectWire(smartSchedule, res.body.data);
   });
 
   it("ignores an estimate whose offsets no longer fit the sequence", async () => {
-    // Fetched while the sequence had three stops.
-    // Arrange
     store(estimate("live", [0, 3060, 3180]));
 
-    // Act
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.body.data.days[0].schedule[1].stopTimes).toEqual(["10:00", null]);
   });
 });
 
-// WHY: a service id is a lookup key, so a name Object.prototype already has must miss like any other
-// unknown id.
 describe("GET /bus/schedule/data/:serviceId with an Object.prototype name", () => {
   const PROTOTYPE_NAMES = ["toString", "__proto__", "constructor", "hasOwnProperty"];
 
   it.each(PROTOTYPE_NAMES)("%s/week → 404 SERVICE_NOT_FOUND", async (serviceId) => {
-    // Act
     const res = await request(httpServer).get(`/bus/schedule/data/${serviceId}/week`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error).toEqual({ code: "SERVICE_NOT_FOUND", message: `Unknown serviceId: ${serviceId}` });
   });
 
   it.each(PROTOTYPE_NAMES)("%s/smart → 404 SERVICE_NOT_FOUND", async (serviceId) => {
-    // Act
     const res = await request(httpServer).get(`/bus/schedule/data/${serviceId}/smart`);
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error).toEqual({ code: "SERVICE_NOT_FOUND", message: `Unknown serviceId: ${serviceId}` });
   });
 });
 
-// WHY: each distinct Monday gets its own cached week and two Atlas reads, so `from` is bounded to a year
-// either side of today (KST); the clock reads 2026-03-10.
 describe("GET /bus/schedule/data/:serviceId/week with a far from", () => {
   it.each(["2025-03-10", "2027-03-10", "2026-03-09"])("from=%s → 200", async (from) => {
-    // Act
     const res = await request(httpServer).get(`/bus/schedule/data/campus-inja/week?from=${from}`);
 
-    // Assert
     expect(res.status).toBe(200);
   });
 
   it.each(["2025-03-09", "2027-03-11", "1970-01-05", "9999-12-27", "2026-02-31"])("from=%s → 400 INVALID_DATE_FORMAT", async (from) => {
-    // Act
     const res = await request(httpServer).get(`/bus/schedule/data/campus-inja/week?from=${from}`);
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body.error).toEqual({ code: "INVALID_DATE_FORMAT", message: "from must be a date within a year of today" });
   });
 
   it("answers 400 before looking the service up", async () => {
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/unknown/week?from=2030-01-07");
 
-    // Assert
     expect(res.status).toBe(400);
   });
 });
 
-// QUIRK(date-holidays): isHoliday never returns for an Invalid Date (an impossible day, or a year-10000 day
-// of a 9999-12-27 week), so a `from` that reached the week build would block the event loop.
 describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the holiday lookup", () => {
   const HANG_BUDGET_MS = 2_000;
 
-  // WHY: a hang is synchronous, so no jest timeout could end it; a stubbed week build turns a `from` that gets
-  // past the check into a fast failure of the not-called assertion instead of a stuck run.
   beforeEach(() => {
     resolveWeek.mockResolvedValue(null);
   });
@@ -601,10 +482,8 @@ describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the
   it.each(["2026-02-31", "2026-13-01", "9999-01-04", "2026-02-29", "2026-04-31", "0000-01-03"])(
     "from=%s → 400 INVALID_DATE_FORMAT without building a week",
     async (from) => {
-      // Act
       const res = await request(httpServer).get(`/bus/schedule/data/campus-inja/week?from=${from}`);
 
-      // Assert
       expect(res.status).toBe(400);
       expect(res.body.error).toEqual({ code: "INVALID_DATE_FORMAT", message: "from must be a date within a year of today" });
       expect(resolveWeek).not.toHaveBeenCalled();
@@ -613,7 +492,6 @@ describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the
   );
 });
 
-// scripts/ is plain CommonJS outside tsconfig, so the reader `npm run schedule` writes with is required.
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
   buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8")))),
@@ -621,7 +499,6 @@ const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].fla
 
 describe("GET /bus/schedule/data/:serviceId/week and /smart bodies", () => {
   it.each(Object.keys(SERVICE_CONFIG))("%s parses with the published wire schemas over the committed timetable and an override", async (serviceId) => {
-    // Arrange
     jest.setSystemTime(new Date("2026-10-21T03:00:00.000Z"));
     timetable.patterns = COMMITTED_PATTERNS;
     timetable.overrides = [
@@ -635,11 +512,9 @@ describe("GET /bus/schedule/data/:serviceId/week and /smart bodies", () => {
       },
     ];
 
-    // Act
     const week = await request(httpServer).get(`/bus/schedule/data/${serviceId}/week?from=2026-10-19`);
     const smart = await request(httpServer).get(`/bus/schedule/data/${serviceId}/smart`);
 
-    // Assert
     expect([week.status, smart.status]).toEqual([200, 200]);
     expect(week.body.data.days.some((day: { label?: string | null }) => day.label === "방학")).toBe(true);
     expectWire(scheduleWeek, week.body.data);
@@ -647,31 +522,24 @@ describe("GET /bus/schedule/data/:serviceId/week and /smart bodies", () => {
   });
 
   it("a suspended smart body parses with the published smartSchedule wire", async () => {
-    // Arrange
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-03-01", until: "2026-08-31" }));
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.body.data.status).toBe("suspended");
     expectWire(smartSchedule, res.body.data);
   });
 
   it("a noData smart body parses with the published smartSchedule wire", async () => {
-    // Arrange
     timetable.patterns = [];
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
 
-    // Assert
     expect(res.body.data.status).toBe("noData");
     expectWire(smartSchedule, res.body.data);
   });
 });
 
-// The calendar's 2026 rows as data.go.kr getRestDeInfo listed them, the rows skkuverse-crawler stores in public_holidays.
 const CALENDAR_2026 = [
   { date: "2026-03-01", name: "삼일절" },
   { date: "2026-03-02", name: "대체공휴일(삼일절)" },
@@ -680,15 +548,12 @@ const CALENDAR_2026 = [
 
 describe("GET /bus/schedule/data/:serviceId/smart and /week while the academic calendars cannot be read", () => {
   it("serve the timetable over the rule's semesters, logging the failed read once", async () => {
-    // Arrange
     const errorLog = jest.spyOn(logger, "error");
     holidays.failAcademicWith = new Error("server selection timed out");
 
-    // Act
     const smart = await request(httpServer).get("/bus/schedule/data/campus-inja/smart");
     const week = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-03-09");
 
-    // Assert
     expect(smart.status).toBe(200);
     expect(smart.body.data.status).toBe("active");
     expectWire(smartSchedule, smart.body.data);
@@ -699,35 +564,27 @@ describe("GET /bus/schedule/data/:serviceId/smart and /week while the academic c
 });
 
 describe("GET /bus/schedule/data/:serviceId/week on a rest day of the crawled academic calendar", () => {
-  // The crawler's own 2026 document (__tests__/nest/calendar/fixtures/academic-calendars.json): 건학기념일 on
-  // 09-25 and 공부자탄강일 on 09-28; 2026-09-25 is also 추석 on the official calendar.
   const crawled2026 = (JSON.parse(fs.readFileSync(path.join(__dirname, "../calendar/fixtures/academic-calendars.json"), "utf8")) as Record<string, Record<string, unknown>>)["2026"]!;
 
   it("labels a crawled rest day with the public holiday on its date, and with its own title on any other", async () => {
-    // Arrange
     holidays.storeRestDays({});
     holidays.storeAcademicYear(crawled2026);
     holidays.store(2026, [{ date: "2026-09-25", name: "추석" }]);
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-09-21");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.days[4]).toMatchObject({ date: "2026-09-25", display: "noService", label: "추석" });
     expectWire(scheduleWeek, res.body.data);
   });
 
   it("labels a crawled rest day on no public holiday with its title, less its class-day count", async () => {
-    // Arrange
     holidays.storeRestDays({});
     holidays.storeAcademicYear(crawled2026);
     holidays.store(2026, []);
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-09-28");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.days[0]).toMatchObject({ date: "2026-09-28", display: "noService", label: "공부자탄강일" });
   });
@@ -738,13 +595,10 @@ describe("GET /bus/schedule/data/:serviceId/week on a day the official calendar 
     ["Substitute holiday", "2026-03-02", "2026-03-02", "대체공휴일(삼일절)"],
     ["Election day", "2026-06-01", "2026-06-03", "전국동시지방선거"],
   ])("%s: %s week resolves %s to no service with the calendar's label", async (_label, from, date, name) => {
-    // Arrange
     holidays.store(2026, CALENDAR_2026);
 
-    // Act
     const res = await request(httpServer).get(`/bus/schedule/data/campus-inja/week?from=${from}`);
 
-    // Assert
     expect(res.status).toBe(200);
     const day = res.body.data.days.find((d: { date: string }) => d.date === date);
     expect(day).toMatchObject({ display: "noService", label: name, schedule: [], notices: [] });
@@ -753,13 +607,10 @@ describe("GET /bus/schedule/data/:serviceId/week on a day the official calendar 
   });
 
   it("a SKKU rest day still wins over a calendar holiday on the same date", async () => {
-    // Arrange
     holidays.store(2026, [...CALENDAR_2026, { date: "2026-09-28", name: "임시공휴일" }]);
 
-    // Act
     const res = await request(httpServer).get("/bus/schedule/data/campus-inja/week?from=2026-09-28");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.days[0]).toMatchObject({ date: "2026-09-28", display: "noService", label: "공자탄신일" });
   });
@@ -767,15 +618,12 @@ describe("GET /bus/schedule/data/:serviceId/week on a day the official calendar 
 
 describe("GET /bus/schedule/data/:serviceId/week and /smart with no schedule content ever read", () => {
   it.each(["week?from=2026-03-09", "smart"])("answers %s with 503 BUS_SCHEDULE_UNAVAILABLE and no Cache-Control", async (route) => {
-    // Arrange
     const unread = await bootApp(new FakeBusScheduleContentRepository());
     unread.timetable.patterns = [pattern("campus-inja", [1, 2, 3, 4, 5])];
 
     try {
-      // Act
       const res = await request(unread.app.getHttpServer()).get(`/bus/schedule/data/campus-inja/${route}`);
 
-      // Assert
       expect(res.status).toBe(503);
       expect(res.body.error).toEqual({ code: "BUS_SCHEDULE_UNAVAILABLE", message: "The shuttle schedules are unavailable" });
       expect(res.headers["cache-control"]).toBeUndefined();
@@ -785,15 +633,12 @@ describe("GET /bus/schedule/data/:serviceId/week and /smart with no schedule con
   });
 
   it("answers smart with 503 BUS_SCHEDULE_UNAVAILABLE when only the rest days are missing", async () => {
-    // Arrange
     const unread = await bootApp(storedScheduleContentRepository(), new FakeCalendarRepository());
     unread.timetable.patterns = [pattern("campus-inja", [1, 2, 3, 4, 5])];
 
     try {
-      // Act
       const res = await request(unread.app.getHttpServer()).get("/bus/schedule/data/campus-inja/smart");
 
-      // Assert
       expect(res.status).toBe(503);
       expect(res.body.error.code).toBe("BUS_SCHEDULE_UNAVAILABLE");
       expect(res.headers["cache-control"]).toBeUndefined();
@@ -803,14 +648,11 @@ describe("GET /bus/schedule/data/:serviceId/week and /smart with no schedule con
   });
 
   it("still answers 404 SERVICE_NOT_FOUND for an unknown service", async () => {
-    // Arrange
     const unread = await bootApp(new FakeBusScheduleContentRepository());
 
     try {
-      // Act
       const res = await request(unread.app.getHttpServer()).get("/bus/schedule/data/campus-jaja/week");
 
-      // Assert
       expect(res.status).toBe(404);
       expect(res.body.error.code).toBe("SERVICE_NOT_FOUND");
     } finally {
@@ -824,15 +666,12 @@ describe("GET /bus/schedule/data/:serviceId/week ETag across a content push", ()
   const TRAFFIC_NOTICE = { style: "warning", text: "교통 통제로 늦어질 수 있어요" };
 
   it("answers 200 with a new ETag to the old one once a pushed notice of its service is served", async () => {
-    // Arrange
     const before = await request(httpServer).get(WEEK);
     content.storeServiceNotices(serviceNoticesWithNotices("campus-inja", [TRAFFIC_NOTICE]));
     jest.setSystemTime(new Date(Date.now() + 60_000));
 
-    // Act
     const res = await request(httpServer).get(WEEK).set("If-None-Match", before.headers.etag);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers.etag).toMatch(/^"week-campus-inja-2026-03-09-[a-f0-9]{32}"$/);
     expect(res.headers.etag).not.toBe(before.headers.etag);
@@ -840,16 +679,13 @@ describe("GET /bus/schedule/data/:serviceId/week ETag across a content push", ()
   });
 
   it("keeps its ETag and answers 304 when only another service's notice is pushed", async () => {
-    // Arrange
     const before = await request(httpServer).get(WEEK);
     content.storeServiceNotices(serviceNoticesWithNotices("commute-jamsil", [TRAFFIC_NOTICE]));
     jest.setSystemTime(new Date(Date.now() + 60_000));
 
-    // Act
     const res = await request(httpServer).get(WEEK).set("If-None-Match", before.headers.etag);
     const fresh = await request(httpServer).get(WEEK);
 
-    // Assert
     expect(res.status).toBe(304);
     expect(fresh.headers.etag).toBe(before.headers.etag);
   });
@@ -857,7 +693,6 @@ describe("GET /bus/schedule/data/:serviceId/week ETag across a content push", ()
 
 describe("GET /bus/config across a content push", () => {
   it("keeps its body and ETag, since it reads no schedule content", async () => {
-    // Arrange
     const stored = storedScheduleContentRepository();
     const withConfig = await buildTestApp({
       imports: [SchedulingModule, BusModule, BusStopsModule, BusScheduleModule, BusConfigModule],
@@ -883,12 +718,10 @@ describe("GET /bus/config across a content push", () => {
       stored.storeServiceNotices(serviceNoticesWithNotices("commute-jamsil", [{ style: "warning", text: "운행 변경" }]));
       jest.setSystemTime(new Date(Date.now() + 60_000));
 
-      // Act
       const week = await request(server).get("/bus/schedule/data/commute-jamsil/week?from=2026-03-09");
       const after = await request(server).get("/bus/config").set("If-None-Match", before.headers.etag);
       const fresh = await request(server).get("/bus/config");
 
-      // Assert
       expect(before.status).toBe(200);
       expect(week.status).toBe(200);
       expect(after.status).toBe(304);

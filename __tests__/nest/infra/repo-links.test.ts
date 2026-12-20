@@ -1,19 +1,3 @@
-/**
- * Every link to a skkuverse repository on GitHub names the owner that
- * repo-links.json holds and a repository on its `public` list. Moving the
- * repositories to another owner is one edit to that file, and the failure
- * prints the command that rewrites each link to match.
- *
- * The scan reads each text file `git ls-files` lists and finds the https form
- * of a repository link, the `git@` clone form and the `github.io` Pages form,
- * where the repository name starts with `skkuverse`. A link to a repository
- * outside `public` fails under any owner, because a public repository must
- * not send its readers to a private one.
- *
- * Every case builds its URLs around a variable owner. A literal URL that the
- * scan rejects would sit in this tracked file and fail the scan on its own
- * cases.
- */
 import { execFileSync } from "node:child_process";
 import fs from "fs";
 import os from "os";
@@ -48,7 +32,6 @@ const PAGES_LINK = /([A-Za-z0-9-]+)\.github\.io\/(skkuverse[\w.-]*)/gi;
 const repoName = (token: string) => token.replace(/\.+$/, "").replace(/\.git$/i, "").toLowerCase();
 
 function linkHits(text: string): Hit[] {
-  // Most files hold no link, so two tests of the whole text spare splitting them into lines.
   if (!/skkuverse/i.test(text) || !/github\.(?:com|io)/i.test(text)) return [];
   return text.split("\n").flatMap((lineText, i) =>
     [GITHUB_LINK, PAGES_LINK].flatMap((pattern) =>
@@ -57,10 +40,6 @@ function linkHits(text: string): Hit[] {
   );
 }
 
-/**
- * No backslash: Jest prints a failure with each backslash doubled, and a copied `\\.` matches nothing.
- * A name ends where `repoName` ends the token: at an optional `.git` and sentence dots, never at a dot that leads into more name.
- */
 function rewriteCommand(links: RepoLinks, oldOwners: readonly string[]): string {
   const old = oldOwners.length === 1 ? oldOwners[0]! : `(?:${oldOwners.join("|")})`;
   const names = `(${links.public.join("|")})(?=(?:[.]git)?[.]*(?![A-Za-z0-9_.-]))`;
@@ -128,7 +107,6 @@ describe("repo-links.json", () => {
     ["a public name outside the skkuverse family", { owner: OWNER, public: ["example"] }],
     ["an unknown key", { owner: OWNER, public: ["skkuverse-app"], private: ["skkuverse"] }],
   ])("rejects %s", (_case, config) => {
-    // Act & Assert
     expect(() => parseRepoLinks(JSON.stringify(config))).toThrow();
   });
 });
@@ -142,7 +120,6 @@ describe("a link to a skkuverse repository", () => {
     ["the owner and repository in other letter case", `https://github.com/${OWNER.toUpperCase()}/Skkuverse-Server`],
     ["a repository outside the skkuverse family", `https://github.com/${OTHER}/example`],
   ])("passes %s", (_case, text) => {
-    // Act & Assert
     expect(lineFor(text)).toEqual([]);
   });
 
@@ -183,33 +160,26 @@ describe("a link to a skkuverse repository", () => {
       `owner is not ${OWNER}, skkuverse-web is not in public`,
     ],
   ])("fails %s", (_case, text, url, reason) => {
-    // Act
     const report = lineFor(text);
 
-    // Assert
     expect(report[0]).toBe(`a.md:1: ${url} (${reason})`);
   });
 
   it("names the line of each link, across files", () => {
-    // Arrange
     const files = [
       { file: "docs/a.md", text: `fine\nsee https://github.com/${OWNER}/skkuverse-app\nand https://github.com/${OTHER}/skkuverse-app` },
       { file: "b.yml", text: `url: https://${OTHER}.github.io/skkuverse-server/` },
     ];
 
-    // Act
     const hits = linkReport(files, LINKS).filter((line) => /^\S+:\d+: /.test(line));
 
-    // Assert
     expect(hits.map((line) => line.split(" ")[0])).toEqual(["docs/a.md:3:", "b.yml:1:"]);
   });
 
   it("asks for a rewrite when a public repository sits at a wrong owner, and for a removal when a private one does", () => {
-    // Act
     const stale = lineFor(`https://github.com/${OTHER}/skkuverse-app`);
     const privateRepo = lineFor(`https://github.com/${OWNER}/skkuverse`);
 
-    // Assert
     expect(stale.at(-1)).toBe(REWRITE + rewriteCommand(LINKS, [OTHER]));
     expect(stale).not.toContain(REMOVE);
     expect(privateRepo.at(-1)).toBe(REMOVE);
@@ -219,7 +189,6 @@ describe("a link to a skkuverse repository", () => {
 
 describe("the printed rewrite command", () => {
   it("moves every link to a public repository to the configured owner, leaves every other line alone, and leaves nothing to rewrite", () => {
-    // Arrange
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "repo-links-"));
     const before: Record<string, string> = {
       "a.md": [
@@ -241,12 +210,9 @@ describe("the printed rewrite command", () => {
     try {
       for (const [file, text] of Object.entries(before)) fs.writeFileSync(path.join(dir, file), text);
 
-      // Act
-      // A spawn costs about 130 ms inside Jest, so the repository setup and the printed command share one shell.
       execFileSync("sh", ["-c", `git init -q && git add -- ${Object.keys(before).join(" ")} && ${printed!.slice(REWRITE.length)}`], { cwd: dir });
       const after = Object.fromEntries(Object.keys(before).map((file) => [file, fs.readFileSync(path.join(dir, file), "utf8")]));
 
-      // Assert
       expect(after).toEqual({
         "a.md": [
           `[readme](https://github.com/${OWNER}/skkuverse-server/blob/dev/README.md) and https://${OWNER}.github.io/skkuverse-app/`,
@@ -271,14 +237,11 @@ describe("the printed rewrite command", () => {
 
 describe("the tracked tree", () => {
   it("links to skkuverse repositories only at the configured owner and only to public ones", () => {
-    // Arrange
     const links = parseRepoLinks(fs.readFileSync(path.join(root, "repo-links.json"), "utf8"));
     const files = trackedTextFiles();
 
-    // Act
     const report = linkReport(files, links);
 
-    // Assert
     expect(files.length).toBeGreaterThan(0);
     expect(report).toEqual([]);
   });

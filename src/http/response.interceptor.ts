@@ -23,14 +23,13 @@ export function withMeta<T, M extends SuccessMeta>(data: T, meta: M): WithMeta<T
   return new MetaEnvelope(data, meta);
 }
 
-// QUIRK(cloudflare): its cache key leaves out Accept-Language, so a response it may store names no
-// language: an edge hit would carry another requester's.
+// A shared cache keys without Accept-Language, so a response it may store names no language: an edge hit
+// would carry another requester's.
 function successEnvelope(req: Request, res: Response, data: unknown): SuccessEnvelope {
   const lang = isSharedCacheable(res) ? {} : { lang: req.lang };
   return data instanceof MetaEnvelope ? { meta: { ...lang, ...data.meta }, data: data.data } : { meta: lang, data };
 }
 
-// WHY: a StreamableFile is a body of its own type (a file, not JSON), which Nest's adapter writes with its headers.
 function handlerWroteResponse(res: Response, data: unknown): boolean {
   return res.headersSent || data === undefined || data instanceof StreamableFile;
 }

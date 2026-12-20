@@ -1,12 +1,3 @@
-/**
- * SubwayMatchingService over a fixed Clock and FakeSubwayTrackingService, through the run matcher it registers
- * with the tracker, called with a synthetic platform schedule as a tick would: it matches the events of the
- * schedule's line, and only those, to runs, and remembers each line's matches across ticks in memory, so a
- * trainset keeps its run on the next tick while a new instance, as after a restart, starts with none; the
- * events no run takes are logged as `subway.matching.unmatched`, at most once every 10 minutes per line, with
- * how many lines were suppressed. The timetable is synthetic, hand-written in the shape
- * scripts/subway-timetable/convert.py writes for the Shinbundang line, on a shortened route.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -36,7 +27,6 @@ function run(runNo: string, direction: SubwayDirection, firstKst: string, destin
   return { trainNo: runNo, direction, destination, express: false, stops };
 }
 
-// Pangyo at 21:03 and 21:11 down, Migeum at 21:12 up.
 const TRAINS = [run("1031", "down", "21:01:00", "광교"), run("1033", "down", "21:09:00", "광교"), run("1032", "up", "21:12:00", "신사")];
 
 function schedule(line: string): PlatformSchedule {
@@ -82,68 +72,53 @@ afterEach(() => {
 
 describe("SubwayMatchingService.onModuleInit", () => {
   it("numbers a trainset's event by its run, and keeps that run on the next tick though a later run is now nearer", () => {
-    // Arrange
     const { tickAt } = setup();
 
-    // Act
     const first = tickAt("21:04:15", [event("18", PANGYO, "21:04:10")]);
     const next = tickAt("21:13:35", [event("18", JEONGJA, "21:13:30")]);
 
-    // Assert
     expect(runNos(first)).toEqual(["1031"]);
     expect(runNos(next)).toEqual(["1031"]);
   });
 
   it("starts with no match after a restart, so the trainset takes the run nearest its event", () => {
-    // Arrange
     const before = setup();
     before.tickAt("21:04:15", [event("18", PANGYO, "21:04:10")]);
     const restarted = setup();
 
-    // Act
     const next = restarted.tickAt("21:13:35", [event("18", JEONGJA, "21:13:30")]);
 
-    // Assert
     expect(runNos(next)).toEqual(["1033"]);
   });
 
   it("matches only the events on the schedule's line, and neither returns nor reports another line's", () => {
-    // Arrange
     const { tickAt } = setup();
     const otherLine = event("0493", "KR-1-P153", "21:04:10", "서동탄");
 
-    // Act
     const events = tickAt("21:04:15", [otherLine, event("18", PANGYO, "21:04:10")]);
 
-    // Assert
     expect(runNos(events)).toEqual(["1031"]);
     expect(logger.info).not.toHaveBeenCalled();
   });
 
   it("remembers matches per line", () => {
-    // Arrange
     const { tickAt } = setup();
     tickAt("21:04:15", [event("18", PANGYO, "21:04:10")], "D1");
 
-    // Act
     const otherLine = tickAt("21:13:35", [event("18", JEONGJA, "21:13:30")], "D2");
 
-    // Assert
     expect(runNos(otherLine)).toEqual(["1033"]);
   });
 
   it("logs the unmatched trainsets once per line within 10 minutes, then again with the lines suppressed", () => {
-    // Arrange
     const { tickAt } = setup();
     const lost = [event("3", PANGYO, "22:30:00"), event("7", MIGEUM, "22:30:00", "모란")];
 
-    // Act
     tickAt("22:30:05", lost);
     tickAt("22:39:00", lost);
     tickAt("22:39:00", lost, "D2");
     tickAt("22:40:05", lost);
 
-    // Assert
     const lines = jest.mocked(logger.info).mock.calls;
     expect(lines.map(([fields]) => (fields as { event?: string }).event)).toEqual(Array(3).fill("subway.matching.unmatched"));
     expect(lines.map((call) => logText(call))).toEqual([

@@ -1,27 +1,3 @@
-/**
- * Every external action a workflow runs is pinned to a commit, and Dependabot
- * keeps the pins current (PR 234 F13):
- *
- *   - each `uses:` in `.github/workflows/*.yml` is a local `./…` workflow or
- *     `<owner>/<repo>[/<path>]@<40 hex>` followed by `# v<version>`, so a tag
- *     moved upstream cannot change what runs, and a reader still sees which
- *     release it is;
- *   - `.github/dependabot.yml` updates the `github-actions` pins monthly, as one
- *     grouped pull request into `dev`, once a release is 5 days old, and takes
- *     npm security updates only, which GitHub opens against `main`
- *     (docs/cicd-and-branch-protection.md, "Dependabot security updates").
- *
- *   - a `docker://` step names its image as `@sha256:<64 hex>` followed by
- *     `# v<version>`, and an action whose action.yaml runs its image by tag
- *     (`RUNS_IMAGE_BY_TAG`) is not used: its commit pin would leave the image
- *     it executes unpinned. Dependabot skips `docker://` steps, so a bump
- *     changes the digest and the version comment together;
- *   - no workflow names a floating release (`latest`). The workflow linters
- *     are downloaded by checks.yml, which pins each by version and by the
- *     sha256 of its release archive.
- *
- * Patterns rather than a YAML parser: the repo avoids the dependency.
- */
 import fs from "fs";
 import path from "path";
 
@@ -30,13 +6,8 @@ const WORKFLOWS = ".github/workflows";
 const PINNED = /^[\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[0-9a-f]{40} # v\d+(?:\.\d+)*$/;
 const PINNED_IMAGE = /^docker:\/\/[\w.-]+(?:\/[\w.-]+)*@sha256:[0-9a-f]{64} # v\d+(?:\.\d+)*$/;
 
-/** Actions whose action.yaml runs a container image by tag, so the commit pin on the action leaves the image unpinned. */
 const RUNS_IMAGE_BY_TAG = ["ossf/scorecard-action"];
 
-/**
- * `<line>: <uses value>` for each `uses:` that is neither local, nor pinned to a SHA with its version, nor a
- * `docker://` image pinned to a digest with its version, and for each action that runs its own image by tag.
- */
 export function unpinnedUses(yaml: string): string[] {
   return yaml.split("\n").flatMap((line, i) => {
     const value = /^\s*(?:-\s+)?uses:\s*(.*?)\s*$/.exec(line)?.[1];
@@ -63,12 +34,10 @@ describe("workflow pin rule applies as specified", () => {
       "      - uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0",
     ],
   ])("refuses %s", (_case, line) => {
-    // Act & Assert
     expect(unpinnedUses(line)).toHaveLength(1);
   });
 
   it("passes a SHA pin with its version, a sub-path action, a digest-pinned image and a local workflow", () => {
-    // Arrange
     const yaml = [
       "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0",
       "        uses: github/codeql-action/init@0123456789abcdef0123456789abcdef01234567 # v3",
@@ -77,20 +46,16 @@ describe("workflow pin rule applies as specified", () => {
       "      - run: echo uses: nothing",
     ].join("\n");
 
-    // Act & Assert
     expect(unpinnedUses(yaml)).toEqual([]);
   });
 });
 
 describe(".github/workflows", () => {
   it("pin every external action to a commit SHA and every docker:// image to a digest, each with its version", () => {
-    // Arrange
     const files = fs.readdirSync(path.join(root, WORKFLOWS)).filter((f) => /\.ya?ml$/.test(f));
 
-    // Act
     const unpinned = files.flatMap((f) => unpinnedUses(fs.readFileSync(path.join(root, WORKFLOWS, f), "utf8")).map((u) => `${f}:${u}`));
 
-    // Assert
     expect(files.length).toBeGreaterThan(0);
     expect(unpinned).toEqual([]);
   });
@@ -98,20 +63,16 @@ describe(".github/workflows", () => {
 
 describe(".github/workflows, for floating releases", () => {
   it("name no floating release", () => {
-    // Arrange
     const files = fs.readdirSync(path.join(root, WORKFLOWS)).filter((f) => /\.ya?ml$/.test(f));
 
-    // Act
     const floating = files.filter((f) => /releases\/latest|\/latest\/download|@latest/.test(fs.readFileSync(path.join(root, WORKFLOWS, f), "utf8")));
 
-    // Assert
     expect(files.length).toBeGreaterThan(0);
     expect(floating).toEqual([]);
   });
 });
 
 describe(".github/dependabot.yml", () => {
-  /** Each `- package-ecosystem:` entry of `updates`, in file order, with its comment lines dropped. */
   function ecosystemBlocks(): Array<[string, string]> {
     const config = fs.readFileSync(path.join(root, ".github/dependabot.yml"), "utf8").replace(/^\s*#.*\n/gm, "");
     return config
@@ -121,11 +82,9 @@ describe(".github/dependabot.yml", () => {
   }
 
   it("takes github-actions version updates monthly into dev and npm security updates only, with no target branch", () => {
-    // Act
     const blocks = ecosystemBlocks();
     const [actions, npm] = blocks.map(([, block]) => block);
 
-    // Assert
     expect(blocks.map(([ecosystem]) => ecosystem)).toEqual(["github-actions", "npm"]);
     expect(actions).toMatch(/^ {4}schedule:\n {6}interval: monthly$/m);
     expect(actions).toMatch(/^ {4}target-branch: dev$/m);
@@ -138,10 +97,8 @@ describe(".github/dependabot.yml", () => {
   });
 
   it("proposes a github-actions release only once it is 5 days old, as npm installs wait (min-release-age=5)", () => {
-    // Act
     const [[, actions = ""] = []] = ecosystemBlocks();
 
-    // Assert
     expect(actions).toMatch(/^ {4}cooldown:\n {6}default-days: 5$/m);
   });
 });

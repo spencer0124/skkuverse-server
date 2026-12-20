@@ -1,9 +1,3 @@
-/**
- * A builder for the sighting the Jongro client reads from a getBusPosByRtid
- * row (src/bus/realtime/jongro/bus-realtime-jongro.types.ts), so a test
- * states only the fields it checks. The default is 종로07's 서울74사5537 at
- * 명륜새마을금고 (ord 6), running mid-section.
- */
 import type { JongroBusSighting } from "../../../src/bus/realtime/jongro/bus-realtime-jongro.types";
 
 export function jongroSighting(extra: Partial<JongroBusSighting> = {}): JongroBusSighting {

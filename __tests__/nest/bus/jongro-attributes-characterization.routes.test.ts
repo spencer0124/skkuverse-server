@@ -1,50 +1,3 @@
-/**
- * Characterization of every route that serves a Jongro route's attributes
- * (ADR 0011, D6): its theme color, icon type,
- * refresh interval, seat count and transfer lines. `/bus/config` and each
- * `/bus/config/:groupId`, `/ui/home/transit` and `/ui/home/transitlist` answer,
- * in `ko`, `en` and `zh`, the bytes, `Cache-Control`, `Vary` and `ETag`
- * production served from the committed route file on 2026-10-20
- * (fixtures/jongro-attributes-production.capture.json, source commit d856f333);
- * `/bus/realtime/data/jongro02`, `jongro07` and `jongro08` answer the crowding
- * each route's seat count gives the passenger counts seeded below, and
- * `/bus/live/jongro02`, `jongro07` and `jongro08` and the stop pages of four
- * Jongro poles the occupancy it gives them, in the bodies pinned on commit
- * 64062a50 before the TOPIS route list held each route's code and
- * capabilities (fixtures/jongro-live-pinned.json).
- *
- * The app boots every module `src/app.module.ts` imports under `src/scheduling/`, `src/bus/`,
- * `src/ui/transit-list/` and `src/ui/transit/`, as an api replica, through the
- * production pipeline with only `Clock` overridden, at the first capture's
- * instant. It runs over a real `mongod` whose `jongro_routes` holds the three
- * routes as production stored them (fixtures/jongro-registry-routes.json, the
- * stations versions the captures carry), whose `bus_cache` holds the arrival
- * rows and positions below, and whose content database holds revision 1 of
- * `transit-layout`, `miniapps` and `jongro-route-attributes`, and of `bus-stops`
- * as its frozen copy (fixtures/bus-stops.frozen.dataset.json), stored through
- * the tool's own scripts/lib/datasets/store.js. The attributes are the
- * dataset's; every expected value was pinned while they were
- * still the committed route file, of which revision 1 is a copy.
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The
- * realtime bodies were pinned against the code of the capture's commit; the
- * live buses production served then cannot be replayed, so only their group
- * id and stations version are compared with the capture.
- *
- * One pinned behavior changed on purpose after the capture: each realtime station of `/bus/config` and of the
- * `hssc` and Jongro groups carries its `stopId`, last. Those bodies are now
- * the captured ones with exactly the stations' stop ids appended
- * (__tests__/helpers/bus/station-stop-ids.ts) and their ETags the md5 of that
- * JSON, as `BusConfigService` computes every config ETag; with every `stopId`
- * removed each is the captured body. The capture is unchanged, and the
- * schedule groups and `/ui/home/transitlist` still answer its bytes and ETags.
- *
- * `/ui/home/transit` changed on purpose too: each bus item states `mark: null`
- * (ADR 0015, D9). Its body is the captured one with exactly that field added
- * (__tests__/helpers/ui/transit-bus-marks.ts), its ETag the weak ETag of the
- * new bytes, and with every `mark` removed it is the captured body.
- */
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -65,7 +18,6 @@ import captured from "./fixtures/jongro-attributes-production.capture.json";
 import pinnedLive from "./fixtures/jongro-live-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
@@ -84,8 +36,6 @@ type RouteId = (typeof ROUTE_IDS)[number];
 
 const NOW = new Date(captured.capturedAt);
 const CLOCK: Clock = { now: () => new Date(NOW) };
-// WHY: mongod's TTL monitor drops a bus_cache key a minute after `_updatedAt` by the wall clock; a seed dated
-// a year ahead outlives the suite. No reader of bus_cache reads `_updatedAt`.
 const CACHE_UPDATED_AT = new Date(Date.now() + 365 * 24 * 60 * 60_000);
 const CONFIG_CACHE_CONTROL = "private, max-age=300";
 const VARY = "Accept-Language, Origin";
@@ -101,12 +51,10 @@ interface ConfigBody {
 const configCapture = (lang: Lang) => captured.config[lang] as { status: number; etag: string; groupEtags: Record<string, string>; body: ConfigBody };
 const groupOf = (lang: Lang, groupId: string): GroupBody => configCapture(lang).body.data.groups.find((group) => group.id === groupId)!;
 
-/** The stored station of `routeId` at `index` (TOPIS order), as the arrival rows name it. */
 function stationOf(routeId: RouteId, index: number): { topisId: string; arsId: string; stationName: string } {
   return storedRoutes.routes.find((route) => route.id === routeId)!.stations[index]!;
 }
 
-/** An arrival row at the stored station `index`, its first slot `bus` and its second empty. */
 function arrivalRow(routeId: RouteId, index: number, bus: Parameters<typeof jongroArrivalBus>[0]) {
   const station = stationOf(routeId, index);
   const staOrd = index + 1;
@@ -122,7 +70,6 @@ function arrivalRow(routeId: RouteId, index: number, bus: Parameters<typeof jong
   });
 }
 
-/** One bus between the stored stations `index` and `index + 1`, observed a few seconds before the clock. */
 function position(routeId: RouteId, index: number, vehicleId: string, carNumber: string) {
   const station = stationOf(routeId, index);
   return jongroPositionDoc({
@@ -137,8 +84,6 @@ function position(routeId: RouteId, index: number, vehicleId: string, carNumber:
   });
 }
 
-// WHY: type-2 passenger counts at each crowding threshold of an 18-seat bus: at 18 (relaxed), one above (normal),
-// at 27 = 1.5 × 18 (normal) and one above (crowded); jongro08 also carries a type-4 congestion code and no count.
 const SEEDED_CACHE: Record<RouteId, { arrivals: unknown[]; positions: unknown[] }> = {
   jongro02: {
     arrivals: [
@@ -164,7 +109,6 @@ const SEEDED_CACHE: Record<RouteId, { arrivals: unknown[]; positions: unknown[] 
   },
 };
 
-// QUIRK(express): the default weak ETag, W/"<length hex>-<first 27 chars of the base64 SHA-1>" of the body bytes.
 function weakEtagOf(text: string): string {
   const body = Buffer.from(text, "utf8");
   const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
@@ -228,7 +172,6 @@ afterAll(async () => {
 
 const get = (url: string, lang: Lang) => request(app.getHttpServer()).get(url).set("Accept-Language", lang);
 
-/** The captured body with every realtime station's stop id and each realtime screen's live fields (ADR 0019) appended, as served after the capture. */
 function configBodyFromWave4(lang: Lang): ConfigBody {
   const body = configCapture(lang).body;
   return { ...body, data: { ...body.data, groups: body.data.groups.map((group) => withLineDirections(withLiveScreen(withStationStopIds(group)), lang, { hasStoredLines: false })) } };
@@ -236,13 +179,10 @@ function configBodyFromWave4(lang: Lang): ConfigBody {
 
 describe("GET /bus/config", () => {
   it.each(LANGS)("answers in %s the bytes production served with only the realtime stations' stop ids and screens' live fields appended, and their ETag", async (lang) => {
-    // Arrange
     const expected = configBodyFromWave4(lang);
 
-    // Act
     const res = await get("/bus/config", lang);
 
-    // Assert
     expect(res.status).toBe(configCapture(lang).status);
     expect(res.body).toEqual(expected);
     expect(res.text).toBe(JSON.stringify(expected));
@@ -254,11 +194,9 @@ describe("GET /bus/config", () => {
   });
 
   it.each(LANGS)("answers 304 in %s to the ETag from wave 4, and 200 to the one production served before it", async (lang) => {
-    // Act
     const current = await get("/bus/config", lang).set("If-None-Match", md5EtagOf(configBodyFromWave4(lang).data.groups));
     const before = await get("/bus/config", lang).set("If-None-Match", configCapture(lang).etag);
 
-    // Assert
     expect(current.status).toBe(304);
     expect(current.text).toBe("");
     expect(before.status).toBe(200);
@@ -269,15 +207,12 @@ describe("GET /bus/config/:groupId", () => {
   it.each(LANGS.flatMap((lang) => GROUP_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the group production served, with only its stations' stop ids appended, and its ETag",
     async (lang, groupId) => {
-      // Arrange
       const group = withLineDirections(withLiveScreen(withStationStopIds(groupOf(lang, groupId))), lang, { hasStoredLines: false });
       const expected = { meta: { lang }, data: group };
       const isRealtime = ["hssc", "jongro02", "jongro07", "jongro08"].includes(groupId);
 
-      // Act
       const res = await get(`/bus/config/${groupId}`, lang);
 
-      // Assert
       expect(res.status).toBe(200);
       expect(res.body).toEqual(expected);
       expect(res.text).toBe(JSON.stringify(expected));
@@ -292,10 +227,8 @@ describe("GET /bus/config/:groupId", () => {
 
 describe("GET /ui/home/transit", () => {
   it.each(LANGS)("answers in %s the bytes and ETag production served", async (lang) => {
-    // Act
     const res = await get("/ui/home/transit", lang);
 
-    // Assert
     const expected = withBusItemMarks(captured.transit[lang]);
     expect(res.status).toBe(expected.status);
     expect(res.body).toEqual(expected.body);
@@ -308,10 +241,8 @@ describe("GET /ui/home/transit", () => {
 
 describe("GET /ui/home/transitlist", () => {
   it.each(LANGS)("answers in %s the bytes and ETag production served, with no Cache-Control", async (lang) => {
-    // Act
     const res = await get("/ui/home/transitlist", lang);
 
-    // Assert
     expect(res.status).toBe(captured.transitlist[lang].status);
     expect(res.body).toEqual(captured.transitlist[lang].body);
     expect(res.text).toBe(JSON.stringify(captured.transitlist[lang].body));
@@ -321,7 +252,6 @@ describe("GET /ui/home/transitlist", () => {
   });
 });
 
-// The bodies today's code answers in ko for the seeded bus_cache, without `meta.lang`.
 const REALTIME_BODIES: Record<RouteId, { meta: Record<string, unknown>; data: Record<string, unknown> }> = {
   jongro02: {
     meta: { currentTime: "09:08 AM", totalBuses: 1, serverNow: "2026-10-20T09:08:42+09:00" },
@@ -624,18 +554,15 @@ const REALTIME_BODIES: Record<RouteId, { meta: Record<string, unknown>; data: Re
   },
 };
 
-describe("GET /bus/realtime/data/:groupId for the Jongro routes", () => {
+describe("ADR 0019 D11: GET /bus/realtime/data/:groupId for the Jongro routes", () => {
   it.each(LANGS.flatMap((lang) => ROUTE_IDS.map((routeId) => [lang, routeId] as const)))(
     "answers in %s for %s the crowding its seat count gives the seeded counts, uncached",
     async (lang, routeId) => {
-      // Arrange
       const { meta, data } = REALTIME_BODIES[routeId];
       const expected = { meta: { lang, ...meta }, data };
 
-      // Act
       const res = await get(`/bus/realtime/data/${routeId}`, lang);
 
-      // Assert
       expect(res.status).toBe(captured.realtime[routeId].status);
       expect(res.body.data.groupId).toBe(captured.realtime[routeId].groupId);
       expect(res.body.data.stationsVersion).toBe(captured.realtime[routeId].stationsVersion);
@@ -648,20 +575,16 @@ describe("GET /bus/realtime/data/:groupId for the Jongro routes", () => {
   );
 });
 
-/** A body pinned in fixtures/jongro-live-pinned.json, its `<cacheWrittenAt>` read as the seeded rows' write time. */
 function pinnedBody(pinned: unknown): unknown {
   return JSON.parse(JSON.stringify(pinned).replaceAll('"<cacheWrittenAt>"', JSON.stringify(toKstInstant(CACHE_UPDATED_AT.getTime()))));
 }
 
 describe("GET /bus/live/:groupId for the Jongro routes", () => {
   it.each(LANGS.flatMap((lang) => ROUTE_IDS.map((routeId) => [lang, routeId] as const)))("answers in %s for %s the body pinned before the TOPIS route list, uncached", async (lang, routeId) => {
-    // Arrange
     const expected = pinnedBody(pinnedLive.live[lang][routeId]);
 
-    // Act
     const res = await get(`/bus/live/${routeId}`, lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(expected);
     expect(res.text).toBe(JSON.stringify(expected));
@@ -673,13 +596,10 @@ describe("GET /bus/stops/:stopId/arrivals at Jongro poles", () => {
   const STOP_IDS = ["100000424", "100900045", "100900221", "100900021"] as const;
 
   it.each(LANGS.flatMap((lang) => STOP_IDS.map((stopId) => [lang, stopId] as const)))("answers in %s for %s the body pinned before the TOPIS route list, uncached", async (lang, stopId) => {
-    // Arrange
     const expected = pinnedBody(pinnedLive.stopArrivals[lang][stopId]);
 
-    // Act
     const res = await get(`/bus/stops/${stopId}/arrivals`, lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(expected);
     expect(res.text).toBe(JSON.stringify(expected));

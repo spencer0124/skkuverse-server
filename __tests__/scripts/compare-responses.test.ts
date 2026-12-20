@@ -1,10 +1,3 @@
-/**
- * scripts/compare-responses.js is the before/after check every refactor
- * deploy rests on: a diff that misses a change lets a contract break ship, and
- * one that flags live-data churn in shape mode trains people to ignore it.
- * Only the pure logic is tested here; the fetch loop needs the network.
- */
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const {
   buildRecord,
   compareRecords,
@@ -129,13 +122,10 @@ describe("compareRecords", () => {
   });
 
   it("compares an array by the union of its items' shapes", () => {
-    // One item has a key the others lack: the union still has it, so equal.
     expect(both({ l: [{ a: 1 }, { a: 2, b: "x" }] }, { l: [{ a: 3, b: "y" }] }).shape).toEqual([]);
-    // A key no item has any more is a difference.
     expect(both({ l: [{ a: 1, b: "x" }] }, { l: [{ a: 2 }, { a: 3 }] }).shape).toEqual([
       "body.l[].b: key removed (was string)",
     ]);
-    // Mixed item kinds are a union, compared as a set.
     expect(both({ l: [1, "a"] }, { l: ["b", 2, 3] }).shape).toEqual([]);
     expect(both({ l: [1, "a"] }, { l: [2] }).shape).toEqual(["body.l[]: number|string -> number"]);
   });

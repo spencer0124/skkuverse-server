@@ -1,8 +1,3 @@
-/**
- * Scripted BusEtaProbeClient: each probe route answers the buses the test set
- * for it (none until set), or every call rejects with `failWith`. `calls`
- * records each request, as the real client would spend one from its cap.
- */
 import type { BusEtaProbeClient } from "../../../../src/bus/eta/probe/bus-eta-probe.client";
 import type { LanePosition } from "../../../../src/bus/eta/probe/bus-eta-probe.types";
 import type { PublicOf } from "../public-of";

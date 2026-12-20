@@ -1,92 +1,160 @@
----
-title: Campus Shuttle Timetables and Arrival Estimates
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-20
-audience: internal
----
+# 0015. 캠퍼스 셔틀은 학교 시간표와 경로 API 추정으로 제공
 
-# 0015. Campus Shuttle Timetables and Arrival Estimates
+- 문제: 셔틀은 GPS 없음, 학교는 소요 시간 미공지 (관리팀, 2026-10-08)
+- 결정: 시간표는 학교 자료, 도착 추정은 TMAP·NAVER와 버스전용차로 모델
 
-> What the code cannot say about the 인자셔틀 and the 자과캠 통학셔틀: what the bus and transit wire must not break in installed apps, where each stop and time came from, and why the arrival estimates use the providers and the bus-lane model they do. Read it before you change a schedule screen field or a transit item kind, a shuttle's stops or timetable, or an estimate source. Accepted 2026-10-22, for decisions made from 2026-10-08 to 2026-10-22; how it works is [bus architecture](../explanation/bus-architecture.md).
+| ID | 결정 |
+| --- | --- |
+| D1 | wire는 선택 필드와 새 경로로 확장, `screenType`·smart `status` 값 추가 금지 |
+| D2 | 통학셔틀은 노선이 service, 방향이 route type, 행이 운행 1회 |
+| D3 | 정류장과 시각은 학교 자료, 일부는 owner 선택 |
+| D4 | 정류장 사진은 NAVER 거리뷰 캡처, 수동 확인 |
+| D6 | 예측은 TMAP, live·확정 값은 NAVER |
+| D7 | 전용차로 시간대의 인자셔틀 운행은 버스전용차로 모델 |
+| D8 | probe가 광역버스 3개 노선으로 구간 시간 측정, 예측은 지난주 확정 값 |
+| D9 | 하루는 학기 기록으로 결정 |
 
-## Context
+## 결정
 
-- The app's parsers copy only the fields they know. An unknown `screenType` parses as realtime, so the schedule screen renders empty; a smart `status` other than `active`, `suspended` or `noData` renders an error card; the old transit tab opens the bus realtime screen for any `action.route` it does not know. The Flutter 3.4.0 and RN 3.5.0 builds take no OTA.
-- The chartered buses carry no GPS, and the school publishes no travel times (관리팀, 2026-10-08), so a directions API is the only source of an arrival time.
-- No directions provider routes over the 경부고속도로 bus lane: NAVER and TMAP both price 경부 at general-lane speed.
+### D1. wire는 선택 필드와 새 경로로 확장, `screenType`·smart `status` 값 추가 금지
 
-## Decision
+- 결정: 설치된 앱이 모르는 값 대신 선택 필드나 새 경로 추가
+  - 새 `screenType`·smart `status` 값 금지
+  - schedule group은 선택 필드만, 필드 없으면 v1 동작
+  - 시간표 시작·종료는 pattern의 유효 범위
+  - 모양이 바뀌는 응답은 고정된 경로 옆 새 경로
+    - 예: 배열 `data`의 `/ui/home/transitlist` 옆 `/ui/home/transit`
+  - transit `link` 항목 대상은 webview, 미니앱, 외부 URL, 모든 빌드가 가진 경로
+    - 빌드에 없는 경로는 expo-router의 unmatched-route 화면
+  - native 화면은 자체 `kind`
+  - 강남·양재 항목은 `notes` 유지 ("양재역 07:45", "양재역 먼저 하차")
+    - `stopTimes`를 읽지 않는 빌드용
+  - 모든 제공 항목에 `index`, 없는 override 항목은 1부터 순번
+  - 날짜 `display`는 새 값 허용: `notPosted`, `upcoming`, `ended` (owner)
+    - 모르는 `display`의 설치 빌드 호환 경로 없음
+- 근거: OTA 없는 Flutter 3.4.0·RN 3.5.0 빌드가 모르는 `screenType`·`status`에서 빈 화면·오류 카드
+- 기각: 시작 전 시간표를 smart `status`로 표시
+  - `upcoming`은 옛 빌드가 깨짐, `suspended`는 첫 운행 전 운휴로 보임
 
-### D1. The wire grows by optional fields and new routes, never by new values
+### D2. 통학셔틀은 노선이 service, 방향이 route type, 행이 운행 1회
 
-- **Schedule groups** gain only optional fields, an absent field meaning v1 behavior, and no new `screenType` or smart `status`. So a timetable's start and end is an effective range on its pattern: an `upcoming` status would break old builds, and `suspended` reads 운휴 before a first run.
-- **A response whose shape must change becomes a new route** beside the frozen one, as `/ui/home/transit` does beside `/ui/home/transitlist`, whose `data` is a bare array.
-- **A transit `link` item** targets only a webview, a mini app, an external URL or a route every build of the tab has. A native screen gets its own `kind`: a route a build lacks opens expo-router's unmatched-route screen.
-- **The 강남·양재 entries keep their `notes`** ("양재역 07:45", "양재역 먼저 하차") for builds that do not read `stopTimes`.
-- **Every served entry has an `index`**, which the app requires: an override entry stored without one is served with its position, counted from 1 (amended 2026-12-18).
-- **A day's `display` may take a new value** (amended 2026-12-20, owner decision): `notPosted`, `upcoming` and `ended` join `schedule`, `noService` and `hidden`, each day stating the one state the app renders and never works out (D9). No compatibility path is kept for an installed build that does not know them: it draws such a day as it draws any unknown `display`. The smart `status` set above and the other rules of this decision are unchanged.
+- 결정: 노선 하나가 service, 등교·하교가 route type, 시간표 한 행이 버스 운행 1회
+- 기각: 방향별 service
+  - 등교 탭에 5개 정류장이 섞이고 "다음"이 다른 정류장 버스를 가리킴
+- 기각: 노선 × 방향 10개 service
+  - 탭이 너무 많음
+- 기각: 노선별 group 5개
+  - 거의 같은 카드 5개, owner 기각
+- 기각: 탑승 정류장별 route type
+  - 시뮬레이터에서 버스 4대가 "1대" 표시 8행, 8대로 읽힘
 
-### D2. A route is a service, a direction a route type, and a row one bus run
+### D3. 정류장과 시각은 학교 자료, 일부는 owner 선택
 
-Rejected: services per direction (the 등교 tab would interleave five stations, and "next" would point at another station's bus); ten route × direction services (too many tabs); five groups, one per route (the owner rejected five near-identical cards); a route type per boarding stop (on the simulator, eight rows for four buses, each marked "1대", read as eight buses).
+- 결정: 정류장과 시각은 학교 자료, 다음은 owner 선택
+  - 인자셔틀 전 운행(학부대학 포함)은 관리팀 2026-10-08 답변의 승하차 장소
+    - 학부대학 2026-08-28 공지의 다른 표현은 미채택
+  - `hakbu`는 시간과 분실물 연락처용 route type
+  - 인→자 두 번째 하차지 복지회관 앞은 제외
+  - 인자셔틀 하차 시각은 `null`
+  - 통학셔틀 시각은 학교 2026-10 시범 공지와 2026-10-07 등교 정정
+  - 통학셔틀 `busCount`는 1, 학교 초안 배차 열의 운행당 1대
+    - "8~10대 투입"은 전체 차량 수
+  - 하교 양재 도착은 강남 도착 − 5분, 등교 운행의 두 정류장 간격
+  - 등교 하차지는 첫 캠퍼스 하차 지점 `nsc-n-center`, 추정도 그 도착
 
-### D3. Stops and times are the school's, with these owner choices
+### D4. 정류장 사진은 NAVER 거리뷰 캡처, 수동 확인
 
-- **인자셔틀.** Every run, 학부대학 included, uses the spots in the 관리팀 answer of 2026-10-08 ("셔틀버스 승하차 장소는 동일하게 운영"), not the different wording of the 학부대학 notice of 2026-08-28 (owner, 2026-10-09). `hakbu` stays a route type for its own times and lost-and-found contact. The second 인→자 drop-off, 복지회관 앞, is left out (owner). Drop-off times stay `null`.
-- **통학셔틀.** The times are the school's 2026-10 pilot notice with its 등교 corrections of 2026-10-07, confirmed by its draft of 2026-10-08. The draft's 배차 column gives one vehicle per run, so `busCount` is 1; "8~10대 투입" is the fleet. The 하교 양재 arrival is the 강남 one minus five minutes, the gap on the 등교 runs (owner, 2026-10-08), until the school says which stop its arrival time is for. The 등교 drop-off is `nsc-n-center`, the first campus drop point, so its estimate is the arrival there (owner, 2026-10-17).
+- 결정: 정류장 사진은 NAVER 거리뷰 캡처, 자체 사진으로 교체 가능
+  - 학기마다 NAVER Map 사이트에서 정류장별 파노라마 확인
+  - NAVER가 다시 찍은 정류장은 재캡처
+- 기각: NAVER 내부 파노라마 API 자동화
+  - NAVER 약관이 자동 수집 금지
 
-### D4. Stop photos are NAVER street view captures, checked by hand
+### D6. 예측은 TMAP, live·확정 값은 NAVER
 
-A stop can switch to our own photo. Each semester someone checks each stop's panorama on the NAVER Map site and re-captures any NAVER has reshot. NAVER's internal panorama APIs are never automated: its terms forbid automated collection.
+- 결정: 예측은 운행 출발 시각 기준 TMAP 타임머신 예보
+  - live 값은 NAVER Directions 5 실시간, 출발 시각 지정 불가
+  - 확정 값은 예정 출발 시각의 NAVER 값, 버스가 그 교통에 진입하는 시점
+  - 버스전용차로 운행의 예측은 D8
+- 기각: Kakao Mobility 미래 경로
+  - 파트너 계약 필요, 약관이 캐싱 금지
+- 기각: Google Routes
+  - 한국 자동차 경로 미제공
+- 기각: NAVER 표본의 자체 중앙값
+  - owner가 예보 값 하나를 선호
+- 기각: 시간표 파일에 TMAP 값 저장
+  - TMAP 약관의 24시간 보관 기한
+- 기각: 출발 시점 NAVER 값만 사용
+  - 승객이 보는 출발 전에 값 없음
 
-### D5. A Seoul pole's stop id carries the `seoul-` prefix
+### D7. 전용차로 시간대의 인자셔틀 운행은 버스전용차로 모델
 
-A bare ARS number would collide with GBIS 정류소번호, also five digits, once GBIS stops are served. Rejected: `stId`, which is TOPIS-internal and not printed on the pole.
+- 결정: `LANE_HOURS` 안에 출발하는 인자셔틀 운행은 버스전용차로 모델
+  - NAVER·TMAP 모두 경부고속도로를 일반 차로 속도로 계산
+  - 운행의 모델은 tick이 아닌 출발 시각으로 결정
+  - 한 운행은 예측부터 확정까지 같은 모델
+  - 통학셔틀은 `car`, 경로의 0–6%만 전용차로 (NAVER, 2026-10-17)
+  - 전용차로 이용 여부 변경은 `LANE_STRATEGIES`나 `bus-lane-corridor` 데이터 수정
+- 근거: 2026-10-16 확정 값 83.9분·115분, 승객 실제 이동보다 10–30분 김
+- 감수: 전세버스가 전용차로 시간대에 늘 전용차로를 탄다고 가정
+- 감수: TOPIS 장애 시 live 작업 실패, 값은 `car` 모델로 계속 제공
+- 기각: 경유지로 경부 경로 강제
+  - NAVER +6–12분, TMAP +14분 악화
 
-### D6. Predictions come from TMAP; live and fixed values come from NAVER
+### D8. probe가 광역버스 3개 노선으로 구간 시간 측정, 예측은 지난주 확정 값
 
-A prediction is a TMAP 타임머신 forecast for the run's own departure time; a live value is NAVER Directions 5 real-time, which takes no departure time; the fixed value is a fresh NAVER value at the scheduled departure, when the bus enters the traffic NAVER reports.
+- 결정: 한남–신갈 구간을 TOPIS `getBusPosByRtidList` 8800·5000·5005로 측정
+  - 전용차로 운행의 예측은 최근 주 같은 slot의 확정 값
+  - 그 값은 전용차로와 slot의 시내 교통 반영, 호출 없음
+  - 예측에서 live로 넘어갈 때 10–30분 점프 제거
+- 기각: GBIS v2, TAGO
+  - 403 응답
+- 기각: `getArrInfoByRouteAllList`의 `traTime`
+  - 관측 시간보다 5–6분 큼
+- 기각: 5100, 5001B 노선
+  - 양재·죽전에서 합류, 추가는 데이터 변경
 
-Rejected: Kakao Mobility future directions (a partner contract, and its terms forbid caching); Google Routes (no driving directions in Korea); our own medians of NAVER samples (the owner preferred one forecast value); a TMAP value in the timetable file (TMAP's 24-hour term); NAVER at departure only (nothing before the bus leaves, when riders look).
+### D9. 하루는 학기 기록으로 결정
 
-NAVER's storage terms are unconfirmed. If they restrict keeping a value, shorten `LIVE_LIFE_MS` and drop D8's reuse.
-
-### D7. 인자셔틀 runs in lane hours take the bus lane
-
-- **Evidence.** Car estimates ran 10–30 minutes longer than riders' trips (fixed values of 83.9 and 115 minutes on 2026-10-16). NAVER routes 인→자 via 우면산터널, 과천 and 의왕 whatever its `cartype`; forcing 경부 with waypoints made it worse (+6 to +12 minutes on NAVER, +14 on TMAP). On the corridor on a Friday at 20:35, 광역버스 GPS took 17 minutes 신갈JC→서초IC where NAVER said 25–28, and 18 southbound where NAVER said 21–22; 한국도로공사 data gave the bus lane 66–86 km/h at Friday 18:00 where TMAP priced the general lanes at 38–50.
-- **Assumption.** The chartered bus always takes the lane in lane hours; the school has not confirmed it. A different answer changes `LANE_STRATEGIES` or the `bus-lane-corridor` dataset, not code.
-- A run's model follows its departure time, never the tick's, so one run keeps one model from prediction to fix.
-- The commute routes use the lane for 0–6% of their length (NAVER, 2026-10-17), so they stay `car`.
-- A TOPIS outage pages as a live-job failure although values still serve: accepted, because the served quality drops to the car model.
-
-### D8. The probe times the corridor from three 광역버스 routes, and predictions reuse last week
-
-- The corridor is timed from TOPIS `getBusPosByRtidList` for routes 8800, 5000 and 5005, which cover 한남–신갈. Rejected: GBIS v2 and TAGO (our key is not registered, 403); `getArrInfoByRouteAllList` `traTime` (5–6 minutes above observed times, and it shares the Jongro quota pool); routes 5100 and 5001B (they join at 양재 or 죽전; adding them is a data change).
-- A bus-lane run's prediction is the fixed value of the same slot in a recent week, which already carries the lane and the slot's city traffic, costs no call and removes the 10–30 minute jump from predicted to live.
-- Deferred: a TMAP forced route plus a time-of-day profile from the stored spans, once about four weeks of spans exist.
-
-### D9. A day resolves from the term records
-
-Added 2026-12-18; rewritten 2026-12-20, when skkuverse-crawler began to publish one record per school posting and term.
-
-- **Source.** skkuverse-crawler publishes each shuttle subject's facts (`shuttle.campus`, `shuttle.commute-<line>`, `shuttle.hssc`) as term versions in `content_terms` of `MONGO_DB_NAME_BUS_CAMPUS`, in the shape of the vendored `contracts/consumed/shuttle-revision.schema.json`: one document per school posting and term, named by academic year and kind (`semester1`, `summer`, `semester2`, `winter`), with a `version` that rises with each change to it; the highest version of a term is live, and none changes once inserted. A record's `facts` hold the posting's `title`, the `dates` it states (null when it states none; the commute postings do), and each service's weekday patterns of runs. `src/bus/shuttle-facts/` reads them through a zod mirror that `__tests__/contracts/shuttle-revision.test.ts` holds against the vendored schema.
-- **Until a subject publishes**, its services serve the stored `bus_schedules` patterns exactly as before. Once it publishes, they read only its term records: a stored pattern is never a fallback, because it would serve a timetable the school has replaced. A version the mirror refuses is logged as an error (`bus.shuttle_revision.refused`) and passed over for the term's next older one, so every replica serves the same last good version; a term with none good left answers `503 BUS_SCHEDULE_UNAVAILABLE` for its own dates only, and a version that cannot say its term refuses the whole subject. A read that fails keeps the last good read, as a dataset's does ([ADR 0013, D6](0013-runtime-data-in-mongodb.md)).
-- **Operation.** Each service declares in `SERVICE_CONFIG` whether it runs `continuous`ly (the campus shuttles run every term) or for `fixed-term` dates (the commute shuttles run for the dates their posting states), and a continuous one the weekdays it usually runs. We declare it because the school's page never says it. The type makes a continuous service that has ended unrepresentable.
-- **Order.** A date override first, then a public holiday or school rest day, then the timetable of the date's own term, which the calendar names ([ADR 0021](0021-academic-calendar.md)). An override still wins over a term record, so an override written while nothing was published keeps serving until it is deleted.
-- **Each day states one `display`**, which the app renders and never works out:
-  - `schedule`: the term's runs, numbered from 1. A weekday the posted term's patterns leave out is `hidden`: the smart view drops it and the week view still serves it.
-  - `notPosted`: a continuous service whose term has no record, on the weekdays it usually runs (any other weekday is `hidden`). No run, one notice that names the term from the data ("학교에서 아직 2027년 1학기 시간표를 공지하지 않았어요") with a `link` to the page the school posts on. Nothing is served from another term: carrying the previous vacation's runs forward was dropped, as a timetable the school has not posted is not the school's.
-  - `upcoming`: a fixed-term service before its record's first date: that record's runs and a notice with the start ("10/19(월)부터 운행"), so the rider can read the timetable before it starts.
-  - `ended`: a fixed-term service after its last record's last date: no run, the `schedule.ended` notice, on every day. The smart view stays `active` and opens on it, since the ended state is a day.
-  - `noService`, with the rest day's `label`, as before.
-  A fixed-term service matches a record only inside its dates, and a continuous one by the date's term alone.
-- **Lists.** The home bus cards and the stop list leave an ended service out (amended 2026-12-18): a card once every service its screen lists has ended, a stop once every shuttle route that stopped there has. Only a fixed-term service ends. A continuous service whose term has no record keeps its card, and `/ui/home/transit` marks the bus item with `mark` ("시간표 공지 전"), once every service its screen lists is `notPosted` for today's term, on any weekday. A subject that has not published, or whose content cannot be read, leaves a service unmarked and unended.
-- Rejected: serving the most recent earlier term's runs for a term not posted yet, with a `basis` on each run and a "지난 방학 시간표" note, which showed runs the school had not posted; a day field naming the term it serves, since the notice already names it.
-
-## Consequences
-
-- A screen type, status or transit kind an installed build lacks ships only as an optional field or a new route until those builds are gone (`/app/config` `minVersion`).
-- The next semester's timetable or stop edit starts from D3's sources and owner choices, not from the 학부대학 notice or the "8~10대" answer.
-- The estimates rest on two unconfirmed facts, the bus-lane route (D7) and NAVER's storage terms (D6); either answer is a constant or dataset change.
+- 결정: 주제가 발행한 학기 기록으로 날짜마다 `display` 하나 결정
+  - 기록: skkuverse-crawler가 `MONGO_DB_NAME_BUS_CAMPUS`의 `content_terms`에 발행
+    - 주제: `shuttle.campus`, `shuttle.commute-<line>`, `shuttle.hssc`
+    - 문서 1개: 학교 게시물 1개, 학기 1개 (학년도, `semester1`·`summer`·`semester2`·`winter`)
+    - 학기마다 최고 `version`이 유효, 삽입 뒤 불변
+    - `facts`: 게시물 `title`, 명시된 `dates`(없으면 null), service별 요일 pattern
+    - vendored schema와 맞춘 zod mirror로 읽음
+  - 발행 전 주제의 service는 저장된 `bus_schedules` pattern 그대로
+  - 발행 뒤 주제의 service는 학기 기록만, 저장 pattern은 fallback 아님
+    - 저장 pattern은 학교가 이미 대체한 시간표
+  - mirror가 거부한 version은 `bus.shuttle_revision.refused` 오류, 그 학기 직전 version 사용
+    - 모든 replica가 같은 마지막 정상 version 제공
+  - 정상 version 없는 학기는 그 날짜만 `503 BUS_SCHEDULE_UNAVAILABLE`
+  - 학기를 말하지 못하는 version은 주제 전체 거부
+  - 읽기 실패는 마지막 정상 읽기 유지, ADR 0013 D6
+  - `SERVICE_CONFIG`가 service마다 `continuous`·`fixed-term` 선언
+    - 캠퍼스 셔틀은 매 학기 운행하는 `continuous`, 평소 운행 요일 포함
+    - 통학셔틀은 게시물 날짜 동안 운행하는 `fixed-term`
+    - 학교 페이지에 운행 방식 없음
+    - 끝난 `continuous` service는 타입상 표현 불가
+  - 순서: date override, 공휴일·학교 휴일, 그 날짜 학기의 시간표 (ADR 0021)
+    - 발행 전에 쓴 override도 삭제 전까지 학기 기록보다 우선
+  - `fixed-term`은 날짜 범위 안 기록만, `continuous`는 날짜의 학기로 매칭
+  - `display` 값
+    - `schedule`: 학기 운행, 1부터 번호, 학기 pattern 밖 요일은 `hidden`
+    - `hidden`: smart view에서 빠지고 week view에는 제공
+    - `notPosted`: 기록 없는 학기의 `continuous` service, 평소 운행 요일만
+    - `notPosted` 날: 운행 없음, 학기 이름과 학교 게시 페이지 `link`가 있는 안내 1개
+    - `upcoming`: `fixed-term` 첫 날짜 전, 그 기록의 운행과 시작일 안내
+    - `ended`: `fixed-term` 마지막 날짜 뒤 모든 날, 운행 없이 `schedule.ended` 안내
+    - `ended`인 smart view는 `active` 유지, 그 날로 열림
+    - `noService`: 휴일 `label`
+  - 홈 버스 카드와 정류장 목록에서 끝난 service 제외
+    - 카드: 화면의 모든 service가 끝났을 때
+    - 정류장: 그곳에 서던 셔틀 노선이 모두 끝났을 때
+    - `fixed-term` service만 끝남
+  - `/ui/home/transit` 버스 항목 `mark`("시간표 공지 전"): 화면의 모든 service가 오늘 `notPosted`
+  - 미발행·읽기 불가 주제의 service는 `mark`·종료 없음
+- 기각: 게시 전 학기에 직전 학기 운행 제공
+  - 학교가 게시하지 않은 운행 표시
+- 기각: 날짜에 제공 학기 이름 필드
+  - 안내 문구가 이미 학기 이름 포함

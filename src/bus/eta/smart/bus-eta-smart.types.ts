@@ -16,11 +16,9 @@ export interface EstimateInputs {
   routeTypes: readonly string[];
   sequences: Readonly<Record<string, readonly SequenceStop[]>>;
   estimates: ReadonlyMap<string, ServedEstimate>;
-  /** WHY: each run's latest estimate, served or not, which only the stop page's listing time reads (ADR 0019, D12). */
   latestEstimates?: ReadonlyMap<string, ServedEstimate>;
 }
 
-/** WHY: a run at one stop of its sequence: what the smart view shows there, its latest estimate there, if any, and the timetable's own time. */
 export interface RunStopTime {
   shownAt: Date | null;
   isEstimated: boolean;
@@ -28,7 +26,6 @@ export interface RunStopTime {
   timetableAt: Date | null;
 }
 
-/** WHY: one run of the stored timetable with its stop times parsed once (ADR 0019, D12); `estimate` is the one served. */
 export interface ShuttleRun {
   runId: string;
   routeType: string;
@@ -40,7 +37,6 @@ export interface ShuttleRun {
   estimate: Pick<ServedEstimate, "source" | "updatedAt"> | null;
 }
 
-/** WHY: the shown week, or it and the next, which a stop page reads only when the shown week lists too few runs (ADR 0019, D12). */
 export interface RunWindow {
   from: Date;
   weekCount: 1 | 2;

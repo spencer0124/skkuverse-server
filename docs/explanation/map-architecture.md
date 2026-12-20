@@ -15,17 +15,17 @@ audience: internal
 
 Map owns two things: the base map's layer catalogue, and the festival structure tier: every festival's layer set, stored as the `map-layer-sets` dataset in the content database and edited with `npm run data`, so a festival is added with no deploy. The buildings and campus shapes it draws are the building module's, the Jongro route lines and the HSSC loop the bus module's, and the festival's places and activations are written by ops scripts into Mongo; map only reads them. Each route is its own sub-module (`config/`, `campus/`, `transit/`, `event/`, `event-details/`), and `layer-set/` answers "which festival is live, and how is it drawn" for three of them; the root holds the places repository, the shared overlay wire and the base layers.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| The `map-layer-sets` dataset (content database `datasets`, written by `npm run data`) | `mongodb` | Each festival's layers, chips, list facets and category table, one set per `layerSetId`, checked at push and again at read | `MapLayerSetRepository` |
-| `places` and `activations` (eventmap database) | `mongodb` | The festival's places, and the window that switches a layer set on | `MapRepository` |
-| The places importer (`scripts/lib/map-places-file.js`) | — | Places written to Mongo, checked by the same rules the server reads with | `overlayPlaceDoc`, `sheetPlaceDoc` |
-| The building module | `skku` | Buildings and hand-authored campus shapes | `BuildingService`, injected into `MapCampusService` |
-| The bus module | — | Each Jongro route's stored line as TOPIS draws it, a route with none left out and flagged, or `503` when nothing can be read; and the HSSC loop measured from GPS (the `hssc-route-line` dataset), or none when never read | `BusRoutePathService` and `BusHsscRouteLineService`, injected into `MapTransitService` |
-| The mini-app registry | — | Which mini-app targets a sheet button may open, from one snapshot of the stored `miniapps` dataset per reload, read only once a live layer set has places | `MiniappsService.findCurrent`, injected into `MapEventService` |
-| GeoJSON | `geojson` | The `[lng, lat]` position order and ring winding, served as stored | `map.wire.ts` |
-| The NAVER map SDK | `naver-map` | Polygon defaults the base and festival styles override | `BASE_LAYERS`, `EVENT_SHAPE_STYLE` |
-| skkuverse-app | — | Nothing; it reads the five routes | `GET /map/config` and the overlay routes |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| The `map-layer-sets` dataset (content database `datasets`, written by `npm run data`) | Each festival's layers, chips, list facets and category table, one set per `layerSetId`, checked at push and again at read | `MapLayerSetRepository` |
+| `places` and `activations` (eventmap database) | The festival's places, and the window that switches a layer set on | `MapRepository` |
+| The places importer (`scripts/lib/map-places-file.js`) | Places written to Mongo, checked by the same rules the server reads with | `overlayPlaceDoc`, `sheetPlaceDoc` |
+| The building module | Buildings and hand-authored campus shapes | `BuildingService`, injected into `MapCampusService` |
+| The bus module | Each Jongro route's stored line as TOPIS draws it, a route with none left out and flagged, or `503` when nothing can be read; and the HSSC loop measured from GPS (the `hssc-route-line` dataset), or none when never read | `BusRoutePathService` and `BusHsscRouteLineService`, injected into `MapTransitService` |
+| The mini-app registry | Which mini-app targets a sheet button may open, from one snapshot of the stored `miniapps` dataset per reload, read only once a live layer set has places | `MiniappsService.findCurrent`, injected into `MapEventService` |
+| GeoJSON | The `[lng, lat]` position order and ring winding, served as stored | `map.wire.ts` |
+| The NAVER map SDK | Polygon defaults the base and festival styles override | `BASE_LAYERS`, `EVENT_SHAPE_STYLE` |
+| skkuverse-app | Nothing; it reads the five routes | `GET /map/config` and the overlay routes |
 
 ## Glossary
 
@@ -76,8 +76,8 @@ flowchart LR
 ## Invariants
 
 - A push of `map-layer-sets` is refused for every issue of any set (`layerSetsDataset`): its structure, its cross-references, its chip row against the base layers and chips, and a `layerSetId` stored twice.
-- At read, each stored set is checked on its own (`storedLayerSets`): a bad or repeated one is left out and logged once per revision as `map.layer_sets.invalid_set`, with its id and issues, and every other set keeps serving: the fail-soft of [ADR 0010's validation decision](../decisions/0010-server-architecture.md#d5-validation-zod), per set.
-- The layer sets are read only while an activation is live, through the dataset loader (`createDatasetLoader`: `DATASET_CACHE_TTL_MS`, with a `DATASET_STALE_WINDOW_MS` stale window). With no good value ever read (the dataset missing, invalid or unreadable), `/map/config` serves the base map and the event routes serve no overlay and no sheet, logged at error at most once a minute as `map.layer_sets.unavailable`. That is the degraded answer [ADR 0013's read contract](../decisions/0013-runtime-data-in-mongodb.md#d6-the-read-contract) allows, never a `503`.
+- At read, each stored set is checked on its own (`storedLayerSets`): a bad or repeated one is left out and logged once per revision as `map.layer_sets.invalid_set`, with its id and issues, and every other set keeps serving: the fail-soft of `ADR 0010 D5`, per set.
+- The layer sets are read only while an activation is live, through the dataset loader (`createDatasetLoader`: `DATASET_CACHE_TTL_MS`, with a `DATASET_STALE_WINDOW_MS` stale window). With no good value ever read (the dataset missing, invalid or unreadable), `/map/config` serves the base map and the event routes serve no overlay and no sheet, logged at error at most once a minute as `map.layer_sets.unavailable`. That is the degraded answer `ADR 0013 D6` allows, never a `503`.
 - A live activation naming a set the dataset lacks, or one left out, serves the base map, logged once per activation and revision as `map.eventmap.activation_unservable` (`no_layer_set` or `layer_set_rejected`). Close a window before you remove its set.
 - A push reaches `/map/config` within `DATASET_CACHE_TTL_MS`, a minute, and the event routes, which cache their answer for `EVENT_CACHE_TTL_MS` on top, within that plus five seconds. The `/map/config` ETag is the hash of the body, so it changes with a revision exactly when the served body does.
 - A bad base chip stops the boot: `assertValidChipSpecs` against the base layers, and `assertValidLinkChips`, which refuses any `miniapp` link chip since a code-held chip may not name data, when Nest builds `MapLayerSetService`. A bad layer set, place, button, block or facet value is dropped and logged, never thrown into a request. With no mini-app registry ever read, every `miniapp` button is dropped as unresolved and `map.event_overlays.registry_unavailable` logs at error once a minute; the places still serve.
@@ -89,8 +89,8 @@ flowchart LR
 - The event map is timezone-free: windows and facet options are absolute instants, compared with no zone arithmetic.
 - `degraded` never reaches the wire. The campus fallback is sent with `DEGRADED_CACHE_CONTROL` (`no-store`), the transit answer with a route left out with `DEGRADED_TRANSIT_CACHE_CONTROL` (a minute), so the line shows within a minute of its first sync.
 - A transit overlay is the stored line as stored on its route line layer (a Jongno line unclosed as TOPIS draws it, the HSSC loop closed as measured); the route line layers are off by default.
-- The HSSC loop comes after the Jongno lines and changes none of them. With no good `hssc-route-line` ever read, the transit overlay serves the Jongno lines alone, degraded, logged at error by the bus module ([ADR 0013, D6](../decisions/0013-runtime-data-in-mongodb.md#d6-the-read-contract)), never a `503` of its own; a Jongno read failure still answers the Jongno `503`.
-- The Jongno route line layers share one style, the map's own village-bus green in `ROUTE_LINE_LAYER`, never a route's stored card color; `hssc_route` takes SKKU green (`003626`) with a white edge, a constant too, so `/map/config` reads no bus dataset. Their order in `BASE_LAYERS` is their draw order: the app adds them in that order and the later one lies on top, so `jongro07_route` comes after `jongro08_route`, and `hssc_route` last ([Draw order](../reference/map-overlays-api.md#draw-order)).
+- The HSSC loop comes after the Jongno lines and changes none of them. With no good `hssc-route-line` ever read, the transit overlay serves the Jongno lines alone, degraded, logged at error by the bus module (`ADR 0013 D6`), never a `503` of its own; a Jongno read failure still answers the Jongno `503`.
+- The Jongno route line layers share one style, the map's own village-bus green in `ROUTE_LINE_LAYER`, never a route's stored card color; `hssc_route` takes SKKU green (`003626`) with a white edge, a constant too, so `/map/config` reads no bus dataset. Their order in `BASE_LAYERS` is their draw order: the app adds them in that order and the later one lies on top, so `jongro07_route` comes after `jongro08_route`, and `hssc_route` last ([ADR 0028, D8](../decisions/0028-map-overlays-one-schema-one-route-per-source.md)).
 - `/map/overlays/campus`, `/map/overlays/transit` and both event routes are publicly cacheable, and a shared cache keys without `Accept-Language`, so their bodies carry every language and their `meta` names none: `ResponseInterceptor` leaves `lang` out of any response with a `public` or `s-maxage` `Cache-Control`.
 - Only `MapModule` binds the general limiter on `/map/config` and `/map/overlays`; the sub-modules bind nothing.
 - The `.wire` files publish what is served today, including the campus overlay's string `placeId`.
@@ -105,8 +105,8 @@ flowchart LR
 
 ## Related
 
-- [Map code map](../reference/map-code-map.md): where each part of `src/map/` lives, boot versus request time, and what to touch for each change
 - [Configure map overlays](../how-to/configure-map-overlays.md): what the map can draw and how to add or change it
-- [Map overlays API](../reference/map-overlays-api.md): the routes and the overlay contract
-- [Event places](../reference/event-places.md): the `places` and `activations` storage contract
+- [ADR 0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md): one overlay schema, one route per data source, geometry and caching
+- [ADR 0029](../decisions/0029-festival-places-and-hours.md): festival places, their hours and the pin ladder
+- [ADR 0030](../decisions/0030-map-layers-and-chips.md): layer flags, chips and list facets
 - [ADR 0010](../decisions/0010-server-architecture.md): the module shape

@@ -5,20 +5,15 @@ import type { CorridorFix, LanePosition, LaneSpan, LegTime } from "./bus-eta-pro
 
 const MIN_SERVER_ERROR_STATUS = 500;
 
-// WHY: TOPIS may answer a moment after a timeout or an outage of its own (a 5xx, or no answer at all); a 4xx, a
-// refused key, a spent quota or an answer of the wrong shape would come back the same.
 export function isRetryable(failure: UpstreamFailure): boolean {
   if (failure.kind === "timeout") return true;
   return failure.kind === "outage" && !("status" in failure && failure.status < MIN_SERVER_ERROR_STATUS);
 }
 
-// EVIDENCE: the two carriageways lie 20–40 m apart and TOPIS GPS strays about as far; a city road beside the expressway is farther.
 const MAX_CORRIDOR_OFFSET_M = 60;
 const MINUTE_MS = 60_000;
-// WHY: a ten-minute pair makes the 40–55 s GPS lag small against the distance it measures.
 const PARTNER_AGE_MS = { min: 5 * MINUTE_MS, target: 10 * MINUTE_MS, max: 15 * MINUTE_MS };
 const MIN_SPEED_KMH = 5;
-// WHY: a bus stuck in a jam can read up to this far behind its earlier fix from GPS noise alone; more is no pair.
 const MAX_BACKWARD_M = 100;
 const BIN_M = 500;
 const MIN_COVERAGE = 0.6;
@@ -28,7 +23,6 @@ function directionOfSection({ sectOrds }: ProbeRoute, sectOrd: number): LaneDire
   return directions.find(([, range]) => sectOrd >= range.from && sectOrd <= range.to)?.[0] ?? null;
 }
 
-// WHY: the carriageways sit inside GPS noise of each other, so the route's section, not the geometry, gives the direction.
 export function toCorridorFix(corridor: LaneCorridor, route: ProbeRoute, position: LanePosition): CorridorFix | null {
   const direction = directionOfSection(route, position.sectOrd);
   if (!direction) return null;

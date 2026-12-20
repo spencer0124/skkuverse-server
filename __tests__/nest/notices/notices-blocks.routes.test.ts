@@ -1,13 +1,3 @@
-/**
- * The notice blocks on the wire (umbrella ADR 0012 D7): the v2 detail serves `brief`, `audience` and `refs` read from
- * the stored notice as the crawler writes them, each as `null` for a notice that stores none, an empty one or one the
- * schema refuses, so the app tests one thing. The `brief` of the retired pipeline, still on old documents, is one the
- * schema refuses. What is stored as evidence (the bullets' quotes, the title's question, the scored candidates, the
- * audience quotes, every run record) never reaches the wire, nor does a field the stage adds later. Nothing filters by audience.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The detail repository and
- * building's two place repositories are typed fakes; the clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -87,13 +77,10 @@ beforeEach(() => {
 
 describe("GET /v2/notices/:sourceId/:articleNo, the brief, audience and refs", () => {
   it("serves each stored block as plain content, as its wire publishes, with no evidence", async () => {
-    // Arrange
     detailRepository.docs = [notice({ brief: STORED.brief, audience: STORED.audience, refs: STORED.refs })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.body.data.brief).toEqual({
@@ -121,26 +108,20 @@ describe("GET /v2/notices/:sourceId/:articleNo, the brief, audience and refs", (
   });
 
   it("serves the notice's own language for the brief whatever Accept-Language asks", async () => {
-    // Arrange
     detailRepository.docs = [notice({ brief: { ...STORED.brief, language: "en", bullets: [{ q: 1, text: "It covers the rules.", quotes: ["q"] }] } })];
 
-    // Act
     const res = await getDetail("ko");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ lang: "ko" });
     expect(res.body.data.brief).toEqual({ language: "en", bullets: [{ text: "It covers the rules." }], version: "brief-2" });
   });
 
   it("serves every block as null for a notice that stores none, its other fields as before", async () => {
-    // Arrange
     detailRepository.docs = [notice({})];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect([res.body.data.brief, res.body.data.audience, res.body.data.refs, res.body.data.schedule]).toEqual([null, null, null, null]);
@@ -148,13 +129,10 @@ describe("GET /v2/notices/:sourceId/:articleNo, the brief, audience and refs", (
   });
 
   it("serves null for the brief of the retired pipeline, and still serves the blocks beside it", async () => {
-    // Arrange
     detailRepository.docs = [notice({ brief: STORED.retiredBrief, audience: STORED.audience, refs: STORED.refs })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.body.data.brief).toBeNull();
@@ -177,14 +155,11 @@ describe("GET /v2/notices/:sourceId/:articleNo, the brief, audience and refs", (
     ["refs with a contact that has no value", { refs: { ...STORED.refs, phones: [{ purpose: "inquiry" }] } }],
     ["refs with a link that has no domain", { refs: { ...STORED.refs, links: [{ url: "https://skku.edu" }] } }],
   ])("serves a null block for %s", async (_case, extra) => {
-    // Arrange
     detailRepository.docs = [notice(extra)];
     const [block] = Object.keys(extra);
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.body.data[block!]).toBeNull();
@@ -192,29 +167,23 @@ describe("GET /v2/notices/:sourceId/:articleNo, the brief, audience and refs", (
   });
 
   it("strips the fields a stage adds later, serving the declared ones only", async () => {
-    // Arrange
     const refs = { ...STORED.refs, phones: [{ value: "02-740-1722", purpose: "inquiry", owner: "대학원팀", line: "문의: 대학원팀(02-740-1722)" }], links: [{ url: "https://skku.edu", domain: "skku.edu", title: "t" }], study: { hits: 3 } };
     detailRepository.docs = [notice({ refs })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.body.data.refs).toEqual({ links: [{ url: "https://skku.edu", domain: "skku.edu", preview: null }], phones: [{ value: "02-740-1722" }], emails: [{ value: "grad@example.skku.edu" }], version: "refs-2" });
   });
 
   it("serves an audience that only excludes, and refs that only link", async () => {
-    // Arrange
     const audience = { level: { include: [] }, status: { include: [], exclude: [{ value: "leave", quote: "휴학생 불가" }] }, version: "audience-1" };
     const refs = { links: [{ url: "https://skku.edu", domain: "skku.edu" }], phones: [], emails: [], version: "refs-2" };
     detailRepository.docs = [notice({ audience, refs })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.body.data.audience).toEqual({ level: { include: [] }, status: { include: [], exclude: ["leave"] }, version: "audience-1" });
@@ -222,16 +191,13 @@ describe("GET /v2/notices/:sourceId/:articleNo, the brief, audience and refs", (
   });
 
   it("sets no Cache-Control and answers a weak ETag that changes with a block", async () => {
-    // Arrange
     detailRepository.docs = [notice({ brief: STORED.brief })];
 
-    // Act
     const first = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
     const repeated = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
     detailRepository.docs = [notice({ brief: STORED.brief, refs: STORED.refs })];
     const withRefs = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(first.status).toBe(200);
     expect(first.headers["cache-control"]).toBeUndefined();
     expect(first.headers.etag).toMatch(/^W\//);

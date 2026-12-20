@@ -19,7 +19,6 @@ export class BusEtaBaselinePoller implements OnModuleInit {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: SHUTTLE_ETA=off (the development default) registers nothing and calls no API; config.ts exits at boot without the keys.
   onModuleInit(): void {
     if (!config.shuttleEta.enabled) return logger.info({ event: "bus.eta.disabled", poller: "shuttle-eta-baseline" }, "SHUTTLE_ETA=off: poller not registered");
     const baseline = new BusEtaBaselineService({

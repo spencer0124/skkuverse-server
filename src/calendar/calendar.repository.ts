@@ -15,8 +15,6 @@ import { academicCalendarDoc, publicHolidaysDoc, storedRestDays } from "./calend
 import type { RestDaysRevision } from "./calendar.types";
 
 const HOUR_MS = 60 * 60_000;
-// WHY: a holiday the crawler stores reaches every replica within ten minutes (ADR 0012, D6); a failed read
-// keeps the last good years a day.
 const STORED_YEARS_TTL_MS = 10 * 60_000;
 const STORED_YEARS_STALE_WINDOW_MS = 24 * HOUR_MS;
 
@@ -30,7 +28,6 @@ export class CalendarRepository {
     serveStale: "on-reload-failure",
     load: () => this.readPublicHolidayYears(),
   });
-  // WHY: the crawler writes once a day; the stored years' bound and stale window serve it too.
   private readonly academicYears = createCachedLoader({
     name: "calendar.academic_calendars",
     ttlMs: STORED_YEARS_TTL_MS,

@@ -6,7 +6,6 @@ import { isRecord } from "../../shared/object.util";
 import type { EventFacetDef, LayerSet } from "../layer-set/map-layer-set.schema";
 import type { OverlayPlaceDoc, PlaceAction } from "../map.document";
 
-// SEE: docs/reference/map-overlays-api.md ("2.0 `actionValue` is always complete by the time it ships")
 export function isValidActionValue(action: PlaceAction, isKnownMiniAppTarget: (value: string) => boolean): boolean {
   const value: unknown = action.actionValue;
   if (typeof value !== "string") return false;
@@ -22,7 +21,6 @@ export function actionDropReason(action: PlaceAction, isKnownMiniAppTarget: (val
   return `${action.id}: actionValue "${action.actionValue}" is not valid for actionType "${action.actionType}"`;
 }
 
-// WHY: a window belongs to the option it STARTS in, so a pub closing past the cut-over stays on its night; `[]` is always open.
 function hoursOptionsOf(doc: OverlayPlaceDoc, facet: EventFacetDef): string[] {
   const opensIn = ({ window }: EventFacetDef["options"][number]): boolean =>
     window !== null && doc.hours.some((w) => w.startAt >= window.from && w.startAt < window.until);
@@ -50,7 +48,6 @@ function strayFacetKeys(doc: OverlayPlaceDoc, layerSet: LayerSet): string[] {
   });
 }
 
-/** WHY: every facet gets a key, so the app never reads a missing one as a filter answer; a bad value is logged, not thrown. */
 export function facetsOf(doc: OverlayPlaceDoc, layerSet: LayerSet, dropped: string[]): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const facet of layerSet.facets) {

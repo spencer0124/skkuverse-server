@@ -1,68 +1,71 @@
----
-title: The Server Keeps No Record of the App's Use of Its API
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-20
-audience: public
----
+# 0026. 서버는 앱의 API 사용 기록을 두지 않음
 
-# 0026. The Server Keeps No Record of the App's Use of Its API
+- 문제: 문서와 주석이 앱의 화면·파일·다음 버전을 기록, 검사는 없음
+- 결정: 앱 사용 기록 없음, 앱이 맞출 값은 wire schema에 기록
 
-> Why this repository no longer says which fields the app reads, which screen shows them, which app file parses them or what a coming app version will do, where a value the app must match is written instead, and what to check before a served field is removed or changed. Read it before you write a module doc, a `CONTRACT(...)` comment or a how-to that mentions the app.
+| ID | 결정 |
+| --- | --- |
+| D1 | 앱의 API 사용을 기록하지 않음 |
+| D2 | 앱이 맞출 값은 wire schema에 기록 |
+| D3 | 서빙 필드 제거·변경 전 앱의 tag 빌드 확인 |
+| D4 | 모듈 문서에 앱 사용 표 없음, `CONTRACT(skkuverse-app)` 없음 |
+| D5 | 로컬 서버 how-to는 서버 쪽만 |
 
-## Status
+## 결정
 
-Accepted 2026-12-20 (owner).
+### D1. 앱의 API 사용을 기록하지 않음
 
-## Context
+- 결정: 문서, 주석, 테스트, exemption 어디에도 앱의 API 사용을 쓰지 않음
+  - 앱이 읽는 필드
+  - 그 필드를 보여 주는 화면
+  - 그 필드를 parse하는 앱 파일
+  - 다음 앱 버전이나 OTA가 할 일
+  - 그 상태의 소유자는 skkuverse-app
+  - 서버의 약속은 유지: deprecated지만 서빙 중인 필드, 고정 값, 지우지 않는 key
+  - 그런 문장은 약속만 남기고 앱 구절 삭제
+- 근거: 2026-12-20, `src/` 주석이 인용한 앱 파일 19개 중 12개가 앱에 없음
 
-Two of this repository's conventions record the app's side of the API:
+### D2. 앱이 맞출 값은 wire schema에 기록
 
-- Each module doc keeps a `Field | App use` table ([ADR 0010, D14](0010-server-architecture.md)): for each served field, the app screen that renders it, or "Not read yet" and what a coming app version or OTA will do with it.
-- A comment in `src/` that a value must match the app opens with `CONTRACT(skkuverse-app):` and cites an app file ([ADR 0010, D10](0010-server-architecture.md)).
+- 결정: 앱이 맞출 값은 `.wire` schema의 enum이나 regex로 기록
+  - 예: 닫힌 이름 집합, id 형식
+  - produced contract가 모든 클라이언트에 그 값을 전달
+  - 앱을 가리키는 주석은 그 인코딩으로 교체
+  - 실제 제약이 아니면 주석 삭제
+  - 제약은 주석이 아닌 타입, 테스트, lint
+- 기각: 경로 없는 `CONTRACT(skkuverse-app)` 유지
+  - 여전히 주석으로 쓴 제약
+- 기각: 서버와 앱이 공유하는 값을 손으로 유지하는 파일
+  - 낡는 목록이 하나 더 생김
+  - wire schema가 그 파일이고 검사됨
 
-Both describe state that skkuverse-app owns and changes with each version and OTA, and nothing in this repository checks either against the app. On 2026-12-20, 12 of the 19 app files that comments in `src/` cited no longer existed in the app. The docs said "Not read yet" or "the app OTA will" about versions that had shipped. A reader who trusts such a line removes a field a build still reads, or keeps one nothing reads.
+### D3. 서빙 필드 제거·변경 전 앱의 tag 빌드 확인
 
-What the server serves is already written and checked here: each `.wire` schema is exported to `contracts/produced/` with fixtures ([ADR 0010, D13](0010-server-architecture.md)). Which installed build reads which field is a question about the app's builds, and the app can answer it from its own history.
+- 결정: 서빙 필드를 지우거나 바꾸기 전 그 필드를 읽는 앱 빌드를 tag에서 확인
+  - skkuverse-app의 `ota/prod/*` tag
+  - 앱에 release tag가 있으면 그 tag도
+  - branch가 아닌 tag
+  - 필드 제거·변경 리뷰는 이 확인을 요구
+- 근거: 운영 OTA가 `main`에서 tag됨, 설치된 빌드를 모두 담은 branch 없음
+- 감수: 어느 빌드가 필드를 읽는지 이 저장소의 문서로는 답할 수 없음
 
-## Decision
+### D4. 모듈 문서에 앱 사용 표 없음, `CONTRACT(skkuverse-app)` 없음
 
-### D1. No record of the app's use of the API
+- 결정: 모듈 문서는 `Field | App use` 표를 두지 않음
+  - 모듈 문서의 고정 표는 context 표와 glossary 둘 (ADR 0010 D14)
+  - `module-docs` 테스트는 그 표를 요구하지 않음
+  - `CONTRACT(skkuverse-app)` 주석을 쓰지 않음
+- 기각: 표를 유지하고 앱에서 재생성
+  - 버전별 필드 사용은 앱 소유
+  - 생성해도 앱이 맞춰 주지 않는 두 번째 기록
 
-No doc, comment, test or exemption in this repository says which fields the app reads, which screen shows them, which app file parses them, or what a coming app version or OTA will do. That state belongs to skkuverse-app, which will publish the use of each of its versions.
+### D5. 로컬 서버 how-to는 서버 쪽만
 
-What the server promises stays: a field that is deprecated and still served, a value that is fixed, a key that is never removed. Such a sentence keeps the promise and drops the clause about the app.
-
-### D2. A value the app must match is written in the wire schema
-
-A value the app must match, such as a closed set of names or the form of an id, is written in the `.wire` schema as an enum or a regex, so `contracts/produced/` carries it to every client. A comment that points at the app for such a constraint is replaced by that encoding, or deleted when the constraint is not real. A constraint goes into a type, a test or a lint, not a comment.
-
-### D3. Before a served field is removed or changed, check the app's tagged builds
-
-Before you remove or change a served field, read the app builds that read it at skkuverse-app's `ota/prod/*` tags, and at its release tags once it has them. Read the tags, not a branch: recent production OTAs were tagged off `main`, so no branch holds every build that is installed.
-
-### D4. Module docs drop the app-use table, and `CONTRACT(skkuverse-app)` is not written
-
-- Module docs no longer keep the `Field | App use` table. This amends [ADR 0010, D14](0010-server-architecture.md): a module doc has two fixed tables, the context table and the glossary.
-- `CONTRACT(skkuverse-app)` is no longer written. This amends [ADR 0010, D10](0010-server-architecture.md). `CONTRACT(<repo>)` stays for a repository that writes or reads data this server also reads or writes.
-- The `module-docs` test stops requiring the table now and still allows it, until the last module doc drops it. A later check, `app-use-records`, then bans the table, `CONTRACT(skkuverse-app)` and app file paths.
-
-### D5. The local-server how-to keeps only the server's side
-
-The how-to for running the server against a local client keeps only the server's side and is renamed `run-the-server-locally.md`: the runtime switches, CORS, the address each device reaches, what still reaches production, and the server's own failures. How to point the app's dev build at it is the app repository's to document.
-
-Rejected:
-
-- **Keeping the tables and regenerating them from the app.** The app owns which fields each of its versions reads. A copy here, generated or not, is a second record that the app does not keep in step.
-- **Keeping `CONTRACT(skkuverse-app)` without a path.** It is still a constraint written as a comment. Encode it, or delete it.
-- **Deleting the whole how-to.** It holds server facts found nowhere else: what a local run still sends to production, the rows for `LOCAL_DEV_ONLY` and a boot failure, and the reason for the runtime switches that `src/infra/runtime-switches.ts` points at.
-- **A hand-kept file of the values the server and the app share.** It is one more list that goes stale. The wire schema is that file, and it is checked.
-
-## Consequences
-
-- The module docs of every module but bus and ui drop the table now. Bus and ui drop it in a later change, since other work in flight holds those docs. `app-use-records` lands after that.
-- The `CONTRACT(skkuverse-app)` comments left in `src/` are encoded in their wire schemas or deleted under D2, in their own change.
-- Docs outside `docs/decisions/` and `docs/archive/` say only what the server serves. An accepted ADR keeps its record as written, and an archived doc stays a snapshot.
-- A reviewer of a change that removes or changes a served field asks for the D3 check, since no doc here answers which build reads the field.
-- The local-server how-to is `docs/how-to/run-the-server-locally.md`, and every link to it moves with it.
+- 결정: 로컬 클라이언트용 서버 실행 how-to는 서버 쪽만 다룸
+  - runtime switch, CORS, 기기마다 닿는 주소
+  - 로컬 실행에서도 운영에 닿는 것, 서버 자체 실패
+  - 앱 dev build 설정은 앱 저장소 문서 몫
+- 기각: how-to 전체 삭제
+  - 다른 곳에 없는 서버 사실 보유
+  - 로컬 실행이 운영으로 보내는 것, `LOCAL_DEV_ONLY`와 boot 실패 행
+  - runtime switch를 둔 이유

@@ -1,15 +1,3 @@
-/**
- * The authoring reader's `detail` — the sheet body behind a pin.
- *
- * Stricter than the rest of the reader on purpose. Every other key a place
- * carries is either required or harmless when misspelled; a misspelled key in a
- * detail (`captoin`) imports clean and renders as nothing, which is exactly the
- * silent failure the detail was built to end. So every level refuses a key it
- * does not know, and every URL is checked against the rule the app or the
- * server will apply later — a URL that passes here and fails there is a button
- * or a photo that quietly does not exist.
- */
-
 import fs from "fs";
 import path from "path";
 import { MEDIA_ORIGIN } from "../../../src/infra/origins";
@@ -23,7 +11,6 @@ import { presentationFor } from "../../../src/map/map.rules";
 import { fixtureLayerSet } from "../../helpers/map/layer-sets-fixture";
 import { fixtureMiniAppIds } from "../../helpers/miniapps/registry-fixture";
 
-// scripts/ is plain CommonJS excluded from tsconfig, so this is a require.
 const reader = require("../../../scripts/lib/map-places-file");
 const { parsePlacesFile } = reader;
 
@@ -50,7 +37,6 @@ function withDetail(detail: unknown) {
   return parsePlacesFile(JSON.stringify(doc), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
 }
 
-/** A detail with one of every block and both action types. */
 function fullDetail(): Record<string, unknown> {
   return {
     kind: "foodTruck",
@@ -78,24 +64,19 @@ function fullDetail(): Record<string, unknown> {
 
 describe("parsePlacesFile — detail", () => {
   it("stores null when a place has no detail, so the key is always present", () => {
-    // Act
     const { docs, errors } = withDetail(undefined);
 
-    // Assert
     expect(errors).toEqual([]);
     expect(docs[0].detail).toBeNull();
   });
 
   it("reads a full detail, filling every optional value with an explicit null", () => {
-    // Act
     const { docs, errors } = withDetail(fullDetail());
 
-    // Assert
     expect(errors).toEqual([]);
     expect(docs[0].detail).toEqual({
       kind: "foodTruck",
       org: { ko: "뉴플레이스컴퍼니" },
-      // Absent, so false — stated, never undefined.
       isUnion: false,
       locationLabel: { ko: "푸드트럭존 1번", en: "Food truck 1" },
       actions: [
@@ -137,12 +118,8 @@ describe("parsePlacesFile — detail", () => {
   });
 
   it("writes no undefined anywhere, so a re-import compares equal", () => {
-    // Act
-    // BSON stores undefined as null, so an undefined here would differ from its
-    // own stored copy on every import and stamp every place as changed forever.
     const { docs } = withDetail(fullDetail());
 
-    // Assert
     const walk = (v: unknown): void => {
       expect(v).not.toBeUndefined();
       if (v && typeof v === "object") Object.values(v).forEach(walk);
@@ -151,10 +128,8 @@ describe("parsePlacesFile — detail", () => {
   });
 
   it("keeps the whole place out when its detail is bad — one verdict per place", () => {
-    // Act
     const { docs, errors } = withDetail({ kind: "truck" });
 
-    // Assert
     expect(docs).toEqual([]);
     expect(errors).toHaveLength(1);
   });
@@ -212,16 +187,13 @@ describe("parsePlacesFile — detail", () => {
   ];
 
   it.each(rejections)("rejects %s", (_name, detail, message) => {
-    // Act
     const { docs, errors } = withDetail(detail);
 
-    // Assert
     expect(docs).toEqual([]);
     expect(errors.join(" ")).toMatch(message);
   });
 
   it("names every problem in one run, not the first", () => {
-    // Act
     const { errors } = withDetail({
       kind: "booth",
       blocks: [
@@ -230,7 +202,6 @@ describe("parsePlacesFile — detail", () => {
       ],
     });
 
-    // Assert
     expect(errors).toHaveLength(2);
   });
 
@@ -242,20 +213,14 @@ describe("parsePlacesFile — detail", () => {
     ["a trailing newline", `${PHOTO}\n`],
     ["the bare origin", `${MEDIA_ORIGIN}/`],
   ])("rejects an image on %s", (_name, url) => {
-    // Act
     const { errors } = withDetail({ kind: "booth", blocks: [{ type: "image", id: "p", url }] });
 
-    // Assert
     expect(errors.join(" ")).toMatch(/must be an object on https:\/\/media\.skkuverse\.com/);
   });
 });
 
 describe("the importer's copies agree with the server", () => {
-  // scripts/ cannot import TypeScript, so the reader holds copies. These pin
-  // each copy to its source; the serve path re-checks every URL anyway, so a
-  // drift that slips past here drops a block rather than shipping a bad URL.
   it("holds the same constants", () => {
-    // Act & Assert
     expect(reader.MEDIA_ORIGIN).toBe(MEDIA_ORIGIN);
     expect(reader.PLACE_KINDS).toEqual([...PLACE_KINDS]);
     expect(reader.BLOCK_TYPES).toEqual([...PLACE_BLOCK_TYPES]);
@@ -293,14 +258,12 @@ describe("the importer's copies agree with the server", () => {
     ["isInstagramProfileUrl", reader.isInstagramProfileUrl, isInstagramProfileUrl],
     ["isInstagramPostUrl", reader.isInstagramPostUrl, isInstagramPostUrl],
   ])("%s gives the same verdict on every URL", (_name, copy, source) => {
-    // Act & Assert
     for (const url of URLS) {
       expect([url, copy(url)]).toEqual([url, (source as (v: unknown) => boolean)(url)]);
     }
   });
 
   it("parseMiniAppTarget gives the same parse on every value", () => {
-    // Arrange
     const TARGETS = [
       ...URLS,
       "eskara-2026",
@@ -317,15 +280,12 @@ describe("the importer's copies agree with the server", () => {
       "eskara-2026?x=1",
     ];
 
-    // Act & Assert
     for (const value of TARGETS) {
       expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
     }
   });
 
-  // WHY: these are the values the WHATWG parser repairs, so only a copy of the raw-string gate agrees.
   it("gives the same verdict on a backslash, a control character or an authority that does not parse", () => {
-    // Arrange
     const VALUES = [
       "https://\\",
       "https://\\evil.com",
@@ -339,7 +299,6 @@ describe("the importer's copies agree with the server", () => {
       "eskara-2026/a\u007f",
     ];
 
-    // Act & Assert
     for (const value of VALUES) {
       expect([value, reader.isAbsoluteHttpsUrl(value)]).toEqual([value, isAbsoluteHttpsUrl(value)]);
       expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
@@ -347,7 +306,6 @@ describe("the importer's copies agree with the server", () => {
   });
 
   it("gives the same verdict on userinfo or a Unicode format character", () => {
-    // Arrange
     const VALUES = [
       "https://skkuverse.com@evil.com/x",
       "https://u:p@x.test/a",
@@ -358,7 +316,6 @@ describe("the importer's copies agree with the server", () => {
       "eskara-2026/campus­",
     ];
 
-    // Act & Assert
     for (const value of VALUES) {
       expect([value, reader.isAbsoluteHttpsUrl(value)]).toEqual([value, isAbsoluteHttpsUrl(value)]);
       expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
@@ -375,21 +332,15 @@ describe("the committed sheet's food trucks", () => {
   const detailed = docs.filter((d: { detail: unknown }) => d.detail !== null);
 
   it("gives every truck a food-truck detail that opens on its menu", () => {
-    // Act & Assert
     expect(trucks.length).toBeGreaterThan(0);
     for (const t of trucks) {
       expect([t._id, t.detail?.kind]).toEqual([t._id, "foodTruck"]);
-      // First, because the sheet lifts the first table into the collapsed card.
       expect([t._id, t.detail.blocks[0]?.type]).toEqual([t._id, "table"]);
       expect(t.detail.blocks[0].rows.length).toBeGreaterThan(0);
     }
   });
 
   it("puts every image on the media host, by the SERVER's rule", () => {
-    // Act & Assert
-    // The reader already checked with its copy; this checks with the source, so
-    // a drifted copy cannot let the committed sheet through with a URL the
-    // server would drop.
     for (const d of detailed) {
       for (const b of d.detail.blocks.filter((x: { type: string }) => x.type === "image")) {
         expect([d._id, b.url, isMediaUrl(b.url)]).toEqual([d._id, b.url, true]);
@@ -398,11 +349,8 @@ describe("the committed sheet's food trucks", () => {
   });
 
   it("gives a detail only to places a tap can reach", () => {
-    // Arrange
-    // A detail on an inert category is served to no one — the pin has no tap.
     const layerSet = fixtureLayerSet(LAYER_SET_ID);
 
-    // Act & Assert
     for (const d of detailed) {
       expect([d._id, presentationFor(layerSet, d.category).interactive]).toEqual([d._id, true]);
     }

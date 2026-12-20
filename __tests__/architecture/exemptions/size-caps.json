@@ -4,7 +4,7 @@
     "reason": "ADR 0010 D9, no domain seam: the root module lists every feature module and sub-module in the order Nest registers their routes (route-order.test.ts replays it), and a parent module never imports its sub-modules (D3), so no feature module can hold a share of the list. Its max rises with each module added: that commit carries the Architecture-Debt trailer for this file and needs no other reason."
   },
   "src/building/building.document.ts": {
-    "max": 145,
+    "max": 122,
     "reason": "ADR 0010 D9, no domain seam: `FacilityDoc` is the stored shape of a `kind: \"facility\"` row that the catalog and the search flows both read (ADR 0025), and siblings meet only through a `.module` or `.service` (sub-modules.test.ts), so it sits in the building root beside `CafeteriaDoc`, the other row shape those flows share."
   },
   "src/building/building.schema.ts": {
@@ -16,7 +16,7 @@
     "reason": "ADR 0010 D9, no domain seam: `BuildingCatalogRepository` holds the six reads that one `GET /building/:skkuId` answers (the building, its spaces, its connections and their targets, its cafeterias and its facilities), and `BuildingCatalogService.detail` joins them in `src/building/catalog/building-catalog.service.ts`, so a read moved to a sub-module would need a second service to join across."
   },
   "src/bus/bus.rules.ts": {
-    "max": 124,
+    "max": 108,
     "reason": "ADR 0010 D9, no domain seam a sub-module can take: `toTopisFailure` classifies every ws.bus.go.kr answer for the three TOPIS clients, `BusRealtimeJongroClient` (src/bus/realtime/jongro/), `BusRoutePathClient` (src/bus/route-path/) and `BusEtaProbeClient` (src/bus/eta/probe/), which are cousins under the bus root, and a cousin never imports another sub-module's rules (sub-modules.test.ts), so the classifier sits at the root beside the pole and station rules those flows already share."
   },
   "src/bus/bus.wire.ts": {
@@ -32,32 +32,24 @@
     "reason": "ADR 0010 D9, no domain seam: `busGroup` is the one /bus/config body installed apps parse (skkuverse-app/packages/shared/src/bus/parser.ts), its realtime and schedule screens pieces of it rather than flows; the realtime screen's live route fields (`liveEndpoint`, `isLoop`, `capabilities`, ADR 0019) took it past the role cap, and a sibling never imports another sub-module's wire (sub-modules.test.ts)."
   },
   "src/bus/realtime/group/bus-realtime-group.rules.ts": {
-    "max": 138,
+    "max": 137,
     "reason": "ADR 0010 D9, no reachable seam: the trajectory (`toTrajectory`) is built from the same joined position and vehicle rows as the tracked status and the next-stop countdown (`toProgress`, `toNextStopInSec`, `toNamedBuses`, `toStopArrivalMs`), and a sibling sub-module cannot hold them, since `BusRealtimeGroupService` is at the four-dependency constructor cap in eslint.config.js and a parent never imports a child (sub-modules.test.ts)."
   },
   "src/bus/realtime/group/bus-realtime-group.types.ts": {
-    "max": 84,
+    "max": 67,
     "reason": "ADR 0010 D9, no reachable seam: `JongroReading`, `PlacedArrivalRow` and `TrackedPosition` describe the joined Jongno reading that `BusRealtimeGroupService.findJongroReading` answers the live route from (ADR 0019), built from the same tracking types (`JongroBusTracking`) the realtime view serves; a parent never imports a child and a root `.types` cannot name a child's types (sub-modules.test.ts), so they stay beside the tracking types they extend."
   },
   "src/bus/realtime/group/bus-realtime-group.wire.ts": {
-    "max": 91,
-    "reason": "ADR 0010 D9, no domain seam: `realtimeGroup` is one response body, and its bus variants (`kind`, the `tracked` status union) and station arrivals are pieces of it, not flows; a `.wire` imports only zod, other wires and constants, and a sibling never imports another sub-module's wire (sub-modules.test.ts), so the bus schema cannot move to a sub-module, and the CONTRACT, QUIRK and EVIDENCE comments the app relies on count toward the cap."
+    "max": 78,
+    "reason": "ADR 0010 D9, no domain seam: `realtimeGroup` is one response body, and its bus variants (`kind`, the `tracked` status union) and station arrivals are pieces of it, not flows; a `.wire` imports only zod, other wires and constants, and a sibling never imports another sub-module's wire (sub-modules.test.ts), so the bus schema cannot move to a sub-module, and the doc comments on its wire fields count toward the cap."
   },
   "src/bus/realtime/hssc-eta/bus-realtime-hssc-eta.rules.ts": {
-    "max": 112,
+    "max": 97,
     "reason": "ADR 0010 D9, no reachable seam: the overdue bound (`isStalled`, ADR 0018 D6) and the layover (`isLayingOver`) decide the same anchor's lap times, layover and per-stop status from the same segment medians (`segmentOf`) the rest of the engine sums, and a sibling sub-module cannot hold them, since a sibling's rules are never imported across sub-modules (sub-modules.test.ts) and `BusLiveHsscService` is at the four-dependency constructor cap in eslint.config.js."
   },
-  "src/bus/stop-index/bus-stop-index.types.ts": {
-    "max": 60,
-    "reason": "ADR 0010 D9, no reachable seam: `IndexedPole`, the three stop route variants, `IndexedStop`, `StopIndex`, `FoundStop` and `StopList` are the one derived stop index `BusStopIndexService` answers to the stop page and the stop list; the unlisted route rule and `unmatchedTopisIds` (ADR 0019 D5), then each stop's `stopAreaId` and `unmatchedStopAreaMembers` (ADR 0022 D4), took it past the types cap, and its readers sit in sibling sub-modules that cannot own its types."
-  },
   "src/bus/stops/bus-stops.rules.ts": {
-    "max": 454,
+    "max": 432,
     "reason": "ADR 0010 D9, no domain seam: the push checks `toBusStopsIssues` and `busStopsReferences` that scripts/lib/datasets/catalog.js runs, and the read check `BusStopsService` applies to every stored revision (`validateStopCatalog`, `subwayStationErrors`, `storedLineAndAliasErrors`), are one validator of the `bus-stops` dataset, and the stop area member checks (`stopAreaIssues`, ADR 0022 D4) are that validator's too, run by `toBusStopsIssues` over the stop index the data tool builds: `toBusStopsIssues` reads the labels of `validateStopCatalog`'s messages back into dataset paths, so a sub-module holding the push half would be a Nest module with no provider, imported by nothing in src/, holding rules alone. The catalog checks list every issue in the words bus-stops.rules.spec.ts pins, so they stay hand-written beside the structural schema `busStopsDataset`."
-  },
-  "src/bus/stops/bus-stops.types.ts": {
-    "max": 58,
-    "reason": "ADR 0010 D9, no domain seam: `ScheduleStop`, `SequenceStop`, `ScheduleStopCatalog` and the guide, photo and panorama pieces describe one stored `bus-stops` stop catalog, and `BusStopsSnapshot` is the frozen revision of that catalog every reader takes; the TOPIS alias (`topisIds`, ADR 0019 D5) took it past the types cap, and moving catalog pieces into another role file of src/bus/stops/ would spill, which ADR 0010 D9 forbids."
   },
   "src/journey/routes/journey-routes.rules.ts": {
     "max": 112,
@@ -72,7 +64,7 @@
     "reason": "ADR 0010 D9, no domain seam: `layerSetFile` is one zod composite over one operator-edited layer set, `checkedLayerSet` runs its cross-reference and served-chip checks, `layerSetsDataset` is the `map-layer-sets` dataset a push checks and `storedLayerSets` the envelope MapLayerSetRepository parses, set by set; all four describe the one dataset, and its leaves (camera, i18n text, nullable defaults) are not flows, so a sub-module would hold schema pieces and nothing else."
   },
   "src/map/map.constants.ts": {
-    "max": 63,
+    "max": 49,
     "reason": "ADR 0010 D9, no domain seam: `BASE_LAYERS` is the one ordered layer catalogue /map/config serves, typed `as const` so `BaseLayerId` names its ids; the campus rules, the layer-set loader and service and the config flow all read it, so it stays at the map root, which holds one `.constants` file, beside the event cache constants several flows share. The Jongno route layers, then the HSSC route layer and then the `tabs` each base layer states took it past the role cap."
   },
   "src/notices/schedule/notices-schedule.rules.ts": {

@@ -1,11 +1,3 @@
-/**
- * BusLiveHsscService over the HSSC buses cached in an in-memory bus_cache, the engine and the stored stops: each
- * cached bus anchored on its latest event and estimated at every stop of the line, the rotary passes never listed,
- * a bus standing at a stop arriving there with no departure instant until it leaves (ADR 0019, D14), its marker held there
- * for the rest of its dwell, and the line without data when no bus is cached.
- * A bus whose feed said it left the turnaround (seq 5) stays there, waiting to depart, until its next stop's event (ADR 0018, D7), and
- * a bus the poller holds on an earlier row is served there, a cache entry without that row read as the feed's (D8).
- */
 import { FakeBusCacheRepository } from "../../../../__tests__/helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusRealtimeHsscClient } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-hssc.client.fake";
 import { FakeBusRealtimeHsscRepository } from "../../../../__tests__/helpers/fakes/bus/bus-realtime-hssc.repository.fake";
@@ -32,15 +24,11 @@ function service(busCache: FakeBusCacheRepository): BusLiveHsscService {
 
 describe("BusLiveHsscService.findLiveGroup", () => {
   it("estimates each cached bus at every stop of the line, leaving out the rotary passes", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
-    // Hyehwa Station exit 1 (seq 0, the line's station 6), entered 100 s ago.
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "0", inout: "ENTERED", sequence: "7", get_date: "2026-10-20 오전 9:58:20", eventDate: "2026-10-20 09:58:20" })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.stations.map(({ stationIndex }) => stationIndex)).toEqual([0, 1, 2, 3, 4, 6, 8, 9, 10]);
     expect(group.stations.find(({ stationIndex }) => stationIndex === 6)!.arrivals).toMatchObject([
       { status: "arriving", stopsAway: 0, expectedArrivalAt: null, expectedDepartureAt: null, vehicleId: "32149" },
@@ -53,27 +41,21 @@ describe("BusLiveHsscService.findLiveGroup", () => {
   });
 
   it("serves no data and no station when no bus is cached", async () => {
-    // Act & Assert
     expect(await service(new FakeBusCacheRepository()).findLiveGroup()).toMatchObject({ operation: "noData", stations: [], vehicles: [], updatedAt: null });
   });
 });
 
-// WHY: Seoul BIS signage: a bus standing at a stop reads arriving until it leaves, then the next bus takes the stop (ADR 0019, D14).
-describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop", () => {
-  // Hyehwa Station exit 1 (seq 0) is the line's station 6; 32150 left the Hyehwa-dong post office stop (seq 9) 10 s ago, on its way there.
+describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at a stop, which reads arriving until it leaves and then the next bus takes the stop", () => {
   const comingUp = hsscBusDoc({ line_no: "32150", seq: "9", inout: "LEFT", sequence: "5", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" });
   const atHyehwa = (inout: string, getDate: string) => hsscBusDoc({ line_no: "32149", seq: "0", inout, sequence: "7", get_date: `2026-10-20 오전 ${getDate}`, eventDate: "2026-10-20 09:58:20" });
   const liveArrivals = (group: Awaited<ReturnType<BusLiveHsscService["findLiveGroup"]>>) => group.stations.flatMap(({ arrivals }) => arrivals);
 
   it("serves it first at its stop as arriving, 0 stops away, with no departure instant, the bus behind it next", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [comingUp, atHyehwa("ENTERED", "9:58:20")]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.stations.find(({ stationIndex }) => stationIndex === 6)!.arrivals.map(({ status, stopsAway, vehicleId, expectedArrivalAt, expectedDepartureAt }) => [status, stopsAway, vehicleId, expectedArrivalAt, expectedDepartureAt])).toEqual([
       ["arriving", 0, "32149", null, null],
       ["enRoute", 1, "32150", expect.any(String), null],
@@ -82,14 +64,11 @@ describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop", () =>
   });
 
   it("hands its stop to the next bus once it left, itself a lap away behind the layover", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [comingUp, atHyehwa("LEFT", "9:59:40")]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.stations.find(({ stationIndex }) => stationIndex === 6)!.arrivals.map(({ status, stopsAway, vehicleId }) => [status, stopsAway, vehicleId])).toEqual([
       ["enRoute", 1, "32150"],
       ["waitingToDepart", 9, "32149"],
@@ -97,28 +76,22 @@ describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop", () =>
   });
 
   it("keeps a bus laying over at 농구장 waiting to depart there, never arriving", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32151", seq: "5", inout: "ENTERED", sequence: "1", get_date: "2026-10-20 오전 9:57:00", eventDate: "2026-10-20 09:57:00" })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.stations[0]).toMatchObject({ stationIndex: 0, arrivals: [{ status: "waitingToDepart", stopsAway: 0, vehicleId: "32151", expectedArrivalAt: null, expectedDepartureAt: null }] });
   });
 });
 
-describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", () => {
+describe("ADR 0018 D6, ADR 0018 D7: BusLiveHsscService.findLiveGroup with a bus overdue past the bound", () => {
   it("serves a bus that left 농구장 10 min ago as still laying over: waiting to depart everywhere, no trajectory", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", get_date: "2026-10-20 오전 9:50:00", eventDate: "2026-10-20 09:47:00" })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.vehicles).toMatchObject([{ id: "32150", position: { stationIndex: 0, status: "waitingToDepart", nextStationAt: null }, trajectory: null }]);
     expect(group.stations.flatMap(({ arrivals }) => arrivals).map(({ status, expectedArrivalAt, expectedDepartureAt }) => [status, expectedArrivalAt, expectedDepartureAt])).toEqual(
       group.stations.map(() => ["waitingToDepart", null, null]),
@@ -127,15 +100,11 @@ describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", (
   });
 
   it("serves a bus stalled mid-route as unknown at every station, kept where it was last seen with no trajectory", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
-    // The Olympic Memorial Hall stop (seq 8, the line's station 3), left 300 s ago against a 94 s median.
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "8", inout: "LEFT", get_date: "2026-10-20 오전 9:55:00", eventDate: "2026-10-20 09:54:30" })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.vehicles).toMatchObject([{ id: "32149", position: { stationIndex: 3, status: "inTransit", nextStationAt: null }, trajectory: null }]);
     expect(group.stations.flatMap(({ arrivals }) => arrivals).map(({ status, expectedArrivalAt, providerText }) => [status, expectedArrivalAt, providerText])).toEqual(
       group.stations.map(() => ["unknown", null, null]),
@@ -143,8 +112,7 @@ describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", (
   });
 });
 
-// WHY: a parked bus's LEFT fires off the stop's geofence, so moving on it took buses back past a bound (ADR 0018, D7).
-describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장", () => {
+describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장, whose LEFT fires off the geofence of a parked bus, so only the next stop's event confirms the departure", () => {
   const leftTurnaround = (getDate: string, firstSeenAt: string) =>
     hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", sequence: "1", get_date: `2026-10-20 오전 ${getDate}`, eventDate: `2026-10-20 ${firstSeenAt}` });
 
@@ -154,14 +122,11 @@ describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구
     ["12 min ago, parked past the stop, 14 min into its layover", leftTurnaround("9:48:00", "09:46:00")],
     ["30 s ago with no ENTERED before it", leftTurnaround("9:59:30", "09:59:30")],
   ])("keeps it at 농구장 waiting to depart, first there, with no trajectory, when it left %s", async (_case, bus) => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [bus]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.vehicles).toMatchObject([{ id: "32150", position: { stationIndex: 0, status: "waitingToDepart", nextStationAt: null }, trajectory: null }]);
     expect(group.stations.flatMap(({ arrivals }) => arrivals).map(({ status, expectedArrivalAt, expectedDepartureAt }) => [status, expectedArrivalAt, expectedDepartureAt])).toEqual(
       group.stations.map(() => ["waitingToDepart", null, null]),
@@ -171,47 +136,36 @@ describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구
   });
 
   it("moves it once its next stop reports, with ETAs from that event", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
-    // The 600th Anniversary Hall stop going down (seq 6, the line's station 1), left 10 s ago: 44 s more of its 54 s.
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "6", inout: "LEFT", sequence: "2", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:40" })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.vehicles).toMatchObject([{ id: "32150", position: { stationIndex: 1, status: "inTransit", nextStationAt: "2026-10-20T10:00:44+09:00" } }]);
     expect(group.stations.find(({ stationIndex }) => stationIndex === 2)!.arrivals).toMatchObject([{ status: "enRoute", stopsAway: 1, expectedArrivalAt: "2026-10-20T10:00:44+09:00" }]);
   });
 });
 
-// WHY: the feed reports seq 10 for a bus past seq 1, the same rotary, on about 27% of passes (ADR 0018, D8).
-describe("BusLiveHsscService.findLiveGroup with a held anchor row", () => {
+describe("ADR 0018 D8: BusLiveHsscService.findLiveGroup with a held anchor row, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
   const confused = { line_no: "32149", seq: "10", inout: "LEFT_LAST", sequence: "6", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" };
 
   it("serves the bus at the held row's station, never two stations back", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     const anchorRow = { seq: "1", inout: "LEFT", get_date: "2026-10-20 오전 9:59:40", stationName: "혜화동로터리 [미정차]", eventDate: "2026-10-20 09:59:30" };
     busCache.values.set("hssc", [hsscBusDoc({ ...confused, anchorRow })]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.vehicles).toMatchObject([{ id: "32149", position: { stationIndex: 7, status: "inTransit", positionAt: "2026-10-20T09:59:40+09:00" } }]);
     expect(group.stations.find(({ stationIndex }) => stationIndex === 6)!.arrivals).toMatchObject([{ status: "waitingToDepart", stopsAway: 9 }]);
   });
 
   it("reads a cache entry an older poller wrote, with no anchor row, as the feed's row", async () => {
-    // Arrange
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [hsscBusDoc(confused)]);
 
-    // Act
     const group = await service(busCache).findLiveGroup();
 
-    // Assert
     expect(group.vehicles).toMatchObject([{ id: "32149", position: { stationIndex: 5, status: "inTransit" } }]);
   });
 });

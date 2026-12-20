@@ -1,10 +1,8 @@
 import { captureGroups } from "../../shared/regex.util";
 import type { FloorSpace } from "./building-catalog.types";
 
-/** WHY: above any real floor, so a rooftop sorts after the top floor. */
 const ROOFTOP_FLOOR_OFFSET = 1000;
 
-/** WHY: lazy, so `통계학과학과` is `통계학과` once; one letter is enough, and `전공` is no pattern because it matches inside `안전공학` (ADR 0025 D1). */
 const DEPARTMENT_NAME = /[가-힣A-Za-z]+?(?:학과|학부)/g;
 
 const MAX_FLOOR_DEPARTMENTS = 2;

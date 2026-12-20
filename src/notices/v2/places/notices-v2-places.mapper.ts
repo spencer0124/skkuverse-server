@@ -17,7 +17,6 @@ function toBuildingItems(notice: PlacesItem["notice"], { id, title, status, occu
   return [...bySkkuId.values()].map(({ building, places: here }) => ({ building, item: { notice, itemId: id, title, status, places: here, occurrences, foldedNotices: [] } }));
 }
 
-/** WHY: `entries` holds each notice's entries in the window at the same position. */
 export function toPlacesWindow({ from, to }: PlacesWindow, noticesInPostingOrder: readonly PlacedNotice[], entries: readonly ScheduleWindowEntry[][]): NoticePlacesWindow {
   const bySkkuId = new Map<number, PlacesBuilding>();
   const listed = noticesInPostingOrder.flatMap(({ notice }, at) => (entries[at] ?? []).flatMap((entry) => toBuildingItems(notice, entry)));

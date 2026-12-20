@@ -7,7 +7,6 @@ import { toCorridorFix, toLegTime, toSpans } from "./bus-eta-probe.rules";
 import type { CorridorFix, LaneSpan, LegTime } from "./bus-eta-probe.types";
 
 const MINUTE_MS = 60_000;
-// WHY: a partner is at most 15 minutes older by GPS time, which lags its fetch by about a minute.
 const HISTORY_MINUTES = 20;
 
 interface RouteSnapshot {
@@ -16,11 +15,6 @@ interface RouteSnapshot {
   fixes: CorridorFix[];
 }
 
-/**
- * WHY: the bus-lane probe. `legTime` answers a corridor time or `{ kind: "unavailable" }` (no span reaches the leg,
- * or too little of it is covered), and rejects when a position request fails or the TOPIS cap is spent: the live tick
- * falls back and reports. One poller process holds the history, so a restart only costs the next tick a partner.
- */
 @Injectable()
 export class BusEtaProbeService {
   private readonly requests = new Map<string, { minute: number; fixes: Promise<CorridorFix[]> }>();
@@ -45,7 +39,6 @@ export class BusEtaProbeService {
     return toLegTime(spans.filter((span) => span.direction === direction), leg);
   }
 
-  // WHY: a fix's along-distance holds only on the centerline it was projected onto, so a push starts the pairing over.
   private clearOnNewRevision(corridor: LaneCorridorSnapshot): void {
     if (this.revision === corridor.revision) return;
     this.revision = corridor.revision;
@@ -54,7 +47,6 @@ export class BusEtaProbeService {
     this.spansOfMinute = null;
   }
 
-  // WHY: both directions read one minute's spans, so each span is paired and written once.
   private spansAt(corridor: LaneCorridorSnapshot, now: Date): Promise<LaneSpan[]> {
     const minute = Math.floor(now.getTime() / MINUTE_MS);
     if (this.spansOfMinute?.minute !== minute) this.spansOfMinute = { minute, spans: this.pairAndRecord(corridor, now, minute) };
@@ -71,7 +63,6 @@ export class BusEtaProbeService {
     return spans;
   }
 
-  // WHY: every route is asked before the first failure rejects, so the routes that answered still enter the history.
   private async snapshot(corridor: LaneCorridorSnapshot, now: Date): Promise<CorridorFix[][]> {
     const minute = Math.floor(now.getTime() / MINUTE_MS);
     this.history = this.history.filter((snapshot) => snapshot.minute > minute - HISTORY_MINUTES);
@@ -81,7 +72,6 @@ export class BusEtaProbeService {
     return settled.map((outcome) => (outcome.status === "fulfilled" ? outcome.value : []));
   }
 
-  // WHY: a route is asked at most once a minute; a failed request stays failed until the next minute.
   private request(corridor: LaneCorridorSnapshot, route: ProbeRoute, now: Date): Promise<CorridorFix[]> {
     const minute = Math.floor(now.getTime() / MINUTE_MS);
     const cached = this.requests.get(route.routeId);

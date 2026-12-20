@@ -1,15 +1,3 @@
-/**
- * A committed config file fails the boot with every issue (ADR 0010, D5): a
- * `.config.ts` in a module scope that reads a file (`readFileSync`, or an
- * import or `require` of a `.json`) parses it through `parseConfigFile`
- * (`src/infra/config-file.ts`), imported from there, so every issue is
- * thrown with its path in one line. A `.config.ts` that holds TypeScript
- * values only reads no file and is not checked.
- *
- * A file that keeps its own parse for a reason is exempt in
- * `exemptions/config-files.json` (helpers/architecture/exemptions.ts).
- * Every module scope is checked, and there is no allowlist.
- */
 import ts from "typescript";
 import { calleeName, collect, importsOf, parseSource } from "../helpers/architecture/ast";
 import { expectExempted } from "../helpers/architecture/exemptions";
@@ -21,19 +9,15 @@ const PARSER_MODULE = /(?:^|\/)infra\/config-file$/;
 const FILE_READS = new Set(["readFileSync", "readFile"]);
 
 interface ConfigFileUse {
-  /** File reads: `readFileSync`/`readFile` calls, `.json` imports, and `require(…)` of anything but a package name. */
   reads: number;
-  /** Calls of the `parseConfigFile` imported from infra/config-file, by name or through a namespace import. */
   parses: number;
 }
 
 const isPackageName = (arg: ts.Expression | undefined): boolean =>
   arg !== undefined && ts.isStringLiteralLike(arg) && !arg.text.startsWith(".") && !arg.text.startsWith("/") && !arg.text.endsWith(".json");
 
-/** The one module load by path, `require(OVERLAY_ENTRY)` (ADR 0023, D4): a module, not a config file. */
 const isOverlayEntry = (arg: ts.Expression | undefined): boolean => arg !== undefined && ts.isIdentifier(arg) && arg.text === "OVERLAY_ENTRY";
 
-/** How many files a source reads, and how many times it calls the `parseConfigFile` it imports from infra/config-file. */
 export function configFileUse(file: string, source: string): ConfigFileUse {
   const sf = parseSource(file, source);
   const imports = importsOf(sf);
@@ -54,10 +38,6 @@ export function configFileUse(file: string, source: string): ConfigFileUse {
   return { reads, parses };
 }
 
-/**
- * For the non-spec `src/` files in the scopes: `<file>: reads a file outside a .config.ts` for any other role that
- * reads one, and `<file>` for a `.config.ts` that reads more files than it parses through parseConfigFile, sorted.
- */
 export function unparsedConfigFiles(files: readonly string[], scopes: readonly string[], read: (file: string) => string): string[] {
   return files
     .filter((file) => file.startsWith("src/") && file.endsWith(".ts") && !file.endsWith(".spec.ts"))
@@ -71,7 +51,7 @@ export function unparsedConfigFiles(files: readonly string[], scopes: readonly s
     .sort();
 }
 
-describe("config file rule applies as specified", () => {
+describe("ADR 0010 D5: config file rule applies as specified", () => {
   const PARSES = [
     'import fs from "fs";',
     'import { parseConfigFile } from "../../infra/config-file";',
@@ -84,10 +64,8 @@ describe("config file rule applies as specified", () => {
     ["TypeScript values only", 'import type { XDoc } from "./x.document";\nexport const SEED = [{ name: "x" }];'],
     ["a namespace import of the parser", 'import * as cfg from "../../infra/config-file";\nimport raw from "./x.json";\nexport const x = cfg.parseConfigFile("x", s, raw);'],
     ["a require of a package", 'const zod = require("zod");\nexport const x = zod;'],
-    // WHY: the perimeter overlay's entry is a module, loaded by path once (ADR 0023, D4); eslint-syntax pins the call.
     ["the overlay entry's load", 'export const OVERLAY_ENTRY = path.join(__dirname, "..", "private", "perimeter.overlay");\nexport const load = () => require(OVERLAY_ENTRY);'],
   ])("passes %s", (_case, source) => {
-    // Act & Assert
     expect(unparsedConfigFiles(["src/x/x.config.ts"], ["src/x/"], () => source)).toEqual([]);
   });
 
@@ -105,16 +83,13 @@ describe("config file rule applies as specified", () => {
       'import fs from "fs";\nimport { parseConfigFile } from "../../infra/config-file";\nconst a = parseConfigFile("a", s, JSON.parse(fs.readFileSync("a.json", "utf8")));\nconst b = schemaB.parse(JSON.parse(fs.readFileSync("b.json", "utf8")));',
     ],
   ])("fails %s", (_case, source) => {
-    // Act & Assert
     expect(unparsedConfigFiles(["src/x/x.config.ts"], ["src/x/"], () => source)).toEqual(["src/x/x.config.ts"]);
   });
 
   it("checks the files in the scopes, specs aside, and refuses a read in any other role", () => {
-    // Arrange
     const source = 'import raw from "./x.json";\nexport const x = schema.parse(raw);';
     const files = ["src/x/x.config.ts", "src/y/y.config.ts", "src/x/x.schema.ts", "src/x/x.service.ts", "src/x/x.config.spec.ts"];
 
-    // Act & Assert
     expect(unparsedConfigFiles(files, ["src/x/"], () => source)).toEqual([
       "src/x/x.config.ts",
       "src/x/x.schema.ts: reads a file outside a .config.ts",
@@ -123,9 +98,8 @@ describe("config file rule applies as specified", () => {
   });
 });
 
-describe(".config files in the module scopes", () => {
+describe("ADR 0010 D5: .config files in the module scopes", () => {
   it("read files only in a .config.ts, each parsed through parseConfigFile, or are exempt with a reason", () => {
-    // Act & Assert
     expectExempted(RULE, unparsedConfigFiles(filesUnder("src"), moduleScopes(), readSource));
   });
 });

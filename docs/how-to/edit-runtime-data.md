@@ -18,7 +18,7 @@ Runtime data the server serves lives in MongoDB as datasets ([ADR 0013](../decis
 | Dataset | Served on | Never read | References |
 | --- | --- | --- | --- |
 | `miniapps` | `GET /miniapps`, `GET /miniapps/:id`, the feed and send routes, and every dataset below that names a mini app | 503 `MINIAPP_REGISTRY_UNAVAILABLE` | none; each first-party origin's owner is the one `src/infra/origins.ts` names. Named by the three ui datasets, so a push may not drop an id they name ([register-a-miniapp.md](register-a-miniapp.md)) |
-| `games` | `GET /games`, `GET /games/:id` | 503 `GAME_REGISTRY_UNAVAILABLE` | none; each entry URL is on the origin `src/infra/origins.ts` maps to its id, and no id is one the stored `miniapps` holds, nor a mini app's id one it lists. Named by home layout game tiles, so a push may not drop an id a stored layout names ([games-api.md](../reference/games-api.md)) |
+| `games` | `GET /games`, `GET /games/:id` | 503 `GAME_REGISTRY_UNAVAILABLE` | none; each entry URL is on the origin `src/infra/origins.ts` maps to its id, and no id is one the stored `miniapps` holds, nor a mini app's id one it lists. Named by home layout game tiles, so a push may not drop an id a stored layout names ([List a hosted game](#list-a-hosted-game)) |
 | `app-platform-gates` | `GET /app/config`, as `ios` and `android` | 503 `APP_PLATFORM_GATES_UNAVAILABLE` for the whole route | none; one gate per platform, each a three-part `minVersion`, an https `updateUrl` and a `minOsVersion` (an iOS version or an Android API level) ([below](#raise-an-app-platform-gate)) |
 | `home-layout` | `GET /ui/home` | 503 `HOME_LAYOUT_UNAVAILABLE` | `miniapps`: each `miniapp` tile, feed and `miniapp` action; `games`: each `game` tile but the bundled games (`BUNDLED_GAME_IDS`) |
 | `campus-banners` | `GET /ui/home/campus` | 503 `CAMPUS_BANNERS_UNAVAILABLE` | `miniapps`: each banner's `miniapp` action |
@@ -271,6 +271,32 @@ npm run data -- push app-platform-gates --create --file /tmp/app-platform-gates.
 ```
 
 The push prints the gates it will store. Before you type `y`, check that each platform's `minVersion`, `updateUrl` and `minOsVersion` are the values the `curl` printed from production.
+
+### List a hosted game
+
+`games` lists the games the app may open, `{ "games": [ … ] }`. Each game is
+served from its own origin, `https://<id>.game.skkuverse.com`, and the map
+from origin to id is code, never data (`GAME_ID_BY_FIRST_PARTY_ORIGIN` in
+`src/infra/origins.ts`). Listing a game is a deploy, then a push:
+
+1. Add the game's origin and id to `GAME_ID_BY_FIRST_PARTY_ORIGIN` and to the
+   spelled-out map in `src/infra/origins.spec.ts`, and deploy.
+2. Pull, add the entry, and push to `_dev`, then to production:
+
+   ```bash
+   npm run data -- pull games
+   # add { "id": "<id>", "entryUrl": "https://<id>.game.skkuverse.com/", "enabled": true, "minHostProtocol": 1 }
+   npm run data -- push games --note "list <id>"
+   npm run data -- push games --prod --note "list <id>"
+   ```
+
+3. Place a home layout `game` tile only after the push: a tile for an id that
+   is neither listed nor in `BUNDLED_GAME_IDS` (`src/ui/home/ui-home.constants.ts`)
+   is refused ([configure-home.md](configure-home.md)).
+
+To hide a game, set its `enabled` to `false`; the index still lists it. The
+first revision of the dataset is created once, from `{ "games": [] }`, with
+`npm run data -- push games --create --file <file>`.
 
 ### Check before a deploy
 

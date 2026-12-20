@@ -1,13 +1,3 @@
-/**
- * The notice schedule on the wire, in its v2 shape: the detail serves the stored schedule items in timeline order, each
- * with its occurrences and parts, each place named by building, as the published detail fixture shows it, and null for
- * a notice without one or with one the schema refuses, a v1 schedule included; `GET /v2/notices/:sourceId/:articleNo/schedule.ics` serves its exportable items
- * as `text/calendar`, outside the JSON envelope, writing their rules as stored, and answers 404 NOT_FOUND for a notice
- * with no exportable item or no notice at all, and 400 for a bad source, as the detail route does.
- *
- * The app boots the notices modules through the production pipeline (buildTestApp). The detail repository and
- * building's two place repositories are typed fakes; the clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -88,13 +78,10 @@ beforeEach(() => {
 
 describe("GET /v2/notices/:sourceId/:articleNo, the schedule", () => {
   it("serves the stored items in timeline order with their occurrences and parts, each place named by building, as its wire publishes", async () => {
-    // Arrange
     detailRepository.docs = [notice({ schedule: SCHEDULE })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expectWire(noticeDetailV2, res.body.data);
     expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
@@ -139,13 +126,10 @@ describe("GET /v2/notices/:sourceId/:articleNo, the schedule", () => {
   });
 
   it("serves the schedule the published detail fixture shows for the same stored schedule", async () => {
-    // Arrange
     detailRepository.docs = [notice({ schedule: SCHEDULE })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.schedule).toEqual(PUBLISHED.data.schedule);
   });
@@ -155,13 +139,10 @@ describe("GET /v2/notices/:sourceId/:articleNo, the schedule", () => {
     ["a schedule the schema refuses", { schedule: { items: [] } }],
     ["a v1 schedule", { schedule: V1_SCHEDULE }],
   ])("serves a null schedule for a notice with %s", async (_case, extra) => {
-    // Arrange
     detailRepository.docs = [notice(extra)];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.schedule).toBeNull();
     expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
@@ -172,13 +153,10 @@ describe("GET /v2/notices/:sourceId/:articleNo, the schedule", () => {
 
 describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
   it("serves the exportable items as text/calendar, outside the JSON envelope", async () => {
-    // Arrange
     detailRepository.docs = [notice({ schedule: SCHEDULE, dupOf: new ObjectId("6a5ed9e520097db8672d2097") })];
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023/schedule.ics");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toBe("text/calendar; charset=utf-8");
     expect(res.text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
@@ -203,23 +181,18 @@ describe("GET /v2/notices/:sourceId/:articleNo/schedule.ics", () => {
     ["only a v1 schedule", [notice({ schedule: V1_SCHEDULE })]],
     ["no notice", []],
   ])("answers 404 NOT_FOUND for %s", async (_case, docs) => {
-    // Arrange
     detailRepository.docs = docs;
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/skku-main/136023/schedule.ics");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: "NOT_FOUND", message: "notice has no calendar events" } });
     expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
   });
 
   it("answers 400 INVALID_SOURCE_ID for an unknown source", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/nope/136023/schedule.ics");
 
-    // Assert
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("INVALID_SOURCE_ID");
     expect(res.body.error.message).toBe("unknown sourceId: nope");

@@ -8,8 +8,6 @@ import { AppConfigPlatformGatesReadError, AppConfigPlatformGatesUnavailableError
 import { AppConfigRepository } from "./app-config.repository";
 import type { AppClientConfig } from "./app-config.wire";
 
-// WHY: the bridge allowlist rides on /app/config because the app already fetches it at boot: the
-// list is in hand before the first webview opens, with no second request to wait on.
 @Injectable()
 export class AppConfigService {
   private readonly platformGatesLoader: DatasetLoader<AppPlatformGates>;

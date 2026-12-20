@@ -1,13 +1,3 @@
-/**
- * Real production notice documents through the server's read path:
- * the documents in fixtures/prod-notice-documents.json, deserialized from Extended JSON into the BSON types the
- * driver hands over, are served by the list and detail routes, and every response parses with its published
- * wire schema. A drift between what the crawler stores and what the server types (an `articleNo` stored as a
- * string, a date shape the cursor refuses, a null where a string is published) fails here.
- *
- * The app boots the list and detail modules through the production pipeline; only their repositories are
- * doubles, typed fakes that apply the real reads' filters and projections. The clock is fixed.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -63,7 +53,6 @@ beforeAll(async () => {
   });
   httpServer = app.getHttpServer();
   listRepository.docs = documents;
-  // WHY: the fixture predates the share code, which the v2 detail refuses to serve a notice without.
   detailRepository.docs = documents.map((doc, index) => ({ ...doc, shareCode: `Ab3-_x${String(index).padStart(2, "0")}` }));
 });
 
@@ -73,20 +62,16 @@ afterAll(async () => {
 
 describe("production notice documents", () => {
   it("deserialize into the types NoticeDoc declares for the fields every read uses", () => {
-    // Act
     const shapes = documents.map((doc) => [typeof doc.articleNo, typeof doc.date, doc.crawledAt instanceof Date, doc._id instanceof BSON.ObjectId]);
 
-    // Assert
     expect(shapes).toEqual(documents.map(() => ["number", "string", true, true]));
   });
 
   it("page through GET /v2/notices one at a time, each page a published list body", async () => {
-    // Arrange
     const sourceIds = [...new Set(documents.map((doc) => doc.sourceId))].join(",");
     const served: string[] = [];
     let cursor: string | null = null;
 
-    // Act
     do {
       const query: string = `/v2/notices?sourceIds=${sourceIds}&limit=1${cursor ? `&cursor=${cursor}` : ""}`;
       const res = await request(httpServer).get(query);
@@ -96,17 +81,14 @@ describe("production notice documents", () => {
       cursor = res.body.data.nextCursor;
     } while (cursor !== null && served.length <= documents.length);
 
-    // Assert
     expect([...served].sort()).toEqual(documents.map((doc) => `${doc.sourceId}/${doc.articleNo}`).sort());
   });
 
   it.each(documents.map((doc) => [doc.sourceId, doc.articleNo] as const))(
     "serve GET /v2/notices/%s/%s as a published detail body",
     async (sourceId, articleNo) => {
-      // Act
       const res = await request(httpServer).get(`/v2/notices/${sourceId}/${articleNo}`);
 
-      // Assert
       expect(res.status).toBe(200);
       expectWire(noticeDetailV2, res.body.data);
       expect(res.body.data.articleNo).toBe(articleNo);

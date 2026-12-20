@@ -1,20 +1,3 @@
-/**
- * The layer-set checks that span more than one value: a facet option's window
- * (instants with an offset, from before until, none on a tag option, days that
- * do not overlap) and the references between layers, facets, lists, chips and
- * the category table, each reported with the path a push prints. And the
- * chip validator with chipGroupOf: every rule exercised with deliberately
- * broken input, because a correct stored row proves nothing about whether a
- * wrong one would be caught. Its catalogue is the base map's layers plus two
- * festival layers in one chip group, as a live festival adds them; the row of
- * revision 1 of map-layer-sets is checked in map-layer-set.mapper.spec.ts.
- *
- * A link chip's value is checked when Nest builds the layer-set service, so
- * the import-time validator leaves it alone and assertValidLinkChips reports
- * every broken one together. A code-held chip may not name a mini app, which
- * is data (ADR 0013, D2): a `miniapp` link chip is refused, even
- * to a registered one, and the base chips pass.
- */
 import { fixtureLayerSet } from "../../../__tests__/helpers/map/layer-sets-fixture";
 import { BASE_LAYERS } from "../map.constants";
 import { BASE_CHIPS } from "./map-layer-set.constants";
@@ -28,18 +11,14 @@ const day = (id: string, from: string, until: string): { id: string; from: strin
 
 describe("optionIssues", () => {
   it("passes back-to-back days", () => {
-    // Arrange
     const days = [day("d1", "2026-10-01T06:00:00+09:00", "2026-10-02T06:00:00+09:00"), day("d2", "2026-10-02T06:00:00+09:00", "2026-10-03T06:00:00+09:00")];
 
-    // Act & Assert
     expect(optionIssues("hours", days)).toEqual([]);
   });
 
   it("reports days that overlap by one minute", () => {
-    // Arrange
     const days = [day("d2", "2026-10-02T05:59:00+09:00", "2026-10-03T06:00:00+09:00"), day("d1", "2026-10-01T06:00:00+09:00", "2026-10-02T06:00:00+09:00")];
 
-    // Act & Assert
     expect(optionIssues("hours", days)).toEqual([[["options"], '"d1" and "d2" overlap']]);
   });
 
@@ -47,7 +26,6 @@ describe("optionIssues", () => {
     ["2026-10-01T06:00:00+09:00", "2026-10-01T06:01:00+09:00", []],
     ["2026-10-01T06:00:00+09:00", "2026-10-01T06:00:00+09:00", [[["options", 0, "from"], "must be before until"]]],
   ])("checks from %s against until %s", (from, until, expected) => {
-    // Act & Assert
     expect(optionIssues("hours", [day("d1", from, until)])).toEqual(expected);
   });
 
@@ -56,14 +34,12 @@ describe("optionIssues", () => {
     ["2026-10-01T06:00:00", "must carry an explicit offset (e.g. +09:00)"],
     ["2026-13-01T06:00:00+09:00", '"2026-13-01T06:00:00+09:00" is not an ISO instant'],
   ])("names the bad bound %p", (from, message) => {
-    // Act & Assert
     expect(optionIssues("hours", [{ id: "d1", from, until: "2026-10-02T06:00:00+09:00" }])).toEqual([
       [["options", 0, "from"], message],
     ]);
   });
 
   it("refuses a window on a tag option and passes a bare one", () => {
-    // Act & Assert
     expect(optionIssues("tag", [{ id: "council" }, { id: "club", until: "2026-10-02T06:00:00+09:00" }])).toEqual([
       [["options", 1], "is a tag option and must not carry from/until"],
     ]);
@@ -73,33 +49,26 @@ describe("optionIssues", () => {
 
 describe("crossReferenceIssue", () => {
   it("finds nothing in revision 1 of the stored layer sets", () => {
-    // Act & Assert
     expect(crossReferenceIssue(CONFIG)).toBeNull();
   });
 
   it("reports a layer the category table names but the config lacks, at its category", () => {
-    // Arrange
     const byCategory = { ...CONFIG.itemDefaults.byCategory, bar: { ...CONFIG.itemDefaults.fallback, layerId: "nope" } };
 
-    // Act & Assert
     expect(crossReferenceIssue({ ...CONFIG, itemDefaults: { ...CONFIG.itemDefaults, byCategory } })).toBe(
       'config.itemDefaults.byCategory["bar"].layerId "nope" is not in config.layers',
     );
   });
 
   it("reports the first problem in check order: layers before facets", () => {
-    // Arrange
     const broken = { ...CONFIG, layers: [], facets: [...CONFIG.facets, ...CONFIG.facets] };
 
-    // Act & Assert
     expect(crossReferenceIssue(broken)).toBe("config.layers must not be empty");
   });
 
   it("reports a list facet the config does not define", () => {
-    // Arrange
     const chips = CONFIG.chips.map((c, i) => (i === 0 && c.list ? { ...c, list: { ...c.list, facetIds: ["day", "price"] } } : c));
 
-    // Act & Assert
     expect(crossReferenceIssue({ ...CONFIG, chips })).toBe('config.chips[0].list.facetIds[1] "price" is not in config.facets');
   });
 });
@@ -115,7 +84,6 @@ const festivalLayer = (id: string): LayerSpec => ({
 
 const CATALOGUE: readonly LayerSpec[] = [...BASE_LAYERS, festivalLayer("eskara26_booth"), festivalLayer("eskara26_bar")];
 
-/** Broken input has to bypass the type on purpose. */
 const asSpecs = (specs: unknown): Parameters<typeof validateChipSpecs>[0] => specs as Parameters<typeof validateChipSpecs>[0];
 
 describe("validateChipSpecs — every rule, reported together", () => {
@@ -131,39 +99,27 @@ describe("validateChipSpecs — every rule, reported together", () => {
   });
 
   it("rejects a layer id that is not a layer", () => {
-    // Act
     const errors = validateChipSpecs(asSpecs([focusSpec(["eskara26_ghost"])]), CATALOGUE);
 
-    // Assert
     expect(errors).toEqual([expect.stringMatching(/eskara26_ghost.*is not a layer/)]);
   });
 
   it("rejects a layer no chip may reach", () => {
-    // Act
-    // building_numbers is chipGroupId: null — the whole point of the flag.
     const errors = validateChipSpecs(asSpecs([focusSpec(["building_numbers"])]), CATALOGUE);
 
-    // Assert
     expect(errors).toEqual([expect.stringMatching(/building_numbers.*chipGroupId null/)]);
   });
 
   it("rejects layer ids straddling two chip groups", () => {
-    // Nothing shares a group with a festival layer today, so the cross-group
-    // case is built by pairing one with a null-group layer: the null rule fires
-    // for the building layer. Once a second group exists the straddle message
-    // must name it specifically.
-    // Act
     const errors = validateChipSpecs(
       asSpecs([focusSpec(["eskara26_booth", "building_labels"])]),
       CATALOGUE,
     );
 
-    // Assert
     expect(errors.length).toBeGreaterThan(0);
   });
 
   it("rejects a webview URL that does not land on our origin", () => {
-    // Act
     const errors = validateChipSpecs(
       asSpecs([
         { id: "evil", emoji: "\u{1F6A9}", label: { ko: "x" }, action: { kind: "webview", url: "https://evil.com/x" } },
@@ -171,15 +127,10 @@ describe("validateChipSpecs — every rule, reported together", () => {
       CATALOGUE,
     );
 
-    // Assert
     expect(errors).toEqual([expect.stringMatching(/evil\.com/)]);
   });
 
   it("rejects a webview URL whose fragment never reaches the origin", () => {
-    // `/eskara#/entry` keeps a real pathname, so an origin-and-path check waves
-    // it through while the user lands on the wrong page. toWebviewUrl is the
-    // one place that rule lives; this proves chips go through it.
-    // Act
     const errors = validateChipSpecs(
       asSpecs([
         { id: "fragment", emoji: "\u{1F6A9}", label: { ko: "x" }, action: { kind: "webview", url: "/eskara#/entry" } },
@@ -187,35 +138,28 @@ describe("validateChipSpecs — every rule, reported together", () => {
       CATALOGUE,
     );
 
-    // Assert
     expect(errors).toEqual([expect.stringMatching(/eskara/)]);
   });
 
   it("rejects a duplicate chip id", () => {
-    // Act
     const errors = validateChipSpecs(
       asSpecs([focusSpec(["eskara26_booth"]), focusSpec(["eskara26_bar"])]),
       CATALOGUE,
     );
 
-    // Assert
     expect(errors).toEqual([expect.stringMatching(/duplicate chip id "test_chip"/)]);
   });
 
   it("accumulates rather than stopping at the first problem", () => {
-    // Act
-    // One boot per mistake is the failure mode this exists to avoid.
     const errors = validateChipSpecs(
       asSpecs([focusSpec(["eskara26_ghost"], "a"), focusSpec(["building_numbers"], "b")]),
       CATALOGUE,
     );
 
-    // Assert
     expect(errors).toHaveLength(2);
   });
 
   it("assertValidChipSpecs throws the FATAL form the boot path expects", () => {
-    // Act & Assert
     expect(() => assertValidChipSpecs(asSpecs([focusSpec(["nope"])]), CATALOGUE)).toThrow(
       /^FATAL \[map chips\]/,
     );
@@ -232,22 +176,18 @@ const linkSpec = (id: string, actionType: string, actionValue: string): unknown 
 });
 
 describe("validateChipSpecs on a link chip", () => {
-  it("leaves its target to the registry check", () => {
-    // Act
+  it("ADR 0013 D2: leaves its target to the registry check", () => {
     const errors = validateChipSpecs(asSpecs([linkSpec("lost", "miniapp", "no-such-app")]), CATALOGUE);
 
-    // Assert
     expect(errors).toEqual([]);
   });
 
   it("still refuses a link chip that repeats an id", () => {
-    // Act
     const errors = validateChipSpecs(
       asSpecs([linkSpec("same", "route", "/search"), linkSpec("same", "route", "/map/hssc")]),
       CATALOGUE,
     );
 
-    // Assert
     expect(errors).toEqual(['duplicate chip id "same"']);
   });
 });
@@ -258,7 +198,6 @@ describe("assertValidLinkChips", () => {
     ["webview", "/skku/lostandfound"],
     ["route", "/map/hssc"],
   ])("accepts a %s link to %p", (actionType, actionValue) => {
-    // Act & Assert
     expect(() => assertValidLinkChips(asSpecs([linkSpec("ok", actionType, actionValue)]))).not.toThrow();
   });
 
@@ -269,33 +208,28 @@ describe("assertValidLinkChips", () => {
     ["route", "//evil.com"],
     ["route", ""],
   ])("refuses a %s link to %p, naming the chip", (actionType, actionValue) => {
-    // Act & Assert
     expect(() => assertValidLinkChips(asSpecs([linkSpec("broken", actionType, actionValue)]))).toThrow(
       `FATAL [map chips]: 1 invalid chip definition(s):\n  - chip "broken": actionValue "${actionValue}" is not valid for "${actionType}"`,
     );
   });
 
-  it("refuses a miniapp link chip even to a registered mini app: a code-held chip may not name one", () => {
-    // Act & Assert
+  it("ADR 0013 D2: refuses a miniapp link chip even to a registered mini app: a code-held chip may not name one", () => {
     expect(() => assertValidLinkChips(asSpecs([linkSpec("festival", "miniapp", "eskara-2026")]))).toThrow(
       'FATAL [map chips]: 1 invalid chip definition(s):\n  - chip "festival": actionValue "eskara-2026" is not valid for "miniapp"',
     );
   });
 
   it("passes the base chips", () => {
-    // Act & Assert
     expect(() => assertValidLinkChips(BASE_CHIPS)).not.toThrow();
   });
 
   it("reports every broken link chip together and ignores the other kinds", () => {
-    // Arrange
     const specs = asSpecs([
       linkSpec("a", "route", "campus"),
       { id: "w", emoji: "\u{1F6A9}", label: { ko: "x" }, action: { kind: "webview", url: "https://evil.com/x" } },
       linkSpec("b", "external", "/x"),
     ]);
 
-    // Act & Assert
     expect(() => assertValidLinkChips(specs)).toThrow(/^FATAL \[map chips\]: 2 invalid chip definition\(s\):\n {2}- chip "a".*\n {2}- chip "b"/);
   });
 });
@@ -311,26 +245,20 @@ const layersSpec = (id: string, layerIds: readonly string[]): unknown => ({
 
 describe("validateChipSpecs on a layers chip", () => {
   it("passes base layers that no focus chip may reach, since it needs no chip group", () => {
-    // Act
     const errors = validateChipSpecs(asSpecs([layersSpec("routes", ["jongro02_route", "hssc_route"])]), CATALOGUE);
 
-    // Assert
     expect(errors).toEqual([]);
   });
 
   it("rejects a layer id that is not a layer, naming the chip", () => {
-    // Act
     const errors = validateChipSpecs(asSpecs([layersSpec("routes", ["jongro02_route", "ghost_route"])]), CATALOGUE);
 
-    // Assert
     expect(errors).toEqual(['chip "routes": "ghost_route" is not a layer']);
   });
 
   it("rejects an empty layerIds, a chip that would do nothing", () => {
-    // Act
     const errors = validateChipSpecs(asSpecs([layersSpec("routes", [])]), CATALOGUE);
 
-    // Assert
     expect(errors).toEqual(['chip "routes": layerIds must not be empty']);
   });
 });

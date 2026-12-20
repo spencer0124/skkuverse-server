@@ -1,12 +1,3 @@
-/**
- * The four 7800 stops proposed for `bus-stops` (fixtures/bus-stops-7800-proposal.json: the two 성균관대학교 poles,
- * which carry no ARS number, by `topisIds`, and the two 사당 poles by `arsIds`), over a real `mongod`, before any is
- * pushed. Revision 1 with them appended, stored through the tool's own scripts/lib/datasets/store.js, passes every
- * push check `npm run data -- check` runs (scripts/lib/datasets/checks.js `checkStored`, with the committed
- * timetables as the stored ones). With 7800's stations and line stored as its poller and daily sync store them and one
- * tick of its capture in `bus_cache`, the api app serves each new stop's page with 7800 on it, its direction named
- * from TOPIS's terminal, and lists the four on GET /bus/stops; 7800's other poles stay off the list and have no page.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -20,7 +11,6 @@ import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clea
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import proposal from "./fixtures/bus-stops-7800-proposal.json";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 const store = require("../../../scripts/lib/datasets/store");
 const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
@@ -35,11 +25,8 @@ type Topis7800Helpers = typeof import("../../helpers/bus/topis-7800");
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
 
-// 17:51:10 KST on Saturday 2026-10-24, ten seconds after the capture's rows were made.
 const NOW = new Date("2026-10-24T08:51:10Z");
 const STORED_BY = { by: "proposal@example.com", now: NOW };
-// WHY: mongod's TTL monitor drops a bus_cache key a minute after `_updatedAt` by the wall clock; a seed dated a year
-// ahead outlives the suite, and the live route's freshness reads the clock override, not `_updatedAt`.
 const CACHE_UPDATED_AT = new Date(Date.now() + 365 * 24 * 60 * 60_000);
 const SRC = path.join(__dirname, "../../../src");
 const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
@@ -103,14 +90,11 @@ const pageOf = async (stopId: string) => request(app.getHttpServer()).get(`/bus/
 
 describe("the 7800 stops proposed for bus-stops", () => {
   it("pass every push check npm run data runs, against the stored timetables", async () => {
-    // Arrange
     const catalog = loadCatalog((relativePath: string) => require(path.join(SRC, relativePath)));
     const readCollection = (key: string) => busDb.collection(catalog.collections[key].name).find({}, { projection: catalog.collections[key].projection }).toArray();
 
-    // Act
     const result = await checkStored(content, catalog, ["bus-stops"], readCollection);
 
-    // Assert
     expect(result).toEqual({ checked: [{ dataset: "bus-stops", revision: 1 }], missing: [], issues: [] });
   });
 
@@ -120,10 +104,8 @@ describe("the 7800 stops proposed for bus-stops", () => {
     ["sadang-exit9", 40, "호매실동차고지 방면"],
     ["sadang-median", 38, "사당역 방면"],
   ])("serves %s's page with 7800 at station %i, its direction named %s", async (stopId, stationIndex, directionLabel) => {
-    // Act
     const res = await pageOf(stopId);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stop.id).toBe(stopId);
     const routes = res.body.data.routes as StopPageRoute[];
@@ -132,10 +114,8 @@ describe("the 7800 stops proposed for bus-stops", () => {
   });
 
   it("lists the four on GET /bus/stops with 7800 in station order, the two 성균관대학교 stops under nsc and the 사당 ones under none, and none of 7800's other poles", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/stops");
 
-    // Assert
     expect(res.status).toBe(200);
     const stops = res.body.data.stops as Array<{ id: string; campus: string | null; routes: Array<{ groupId: string }> }>;
     const with7800 = stops.filter((stop) => stop.routes.some((route) => route.groupId === "gyeonggi7800"));
@@ -149,10 +129,8 @@ describe("the 7800 stops proposed for bus-stops", () => {
   });
 
   it("answers no page for a 7800 pole no local stop aliases", async () => {
-    // Act
     const res = await pageOf("226000039");
 
-    // Assert
     expect([res.status, res.body.error.code]).toEqual([404, "BUS_STOP_NOT_FOUND"]);
   });
 });

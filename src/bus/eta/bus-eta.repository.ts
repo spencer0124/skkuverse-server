@@ -13,16 +13,11 @@ const COLLECTION = "shuttle_eta";
 
 @Injectable()
 export class BusEtaRepository implements OnModuleInit {
-  // WHY: SHUTTLE_ETA=off (the development default) touches no collection; the TTL index enforces TMAP's 24-hour term.
   onModuleInit(): Promise<void> {
     if (!config.shuttleEta.enabled) return Promise.resolve();
     return ensureIndexesAtBoot("bus.eta", () => this.ensureIndexes());
   }
 
-  /**
-   * WHY: upserts documents by `_id`, leaving an already-frozen one with the same stop count untouched. Refuses the
-   * whole batch when a document's offsets do not fit its sequence, which would be a parser bug, not data.
-   */
   async upsertEstimates(docs: ShuttleEtaDoc[], sequenceLength: SequenceLength): Promise<UpsertResult> {
     for (const doc of docs) {
       const expected = sequenceLength(doc.serviceId, doc.routeType);
@@ -31,7 +26,6 @@ export class BusEtaRepository implements OnModuleInit {
       }
     }
     if (docs.length === 0) return { written: 0, skippedFrozen: 0 };
-    // WHY: one poller process writes, so reading first keeps a fixed value fixed; one for another stop count is replaced.
     const frozen = await this.estimates()
       .find({ _id: { $in: docs.map((d) => d._id) }, frozen: true }, { projection: { _id: 1, offsetsSec: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS })
       .toArray();
@@ -52,7 +46,7 @@ export class BusEtaRepository implements OnModuleInit {
       .toArray();
   }
 
-  // QUIRK(mongo): a TTL sweep can lag by a minute, so the serving read filters on expiresAt too.
+  // a MongoDB TTL sweep can lag by a minute, so the serving read filters on expiresAt too.
   listUnexpired(now: Date): Promise<ShuttleEtaDoc[]> {
     return this.estimates().find({ expiresAt: { $gt: now } }, { maxTimeMS: HOT_READ_MAX_TIME_MS }).toArray();
   }

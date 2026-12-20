@@ -1,9 +1,3 @@
-/**
- * The place checks of a journey push (ADR 0022, D4): every cited place stands where its kind may (a route's ends a
- * building or stop area, a ride's stops a bus stop or subway station, a transfer at a station), resolves in its owning
- * catalog, has coords, and names a platform exactly where a subway station is boarded, alighted or changed at, one
- * of that station's; a catalog not read is a warning, and a stop area is refused until the planner resolves one.
- */
 import { journeyRoutesFixture } from "../../../__tests__/helpers/journey/journey-routes";
 import type { JourneyRoutesData } from "../journey.document";
 import type { JourneyCatalog } from "../journey.types";
@@ -34,7 +28,6 @@ const CATALOG: JourneyCatalog = {
 const fixture = (): JourneyRoutesData => journeyRoutesFixture() as JourneyRoutesData;
 const messages = (data: JourneyRoutesData, catalog = CATALOG) => toPlaceIssues(data, catalog).map((issue) => `${issue.path.join(".")}: ${issue.message}${issue.warning ? " (warning)" : ""}`);
 
-/** Revision 1 with the HSSC route's first walk ending at `ref` and the ride boarding there, named `platformId`. */
 function boardingAt(ref: string, platformId?: string): JourneyRoutesData {
   const data = fixture();
   const [walk, ride] = data.routes[0]!.options[0]!.legs;
@@ -43,9 +36,8 @@ function boardingAt(ref: string, platformId?: string): JourneyRoutesData {
   return data;
 }
 
-describe("toPlaceIssues", () => {
+describe("ADR 0022 D4: toPlaceIssues", () => {
   it("finds nothing in revision 1", () => {
-    // Act & Assert
     expect(messages(fixture())).toEqual([]);
   });
 
@@ -59,20 +51,16 @@ describe("toPlaceIssues", () => {
     ["a building where a ride boards", boardingAt("skku_building:1"), "routes.0.options.0.legs.1.board.place: a skku_building cannot stand here; expected bus_stop or subway_station"],
     ["a stop area", boardingAt("bus_stop_area:hyehwa"), 'routes.0.options.0.legs.0.to: "hyehwa" is a stop area, which the planner does not resolve yet'],
   ])("refuses %s", (_case, data, expected) => {
-    // Act & Assert
     expect(messages(data)).toContain(expected);
   });
 
   it("passes a boarded station named with its platform", () => {
-    // Act & Assert
     expect(messages(boardingAt("subway_station:hyehwa", "S1-4-420"))).toEqual([]);
   });
 
   it("warns, refusing nothing, for buildings and stops not read", () => {
-    // Act
     const lines = messages(fixture(), { ...CATALOG, buildingCoords: null, stopCoordsOf: null });
 
-    // Assert
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.every((line) => line.endsWith("(warning)"))).toBe(true);
   });

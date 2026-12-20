@@ -37,7 +37,6 @@ export function toNotificationContent({ title_ko, body_ko, title_en, body_en, ..
   return { title_ko, body_ko, title_en, body_en, ...actionOf(rest), ...mapTargetOf(rest) };
 }
 
-// WHY: a row with no recorded outcome may still be sending, so a repeat is told unknown, never invited to resend.
 export function toReplayedOutcome({ _id: notificationId, delivery, deliveryError }: SentNotificationDoc): SendOutcome {
   if (delivery) return { notificationId, delivery, outcome: "delivered" };
   if (deliveryError) return { notificationId, delivery: null, outcome: deliveryError.outcome, error: deliveryError.error };
@@ -66,7 +65,6 @@ export function toFeedEntry(doc: SentNotificationDoc, lang: SupportedLang): Mini
   };
 }
 
-// WHY: `?? null` on every optional field: rows written before a field existed lack it.
 export function toHistoryEntry(doc: SentNotificationDoc): MiniAppNotificationHistoryEntry {
   return {
     id: doc._id,

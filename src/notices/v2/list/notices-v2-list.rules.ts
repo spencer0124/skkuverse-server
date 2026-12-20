@@ -9,7 +9,6 @@ export function toListTitle(stored: unknown): string | null {
   return version === STORED_LIST_TITLE_VERSION && typeof text === "string" && text !== "" ? text : null;
 }
 
-// QUIRK(skkuverse-crawler): boards crawled before 2026-08-06 store `date` with a minute; a cursor carries it as stored.
 const STORED_DATE_RE = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
 const OID_RE = /^[0-9a-fA-F]{24}$/;
 
@@ -26,7 +25,6 @@ const isMatch = (value: unknown, pattern: RegExp): value is string => typeof val
 
 const isIsoTime = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
 
-// WHY: `c` is unread but validated when present: a malformed one still means a corrupt cursor (ADR 0007).
 export function decodeCursor(str: unknown): CursorPayload {
   const parsed = parseCursorJson(str);
   if (!parsed || typeof parsed !== "object") throw new NoticesCursorError("cursor is not an object");
@@ -37,7 +35,6 @@ export function decodeCursor(str: unknown): CursorPayload {
   return crawledAt === undefined ? { d: day, i: id } : { d: day, c: crawledAt, i: id };
 }
 
-// WHY: a code-point count, so 100 emoji pass like 100 letters, and a control character drops the search.
 export function toSearchQuery(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();

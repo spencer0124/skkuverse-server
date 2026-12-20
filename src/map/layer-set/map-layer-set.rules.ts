@@ -23,7 +23,6 @@ function windowIssues(option: OptionRaw, index: number): ConfigIssue[] {
   return Date.parse(String(option.from)) >= Date.parse(String(option.until)) ? [[["options", index, "from"], "must be before until"]] : [];
 }
 
-// WHY: one place per day, so a window start belongs to exactly one option: days may not overlap.
 function overlapIssue(options: readonly OptionRaw[]): ConfigIssue | null {
   const sorted = [...options].sort((a, b) => Date.parse(String(a.from)) - Date.parse(String(b.from)));
   const at = sorted.findIndex((o, i) => i > 0 && Date.parse(String(o.from)) < Date.parse(String(sorted[i - 1]?.until)));
@@ -99,7 +98,6 @@ export function crossReferenceIssue(config: LayerSet): string | null {
   return layerIssue(config) ?? facetIssue(config.facets) ?? listIssue(config) ?? presentationIssue(config);
 }
 
-// WHY: two answers, because the chip validator reports an unknown id and an untouchable layer differently.
 function chipGroupOf(catalogue: readonly LayerSpec[], layerId: string): string | null | undefined {
   const layer = catalogue.find((l) => l.id === layerId);
   return layer ? layer.chipGroupId : undefined;
@@ -121,7 +119,6 @@ function focusErrors(id: string, layerIds: readonly string[], catalogue: readonl
   return errors;
 }
 
-// WHY: no chip group asked: a `layers` chip turns base layers on, which no focus chip may reach.
 function layersErrors(id: string, layerIds: readonly string[], catalogue: readonly LayerSpec[]): string[] {
   if (layerIds.length === 0) return [`chip "${id}": layerIds must not be empty`];
   return layerIds.filter((layerId) => chipGroupOf(catalogue, layerId) === undefined).map((layerId) => `chip "${id}": "${layerId}" is not a layer`);
@@ -130,12 +127,10 @@ function layersErrors(id: string, layerIds: readonly string[], catalogue: readon
 function actionErrors(id: string, action: MapChipActionSpec, catalogue: readonly LayerSpec[]): string[] {
   if (action.kind === "focus") return focusErrors(id, action.layerIds, catalogue);
   if (action.kind === "layers") return layersErrors(id, action.layerIds, catalogue);
-  // WHY: a link chip is checked apart, by assertValidLinkChips, so its refusal names its action value.
   if (action.kind === "link") return [];
   return toWebviewUrl(action.url) === null ? [`chip "${id}": "${action.url}" is not a usable web view URL`] : [];
 }
 
-/** WHY: every error together, so a bad edit is fixed in one pass; the caller decides whether it is fatal. */
 export function validateChipSpecs(
   specs: ReadonlyArray<{ id: string; action: MapChipActionSpec }>,
   catalogue: readonly LayerSpec[],
@@ -161,7 +156,6 @@ export function assertValidChipSpecs(
   throwChipErrors(validateChipSpecs(specs, catalogue));
 }
 
-// WHY: a code-held chip may not name a mini app, which is data; so no `miniapp` target is known to it.
 const NO_MINIAPPS = { isKnownMiniAppTarget: (): boolean => false };
 
 export function assertValidLinkChips(specs: ReadonlyArray<{ id: string; action: MapChipActionSpec }>): void {

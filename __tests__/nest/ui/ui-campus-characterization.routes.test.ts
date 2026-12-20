@@ -1,32 +1,3 @@
-/**
- * Characterization of GET /ui/home/campus (ADR 0011, D6): the bytes, `Cache-Control`, `Vary` and `ETag` it answers in
- * `ko`, `en` and `zh` for the banners in fixtures/campus-banners.dataset.json,
- * through the production pipeline with only `Clock` overridden. The app boots
- * every module `src/app.module.ts` imports under `src/ui/campus/`, over a real
- * `mongod`.
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The
- * expected values were pinned while the banners were still a committed file,
- * of which revision 1 of the dataset, and so the fixture, is a copy; serving
- * them from the content database changed no byte here.
- *
- * The banners are stored in the real `mongod`'s content database the way
- * `npm run data` stores them: the fixture's data pushed through the tool's own
- * scripts/lib/datasets/store.js, as revision 1 of `campus-banners`.
- * The mini app registry is stored beside it the same way, as revision 1 of
- * `miniapps` (__tests__/nest/miniapps/fixtures/miniapps.dataset.json); no banner
- * names a mini app, so the route reads no registry (docs/explanation/miniapps-architecture.md, Invariants).
- *
- * Every banner closes at 2026-10-03T00:00+09:00 and has no start, so two
- * clocks pin the sheet:
- * - at the production capture (2026-10-19T14:05:27Z, source commit 5c0ee5a9),
- *   every banner has closed and each body, `Vary` and weak `ETag` equals what
- *   production served;
- * - at 12:00 KST on 2026-10-01, every banner shows, and the carousel holds all
- *   28 in file order. Each banner's `alt` holds Korean only, so every language
- *   serves the Korean text.
- */
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -36,7 +7,6 @@ import { Clock } from "../../../src/infra/clock";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
@@ -49,7 +19,6 @@ type Lang = "ko" | "en" | "zh";
 const CAPTURED_AT: Clock = { now: () => new Date("2026-10-19T14:05:27.000Z") };
 const BANNERS_OPEN: Clock = { now: () => new Date("2026-10-01T03:00:00.000Z") };
 
-/** What production served at CAPTURED_AT, as captured: the body text and its weak ETag. */
 const CAPTURED: Record<Lang, { text: string; etag: string }> = {
   ko: { text: '{"meta":{"lang":"ko"},"data":{"minAppVersion":"2.0.0","sections":[]}}', etag: 'W/"45-XQpBdn/pHevBVQb24NwkrrYunWE"' },
   en: { text: '{"meta":{"lang":"en"},"data":{"minAppVersion":"2.0.0","sections":[]}}', etag: 'W/"45-g2w4b3BvfiNe3B+xYqd9MUp654g"' },
@@ -71,14 +40,12 @@ function fixtureBanners(): FixtureBanner[] {
   return fixture.items;
 }
 
-/** The carousel fixtures/campus-banners.dataset.json holds, without its provenance note. */
 function fixtureCarousel(): Record<string, unknown> {
   const carousel = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/campus-banners.dataset.json"), "utf8")) as Record<string, unknown>;
   delete carousel._about;
   return carousel;
 }
 
-/** The envelope served in `lang` while every banner shows, key order included, so its JSON text is the served bytes. */
 function openSheetBody(lang: Lang): unknown {
   return {
     meta: { lang },
@@ -97,7 +64,6 @@ function openSheetBody(lang: Lang): unknown {
   };
 }
 
-// QUIRK(express): the default weak ETag, W/"<length hex>-<first 27 chars of the base64 SHA-1>" of the body bytes.
 function weakEtagOf(text: string): string {
   const body = Buffer.from(text, "utf8");
   const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
@@ -144,12 +110,10 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("GET /ui/home/campus at the production capture, every banner closed", () => {
+describe("ADR 0011 D6: GET /ui/home/campus at the production capture, every banner closed", () => {
   it.each<Lang>(["ko", "en", "zh"])("answers in %s the bytes and ETag production served, cacheable by the client alone", async (lang) => {
-    // Act
     const res = await request(capturedApp.getHttpServer()).get("/ui/home/campus").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.text).toBe(CAPTURED[lang].text);
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
@@ -158,22 +122,18 @@ describe("GET /ui/home/campus at the production capture, every banner closed", (
   });
 });
 
-describe("GET /ui/home/campus on 2026-10-01, every banner open", () => {
+describe("ADR 0011 D6: GET /ui/home/campus on 2026-10-01, every banner open", () => {
   it("reads 28 banners, each with a Korean-only alt, closing at the end of 2026-10-02 KST", () => {
-    // Act
     const banners = fixtureBanners();
 
-    // Assert
     expect(banners.map((banner) => banner.id)).toEqual(BANNER_IDS);
     expect(banners.every((banner) => Object.keys(banner.alt).join() === "ko")).toBe(true);
     expect(new Set(banners.map((banner) => banner.endAt))).toEqual(new Set(["2026-10-03T00:00:00+09:00"]));
   });
 
   it.each<Lang>(["ko", "en", "zh"])("answers in %s every banner in file order with its Korean alt, cacheable by the client alone", async (lang) => {
-    // Act
     const res = await request(openApp.getHttpServer()).get("/ui/home/campus").set("Accept-Language", lang);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual(openSheetBody(lang));
     expect(res.text).toBe(JSON.stringify(openSheetBody(lang)));

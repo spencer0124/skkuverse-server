@@ -1,30 +1,3 @@
-/**
- * Keeps every test off the network (ADR 0011, D5). Loaded by
- * `setupFiles` in `jest.config.js`, so it runs before each test file: a
- * connection to anything but loopback fails the test and names the host.
- *
- * `net.Socket.prototype.connect` is the one door that net, tls, http, https
- * and undici's fetch all go through. `dns.lookup` and `dns.promises.lookup`
- * cover a bare lookup. `globalThis.fetch` is wrapped too, so its refusal names
- * the URL at the call instead of surfacing as undici's "fetch failed".
- *
- * `net.Server.prototype.listen`, which http and https servers inherit, refuses a
- * bind on anything but a loopback host, naming its caller. Handed a server that
- * is not listening, supertest calls `listen(0)`, which binds every address; macOS
- * can give that listener a port another local process holds on 127.0.0.1, and
- * that process then answers the test's request.
- *
- * A refusal throws (fetch: rejects) at the call. Code under test often swallows
- * that error (a fire-and-forget prefetch, a poller), so the guard also rethrows
- * it from a microtask, which Jest reports against the running test or hook. A
- * test that expects a refusal takes it with `takeBlockedConnections()` in the
- * same tick.
- *
- * A worker runs its test files one after another, and Jest pins an uncaught
- * error on whatever test is running. So a refusal made by code an earlier file
- * left running (a timer, a poller) is written to stderr instead of rethrown: it
- * would fail an unrelated test, with a blank message once that file is torn down.
- */
 import { AsyncResource, executionAsyncId } from "node:async_hooks";
 import dns from "node:dns";
 import net from "node:net";
@@ -43,11 +16,8 @@ interface Originals {
   promisesLookup: PromisesLookup;
 }
 
-// net and dns are the worker's real modules, shared by every test file,
-// while setupFiles runs once per file; the first run saves the unpatched ones.
-// Each file then wraps those originals afresh rather than patching once per
-// worker: a refusal is built in the running file's realm, and Jest blanks the
-// stack of every error built in a realm it has torn down.
+// Jest blanks the stack of every error built in a realm it has torn down, so each file wraps the saved
+// originals of net and dns afresh: a refusal is built in the running file's realm.
 const ORIGINALS = Symbol.for("skkuverse.networkGuard.originals");
 const PENDING = Symbol.for("skkuverse.networkGuard.pending");
 const GUARDED = Symbol.for("skkuverse.networkGuard.guarded");
@@ -88,17 +58,12 @@ export function isLoopbackHost(host: string): boolean {
   return LOOPBACK_HOSTS.has(host.toLowerCase().replace(/^\[(.*)\]$/, "$1"));
 }
 
-// Captured at setup, before a test can install fake timers over it.
 const realQueueMicrotask = globalThis.queueMicrotask;
 const writeStderr = process.stderr.write.bind(process.stderr);
 
-// Async ids only grow, so a timer or socket callback whose resource is older
-// than this mark was started by an earlier file. Without async hooks a promise
-// continuation reports id 0, and counts as this file's.
 const FIRST_ASYNC_ID_OF_THIS_FILE = new AsyncResource("NetworkGuardFileStart").asyncId();
 
 function isCallFromFinishedFile(): boolean {
-  // `jest` is this file's own Jest object, so it knows when this file is torn down.
   if (jest.isEnvironmentTornDown()) return true;
   const asyncId = executionAsyncId();
   return asyncId > 0 && asyncId < FIRST_ASYNC_ID_OF_THIS_FILE;
@@ -113,7 +78,6 @@ type Door = (...args: never[]) => unknown;
 
 function refuse(target: string, refused: string, advice: string, door: Door): NetworkGuardError {
   const error = new NetworkGuardError(target, refused, advice);
-  // Starts the stack at the caller, which is the frame Jest prints.
   Error.captureStackTrace(error, door);
   if (isCallFromFinishedFile()) {
     reportStray(error);
@@ -130,16 +94,11 @@ function refuse(target: string, refused: string, advice: string, door: Door): Ne
   return error;
 }
 
-/**
- * The targets refused since the last call, as `host:port` (a lookup: `host`; a
- * listen on every address: `*:port`); they are not reported again.
- */
 export function takeBlockedConnections(): string[] {
   const pending = pendingRefusals();
   return pending.splice(0, pending.length).map((error) => error.target);
 }
 
-/** Host and port of a `Socket#connect` call, or undefined for an IPC path. */
 function connectTarget(args: readonly unknown[]): { host: string; port: unknown } | undefined {
   const [first, second] = args;
   // net.connect passes its already-normalized `[options, callback]` array as one argument.
@@ -183,7 +142,6 @@ function guardLookup<F extends Lookup | PromisesLookup>(original: F, via: string
   return guarded as unknown as F;
 }
 
-/** Host and port a `Server#listen` call binds (no host: every address), or undefined for an IPC path. */
 function listenTarget(args: readonly unknown[]): { host: string | undefined; port: unknown } | undefined {
   const [first, second] = args;
   const options: unknown = Array.isArray(first) ? first[0] : first;
@@ -201,7 +159,6 @@ function isOwnCodeFrame(line: string): boolean {
   return line.startsWith("at ") && line.includes("/") && !line.includes("node:") && !line.includes("/node_modules/");
 }
 
-/** The first frame below `door` outside Node and node_modules: the code that asked for the bind. */
 function callerOf(door: Door): string {
   const site: { stack?: string } = {};
   Error.captureStackTrace(site, door);

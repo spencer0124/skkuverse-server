@@ -1,10 +1,3 @@
-/**
- * toCafeteriaList: each cafeteria joined to its stored building by buildNo,
- * in the order given. What it guards: the conspaceCd is the id, the building
- * is the one with the same buildNo (or null when none is stored), an empty
- * English name or floor shows the Korean one without touching the inputs, and
- * a missing floor, room or location stays null.
- */
 import type { BuildingDoc } from "../../building/building.document";
 import type { ListedCafeteria } from "../../building/cafeteria-list/building-cafeteria-list.document";
 import type { BuildNo, DisplayNo, SkkuId, SpaceCd } from "../../building/building.types";
@@ -37,10 +30,8 @@ const FACULTY: ListedCafeteria = {
 
 describe("toCafeteriaList", () => {
   it("serves a cafeteria by its conspaceCd, with the building that has its buildNo", () => {
-    // Act
     const list = toCafeteriaList([FACULTY], [LAW_SCHOOL, ANNIVERSARY_HALL]);
 
-    // Assert
     expect(list).toEqual({
       cafeterias: [
         {
@@ -57,7 +48,6 @@ describe("toCafeteriaList", () => {
   });
 
   it("fills an empty English name and floor from Korean, leaving the inputs as they were", () => {
-    // Arrange
     const beopgoeul: ListedCafeteria = {
       ...FACULTY,
       _id: "10201034",
@@ -66,10 +56,8 @@ describe("toCafeteriaList", () => {
       floor: { ko: "지하2층", en: "" },
     };
 
-    // Act
     const [served] = toCafeteriaList([beopgoeul], [LAW_SCHOOL]).cafeterias;
 
-    // Assert
     expect(served!.name).toEqual({ ko: "법고을식당", en: "법고을식당" });
     expect(served!.floor).toEqual({ ko: "지하2층", en: "지하2층" });
     expect(served!.building!.name).toEqual({ ko: "법학관", en: "법학관" });
@@ -78,7 +66,6 @@ describe("toCafeteriaList", () => {
   });
 
   it("keeps a missing floor, room and location null, and a building no stored one matches null", () => {
-    // Arrange
     const gusijae: ListedCafeteria = {
       _id: "20201040",
       campus: "nsc",
@@ -89,10 +76,8 @@ describe("toCafeteriaList", () => {
       location: null,
     };
 
-    // Act
     const [served] = toCafeteriaList([gusijae], [ANNIVERSARY_HALL]).cafeterias;
 
-    // Assert
     expect(served).toEqual({
       id: "20201040",
       campus: "nsc",
@@ -105,13 +90,10 @@ describe("toCafeteriaList", () => {
   });
 
   it("keeps the order it is given", () => {
-    // Arrange
     const eunhaenggol: ListedCafeteria = { ...FACULTY, _id: "10201031", name: { ko: "은행골식당", en: "Eunhaenggol" } };
 
-    // Act
     const list = toCafeteriaList([eunhaenggol, FACULTY], [ANNIVERSARY_HALL]);
 
-    // Assert
     expect(list.cafeterias.map((c) => c.id)).toEqual(["10201031", "10201030"]);
   });
 });

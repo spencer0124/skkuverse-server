@@ -1,10 +1,5 @@
 import { SUPPORTED_LANGS, type I18n, type SupportedLang } from "./types";
 
-/**
- * WHY: two fallback chains on purpose. `t()` over the keyed table: lang → ko → key, since every entry is
- * authored here in all three, so a miss shows its key. `pick()` over inline text: lang → en → ko, blank
- * as absent, since ops authors `en` far more often than `zh`.
- */
 type Translation = Partial<Record<SupportedLang, string>>;
 type Translations = Record<string, Translation>;
 
@@ -127,8 +122,6 @@ const translations: Translations = {
     en: "NSC → HSSC",
     zh: "自然校区 → 人文校区",
   },
-  // QUIRK(skkuverse-app): commute route labels stay at five Korean characters or fewer: builds
-  // without the chips selector render them as a five-way segmented control.
   "busconfig.service.commute-jeongja": {
     ko: "정자",
     en: "Jeongja",
@@ -322,10 +315,6 @@ const translations: Translations = {
   "schedule.term.winter": { ko: "{year}년 동계방학", en: "{year} winter break", zh: "{year}年寒假" },
 };
 
-/**
- * WHY: blank counts as absent: `??` would render an ops-typed `en: ""` as an empty caption, a data bug
- * that looks like a rendering one.
- */
 function pick(text: I18n | null | undefined, lang: SupportedLang): string | null {
   if (!text) return null;
   for (const candidate of [text[lang], text.en, text.ko]) {
@@ -334,7 +323,6 @@ function pick(text: I18n | null | undefined, lang: SupportedLang): string | null
   return null;
 }
 
-/** WHY: not `pick(text, "ko") != null`, which tries [ko, en, ko] and so cannot see a zh-only value. */
 function hasAnyText(text: I18n | null | undefined): boolean {
   if (!text) return false;
   return SUPPORTED_LANGS.some((lang) => {

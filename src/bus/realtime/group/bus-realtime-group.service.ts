@@ -42,8 +42,6 @@ export class BusRealtimeGroupService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: deprecated and still served (ADR 0019, D11): an hourly line per group, X-App-Version and X-Platform counts
-  // its callers.
   recordDeprecatedCall(groupId: string, { appVersion, platform }: DeprecatedCaller): void {
     const ticket = this.deprecatedCallThrottle.take([groupId, appVersion, platform].join("|"));
     if (!ticket) return;
@@ -69,8 +67,6 @@ export class BusRealtimeGroupService {
     return source ? source() : Promise.resolve(null);
   }
 
-  // WHY: the live route maps a TOPIS group from the same reads and joins as this view, with when each key was written
-  // (ADR 0019); null for a group that is not a TOPIS route. A route whose source reports no load reads no seat count.
   async findJongroReading(groupId: string): Promise<JongroReading | null> {
     const route = TOPIS_ROUTES.find((candidate) => candidate.id === groupId);
     if (!route) return null;
@@ -110,8 +106,6 @@ export class BusRealtimeGroupService {
     return sources;
   }
 
-  // WHY: placed by the stored stations, which a missing registry route answers with a 503 (ADR 0012, D3);
-  // the seat count is read first, so attributes never read answer their own 503 whatever the registry holds.
   private async readJongroGroup(route: JongroRoute): Promise<GroupView> {
     const seatCount = await this.arrival.seatCountOf(route.id);
     const [registryRoute, buses, rows] = await Promise.all([

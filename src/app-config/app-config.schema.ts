@@ -8,7 +8,6 @@ type GatePlatform = "ios" | "android";
 
 const storeUpdateUrl = (platform: GatePlatform) => z.string().refine((value) => isOwnStoreListing(platform, value));
 
-// WHY: stricter than the wire: a stored gate holds no other key, always an OS floor, and only this app's own listing.
 const storedPlatformGate = (osVersionPattern: RegExp, updateUrl: z.ZodType<string | null>) =>
   z.strictObject({
     ...appClientConfig.shape.ios.shape,
@@ -25,7 +24,6 @@ const platformGatesDataset = (updateUrl: (platform: GatePlatform) => z.ZodType<s
 
 export const appPlatformGatesDataset = platformGatesDataset(storeUpdateUrl);
 
-// WHY: a stored updateUrl that is not this app's own listing reads as null, so a tampered one cannot switch the gate off with a failed parse.
 export const storedAppPlatformGates = z.object({
   revision: z.int().positive(),
   data: platformGatesDataset((platform) => storeUpdateUrl(platform).nullable().catch(null)),

@@ -11,7 +11,6 @@ import type { ActivationDoc, LiveActivation, MapPlaceDoc, OverlayPlaceDoc, Sheet
 import { OVERLAY_PLACE_FIELDS, SHEET_PLACE_FIELDS } from "./map.query";
 import { liveActivation, overlayPlaceDoc, sheetPlaceDoc } from "./map.schema";
 
-// WHY: read every TTL, so a bad activation is reported hourly, not every five seconds.
 const INVALID_ACTIVATION_LOG_INTERVAL_MS = 60 * 60 * 1000;
 
 @Injectable()
@@ -25,16 +24,14 @@ export class MapRepository implements OnModuleInit {
   private async ensureIndexes(): Promise<void> {
     await Promise.all([
       this.places().createIndex({ layerSetId: 1 }),
-      // WHY: no geo query runs; the 2dsphere index makes Mongo reject a malformed coordinate pair at insert.
       this.places().createIndex({ location: "2dsphere" }),
-      // WHY: compound, so the activation read's sort on activeFrom needs no in-memory stage.
       this.activations().createIndex({ enabled: 1, activeFrom: -1 }),
     ]);
   }
 
   /**
-   * QUIRK(mongodb): `{ field: null }` also matches a missing field, so an activation typed by hand with only
-   * `enabled` is unbounded. WHY: sorted, with `_id` last, so replicas pick the same one of two overlapping sets.
+   * `{ field: null }` also matches a missing field, so an activation typed by hand with only
+   * `enabled` is unbounded.
    */
   async findActiveActivation(now: Date): Promise<LiveActivation | null> {
     const activation = await this.activations().findOne(

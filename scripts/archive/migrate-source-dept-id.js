@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * Mongo field rename: `sourceDeptId` → `sourceId` (Stage 4 of dept→source rename).
- *
- * Idempotent: only updates docs that still have the legacy field. Safe to
- * run multiple times — second run will see 0 docs to migrate.
- *
- * Also drops legacy compound indexes named with `sourceDeptId` so server
- * startup (`ensureNoticeIndexes`) recreates them under the new field name
- * without IndexOptionsConflict.
- *
- * Usage:
- *   node scripts/migrate-source-dept-id.js            # apply
- *   node scripts/migrate-source-dept-id.js --dry-run  # report only
- *
- * Pre-deploy assumption: any DB consumer has been or will be updated to
- * read `sourceId`. This script does NOT preserve `sourceDeptId` after
- * the rename — it removes the legacy field so future writes can't
- * accidentally re-introduce it.
- */
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 const config = require("../../src/infra/config");
@@ -41,7 +22,6 @@ async function main() {
 
   const col = client.db(dbName).collection(collName);
 
-  // ── 1. Pre-counts ──
   const totalBefore = await col.countDocuments({});
   const withLegacy = await col.countDocuments({ sourceDeptId: { $exists: true } });
   const withNew = await col.countDocuments({ sourceId: { $exists: true } });
@@ -52,11 +32,6 @@ async function main() {
   } else if (DRY_RUN) {
     console.log(`[DRY-RUN] Would rename sourceDeptId → sourceId on ${withLegacy} docs`);
   } else {
-    // ── 2a. Drop legacy indexes FIRST ──
-    // Unique compound index `articleNo_1_sourceDeptId_1` would otherwise
-    // reject the $unset step (multiple docs end up with sourceDeptId:null,
-    // violating uniqueness). Server's ensureNoticeIndexes will recreate the
-    // new compound index on next request.
     const preIndexes = await col.indexes();
     const preLegacy = preIndexes.filter((i) => i.name && i.name.includes("sourceDeptId"));
     for (const idx of preLegacy) {
@@ -64,8 +39,6 @@ async function main() {
       await col.dropIndex(idx.name);
     }
 
-    // ── 2b. Field rename via aggregation pipeline ──
-    // $set copies value, $unset removes the legacy field. Atomic per doc.
     const result = await col.updateMany(
       { sourceDeptId: { $exists: true } },
       [
@@ -79,7 +52,6 @@ async function main() {
     });
   }
 
-  // ── 3. Post-counts ──
   const totalAfter = await col.countDocuments({});
   const stillLegacy = await col.countDocuments({ sourceDeptId: { $exists: true } });
   const nowNew = await col.countDocuments({ sourceId: { $exists: true } });
@@ -98,14 +70,9 @@ async function main() {
       console.error(
         `MISMATCH: nowNew(${nowNew}) !== totalBefore(${totalBefore}) — some docs may have been missing sourceDeptId pre-migration`,
       );
-      // Not a hard error — pre-existing partial data is plausible. Warn only.
     }
   }
 
-  // ── 4. Index cleanup ──
-  // Drop any legacy index whose name still contains `sourceDeptId`. The
-  // server's ensureNoticeIndexes will recreate the new compound index
-  // (`sourceId_1_date_-1_crawledAt_-1__id_-1`) on next startup.
   const indexes = await col.indexes();
   const legacyIndexes = indexes.filter((i) => i.name && i.name.includes("sourceDeptId"));
   if (legacyIndexes.length === 0) {

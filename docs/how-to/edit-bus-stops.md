@@ -25,7 +25,7 @@ The `bus-stops` dataset holds every local stop the server serves ([bus architect
 
 What stays in code, and needs a deploy to change: the service ids and which route types get arrival estimates (`SERVICE_CONFIG` in `src/bus/bus.constants.ts`), the travel strategies (`LANE_STRATEGIES`), the HSSC position count (`HSSC_POSITION_COUNT`), the positions the shuttle passes through (`isHsscPassThrough` in `src/bus/bus.rules.ts`, 5 and 7) and how the HSSC API's stop names map to positions (`src/bus/realtime/hssc/`). Jongno stops are TOPIS's and are never stored here.
 
-Every stop of a sequence or the HSSC line, and every Jongno pole, has a stop page, `GET /bus/stops/:stopId/arrivals` ([bus-stops-api.md](../reference/bus-stops-api.md)). What it shows, and where each part comes from:
+Every stop of a sequence or the HSSC line, and every Jongno pole, has a stop page, `GET /bus/stops/:stopId/arrivals`. What it shows, and where each part comes from:
 
 | On the page | From |
 | --- | --- |
@@ -36,9 +36,9 @@ Every stop of a sequence or the HSSC line, and every Jongno pole, has a stop pag
 | A shuttle entry's next runs | The stored timetable and estimates, through the smart schedule; boarding and drop-off stops alike |
 | An HSSC entry's buses | `bus_cache`, as the HSSC realtime route serves them |
 
-Every realtime station of `/bus/config` names its stop page as `stopId`, its last field: an HSSC position its `stopId` here, a Jongno station its pole's station id or the local stop aliasing it, and a position with none (the two non-stop 혜화동로터리 rows) no key ([bus-stops-api.md](../reference/bus-stops-api.md#stop-ids-on-the-realtime-stations)). A position with none is a pass-through: `/bus/config` serves it `isPassThrough: true`, so a position's `stopId` is `null` exactly at the positions the code passes through (`isHsscPassThrough`), which the HSSC estimates never count as a stop; a push that leaves another position `null`, or names a stop at one of them, is refused.
+Every realtime station of `/bus/config` names its stop page as `stopId`, its last field: an HSSC position its `stopId` here, a Jongno station its pole's station id or the local stop aliasing it, and a position with none (the two non-stop 혜화동로터리 rows) no key. A position with none is a pass-through: `/bus/config` serves it `isPassThrough: true`, so a position's `stopId` is `null` exactly at the positions the code passes through (`isHsscPassThrough`), which the HSSC estimates never count as a stop; a push that leaves another position `null`, or names a stop at one of them, is refused.
 
-The same stops, each once, make the stop list, `GET /bus/stops` ([bus-stops-api.md](../reference/bus-stops-api.md#get-busstops)): a stop with no `coords` is listed with `coords: null` until a push gives it coordinates, and a stop's `campus` files it under a campus, `null` when left out (a Jongno pole and a stop aliasing one are `hssc` without it). A push refuses a stop without `coords` that the HSSC line or a sequence names or that has `arsIds` or `topisIds`, at `stops.<index>.coords`; a Jongno pole's coordinates come from its stored route line, which no push checks.
+The same stops, each once, make the stop list, `GET /bus/stops`: a stop with no `coords` is listed with `coords: null` until a push gives it coordinates, and a stop's `campus` files it under a campus, `null` when left out (a Jongno pole and a stop aliasing one are `hssc` without it). A push refuses a stop without `coords` that the HSSC line or a sequence names or that has `arsIds` or `topisIds`, at `stops.<index>.coords`; a Jongno pole's coordinates come from its stored route line, which no push checks.
 
 A push that changes a stop, a sequence or an alias reaches its page within a minute, and an alias the `stopId` of its pole's stations in each Jongro group, whose ETag changes with it. A slug renamed or removed answers `404` on its page, so never rename a served one: the app may hold it.
 
@@ -139,7 +139,7 @@ Removing an alias is the same edit in reverse: the pole's own page, under its st
 
 ### Add a stop area
 
-A stop area groups the stops a rider calls one place, so the journey planner offers it as one place to pick; each stop keeps its pin and its page ([bus-stops-api.md](../reference/bus-stops-api.md#stop-areas)). Push an area when something cites it ([ADR 0022, D4](../decisions/0022-journey-and-call-spec.md)).
+A stop area groups the stops a rider calls one place, so the journey planner offers it as one place to pick; each stop keeps its pin and its page. Push an area when something cites it ([ADR 0022, D4](../decisions/0022-journey-and-call-spec.md)).
 
 1. Pull `_dev` and add the area to `stopAreas`, listing a local stop by its slug and a Jongno pole by its station id (its `seoul-<ARS number>` alias resolves too):
 

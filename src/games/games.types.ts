@@ -18,7 +18,6 @@ export interface EntryUrls {
   games: ReadonlyArray<{ id: string; entryUrl: string }>;
 }
 
-/** WHY: one registry revision, frozen, so the index and the detail of one request agree. */
 export interface GameRegistry {
   readonly revision: number;
   readonly entries: ReadonlyArray<Readonly<GameEntry>>;

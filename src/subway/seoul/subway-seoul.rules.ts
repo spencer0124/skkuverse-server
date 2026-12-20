@@ -2,8 +2,6 @@ import type { CountdownRow, SubwayRegistry, TrainEvent } from "../subway.types";
 import type { TrainMapLine } from "../seoul-trainmap/subway-seoul-trainmap.types";
 import type { SeoulLine, SeoulStation, SettledObservations } from "./subway-seoul.types";
 
-// WHY: an API row carries its station's statnId, which only the served platforms declare, so each line matches those by
-// statnId and its neighbors by the Seoul API's name; the train map writes names only, the served stations' too.
 export function toSeoulLines(registry: SubwayRegistry): SeoulLine[] {
   return registry.lines.map(({ code, seoul }) => {
     const stations = registry.stations.flatMap((station) => station.platforms.filter((p) => p.line === code).map((platform) => ({ station, platform })));
@@ -19,8 +17,6 @@ export function toSeoulLines(registry: SubwayRegistry): SeoulLine[] {
   });
 }
 
-// WHY: one arrival call per physical station answers every line there, so each station maps a row's `statnId` to
-// its own platform of that line.
 export function toSeoulStations(registry: SubwayRegistry): SeoulStation[] {
   const lineByCode = new Map(registry.lines.map((line) => [line.code, line.seoul]));
   return registry.stations.map(({ seoulName, platforms }) => ({

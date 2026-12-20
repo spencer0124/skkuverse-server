@@ -1,27 +1,3 @@
-/**
- * Characterization of the notices routes over a real `mongod` (ADR 0011, D6):
- * what the list, detail and dispatch routes answer and
- * record today, through the production HTTP pipeline, with no repository, data
- * module or service overridden. The only doubles are at the process edge: the
- * database is a real mongod, the push Cloud Function a loopback server, the time
- * a fixed `Clock`, and INTERNAL_AUTHORIZER a fake that allows the dispatch ping
- * (ADR 0023, D7).
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The app
- * boots every notices module `src/app.module.ts` imports, so a module split needs
- * no edit here.
- *
- * Documents are built from one production document (fixtures/notice-document.json)
- * with the fields each case is about overridden. `$search` paths are out of scope.
- *
- * As in production, a poller boot ensures the indexes (ADR 0012: an api replica
- * creates none) before the api app that serves the routes boots.
- *
- * The clock: the notices services read the time through `Clock`, which stands at
- * 2026-10-19T16:30:00Z, 01:30 KST on the 20th: the KST day and the UTC day
- * differ, so the age gate's zone shows.
- */
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -54,7 +30,6 @@ const DATE_FIELDS = ["crawledAt", "aiSummaryAt", "summaryAt", "pushedAt"] as con
 const PLACE_ID_INDEXES = ["schedule.items.parts.places.id_1", "schedule.items.places.id_1"];
 const EPOCH = new Date(0);
 
-/** A production-shaped notice; `undefined` in `overrides` removes the field. */
 function notice(overrides: Record<string, unknown> = {}): Document {
   const doc: Record<string, unknown> = { _id: new ObjectId(), ...structuredClone(FIXTURE.document) };
   for (const field of DATE_FIELDS) {
@@ -67,7 +42,6 @@ function notice(overrides: Record<string, unknown> = {}): Document {
   return doc;
 }
 
-/** As the crawler leaves a notice it has just stored: never claimed, so no push fields at all. */
 function unpushed(overrides: Record<string, unknown> = {}): Document {
   return notice({
     date: "2026-10-19",
@@ -93,7 +67,6 @@ interface CfCall {
   payload: Record<string, unknown>;
 }
 
-/** The push Cloud Function (FCM_FUNCTION_URL), answering what each case sets. */
 const cf = {
   calls: [] as CfCall[],
   status: 200,
@@ -147,7 +120,6 @@ beforeAll(async () => {
   buildTestApp = (require("../../helpers/nest/build-test-app") as { buildTestApp: BuildTestApp }).buildTestApp;
 
   notices = db.getClient().db(config.notices.dbName).collection(config.notices.collections.notices);
-  // The crawler owns this unique index; production has it, so a seeding mistake fails here too.
   await notices.createIndex({ articleNo: 1, sourceId: 1 }, { unique: true });
   await ensureIndexesAsThePoller();
   app = await bootApp();
@@ -182,7 +154,6 @@ function bootApp(): Promise<NestExpressApplication> {
   });
 }
 
-/** Boots the poller with no poller registered, so nothing ticks, and waits for the list read's hinted index. */
 async function ensureIndexesAsThePoller(): Promise<void> {
   const { PollerRegistryService } = require("../../../src/scheduling/poller-registry.service") as { PollerRegistryService: Registry };
   const registered = jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation(() => undefined);
@@ -219,9 +190,8 @@ function articleNos(res: request.Response): number[] {
   return (res.body.data.notices as Array<{ articleNo: number }>).map((n) => n.articleNo);
 }
 
-describe("GET /v2/notices/source/:sourceId, paging and filters over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId, paging and filters over real documents", () => {
   it("pages newest first, breaks a date tie by _id (not crawledAt), and stops with hasMore false", async () => {
-    // Arrange
     await notices.insertMany([
       notice({ _id: oid(1), articleNo: 1, date: "2026-10-12" }),
       notice({ _id: oid(2), articleNo: 2, date: "2026-10-10", crawledAt: new Date("2026-10-19T00:00:00Z") }),
@@ -231,12 +201,10 @@ describe("GET /v2/notices/source/:sourceId, paging and filters over real documen
       notice({ _id: oid(6), articleNo: 6, date: "2026-10-11", sourceId: "skku-notice02" }),
     ]);
 
-    // Act
     const first = await list("/source/bio-undergrad?limit=2");
     const second = await list(`/source/bio-undergrad?limit=2&cursor=${first.body.data.nextCursor}`);
     const third = await list(`/source/bio-undergrad?limit=2&cursor=${second.body.data.nextCursor}`);
 
-    // Assert
     expect([first.status, second.status, third.status]).toEqual([200, 200, 200]);
     expect(articleNos(first)).toEqual([1, 3]);
     expect(articleNos(second)).toEqual([2, 4]);
@@ -247,25 +215,19 @@ describe("GET /v2/notices/source/:sourceId, paging and filters over real documen
   });
 
   it("says hasMore false when exactly `limit` notices remain", async () => {
-    // Arrange
     await notices.insertMany([1, 2, 3].map((n) => notice({ articleNo: n, date: `2026-10-0${n}` })));
 
-    // Act
     const res = await list("/source/bio-undergrad?limit=3");
 
-    // Assert
     expect(articleNos(res)).toEqual([3, 2, 1]);
     expect(res.body.data).toMatchObject({ hasMore: false, nextCursor: null });
   });
 
   it("serves a list item built from the list projection", async () => {
-    // Arrange
     await notices.insertOne(notice({ _id: oid(42), date: "2026-10-12" }));
 
-    // Act
     const res = await list("/source/bio-undergrad");
 
-    // Assert
     expect(res.body.data.notices).toEqual([
       {
         sourceId: "bio-undergrad",
@@ -281,65 +243,53 @@ describe("GET /v2/notices/source/:sourceId, paging and filters over real documen
   });
 
   it("leaves out soft-deleted notices and keeps those with no isDeleted field", async () => {
-    // Arrange
     await notices.insertMany([
       notice({ articleNo: 1, date: "2026-10-12", isDeleted: true }),
       notice({ articleNo: 2, date: "2026-10-11", isDeleted: false }),
       notice({ articleNo: 3, date: "2026-10-10", isDeleted: undefined }),
     ]);
 
-    // Act
     const res = await list("/source/bio-undergrad");
 
-    // Assert
     expect(articleNos(res)).toEqual([2, 3]);
   });
 
   it("hides notices dated before NOTICES_SERVICE_START_DATE and keeps the start date itself", async () => {
-    // Arrange
     const floor = config.notices.serviceStartDate as string;
     await notices.insertMany([
       notice({ articleNo: 1, date: floor }),
       notice({ articleNo: 2, date: dayBefore(floor) }),
     ]);
 
-    // Act
     const res = await list("/source/bio-undergrad");
 
-    // Assert
     expect(articleNos(res)).toEqual([1]);
   });
 
   it.each(["event", "bogus"])("ignores `type=%s`, which a released app version may still send, and lists every notice", async (type) => {
-    // Arrange
     await notices.insertMany([
       notice({ articleNo: 1, date: "2026-10-12", summaryType: "event" }),
       notice({ articleNo: 2, date: "2026-10-11", summaryType: "action_required" }),
       notice({ articleNo: 3, date: "2026-10-10", summaryType: "event" }),
     ]);
 
-    // Act
     const res = await list(`/source/bio-undergrad?type=${type}`);
 
-    // Assert
     expect(res.status).toBe(200);
     expect(articleNos(res)).toEqual([1, 2, 3]);
   });
 
   it("clamps limit to 1..50 and defaults it to 20", async () => {
-    // Arrange
     await notices.insertMany(
       Array.from({ length: 52 }, (_, i) => notice({ articleNo: i + 1, date: "2026-10-01" })),
     );
 
-    // Act
     const [none, zero, many] = await Promise.all([
       list("/source/bio-undergrad"),
       list("/source/bio-undergrad?limit=0"),
       list("/source/bio-undergrad?limit=500"),
     ]);
 
-    // Assert
     expect([none.body.data.notices.length, zero.body.data.notices.length, many.body.data.notices.length]).toEqual([
       20, 1, 50,
     ]);
@@ -347,11 +297,10 @@ describe("GET /v2/notices/source/:sourceId, paging and filters over real documen
   });
 });
 
-describe("GET /v2/notices/source/:sourceId over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId over real documents", () => {
   const SITE = "https://www.skku.edu/_attach/image";
 
   it("serves the first body image the list read's `$regexFind` finds, with the notice's page as its referer, and null where it finds none", async () => {
-    // Arrange
     const bodies: Array<[string, string | undefined]> = [
       ["sized", `![{600x850}포스터](${SITE}/sized.png)`],
       ["icon, then real", `![{w16}](${SITE}/icon.png) 안내 ![{800x600}](${SITE}/real.png)`],
@@ -364,10 +313,8 @@ describe("GET /v2/notices/source/:sourceId over real documents", () => {
     ];
     await notices.insertMany(bodies.map(([, cleanMarkdown], index) => notice({ articleNo: index + 1, date: `2026-10-0${index + 1}`, cleanMarkdown })));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/source/bio-undergrad");
 
-    // Assert
     const referer = "http://bio.skku.edu/bbs/board.php?bo_table=N4&wr_id=352&page=3";
     const served = (res.body.data.notices as Array<{ articleNo: number; image: unknown }>).map((n): [number, unknown] => [n.articleNo, n.image]).sort(([a], [b]) => a - b);
     expect(served).toEqual([
@@ -383,7 +330,7 @@ describe("GET /v2/notices/source/:sourceId over real documents", () => {
   });
 });
 
-describe("GET /v2/notices/source/:sourceId list title over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId list title over real documents", () => {
   const STORED = {
     text: "장학생 선발 안내",
     reason: null,
@@ -393,7 +340,6 @@ describe("GET /v2/notices/source/:sourceId list title over real documents", () =
   };
 
   it("serves the text of a stored list title of the current version, null where it is absent, null, empty or of another version", async () => {
-    // Arrange
     const stored: Array<[string, unknown]> = [
       ["current", STORED],
       ["absent", undefined],
@@ -404,37 +350,29 @@ describe("GET /v2/notices/source/:sourceId list title over real documents", () =
     ];
     await notices.insertMany(stored.map(([, listTitle], index) => notice({ articleNo: index + 1, date: `2026-10-0${index + 1}`, listTitle })));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/source/bio-undergrad");
 
-    // Assert
     const served = (res.body.data.notices as Array<{ articleNo: number; listTitle: unknown }>).map((n): [number, unknown] => [n.articleNo, n.listTitle]).sort(([a], [b]) => a - b);
     expect(served).toEqual([[1, "장학생 선발 안내"], [2, null], [3, null], [4, null], [5, null], [6, null]]);
   });
 
   it("reads only the text and the version of the stored list title from the database, never its segments or run", async () => {
-    // Arrange
     await notices.insertMany([notice({ articleNo: 1, listTitle: STORED }), notice({ articleNo: 2, listTitle: undefined })]);
 
-    // Act
     const rows = await notices.find({}, { projection: LIST_PROJECTION }).sort({ articleNo: 1 }).toArray();
 
-    // Assert
     expect(rows.map((row) => row.listTitle)).toEqual([{ text: "장학생 선발 안내", version: "listTitle-1" }, undefined]);
   });
 });
 
-describe("GET /v2/notices list without its hinted index", () => {
+describe("ADR 0011 D6: GET /v2/notices list without its hinted index", () => {
   it("answers 500 for every list read once sourceId_1_date_-1__id_-1 is gone, not a slower full scan", async () => {
-    // Arrange
     await notices.insertOne(notice());
     await notices.dropIndex("sourceId_1_date_-1__id_-1");
 
     try {
-      // Act
       const res = await list("/source/bio-undergrad");
 
-      // Assert
       expect(res.status).toBe(500);
       expect(res.body.error.code).toBe("INTERNAL_ERROR");
     } finally {
@@ -443,9 +381,8 @@ describe("GET /v2/notices list without its hinted index", () => {
   });
 });
 
-describe("GET /v2/notices?sourceIds= over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices?sourceIds= over real documents", () => {
   it("merges the named sources by date across pages and leaves the others out", async () => {
-    // Arrange
     await notices.insertMany([
       notice({ articleNo: 1, sourceId: "bio-undergrad", date: "2026-10-12" }),
       notice({ articleNo: 2, sourceId: "skku-notice02", date: "2026-10-11" }),
@@ -454,18 +391,16 @@ describe("GET /v2/notices?sourceIds= over real documents", () => {
       notice({ articleNo: 5, sourceId: "skku-notice02", date: "2026-10-08" }),
     ]);
 
-    // Act
     const first = await list("?sourceIds=bio-undergrad,skku-notice02&limit=2");
     const second = await list(`?sourceIds=bio-undergrad,skku-notice02&limit=2&cursor=${first.body.data.nextCursor}`);
 
-    // Assert
     expect(articleNos(first)).toEqual([1, 2]);
     expect(articleNos(second)).toEqual([4, 5]);
     expect(second.body.data.hasMore).toBe(false);
   });
 });
 
-describe("GET /v2/notices?sourceIds= over copies the crawler linked", () => {
+describe("ADR 0011 D6: GET /v2/notices?sourceIds= over copies the crawler linked", () => {
   const linked = () => [
     notice({ _id: oid(31), articleNo: 31, sourceId: "bio-undergrad", date: "2026-10-12", dupOf: oid(31), crawledAt: new Date("2026-10-12T01:00:00Z") }),
     notice({ _id: oid(32), articleNo: 32, sourceId: "skku-notice02", date: "2026-10-11", dupOf: oid(31), crawledAt: new Date("2026-10-12T02:00:00Z") }),
@@ -475,39 +410,33 @@ describe("GET /v2/notices?sourceIds= over copies the crawler linked", () => {
   ];
 
   it("serves an article once, as its first copy in list order, and each other notice on its own page", async () => {
-    // Arrange
     await notices.insertMany(linked());
 
-    // Act
     const first = await list("?sourceIds=bio-undergrad,skku-notice02&limit=1");
     const second = await list(`?sourceIds=bio-undergrad,skku-notice02&limit=1&cursor=${first.body.data.nextCursor}`);
     const third = await list(`?sourceIds=bio-undergrad,skku-notice02&limit=1&cursor=${second.body.data.nextCursor}`);
 
-    // Assert
     expect([first, second, third].map(articleNos)).toEqual([[31], [33], [34]]);
     expect([first, second, third].map((res) => res.body.data.hasMore)).toEqual([true, true, false]);
   });
 
   it("looks up a batch's earlier copies on dupOf_1_sourceId_1__id_1 and returns neither a copy after the cursor nor one outside the read", async () => {
-    // Arrange
     await notices.insertMany(linked());
     await indexNamed("dupOf_1_sourceId_1__id_1");
     const lookup = { keys: [oid(31).toHexString()], cursor: { d: "2026-10-12", i: oid(31).toHexString() } };
     const scopeFilter = toNoticeListFilter(["bio-undergrad", "skku-notice02"], { limit: 1, cursor: null }, config.notices.serviceStartDate);
     const filter = toClusterMemberFilter(scopeFilter, lookup);
 
-    // Act
     const explained = await notices.find(filter, { projection: CLUSTER_MEMBER_PROJECTION }).hint(CLUSTER_INDEX).explain("executionStats");
     const members = await notices.find(filter, { projection: CLUSTER_MEMBER_PROJECTION }).hint(CLUSTER_INDEX).toArray();
 
-    // Assert
     expect(members.map((member) => member._id)).toEqual([oid(31)]);
     expect(planStages(explained.queryPlanner.winningPlan).filter((stage) => stage.stage === "IXSCAN").map((stage) => stage.indexName)).toEqual(["dupOf_1_sourceId_1__id_1"]);
     expect(explained.executionStats.totalDocsExamined).toBe(2);
   });
 });
 
-describe("GET /v2/notices/source/:sourceId q search over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/source/:sourceId q search over real documents", () => {
   const storedBrief = (text: string): Record<string, unknown> => ({ language: "ko", version: "brief-2", bullets: [{ q: 1, text, quotes: ["본문"] }] });
 
   beforeEach(async () => {
@@ -526,23 +455,19 @@ describe("GET /v2/notices/source/:sourceId q search over real documents", () => 
     ["ai", [3]],
     ["  안내  ", [1, 3]],
   ])("q=%j matches the title or a brief bullet, literally and case-insensitively: %j", async (q, expected) => {
-    // Act
     const res = await list(`/source/bio-undergrad?q=${encodeURIComponent(q)}`);
 
-    // Assert
     expect(articleNos(res)).toEqual(expected);
   });
 
   it("ignores a q over 100 code points and lists everything", async () => {
-    // Act
     const res = await list(`/source/bio-undergrad?q=${encodeURIComponent("가".repeat(101))}`);
 
-    // Assert
     expect(articleNos(res)).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
-describe("GET /v2/notices q search over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices q search over real documents", () => {
   const storedBrief = (...texts: string[]): Record<string, unknown> => ({
     language: "ko",
     version: "brief-2",
@@ -564,26 +489,21 @@ describe("GET /v2/notices q search over real documents", () => {
     ["장학", [1], "a word of the title"],
     ["기숙사", [], "a word only the retired one-liner holds"],
   ])("q=%j finds %j: %s", async (q, expected) => {
-    // Act
     const res = await request(app.getHttpServer()).get(`/v2/notices?sourceIds=bio-undergrad&q=${encodeURIComponent(q)}`);
 
-    // Assert
     expect(articleNos(res)).toEqual(expected);
   });
 });
 
-describe("GET /v2/notices/:sourceId/:articleNo over real documents", () => {
+describe("ADR 0011 D6: GET /v2/notices/:sourceId/:articleNo over real documents", () => {
   it("returns the notice of that source with the detail projection", async () => {
-    // Arrange
     await notices.insertMany([
       notice({ _id: oid(7), shareCode: "Ab3-_xYz" }),
       notice({ _id: oid(8), sourceId: "skku-notice02", title: "같은 번호, 다른 게시판", shareCode: "Cd4-_wXy" }),
     ]);
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/bio-undergrad/352");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       sourceId: "bio-undergrad",
@@ -615,33 +535,27 @@ describe("GET /v2/notices/:sourceId/:articleNo over real documents", () => {
     ["soft-deleted", { isDeleted: true }],
     ["in another source only", { sourceId: "skku-notice02" }],
   ])("answers 404 NOT_FOUND for a notice %s", async (_case, overrides) => {
-    // Arrange
     await notices.insertOne(notice({ ...overrides, shareCode: "Ab3-_xYz" }));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/v2/notices/bio-undergrad/352");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: "NOT_FOUND", message: "notice not found" } });
   });
 });
 
-describe("POST /internal/notices/dispatch-pending over real documents", () => {
+describe("ADR 0011 D6, ADR 0023 D7: POST /internal/notices/dispatch-pending over real documents", () => {
   async function stored(id: unknown): Promise<Document | null> {
     return notices.findOne({ _id: id as ObjectId });
   }
 
   it("pushes each eligible notice once and records the push on the document", async () => {
-    // Arrange
     const fresh = unpushed({ _id: oid(1), articleNo: 1, contentHash: "hash-1" });
     const backfilled = unpushed({ _id: oid(2), articleNo: 2, contentHash: "hash-2", pushAttempts: 0, pushError: null, dispatchClaimedAt: null, pushedAt: null });
     await notices.insertMany([fresh, backfilled]);
 
-    // Act
     const res = await ping(app, { source: "crawler-main", cycleId: "c-1" });
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       status: "ok",
@@ -681,14 +595,11 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
     ["a date one KST day before the 14-day floor (the UTC floor would admit it)", { date: "2026-10-05" }],
     ["a lease taken exactly claimLeaseMs ago", { dispatchClaimedAt: new Date(NOW.getTime() - 300_000) }],
   ])("leaves a notice with %s untouched", async (_case, overrides) => {
-    // Arrange
     const doc = unpushed(overrides);
     await notices.insertOne(doc);
 
-    // Act
     const res = await ping();
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 0, sent: 0, cfCalls: 0 });
     expect(cf.calls).toEqual([]);
     expect(await stored(doc._id)).toEqual(doc);
@@ -704,34 +615,27 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
     ["no facts stage written yet", { factsAt: undefined, factsGate: undefined }],
     ["a null facts time and a gate written on a timeout", { factsAt: null, factsGate: "timeout" }],
   ])("claims and pushes a notice with %s", async (_case, overrides) => {
-    // Arrange
     const doc = unpushed(overrides);
     await notices.insertOne(doc);
 
-    // Act
     const res = await ping();
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 1, cfCalls: 1 });
     expect(cf.calls.map((c) => c.payload.noticeId)).toEqual([doc._id.toHexString()]);
     expect(await stored(doc._id)).toMatchObject({ pushedAt: NOW, dispatchClaimedAt: null });
   });
 
   it("pushes a notice with no summary under a non-empty title and body, as the function requires, and never model text", async () => {
-    // Arrange
     const doc = unpushed({ title: "수강신청 안내", summaryAt: undefined, aiSummaryAt: undefined, summary: undefined, summaryOneLiner: "모델이 쓴 한 줄", sourceId: "skku-notice02" });
     await notices.insertOne(doc);
 
-    // Act
     const res = await ping();
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 1, failed: 0 });
     expect(cf.calls.map((c) => [c.payload.title_ko, c.payload.body_ko])).toEqual([["📢 학사", "수강신청 안내"]]);
   });
 
   it("merges a cross-posted article into one push to the union of its topics, linking the lowest board with a topic", async () => {
-    // Arrange
     const shared = { title: "2026학년도 2학기 수강신청 안내", contentHash: "aaaa", articleNo: 136023, dupOf: oid(11) };
     await notices.insertMany([
       unpushed({ _id: oid(11), sourceId: "skku-main", ...shared }),
@@ -740,10 +644,8 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
       unpushed({ _id: oid(14), sourceId: "skku-notice06", articleNo: 136024, title: "장학 안내", contentHash: "bbbb" }),
     ]);
 
-    // Act
     const res = await ping();
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 4, sent: 4, failed: 0, cfCalls: 2, dedupedDocs: 2 });
     const merged = cf.calls.find((c) => c.payload.body_ko === shared.title)!.payload;
     expect(merged).toMatchObject({ noticeId: oid(13).toHexString(), sourceId: "skku-notice02", articleNo: "136023", title_ko: "📢 학사" });
@@ -752,14 +654,11 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
   });
 
   it("marks a notice whose board has no push topic as pushed without calling the function", async () => {
-    // Arrange
     const doc = unpushed({ sourceId: "skku-main" });
     await notices.insertOne(doc);
 
-    // Act
     const res = await ping();
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 0, skippedNoTopics: 1, cfCalls: 0 });
     expect(cf.calls).toEqual([]);
     expect(await stored(doc._id)).toMatchObject({ pushedAt: NOW, pushSkippedReason: "no-topic", dispatchClaimedAt: null, pushError: null });
@@ -767,19 +666,16 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
   });
 
   it("releases the lease and records the error when the function fails, and the next ping retries", async () => {
-    // Arrange
     const doc = unpushed();
     await notices.insertOne(doc);
     cf.status = 500;
     cf.body = { error: "boom" };
 
-    // Act
     const failed = await ping();
     const afterFailure = await stored(doc._id);
     cf.reset();
     const retried = await ping();
 
-    // Assert
     expect(failed.body.data).toMatchObject({ processed: 1, sent: 0, failed: 1, cfCalls: 1 });
     expect(afterFailure).not.toHaveProperty("pushedAt");
     expect(afterFailure).toMatchObject({
@@ -792,7 +688,6 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
   });
 
   it("answers a ping that arrives mid-sweep with in-progress and claims nothing", async () => {
-    // Arrange
     await notices.insertOne(unpushed());
     let release!: () => void;
     cf.hold = new Promise<void>((resolve) => (release = resolve));
@@ -800,11 +695,9 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
     try {
       await until(() => cf.calls.length === 1);
 
-      // Act
       const second = await ping(app, { source: "second" });
       release();
 
-      // Assert
       expect(second.body.data).toEqual({
         status: "in-progress",
         source: "second",
@@ -822,7 +715,6 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
   }, APP_BOOT_TIMEOUT_MS);
 
   it("lets two replicas sweeping at once push each notice exactly once", async () => {
-    // Arrange
     const docs = Array.from({ length: 12 }, (_, i) =>
       unpushed({ _id: oid(100 + i), articleNo: 100 + i, contentHash: `hash-${i}`, title: `공지 ${i}` }),
     );
@@ -830,10 +722,8 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
     const replica = await bootApp();
 
     try {
-      // Act
       const [a, b] = await Promise.all([ping(app, { source: "a" }), ping(replica, { source: "b" })]);
 
-      // Assert
       expect(a.body.data.processed + b.body.data.processed).toBe(12);
       expect(cf.calls.map((c) => c.payload.noticeId).sort()).toEqual(docs.map((d) => d._id.toHexString()).sort());
       expect(await notices.countDocuments({ pushedAt: NOW, pushAttempts: 1 })).toBe(12);
@@ -843,7 +733,7 @@ describe("POST /internal/notices/dispatch-pending over real documents", () => {
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("POST /internal/notices/dispatch-pending over copies that pushed in an earlier sweep", () => {
+describe("ADR 0011 D6, ADR 0023 D7: POST /internal/notices/dispatch-pending over copies that pushed in an earlier sweep", () => {
   const DAY = 86_400_000;
   const anchor = oid(900);
   const copy = (n: number, sourceId: string, overrides: Record<string, unknown> = {}): Document =>
@@ -852,14 +742,11 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
     copy(900, "skku-notice02", { pushedAt: new Date(NOW.getTime() - pushedAgo), pushAttempts: 1, pushError: null, dispatchClaimedAt: null });
 
   it("sends a copy on a new board to that board only, with the boards already reached excluded", async () => {
-    // Arrange
     await notices.insertMany([earlier(3 * DAY), copy(901, "skku-notice06")]);
     cf.body = { sent: 2, failed: 0, cleanedUp: 0, excluded: 5 };
 
-    // Act
     const res = await ping();
 
-    // Assert
     expect(res.body.data).toMatchObject({ processed: 1, sent: 1, cfCalls: 1 });
     expect(cf.calls.map((call) => call.payload)).toEqual([
       expect.objectContaining({ noticeId: oid(901).toHexString(), topics: ["category:scholarship"], excludeTopics: ["category:academic"] }),
@@ -868,14 +755,11 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
   });
 
   it("records a copy on a board already reached as a duplicate, sends nothing and never claims it again", async () => {
-    // Arrange
     await notices.insertMany([earlier(3 * DAY), copy(902, "skku-notice02")]);
 
-    // Act
     const first = await ping();
     const second = await ping();
 
-    // Assert
     expect(first.body.data).toMatchObject({ processed: 1, sent: 0, failed: 0, cfCalls: 0 });
     expect(second.body.data).toMatchObject({ processed: 0 });
     expect(cf.calls).toEqual([]);
@@ -887,13 +771,10 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
     ["7 days ago, a repost", 7 * DAY, true],
     ["a millisecond inside 7 days, still covered", 7 * DAY - 1, false],
   ])("treats an earlier push %s", async (_case, pushedAgo, pushesInFull) => {
-    // Arrange
     await notices.insertMany([earlier(pushedAgo), copy(903, "skku-notice02")]);
 
-    // Act
     await ping();
 
-    // Assert
     expect(cf.calls.map((call) => call.payload)).toEqual(
       pushesInFull ? [expect.objectContaining({ noticeId: oid(903).toHexString(), topics: ["category:academic"] })] : [],
     );
@@ -901,16 +782,13 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
   });
 
   it("plans the read of the earlier copies on the cluster index with no hint, examining only the cluster's documents", async () => {
-    // Arrange
     await notices.insertMany([earlier(3 * DAY), copy(904, "skku-notice06"), ...Array.from({ length: 20 }, (_, i) => notice({ articleNo: 2000 + i, contentHash: `other-${i}` }))]);
     await indexNamed("dupOf_1_sourceId_1__id_1");
 
-    // Act
     const explained = await notices
       .find(toPushedCopiesFilter([anchor], [oid(904)]), { projection: PUSHED_COPY_PROJECTION })
       .explain("executionStats");
 
-    // Assert
     const scanned = planStages(explained.queryPlanner.winningPlan).filter((stage) => stage.stage === "IXSCAN").map((stage) => stage.indexName);
     expect(scanned).toEqual(["dupOf_1_sourceId_1__id_1"]);
     expect(explained.executionStats.nReturned).toBe(1);
@@ -918,48 +796,40 @@ describe("POST /internal/notices/dispatch-pending over copies that pushed in an 
   });
 });
 
-describe("the poller boot's dispatch index over a real mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: the poller boot's dispatch index over a real mongod", () => {
   it("holds dispatch_pending_idx_v3 on (date, _id), partial on the unpushed notices, and no longer creates the facts-gated one", async () => {
-    // Act
     const index = await indexNamed("dispatch_pending_idx_v3");
 
-    // Assert
     expect(index).toMatchObject({ key: { date: -1, _id: -1 }, partialFilterExpression: { pushedAt: null } });
     expect((await notices.indexes()).map((candidate) => candidate.name)).not.toContain("dispatch_pending_facts_idx");
   });
 
   it("plans the claim on dispatch_pending_idx_v3, read in the claim's order with no sort stage", async () => {
-    // Arrange
     await notices.insertMany([unpushed({ articleNo: 1 }), unpushed({ articleNo: 2 })]);
     await indexNamed("dispatch_pending_idx_v3");
     const window = { dateFloor: "2026-10-06", leaseExpiredBefore: new Date(NOW.getTime() - 300_000), maxAttempts: 5 };
 
-    // Act
     const explained = await db.getClient().db(config.notices.dbName).command({
       explain: { findAndModify: config.notices.collections.notices, query: toClaimFilter(window), sort: CLAIM_SORT, update: { $set: { dispatchClaimedAt: NOW } }, new: true },
       verbosity: "queryPlanner",
     });
 
-    // Assert
     const stages = planStages(explained.queryPlanner.winningPlan);
     expect(stages.filter((stage) => stage.stage === "IXSCAN").map((stage) => stage.indexName)).toEqual(["dispatch_pending_idx_v3"]);
     expect(stages.map((stage) => stage.stage)).not.toContain("SORT");
   });
 });
 
-describe("the poller boot's list indexes over a real mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: the poller boot's list indexes over a real mongod", () => {
   it("holds the cluster index on (dupOf, sourceId, _id)", async () => {
-    // Act
     const index = await indexNamed("dupOf_1_sourceId_1__id_1");
 
-    // Assert
     expect(index?.key).toEqual({ dupOf: 1, sourceId: 1, _id: 1 });
   });
 });
 
-describe("the poller boot's places indexes over a real mongod", () => {
+describe("ADR 0011 D6, ADR 0012 D3: the poller boot's places indexes over a real mongod", () => {
   it("plans the placed-notices read on an index per place-id path with no hint, so it examines only the notices that store a place id", async () => {
-    // Arrange
     const place = { text: "경영관", id: "skku:hssc:building:12", campus: "hssc" };
     await notices.insertMany([
       notice({ articleNo: 1, schedule: { version: "schedule-2", items: [{ id: "i1", places: [place] }] } }),
@@ -969,10 +839,8 @@ describe("the poller boot's places indexes over a real mongod", () => {
     ]);
     await Promise.all(PLACE_ID_INDEXES.map(indexNamed));
 
-    // Act
     const explained = await notices.find(toPlacedNoticeFilter(config.notices.serviceStartDate), { projection: PLACED_NOTICE_PROJECTION }).explain("executionStats");
 
-    // Assert
     const scanned = planStages(explained.queryPlanner.winningPlan).filter((stage) => stage.stage === "IXSCAN").map((stage) => stage.indexName);
     expect(scanned.sort()).toEqual(PLACE_ID_INDEXES);
     expect(explained.executionStats.nReturned).toBe(2);
@@ -980,7 +848,6 @@ describe("the poller boot's places indexes over a real mongod", () => {
   });
 });
 
-/** The poller ensures its indexes in the background after its boot returns, so a test waits for the one it reads. */
 async function indexNamed(name: string): Promise<Document | undefined> {
   for (let waited = 0; waited <= 5_000; waited += 20) {
     const index = (await notices.indexes()).find((candidate) => candidate.name === name);

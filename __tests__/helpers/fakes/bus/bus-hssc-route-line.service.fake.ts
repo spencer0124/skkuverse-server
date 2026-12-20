@@ -1,7 +1,3 @@
-/**
- * Scripted BusHsscRouteLineService for the map: `findCurrent` answers `routeLine`, null meaning no good line was
- * ever read (the real service has logged why).
- */
 import type { BusHsscRouteLineService } from "../../../../src/bus/hssc-route-line/bus-hssc-route-line.service";
 import type { HsscRouteLine } from "../../../../src/bus/hssc-route-line/bus-hssc-route-line.types";
 import type { PublicOf } from "../public-of";

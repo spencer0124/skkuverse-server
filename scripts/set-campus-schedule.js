@@ -2,10 +2,6 @@
 /**
  * Write a committed shuttle timetable file into bus_campus.bus_schedules.
  *
- * The committed files are the only source of bus_schedules, and this script is
- * their only writer. A pattern written by hand in mongosh leaves the database
- * disagreeing with the repository, and nothing reports it.
- *
  * Usage:
  *   node scripts/set-campus-schedule.js --dry-run   # print the diff, write nothing
  *   node scripts/set-campus-schedule.js --check     # exit 1 if the DB differs
@@ -15,53 +11,6 @@
  *   --file <path>   default scripts/data/campus-schedule.json
  *                   (scripts/data/commute-schedule.json for 통학셔틀)
  *   --create        insert patterns the database does not have yet
- *
- * ## Why --prod and not NODE_ENV
- *
- * Same reasoning as scripts/eventmap-window.js:19-27. An env var is silently
- * lost the moment a command is pasted across two lines, and the failure is
- * invisible: the script prints a cheerful success for a database nobody meant
- * to touch. A flag cannot be dropped without also dropping the word next to it.
- *
- * ## Why it creates only on request, and refuses overlaps
- *
- * An upsert with a typo'd serviceId or patternId would not fail; it would
- * create an extra pattern document, and if its weekdays and range overlap a
- * real one, two timetables apply to the same dates. ScheduleService then serves
- * the latest effectiveFrom and logs bus.schedule.pattern_conflict, but the
- * rider still sees whichever one wins. So updates use upsert:false, and a
- * matchedCount other than 1 aborts. A new shuttle's first load needs
- * --create, which inserts exactly the documents the file declares and the
- * database lacks; without it a missing document aborts before anything is
- * written.
- *
- * Before writing, every other pattern of the same services is compared with
- * the file (findOverlaps). One that shares a weekday and an overlapping range
- * aborts the run. Patterns that only meet end to end, such as one semester
- * ending 2026-12-18 and the next starting 2026-12-21, are left alone.
- *
- * ## Why it reads the stored bus-stops first
- *
- * Each entry's stopTimes follows its service's stop sequence index for index,
- * and the sequences are the bus-stops dataset's (npm run data). Before
- * anything else, and in --dry-run and --check too, the run reads the target's
- * stored bus-stops (the content database, `_dev` without --prod, as the
- * bus_campus database) and refuses, writing nothing, when an entry's stop
- * times do not fit its sequence (stopTimesMismatches in
- * scripts/lib/campus-schedule-file.js, which `npm run data -- push bus-stops`
- * runs from the other side), or when the file carries stop times and the
- * target stores no bus-stops. A pattern of the file that ended before today
- * (KST) serves no date ahead: it is printed as skipped and not checked, as the
- * other side skips a stored one (splitExpired). It reads the stored
- * `data.sequences` raw: this script runs without dist/. A change to a
- * sequence's length pushes bus-stops with `--against <this file>` first,
- * then runs this at once (docs/how-to/edit-bus-stops.md).
- *
- * NOTE: every process caches a resolved week for one minute and then waits for
- * a reload (WEEK_CACHE_TTL_MS in src/bus/schedule/bus-schedule.service.ts;
- * ADR 0012, D6). So a write reaches every api replica, and the poller's
- * arrival-estimate pollers, within a minute, with no restart. The script says
- * so after every write.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -108,15 +57,6 @@ function parseArgs(argv) {
   return args;
 }
 
-/**
- * A database name with the _dev suffixing src/infra/config.ts applies, for the
- * .env name `variable` (MONGO_DB_NAME_BUS_CAMPUS, MONGO_CONTENT_DB_NAME).
- *
- * Duplicated from config.ts rather than imported because scripts are plain
- * CommonJS excluded from tsconfig, and config.ts would process.exit(1) on any
- * unrelated missing env var — an ops script must not depend on the full server
- * config being present. Mirrors scripts/lib/eventmap-db.js:21-30.
- */
 function resolveDbName(env, variable, isProd) {
   const base = env[variable];
   if (!base) {
@@ -125,12 +65,6 @@ function resolveDbName(env, variable, isProd) {
   return isProd ? base : `${base}_dev`;
 }
 
-/**
- * Every line of the refusal when the file's stop times do not fit the stored
- * sequences, or the file has stop times and no bus-stops is stored; none when
- * the run may go on. A pattern that ended before today (KST) is printed as
- * skipped and not checked (splitExpired). Reads only.
- */
 async function stopTimesRefusal(client, contentDbName, target, { log, now }) {
   const stored = await client.db(contentDbName).collection(DATASETS).findOne({ _id: BUS_STOPS }, { projection: { revision: 1, "data.sequences": 1 } });
   const { served, expired } = splitExpired(target, now);
@@ -156,7 +90,6 @@ function docKey(doc) {
   return `${doc.serviceId}/${doc.patternId}`;
 }
 
-/** Strip _id so a DB document can be deep-compared against a built one. */
 function stripId(doc) {
   const { _id, ...rest } = doc;
   void _id;
@@ -228,11 +161,6 @@ function renderDiff(current, target, routeTypes, create) {
   return { lines, changed, missing };
 }
 
-/**
- * Runs one invocation and resolves its exit code (0 done or matching, 1
- * refused or differing). `deps` replaces what it takes from the process, for
- * the tests: env, out, err and now.
- */
 async function run(argv, deps = {}) {
   const env = deps.env ?? process.env;
   const out = deps.out ?? ((line = "") => console.log(line));
@@ -277,8 +205,6 @@ async function apply(args, env, { out, err, now }) {
     const existing = await col.find({ serviceId: { $in: serviceIds } }).toArray();
     const current = new Map(existing.map((doc) => [docKey(doc), doc]));
 
-    // Other patterns of these services are allowed — an earlier or later
-    // semester — as long as no date is claimed twice (see the header).
     const declared = new Set(target.map(docKey));
     const others = existing.filter((doc) => !declared.has(docKey(doc)));
     const overlaps = findOverlaps(target, others);
@@ -333,15 +259,10 @@ async function apply(args, env, { out, err, now }) {
     } else {
       out();
       for (const doc of missing) {
-        // insertOne fails on the unique { serviceId, patternId } index if the
-        // document appeared since the read, so --create never overwrites.
         await col.insertOne({ ...doc });
         out(`  created ${docKey(doc)}`);
       }
       for (const doc of changed) {
-        // replaceOne, not $set: the committed file is the WHOLE truth of the
-        // document, so a field it stops mentioning must disappear rather than
-        // linger. upsert:false — see the header.
         const result = await col.replaceOne(
           { serviceId: doc.serviceId, patternId: doc.patternId },
           doc,
@@ -356,10 +277,6 @@ async function apply(args, env, { out, err, now }) {
       }
     }
 
-    // Read back. modifiedCount says a write was acknowledged; it does not say
-    // what the collection now holds, and the two failures this script exists to
-    // prevent — writing to the wrong database, and a stray shadowing document —
-    // are both invisible to it.
     const after = await col.find({ serviceId: { $in: serviceIds } }).toArray();
     const afterMap = new Map(after.map((doc) => [docKey(doc), stripId(doc)]));
 
@@ -381,9 +298,6 @@ async function apply(args, env, { out, err, now }) {
 }
 
 if (require.main === module) {
-  // Anchored to the repo, not the shell's cwd — dotenv's default would hand
-  // somebody running this from another directory a missing-MONGO_URL error that
-  // says nothing about why.
   require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
   run(process.argv.slice(2)).then((code) => {
     process.exitCode = code;

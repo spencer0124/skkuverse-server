@@ -1,21 +1,3 @@
-/**
- * Integration over JourneyRoutesController (GET /journey/routes) and SubwayArrivalsController
- * (GET /subway/stations/:stationId/arrivals) through the production pipeline (buildTestApp), with revision 2 of
- * `journey-routes` (the 인자셔틀 options plus 4호선 → 금정 → 1호선 each way) and the trimmed `subway-timetables`
- * fixture of revision 1, no subway state stored, so every board serves its timetable trains: on a Tuesday morning the
- * subway option walks to 혜화, rides line 4 to 금정, transfers, rides line 1 to 성균관대 and walks to 정문, each ride
- * on the first train catchable a catch margin after the legs before it, and ending at its train's arrival; and each ride's board and alight calls equal the
- * calls the station boards serve for the same run at both platforms, read when each board lists that train (ADR 0022,
- * D1 and D2). With 혜화's line 4 platform tracked live, the first ride boards the late train by the very call
- * `/subway/stations/hyehwa/arrivals` serves for its run, at its expected arrival, carries its delay to 금정 as an
- * estimate, and lists the next two trains of the ride from the timetable as later calls (ADR 0022 PR (h)). The line 1
- * ride after the transfer lists the next two trains at 금정 from now as `upcoming`, before the one it boards (2026-10-26).
- * Each ride's `stops` are the stations its own train calls at between its two platforms: the 4호선 ride's through 사당
- * (tappable, a served station) and the 과천선, the 1호선 express's only 의왕 (2026-10-26).
- *
- * Every store is in memory, as in journey-routes.routes.test.ts; the pollers never start (ROLE=api), and each clock
- * instant boots its own app.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingModule } from "../../../src/building/building.module";
@@ -91,7 +73,6 @@ import { storedStationCoordsRepository } from "../../helpers/subway/station-coor
 import { storedSubwayTimetableRepository } from "../../helpers/subway/timetables";
 import { storedSubwayTopologyRepository } from "../../helpers/subway/topology";
 
-// WHY: Tuesday 2026-10-20 07:40 KST, inside the trimmed fixture's weekday morning on both lines.
 const AT_07_40_KST = new Date("2026-10-19T22:40:00.000Z");
 const MINUTE_MS = 60_000;
 
@@ -162,7 +143,6 @@ async function subwayOption(server: import("http").Server, routeId: string, opti
   return route.options.find((option) => option.id === optionId)!;
 }
 
-/** The station board's call for `runId` at `platformId`, read a minute before `call`'s time there, without its train number. */
 async function stationBoardCall(stationId: string, platformId: string, call: Call): Promise<Call | undefined> {
   const at = new Date(Date.parse(call.scheduledDepartureAt ?? call.scheduledArrivalAt ?? "") - MINUTE_MS);
   const res = await request(await boot(at)).get(`/subway/stations/${stationId}/arrivals`);
@@ -174,15 +154,12 @@ async function stationBoardCall(stationId: string, platformId: string, call: Cal
   return served as Call;
 }
 
-describe("GET /journey/routes with the subway options", () => {
+describe("ADR 0022 D1: GET /journey/routes with the subway options", () => {
   it("rides 4호선 from 혜화 to 금정, transfers, and rides 1호선 to 성균관대 on the first catchable trains", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST);
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
 
-    // Assert
     expect([option.status, option.leaveAt, option.arriveAt]).toEqual(["running", "2026-10-20T07:44:30+09:00", "2026-10-20T09:21:00+09:00"]);
     expect(option.legs.map((leg) => [leg.kind, leg.mode, leg.from.id, leg.from.platformId, leg.to.id, leg.to.platformId, leg.startAt, leg.endAt, leg.basis])).toEqual([
       ["walk", "walk", "1", null, "hyehwa", null, "2026-10-20T07:44:30+09:00", "2026-10-20T07:52:30+09:00", "estimate"],
@@ -197,13 +174,11 @@ describe("GET /journey/routes with the subway options", () => {
     ]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
-  it("A subway ride's board and alight calls equal the station boards' calls for the same run at both platforms", async () => {
-    // Arrange
+  it("ADR 0022 D2: A subway ride's board and alight calls equal the station boards' calls for the same run at both platforms", async () => {
     const server = await boot(AT_07_40_KST);
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
     const [line4, line1] = option.legs.filter((leg) => leg.kind === "ride") as Array<Leg & { board: Call; alight: Call }>;
 
-    // Act
     const boards = [
       await stationBoardCall("hyehwa", "S1-4-420", line4!.board),
       await stationBoardCall("geumjeong", "KR-4-443", line4!.alight),
@@ -211,19 +186,15 @@ describe("GET /journey/routes with the subway options", () => {
       await stationBoardCall("sungkyunkwan", "KR-1-P153", line1!.alight),
     ];
 
-    // Assert
     expect(boards).toEqual([line4!.board, line4!.alight, line1!.board, line1!.alight]);
     expect(line4!.alight).toMatchObject({ runId: line4!.board.runId, basis: "timetable", status: "scheduled", scheduledArrivalAt: "2026-10-20T08:46:00+09:00" });
   }, COLD_APP_TEST_TIMEOUT_MS);
 
-  it("Stops: the 4호선 ride lists 사당 and the 과천선 stations to 금정, and the 1호선 express only 의왕, where it stops", async () => {
-    // Arrange
+  it("ADR 0022 D5: Stops: the 4호선 ride lists 사당 and the 과천선 stations to 금정, and the 1호선 express only 의왕, where it stops", async () => {
     const server = await boot(AT_07_40_KST);
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
 
-    // Assert
     const [line4, line1] = option.legs.filter((leg) => leg.kind === "ride") as Array<Leg & { stops: Array<{ place: Record<string, any> }> }>;
     expect(line4!.stops.map(({ place }) => place.name)).toEqual([
       ...["동대문", "동대문역사문화공원", "충무로", "명동", "회현", "서울역", "숙대입구", "삼각지", "신용산", "이촌", "동작", "총신대입구(이수)"],
@@ -233,14 +204,11 @@ describe("GET /journey/routes with the subway options", () => {
     expect([line1!.board.isExpress, line1!.stops.map(({ place }) => [place.id, place.name, place.platformId, place.action])]).toEqual([true, [["uiwang", "의왕", "KR-1-P152", null]]]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
-  it("Upcoming: the 1호선 ride after 4호선 lists the next two trains at 금정 from now, long before the one the connection boards", async () => {
-    // Arrange
+  it("ADR 0022 D5: Upcoming: the 1호선 ride after 4호선 lists the next two trains at 금정 from now, long before the one the connection boards", async () => {
     const server = await boot(AT_07_40_KST);
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
 
-    // Assert
     const line1 = option.legs.filter((leg) => leg.kind === "ride")[1]!;
     const departsAt = (call: Call) => Date.parse(call.scheduledDepartureAt ?? call.scheduledArrivalAt ?? "");
     const upcoming = line1.upcoming as Call[];
@@ -251,8 +219,7 @@ describe("GET /journey/routes with the subway options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 });
 
-describe("GET /journey/routes with 혜화's line 4 platform tracked live", () => {
-  // WHY: train 4305 is due at 혜화 at 07:53:00 and leaves at 07:53:30; the tracker has it two minutes late, two stops out.
+describe("ADR 0022 D1: GET /journey/routes with 혜화's line 4 platform tracked live", () => {
   const LATE_4305 = {
     ...{ trainNo: "4305", destination: "안산", express: false, arrivalAt: new Date("2026-10-20T07:55:00+09:00"), source: "live" as const, isFirstTrain: false },
     ...{ position: { stationId: "S1-4-418", state: "departed" as const }, isLastRun: false },
@@ -266,14 +233,11 @@ describe("GET /journey/routes with 혜화's line 4 platform tracked live", () =>
   }
 
   it("boards the first subway leg by the call /subway/stations/hyehwa/arrivals serves for the same run, later by the timetable", async () => {
-    // Arrange
     const server = await boot(AT_07_40_KST, trackedHyehwa());
 
-    // Act
     const option = await subwayOption(server, "hssc-to-nsc", "line4-line1");
     const station = await request(server).get("/subway/stations/hyehwa/arrivals");
 
-    // Assert
     const line4 = option.legs.find((leg) => leg.kind === "ride")!;
     const trains = (station.body.data.lines as Array<{ directions: Array<{ trains: Array<Call & { trainNo: string }> }> }>)[0]!.directions.flatMap((direction) => direction.trains);
     const boardCall: Partial<Call & { trainNo: string }> = { ...trains.find((train) => train.runId === "4/2026-10-20/4305") };

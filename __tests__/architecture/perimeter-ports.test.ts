@@ -1,11 +1,3 @@
-/**
- * Every perimeter port has what ADR 0023 (D2 and D7) promises a reader of the public code: a fake a route test
- * passes (`__tests__/helpers/fakes/perimeter/<port>.fake.ts`, `Fake<Port>`), a contract suite every implementation
- * runs (`__tests__/helpers/perimeter/<port>.contract.ts`, `describe<Port>Contract`), and a local-development class
- * (`src/perimeter/local-dev/<port>.ts`, `LocalDev<Port>`). Each contract suite runs over the LocalDev classes and,
- * when this checkout carries the overlay, over it too (`implementationFolders`). The records below are typed by the
- * port names, so a new port fails the type check here until all three exist.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { contractRunnersIn, implementationFolders } from "../helpers/architecture/perimeter-runners";
@@ -65,34 +57,27 @@ const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLo
 const pascal = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
 const exists = (file: string): boolean => fs.existsSync(path.join(ROOT, file));
 
-describe("perimeter ports", () => {
+describe("ADR 0023 D2, ADR 0023 D7: perimeter ports", () => {
   it.each(PORT_NAMES)("give %s a fake named after the port", (name) => {
-    // Act
     const fake = FAKES[name][`Fake${pascal(name)}`];
 
-    // Assert
     expect(exists(`__tests__/helpers/fakes/perimeter/${kebab(name)}.fake.ts`)).toBe(true);
     expect(typeof fake).toBe("function");
   });
 
   it.each(PORT_NAMES)("give %s a contract suite, run over the LocalDev classes and the overlay this checkout carries", (name) => {
-    // Arrange
     const suite = `describe${pascal(name)}Contract`;
 
-    // Act
     const unrun = implementationFolders().filter((folder) => contractRunnersIn(folder, suite).length === 0);
 
-    // Assert
     expect(exists(`__tests__/helpers/perimeter/${kebab(name)}.contract.ts`)).toBe(true);
     expect(typeof CONTRACTS[name][suite]).toBe("function");
     expect(unrun).toEqual([]);
   });
 
   it.each(PORT_NAMES)("give %s a LocalDev class in its own file, extending the port", (name) => {
-    // Act
     const localDev = LOCAL_DEV_CLASSES[name];
 
-    // Assert
     expect(exists(`src/perimeter/local-dev/${kebab(name)}.ts`)).toBe(true);
     expect(localDev.name).toBe(`LocalDev${pascal(name)}`);
     expect(localDev.prototype).toBeInstanceOf(PORT_TOKENS[name]);

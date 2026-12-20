@@ -18,8 +18,6 @@ export class BusLiveHsscService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: each cached bus anchored on its latest stop event and estimated by the engine (ADR 0018); the stored HSSC line
-  // names each station's stop (ADR 0019, D5), so stops never read answer their 503.
   async findLiveGroup(): Promise<LiveGroup> {
     const [{ events, checkedAt }, { hssc: line }] = await Promise.all([this.hssc.findStopEvents(), this.stops.current()]);
     const now = this.clock.now();

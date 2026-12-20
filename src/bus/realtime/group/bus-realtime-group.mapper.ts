@@ -15,8 +15,6 @@ function toLegacyBusFields(bus: CachedBusFields) {
   };
 }
 
-// WHY: latitude and longitude are left out, not null, when the source has none (HSSC never does); a Jongro
-// route has no buses before its first tick.
 export function toRealtimeBuses(buses: readonly CachedBusFields[] | undefined): RealtimeBus[] {
   return (buses ?? []).map(toEstimatedBus);
 }

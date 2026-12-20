@@ -13,7 +13,6 @@ import { busOverrideDoc, busScheduleDoc } from "./bus-schedule.schema";
 
 const PATTERN_PROJECTION = { _id: 0, serviceId: 1, patternId: 1, days: 1, entries: 1, effectiveFrom: 1, effectiveUntil: 1 } as const;
 const OVERRIDE_PROJECTION = { _id: 0, serviceId: 1, date: 1, type: 1, entries: 1, label: 1, notices: 1 } as const;
-// WHY: each replica re-reads a week once an hour, so an hour is the most often one document can be seen dropped.
 const DROPPED_OVERRIDE_ISSUE_INTERVAL_MS = 60 * 60_000;
 
 @Injectable()
@@ -38,8 +37,6 @@ export class BusScheduleRepository implements OnModuleInit {
     return this.keepValid("bus_overrides", parsed);
   }
 
-  // WHY: a dropped override serves the pattern on a day the operator closed or replaced, which fails open, so
-  // it is a Sentry Issue as well as a log line (ADR 0010 D2).
   private raiseDroppedOverrides(invalid: readonly string[]): void {
     const dropped = invalid.filter((key) => this.droppedOverrideThrottle.take(key) !== null);
     if (dropped.length === 0) return;
@@ -58,7 +55,6 @@ export class BusScheduleRepository implements OnModuleInit {
     return valid;
   }
 
-  // WHY: the timetable scripts upsert by these keys; unique, so a typo cannot add a second document for one.
   private async ensureIndexes(): Promise<void> {
     await this.schedules().createIndex({ serviceId: 1, patternId: 1 }, { unique: true });
     await this.overrides().createIndex({ serviceId: 1, date: 1 }, { unique: true });

@@ -1,17 +1,3 @@
-/**
- * SubwayTimetableDeparturesService, the subway's door (ADR 0022, D6), over the trimmed `subway-timetables` fixture of
- * revision 1 read through the real SubwayTimetableService and a scripted holiday calendar: a line 4 ride from Hyehwa to
- * Geumjeong on a Tuesday lists the weekday table's trains with their times at both platforms; a public holiday reads the
- * holiday table; past midnight the line 1 ride from Geumjeong to Sungkyunkwan Univ. still boards the previous service day's last train;
- * after the day's last train the next service is the next service day's first train, read once per ride and day, so
- * polls after the last train do not read the tables again; and a platform off the ride's line, an unserved one, a
- * ride no train runs and a missing table each throw DepartureUnavailableError. A train the board platform's station
- * board lists live (a FakeSubwayArrivalsService) boards by that board's call, and only the board platform is read.
- * Each listed train carries the stops its own row calls at between the two platforms (ADR 0022, D5), placed by the
- * drafted revision 3 of `subway-topology` and the stored station coords: Hyehwa to Sadang, Hyehwa to Geumjeong through
- * Sadang and the Gwacheon line, Sadang back to Hyehwa, and Geumjeong to Sungkyunkwan Univ. on a local and on an
- * express; with no topology a train lists none.
- */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeCalendarService } from "../../../../__tests__/helpers/fakes/calendar/calendar.service.fake";
 import { storedSubwayTimetableRepository, storedSubwayTimetableService, subwayTimetablesFixture } from "../../../../__tests__/helpers/subway/timetables";
@@ -47,15 +33,12 @@ function setup(tables = subwayTimetablesFixture(), topology: FakeSubwayTopologyR
 
 const partKeys = (reads: readonly string[]): string[] => reads.map((partId) => partId.replace(/^subway-timetables\/|@.*$/g, ""));
 
-describe("SubwayTimetableDeparturesService.listDepartures", () => {
+describe("ADR 0022 D6: SubwayTimetableDeparturesService.listDepartures", () => {
   it("lists a Tuesday's 4호선 trains from 혜화 to 금정 with the weekday table's times at both platforms", async () => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const board = await door.listDepartures(query("4", LINE4_DOWN, kst("2026-10-20", "06:20:00")));
 
-    // Assert
     const [first] = board.departures;
     expect(first?.board).toMatchObject({ runId: "4/2026-10-20/4517", scheduledDepartureAt: kst("2026-10-20", "06:21:30"), basis: "timetable", status: "scheduled" });
     expect(first?.alight).toMatchObject({ runId: "4/2026-10-20/4517", scheduledArrivalAt: kst("2026-10-20", "07:14:00"), basis: "timetable" });
@@ -63,7 +46,6 @@ describe("SubwayTimetableDeparturesService.listDepartures", () => {
   });
 
   it("Live train: boards a train the board platform's station board lists live by that board's call, reading only that platform", async () => {
-    // Arrange
     const { arrivals, door } = setup();
     const live: StopCall = {
       ...{ status: "enRoute", expectedArrivalAt: kst("2026-10-20", "06:22:00"), expectedDepartureAt: null, scheduledArrivalAt: kst("2026-10-20", "06:21:00") },
@@ -72,49 +54,38 @@ describe("SubwayTimetableDeparturesService.listDepartures", () => {
     };
     arrivals.callsByPlatform.set("S1-4-420", [live]);
 
-    // Act
     const board = await door.listDepartures(query("4", LINE4_DOWN, kst("2026-10-20", "06:20:00")));
 
-    // Assert
     expect(board.departures[0]?.board).toEqual({ ...live, isFirstRun: expect.any(Boolean), isLastRun: false });
     expect(board.departures[0]?.alight).toMatchObject({ basis: "estimate", expectedArrivalAt: kst("2026-10-20", "07:15:00") });
     expect(arrivals.reads).toEqual(["S1-4-420"]);
   });
 
   it("Holiday table: boards a public holiday's first train after 10:00 from the holiday table, not the weekday one", async () => {
-    // Arrange
     const { holidays, door } = setup();
     holidays.names.set("2026-10-21", "a holiday");
 
-    // Act
     const board = await door.listDepartures(query("4", LINE4_DOWN, kst("2026-10-21", "10:00:00")));
 
-    // Assert
     expect(board.departures[0]?.board).toMatchObject({ runId: "4/2026-10-21/4547", scheduledDepartureAt: kst("2026-10-21", "10:07:30") });
   });
 
   it("After midnight: boards the previous service day's last 1호선 train from 금정, past 24:00", async () => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const board = await door.listDepartures(query("1", LINE1_DOWN, kst("2026-10-21", "00:00:00")));
 
-    // Assert
     expect(board.departures.map(({ board: call, alight }) => [call.runId, call.scheduledDepartureAt, alight?.scheduledArrivalAt, call.isLastRun])).toEqual([
       ["1/2026-10-20/0515", kst("2026-10-21", "00:02:00"), kst("2026-10-21", "00:13:00"), true],
     ]);
   });
 
   it("Day ended: names the next service day's first train as the next service, reading Saturday's table once for three polls", async () => {
-    // Arrange
     const { repository, door } = setup();
     const lateFriday = query("4", LINE4_DOWN, kst("2026-10-24", "01:30:00"));
 
-    // Act
     const boards = [await door.listDepartures(lateFriday), await door.listDepartures(lateFriday), await door.listDepartures(lateFriday)];
 
-    // Assert
     expect(boards.map((board) => [board.departures.length, board.nextServiceAt])).toEqual([
       [0, kst("2026-10-24", "10:07:30")],
       [0, kst("2026-10-24", "10:07:30")],
@@ -129,41 +100,32 @@ describe("SubwayTimetableDeparturesService.listDepartures", () => {
     ["no alight platform", "4", ["S1-4-420", null]],
     ["a ride no train runs", "4", ["S1-4-433", "S1-4-433"]],
   ] as const)("throws DepartureUnavailableError for %s", async (_case, lineId, stops) => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const listed = door.listDepartures(query(lineId, [...stops], kst("2026-10-20", "08:00:00")));
 
-    // Assert
     await expect(listed).rejects.toBeInstanceOf(DepartureUnavailableError);
   });
 
   it("throws DepartureUnavailableError naming the table when the day's table is not stored", async () => {
-    // Arrange
     const { door } = setup(subwayTimetablesFixture().filter((table) => !(table.operator === "S1" && table.line === "4" && table.dayType === "weekday")));
 
-    // Act
     const listed = door.listDepartures(query("4", LINE4_DOWN, kst("2026-10-20", "08:00:00")));
 
-    // Assert
     await expect(listed).rejects.toThrow(new DepartureUnavailableError("The subway timetables are unavailable: S1-4-weekday"));
   });
 });
 
-describe("SubwayTimetableDeparturesService.listDepartures: the stops each train passes", () => {
+describe("ADR 0022 D5: SubwayTimetableDeparturesService.listDepartures: the stops each train passes", () => {
   const TUESDAY_07_50 = kst("2026-10-20", "07:50:00");
   const TO_SADANG = ["동대문", "동대문역사문화공원", "충무로", "명동", "회현", "서울역", "숙대입구", "삼각지", "신용산", "이촌", "동작", "총신대입구(이수)"];
   const namesOf = (stops: readonly { name: string }[] | null | undefined) => stops?.map((place) => place.name);
 
   it("혜화 to 사당: lists the twelve stations between, in travel order, each placed by its station id and coords", async () => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const board = await door.listDepartures(query("4", ["S1-4-420", "S1-4-433"], TUESDAY_07_50));
 
-    // Assert
     const [first] = board.departures;
     expect(namesOf(first?.stops)).toEqual(TO_SADANG);
     expect(first?.stops?.[0]).toEqual({ kind: "subway_station", id: "dongdaemun", name: "동대문", coords: { lat: 37.57093, lng: 127.009287 }, platformId: "S1-4-421", action: null });
@@ -171,50 +133,38 @@ describe("SubwayTimetableDeparturesService.listDepartures: the stops each train 
   });
 
   it("혜화 to 금정: passes 사당, served and tappable, then 남태령 and the 과천선 stations", async () => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const board = await door.listDepartures(query("4", ["S1-4-420", "KR-4-443"], TUESDAY_07_50));
 
-    // Assert
     const stops = board.departures[0]?.stops ?? [];
     expect(namesOf(stops)).toEqual([...TO_SADANG, "사당", "남태령", "선바위", "경마공원", "대공원", "과천", "정부과천청사", "인덕원", "평촌", "범계"]);
     expect(stops[12]).toMatchObject({ id: "sadang", platformId: "S1-4-433", action: { actionType: "route", actionValue: "/map?place=subway_station:sadang" } });
   });
 
   it("Reverse: 사당 to 혜화 lists the same stations the other way", async () => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const board = await door.listDepartures(query("4", ["S1-4-433", "S1-4-420"], TUESDAY_07_50));
 
-    // Assert
     expect(namesOf(board.departures[0]?.stops)).toEqual([...TO_SADANG].reverse());
   });
 
   it("금정 to 성균관대: a local lists 군포, 당정 and 의왕, an express only 의왕, where its own row stops", async () => {
-    // Arrange
     const { door } = setup();
 
-    // Act
     const board = await door.listDepartures(query("1", LINE1_DOWN, kst("2026-10-20", "07:30:00")));
 
-    // Assert
     const stopsByRun = new Map(board.departures.map((departure) => [departure.board.runId, [departure.board.isExpress, namesOf(departure.stops)]]));
     expect(stopsByRun.get("1/2026-10-20/1903")).toEqual([true, ["의왕"]]);
     expect(stopsByRun.get("1/2026-10-20/0415")).toEqual([false, ["군포", "당정", "의왕"]]);
   });
 
   it("No topology: lists every train with no stops, the board still serving", async () => {
-    // Arrange
     const { door } = setup(subwayTimetablesFixture(), new FakeSubwayTopologyRepository());
 
-    // Act
     const board = await door.listDepartures(query("4", ["S1-4-420", "S1-4-433"], TUESDAY_07_50));
 
-    // Assert
     expect(board.departures.length).toBeGreaterThan(0);
     expect(board.departures.every((departure) => departure.stops === undefined)).toBe(true);
   });

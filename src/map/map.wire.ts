@@ -2,10 +2,8 @@ import { z } from "zod";
 import { linkActionType } from "../shared/link-action.wire";
 import { LOCATION_ACCURACIES } from "./map.constants";
 
-/** WHY: every language held, not one picked: resolving would split the event route's edge cache per language. */
 export const i18nText = z.object({ ko: z.string(), en: z.string(), zh: z.string().optional() });
 
-/** QUIRK(geojson): RFC 7946 orders a position `[lng, lat]`; the stored geometry is served as it is. */
 const position = z.tuple([z.number(), z.number()]);
 const point = z.object({ type: z.literal("Point"), coordinates: position });
 const lineString = z.object({ type: z.literal("LineString"), coordinates: z.array(position) });

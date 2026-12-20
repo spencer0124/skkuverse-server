@@ -1,14 +1,3 @@
-/**
- * Every module `src/app.module.ts` imports under `src/scheduling/` and
- * `src/bus/`, booted as the poller (ROLE=poller) with every upstream client a
- * bus poller calls replaced by a fake, NAVER and TOPIS by the caller's, TMAP by
- * the caller's when given, and the caller's `Clock`. The repositories stay
- * real: the caller provides the database (a test `mongod`), so a poller's
- * reads and writes run as in production.
- *
- * A caller requires this file only after starting `mongod`: it loads `src/`,
- * and src/infra/config.ts reads the env at import.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { BusEtaForecastClient } from "../../../src/bus/eta/forecast/bus-eta-forecast.client";
 import { BusEtaProbeClient } from "../../../src/bus/eta/probe/bus-eta-probe.client";

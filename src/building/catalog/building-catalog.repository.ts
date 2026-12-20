@@ -14,7 +14,6 @@ import type { BuildNo, SkkuId } from "../building.types";
 import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FacilitySummary, FloorSpaceDoc } from "./building-catalog.document";
 import { buildingLabel, cafeteriaSummary, connectionEnds, facilitySummary, floorSpace } from "./building-catalog.schema";
 
-// WHY: read on every detail request, so a bad document is reported hourly, not per request.
 const INVALID_DOCUMENTS_LOG_INTERVAL_MS = 60 * 60 * 1000;
 
 const FLOOR_SPACE_FIELDS = { _id: 0, spaceCd: 1, name: 1, floor: 1, conspaceCd: 1 } as const;

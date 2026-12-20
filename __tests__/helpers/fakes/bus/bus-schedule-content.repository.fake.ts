@@ -1,15 +1,3 @@
-/**
- * In-memory BusScheduleContentRepository: the content database's `datasets`,
- * one document per dataset name. Each read reads as the real read does
- * (pinned in src/bus/schedule-content/bus-schedule-content.repository.spec.ts):
- * the dataset's revision and data only, parsed with the same schema, so a
- * missing or invalid document reads as `null`. `storeServiceNotices` stores
- * data unchecked at the next revision, as `npm run data` would without its
- * checks, so a test can seed an invalid one. `failWith` makes the next reads
- * reject, as a database error would, wrapped in BusScheduleContentReadError as
- * the real read wraps it; `readCount` counts the `bus-service-notices` reads
- * that reached the store.
- */
 import { BUS_SERVICE_NOTICES_DATASET } from "../../../../src/bus/schedule-content/bus-schedule-content.constants";
 import { BusScheduleContentReadError } from "../../../../src/bus/schedule-content/bus-schedule-content.error";
 import type { BusScheduleContentRepository } from "../../../../src/bus/schedule-content/bus-schedule-content.repository";
@@ -22,7 +10,6 @@ export class FakeBusScheduleContentRepository implements PublicOf<BusScheduleCon
   failWith: Error | null = null;
   readCount = 0;
 
-  /** Stores `data` as the next revision of `bus-service-notices`, unchecked, and returns that revision. */
   storeServiceNotices(data: unknown): number {
     return this.store(BUS_SERVICE_NOTICES_DATASET, data);
   }

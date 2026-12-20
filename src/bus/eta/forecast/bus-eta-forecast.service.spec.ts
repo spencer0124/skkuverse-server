@@ -1,11 +1,3 @@
-/**
- * BusEtaForecastService, the baseline flow's door to its predictions, over a
- * scripted TMAP client, the committed lane config and an in-memory store: the
- * TMAP forecast with the configured key, and the fixed value a bus-lane run's
- * prediction reuses (ADR 0015, D8): the latest of the same service, route type,
- * KST weekday and departure time that is fixed, live, unexpired and fits the
- * sequence; never one for a car run.
- */
 import { FakeBusEtaForecastClient } from "../../../../__tests__/helpers/fakes/bus/bus-eta-forecast.client.fake";
 import { FakeBusEtaRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta.repository.fake";
 import { FakeBusEtaLaneRepository } from "../../../../__tests__/helpers/fakes/bus/bus-eta-lane.repository.fake";
@@ -23,9 +15,6 @@ import { BusEtaLaneService } from "../lane/bus-eta-lane.service";
 import type { BusEtaForecastClient } from "./bus-eta-forecast.client";
 import { BusEtaForecastService } from "./bus-eta-forecast.service";
 
-// 04:00 KST on Tuesday 2026-10-20, still the 19th in UTC.
-
-// The baseline flow reads only the lane strategies, never the stored corridor.
 function laneWithNoCorridor(eta: BusEtaService): BusEtaLaneService {
   return new BusEtaLaneService(eta, asReal<BusEtaLaneRepository>(new FakeBusEtaLaneRepository()), { now: () => new Date("2026-10-20T00:00:00.000Z") });
 }
@@ -67,45 +56,36 @@ function setup(stored: ShuttleEtaDoc[] = []) {
   return { forecast, tmap, repository };
 }
 
-describe("BusEtaForecastService.fetchOffsets", () => {
+describe("ADR 0015 D6: BusEtaForecastService.fetchOffsets", () => {
   it("asks TMAP for the run's forecast with the configured app key", async () => {
-    // Arrange
     const { forecast, tmap } = setup();
     const departAt = kstInstant("2026-10-27", "13:30");
 
-    // Act
     const offsetsSec = await forecast.fetchOffsets(STOPS, departAt);
 
-    // Assert
     expect(offsetsSec).toEqual([0, 5040]);
     expect(tmap.calls).toEqual([{ stops: STOPS, departAt, appKey: config.shuttleEta.tmapAppKey }]);
   });
 });
 
-describe("BusEtaForecastService.reusableFixedByRun", () => {
+describe("ADR 0015 D8: BusEtaForecastService.reusableFixedByRun", () => {
   it("gives a Tuesday 13:30 bus-lane run the latest fixed Tuesday 13:30 value, by its prediction's id", async () => {
-    // Arrange
     const thisTuesday = liveFixed("2026-10-13", "13:30", { offsetsSec: [0, 4320] });
     const weekBefore = liveFixed("2026-10-06", "13:30", { offsetsSec: [0, 5040], expiresAt: new Date(NOW.getTime() + HOUR_MS) });
     const { forecast } = setup([thisTuesday, weekBefore]);
 
-    // Act
     const byRun = await forecast.reusableFixedByRun([run("2026-10-20", "13:30")], NOW);
 
-    // Assert
     expect([...byRun]).toEqual([
       ["campus-inja|regular|2026-10-20|13:30|baseline", { _id: thisTuesday._id, serviceId: "campus-inja", routeType: "regular", date: "2026-10-13", time: "13:30", offsetsSec: [0, 4320] }],
     ]);
   });
 
   it("gives a car run nothing, even with an earlier week's fixed value", async () => {
-    // Arrange
     const { forecast } = setup([liveFixed("2026-10-13", "21:30")]);
 
-    // Act
     const byRun = await forecast.reusableFixedByRun([run("2026-10-20", "21:30")], NOW);
 
-    // Assert
     expect(byRun.size).toBe(0);
   });
 
@@ -115,25 +95,19 @@ describe("BusEtaForecastService.reusableFixedByRun", () => {
     ["an expired fixed value", liveFixed("2026-10-13", "13:30", { expiresAt: NOW })],
     ["a fixed value for another stop count", liveFixed("2026-10-13", "13:30", { offsetsSec: [0, 4500, 4620] })],
   ])("gives a bus-lane run nothing from %s", async (_case, stored) => {
-    // Arrange
     const { forecast } = setup([stored]);
 
-    // Act
     const byRun = await forecast.reusableFixedByRun([run("2026-10-20", "13:30")], NOW);
 
-    // Assert
     expect(byRun.size).toBe(0);
   });
 
   it("reads nothing when no run is a bus-lane run", async () => {
-    // Arrange
     const { forecast, repository } = setup();
     repository.failWith = new Error("no read expected");
 
-    // Act
     const byRun = await forecast.reusableFixedByRun([run("2026-10-20", "21:30"), run("2026-10-20", "06:30")], NOW);
 
-    // Assert
     expect(byRun.size).toBe(0);
   });
 });

@@ -37,7 +37,6 @@ export function isPlaceKind(value: unknown): value is (typeof PLACE_KINDS)[numbe
   return (PLACE_KINDS as readonly unknown[]).includes(value);
 }
 
-// WHY: only a place on a category whose tap opens a place has a sheet to open; the read already left out the undrawable.
 export function sheetlessReason(doc: Pick<SheetPlaceDoc, "_id" | "category">, layerSet: LayerSet): string | null {
   const presentation = presentationFor(layerSet, doc.category);
   if (!presentation.interactive) return `${doc._id}: category "${doc.category}" is not tappable`;

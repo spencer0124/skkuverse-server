@@ -1,7 +1,3 @@
-/**
- * The known-answer vector docs/reference/miniapps-api.md publishes ("Known-answer vector"), read from the doc itself,
- * so a test checks what a mini app's developer checks a signer against.
- */
 import fs from "node:fs";
 import path from "node:path";
 

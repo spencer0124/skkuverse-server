@@ -1,8 +1,3 @@
-/**
- * Scripted JourneyDeparturesService: `listDepartures` answers the board set in `boards` for a line's source line id,
- * or rejects with the error `failWith` holds for it, or with a DepartureUnavailableError for a line it has none of. It
- * records each query in `queries`, so a test can count the door reads a plan paid for.
- */
 import type { JourneyDeparturesService } from "../../../../src/journey/departures/journey-departures.service";
 import type { JourneySourceId } from "../../../../src/journey/journey.types";
 import { DepartureUnavailableError } from "../../../../src/shared/departure.error";

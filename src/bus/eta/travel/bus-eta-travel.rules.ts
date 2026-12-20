@@ -11,8 +11,6 @@ const CORRIDOR_LEG_INDEX = 1;
 
 const implausible = (message: string): BusEtaDirectionsError => new BusEtaDirectionsError("naver", "implausible", message);
 
-// QUIRK(naver): a waypoint is one `type: 87` guide entry and the goal the `type: 88` one, so the running sum of
-// durations up to each is that point's travel time; probed on 2026-10-09, the durations sum to the route total.
 function toGuideMarks(guide: readonly NaverDirectionsGuide[]) {
   const marks = { offsetsMs: [0], pointIndexes: [0], waypoints: 0, goals: 0 };
   let running = 0;
@@ -36,7 +34,6 @@ function checkPointsOnPath(path: ReadonlyArray<[number, number]>, pointIndexes: 
   });
 }
 
-/** WHY: throws a BusEtaDirectionsError for a failed or implausible route, which is rejected, never stored. */
 export function toNaverRouteTimes(res: NaverDirectionsResponse, points: readonly RoutePoint[]): RouteTimes {
   if (res.code !== 0) throw new BusEtaDirectionsError("naver", "api", `code ${res.code} (${res.message})`);
   const route = res.route?.traoptimal?.[0];
@@ -56,8 +53,6 @@ export function toNaverOffsets(res: NaverDirectionsResponse, stops: readonly Lat
   return toNaverRouteTimes(res, stops.map((at) => ({ at, kind: "stop" }))).stopOffsetsSec;
 }
 
-// WHY: the corridor lies between the first stop and the second, so every later stop is placed past its exit. That
-// holds for each bus-lane sequence (campus-inja and campus-jain, two stops each, one on each side of the corridor).
 export function toCorridorRoutePoints(stops: readonly LatLng[], ends: CorridorEnds): RoutePoint[] {
   const [first, ...later] = stops;
   if (!first || later.length === 0) throw new Error("a corridor route needs a first stop and a later one");

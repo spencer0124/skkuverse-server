@@ -33,12 +33,10 @@ export const i18nTextFile = z
 export const mapCamera = z
   .object({ lat: z.number(), lng: z.number(), zoom: z.number(), tilt: z.number(), bearing: z.number(), durationMs: z.number() })
   .superRefine(({ lat, lng }, ctx) => {
-    // WHY: a cheap swap detector: SKKU's longitude (126) is outside latitude's range.
     if (Math.abs(lat) > 90) addIssue(ctx, [["lat"], `${lat} is outside ±90 — lat and lng may be swapped`]);
     if (Math.abs(lng) > 180) addIssue(ctx, [["lng"], `${lng} is outside ±180`]);
   });
 
-// SEE: docs/reference/event-places.md §1. A type error takes its words from the loader's error map.
 const ALWAYS = 'a layer that is on all day is {"kind":"always"}';
 const hhmm = text.regex(HHMM_RE, {
   error: (iss) => `"${String(iss.input)}" must be "HH:MM" on a 24-hour clock — midnight is "00:00", never "24:00"`,
@@ -70,7 +68,6 @@ const chip = z
   .extend({ camera: absentWhenNull(mapCamera), list: absentWhenNull(list) })
   .superRefine((raw, ctx) => addIssue(ctx, chipLabelIssue(raw.layerIds.length, raw.label !== undefined)));
 
-/** WHY: absolute instants: an option's day is decided with no timezone arithmetic. `null` on a tag option. */
 export function toOptionWindow(from: unknown, until: unknown): { from: Date; until: Date } | null {
   return typeof from === "string" && typeof until === "string" ? { from: new Date(from), until: new Date(until) } : null;
 }
@@ -100,7 +97,6 @@ export type EventFacetDef = LayerSet["facets"][number];
 export type EventListSort = z.output<typeof sort>;
 export type ItemPresentation = z.output<typeof presentation>;
 
-// WHY: the served chip row is checked only once the set's own references hold, as the committed-file loader did.
 export const checkedLayerSet = layerSetFile.superRefine((set, ctx) => {
   const reference = crossReferenceIssue(set);
   if (reference !== null) return addIssue(ctx, [[], reference]);
@@ -121,7 +117,6 @@ export const layerSetsDataset = z.object({ layerSets: z.array(checkedLayerSet) }
   });
 });
 
-/** WHY: each set parses alone, so a bad or repeated one is left out with its issues and the others serve (ADR 0010 D5). */
 function toCheckedLayerSets(sets: readonly unknown[]): CheckedLayerSets {
   const ids = sets.map((set) => (isRecord(set) && typeof set.layerSetId === "string" ? set.layerSetId : null));
   const checked: CheckedLayerSets = { layerSets: [], rejected: [] };

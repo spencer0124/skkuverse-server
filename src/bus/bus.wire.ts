@@ -3,7 +3,6 @@ import { instant } from "../shared/instant.wire";
 import { latLng } from "../shared/lat-lng.wire";
 import { vehicle as modeVehicle } from "../shared/vehicle.wire";
 
-/** WHY: a stop of a run as a schedule service's `stopSequences` serves it, named in the request language. */
 export const servedSequenceStop = z.object({
   label: z.string(),
   action: z.enum(["board", "alight"]),
@@ -18,7 +17,6 @@ export const stopMap = z.object({
   paths: z.array(z.object({ kind: z.literal("walk"), from: z.string(), to: z.string(), points: z.array(latLng) })),
 });
 
-// WHY: `id` is the slug GET /subway/stations/:stationId/arrivals takes; `title` is the station title the transit tab shows.
 const stopSubwayStation = z.object({ id: z.string(), title: z.string() });
 
 export const servedStop = z.object({
@@ -34,23 +32,22 @@ export const servedStop = z.object({
 
 const crowding = z.enum(["relaxed", "normal", "crowded"]);
 
-/** WHY: deprecated with GET /bus/realtime/data/:groupId (ADR 0019, D11): one of TOPIS's next two buses as that route serves it. */
+/** Deprecated with GET /bus/realtime/data/:groupId. */
 export const realtimeArrival = z.object({
-  /** WHY: whole minutes, at least 1, for a running bus only; TOPIS's seconds are not accurate to the second. */
+  /** Whole minutes, at least 1, for a running bus only. */
   minutes: z.int().nullable(),
   stopsAway: z.int().nullable(),
-  /** WHY: from the bus's text, which wins over its numbers, except a waiting tracked vehicle's, which reads waiting. */
+  /** From the bus's text, which wins over its numbers, except a waiting tracked vehicle's, which reads waiting. */
   state: z.enum(["running", "arriving", "waiting", "ended", "noInfo", "unknown"]),
   isLastBus: z.boolean(),
   carNumber: z.string().nullable(),
   crowding: crowding.nullable(),
-  /** QUIRK(topis): card taps in minus taps out, so riders who skip the tap out are still counted. */
+  /** Card taps in minus taps out, so riders who skip the tap out are still counted. */
   passengerCount: z.int().nullable(),
-  /** QUIRK(topis): this bus's own arrival text, in Korean, served as it comes. */
   message: z.string(),
 });
 
-/** WHY: where a vehicle is: positionAt is when the source saw it there, checkedAt when this server last fetched (ADR 0019, D6). */
+/** positionAt is when the source saw the vehicle there, checkedAt when this server last fetched. */
 export const vehiclePosition = z.object({
   stationIndex: z.int().min(0),
   status: z.enum(["inTransit", "atStop", "waitingToDepart"]),
@@ -62,17 +59,17 @@ export const vehiclePosition = z.object({
   checkedAt: instant,
 });
 
-/** WHY: s is stationIndex plus the section's fraction; on a loop it may pass the last index, read mod the station count (ADR 0019, D7). */
+/** s is stationIndex plus the section's fraction; on a loop it may pass the last index, read mod the station count. */
 const trajectoryKnot = z.object({ at: instant, s: z.number().min(0) });
 
-/** WHY: each vehicle a response mentions, once (ADR 0019, D6), its last-run flag on the call (ADR 0022, D2); trajectory null when it is not moving or has no position. */
+/** Each vehicle a response mentions, once; trajectory is null when it is not moving or has no position. */
 export const vehicle = modeVehicle.extend({
   plateNumber: z.string().nullable(),
   position: vehiclePosition.nullable(),
   trajectory: z.array(trajectoryKnot).min(1).nullable(),
 });
 
-/** WHY: a live group or station's, or a timetable's: running, ended, suspended (a timetable only) or noData (ADR 0019, D8, D12). */
+/** running, ended, suspended (a timetable only) or noData. */
 export const operation = z.enum(["running", "ended", "suspended", "noData"]);
 
 export type ServedSequenceStop = z.input<typeof servedSequenceStop>;

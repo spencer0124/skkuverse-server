@@ -1,5 +1,3 @@
-// WHY: five minutes bounds how late a banner's `endAt` takes effect; private, since the text is resolved in
-// the request's language and a shared cache would serve it to every language.
 export const UI_CACHE_CONTROL = "private, max-age=300";
 
 export const MIN_ASPECT_RATIO = 1;

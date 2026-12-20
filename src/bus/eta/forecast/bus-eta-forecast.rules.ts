@@ -13,7 +13,7 @@ function implausible(message: string): BusEtaDirectionsError {
   return new BusEtaDirectionsError("tmap", "implausible", message);
 }
 
-// QUIRK(tmap): each LineString carries its segment's `time`; a waypoint is a B1, B2… Point and the goal the E
+// each LineString carries its segment's `time`; a waypoint is a B1, B2… Point and the goal the E
 // Point. After E, TMAP echoes every waypoint without `index`, so reading stops at E.
 function toFeatureMarks(features: TmapFeature[], start: [number, number]): FeatureMarks {
   const result: FeatureMarks = { offsets: [0], marks: [start], waypoints: 0, ended: false };
@@ -43,7 +43,6 @@ function checkStopsAtMarks(marks: ReadonlyArray<[number, number]>, stops: readon
   });
 }
 
-// QUIRK(tmap): a route opens with its start (S) Point, which carries the route's total time.
 function routeStart(features: TmapFeature[] | undefined): { features: TmapFeature[]; start: TmapFeature; totalTime: number } {
   const start = features?.[0];
   const totalTime = start?.properties.pointType === "S" ? start.properties.totalTime : undefined;
@@ -51,7 +50,6 @@ function routeStart(features: TmapFeature[] | undefined): { features: TmapFeatur
   return { features, start, totalTime };
 }
 
-/** WHY: throws a BusEtaDirectionsError for a failed or implausible route, which is rejected, never stored. */
 export function toTmapOffsets(res: TmapPredictionResponse, stops: readonly LatLng[]): number[] {
   const { features, start, totalTime } = routeStart(res.features);
   const { offsets, marks, waypoints, ended } = toFeatureMarks(features, start.geometry.coordinates as [number, number]);
@@ -67,10 +65,6 @@ export function toTmapOffsets(res: TmapPredictionResponse, stops: readonly LatLn
 const WEEK_DAYS = 7;
 const DATE_FORMAT = "YYYY-MM-DD";
 
-/**
- * WHY: a fixed value lives `LIVE_LIFE_MS` (8 days) after its run, so two dates of one weekday cover every one still
- * stored: the latest on or before today and before the run, and the week before it.
- */
 export function reusableFixedDates(runDate: string, today: string): string[] {
   const run = moment.utc(runDate, DATE_FORMAT, true);
   const latest = moment.min(moment.utc(today, DATE_FORMAT, true), run.clone().subtract(1, "day"));
@@ -79,7 +73,6 @@ export function reusableFixedDates(runDate: string, today: string): string[] {
   return [first, first.clone().subtract(WEEK_DAYS, "days")].map((date) => date.format(DATE_FORMAT));
 }
 
-/** WHY: by the run's prediction id, the latest fixed value of the same service, route type, weekday and departure time. */
 export function toReusableFixedByRun(runs: readonly EtaRun[], fixed: readonly FixedEstimate[], today: string): Map<string, FixedEstimate> {
   const byRun = new Map<string, FixedEstimate>();
   for (const run of runs) {

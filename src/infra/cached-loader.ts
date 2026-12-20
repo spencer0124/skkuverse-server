@@ -1,14 +1,6 @@
 import config from "./config";
 import logger from "./logger";
 
-/**
- * WHY: single-flight, so an expiry never becomes a burst of identical loads, and failures are never
- * cached. Inside `staleWindowMs` an expired value outlives a failed reload (logged, retried once per
- * TTL), and by default is also served while a reload runs. The value is shared: callers treat it as read-only.
- */
-
-// WHY: "on-reload-failure" waits for the reload past the TTL, so the TTL bounds how stale a read can be
-// while the database answers; the default answers at once from the expired value (ADR 0012, D6).
 export type StaleServing = "while-reloading" | "on-reload-failure";
 
 export interface CachedLoaderOptions<T> {
@@ -17,7 +9,6 @@ export interface CachedLoaderOptions<T> {
   load: () => Promise<T>;
   staleWindowMs?: number;
   serveStale?: StaleServing;
-  // WHY: for a load that costs more than staleness does on a laptop (a production fetch).
   keepWhenCacheOff?: boolean;
 }
 
@@ -36,7 +27,6 @@ interface LoaderState<T> {
   value: { data: T; loadedAt: number } | null;
   freshUntil: number;
   inFlight: Promise<T> | null;
-  // WHY: bumped by clear(), so a load that started before it cannot store its result.
   generation: number;
 }
 
@@ -85,15 +75,12 @@ function isServedWhileReloading<T>(state: LoaderState<T>, now: number): boolean 
 }
 
 function get<T>(state: LoaderState<T>): Promise<T> {
-  // WHY: read per call, so a test can flip CACHE.
   if (!config.cache.enabled && !state.keepWhenCacheOff) {
     return Promise.resolve().then(state.load);
   }
   const now = Date.now();
   if (state.value && now < state.freshUntil) return Promise.resolve(state.value.data);
   if (state.value && isServedWhileReloading(state, now)) {
-    // WHY: unawaited: a failure inside the window logs itself; one that ends past it surfaces on the
-    // next get(), which waits for its own reload.
     if (!state.inFlight) reload(state).catch(() => undefined);
     return Promise.resolve(state.value.data);
   }

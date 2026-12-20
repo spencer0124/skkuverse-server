@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 /**
- * The production topology on this machine (`docker-compose.local-verify.yml`), built with the perimeter overlay as a
- * deploy builds it (docs/decisions/0023-perimeter-ports.md, D4). Production runs PERIMETER_MODE=overlay, and an image
- * without the overlay's entry refuses to boot, so `up` refuses to start without it.
- *
  * Usage:
  *   PERIMETER_OVERLAY_DIR=<companion>/server-overlay/src npm run verify:serve   # up: build and start with the overlay
  *   npm run verify:serve:down   # down
- *
- * The image is labelled `local-<short companion commit>`, with `-dirty` when that checkout has changes.
  */
 const path = require("node:path");
 const fs = require("node:fs");

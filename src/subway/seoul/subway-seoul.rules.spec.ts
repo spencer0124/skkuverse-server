@@ -1,13 +1,3 @@
-/**
- * The lines the `seoul` provider polls, derived from the registry: one per
- * line, with the Seoul API's ids, the train-map line and its numbering, and the tables from what the line's rows write
- * to a platform id: the Seoul API's statnId for a served platform and its name
- * for a neighbor, and the train map's name for both, where a neighbor's
- * differs. Each served station's arrival call maps a row's statnId to its
- * platform. And one upstream
- * tick's calls settled apart: what answered is kept beside what failed, and
- * only a tick whose every call failed has nothing to hand on.
- */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { CountdownRow, SubwayRegistry, TrainEvent } from "../subway.types";
 import { toSeoulLines, toSeoulStations, toSettledObservations, toTrainMapLines } from "./subway-seoul.rules";
@@ -95,11 +85,6 @@ const LINE_4_NAMES = {
   사당: "S1-4-433",
   금정: "KR-4-443",
 };
-// WHY: every name checked against the 2026-10-17 21:05–21:21 position rows and the train map pages, and the
-// ones tracked for coverage (ADR 0017, D6) against the 2026-10-18 11:16–11:35 position rows and train map pages (line 4 writes Seoul
-// Station as `서울`), and those Sadang, Geumjeong and Jongno 5-ga add against the 2026-10-25 12:23–12:27 ones (both write
-// Chongshin Univ. with its suffix), and those Migeum, Bokjeong, Garak Market, Songpa and line 8's stretch to Moran add against the 2026-11-10
-// ones (the API writes Namhansanseong Entrance with its suffix).
 const LINE_2_NAMES = {
   잠실: "S1-2-216",
   강남: "S1-2-222",
@@ -142,7 +127,6 @@ const LINE_3_NAMES = {
   경찰병원: "S1-3-341",
   오금: "S1-3-342",
 };
-// WHY: the API writes three line 8 stations with a bracketed suffix the train map leaves out.
 const LINE_8_STATIONS = {
   잠실: "S1-8-2815",
   강동구청: "S1-8-2813",
@@ -225,10 +209,8 @@ const neighborNames = (names: Record<string, string>, statnIds: Record<string, s
 
 describe("toSeoulLines", () => {
   it("gives each line with its served stations and the Seoul names of its platforms, 금정 watched beyond 1호선's", () => {
-    // Act
     const lines = toSeoulLines(REGISTRY);
 
-    // Assert
     expect(lines.map(tables)).toEqual([
       {
         subwayId: "1001",
@@ -297,53 +279,42 @@ describe("toSeoulLines", () => {
   });
 
   it("maps a neighbor by its train-map name on the map and by its Seoul name in the API", () => {
-    // Arrange
     const registry = copyOf();
     registry.neighbors["S1-4-417"] = { line: "4", seoulName: "길음(동덕여대)", trainMapName: "길음" };
 
-    // Act
     const line4 = toSeoulLines(registry)[1];
 
-    // Assert
     expect(line4?.platformIdByApiName.get("길음(동덕여대)")).toBe("S1-4-417");
     expect(line4?.platformIdByApiName.has("길음")).toBe(false);
     expect(line4?.platformIdByTrainMapName.get("길음")).toBe("S1-4-417");
   });
 
   it("puts two served stations of one line on that one line", () => {
-    // Arrange
     const registry = copyOf();
     const sungkyunkwan = registry.stations[0]!;
     registry.stations.push({ ...sungkyunkwan, id: "uijeongbu", seoulName: "의정부", platforms: [{ ...sungkyunkwan.platforms[0]!, id: "KR-1-X100", statnId: "1001000110" }] });
 
-    // Act
     const lines = toSeoulLines(registry);
 
-    // Assert
     expect(lines).toHaveLength(REGISTRY.lines.length);
     expect(lines[0]?.platformIdByStatnId.get("1001080153")).toBe("KR-1-P153");
     expect(lines[0]?.platformIdByStatnId.get("1001000110")).toBe("KR-1-X100");
   });
 
   it("leaves out the train-map line of a line with no map", () => {
-    // Arrange
     const registry = copyOf();
     delete registry.lines[1]!.seoul.trainMapLine;
 
-    // Act
     const lines = toSeoulLines(registry);
 
-    // Assert
     expect(lines.map((line) => line.trainMapLine)).toEqual(["1", undefined, "2", "3", "8", undefined, undefined]);
   });
 });
 
 describe("toSeoulStations", () => {
   it("gives each served station its one arrival call by Seoul name, its rows' statnId mapped to its platform", () => {
-    // Act
     const stations = toSeoulStations(REGISTRY);
 
-    // Assert
     expect(stations.map(({ seoulName, platformByStatnId }) => [seoulName, Object.fromEntries(platformByStatnId)])).toEqual([
       ["성균관대", { "1001080153": { platformId: "KR-1-P153", trainNumbers: "timetable" } }],
       ["혜화", { "1004000420": { platformId: "S1-4-420", trainNumbers: "timetable" } }],
@@ -424,15 +395,12 @@ describe("toSeoulStations", () => {
   });
 
   it("maps both lines of a transfer station in its one call", () => {
-    // Arrange
     const registry = copyOf();
     const [sungkyunkwan, hyehwa] = registry.stations as [SubwayRegistry["stations"][number], SubwayRegistry["stations"][number]];
     registry.stations = [{ ...hyehwa, platforms: [...hyehwa.platforms, ...sungkyunkwan.platforms] }];
 
-    // Act
     const [station] = toSeoulStations(registry);
 
-    // Assert
     expect(station?.seoulName).toBe("혜화");
     expect([...(station?.platformByStatnId.entries() ?? [])].map(([statnId, platform]) => [statnId, platform.platformId])).toEqual([
       ["1004000420", "S1-4-420"],
@@ -443,14 +411,11 @@ describe("toSeoulStations", () => {
 
 describe("toTrainMapLines", () => {
   it("crawls each line with a train map, through its train-map names, and leaves out a line with none", () => {
-    // Arrange
     const registry = copyOf();
     delete registry.lines[0]!.seoul.trainMapLine;
 
-    // Act
     const lines = toTrainMapLines(toSeoulLines(registry));
 
-    // Assert
     expect(lines.map(({ trainMapLine, platformIdByName }) => [trainMapLine, platformIdByName.get("혜화")])).toEqual([
       ["4", "S1-4-420"],
       ["2", undefined],
@@ -479,10 +444,8 @@ describe("toSettledObservations", () => {
     ["one line's call failed", [answered([event("0493")]), failed<TrainEvent[]>(line4Down)], [answered([row])], ["0493"], 1, [line4Down]],
     ["every call but one failed", [answered([event("0493")]), failed<TrainEvent[]>(line4Down)], [failed<CountdownRow[]>(hyehwaDown)], ["0493"], 0, [line4Down, hyehwaDown]],
   ])("keeps what answered beside what failed when %s", (_label, eventResults, countdownResults, trainNos, rowCount, failures) => {
-    // Act
     const settled = toSettledObservations("seoul-subway-api", eventResults, countdownResults);
 
-    // Assert
     expect(settled.source).toBe("seoul-subway-api");
     expect(settled.events.map((e) => e.trainNo)).toEqual(trainNos);
     expect(settled.countdownRows).toHaveLength(rowCount);
@@ -490,10 +453,8 @@ describe("toSettledObservations", () => {
   });
 
   it("throws the first failure when every call failed, so nothing replaces the last good tick", () => {
-    // Arrange
     const results = [failed<TrainEvent[]>(line4Down), failed<TrainEvent[]>(new Error("line 1 down"))];
 
-    // Act & Assert
     expect(() => toSettledObservations("seoul-trainmap", results, [])).toThrow(line4Down);
   });
 });

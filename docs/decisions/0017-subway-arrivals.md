@@ -1,70 +1,119 @@
----
-title: Subway Arrivals and Public Holidays — Sources, Budget and Accuracy Policy
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-11-06
-audience: internal
----
+# 0017. 지하철 도착은 관측 규칙으로 추정, 공휴일은 특일 정보 미러로 판단
 
-# 0017. Subway Arrivals and Public Holidays — Sources, Budget and Accuracy Policy
+- 문제: 서울 실시간 지하철 API는 출발 누락, 중복·유령 열차, 미래 시각을 그대로 보냄
+- 결정: 관측 사건과 시간표 위 규칙으로 추정, 출처마다 따로 다음 출처로 강등
+- 측정: 2026-10-16 성균관대 부근 Korail 구간, 출발 열차 4대가 89~145초 뒤에도 "도착"
 
-> The decisions behind `src/subway/` and `src/calendar/` that the code cannot show: what the upstreams measured, which sources we may lean on, the call budget, how accuracy may be improved, and where holidays come from. Read it before you change a subway source, a polling window, an estimate rule or how a holiday is decided. Accepted 2026-10-22, for what shipped from 2026-10-17; how it works is [subway architecture](../explanation/subway-architecture.md) and [holidays architecture](../explanation/calendar-architecture.md), the per-line quirks [subway-api.md](../reference/subway-api.md) ("Upstream data notes").
+| ID | 결정 |
+| --- | --- |
+| D1 | 지하철은 최상위 기능 모듈 |
+| D2 | 열차 위치 페이지는 의존하지 않는 보조 출처 |
+| D3 | 호출 상한은 상류 한도가 아닌 자체 폭주 방지 |
+| D4 | 모든 승강장을 운행 시간대 내내 관측 |
+| D5 | 보정 없이 규칙으로 추정 |
+| D6 | 놓친 열차는 새 규칙이 아닌 추적 범위로 해결 |
+| D7 | 신분당선 편성은 시간표 운행에 매칭 |
+| D8 | 운행일 유형은 달력만으로 결정 |
+| D9 | 공휴일은 공식 특일 정보, 손 편집 없음 |
+| D10 | 노선 마커 색은 밝은 배경 기준 |
 
-## Context
+## 결정
 
-- The Seoul real-time subway API cannot be shown as it comes. Measured on 2026-10-16 near 성균관대, a Korail section: `barvlDt` is always 0 there; 4 departed trains were still listed as "도착" 89–145 s later, because a Korail section never reports a departure; one response held 7 duplicate rows, 2 ghost trains and timestamps in the future. The merge rules (newest row per train, no future rows, departures from the train map, only scheduled trains served) answer these.
-- The Seoul Metro train map (`smss.seoulmetro.co.kr`) shows departures, Korail sections included, but has no timestamps and was sometimes behind the API (train 0496, 2026-10-16).
-- Every estimate is measured: `subway_predictions` against observed arrivals, reported by `GET /internal/subway/accuracy`.
+### D1. 지하철은 최상위 기능 모듈
 
-## Decision
+- 결정: `subway`는 최상위 모듈
+  - `bus`의 하위 모듈 아님
+  - 새 transit 통합 모듈 아님
+  - `calendar`도 최상위 모듈, 버스와 지하철이 함께 읽음
 
-### D1. Subway is its own top-level feature
+### D2. 열차 위치 페이지는 의존하지 않는 보조 출처
 
-`src/subway/` is a top-level module, not a sub-module of `src/bus/` and not part of a new transit module (owner, 2026-10-15, umbrella issue 65). `src/calendar/` is top-level because bus and subway both read it.
+- 결정: 서울교통공사 열차 위치 페이지(`smss.seoulmetro.co.kr`)는 비공식 보조 출처
+  - 15초에 최대 1회 요청, 요청 1번에 전 노선
+  - `User-Agent`에 skkuverse 명시
+  - 이 출처에 의존하는 기능 없음
+  - 실패·변경 시 API와 시간표로 낮은 정확도 유지
+- 근거: 2026-10-16 robots.txt 404, Korail 구간 출발 표시, 시각 없음
+- 감수: 예고 없는 변경·차단 가능
+  - fixture spec은 다음 배포에서야 형식 변경 감지
 
-### D2. The train map is a guest source
+### D3. 호출 상한은 상류 한도가 아닌 자체 폭주 방지
 
-The train map is an unofficial page with no robots.txt (404 on 2026-10-16). We crawl it at most once every 15 s, one request for every line, with a `User-Agent` naming skkuverse, and nothing may depend on it: when it fails or changes, the API and the timetable keep serving at lower accuracy.
+- 결정: 일일 상한(`config.subway`)은 자체 폭주 방지용
+  - 상류 API의 한도 아님
+  - 설정값이 아닌 코드 상수
+- 근거: 설정값도 바꾸려면 배포 필요
 
-### D3. The call budget is ours, not the upstream's
+### D4. 모든 승강장을 운행 시간대 내내 관측
 
-The daily ceilings (`config.subway`) are runaway guards of our own, not the upstream's limits, kept as code constants rather than configured values, since a configured value needs a deploy to change too.
+- 결정: 서비스 승강장마다 운행 시간대 전체 관측
+- 기각: 역별 시간대나 출퇴근 시간대만 관측
+  - 시간대 밖 승강장은 실시간 정보 없음
 
-### D4. Every platform is polled all service day
+### D5. 보정 없이 규칙으로 추정
 
-Each served platform is observed for its whole service window. Rejected by the owner (2026-10-18): a per-station or commute-hours window, though it is the obvious way to cut the weekday API calls.
+- 결정: 추정은 관측 사건과 시간표 위의 규칙
+  - 고정 오프셋, clamp, 통계 보정 없음
+  - 일찍 오는 노선의 countdown도 `live`로 서빙
+  - 모든 추정은 `subway_predictions`에 기록, 관측 도착과 대조
+  - 대조 결과는 `GET /internal/subway/accuracy`
+- 근거: 2호선 countdown, 리드 5분 이상에서 중앙값 121초 이름, 23대, 2026-10-17
+- 감수: 2호선 긴 리드 countdown은 1~3.5분 이른 채 서빙
+- 기각: 남은 역마다 고정 시간
+  - 열차마다 다른 시간표 행을 무시
 
-### D5. Rules, not calibration
+### D6. 놓친 열차는 새 규칙이 아닌 추적 범위로 해결
 
-Estimates are rules over observed events and the timetable (owner, 2026-10-18). No fitted offset, clamp or statistical correction ships until the accuracy report shows it is needed; a line's published countdown is served `live` even where it is known to run early (line `2`). Rejected: a fixed time per remaining station, which ignores each train's own timetable row.
+- 결정: 역 사이에서 놓친 열차는 추적 범위를 넓혀 해결
+  - 서비스 승강장 사이와 앞쪽의 모든 역 추적
+  - 각 구간은 서비스 승강장 10분 전부터 열차 관측, 가장 긴 예측 horizon
+  - 시작역이 더 가까우면 시작역부터
+  - 예외: 2호선 내선, 건대입구부터, 잠실 8.5분 전
+  - 성수가 내선 모든 순환의 시작역
+- 근거: 위치 호출은 노선당 1회 그대로, 상류 호출·DB 쓰기 추가 없음
+- 기각: 추정 규칙 보완 3안
+  - `lastSeenAt`으로 정차 시간 제한
+  - 노선별 "출발 미보고" 상한
+  - 노선 모델에 방향별 역 집합
+  - 세 안 모두 열차를 놓치는 구간은 그대로
 
-### D6. Fix a lost train by coverage, not by a new rule
+### D7. 신분당선 편성은 시간표 운행에 매칭
 
-When the tracker loses a train between stations, track every station between and ahead of the served platform instead of changing an estimate rule: positions stay one call per line and events stay at served platforms, so coverage adds no upstream call and no database write. Rejected (2026-10-18, a 수인분당 train shown 10–16 min late): bounding standing time by `lastSeenAt`, a per-line "reports no departures" cap, and per-direction station sets in the route model.
+- 결정: 신분당선 편성 번호(trainset)를 시간표 운행에 매칭
+- 기각: 신분당선을 시간표만으로 서빙
+  - 노선 중 가장 신선한 위치를 버림, 지연 중앙값 6~8초
+- 기각: 매칭 없이 관측 사건과 예정 운행 시각 사용
+  - 자체 중복 제거 없이는 열차 2번 표시
+  - 다른 열차에서 빌린 지연 상실
+- 기각: 편성-운행 roster
+  - 존재하지 않음
 
-### D7. 신분당 trainsets are matched to runs
+### D8. 운행일 유형은 달력만으로 결정
 
-Rejected: serving 신분당 from the timetable alone, which discards the freshest positions of any line (median lag 6–8 s); an observed event plus the scheduled run time without matching, which lists a train twice unless it grows its own de-duplication and loses lent delays; a trainset-to-run roster, which does not exist.
+- 결정: 운행일의 표(평일, 토요일, 휴일)는 달력만으로 결정
+- 근거: 서울교통공사, 2021-08-16 대체공휴일 평일표, 2021-10-04·10-11 휴일표
+- 감수: 대체공휴일에 다른 표 운행 시 그날 틀린 표를 감지 없이 서빙
+- 기각: KRIC API에서 런타임에 시간표 조회
+  - API key가 하나 더 필요
+  - 1년 1회 변경이 런타임 의존성이 됨
 
-### D8. The day type comes from the calendar alone
+### D9. 공휴일은 공식 특일 정보, 손 편집 없음
 
-A service day's table is weekday, Saturday or holiday by the calendar (owner, 2026-10-16), though operators sometimes run another table on a substitute holiday (Seoul Metro ran its weekday table on 2021-08-16 and its holiday table on 2021-10-04 and 10-11). Rejected: inferring the table from live trains; fetching timetables from the KRIC API at runtime, which needs another key and turns a yearly change into a runtime dependency.
+- 결정: 공휴일은 한국천문연구원 특일 정보(`getRestDeInfo`)를 따름
+  - skkuverse-crawler가 `public_holidays`에 미러
+  - 이 서버는 그 컬렉션을 읽기만 함
+  - 손 편집 없음
+  - 미러가 없는 연도는 `date-holidays` 규칙으로 판단
+  - 휴일 준수 서비스는 모든 달력 공휴일에 운행 없음
+  - 인자셔틀과 통근셔틀은 대체·임시·선거일 공휴일에도 운행 없음
+- 기각: 패키지 달력(`@hyunbinseo/holidays-kr`, `@kyungseopk1m/holidays-kr`)
+  - 새 공휴일마다 버전 올림과 배포 필요
+- 기각: `date-holidays` 단독
+  - 임시공휴일과 선거일 누락
 
-### D9. Public holidays come from the official calendar, never edited by hand
+### D10. 노선 마커 색은 밝은 배경 기준
 
-`src/calendar/` mirrors 한국천문연구원 특일 정보 (`getRestDeInfo`); the owner ruled out manual updates (2026-10-16). Rejected: packaged calendars (`@hyunbinseo/holidays-kr`, `@kyungseopk1m/holidays-kr`), which need a bump and a deploy for each new holiday, and `date-holidays` alone, which misses temporary holidays and election days. Every calendar holiday is a no-service day for a holiday-respecting service: the owner confirmed that the 인자셔틀 and the commute shuttle do not run on substitute, temporary or election-day holidays.
-
-Amended 2026-10-24: skkuverse-crawler mirrors 특일 정보 into `public_holidays`, and `src/calendar/` reads that collection instead of syncing it (`src/calendar/calendar.document.ts`). No one edits it by hand.
-
-### D10. A line marker's color is for the light background
-
-`marker.color` is chosen for the app's white row; in dark mode the app adapts that one color. No dark-mode color is served: one color cannot serve both modes, and the bus badges need the same adaptation.
-
-## Consequences
-
-- Each source fails alone: the API, the train map and the calendar each degrade to the next source, never to an error.
-- The train map can change or block us without notice; its fixture specs catch a format change only at the next deploy.
-- A substitute holiday run on another table serves the wrong table that day, undetected.
-- Line `2`'s long-lead countdowns stay 1–3.5 min early until the report justifies a correction.
-- Each served train is the call of [ADR 0022](0022-journey-and-call-spec.md) (D2, D3), which owns the arrivals wire; `live`, `estimated` and `scheduled` are stored sources, served as the `provider`, `estimate` and `timetable` bases.
+- 결정: `marker.color`는 흰 행 배경 기준 색 하나
+  - 다크 모드 색은 서빙하지 않음
+  - 다크 모드에서는 클라이언트가 그 한 색을 변환
+- 근거: 색 하나로 두 모드를 모두 맞출 수 없음, 버스 배지도 같은 변환 필요

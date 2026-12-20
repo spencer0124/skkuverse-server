@@ -1,11 +1,3 @@
-/**
- * journeyRoutesDataset, the shape of the `journey-routes` dataset (ADR 0013, D5; ADR 0022, D4): revision 1 passes as
- * it is; a copy missing any field of the dataset, a line, a route, an option or a leg of each kind fails at its path;
- * an id outside `[a-z0-9-]{1,128}`, a place ref of an unknown kind, an empty evidence, minutes that are not a positive
- * whole number and a catch margin past five minutes fail. A ride's optional time-of-day minutes pass per day type as
- * bands starting at strictly later `HH:mm` times; a band out of order, at the same time, at a malformed time, or a day
- * type other than weekday and weekend fails. storedJourneyRoutes needs its revision and data.
- */
 import { journeyRoutesFixture } from "../../__tests__/helpers/journey/journey-routes";
 import { journeyRoutesDataset, storedJourneyRoutes } from "./journey.schema";
 
@@ -16,12 +8,10 @@ function messagesOf(raw: unknown): string[] {
 
 const firstOption = (data: Record<string, any>) => data.routes[0].options[0];
 
-describe("journeyRoutesDataset", () => {
+describe("ADR 0013 D5, ADR 0022 D4: journeyRoutesDataset", () => {
   it("passes revision 1 as it is, in its order", () => {
-    // Act
     const parsed = journeyRoutesDataset.parse(journeyRoutesFixture());
 
-    // Assert
     expect(JSON.stringify(parsed)).toBe(JSON.stringify(journeyRoutesFixture()));
   });
 
@@ -34,11 +24,9 @@ describe("journeyRoutesDataset", () => {
     ["a ride", (data: Record<string, any>) => firstOption(data).legs[1], ["line", "board", "alight", "rideMinutes", "evidence"]],
   ])("fails %s missing any field it requires, at the field's path", (_case, at, fields) => {
     for (const field of fields) {
-      // Arrange
       const data = journeyRoutesFixture();
       delete at(data)[field];
 
-      // Act & Assert
       expect(messagesOf(data)).toEqual([expect.stringMatching(new RegExp(`(^|\\.)${field}: `))]);
     }
   });
@@ -52,27 +40,23 @@ describe("journeyRoutesDataset", () => {
     ["fractional minutes", (data: Record<string, any>) => (firstOption(data).legs[1].rideMinutes = 82.5), expect.stringMatching(/^routes\.0\.options\.0\.legs\.1\.rideMinutes: /)],
     ["a catch margin of 301 s", (data: Record<string, any>) => (data.catchMarginSec = 301), expect.stringMatching(/^catchMarginSec: /)],
   ])("fails %s", (_case, edit, message) => {
-    // Arrange
     const data = journeyRoutesFixture();
     edit(data);
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([message]);
   });
 
   it("passes a catch margin of 300 s and a digits-only place id, as an official stop code would be", () => {
-    // Arrange
     const data = journeyRoutesFixture();
     data.catchMarginSec = 300;
     data.routes[0].to = "skku_building:01616";
     firstOption(data).legs[2].to = "skku_building:01616";
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([]);
   });
 });
 
-describe("journeyRoutesDataset rideMinutesBands", () => {
+describe("ADR 0013 D5: journeyRoutesDataset rideMinutesBands", () => {
   const BANDS = { weekday: [{ from: "05:00", minutes: 31 }, { from: "17:00", minutes: 48 }, { from: "20:30", minutes: 32 }], weekend: [{ from: "15:30", minutes: 39 }] };
   const withBands = (bands: unknown) => {
     const data = journeyRoutesFixture();
@@ -81,13 +65,10 @@ describe("journeyRoutesDataset rideMinutesBands", () => {
   };
 
   it("passes weekday and weekend bands, and either alone, as they are", () => {
-    // Arrange
     const cases = [BANDS, { weekday: BANDS.weekday }, { weekend: BANDS.weekend }].map(withBands);
 
-    // Act
     const parsed = cases.map((data) => journeyRoutesDataset.parse(data));
 
-    // Assert
     expect(parsed.map((data) => data.routes[0]?.options[0]?.legs[1])).toEqual(cases.map((data) => firstOption(data).legs[1]));
   });
 
@@ -100,14 +81,12 @@ describe("journeyRoutesDataset rideMinutesBands", () => {
     ["no band of a day type", { weekday: [] }, expect.stringMatching(/^routes\.0\.options\.0\.legs\.1\.rideMinutesBands\.weekday: /)],
     ["another day type", { saturday: [{ from: "07:00", minutes: 36 }] }, expect.stringMatching(/^routes\.0\.options\.0\.legs\.1\.rideMinutesBands: /)],
   ])("fails %s", (_case, bands, message) => {
-    // Act & Assert
     expect(messagesOf(withBands(bands))).toEqual([message]);
   });
 });
 
-describe("storedJourneyRoutes", () => {
+describe("ADR 0013 D5: storedJourneyRoutes", () => {
   it("needs the revision beside the data", () => {
-    // Act & Assert
     expect(storedJourneyRoutes.safeParse({ revision: 1, data: journeyRoutesFixture() }).success).toBe(true);
     expect(storedJourneyRoutes.safeParse({ data: journeyRoutesFixture() }).success).toBe(false);
   });

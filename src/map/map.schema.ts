@@ -6,8 +6,6 @@ import { isDrawableGeometry } from "../shared/geojson.util";
 import type { Campus } from "../building/building.types";
 import type { LiveActivation, OverlayPlaceDoc, PlaceAction, SheetPlaceDoc } from "./map.document";
 
-// WHY: only what makes a place undrawable is checked; an importer field no renderer throws on is typed but not
-// checked (`unchecked`), because a check on it would change which places are served.
 // eslint-disable-next-line src-syntax/schema-casts -- the one named unchecked field; reader open per ADR 0010 D13
 const unchecked = <T>(): z.ZodType<T> => z.unknown().optional() as z.ZodType<T>;
 const isPresent = (value: unknown): boolean => value !== null && value !== undefined;
@@ -18,10 +16,8 @@ const renderable = {
   hours: z.array(z.looseObject({ startAt: z.date(), endAt: z.date().nullable(), label: unchecked<I18n | null | undefined>() })),
 };
 
-// WHY: toI18nText throws on a missing label or value, and actionDropReason on a missing button; anything else is drawn or dropped.
 const drawnField = z.looseObject({ label: z.custom<I18n>(isPresent), value: z.custom<I18n>(isPresent) });
 
-/** CONTRACT(scripts): scripts/lib/map-places-file.js writes places; map.schema.spec.ts keeps the two in step. */
 export const overlayPlaceDoc = z.looseObject({
   ...renderable,
   _id: unchecked<string>(),
@@ -44,5 +40,4 @@ export const sheetPlaceDoc = z.looseObject({
   detail: z.unknown().optional(),
 }) satisfies z.ZodType<SheetPlaceDoc>;
 
-// WHY: the activation query already matched `enabled` and the window, so only what the service reads is checked.
 export const liveActivation = z.object({ _id: z.string(), activeUntil: z.date().nullish().transform((until) => until ?? null) }) satisfies z.ZodType<LiveActivation>;

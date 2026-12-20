@@ -38,14 +38,10 @@ function errorAnswer(exception: unknown, req: Request): ErrorAnswer | undefined 
 }
 
 function reportFault(exception: unknown, req: Request): void {
-  // WHY: `err` is logged whole: the err serializer (infra/log-redact.ts) drops request config, so an
-  // axios error's cookies and query-string keys stay out.
   logger.error(
     { event: "http.unhandled_error", err: exception, method: req.method, path: req.path },
     "Unhandled request error",
   );
-  // WHY: the one request-path error that becomes a Sentry Issue; an AppError or HttpException is an
-  // answer, not a fault. The request_id tag joins the Issue to this request's log lines.
   Sentry.withScope((scope) => {
     const reqId = currentLogContext()?.reqId;
     if (reqId) scope.setTag("request_id", reqId);

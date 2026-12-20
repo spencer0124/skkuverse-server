@@ -1,13 +1,3 @@
-/**
- * How a planned route is served (ADR 0022, D5): a walk with its label, icon, minutes as seconds, distance and path (null
- * without one), a transfer between two platforms of one station, a ride with its line's name, icon and color, its
- * board, alight, later and upcoming calls as served calls, the stops it passes each as a place (null when unknown), its basis the weaker of its calls, its end the alight call's arrival
- * before its departure (ADR 0022, D5, amended 2026-10-25), its start the board call's board time (a late train's
- * expected arrival) and its duration between them; an
- * option not running with no legs and its next service at +09:00; each warning by its code and a message in the request
- * language naming the board place of the ride it warns of; options in the planner's order; a leg's places by
- * ref and platform. Places a running option cites are resolved before; one that is not throws.
- */
 import type { Place } from "../../shared/place.wire";
 import type { StopCall } from "../../shared/call.types";
 import type { JourneyLine, JourneyRoute, RideLeg, TransferLeg, WalkLeg } from "../journey.document";
@@ -60,12 +50,10 @@ const RUNNING: PlannedOption = {
 };
 const ENDED: PlannedOption = { status: "notRunning", reason: "ended", nextServiceAt: new Date("2026-10-21T08:00:00+09:00") };
 
-describe("toServedRoute", () => {
+describe("ADR 0022 D5: toServedRoute", () => {
   it("serves a walk and a ride with server-made labels, the ride's basis the weaker of its calls", () => {
-    // Act
     const served = toServedRoute(ROUTE, { planned: [RUNNING, ENDED], order: [0, 1] }, { places: PLACES, lang: "en" });
 
-    // Assert
     const [walk, ride] = served.options[0]!.legs;
     expect(walk).toEqual({
       ...{ kind: "walk", mode: "walk", from: place("skku_building:1"), to: place("bus_stop:hssc-bus-lot") },
@@ -80,10 +68,8 @@ describe("toServedRoute", () => {
   });
 
   it("Upcoming: serves a ride's upcoming calls as served calls, in the planner's order", () => {
-    // Act
     const served = toServedRoute(ROUTE, { planned: [RUNNING, ENDED], order: [0, 1] }, { places: PLACES, lang: "en" });
 
-    // Assert
     expect(served.options[0]!.legs[1]).toMatchObject({
       upcoming: [
         { scheduledDepartureAt: "2026-10-20T14:10:00+09:00", basis: "timetable", runId: "r" },
@@ -93,50 +79,39 @@ describe("toServedRoute", () => {
   });
 
   it("Stops: serves each stop a ride passes as a place, and null where the door could not list them", () => {
-    // Arrange
     const [walk, ride] = (RUNNING as Extract<PlannedOption, { status: "running" }>).legs;
     const unlisted: PlannedOption = { ...(RUNNING as Extract<PlannedOption, { status: "running" }>), legs: [walk!, { ...(ride as Extract<typeof ride, { line: JourneyLine }>), stops: null }] };
 
-    // Act
     const [listed, none] = [RUNNING, unlisted].map((planned) => toServedRoute(ROUTE, { planned: [planned, ENDED], order: [0, 1] }, { places: PLACES, lang: "en" }).options[0]!.legs[1]);
 
-    // Assert
     expect(listed).toMatchObject({ stops: [{ place: place("bus_stop:yangjae-exit2") }] });
     expect(none).toMatchObject({ stops: null });
   });
 
   it("Alight time: ends a ride at its alight call's arrival when the call also names a departure there", () => {
-    // Arrange
     const [walk, ride] = (RUNNING as Extract<PlannedOption, { status: "running" }>).legs;
     const alight = call({ scheduledArrivalAt: kst("15:51"), scheduledDepartureAt: kst("15:52") });
     const planned: PlannedOption = { status: "running", leaveAt: kst("14:23"), arriveAt: kst("15:51"), legs: [walk!, { ...(ride as Extract<typeof ride, { line: JourneyLine }>), alight }], warnings: [] };
 
-    // Act
     const served = toServedRoute(ROUTE, { planned: [planned, ENDED], order: [0, 1] }, { places: PLACES, lang: "en" });
 
-    // Assert
     expect(served.options[0]!.legs[1]).toMatchObject({ startAt: "2026-10-20T14:30:00+09:00", endAt: "2026-10-20T15:51:00+09:00", durationSec: 4860 });
     expect(served.options[0]!.legs[1]).toMatchObject({ alight: { scheduledArrivalAt: "2026-10-20T15:51:00+09:00", scheduledDepartureAt: "2026-10-20T15:52:00+09:00" } });
   });
 
   it("Late train: starts a ride at its board call's expected arrival when that is past its scheduled departure", () => {
-    // Arrange
     const [walk, ride] = (RUNNING as Extract<PlannedOption, { status: "running" }>).legs;
     const board = call({ scheduledArrivalAt: kst("14:29"), scheduledDepartureAt: kst("14:30"), expectedArrivalAt: kst("14:33"), basis: "provider" });
     const planned: PlannedOption = { status: "running", leaveAt: kst("14:26"), arriveAt: kst("15:52"), legs: [walk!, { ...(ride as Extract<typeof ride, { line: JourneyLine }>), board }], warnings: [] };
 
-    // Act
     const served = toServedRoute(ROUTE, { planned: [planned, ENDED], order: [0, 1] }, { places: PLACES, lang: "en" });
 
-    // Assert
     expect(served.options[0]!.legs[1]).toMatchObject({ startAt: "2026-10-20T14:33:00+09:00", durationSec: 4740, board: { scheduledDepartureAt: "2026-10-20T14:30:00+09:00" } });
   });
 
   it("serves an option not running with no legs, its next service at +09:00, in the planner's order", () => {
-    // Act
     const served = toServedRoute(ROUTE, { planned: [ENDED, RUNNING], order: [1, 0] }, { places: PLACES, lang: "ko" });
 
-    // Assert
     expect(served.options.map((option) => [option.id, option.status])).toEqual([
       ["late", "running"],
       ["inja", "notRunning"],
@@ -146,13 +121,10 @@ describe("toServedRoute", () => {
   });
 
   it("serves each warning by its code and a message naming the board place of the ride it warns of, in the request language", () => {
-    // Arrange
     const warned: PlannedOption = { ...RUNNING, warnings: [{ code: "tightTransfer", legIndex: 1 }, { code: "connectionAtRisk", legIndex: 1 }] } as PlannedOption;
 
-    // Act
     const [en, ko] = (["en", "ko"] as const).map((lang) => toServedRoute(ROUTE, { planned: [warned, ENDED], order: [0, 1] }, { places: PLACES, lang }).options[0]!.warnings);
 
-    // Assert
     expect(en).toEqual([
       { code: "tightTransfer", message: "Tight transfer at bus_stop:hssc-bus-lot" },
       { code: "connectionAtRisk", message: "You may miss the connection at bus_stop:hssc-bus-lot" },
@@ -161,28 +133,22 @@ describe("toServedRoute", () => {
   });
 
   it("serves a not-started option's reason and its next service later this service day", () => {
-    // Arrange
     const notStarted: PlannedOption = { status: "notRunning", reason: "notStarted", nextServiceAt: kst("06:00") };
 
-    // Act
     const served = toServedRoute(ROUTE, { planned: [notStarted, RUNNING], order: [1, 0] }, { places: PLACES, lang: "ko" });
 
-    // Assert
     expect(served.options[1]).toMatchObject({ id: "inja", status: "notRunning", reason: "notStarted", nextServiceAt: "2026-10-20T06:00:00+09:00", legs: [] });
   });
 
   it("throws for a running option citing a place that was not resolved", () => {
-    // Arrange
     const places = new Map([...PLACES].filter(([key]) => !key.startsWith("bus_stop:nsc-n-center")));
 
-    // Act & Assert
     expect(() => toServedRoute(ROUTE, { planned: [RUNNING, ENDED], order: [0, 1] }, { places, lang: "ko" })).toThrow(/bus_stop:nsc-n-center/);
   });
 });
 
-describe("toLegPlaces", () => {
+describe("ADR 0022 D5: toLegPlaces", () => {
   it("is a walk's ends, a transfer's station at both platforms and a ride's stops", () => {
-    // Act & Assert
     expect([WALK, TRANSFER, RIDE].map(toLegPlaces)).toEqual([
       [{ ref: "skku_building:1", platformId: null }, { ref: "bus_stop:hssc-bus-lot", platformId: null }],
       [{ ref: "subway_station:geumjeong", platformId: "P4" }, { ref: "subway_station:geumjeong", platformId: "P1" }],
@@ -193,7 +159,6 @@ describe("toLegPlaces", () => {
 
 describe("toPlaceKey", () => {
   it("tells one station's platforms apart", () => {
-    // Act & Assert
     expect(toPlaceKey({ ref: "subway_station:geumjeong", platformId: "P4" })).not.toBe(toPlaceKey({ ref: "subway_station:geumjeong", platformId: "P1" }));
   });
 });

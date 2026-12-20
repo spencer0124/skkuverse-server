@@ -15,10 +15,8 @@ import type { MiniAppLogoRaw } from "./miniapps.schema";
 import type { MiniAppRegistry, MiniAppsRegistryRevision } from "./miniapps.types";
 import type { MiniAppLogo } from "./miniapps.wire";
 
-// SEE: docs/decisions/0010-server-architecture.md (D1): the door other features read the registry through.
 @Injectable()
 export class MiniappsService {
-  // WHY: a reload every TTL re-finds the same mismatch; it is logged once per revision this process loads.
   private loggedRevision: number | null = null;
   private readonly loader: DatasetLoader<MiniAppRegistry>;
 
@@ -41,7 +39,6 @@ export class MiniappsService {
     return this.loader.get();
   }
 
-  // WHY: for a reader whose documented degraded answer serves without the registry rather than a 503.
   async findCurrent(): Promise<MiniAppRegistry | null> {
     try {
       return await this.loader.get();

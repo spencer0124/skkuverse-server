@@ -1,33 +1,12 @@
-/**
- * The `miniapps` dataset's round trip between its one writer and its reader,
- * over a real `mongod` (ADR 0013, D2, D3, D5 and D6): what `npm run data` stores through
- * scripts/lib/datasets/store.js, MiniappsRepository reads back parsed as the
- * server parses it (an unset shell logo filled from the home logo), at the
- * stored revision.
- *
- * And the cross-references a push keeps, run through the tool itself
- * (scripts/data.js over the catalog loaded from `src/`) against the `_dev`
- * and production content databases of one `mongod`:
- *   - a `miniapps` push that drops a mini app the stored home layout names is
- *     refused, naming `home-layout`, the tile's path and the id;
- *   - a home layout that places a mini app only `_dev`'s registry holds is
- *     stored in `_dev` and refused in production, naming the tile's path and
- *     the id: each push is checked against its own database's registry.
- *
- * The writer is the tool's own store module, not a copy of its document shape,
- * so a change to how the tool stores a dataset that the reader does not follow
- * fails here. The repository comes from a Nest testing module, as the app
- * builds it.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
 import type { MiniappsRepository } from "../../../src/miniapps/miniapps.repository";
+import { escapeRegex } from "../../../src/shared/regex.util";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 const { run } = require("../../../scripts/data");
 
@@ -52,11 +31,9 @@ function fixtureLayout(): Layout {
   return layout;
 }
 
-/** The fixture layout with a `miniapp` tile `id` at the end of its grid, and that tile's id path. */
 function layoutWithTile(id: string): { layout: Layout; tilePath: string } {
   const layout = fixtureLayout();
   const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
-  // The game tile wave-run gives way: tile ids are one namespace.
   const tiles = layout.sections[grid]!.tiles!.filter((tile) => tile.id !== id);
   tiles.push({ kind: "miniapp", id });
   layout.sections[grid]!.tiles = tiles;
@@ -71,7 +48,6 @@ let registries: RegistryFixture;
 let schema: SchemaModule;
 let root: string;
 
-/** Runs the tool as `npm run data -- <argv>` would, against the test mongod. */
 async function data(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = [];
   const err: string[] = [];
@@ -90,7 +66,6 @@ async function data(argv: string[]): Promise<{ code: number; out: string; err: s
   return { code, out: out.join(""), err: err.join("") };
 }
 
-/** Pulls `dataset` from the target, edits its working file with `edit`, and pushes it back. */
 async function pullEditPush(dataset: string, edit: (data: never) => unknown, flags: string[] = []): Promise<{ code: number; out: string; err: string }> {
   await data(["pull", dataset, ...flags]);
   const file = path.join(root, ".data", flags.includes("--prod") ? "prod" : "dev", `${dataset}.json`);
@@ -132,60 +107,50 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("a mini app registry stored by npm run data, read by MiniappsRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: a mini app registry stored by npm run data, read by MiniappsRepository", () => {
   it("reads back the pushed registry, parsed as the server parses it, at its revision", async () => {
-    // Arrange
     const pushed = registries.fixtureRegistryWithWaveRun();
     await store.create(content, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     const result = await store.push(content, "miniapps", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findRegistry();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, registry: schema.checkedRegistry.parse(pushed) });
   });
 
   it("creates revision 1 from the fixture through the tool, which its checks accept", async () => {
-    // Arrange
     const file = path.join(root, "miniapps.json");
     fs.writeFileSync(file, JSON.stringify(registries.fixtureRegistry()));
 
-    // Act
     const result = await data(["push", "miniapps", "--create", "--file", file, "--note", "import"]);
 
-    // Assert
     expect(result.code).toBe(0);
     expect(await store.readDataset(db.getClient().db(DEV), "miniapps")).toMatchObject({ revision: 1, data: registries.fixtureRegistry() });
   });
 });
 
-describe("a miniapps push that drops a mini app the stored home layout names", () => {
+describe("ADR 0013 D5: a miniapps push that drops a mini app the stored home layout names", () => {
   it("is refused, naming home-layout, the tile's path and the id, and writes nothing", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     const { layout, tilePath } = layoutWithTile("mukja");
     await store.create(dev, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
     await store.create(dev, "home-layout", layout, { by: AUTHOR, now: NOW });
 
-    // Act
     const result = await pullEditPush("miniapps", (registry: Registry) => {
       registry.index.miniApps = registry.index.miniApps.filter((entry) => entry.id !== "mukja");
       delete registry.details.mukja;
       return registry;
     });
 
-    // Assert
     expect(result.code).toBe(1);
     expect(result.err).toContain(`home-layout  ${tilePath}  "mukja" is no longer in miniapps`);
     expect((await store.readDataset(dev, "miniapps")).revision).toBe(1);
   });
 });
 
-describe("a home layout pushed to two databases whose registries differ", () => {
+describe("ADR 0013 D2, ADR 0013 D5: a home layout pushed to two databases whose registries differ", () => {
   it("is stored where the registry holds its tile and refused where it does not, naming the tile's path and the id", async () => {
-    // Arrange
     const dev = db.getClient().db(DEV);
     const prod = db.getClient().db(BASE);
     await store.create(dev, "miniapps", registries.fixtureRegistryWithWaveRun(), { by: AUTHOR, now: NOW });
@@ -194,15 +159,13 @@ describe("a home layout pushed to two databases whose registries differ", () => 
     await store.create(prod, "home-layout", fixtureLayout(), { by: AUTHOR, now: NOW });
     const { layout, tilePath } = layoutWithTile("wave-run");
 
-    // Act
     const toDevelopment = await pullEditPush("home-layout", () => layout);
     const toProduction = await pullEditPush("home-layout", () => layout, ["--prod", "--yes"]);
 
-    // Assert
     expect(toDevelopment.code).toBe(0);
     expect((await store.readDataset(dev, "home-layout")).revision).toBe(2);
     expect(toProduction.code).toBe(1);
-    expect(toProduction.err).toMatch(new RegExp(`home-layout  ${tilePath.replace(/\./g, "\\.")}  .*wave-run`));
+    expect(toProduction.err).toMatch(new RegExp(`home-layout  ${escapeRegex(tilePath)}  .*wave-run`));
     expect((await store.readDataset(prod, "home-layout")).revision).toBe(1);
   });
 });

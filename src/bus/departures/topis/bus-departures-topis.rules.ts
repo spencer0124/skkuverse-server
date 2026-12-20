@@ -12,16 +12,13 @@ import type { BoardHours, ServiceSpan, TopisLegStations, TopisRide } from "./bus
 const DAY_MS = 86_400_000;
 const MINUTE_SEC = 60;
 
-// WHY: the board row's hours, or the pole's last-known hours on the route when TOPIS stores no row overnight.
 type StopHours = Pick<JongroArrivalDoc, "term" | "firstTm" | "lastTm">;
 type TopisBoardInput = { group: LiveGroup; row: StopHours | undefined; legStations: TopisLegStations; query: DepartureQuery };
 
-/** WHY: an index placed by another stations version would read another stop's arrivals, so it places nothing. */
 export function toRouteStationIndexes(stop: Pick<IndexedStop, "routes"> | null, groupId: string, stationsVersion: string | null): number[] {
   return (stop?.routes ?? []).flatMap((route) => (route.kind === "jongro" && route.groupId === groupId && route.stationsVersion === stationsVersion ? [route.stationIndex] : []));
 }
 
-// WHY: a loop calls at a stop twice (route 02 lists its terminal twice), so the ride takes the nearest alight station after a board one.
 export function toLegStations(boardIndexes: readonly number[], alightIndexes: readonly number[] | null): TopisLegStations | null {
   if (alightIndexes === null) return boardIndexes[0] === undefined ? null : { boardIndex: boardIndexes[0], alightIndex: null };
   const pairs = boardIndexes.flatMap((boardIndex) => alightIndexes.filter((alightIndex) => alightIndex > boardIndex).map((alightIndex) => ({ boardIndex, alightIndex })));
@@ -32,7 +29,6 @@ export function toLegStations(boardIndexes: readonly number[], alightIndexes: re
 const routeVersionOf = (stop: Pick<IndexedStop, "routes"> | null, groupId: string): string | null =>
   stop?.routes.flatMap((route) => (route.kind === "jongro" && route.groupId === groupId ? [route.stationsVersion] : []))[0] ?? null;
 
-/** WHY: the push refuses a ride this door could not place, by the same stop index and pairing (ADR 0022, D4). */
 export function toTopisRideIssue(stopOf: (stopId: string) => Pick<IndexedStop, "routes"> | null, { lineId, boardStopId, alightStopId }: TopisRide): string | null {
   const [boardStop, alightStop] = [stopOf(boardStopId), stopOf(alightStopId)];
   const [boardIndexes, alightIndexes] = [toRouteStationIndexes(boardStop, lineId, routeVersionOf(boardStop, lineId)), toRouteStationIndexes(alightStop, lineId, routeVersionOf(alightStop, lineId))];
@@ -44,8 +40,8 @@ export function toTopisRideIssue(stopOf: (stopId: string) => Pick<IndexedStop, "
 const kstDayStartMs = (ms: number): number => moment(ms).tz(KST_TIME_ZONE).startOf("day").valueOf();
 const toLaterSpan = ({ startsAt, endsAt }: ServiceSpan, days: number): ServiceSpan => ({ startsAt: new Date(startsAt.getTime() + days * DAY_MS), endsAt: new Date(endsAt.getTime() + days * DAY_MS) });
 
-// QUIRK(topis): firstTm and lastTm carry the date of TOPIS's own service day, which may lag the rider's, so only their
-// time of day is read; the span is the stop's service day ending at or after `at`.
+// firstTm and lastTm carry the date of TOPIS's own service day, which may lag the rider's, so only their
+// time of day is read.
 export function toServiceSpan({ firstTm, lastTm }: Pick<JongroArrivalDoc, "firstTm" | "lastTm">, at: Date): ServiceSpan | null {
   if (firstTm === undefined || lastTm === undefined) return null;
   const [firstMs, lastMs] = [Date.parse(firstTm), Date.parse(lastTm)];
@@ -71,7 +67,7 @@ function toPredictedDepartures({ group, legStations, query }: TopisBoardInput): 
     });
 }
 
-// WHY: TOPIS's end-of-service text at the board station ends its day early, so the next span is the next day's.
+// TOPIS's end-of-service text at the board station ends its day early.
 function toActiveSpan(row: StopHours | undefined, isEnded: boolean, from: Date): ServiceSpan | null {
   const span = row ? toServiceSpan(row, from) : null;
   return span && isEnded && span.startsAt.getTime() <= from.getTime() ? toLaterSpan(span, 1) : span;
@@ -81,7 +77,6 @@ function toContinuation(term: number | undefined, isServing: boolean, serviceEnd
   return term !== undefined && isServing ? { kind: "headway", headwaySec: term * MINUTE_SEC, serviceEndsAt } : { kind: "listed" };
 }
 
-// WHY: a stop with no first and last run stored serves a headway until TOPIS says the service ended, and names no next run.
 function toBoardHours(row: StopHours | undefined, isEnded: boolean, { from, until }: DepartureQuery): BoardHours {
   const span = toActiveSpan(row, isEnded, from);
   if (span === null) return { firstRunAt: null, continuation: toContinuation(row?.term, !isEnded, null), nextServiceAt: null };
@@ -90,10 +85,6 @@ function toBoardHours(row: StopHours | undefined, isEnded: boolean, { from, unti
   return { firstRunAt, continuation: toContinuation(row?.term, isServing, span.endsAt), nextServiceAt: isServing ? toLaterSpan(span, 1).startsAt : span.startsAt };
 }
 
-/**
- * WHY: TOPIS predicts two vehicles a stop and nothing past them, so the board lists those and, while the stop's service
- * day runs, a headway from `term`; without `term` it extrapolates nothing (ADR 0022, D7). SEE: docs/explanation/journey-architecture.md ("Invariants")
- */
 export function toTopisBoard(input: TopisBoardInput): DepartureBoard {
   const { group, row, legStations, query } = input;
   const boardStation = group.stations.find((station) => station.stationIndex === legStations.boardIndex);

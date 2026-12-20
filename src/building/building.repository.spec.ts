@@ -1,16 +1,3 @@
-/**
- * The building list and the campus shapes are read on every map open and every
- * /building/* request, so both sit behind a single-flight cache. What matters:
- * concurrent requests cost one scan, the TTL forces the next read back to the
- * database, a buildings failure still reaches the caller (that is what marks
- * the campus overlay degraded), and a shapes failure serves the last good
- * shapes rather than an outline-less map cached for a day. Both collections
- * are written outside src/ (buildings by skkuverse-crawler), so each read is
- * parsed: a document that fails is left out and logged, and a building's
- * displayNo is derived from its buildNo. Also the indexes the repository
- * creates at boot, on the right collection, and each read's projection, sort
- * and parse, which FakeBuildingRepository follows.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../infra/logger", () => mockLogger);
 
@@ -25,7 +12,6 @@ for (const name of Object.keys(toArrayFor)) {
   findFor[name] = jest.fn(() => ({ sort: sortFor[name] }));
 }
 
-// Records which COLLECTION each index was created on (see "onModuleInit").
 const createIndex = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../infra/db", () => ({
@@ -88,14 +74,12 @@ afterEach(() => {
 
 describe("BuildingRepository.listBuildings", () => {
   it("scans once for concurrent requests, and filters the cached list by campus", async () => {
-    // Act
     const [all, hssc, nsc] = await Promise.all([
       listBuildings(),
       listBuildings("hssc"),
       listBuildings("nsc"),
     ]);
 
-    // Assert
     expect(all).toEqual([HSSC, NSC]);
     expect(hssc).toEqual([HSSC]);
     expect(nsc).toEqual([NSC]);
@@ -106,35 +90,27 @@ describe("BuildingRepository.listBuildings", () => {
   });
 
   it("re-reads once the TTL has passed", async () => {
-    // Arrange
     await listBuildings();
     clock += FIVE_MIN;
 
-    // Act
     await listBuildings();
 
-    // Assert
     expect(findFor.buildings).toHaveBeenCalledTimes(2);
   });
 
   it("still surfaces a failed read, which is what marks the overlay degraded", async () => {
-    // Arrange
     await listBuildings();
     toArrayFor.buildings!.mockRejectedValue(new Error("mongo down"));
     clock += FIVE_MIN;
 
-    // Act & Assert
     await expect(listBuildings()).rejects.toThrow("mongo down");
   });
 
   it("leaves out a building that does not parse, logs it, and keeps the rest", async () => {
-    // Arrange
     toArrayFor.buildings!.mockResolvedValue([HSSC, { ...NSC, _id: 3, location: null }, { ...NSC, _id: 0 }, NSC]);
 
-    // Act
     const buildings = await listBuildings();
 
-    // Assert
     expect(buildings).toEqual([HSSC, NSC]);
     expect(mockLogger.warn).toHaveBeenCalledWith(
       { event: "building.buildings.invalid", count: 2, invalid: ["3: location", "0: _id"], suppressed: 0 },
@@ -143,14 +119,11 @@ describe("BuildingRepository.listBuildings", () => {
   });
 
   it("derives displayNo from buildNo and drops the writer's bookkeeping", async () => {
-    // Arrange
     const stored = { ...HSSC, displayNo: "stale", sync: { listAt: new Date(0) }, enrichVersion: 1, extensions: {} };
     toArrayFor.buildings!.mockResolvedValue([stored]);
 
-    // Act
     const [building] = await listBuildings();
 
-    // Assert
     expect(building).toEqual(HSSC);
     expect(building?.displayNo).toBe("1");
   });
@@ -158,10 +131,8 @@ describe("BuildingRepository.listBuildings", () => {
 
 describe("the reads' query objects", () => {
   it("reads every building with only the fields it serves, in _id order", async () => {
-    // Act
     await listBuildings();
 
-    // Assert
     expect(findFor.buildings!.mock.calls[0]).toEqual([
       {},
       {
@@ -187,21 +158,17 @@ describe("the reads' query objects", () => {
   });
 
   it("reads the campus shapes in their drawing order", async () => {
-    // Act
     await listCampusShapes();
 
-    // Assert
     expect(sortFor.campus_shapes!.mock.calls[0]).toEqual([{ order: 1, _id: 1 }]);
   });
 });
 
 describe("BuildingRepository.listCampusShapes", () => {
   it("is cached like the buildings", async () => {
-    // Act
     await Promise.all([listCampusShapes(), listCampusShapes()]);
     await listCampusShapes();
 
-    // Assert
     expect(findFor.campus_shapes).toHaveBeenCalledTimes(1);
     expect(findFor.campus_shapes!.mock.calls[0]).toEqual([
       {},
@@ -222,7 +189,6 @@ describe("BuildingRepository.listCampusShapes", () => {
   });
 
   it("leaves out a shape that does not parse, logs it, and keeps the rest", async () => {
-    // Arrange
     toArrayFor.campus_shapes!.mockResolvedValue([
       SHAPE,
       { ...SHAPE, _id: "broken-ring", geometry: { type: "Polygon", coordinates: [null] } },
@@ -230,7 +196,6 @@ describe("BuildingRepository.listCampusShapes", () => {
       { ...SHAPE, _id: "extra", updatedAt: new Date(0), note: "ignored" },
     ]);
 
-    // Act & Assert
     await expect(listCampusShapes()).resolves.toEqual([SHAPE, { ...SHAPE, _id: "extra" }]);
     expect(mockLogger.warn).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -243,79 +208,47 @@ describe("BuildingRepository.listCampusShapes", () => {
   });
 
   it("serves the last good shapes when a re-read fails, with a warning", async () => {
-    // Arrange
     await listCampusShapes();
     toArrayFor.campus_shapes!.mockRejectedValue(new Error("mongo down"));
     clock += FIVE_MIN;
 
-    // Act & Assert
     await expect(listCampusShapes()).resolves.toEqual([SHAPE]);
-    // Answered from the old shapes at once; the failed reload logs behind it.
     await new Promise((resolve) => setImmediate(resolve));
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
   });
 });
 
-/**
- * The building DB's indexes, and specifically the two on `campus_shapes`.
- *
- * The 2dsphere is the reason this file exists. It is NOT a query index — no geo
- * query is ever run against campus geometry — it is there because Mongo refuses
- * an unclosed ring, a self-intersecting loop and a hole outside its exterior AT
- * INSERT. That is the cheapest guard available against geometry that would fail
- * to draw, and it is completely silent when missing: the import succeeds, the
- * shape stores, and the campus map draws nothing where the outline should be.
- *
- * The mock records which COLLECTION each index was created on, because one
- * shared spy cannot tell `campus_shapes.createIndex({campus: 1})` from the same
- * call against `buildings` — and an index on the wrong collection is exactly
- * the mistake that is silent in production.
- */
 describe("BuildingRepository.onModuleInit", () => {
   it("creates a 2dsphere on campus_shapes.geometry — the insert-time ring guard", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
     expect(createIndex).toHaveBeenCalledWith("campus_shapes", {
       geometry: "2dsphere",
     });
   });
 
   it("covers the one read there is, rather than a filter nothing uses", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
-    // `listCampusShapes` is `find({}).sort({order: 1, _id: 1})` — no campus
-    // predicate anywhere — so this is the sort, not a filter.
     expect(createIndex).toHaveBeenCalledWith("campus_shapes", { order: 1, _id: 1 });
     expect(createIndex).not.toHaveBeenCalledWith("campus_shapes", { campus: 1 });
   });
 
   it("creates no index on another collection", async () => {
-    // Act
     await repository.onModuleInit();
 
-    // Assert
-    // Regression guard for the one-line mistake this file is shaped to catch:
-    // hanging an index off the wrong handle. The buildings 2dsphere guards the
-    // crawler's writes, so it is the crawler's; nothing reads buildings or spaces by campus.
     expect(createIndex.mock.calls.map(([collection]) => collection)).toEqual(["campus_shapes", "campus_shapes"]);
   });
 
   it("ensures the indexes and logs it", async () => {
-    // Act & Assert
     await expect(repository.onModuleInit()).resolves.toBeUndefined();
     expect(createIndex).toHaveBeenCalled();
     expect(mockLogger.info).toHaveBeenCalledWith({ event: "building.indexes.ensured" }, expect.any(String));
   });
 
   it("swallows an index failure (warn-and-continue, no throw)", async () => {
-    // Arrange
     createIndex.mockRejectedValueOnce(new Error("no db"));
 
-    // Act & Assert
     await expect(repository.onModuleInit()).resolves.toBeUndefined();
     expect(mockLogger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ event: "building.indexes.failed" }),

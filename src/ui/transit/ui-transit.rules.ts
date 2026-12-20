@@ -54,7 +54,6 @@ function brokenLinkIssue({ at, value }: Located<TransitItemRaw>, references: Tra
   return [{ path: [...at, "actionValue"], message: `"${value.id}" actionValue "${value.actionValue}" is not valid for "${value.actionType}"` }];
 }
 
-// WHY: the app draws a group under the bus row it follows, so the two must share a section.
 function visibleWithIssue({ at, value, sectionId }: Located<TransitItemRaw>, items: ReadonlyArray<Located<TransitItemRaw>>, references: TransitLayoutReferences): TransitLayoutIssue[] {
   const groupId = value.kind === "group" ? value.visibleWith?.groupId : undefined;
   if (groupId === undefined || !references.busGroupIds.includes(groupId)) return [];
@@ -62,7 +61,6 @@ function visibleWithIssue({ at, value, sectionId }: Located<TransitItemRaw>, ite
   return isPlacedBeside ? [] : [{ path: [...at, "visibleWith", "groupId"], message: `bus group "${groupId}" is not placed in section "${sectionId}"` }];
 }
 
-// WHY: a group meant to be hidden uses its `visibility`; an omission would show it on /ui/home/transitlist and not here.
 function unplacedIssues(items: readonly TransitItemRaw[], references: TransitLayoutReferences): TransitLayoutIssue[] {
   const placedGroupIds = new Set(items.flatMap((item) => (item.kind === "bus" ? [item.groupId] : [])));
   const placedStationIds = new Set(items.flatMap((item) => (item.kind === "subway" ? [item.stationId] : [])));

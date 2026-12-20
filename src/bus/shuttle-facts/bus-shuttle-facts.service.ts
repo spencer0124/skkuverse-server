@@ -8,7 +8,6 @@ import { BusShuttleFactsRepository } from "./bus-shuttle-facts.repository";
 import { isTermNotPosted, toContinuousDay, toFixedTermDay, toServedKey, toSubjectFacts } from "./bus-shuttle-facts.rules";
 import type { ServiceRecords, ServiceTimetables, ShuttleFactsSnapshot, SubjectFacts } from "./bus-shuttle-facts.types";
 
-// SEE: docs/decisions/0010-server-architecture.md (D1): the door to the published shuttle facts for other flows.
 @Injectable()
 export class BusShuttleFactsService {
   private readonly subjectIdByServiceId = new Map(Object.entries(SERVICE_IDS_BY_SUBJECT).flatMap(([subject, serviceIds]) => serviceIds.map((id) => [id, subject] as const)));

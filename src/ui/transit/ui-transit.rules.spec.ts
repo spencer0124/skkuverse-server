@@ -1,28 +1,3 @@
-/**
- * A transit item's id, unique across the layout and sent as the analytics
- * item id of a tap: a bus item is `bus:<groupId>`, a subway item
- * `subway:<stationId>`, a group `group:<id>`, and a link item keeps the slug
- * written in the layout, which holds no colon and so never collides with the
- * other three.
- *
- * The checks a layout needs beyond its schema,
- * pure, so `npm run data` refuses a push on any issue and the reader leaves
- * out the items an issue points into:
- * - toTransitLayoutIssues finds a bus group or station the code does not
- *   serve, a broken link action, a `visibleWith` group unknown or not placed
- *   in its section, and each served group or station the layout leaves
- *   unplaced (at `sections`), a group's children counting as placed, and a
- *   station with no campus, which has no section to sit in (ADR 0022 D7),
- *   never counting as unplaced;
- * - transitLayoutReferences lists every bus group, station and mini app the
- *   layout names, at its path;
- * - withoutUnresolvedItems drops each item an issue points into (a group whole
- *   when the issue is its own, a child alone otherwise) and ignores the
- *   unplaced issues, which name no item.
- *
- * Revision 1 of the dataset (fixtures/transit-layout.dataset.json) has no
- * issue against the real bus groups, stations and registry.
- */
 import fs from "fs";
 import path from "path";
 import { BusConfigService } from "../../bus/config/bus-config.service";
@@ -39,7 +14,6 @@ describe("toTransitItemId", () => {
     [{ kind: "group", id: "commute-stations" }, "group:commute-stations"],
     [{ kind: "link", id: "taxi-share" }, "taxi-share"],
   ] as const)("names %j %s", (reference, id) => {
-    // Act & Assert
     expect(toTransitItemId(reference)).toBe(id);
   });
 });
@@ -85,37 +59,30 @@ function fixtureLayout(): TransitLayoutRaw {
 
 describe("toTransitLayoutIssues", () => {
   it("finds no issue in a layout that places every bus group and station once, with a link", () => {
-    // Act & Assert
     expect(toTransitLayoutIssues(layout(...PLACED, LINK), references)).toEqual([]);
   });
 
   it("finds an unknown group at the item's groupId, naming the group", () => {
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(layout(...PLACED, { kind: "bus", groupId: "nope" }), references))).toEqual([
       'sections.0.items.3.groupId: "nope" is not a bus group',
     ]);
   });
 
   it("finds an unknown station at the item's stationId, naming the station", () => {
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(layout(...PLACED, { kind: "subway", stationId: "gangnam" }), references))).toEqual([
       'sections.0.items.3.stationId: "gangnam" is not a served subway station',
     ]);
   });
 
   it("finds a served bus group the layout does not place, at sections", () => {
-    // Arrange
     const added = { ...references, busGroupIds: [...references.busGroupIds, "commute"] };
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(layout(...PLACED), added))).toEqual(['sections: bus group "commute" is not placed']);
   });
 
   it("finds a served station the layout does not place, at sections", () => {
-    // Arrange
     const added = { ...references, stationIds: ["sungkyunkwan", ...references.stationIds] };
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(layout(...PLACED), added))).toEqual(['sections: subway station "sungkyunkwan" is not placed']);
   });
 
@@ -125,18 +92,14 @@ describe("toTransitLayoutIssues", () => {
     ["an http external URL", { actionType: "external", actionValue: "http://example.com" }],
     ["a webview off its origin", { actionType: "webview", actionValue: "https://example.com/page" }],
   ])("finds a link action to %s at its actionValue", (_label, action) => {
-    // Act
     const lines = issueLines(toTransitLayoutIssues(layout(...PLACED, { ...LINK, ...action }), references));
 
-    // Assert
     expect(lines).toEqual([`sections.0.items.3.actionValue: "taxi-share" actionValue "${action.actionValue}" is not valid for "${action.actionType}"`]);
   });
 
   it("finds every issue, not only the first", () => {
-    // Act
     const lines = issueLines(toTransitLayoutIssues(layout({ kind: "bus", groupId: "nope" }), references));
 
-    // Assert
     expect(lines).toEqual([
       'sections.0.items.0.groupId: "nope" is not a bus group',
       'sections: bus group "campus" is not placed',
@@ -146,94 +109,72 @@ describe("toTransitLayoutIssues", () => {
   });
 
   it("counts a station placed only inside a group as placed", () => {
-    // Arrange
     const raw = twoSections(PLACED, [COMMUTE, { kind: "subway", stationId: "gangnam" }, group([{ kind: "subway", stationId: "jamsil" }])]);
 
-    // Act & Assert
     expect(toTransitLayoutIssues(raw, withCommute)).toEqual([]);
   });
 
   it("counts a bus group placed only inside a group as placed", () => {
-    // Arrange
     const raw = twoSections(PLACED, [group([COMMUTE, { kind: "subway", stationId: "jamsil" }, { kind: "subway", stationId: "gangnam" }], undefined)]);
 
-    // Act & Assert
     expect(toTransitLayoutIssues(raw, withCommute)).toEqual([]);
   });
 
   it("finds an unknown station inside a group at the child's path", () => {
-    // Arrange
     const raw = twoSections(PLACED, [COMMUTE, group([{ kind: "subway", stationId: "jamsil" }, { kind: "subway", stationId: "gangnam" }, { kind: "subway", stationId: "seoul" }])]);
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(raw, withCommute))).toEqual(['sections.1.items.1.items.2.stationId: "seoul" is not a served subway station']);
   });
 
   it("finds a broken link action inside a group at the child's path", () => {
-    // Arrange
     const raw = twoSections(PLACED, [COMMUTE, group([{ kind: "subway", stationId: "jamsil" }, { kind: "subway", stationId: "gangnam" }, { ...LINK, actionValue: "no-such-app" }])]);
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(raw, withCommute))).toEqual([
       'sections.1.items.1.items.2.actionValue: "taxi-share" actionValue "no-such-app" is not valid for "miniapp"',
     ]);
   });
 
   it("finds a visibleWith that names no bus group, at its groupId", () => {
-    // Arrange
     const raw = twoSections(PLACED, [COMMUTE, group([{ kind: "subway", stationId: "jamsil" }, { kind: "subway", stationId: "gangnam" }], { kind: "bus", groupId: "nope" })]);
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(raw, withCommute))).toEqual(['sections.1.items.1.visibleWith.groupId: "nope" is not a bus group']);
   });
 
   it("finds a visibleWith bus group placed in another section, naming the group and the section", () => {
-    // Arrange
     const raw = twoSections([...PLACED, COMMUTE], [group([{ kind: "subway", stationId: "jamsil" }, { kind: "subway", stationId: "gangnam" }])]);
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(raw, withCommute))).toEqual([
       'sections.1.items.0.visibleWith.groupId: bus group "commute" is not placed in section "nsc"',
     ]);
   });
 
   it("finds no issue in a visibleWith bus group placed inside a group of the same section", () => {
-    // Arrange
     const other = { ...group([COMMUTE]), id: "night" };
     const raw = twoSections(PLACED, [other, group([{ kind: "subway", stationId: "jamsil" }, { kind: "subway", stationId: "gangnam" }])]);
 
-    // Act & Assert
     expect(toTransitLayoutIssues(raw, withCommute)).toEqual([]);
   });
 
-  it("leaves a served station with no campus unplaced without an issue", () => {
-    // Arrange
+  it("ADR 0022 D7: leaves a served station with no campus unplaced without an issue", () => {
     const withSadang = { ...references, stationIds: [...references.stationIds, "sadang"], campuslessStationIds: ["sadang"] };
 
-    // Act & Assert
     expect(toTransitLayoutIssues(layout(...PLACED), withSadang)).toEqual([]);
   });
 
-  it("still serves a station with no campus that the layout places", () => {
-    // Arrange
+  it("ADR 0022 D7: still serves a station with no campus that the layout places", () => {
     const withSadang = { ...references, stationIds: [...references.stationIds, "sadang"], campuslessStationIds: ["sadang"] };
 
-    // Act & Assert
     expect(toTransitLayoutIssues(layout(...PLACED, { kind: "subway", stationId: "sadang" }), withSadang)).toEqual([]);
   });
 
   it("finds a station left unplaced when the others sit in a group", () => {
-    // Arrange
     const raw = twoSections(PLACED, [COMMUTE, group([{ kind: "subway", stationId: "jamsil" }])]);
 
-    // Act & Assert
     expect(issueLines(toTransitLayoutIssues(raw, withCommute))).toEqual(['sections: subway station "gangnam" is not placed']);
   });
 
   it("finds no issue in revision 1 of the dataset against the real bus groups, stations and registry", () => {
-    // Arrange
     const real: TransitLayoutReferences = {
-      // BusConfigService.listGroupIds reads neither of its providers.
       busGroupIds: new BusConfigService(null as never, null as never, null as never, null as never).listGroupIds(),
       stationIds: new SubwayStationsService().listStations().map((station) => station.id),
       campuslessStationIds: new SubwayStationsService()
@@ -243,20 +184,16 @@ describe("toTransitLayoutIssues", () => {
       registry,
     };
 
-    // Act & Assert
     expect(toTransitLayoutIssues(fixtureLayout(), real)).toEqual([]);
   });
 });
 
 describe("transitLayoutReferences", () => {
   it("lists every bus group, station and mini app the layout names, group children and visibleWith included, at their paths", () => {
-    // Arrange
     const raw = twoSections([{ kind: "bus", groupId: "campus" }, { ...LINK, actionValue: "inja/entry" }], [COMMUTE, group([{ kind: "subway", stationId: "jamsil" }, { ...LINK, id: "map", actionType: "route", actionValue: "/map" }])]);
 
-    // Act
     const listed = transitLayoutReferences(raw, registry);
 
-    // Assert
     expect(listed).toEqual([
       { dataset: "busGroups", id: "campus", path: ["sections", 0, "items", 0, "groupId"] },
       { dataset: "miniapps", id: "inja", path: ["sections", 0, "items", 1, "actionValue"] },
@@ -267,10 +204,8 @@ describe("transitLayoutReferences", () => {
   });
 
   it("lists the bus groups and stations of revision 1 and no mini app", () => {
-    // Act
     const listed = transitLayoutReferences(fixtureLayout(), registry);
 
-    // Assert
     expect(new Set(listed.map((reference) => reference.dataset))).toEqual(new Set(["busGroups", "subwayStations"]));
     expect(listed.filter((reference) => reference.dataset === "busGroups").map((reference) => reference.id)).toEqual(
       expect.arrayContaining(["campus", "fasttrack", "hssc", "jongro02", "jongro07", "jongro08", "commute"]),
@@ -285,54 +220,42 @@ describe("withoutUnresolvedItems", () => {
     kept.sections.map((section) => [section.id, section.items.map((item) => (item.kind === "group" ? [toTransitItemId(item), item.items.map(toTransitItemId)] : toTransitItemId(item)))]);
 
   it("drops a top-level item an issue points into, keeping the rest in order", () => {
-    // Act
     const kept = withoutUnresolvedItems(raw(), [{ path: ["sections", 0, "items", 1, "groupId"], message: "x" }]);
 
-    // Assert
     expect(idsOf(kept)[0]).toEqual(["campus", ["bus:campus", "subway:hyehwa"]]);
   });
 
   it("drops a group's child alone when the issue points into it", () => {
-    // Act
     const kept = withoutUnresolvedItems(raw(), [{ path: ["sections", 1, "items", 1, "items", 0, "stationId"], message: "x" }]);
 
-    // Assert
     expect(idsOf(kept)[1]).toEqual(["nsc", ["bus:commute", ["group:commute-stations", ["subway:gangnam"]]]]);
   });
 
   it("drops a group whole when its visibleWith group is unknown", () => {
-    // Act
     const kept = withoutUnresolvedItems(raw(), [{ path: ["sections", 1, "items", 1, "visibleWith", "groupId"], message: "x" }]);
 
-    // Assert
     expect(idsOf(kept)[1]).toEqual(["nsc", ["bus:commute"]]);
   });
 
   it("drops a group whose every child is dropped, and a section whose every item is", () => {
-    // Arrange
     const issues = [
       { path: ["sections", 1, "items", 0, "groupId"], message: "x" },
       { path: ["sections", 1, "items", 1, "items", 0, "stationId"], message: "x" },
       { path: ["sections", 1, "items", 1, "items", 1, "stationId"], message: "x" },
     ];
 
-    // Act
     const kept = withoutUnresolvedItems(raw(), issues);
 
-    // Assert
     expect(kept.sections.map((section) => section.id)).toEqual(["campus"]);
   });
 
   it("ignores an unplaced issue, which names no item", () => {
-    // Act
     const kept = withoutUnresolvedItems(raw(), [{ path: ["sections"], message: 'bus group "night" is not placed' }]);
 
-    // Assert
     expect(kept).toEqual(raw());
   });
 
   it("throws on an issue whose path names neither the layout's sections nor an item, a fault in its caller", () => {
-    // Act & Assert
     expect(() => withoutUnresolvedItems(raw(), [{ path: ["version"], message: "x" }])).toThrow("names no item");
   });
 });

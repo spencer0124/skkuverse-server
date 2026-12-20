@@ -1,14 +1,3 @@
-/**
- * The registry's sync rules (ADR 0014, D4): the stations
- * version is a stable hash of the ordered stations and the turnaround stop;
- * an observation is the arrival list ordered by ord; the turnaround stop
- * follows the position list only when its rows agree; the changed share and
- * the diff of two lists; and the decision to wait, apply at the third
- * identical tick, or hold a change to more than 30% of the stops. A
- * route with no document is bootstrapped (ADR 0012, D3): only a
- * non-empty list with a turnaround stop every position row agrees on counts,
- * by its stations version, and the third identical tick inserts it.
- */
 import type { ObservedStation, PendingObservation } from "./bus-registry.types";
 import {
   toAgreedTurnaroundTopisId,
@@ -27,10 +16,8 @@ const TEN = stops("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
 
 describe("toStationsVersion", () => {
   it("is 16 hex characters and the same for identical lists", () => {
-    // Act
     const version = toStationsVersion(stops("A", "B", "C"), "B");
 
-    // Assert
     expect(version).toMatch(/^[0-9a-f]{16}$/);
     expect(toStationsVersion(stops("A", "B", "C"), "B")).toBe(version);
   });
@@ -42,20 +29,16 @@ describe("toStationsVersion", () => {
     ["an added stop", stops("A", "B", "C", "D"), "B"],
     ["another turnaround stop", stops("A", "B", "C"), "C"],
   ])("changes for %s", (_case, stations, turnaroundTopisId) => {
-    // Act & Assert
     expect(toStationsVersion(stations, turnaroundTopisId)).not.toBe(toStationsVersion(stops("A", "B", "C"), "B"));
   });
 });
 
-describe("toObservedStations", () => {
+describe("ADR 0014 D4: toObservedStations", () => {
   it("orders the arrival rows by ord, numerically", () => {
-    // Arrange
     const row = (stationId: string, sequence: string) => ({ stationId, sequence, stationName: `n${stationId}`, stationNumber: `a${stationId}` });
 
-    // Act
     const observed = toObservedStations([row("C", "10"), row("A", "1"), row("B", "2")]);
 
-    // Assert
     expect(observed).toEqual([
       { topisId: "A", arsId: "aA", stationName: "nA" },
       { topisId: "B", arsId: "aB", stationName: "nB" },
@@ -64,7 +47,6 @@ describe("toObservedStations", () => {
   });
 
   it("reads TOPIS's no-result answer as no stations", () => {
-    // Act & Assert
     expect(toObservedStations([])).toEqual([]);
   });
 });
@@ -77,7 +59,6 @@ describe("toTurnaroundTopisId", () => {
     ["a row has no id", ["T2", ""], "T1"],
     ["the rows name no turnaround stop", [undefined, undefined], "T1"],
   ])("when %s", (_case, sightingIds, expected) => {
-    // Act & Assert
     expect(toTurnaroundTopisId(sightingIds, "T1")).toBe(expected);
   });
 });
@@ -90,12 +71,11 @@ describe("toAgreedTurnaroundTopisId", () => {
     ["a row has no id", ["T2", ""], null],
     ["the rows name no turnaround stop", [undefined, undefined], null],
   ])("when %s", (_case, sightingIds, expected) => {
-    // Act & Assert
     expect(toAgreedTurnaroundTopisId(sightingIds)).toBe(expected);
   });
 });
 
-describe("toBootstrapDecision", () => {
+describe("ADR 0012 D3: toBootstrapDecision", () => {
   const pendingOf = (stationsVersion: string, count: number): PendingObservation => ({ stationsVersion, count });
   const version = toStationsVersion(TEN, "5");
 
@@ -105,12 +85,10 @@ describe("toBootstrapDecision", () => {
     ["a third identical tick", pendingOf(version, 2), { kind: "insert", stationsVersion: version, turnaroundTopisId: "5" }],
     ["a different list after two", pendingOf("other", 2), { kind: "pending", pending: pendingOf(version, 1) }],
   ])("on %s", (_case, pending, expected) => {
-    // Act & Assert
     expect(toBootstrapDecision({ stations: TEN, turnaroundTopisId: "5", pending })).toEqual(expected);
   });
 
   it("counts the same stops with another turnaround stop as a different list", () => {
-    // Act & Assert
     expect(toBootstrapDecision({ stations: TEN, turnaroundTopisId: "6", pending: pendingOf(version, 2) })).toEqual({
       kind: "pending",
       pending: pendingOf(toStationsVersion(TEN, "6"), 1),
@@ -121,18 +99,14 @@ describe("toBootstrapDecision", () => {
     ["an empty list", [], "5"],
     ["no agreed turnaround stop", TEN, null],
   ])("counts nothing for %s", (_case, stations, turnaroundTopisId) => {
-    // Act & Assert
     expect(toBootstrapDecision({ stations, turnaroundTopisId, pending: pendingOf(version, 2) })).toEqual({ kind: "skip" });
   });
 
-  // WHY: a turnaround stop the list does not hold would be stored as if known, the same as a guessed one.
-  it("counts nothing when the agreed turnaround stop is none of the stops, and keeps no count", () => {
-    // Act & Assert
+  it("counts nothing when the agreed turnaround stop is none of the stops, which would store a guess as known, and keeps no count", () => {
     expect(toBootstrapDecision({ stations: TEN, turnaroundTopisId: "11", pending: pendingOf(toStationsVersion(TEN, "11"), 2) })).toEqual({ kind: "skip" });
   });
 
   it("counts a turnaround stop that is the list's last stop", () => {
-    // Act & Assert
     expect(toBootstrapDecision({ stations: TEN, turnaroundTopisId: "10", pending: undefined })).toEqual({
       kind: "pending",
       pending: pendingOf(toStationsVersion(TEN, "10"), 1),
@@ -152,21 +126,17 @@ describe("toChangedShare", () => {
     ["three stops replaced", [...stops("X", "Y", "Z"), ...TEN.slice(3)], 3 / 10],
     ["four stops replaced", [...stops("W", "X", "Y", "Z"), ...TEN.slice(4)], 4 / 10],
   ])("%s", (_case, observed, expected) => {
-    // Act & Assert
     expect(toChangedShare(TEN, observed)).toBeCloseTo(expected);
   });
 });
 
-describe("toStationDiff", () => {
+describe("ADR 0014 D4: toStationDiff", () => {
   it("names the stops added, removed, moved and renamed, with their ords", () => {
-    // Arrange
     const stored = stops("A", "B", "C", "D");
     const observed = [stop("A"), stop("C"), stop("B", "B renamed"), stop("E")];
 
-    // Act
     const diff = toStationDiff(stored, observed);
 
-    // Assert
     expect(diff).toEqual({
       added: [{ ord: 4, topisId: "E", stationName: "stop E" }],
       removed: [{ ord: 4, topisId: "D", stationName: "stop D" }],
@@ -179,10 +149,8 @@ describe("toStationDiff", () => {
   });
 
   it("keeps a loop-closing repeat apart from its first ord", () => {
-    // Act
     const diff = toStationDiff(stops("A", "B", "A"), stops("A", "B", "C", "A"));
 
-    // Assert
     expect(diff).toEqual({
       added: [{ ord: 3, topisId: "C", stationName: "stop C" }],
       removed: [],
@@ -192,11 +160,10 @@ describe("toStationDiff", () => {
   });
 });
 
-describe("toSyncDecision", () => {
+describe("ADR 0014 D4: toSyncDecision", () => {
   const pendingOf = (stationsVersion: string, count: number): PendingObservation => ({ stationsVersion, count });
 
   it("clears the count when the observation equals the stored list", () => {
-    // Act & Assert
     expect(toSyncDecision({ storedVersion: "stored", observedVersion: "stored", pending: pendingOf("new", 2), changedShare: 0 })).toEqual({ kind: "unchanged" });
   });
 
@@ -206,7 +173,6 @@ describe("toSyncDecision", () => {
     ["a third identical tick", pendingOf("new", 2), { kind: "apply" }],
     ["a different list after two", pendingOf("other", 2), { kind: "pending", pending: pendingOf("new", 1) }],
   ])("on %s", (_case, pending, expected) => {
-    // Act & Assert
     expect(toSyncDecision({ storedVersion: "stored", observedVersion: "new", pending, changedShare: 0.1 })).toEqual(expected);
   });
 
@@ -214,20 +180,16 @@ describe("toSyncDecision", () => {
     [0.3, { kind: "apply" }],
     [0.31, { kind: "hold", pending: { stationsVersion: "new", count: 3 } }],
   ])("at the third tick, a changed share of %s → %j", (changedShare, expected) => {
-    // Act & Assert
     expect(toSyncDecision({ storedVersion: "stored", observedVersion: "new", pending: pendingOf("new", 2), changedShare })).toEqual(expected);
   });
 
   it("keeps counting a held list", () => {
-    // Act & Assert
     expect(toSyncDecision({ storedVersion: "stored", observedVersion: "new", pending: pendingOf("new", 4), changedShare: 0.5 })).toEqual({ kind: "hold", pending: pendingOf("new", 5) });
   });
 
   it("applies a turnaround-only change, which changes no stop, at the third tick", () => {
-    // Arrange
     const version = toStationsVersion(TEN, "5");
 
-    // Act & Assert
     expect(toSyncDecision({ storedVersion: toStationsVersion(TEN, "4"), observedVersion: version, pending: pendingOf(version, 2), changedShare: toChangedShare(TEN, TEN) })).toEqual({ kind: "apply" });
   });
 });

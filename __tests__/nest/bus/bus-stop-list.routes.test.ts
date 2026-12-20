@@ -1,15 +1,3 @@
-/**
- * Integration over BusStopListController (GET /bus/stops) through the production pipeline (buildTestApp): every
- * stop once with its names in every language, coordinates or null, aliases, campus and served routes without
- * arrivals; one public body for every language with no `meta.lang`, five minutes, an ETag answered 304; a minute
- * and the route's poles left out while a registry route is unread; the 503 with the stops never read; every stop id
- * `/bus/config` serves listed, an aliased pole's under its local stop; each live route heading and boarding as the
- * stop page's entry does in every language, alight at a drop-off-only HSSC station; and no request but the stores'.
- *
- * Every store is in memory: the registry and route lines production stored (helpers/bus/), revision 1 of
- * `bus-stops` and `jongro-route-attributes`; the stop page's comparison boots its modules too, over empty caches,
- * timetables and estimates. The pollers never start (ROLE=api) and the clock is fixed.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusModule } from "../../../src/bus/bus.module";
@@ -101,7 +89,6 @@ async function boot(stores: Stores): Promise<import("http").Server> {
   return app.getHttpServer();
 }
 
-/** The app with the stop page mounted too, over empty caches, timetables and estimates, to compare with its entries. */
 async function bootWithStopPage(stores: Stores): Promise<import("http").Server> {
   app = await buildTestApp({
     imports: [
@@ -161,7 +148,6 @@ type Listed = { id: string; [key: string]: unknown };
 const stopsOf = (body: { data: { stops: Listed[] } }) => body.data.stops;
 const stopIn = (body: { data: { stops: Listed[] } }, stopId: string) => stopsOf(body).find((stop) => stop.id === stopId);
 
-/** Every `stopId` anywhere in a body: realtime stations' and sequence stops'. */
 function stopIdsIn(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(stopIdsIn);
   if (value === null || typeof value !== "object") return [];
@@ -170,15 +156,12 @@ function stopIdsIn(value: unknown): string[] {
 
 describe("GET /bus/stops", () => {
   it("Every stop: 200, public for five minutes with an ETag, no meta.lang, a pole, an HSSC stop and a shuttle stop", async () => {
-    // Arrange
     const data = busStopsFixture() as { stops: Array<Record<string, unknown>> };
     delete data.stops.find((stop) => stop.id === "hssc-hyehwa-exit1")!.coords;
     const server = await boot({ ...freshStores(), stops: storedBusStopsRepository(data) });
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
     expect(res.headers.etag).toMatch(/^"stops-[0-9a-f]{32}"$/);
@@ -222,26 +205,20 @@ describe("GET /bus/stops", () => {
   });
 
   it("One body for every language: en and zh requests get the ko body and its ETag", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const [ko, en, zh] = await Promise.all(["ko", "en", "zh"].map((lang) => request(server).get("/bus/stops").set("Accept-Language", lang)));
 
-    // Assert
     expect(en.body).toEqual(ko.body);
     expect(zh.body).toEqual(ko.body);
     expect([en.headers.etag, zh.headers.etag]).toEqual([ko.headers.etag, ko.headers.etag]);
   });
 
   it("Order: the HSSC line's stops, the shuttle stops, then each Jongno route's poles, each stop once", async () => {
-    // Arrange
     const server = await boot(freshStores());
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     const ids = stopsOf(res.body).map((stop) => stop.id);
     expect(ids.slice(0, 10)).toEqual([
       "hssc-basketball-court",
@@ -261,28 +238,22 @@ describe("GET /bus/stops", () => {
   });
 
   it("If-None-Match with the ETag: 304 with no body", async () => {
-    // Arrange
     const server = await boot(freshStores());
     const first = await request(server).get("/bus/stops");
 
-    // Act
     const res = await request(server).get("/bus/stops").set("If-None-Match", first.headers.etag!);
 
-    // Assert
     expect(res.status).toBe(304);
     expect(res.text).toBe("");
   });
 
   it("Registry route missing: 200 for a minute, without the poles only that route stops at", async () => {
-    // Arrange
     const stores = freshStores();
     stores.registry.routes.delete("jongro07");
     const server = await boot(stores);
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
     expect(stopIn(res.body, "100900219")).toBeUndefined();
@@ -291,28 +262,22 @@ describe("GET /bus/stops", () => {
   });
 
   it("Never read: 503 BUS_STOPS_UNAVAILABLE with no Cache-Control", async () => {
-    // Arrange
     const server = await boot({ ...freshStores(), stops: new FakeBusStopsRepository() });
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: "BUS_STOPS_UNAVAILABLE", message: "The bus stops are unavailable" } });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
   it("api replica: the list makes no request but its stores'", async () => {
-    // Arrange
     const stores = freshStores();
     const server = await boot(stores);
     takeBlockedConnections();
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(takeBlockedConnections()).toEqual([]);
     expect(stores.routePathClient.requestedIds).toEqual([]);
@@ -321,14 +286,11 @@ describe("GET /bus/stops", () => {
 
 describe("GET /bus/stops and /bus/config's stop ids", () => {
   it("lists every stop id /bus/config serves", async () => {
-    // Arrange
     const server = await boot(freshStores());
     const config = await request(server).get("/bus/config");
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     const configStopIds = new Set(stopIdsIn(config.body.data));
     const listedIds = new Set(stopsOf(res.body).map((stop) => stop.id));
     expect(configStopIds.size).toBeGreaterThan(80);
@@ -336,16 +298,13 @@ describe("GET /bus/stops and /bus/config's stop ids", () => {
   });
 
   it("Confirmed same curb: lists an aliased pole once, under the local stop /bus/config names at its station", async () => {
-    // Arrange
     const data = busStopsFixture() as { stops: Array<{ id: string; arsIds?: string[] }> };
     data.stops.find((stop) => stop.id === "hssc-bus-lot")!.arsIds = ["01618"];
     const server = await boot({ ...freshStores(), stops: storedBusStopsRepository(data) });
     const config = await request(server).get("/bus/config/jongro07");
 
-    // Act
     const res = await request(server).get("/bus/stops");
 
-    // Assert
     expect(stopIdsIn(config.body.data)).toContain("hssc-bus-lot");
     expect(stopIn(res.body, "100900221")).toBeUndefined();
     expect(stopIn(res.body, "hssc-bus-lot")).toMatchObject({ arsIds: ["01618"], campus: "hssc" });
@@ -358,17 +317,14 @@ describe("GET /bus/stops and the stop page", () => {
   type LiveRoute = { kind: string; groupId: string; stationIndex: number; towards: Record<string, string> | null; action: string };
 
   it("Same as the stop page: every live route of every HSSC and Jongno stop heads and boards as the page's entry in ko, en and zh", async () => {
-    // Arrange
     const server = await bootWithStopPage(freshStores());
     const list = await request(server).get("/bus/stops");
     const stops = stopsOf(list.body).filter((stop) => stop.id.startsWith("hssc-") || stop.id === "100900075" || stop.id === "100900204");
 
-    // Act
     const pages = await Promise.all(
       stops.flatMap((stop) => ["ko", "en", "zh"].map(async (lang) => ({ stop, lang, res: await request(server).get(`/bus/stops/${stop.id}/arrivals`).set("Accept-Language", lang) }))),
     );
 
-    // Assert
     expect(pages.length).toBeGreaterThan(20);
     for (const { stop, lang, res } of pages) {
       const listed = (stop.routes as LiveRoute[]).filter((route) => route.kind === "live").map((route) => [route.groupId, route.stationIndex, route.towards?.[lang] ?? null, route.action]);
@@ -378,16 +334,13 @@ describe("GET /bus/stops and the stop page", () => {
   });
 
   it("Drop-off only: an HSSC station flagged isAlightOnly is listed as alight, as its page serves it", async () => {
-    // Arrange
     const data = busStopsFixture() as { hssc: { stations: Array<{ isAlightOnly?: boolean }> } };
     data.hssc.stations[3]!.isAlightOnly = true;
     const server = await bootWithStopPage({ ...freshStores(), stops: storedBusStopsRepository(data) });
 
-    // Act
     const res = await request(server).get("/bus/stops");
     const page = await request(server).get("/bus/stops/hssc-olympic-hall/arrivals");
 
-    // Assert
     expect(page.body.data.routes).toEqual([expect.objectContaining({ groupId: "hssc", stationIndex: 3, action: "alight" })]);
     expect(stopIn(res.body, "hssc-olympic-hall")!.routes).toEqual([expect.objectContaining({ groupId: "hssc", stationIndex: 3, action: "alight" })]);
     expect(stopIn(res.body, "hssc-main-gate-out")!.routes).toEqual([expect.objectContaining({ groupId: "hssc", stationIndex: 2, action: "board" })]);
@@ -395,15 +348,12 @@ describe("GET /bus/stops and the stop page", () => {
   });
 
   it("Stop area: each member is listed once under its own id with the area's id, as its page names it, and every other stop with null", async () => {
-    // Arrange
     const data = { ...busStopsFixture(), stopAreas: [{ id: "hyehwa-exit1", name: { ko: "혜화역 1번 출구" }, stopIds: ["hssc-hyehwa-exit1", "seoul-01592"] }] };
     const server = await bootWithStopPage({ ...freshStores(), stops: storedBusStopsRepository(data) });
 
-    // Act
     const res = await request(server).get("/bus/stops");
     const page = await request(server).get("/bus/stops/seoul-01592/arrivals");
 
-    // Assert
     const grouped = stopsOf(res.body).filter((stop) => stop.stopAreaId !== null);
     expect(grouped.map((stop) => [stop.id, stop.stopAreaId])).toEqual([
       ["hssc-hyehwa-exit1", "hyehwa-exit1"],

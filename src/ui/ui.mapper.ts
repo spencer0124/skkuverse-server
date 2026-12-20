@@ -11,12 +11,10 @@ interface BannerCarouselRaw extends Omit<BannerCarousel, "items"> {
   items: ReadonlyArray<BannerImageRaw | { type: "default" }>;
 }
 
-// WHY: `ko` is required and non-blank (`localizedText` in ui.schema.ts), so the fallback only satisfies the type.
 export function toLocalizedText(text: I18n, lang: SupportedLang): string {
   return pick(text, lang) ?? text.ko;
 }
 
-// WHY: built from named fields rather than `...image`, so the window and the untranslated text never reach the wire.
 function toBannerImage(image: BannerImageRaw, lang: SupportedLang): BannerItem {
   const { actionType, actionValue } = image;
   const action = actionType === undefined || actionValue === undefined ? {} : { actionType, actionValue: toServedActionValue(actionType, actionValue) };

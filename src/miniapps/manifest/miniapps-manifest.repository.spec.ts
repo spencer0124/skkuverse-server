@@ -1,12 +1,3 @@
-/**
- * MiniappsManifestRepository's driver call: a manifest is stored as one
- * document of `miniapp_manifests` in the miniapps database, keyed by its
- * origin, upserted with `$set` of its shell fields and when it was fetched, so
- * a poll replaces the last one and a first poll inserts it. The api reads the
- * stored shells of the origins it asks for in one bounded `find`, projected to
- * the shell. This pins the write and the read FakeMiniappsManifestRepository
- * follows.
- */
 const updateOne = jest.fn().mockResolvedValue({});
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
@@ -29,10 +20,8 @@ beforeEach(() => {
 
 describe("MiniappsManifestRepository.upsertManifest", () => {
   it("upserts the origin's shell fields and fetch time in the miniapps database's miniapp_manifests", async () => {
-    // Act
     await new MiniappsManifestRepository().upsertManifest("https://mukja.mini.skkuverse.com", { bar: "top", background: "#F2F4F6" }, FETCHED_AT);
 
-    // Assert
     expect(mongoCollection).toHaveBeenCalledWith(config.miniapps.dbName, "miniapp_manifests");
     expect(updateOne).toHaveBeenCalledWith(
       { _id: "https://mukja.mini.skkuverse.com" },
@@ -42,25 +31,20 @@ describe("MiniappsManifestRepository.upsertManifest", () => {
   });
 
   it("stores an empty shell as {}", async () => {
-    // Act
     await new MiniappsManifestRepository().upsertManifest("https://inja.mini.skkuverse.com", {}, FETCHED_AT);
 
-    // Assert
     expect(updateOne).toHaveBeenCalledWith({ _id: "https://inja.mini.skkuverse.com" }, { $set: { shell: {}, fetchedAt: FETCHED_AT } }, { upsert: true });
   });
 });
 
 describe("MiniappsManifestRepository.listManifests", () => {
   it("reads the given origins' stored shells from miniapp_manifests in one bounded find, projected to the shell", async () => {
-    // Arrange
     const stored = [{ _id: "https://mukja.mini.skkuverse.com", shell: { bar: "top" } }];
     toArray.mockResolvedValue(stored);
     const origins = ["https://mukja.mini.skkuverse.com", "https://inja.mini.skkuverse.com"];
 
-    // Act
     const manifests = await new MiniappsManifestRepository().listManifests(origins);
 
-    // Assert
     expect(manifests).toEqual(stored);
     expect(mongoCollection).toHaveBeenCalledWith(config.miniapps.dbName, "miniapp_manifests");
     expect(find).toHaveBeenCalledWith(

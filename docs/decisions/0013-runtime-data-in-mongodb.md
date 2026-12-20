@@ -1,89 +1,160 @@
----
-title: Runtime Data Lives in MongoDB
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-11-06
-audience: internal
----
+# 0013. runtime data는 MongoDB dataset, `npm run data`만 씀
 
-# 0013. Runtime Data Lives in MongoDB
+- 문제: 편집·reference data가 commit된 JSON, 편집마다 PR과 배포, 잘못된 편집이 모든 replica boot 실패
+- 결정: content DB의 dataset으로 이전, server의 compile된 코드로 push 검사, 정한 한도 안에 모든 replica가 읽음
 
-> Where the editorial and reference data the server serves is kept once it leaves the repository: datasets in one content database, edited only with `npm run data`, checked at push with the server's own compiled schemas and rules, and read by every replica within a stated bound. Read it before you move a committed data file to MongoDB, change a dataset's schema, or remove an identity a dataset may reference. Accepted 2026-10-19 (PR #289, #290); how to edit one: [how-to/edit-runtime-data.md](../how-to/edit-runtime-data.md).
+| ID | 결정 |
+| --- | --- |
+| D1 | dataset이 source of truth |
+| D2 | identity는 코드에 |
+| D3 | 도구만 writer |
+| D4 | 모든 version 보관, push는 기준 revision 명시 |
+| D5 | 검증은 server의 compile된 코드, 참조는 dataset마다 선언 |
+| D6 | read 계약 |
+| D7 | schema 강화나 identity 제거 전 `check --prod` |
+| D8 | 코드에 남는 것 |
 
-## Context
+## 결정
 
-- Editorial and reference data (layouts, banners, the mini-app registry, timetables, stop catalogs) was committed JSON: every edit a pull request, a review and a production deploy, and a bad edit failed the boot of every replica.
-- [ADR 0012](0012-runtime-roles.md) made "a writer stores it, every replica reads it within a bound" hold for data in MongoDB.
-- Scripts are CommonJS outside `tsconfig`; hand-written validators that mirror a server schema are covered only by the inputs an equivalence spec samples.
-- A layout names identities other data owns (a home tile names a mini app). A deploy can remove such an identity while stored data still names it, and no push sees that.
+### D1. dataset이 source of truth
 
-## Decision
+- 결정: dataset은 content DB `datasets` collection의 문서 하나
+  - `{ _id: <dataset>, revision, data, updatedAt, updatedBy }`
+  - `data`는 server schema가 parse하는 그대로
+  - DB 이름은 `MONGO_CONTENT_DB_NAME`, scope `all`, `_dev`·`_test` suffix
+  - 통째로 읽고, 한 단위로 편집하고, 1 MB보다 훨씬 작으면 문서 하나
+- 결정: 개체 단위로 읽거나 쓰는 dataset, 너무 큰 dataset은 parted
+  - `datasets` 문서는 header, `data`는 part manifest
+  - manifest는 part마다 key와 내용 파생 id
+  - part는 불변 `dataset_parts` 문서 하나, `_id`로 읽음
+- 결정: module별 DB 아닌 content DB 하나
+  - ui, app-config는 자기 DB 없음
+  - 이력 하나, cross-dataset 참조를 해석하는 곳 하나
+- 결정: 같은 종류 item 묶음은 배열을 담은 dataset 하나 (`map-layer-sets`)
+- 결정: SKKU 휴일은 `skku-rest-days` dataset, `bus_overrides` 문서 아님
+  - override는 service 하나의 정확한 날짜, `(serviceId, date)` unique
+  - 휴일은 공휴일과 같은 순위, override보다 아래
+- 결정: 저장한 dataset의 사본은 저장소에 없음
+  - commit 파일 없음, image 안 fallback 없음
+- 기각: poller의 hot collection이 있는 기존 bus DB
+  - hot collection과 편집 데이터 혼재
+- 기각: revision별 part id
+  - revision마다 모든 part 재기록
+- 기각: GridFS나 blob 하나
+  - table 하나만 읽거나 parse 불가
 
-### D1. Datasets are the source of truth
+### D2. identity는 코드에
 
-A dataset is one document `{ _id: <dataset>, revision, data, updatedAt, updatedBy }` in the `datasets` collection of the content database (`MONGO_CONTENT_DB_NAME`, scope `all`, with the usual `_dev` and `_test` suffixes); `data` is exactly what the server's schema parses. It stays one document while it is read whole, edited as one unit and well under 1 MB. A dataset read one entity at a time, written entity by entity, or too large becomes **parted**: its `datasets` document is the header, and its `data` a manifest naming each part by key and a content-derived id; each part is one immutable `dataset_parts` document, read by `_id`.
+- 결정: 코드가 분기하는 identity는 코드에 둠
+  - route id, service id, enum, UI label 번역, hash-locked notice contract 파일
+  - first-party origin과 그 소유자
+  - push는 origin 소유자와 일치 필수, 불일치 read는 log
+- 결정: dataset은 identity를 이름으로 참조하는 데이터만, identity 자체 금지
+- 결정: dataset별 경계
+  - mini app: registry는 `miniapps` dataset
+  - ui dataset의 mini app 참조는 push 대상 DB의 사본으로 해석
+  - subway: 노선, 역, 승강장과 그 이름·색·marker는 코드
+  - subway: 승강장 방향과 이웃 역은 `subway-topology`
+  - subway: 역 camera 지점은 `subway-station-coords`
+  - Jongno: route id는 코드
+  - Jongno: route 속성(색, icon, 갱신 주기, 좌석 수, 환승 노선)은 `jongro-route-attributes`
+  - bus lane: 전략과 운영 시간은 코드, 실행마다 추정 model을 정함
+  - bus lane: corridor geometry는 `bus-lane-corridor`
+  - 정류장: TOPIS pole id(`seoul-<arsId>`)는 읽을 때 Jongno registry에서 파생, 저장 안 함
+  - 정류장: 로컬 정류장, shuttle 순서, HSSC 노선 label과 정류장 id는 `bus-stops`
+  - HSSC 노선의 위치 수, upstream 이름 매칭, 회차는 코드
+  - HSSC poller가 그 값으로 버스 배치, `bus-stops` 노선은 위치 수와 일치
+  - HSSC route line: GPS로 잰 loop는 `hssc-route-line` (ADR 0018 D9)
+  - HSSC route line의 layer, 색, 이름은 코드
 
-One content database, not each module's: ui and app-config own no database, one history and one place resolve every cross-dataset reference, and a tool credential can be scoped to it alone. `bus_campus` was rejected: it holds the poller's hot collections.
+### D3. 도구만 writer
 
-- A family of like items is one dataset holding an array: every festival's layer set is one `map-layer-sets` (about 8 KB a festival, one or two a year; the catalog names datasets statically). Revisit when concurrent edits conflict.
-- SKKU's rest days are the `skku-rest-days` dataset, not `bus_overrides` documents: an override is one service's exact date, unique on `(serviceId, date)`, so a yearly rest day would be a document per year per service, and a rest day ranks with public holidays, below an override.
-- Rejected for parts: ids versioned by revision (every revision rewrites every part: 265 MB of timetables at 50 kept revisions), a part collection per dataset, and GridFS or one blob (no table read or parsed alone).
+- 결정: `npm run data`가 content DB의 유일한 writer
+  - server는 읽기만, admin API·app 편집 없음
+  - 기본 대상 `_dev`, `--prod`일 때만 production
+  - DB와 diff 출력, production 쓰기 전 확인
+  - 다른 대상에서 pull한 작업 파일 거부
+  - `MONGO_URL` 출력 없음
+- 결정: generator는 pull한 작업 폴더에 파일만 씀, MongoDB 직접 쓰기 금지
+  - 직접 쓰면 schema 재서술, 이력·낙관적 검사·production 확인 우회
+  - 직접 쓰면 `MONGO_URL`과 driver 필요
 
-Once a dataset is stored, the repository holds no copy of it: no committed file, no fallback in the image.
+### D4. 모든 version 보관, push는 기준 revision 명시
 
-### D2. Identities stay in code
+- 결정: push, rollback, copy마다 저장한 version을 `dataset_revisions`에 기록
+  - 최근 `RETAINED_REVISIONS`개 보관, 현재 revision은 prune 대상 아님
+  - 보관한 revision이 가리키는 part는 유지, rollback이 모든 part 복원
+  - rollback은 옛 data를 새 revision으로 저장, 이력 재작성 없음
+- 결정: push는 pull 시점 revision을 명시
+  - dataset이 그 revision일 때만 조건부 update 한 번
+  - 아니면 쓰기 없음, 현재 revision 보유자 보고
+  - dataset을 이력보다 먼저 씀, 이긴 쪽만 이력 기록
+  - 이력 없는 현재 revision을 본 run이 그 revision 먼저 기록
+- 기각: transaction
+  - round-trip 테스트의 standalone `mongod`에 replica set 필요
 
-What the code branches on stays in code: route ids, service ids, enums, the origins in `src/infra/origins.ts` (who owns each first-party origin included: a push must agree with it, and a read that does not is logged), UI-label translations and the hash-locked notices contract files. A dataset holds the data that names those identities, never the identities. Where the line falls, per dataset:
+### D5. 검증은 server의 compile된 코드, 참조는 dataset마다 선언
 
-- Mini apps: the registry is the `miniapps` dataset; the ui datasets reference it as a dataset, resolved against the copy in the database a push targets.
-- Subway: lines, stations and platforms with their names, colors and markers stay in code; platform directions and station neighbors are `subway-topology`, and each station's camera point is `subway-station-coords`.
-- Jongno: route ids stay in code; each route's attributes (color, icon, refresh interval, seat count, transfer lines) are `jongro-route-attributes`.
-- Bus lanes: the strategies and lane hours stay in code, since they decide which estimate model a run gets; the corridor geometry is `bus-lane-corridor`.
-- Stops: a Seoul TOPIS pole's id (`seoul-<arsId>`) is derived from the stored Jongno registry at read and never stored. The local stops, the shuttle sequences and the HSSC line's labels and stop ids are `bus-stops`. The HSSC line's position count, upstream name matching and turnaround stay in code, since the HSSC poller places buses by them, and the dataset's line must match the count.
-- HSSC route line: the loop measured from GPS, which the map draws, is `hssc-route-line`, apart from `bus-stops` ([ADR 0018, D9](0018-hssc-arrival-estimates.md)); it names no identity, and its layer, color and name stay in code.
+- 결정: 도구는 같은 checkout에서 먼저 build한 `dist` 위에서 실행
+  - server가 parse하는 zod schema와 같은 순수 `.rules` 함수로 push 검사
+  - 사본 검증기 금지
+- 결정: dataset catalog entry마다 선언
+  - schema, schema로 담을 수 없는 issue
+  - 참조하는 identity와 보유한 identity
+  - content DB 밖에서 검사에 읽는 collection
+  - 밖의 collection은 push 대상 환경에서만 읽음
+  - 예: `bus-stops` push는 그 환경의 `bus_schedules`를 읽어 순서와 시간표 대조
+- 결정: push는 선언한 검사 전부와 그 dataset을 참조하는 모든 저장 dataset의 참조 검사
+  - issue 하나면 거부
+- 결정: `check`는 저장 데이터에 같은 검사, 쓰기 없음
+- 결정: 도구 진입점은 `dist` 위의 CommonJS script
+- 기각: `src/`의 TypeScript 진입점
+  - 역할 파일 아님, `console`·`require()` 금지 위반, image에 포함
+- 기각: `tsx`, `ts-node`
+  - 새 의존성
+- 기각: `contracts:export`처럼 Jest 안에서 실행
+  - network guard가 원격 DB 거부
 
-### D3. The tool is the only writer
+### D6. read 계약
 
-`npm run data` is the only writer of the content database: the server only reads it, and no admin API or app edit writes it. The tool targets `_dev` unless `--prod` is given, prints the database and the diff and asks before a production write, refuses a working file pulled from the other target, and never prints `MONGO_URL`.
+- 결정: dataset의 모든 reader는 읽는 모든 role에서 같은 계약 (poller 포함)
+- 결정: 신선도 한도는 `DATASET_CACHE_TTL_MS`(60초) TTL의 cached loader
+  - `serveStale: "on-reload-failure"`
+  - DB가 응답하는 동안 모든 replica가 1분 안에 push 반영
+- 결정: 정상 read 뒤 reload 실패는 `DATASET_STALE_WINDOW_MS`(24시간) 동안 마지막 정상 값
+  - `cache.reload_failed` log
+  - 하루 지난 편집 데이터도 제공 가능, 503은 화면 전체 손실
+- 결정: 정상 값이 없으면 빈 값 아닌 unavailable
+  - dataset 없음, read 실패는 error body와 503, `Cache-Control` 없음
+  - 빈 값, commit된 값 제공 금지
+  - module 문서가 dataset 없는 응답을 정의하면 그 응답 제공, error log
+  - 예: `/map/config`는 festival layer set 없이 base map 제공
+- 결정: 잘못된 문서는 제공 안 함
+  - repository가 dataset schema로 parse
+  - 실패 문서는 revision, issue와 함께 error log
+  - window 안 마지막 정상 값 제공
+- 결정: 끊긴 참조는 제외
+  - 참조가 해석 안 되는 item은 빼고 revision마다 1회 log
+  - 나머지는 200으로 제공
+- 결정: 파생 cache는 한도를 지키거나 자기 한도 명시
+  - dataset 파생 cache는 dataset revision을 key로 사용
+  - 아니면 module 문서 Invariants에 더 긴 한도 명시
+  - cached ETag는 body가 쓰는 모든 dataset의 revision을 key로, 또는 body에서 계산
+  - 안 읽는 dataset의 push는 그 route ETag 불변
 
-A generator (`scripts/subway-timetable/convert.py`, `scripts/build-bus-lane-corridor.js`) writes files into a pulled working directory for the tool to push, never MongoDB: it would restate the schema, bypass the history, the optimistic check and the production confirmation, and need `MONGO_URL` and a driver.
+### D7. schema 강화나 identity 제거 전 `check --prod`
 
-### D4. Every version is kept, and a push is based on one
+- 결정: dataset schema를 조이거나 dataset이 참조할 identity를 지우는 변경은 merge 전 검사
+  - 새 checkout에서 `npm run data -- check --prod`
+  - issue가 나오면 고친 dataset을 먼저 push
+- 근거: 배포가 모든 replica를 빈 cache로 재시작, stale window가 새 코드가 거부한 schema를 못 덮음
+- 감수: 수동 검사
 
-Every push, rollback and copy records the stored version in `dataset_revisions`; a bounded number of recent revisions is kept (`RETAINED_REVISIONS`, `scripts/lib/datasets/store.js`) and the current one is never pruned. A part is kept while a retained revision names it, so a rollback finds every part it restores. A rollback stores an earlier revision's data as a new revision; history is never rewritten.
+### D8. 코드에 남는 것
 
-A push names the revision it was pulled at and is stored only if the dataset is still there, in one conditional update; otherwise it writes nothing and reports who holds the current revision. There is no transaction (it would need a replica set in the round-trip tests, which run a standalone `mongod`): the dataset is written before its history entry, so only the winner writes history, and a run that finds the current revision without an entry records it first.
-
-### D5. Validation is the server's compiled code; references are declared per dataset
-
-The tool runs over `dist/`, built from the same checkout first, so a push is checked by the zod schema the server's repository parses with and by the same pure `.rules` functions, never by a copy. Each dataset's catalog entry (`scripts/lib/datasets/catalog.js`) declares its schema, the issues a schema cannot hold, the identities it references and those it holds, and any collection outside the content database its check reads (read from the environment the push targets, never the other: a `bus-stops` push reads that environment's `bus_schedules`, so a sequence and its timetable agree). A push runs all of it, plus the incoming references of every stored dataset that names it, and refuses on any issue. `check` runs the same checks on stored data and writes nothing.
-
-The tool is a CommonJS entry, `scripts/data.js`, over `dist/`. Rejected: a TypeScript entry in `src/` (not a role file, breaks the `console` and `require()` bans, ships in the image); a separate `tools/` TypeScript project; `tsx` or `ts-node` (a new dependency); running it inside Jest like `contracts:export` (the network guard refuses Atlas).
-
-### D6. The read contract
-
-Every reader of a dataset, in every role that reads it (pollers included, such as the shuttle ETA and subway pollers), keeps the same contract (`src/shared/dataset.constants.ts`):
-
-- **A bound on freshness.** A cached loader with a 60-second TTL and `serveStale: "on-reload-failure"`, so every replica serves a push within a minute while the database answers.
-- **A stale window.** After a good read, a failed reload serves the last good value for 24 hours and logs `cache.reload_failed`: editorial data a day old is still correct to serve, and a 503 costs the screen.
-- **Unavailable, not empty.** With no good value, a missing dataset or a failed read answers 503 with an error body and no `Cache-Control`, never an empty or committed value. A dataset whose module doc documents an answer that serves without it may serve that answer instead, and logs the unavailable dataset at error: `/map/config` serves the base map without the festival layer sets; `/bus/config` and the ui transit routes serve without the Jongno groups, while a Jongno group's own route answers 503; the subway arrivals route serves a station with `coords: null`.
-- **A bad document is not served.** The repository parses the stored document with the dataset's schema; one that fails is logged at error with its revision and issues, and the last good value within its window serves.
-- **A dangling reference is left out.** An item whose reference no longer resolves is dropped and logged once per revision, and the rest serves with 200.
-- **A derived cache keeps the bound or states its own.** A cache of something derived from a dataset is keyed by the dataset's revision, or states its own longer bound in its module doc's Invariants. A cached ETag is keyed by the revision of every dataset its body is built from, or computed from the body, so a push to a dataset the route does not read leaves it alone.
-
-### D7. `check --prod` before a schema change or a removed identity
-
-A deploy restarts every replica with an empty cache, so the stale window does not cover a schema the new code rejects. Before merging a change that tightens a dataset's schema or removes an identity a dataset may reference, run `npm run data -- check --prod` from the new checkout, and push a fixed dataset first if it reports an issue.
-
-### D8. What stays in code
-
-Code holds the identities of D2, the schemas, rules and readers, the response shapes (`.wire`), and data another repository writes, whose writer owns its shape ([ADR 0010](0010-server-architecture.md) D13). Data a poller writes from an upstream stays the poller's (ADR 0012 D1).
-
-## Consequences
-
-- **An edit needs no deploy and cannot fail a boot.** A bad edit is refused at push; a document that slips past serves the last good value or answers 503 on its own route, and other routes keep serving.
-- A committed config file still fails the boot (ADR 0010 D5); a dataset is validated at push and parsed at read instead, and needs no equivalence spec (ADR 0010 D13).
-- **A schema change can strand stored data.** D7's check is manual. **Open:** running it inside the deploy.
-- **Database reads grow by one `findOne` per dataset per replica per minute** while the dataset's route is requested.
-- **Poller memory is read over hours.** Its `docker stats` figure is dominated by each tick's garbage (about 45 MB allocated per tick): compare the minimum `anon` of its cgroup's `memory.stat` over hours, never one reading.
+- 결정: 코드에 남는 것
+  - D2의 identity
+  - schema, rules, reader
+  - response shape (`.wire`)
+  - 다른 저장소가 쓰는 데이터, shape는 writer 소유 (ADR 0010 D13)
+  - poller가 upstream에서 가져와 쓰는 데이터는 poller 소유 (ADR 0012 D1)

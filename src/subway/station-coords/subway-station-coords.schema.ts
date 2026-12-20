@@ -3,7 +3,6 @@ import type { LatLng } from "../../shared/lat-lng.types";
 import type { StoredStationCoords } from "./subway-station-coords.document";
 import type { SubwayStationCoordsData } from "./subway-station-coords.types";
 
-// WHY: South Korea, generously: a swapped lat and lng lands far outside it.
 const isInSouthKorea = ({ lat, lng }: LatLng): boolean => lat >= 33 && lat <= 39 && lng >= 124 && lng <= 132;
 
 const stationPoint = z

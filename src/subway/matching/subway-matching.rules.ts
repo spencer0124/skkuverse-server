@@ -15,8 +15,6 @@ export function toOneDirectionDestinations(trains: readonly Pick<ScheduledTrain,
   return new Map([...directionByDestination].filter((entry): entry is [string, SubwayDirection] => entry[1] !== null));
 }
 
-// WHY: read as the estimate reads a state against a stop (subway-estimate.rules.ts), so a matched run's delay is
-// the delay the estimate then computes for the train.
 function toScheduledAt(stop: ScheduledStop, state: TrainState): Date | null {
   if (state === "departed") return stop.departureAt;
   if (stop.arrivalAt === null || state === "arrived") return stop.arrivalAt;
@@ -29,8 +27,6 @@ function toRunDelaySec(run: ScheduledTrain, event: TrainEvent): number | null {
   return scheduledAt === null ? null : (event.stateChangedAt.getTime() - scheduledAt.getTime()) / SECOND_MS;
 }
 
-// WHY: no run overtakes another on a line matched to runs, so two runs of a direction keep their order
-// at the first stop both call at.
 function isRunBefore(earlier: ScheduledTrain, later: ScheduledTrain): boolean {
   for (const stop of earlier.stops) {
     const laterStop = later.stops.find((candidate) => candidate.platformId === stop.platformId);

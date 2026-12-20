@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
  * Put the bus_overrides `$jsonSchema` validator on bus_campus.bus_overrides, so
- * MongoDB refuses an override the server would drop at read time. The schema is
- * scripts/lib/bus-overrides-validator.js, pinned to the server's busOverrideDoc
- * by __tests__/nest/bus/bus-overrides-validator.test.ts.
+ * MongoDB refuses an override the server would drop at read time.
  *
  * Usage:
  *   node scripts/apply-bus-overrides-validator.js                 # dry run on bus_campus_dev
@@ -14,8 +12,7 @@
  * A dry run is the default: it prints the validator the collection has now and
  * every stored document the new one would refuse. --apply refuses to run while
  * any stored document fails, because `validationLevel: "strict"` would then
- * block every later update of that document; fix or delete it first. Flags
- * follow scripts/set-campus-schedule.js (--prod, never NODE_ENV).
+ * block every later update of that document; fix or delete it first.
  *
  * Idempotent: collMod replaces the validator, and a rerun reads back the same.
  * Undo: `db.runCommand({ collMod: "bus_overrides", validator: {}, validationLevel: "off" })`.
@@ -40,7 +37,6 @@ function parseArgs(argv) {
   return args;
 }
 
-/** Same suffixing as scripts/seed-eskara-2026-noservice.js resolveDbName. */
 function resolveDbName(isProd) {
   const base = process.env.MONGO_DB_NAME_BUS_CAMPUS;
   if (!base) throw new Error("MONGO_DB_NAME_BUS_CAMPUS not set in .env");

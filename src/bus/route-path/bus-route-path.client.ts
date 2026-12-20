@@ -12,7 +12,6 @@ import type { FetchedRoutePath } from "./bus-route-path.types";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// QUIRK(topis): "0" is data; "4" (no result) is no answer for a route that exists, so it fails like any other code.
 const DATA_HEADER_CD = "0";
 
 type RouteInfoOperation = "getRoutePath" | "getStaionByRoute";
@@ -27,7 +26,7 @@ export class BusRoutePathClient {
     return toFetchedRoutePath(points, stations);
   }
 
-  // QUIRK(topis): the key is stored URL-encoded and goes into the URL as it is: axios `params` would encode it again.
+  // The key is stored URL-encoded and goes into the URL as it is: axios `params` would encode it again.
   private async fetchRows<TRow extends z.ZodType>(operation: RouteInfoOperation, busRouteId: string, row: TRow): Promise<Array<z.output<TRow>>> {
     const what = `${operation} ${busRouteId}`;
     const url = `${SEOUL_BUS_API_URL}/busRouteInfo/${operation}?serviceKey=${config.api.seoulBusServiceKey}&busRouteId=${busRouteId}&resultType=json`;
@@ -44,7 +43,7 @@ export class BusRoutePathClient {
     });
   }
 
-  // WHY: an axios error carries the request URL, and so the key, wherever it is serialized; this one carries what failed.
+  // An axios error carries the request URL, and so the key, wherever it is serialized; this one carries what failed.
   private async fetchBody(url: string, what: string): Promise<unknown> {
     const answer = await axios.get<unknown>(url, { timeout: REQUEST_TIMEOUT_MS }).then(({ data }) => ({ body: data }), toTopisAnswer);
     const failure = toTopisFailure(answer);

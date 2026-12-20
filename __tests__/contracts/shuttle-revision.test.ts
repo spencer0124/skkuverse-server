@@ -1,24 +1,3 @@
-/**
- * The server's zod mirror of the crawler's published term version (src/bus/shuttle-facts/bus-shuttle-facts.schema.ts)
- * against the vendored JSON Schema (contracts/consumed/shuttle-revision.schema.json).
- *
- * Each document is judged twice, by the vendored schema through Ajv and by the mirror, and the two verdicts must match:
- * the three term versions the route tests serve (built through the crawler's own models and migration), hand-written
- * ones for each shape the schema allows (a rollback, terms with and without dates, each nullable field null and set,
- * empty lists), each enum value the vendored schema lists, a copy missing each required key the mirror reads, and one
- * break of each rule the schema states. What the mirror accepts it hands over whole: the subject, the term, the version
- * and the facts. A value or a required key the crawler adds, or a key it renames, turns a verdict here. Ajv runs
- * without format checks, which it would refuse to compile; the date pattern still runs, and `publishedAt` is bookkeeping.
- *
- * Four differences are deliberate, and pinned below so a move on either side shows:
- *   - an unknown key: the schema refuses it, the mirror strips it, as every reader of a crawler record does;
- *   - the bookkeeping keys (`_id`, `contentHash`, `source`, `changeId`, `origin`, `rollbackOf`, `publishedAt`): the
- *     schema requires them, the mirror never reads them;
- *   - a weekday in two patterns of one timetable, or a service listed twice in one term, either of which would give
- *     a date two timetables;
- *   - dates that end before they start, and a day no calendar has: the schema lets both through, the crawler's audit
- *     holds them, and the mirror refuses them.
- */
 import Ajv2020 from "ajv/dist/2020";
 import fs from "fs";
 import path from "path";
@@ -37,7 +16,6 @@ const without = (record: Json, key: string): Json => Object.fromEntries(Object.e
 const BOOKKEEPING = ["_id", "contentHash", "source", "changeId", "origin", "rollbackOf", "publishedAt"];
 const read = ({ subject, term, version, facts }: Json): Json => ({ subject, term, version, facts });
 
-/** The campus second semester with `edit` applied to a copy. */
 const campusWith = (edit: (doc: Json) => void): Json => {
   const doc = copy(CAMPUS);
   edit(doc);
@@ -60,6 +38,8 @@ const WRITTEN: Array<[string, Json]> = [
   ["a term with dates", withDates({ start: "2026-10-19", end: "2026-12-18" })],
   ["a term with dates of one day", withDates({ start: "2026-12-18", end: "2026-12-18" })],
   ["a service with no fare, a boarding place per route type and stated hours", withService({ fare: null, boarding: [{ routeType: "regular", place: "600주년기념관 앞" }], hours: [{ label: "평일", text: "07:00~18:15" }] })],
+  ["a service with hours lines", withService({ hours: ["평일/토요일 07:00 ~ 19:00", "※ (학기중) 07:00 ~ 23:00"] })],
+  ["a service whose hours mix both shapes", withService({ hours: [{ label: "평일", text: "07:00~18:15" }, "※ (학기중) 07:00 ~ 23:00"] })],
   ["a run with notes, a skipped stop and two buses", withRun({ notes: "양재역 07:45", stopTimes: ["07:40", null, "08:45"], busCount: 2 })],
   ["a pattern with no run", withPattern({ runs: [] })],
   ["a version with no source", { ...copy(CAMPUS), source: null }],
@@ -76,7 +56,7 @@ const REQUIRED_KEYS: Array<[string, Json]> = [
   ...(schemaAt("$defs", "TermFacts").required as string[]).map((key): [string, Json] => [`facts with no ${key}`, campusWith((doc) => delete doc.facts[key])]),
   ...(schemaAt("$defs", "Service").required as string[]).map((key): [string, Json] => [`a service with no ${key}`, campusWith((doc) => delete doc.facts.services[0][key])]),
   ...(schemaAt("$defs", "Boarding").required as string[]).map((key): [string, Json] => [`a boarding place with no ${key}`, campusWith((doc) => delete doc.facts.services[0].boarding[0][key])]),
-  ...(schemaAt("$defs", "Hours").required as string[]).map((key): [string, Json] => [`hours with no ${key}`, withService({ hours: [without({ label: "평일", text: "07:00~18:15" }, key)] })]),
+  ...(schemaAt("$defs", "StoredHours").required as string[]).map((key): [string, Json] => [`stored hours with no ${key}`, withService({ hours: [without({ label: "평일", text: "07:00~18:15" }, key)] })]),
   ...(schemaAt("$defs", "AcademicPeriod").required as string[]).map((key): [string, Json] => [`a term with no ${key}`, withTerm(without({ year: 2026, kind: "summer" }, key))]),
   ...(schemaAt("$defs", "Dates").required as string[]).map((key): [string, Json] => [`dates with no ${key}`, withDates(without({ start: "2026-10-19", end: "2026-12-18" }, key))]),
   ...(schemaAt("$defs", "DayPattern").required as string[]).map((key): [string, Json] => [`a pattern with no ${key}`, campusWith((doc) => delete doc.facts.services[0].timetable[0][key])]),
@@ -102,54 +82,47 @@ const BROKEN_RULES: Array<[string, Json]> = [
   ["a fare that is not text", withService({ fare: 0 })],
   ["a boarding place stored as null", campusWith((doc) => (doc.facts.services[0].boarding[0].place = null))],
   ["a title that is not text", campusWith((doc) => (doc.facts.title = 3))],
+  ["an hours line that is not text", withService({ hours: [7] })],
+  ["an hours entry that is null", withService({ hours: [null] })],
+  ["stored hours whose text is not text", withService({ hours: [{ label: "평일", text: 7 }] })],
   ["facts stored as null", { ...copy(CAMPUS), facts: null }],
   ["services that are not a list", campusWith((doc) => (doc.facts.services = {}))],
 ];
 
 describe("the term version mirror accepts what the vendored schema accepts", () => {
   it.each([...WRITTEN, ...EVERY_VALUE])("accepts %s and hands it over whole", (_name, doc) => {
-    // Arrange
     const stored = copy(doc);
 
-    // Act
     const parsed = storedTermVersion.safeParse(stored);
 
-    // Assert
     expect(schemaAccepts(stored)).toBe(true);
     expect(parsed.success && parsed.data).toEqual(read(stored));
   });
 
   it("has a run of each fixture term version to judge", () => {
-    // Act & Assert
     expect([RUN().time, COMMUTE.facts.dates.start, SUMMER.facts.dates]).toEqual(["07:00", "2026-10-19", null]);
   });
 });
 
 describe("the term version mirror refuses what the vendored schema refuses", () => {
   it.each([...REQUIRED_KEYS, ...BROKEN_RULES])("refuses %s", (_name, doc) => {
-    // Act & Assert
     expect([schemaAccepts(doc), mirrorAccepts(doc)]).toEqual([false, false]);
   });
 });
 
 describe("the term version mirror departs from the vendored schema only where it means to", () => {
   it("strips a key it does not know, which the schema refuses", () => {
-    // Arrange
     const doc = withRun({ confidence: 0.9 });
 
-    // Act
     const parsed = storedTermVersion.parse(doc);
 
-    // Assert
     expect(schemaAccepts(doc)).toBe(false);
     expect(parsed.facts.services[0]!.timetable[0]!.runs[0]).not.toHaveProperty("confidence");
   });
 
   it.each(BOOKKEEPING)("reads a version with no %s, which the schema requires and the reader never uses", (key) => {
-    // Arrange
     const doc = without(copy(CAMPUS), key);
 
-    // Act & Assert
     expect([schemaAccepts(doc), mirrorAccepts(doc)]).toEqual([false, true]);
   });
 
@@ -159,7 +132,6 @@ describe("the term version mirror departs from the vendored schema only where it
     ["dates that end before they start", withDates({ start: "2026-12-18", end: "2026-10-19" })],
     ["a day no calendar has", withDates({ start: "2026-02-30", end: "2026-03-31" })],
   ])("refuses %s, which the schema lets through", (_name, doc) => {
-    // Act & Assert
     expect([schemaAccepts(doc), mirrorAccepts(doc)]).toEqual([true, false]);
   });
 });

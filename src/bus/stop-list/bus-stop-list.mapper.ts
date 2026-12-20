@@ -16,7 +16,6 @@ interface StopLines {
 const toLocalized = (textIn: (lang: SupportedLang) => string): LocalizedText => ({ ko: textIn("ko"), en: textIn("en"), zh: textIn("zh") });
 const toLocalizedLabel = (key: string): LocalizedText => toLocalized((lang) => t(key, lang));
 
-// WHY: the stop page's own rules in each language, so a listed station heads where its page says.
 function toHsscTowards({ hsscLine, catalogStops }: StopLines, stationIndex: number): LocalizedText | null {
   const towardsIn = (lang: SupportedLang): string | null => toTowards(toCatalogNamedLine(hsscLine, catalogStops, lang), stationIndex);
   const ko = towardsIn("ko");
@@ -43,7 +42,6 @@ function toPoleNames({ id, poles: [pole] }: LocatedStop): LocalizedText {
   return toLocalized(() => pole.stationName);
 }
 
-/** WHY: `names` are a local stop's config record names, one per language; a TOPIS pole has none and is its stored Korean name. */
 export function toListedStop(stop: LocatedStop, names: LocalizedText | null, lines: StopLines): ListedStop {
   const arsIds = stop.localStop ? stop.localStop.arsIds : stop.poles.flatMap((pole) => pole.arsId ?? []);
   return {

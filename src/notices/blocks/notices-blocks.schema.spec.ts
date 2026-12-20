@@ -1,13 +1,3 @@
-/**
- * storedBrief, storedAudience and storedRefs: the server's readers of the `brief`, `audience` and `refs` the crawler
- * stores on a notice (umbrella ADR 0012 D7), each as its stage returns it with its evidence.
- *
- * The hand-written blocks in fixtures/notice-blocks.stored.json parse to what was stored less the evidence: a bullet's
- * quotes, kind and question number, the title's question, the scored candidates, an audience quote, a run record, and
- * any field a later stage adds. A copy missing any declared key, a value outside a vocabulary, a version that is not
- * the brief's current one, a fourth bullet and the retired pipeline's brief do not parse. Empty lists parse: the
- * service decides they show nothing.
- */
 import fs from "fs";
 import path from "path";
 import { storedAudience, storedBrief, storedRefs } from "./notices-blocks.schema";
@@ -19,10 +9,8 @@ const without = (stored: Stored, key: string): Stored => Object.fromEntries(Obje
 
 describe("storedBrief", () => {
   it("parses the stored brief to its language, its bullet texts and its version, and strips the evidence", () => {
-    // Act
     const parsed = storedBrief.parse(FIXTURE.brief);
 
-    // Assert
     expect(parsed).toEqual({
       language: "ko",
       bullets: [
@@ -35,7 +23,6 @@ describe("storedBrief", () => {
   });
 
   it.each(["language", "bullets", "version"])("refuses a brief with no %s", (key) => {
-    // Act & Assert
     expect(storedBrief.safeParse(without(FIXTURE.brief, key)).success).toBe(false);
   });
 
@@ -50,35 +37,28 @@ describe("storedBrief", () => {
     ["a version that only begins with brief-2", { version: "brief-20" }],
     ["a freeze key as its version", { version: "9f2c41b07a3de6185c04" }],
   ])("refuses %s", (_case, patch) => {
-    // Act & Assert
     expect(storedBrief.safeParse({ ...FIXTURE.brief, ...patch }).success).toBe(false);
   });
 
   it.each(["brief-2", "brief-2.1"])("parses the version %s", (version) => {
-    // Act & Assert
     expect(storedBrief.safeParse({ ...FIXTURE.brief, version }).success).toBe(true);
   });
 
   it("refuses the brief of the retired pipeline", () => {
-    // Act & Assert
     expect(storedBrief.safeParse(FIXTURE.retiredBrief).success).toBe(false);
   });
 
   it("parses an empty bullet list", () => {
-    // Act
     const parsed = storedBrief.safeParse({ ...FIXTURE.brief, bullets: [] });
 
-    // Assert
     expect(parsed.success && parsed.data.bullets).toEqual([]);
   });
 });
 
 describe("storedAudience", () => {
   it("parses the stored audience to its values, and strips each quote and the run record", () => {
-    // Act
     const parsed = storedAudience.parse(FIXTURE.audience);
 
-    // Assert
     expect(parsed).toEqual({
       level: { include: [{ value: "grad" }] },
       status: { include: [{ value: "enrolled" }, { value: "enrolled" }], exclude: [{ value: "completed" }, { value: "leave" }] },
@@ -87,7 +67,6 @@ describe("storedAudience", () => {
   });
 
   it.each(["level", "status", "version"])("refuses an audience with no %s", (key) => {
-    // Act & Assert
     expect(storedAudience.safeParse(without(FIXTURE.audience, key)).success).toBe(false);
   });
 
@@ -98,27 +77,22 @@ describe("storedAudience", () => {
     ["a level that is a bare string", { level: { include: ["grad"] } }],
     ["an empty version", { version: "" }],
   ])("refuses %s", (_case, patch) => {
-    // Act & Assert
     expect(storedAudience.safeParse({ ...FIXTURE.audience, ...patch }).success).toBe(false);
   });
 
   it.each(["undergrad", "grad"])("parses the level %s", (value) => {
-    // Act & Assert
     expect(storedAudience.safeParse({ ...FIXTURE.audience, level: { include: [{ value }] } }).success).toBe(true);
   });
 
   it.each(["enrolled", "leave", "expected_graduate", "completed", "research_registered", "alumni"])("parses the status %s", (value) => {
-    // Act & Assert
     expect(storedAudience.safeParse({ ...FIXTURE.audience, status: { include: [{ value }], exclude: [{ value }] } }).success).toBe(true);
   });
 });
 
 describe("storedAudience, audience-2", () => {
   it("parses an audience-2 block, ignoring the levels it excludes with the rest of the evidence", () => {
-    // Act
     const parsed = storedAudience.parse(FIXTURE.audience2);
 
-    // Assert
     expect(parsed).toEqual({
       level: { include: [{ value: "grad" }] },
       status: { include: [{ value: "enrolled" }], exclude: [{ value: "leave" }] },
@@ -130,17 +104,14 @@ describe("storedAudience, audience-2", () => {
     ["an excluded level outside the vocabulary", { include: [{ value: "grad", quote: "q" }], exclude: [{ value: "postdoc", quote: "q" }] }],
     ["an excluded level list that is null", { include: [], exclude: null }],
   ])("parses a block with %s, since an excluded level is never read", (_case, level) => {
-    // Act & Assert
     expect(storedAudience.safeParse({ ...FIXTURE.audience2, level }).success).toBe(true);
   });
 });
 
 describe("storedRefs", () => {
   it("parses the stored refs to links with their domain and the bare values of the contacts", () => {
-    // Act
     const parsed = storedRefs.parse(FIXTURE.refs);
 
-    // Assert
     expect(parsed).toEqual({
       links: [{ url: "www.example-department.skku.edu/apply", domain: "example-department.skku.edu" }],
       phones: [{ value: "02-740-1722" }, { value: "02-740-1729" }],
@@ -153,16 +124,13 @@ describe("storedRefs", () => {
     ["refs-2", () => FIXTURE.refs, "www.example-department.skku.edu/apply"],
     ["refs-3", () => FIXTURE.refs3, "https://www.example-department.skku.edu/apply"],
   ])("parses a %s block alike, a link as stored", (version, stored, firstUrl) => {
-    // Act
     const parsed = storedRefs.parse(stored());
 
-    // Assert
     expect(parsed.version).toBe(version);
     expect(parsed.links[0]).toEqual({ url: firstUrl, domain: "example-department.skku.edu" });
   });
 
   it("strips a purpose, an owner, a source line and any field a later study adds", () => {
-    // Arrange
     const stored = {
       links: [{ url: "https://skku.edu", domain: "skku.edu", title: "t" }],
       phones: [{ value: "02-740-1722", purpose: "inquiry", owner: "대학원팀", line: "문의: 대학원팀(02-740-1722)" }],
@@ -171,15 +139,12 @@ describe("storedRefs", () => {
       study: { hits: 3 },
     };
 
-    // Act
     const parsed = storedRefs.parse(stored);
 
-    // Assert
     expect(parsed).toEqual({ links: [{ url: "https://skku.edu", domain: "skku.edu" }], phones: [{ value: "02-740-1722" }], emails: [], version: "refs-2" });
   });
 
   it.each(["links", "phones", "emails", "version"])("refuses refs with no %s", (key) => {
-    // Act & Assert
     expect(storedRefs.safeParse(without(FIXTURE.refs, key)).success).toBe(false);
   });
 
@@ -190,7 +155,6 @@ describe("storedRefs", () => {
     ["a contact that is a bare string", { emails: ["grad@example.skku.edu"] }],
     ["a null phone list", { phones: null }],
   ])("refuses %s", (_case, patch) => {
-    // Act & Assert
     expect(storedRefs.safeParse({ ...FIXTURE.refs, ...patch }).success).toBe(false);
   });
 });

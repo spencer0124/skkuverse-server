@@ -15,13 +15,13 @@ audience: internal
 
 Health owns no data and serves no app screen. It answers the probes that decide whether a container is up and whether a deploy may move on, so its status code is its whole contract.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| The container healthcheck in `docker-compose.yml` | — | A probe of each api container (the poller binds no port and has none) | `GET /health/ready` |
-| The rolling deploy, run outside this repository | — | A wait on each api replica before the next restarts | `GET /health/ready` |
-| Other probes, run outside this repository | — | A check of the status code | `GET /health/ready` |
-| MongoDB | — | A ping | `ping` in `src/infra/db.ts` |
-| The poller registry | — | Whether the pollers have started | `PollerRegistryService.isReady` |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| The container healthcheck in `docker-compose.yml` | A probe of each api container (the poller binds no port and has none) | `GET /health/ready` |
+| The rolling deploy, run outside this repository | A wait on each api replica before the next restarts | `GET /health/ready` |
+| Other probes, run outside this repository | A check of the status code | `GET /health/ready` |
+| MongoDB | A ping | `ping` in `src/infra/db.ts` |
+| The poller registry | Whether the pollers have started | `PollerRegistryService.isReady` |
 
 ## Glossary
 

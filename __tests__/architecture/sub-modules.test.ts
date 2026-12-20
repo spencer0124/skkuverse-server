@@ -1,18 +1,3 @@
-/**
- * Inside a feature, dependencies point from a sub-module to its parent
- * (ADR 0010, D3):
- *
- *   - a child imports anything of its ancestors (their module, providers,
- *     documents, types, rules, mappers, schemas);
- *   - a parent never imports a child: `app.module.ts` registers sub-modules;
- *   - siblings and cousins meet only through a `.module` or `.service`, or
- *     `import type`.
- *
- * A spec follows its subject's direction too, in the module scopes: a root
- * spec that imports a child is testing the child, so it moves to the child's
- * folder. JSON assets are not checked. Imports that leave the feature are the ESLint feature boundaries'
- * job.
- */
 import path from "path";
 import { importsOf, isSharedLayer, parseSource, resolveRelative } from "../helpers/architecture/ast";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";
@@ -20,7 +5,6 @@ import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
 
-/** The relative specifiers a file names, in any form `importsOf` reads, with whether each binding is a type. */
 function relativeImports(file: string, source: string): Array<{ spec: string; typeOnly: boolean }> {
   return importsOf(parseSource(file, source))
     .filter((i) => i.specifier.startsWith("."))
@@ -29,10 +13,6 @@ function relativeImports(file: string, source: string): Array<{ spec: string; ty
 
 const feature = (file: string) => file.split("/")[1]!;
 
-/**
- * `<importer> → <target>` for each import inside a feature that breaks the child → parent direction.
- * A spec is checked only when `scopes` (the module scopes) hold it.
- */
 export function subModuleViolations(file: string, source: string, scopes: readonly string[] = []): string[] {
   const isUncheckedSpec = file.endsWith(".spec.ts") && !scopes.some((scope) => inScope(file, scope));
   if (isUncheckedSpec || isSharedLayer(feature(file))) return [];
@@ -52,7 +32,7 @@ export function subModuleViolations(file: string, source: string, scopes: readon
   return [...new Set(out)];
 }
 
-describe("sub-module direction rule applies as specified", () => {
+describe("ADR 0010 D3: sub-module direction rule applies as specified", () => {
   it("lets a child import its ancestors, and siblings meet through a module, a service or a type", () => {
     const file = "src/building/search/building-search.service.ts";
     const source = [
@@ -94,21 +74,16 @@ describe("sub-module direction rule applies as specified", () => {
     ["a dynamic import", 'const load = () => import("./sync/building-sync.module");'],
     ["a side-effect import", 'import "./sync/building-sync.module";'],
   ])("rejects a parent reaching its child through %s", (_case, source) => {
-    // Arrange
     const file = "src/building/building.service.ts";
 
-    // Act
     const violations = subModuleViolations(file, source);
 
-    // Assert
     expect(violations).toHaveLength(1);
   });
 
   it("checks a spec in a scope as its subject, and leaves other specs alone", () => {
-    // Arrange
     const source = 'import { x } from "./sync/building-sync.mapper";\nimport { BuildingService } from "./building.service";';
 
-    // Act & Assert
     expect(subModuleViolations("src/building/building.service.spec.ts", source, ["src/building/"])).toEqual([
       "src/building/building.service.spec.ts → src/building/sync/building-sync.mapper",
     ]);
@@ -122,7 +97,7 @@ describe("sub-module direction rule applies as specified", () => {
   });
 });
 
-describe("sub-modules", () => {
+describe("ADR 0010 D3: sub-modules", () => {
   it("depend on their parents, never the reverse, and meet siblings through providers or types", () => {
     const specs = filesUnder("src").filter((f) => f.endsWith(".spec.ts"));
     expectAllowlisted(

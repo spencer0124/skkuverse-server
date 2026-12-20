@@ -21,8 +21,6 @@ export function toProgressOrdinal(route: readonly string[], event: Pick<TrainEve
   return stationIndex < 0 ? null : toOrdinal(stationIndex, event.state);
 }
 
-// WHY: a train seen at a station its row passes has left its last stop before it, at the latest then, so it never replaces
-// a stop event; before its first stop or its stop at the served station it stays there, as that stop may be an express run back.
 function toStopProgress(tick: TrackingTick, route: readonly string[], event: TrainEvent): TrainProgress | null {
   const stopPlatformIds = tick.stopPlatformIdsByTrainNo.get(event.trainNo);
   const stationIndex = route.indexOf(event.platformId);
@@ -36,7 +34,6 @@ function toStopProgress(tick: TrackingTick, route: readonly string[], event: Tra
   return { platformId: lastStopId, state: "departed", at, ordinal: toOrdinal(route.indexOf(lastStopId), "departed") };
 }
 
-// WHY: every operator numbers up trains even, down odd (all of subway-timetables); a one-direction destination decides first.
 export function toDirection(
   train: Pick<TrainEvent, "trainNo" | "destination">,
   directionByDestination: ReadonlyMap<string, SubwayDirection>,

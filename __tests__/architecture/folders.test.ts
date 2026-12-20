@@ -1,35 +1,3 @@
-/**
- * A folder below a top-level src/ folder is one of three things (ADR 0010, D3):
- *
- *   - a Nest sub-module: it holds its own `*.module.ts`;
- *   - a static-asset folder: it holds JSON files only (read by a sibling
- *     `*.config.ts`);
- *   - the perimeter's LocalDev implementation set, `src/perimeter/local-dev/`
- *     (ADR 0023, D4).
- *
- * Layer folders (`controllers/`) and grab-bag folders are none of these.
- *
- * A top-level src/ folder is a shared role (SHARED_ROLES) or a feature that
- * holds `<name>/<name>.module.ts`, so a new folder is either a module or a
- * decision to add a shared role here.
- *
- * A module folder holds at most one file per role, and every role file is
- * named after the folder's module: `src/building/building.service.ts`,
- * `src/building/sync/building-sync.service.ts`. A flow that needs a second
- * repository, mapper or controller becomes a sub-module, whatever its size; a
- * sub-module's name starts with its feature's (`building-sync`).
- *
- * A module folder that has a sub-module keeps no flow of its own: no
- * controller and no poller at its root. Its first flow is a sub-module too
- * (`src/building/catalog/`), and the root keeps the module file and the code
- * its flows share, so every flow of a split module has the same shape.
- *
- * In the explorer, a split root's shared files fold under its module file:
- * `.vscode/settings.json` holds one literal key per split root,
- * `"<base>.module.ts": "<base>.*, *.json"`, and no literal key for any other
- * module (a `*` pattern cannot tell `building.module.ts` from
- * `building-search.module.ts`).
- */
 import fs from "fs";
 import path from "path";
 import { isSharedLayer } from "../helpers/architecture/ast";
@@ -38,7 +6,6 @@ import { ROOT, expectAllowlisted } from "../helpers/architecture/ratchet";
 import { dirsUnder, filesUnder } from "../helpers/architecture/tree";
 
 
-/** `src/<name>/` for each top-level folder that is neither a shared role nor a feature module. */
 export function topLevelViolations(files: readonly string[]): string[] {
   const top = [...new Set(files.map((f) => f.split("/")).filter((p) => p.length > 2).map((p) => p[1]!))];
   return top
@@ -47,7 +14,6 @@ export function topLevelViolations(files: readonly string[]): string[] {
     .sort();
 }
 
-/** The perimeter's implementation set in this repository, which the registry constructs (ADR 0023, D4). */
 const PERIMETER_IMPLEMENTATIONS = new Set(["src/perimeter/local-dev"]);
 
 export function folderViolation(dir: string, filesBelow: readonly string[]): boolean {
@@ -58,11 +24,6 @@ export function folderViolation(dir: string, filesBelow: readonly string[]): boo
   return !jsonOnly;
 }
 
-/**
- * `<dir>/: <role>` for a role a module folder holds twice, and `<file>: base`
- * for a role file not named after the folder's module (or a sub-module not
- * named after its feature). Specs, generated files and JSON do not count.
- */
 export function folderRoleViolations(files: readonly string[]): string[] {
   const byDir = new Map<string, string[]>();
   for (const file of files) {
@@ -92,7 +53,6 @@ export function folderRoleViolations(files: readonly string[]): string[] {
   return out.sort();
 }
 
-/** The module files of feature folders that have a direct sub-module: the split roots (`src/app.module.ts` is not one). */
 export function splitRootModules(files: readonly string[]): string[] {
   const modules = files.filter((f) => f.endsWith(".module.ts") && f.split("/").length > 2);
   const dirOf = (f: string) => f.slice(0, f.lastIndexOf("/"));
@@ -102,7 +62,6 @@ export function splitRootModules(files: readonly string[]): string[] {
     .sort();
 }
 
-/** Each `.controller` or `.poller` sitting in a module folder that also has a sub-module. */
 export function splitRootViolations(files: readonly string[]): string[] {
   const roots = new Set(splitRootModules(files).map((m) => m.slice(0, m.lastIndexOf("/"))));
   return files
@@ -111,10 +70,6 @@ export function splitRootViolations(files: readonly string[]): string[] {
     .sort();
 }
 
-/**
- * `<key>: …` for a split root whose explorer key is missing or differs, and
- * for a literal module key that names no split root.
- */
 export function explorerKeyViolations(files: readonly string[], patterns: Readonly<Record<string, string>>): string[] {
   const normalize = (v: string) =>
     v
@@ -140,7 +95,7 @@ export function explorerKeyViolations(files: readonly string[], patterns: Readon
   return out.sort();
 }
 
-describe("folder rule applies as specified", () => {
+describe("ADR 0010 D3: folder rule applies as specified", () => {
   it("accepts a sub-module and a JSON asset folder", () => {
     expect(folderViolation("src/bus/eta", ["src/bus/eta/eta.module.ts", "src/bus/eta/eta.service.ts"])).toBe(
       false,
@@ -159,9 +114,7 @@ describe("folder rule applies as specified", () => {
     expect(folderViolation("src/bus/x", ["src/bus/x/y/y.module.ts"])).toBe(true);
   });
 
-  // WHY: the perimeter's LocalDev set is no module: the registry constructs it (ADR 0023, D4).
-  it("accepts the perimeter's LocalDev set, and no other perimeter folder", () => {
-    // Act & Assert
+  it("ADR 0023 D4: accepts the perimeter's LocalDev set, and no other perimeter folder", () => {
     expect(folderViolation("src/perimeter/local-dev", ["src/perimeter/local-dev/origin-trust.ts"])).toBe(false);
     expect(folderViolation("src/perimeter/current", ["src/perimeter/current/perimeter.overlay.ts"])).toBe(true);
     expect(folderViolation("src/perimeter/policies", ["src/perimeter/policies/origin-trust.ts"])).toBe(true);
@@ -169,7 +122,7 @@ describe("folder rule applies as specified", () => {
   });
 });
 
-describe("folder role rule applies as specified", () => {
+describe("ADR 0010 D3: folder role rule applies as specified", () => {
   it("accepts one file per role named after the module, in the root and in a sub-module", () => {
     expect(
       folderRoleViolations([
@@ -204,7 +157,6 @@ describe("folder role rule applies as specified", () => {
   });
 
   it("counts .wire as one role per folder, named after the folder's module", () => {
-    // Arrange
     const oneEach = [
       "src/building/building.module.ts",
       "src/building/building.wire.ts",
@@ -213,7 +165,6 @@ describe("folder role rule applies as specified", () => {
     ];
     const twoInOneFolder = ["src/x/x.module.ts", "src/x/x.wire.ts", "src/x/x-detail.wire.ts"];
 
-    // Act & Assert
     expect(folderRoleViolations(oneEach)).toEqual([]);
     expect(folderRoleViolations(twoInOneFolder)).toEqual(["src/x/: wire", "src/x/x-detail.wire.ts: base"]);
     expect(folderRoleViolations(["src/x/x.module.ts", "src/x/y.wire.ts"])).toEqual(["src/x/y.wire.ts: base"]);
@@ -226,7 +177,7 @@ describe("folder role rule applies as specified", () => {
   });
 });
 
-describe("split-root rule applies as specified", () => {
+describe("ADR 0010 D3: split-root rule applies as specified", () => {
   it("rejects a controller or poller at the root of a module that has a sub-module", () => {
     expect(
       splitRootViolations([
@@ -258,7 +209,7 @@ describe("split-root rule applies as specified", () => {
   });
 });
 
-describe("explorer key rule applies as specified", () => {
+describe("ADR 0010 D3: explorer key rule applies as specified", () => {
   const files = [
     "src/app.module.ts",
     "src/building/building.module.ts",
@@ -287,7 +238,7 @@ describe("explorer key rule applies as specified", () => {
   });
 });
 
-describe("top-level folder rule applies as specified", () => {
+describe("ADR 0010 D3: top-level folder rule applies as specified", () => {
   it("accepts shared roles and feature modules, and rejects anything else", () => {
     expect(
       topLevelViolations([
@@ -302,7 +253,7 @@ describe("top-level folder rule applies as specified", () => {
   });
 });
 
-describe("src/ folders", () => {
+describe("ADR 0010 D3: src/ folders", () => {
   it("at the top level are shared roles or feature modules", () => {
     expectAllowlisted("top-level-folders", topLevelViolations(filesUnder("src")));
   });

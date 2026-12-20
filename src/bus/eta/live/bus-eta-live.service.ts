@@ -25,11 +25,6 @@ interface DueGroup extends ModelGroup {
   stops: readonly LatLng[];
 }
 
-/**
- * WHY: `shuttle-eta-live`: NAVER real-time travel times for today's runs, one call per sequence, travel model and
- * tick for every run in its window. A tick writes what it got, then rejects with its first error, and keeps rejecting
- * until a request to what failed (NAVER, TOPIS, the day's runs) succeeds, so the registry reports one outage; no log.
- */
 export class BusEtaLiveService {
   private readonly failures = new Map<LiveUpstream, unknown>();
 
@@ -46,7 +41,6 @@ export class BusEtaLiveService {
       if (runs) await this.tickSequence(sequence, runs, state).catch((err: unknown) => this.hold(state, "naver", err));
     }
     if (state.needsPrime) await this.prime(state);
-    // WHY: a held corridor failure is retried each tick, or a push waits for the next bus-lane run, up to about 60 h.
     if (this.failures.has("corridor")) await this.corridorOf(state);
     if (state.out.length > 0) await this.deps.writeEtas(state.out);
     return this.settle(state);
@@ -82,7 +76,6 @@ export class BusEtaLiveService {
     this.pushDocs(due, { offsetsSec, travel }, state);
   }
 
-  // WHY: a forced route that fails is held like a car call's failure, with no car call after it: NAVER is what failed.
   private async fetchBusLane(due: DueGroup, direction: LaneDirection, state: TickState): Promise<void> {
     const corridor = await this.corridorOf(state);
     if (corridor === null) return this.fetchCar(due, state, { model: "car" });
@@ -95,7 +88,6 @@ export class BusEtaLiveService {
     this.pushDocs(due, { offsetsSec: toBusLaneOffsets(route, leg.corridorSec), travel }, state);
   }
 
-  // WHY: read at most once per tick, when a bus-lane run is due or a corridor failure is held; none read rejects the tick.
   private corridorOf(state: TickState): Promise<LaneCorridorSnapshot | null> {
     state.corridor ??= this.deps.travel.corridor().then((corridor) => {
       if (corridor === null) this.hold(state, "corridor", new BusEtaLaneUnavailableError());

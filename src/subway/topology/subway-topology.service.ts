@@ -12,10 +12,8 @@ import { SubwayTopologyRepository } from "./subway-topology.repository";
 import { toMissingPlatformIds, toUnknownPlatformIds, toUnnamedStopIds } from "./subway-topology.rules";
 import type { TopologySnapshot } from "./subway-topology.types";
 
-// SEE: docs/explanation/subway-architecture.md ("Invariants"): the arrivals route and the Seoul pollers read the topology here.
 @Injectable()
 export class SubwayTopologyService {
-  // WHY: a reload every TTL finds the same revision; its registry is built, and its gaps logged, once.
   private built: TopologySnapshot | null = null;
   private readonly loader: DatasetLoader<TopologySnapshot>;
 
@@ -38,7 +36,6 @@ export class SubwayTopologyService {
     return this.loader.get();
   }
 
-  // WHY: null for a topology never read (the loader logs why), for a reader that serves without it.
   async findCurrent(): Promise<TopologySnapshot | null> {
     try {
       return await this.current();

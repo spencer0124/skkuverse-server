@@ -1,8 +1,3 @@
-/**
- * How a published countdown is read over time. An upstream publishes a train's seconds to a station per segment
- * (its station before), and republishes the same seconds with each new row time while the train stays in that
- * segment, so a countdown counts from its first publication.
- */
 import type { CountdownRow } from "../subway.types";
 import { toFirstPublishedRows } from "./subway-countdown.rules";
 
@@ -19,10 +14,8 @@ const row = (trainNo: string, generatedAt: string, remainingSec: number, platfor
 
 describe("toFirstPublishedRows", () => {
   it("counts 4540's 150 s, republished at 10:55:35, from its first publication at 10:54:25", () => {
-    // Act
     const rows = toFirstPublishedRows([row("4540", "10:54:25", 150)], [row("4540", "10:55:35", 150)]);
 
-    // Assert
     expect(rows).toEqual([row("4540", "10:54:25", 150)]);
   });
 
@@ -31,18 +24,14 @@ describe("toFirstPublishedRows", () => {
     ["the same countdown of another train", row("4542", "10:54:25", 150)],
     ["the same countdown at another station", row("4540", "10:54:25", 150, "KR-1-P153")],
   ])("keeps a row's own time against %s", (_label, previous) => {
-    // Act
     const rows = toFirstPublishedRows([previous], [row("4540", "10:55:35", 150)]);
 
-    // Assert
     expect(rows).toEqual([row("4540", "10:55:35", 150)]);
   });
 
   it("keeps the earlier time when a previous row is newer than the one published now", () => {
-    // Act
     const rows = toFirstPublishedRows([row("4540", "10:55:35", 150)], [row("4540", "10:54:25", 150)]);
 
-    // Assert
     expect(rows).toEqual([row("4540", "10:54:25", 150)]);
   });
 });

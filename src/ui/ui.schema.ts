@@ -4,7 +4,6 @@ import { linkActionType } from "../shared/link-action.wire";
 import { MAX_ASPECT_RATIO, MAX_AUTO_ROTATE_SEC, MIN_ASPECT_RATIO, MIN_AUTO_ROTATE_SEC } from "./ui.constants";
 
 const SLUG_RE = /^[a-z0-9_-]+$/;
-// WHY: a time without an offset would be read in the host's zone.
 const OFFSET_RE = /(Z|[+-]\d{2}:\d{2})$/;
 
 const nonBlankText = z.string().refine((text) => text.trim() !== "", "must be non-blank text");

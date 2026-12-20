@@ -13,12 +13,11 @@ function toBlockList(cidrs: { readonly [F in Family]: readonly string[] }): net.
   return list;
 }
 
-// QUIRK(node): BlockList checks an IPv4-mapped IPv6 address against the IPv4 rules, so ::ffff:127.0.0.1 matches.
+// Node's BlockList checks an IPv4-mapped IPv6 address against the IPv4 rules, so ::ffff:127.0.0.1 matches.
 const LOOPBACK = toBlockList({ ipv4: ["127.0.0.0/8"], ipv6: ["::1/128"] });
 
-// EVIDENCE: the IANA IPv4 and IPv6 special-purpose registries: loopback, private, link-local (the cloud metadata
-// address), CGNAT, documentation, multicast, reserved, and the IPv6 forms embedding an IPv4. ::ffff:0:0/96, which
-// would match every IPv4 through the QUIRK above, is not listed.
+// The IANA IPv4 and IPv6 special-purpose registries. ::ffff:0:0/96 is left out: it would match every IPv4
+// through the BlockList behavior above.
 const NON_PUBLIC = toBlockList({
   ipv4: [
     "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24",

@@ -10,7 +10,6 @@ import type { EventPlaceDetails, PlaceSheet } from "./map-event-details.wire";
 
 @Injectable()
 export class MapEventDetailsService {
-  // WHY: cached whole, like the overlays it pairs with, on the same TTL.
   private readonly detailsCache = createCachedLoader({
     name: "event place details",
     ttlMs: EVENT_CACHE_TTL_MS,

@@ -1,9 +1,3 @@
-/**
- * A served station as other modules read it: its slug, its title (its name
- * with the station suffix each language writes, a space before it in English
- * only), its campus and, in its platforms' order, each line's code, name, color and marker
- * from the code's lines, whose spec refuses a platform on an unlisted line.
- */
 import { SUBWAY_STATIONS } from "../subway.constants";
 import { toSubwayLine } from "../subway.rules";
 import type { NetworkStation, SubwayLine } from "../subway.types";
@@ -14,10 +8,8 @@ const lineOf = (code: string): SubwayLine => toSubwayLine(code);
 
 describe("toServedStation", () => {
   it("titles Hyehwa with the suffix and lists line 4 with its name, color and marker", () => {
-    // Act
     const served = toServedStation(stationOf("hyehwa"), lineOf);
 
-    // Assert
     expect(served).toEqual({
       id: "hyehwa",
       title: { ko: "혜화역", en: "Hyehwa Station", zh: "惠化站" },
@@ -27,10 +19,8 @@ describe("toServedStation", () => {
   });
 
   it("titles Sungkyunkwan Univ. with the suffix and lists line 1", () => {
-    // Act
     const served = toServedStation(stationOf("sungkyunkwan"), lineOf);
 
-    // Assert
     expect(served).toEqual({
       id: "sungkyunkwan",
       title: { ko: "성균관대역", en: "Sungkyunkwan Univ. Station", zh: "成均馆大学站" },
@@ -40,15 +30,12 @@ describe("toServedStation", () => {
   });
 
   it("lists a transfer station's lines in its platforms' order", () => {
-    // Arrange
     const hyehwa = stationOf("hyehwa");
     const sungkyunkwan = stationOf("sungkyunkwan");
     const transfer: NetworkStation = { ...hyehwa, id: "transfer", platforms: [...hyehwa.platforms, ...sungkyunkwan.platforms] };
 
-    // Act
     const served = toServedStation(transfer, lineOf);
 
-    // Assert
     expect(served.lines.map((line) => [line.code, line.marker.text.en, line.color])).toEqual([
       ["4", "4", "00A5DE"],
       ["1", "1", "0052A4"],

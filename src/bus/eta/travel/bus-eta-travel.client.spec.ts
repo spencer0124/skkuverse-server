@@ -1,8 +1,3 @@
-/**
- * BusEtaTravelClient over a mocked axios and the captured response: the call it
- * sends (start, waypoints and goal as lng,lat, the keys in headers only) and
- * its one retry.
- */
 import fs from "fs";
 import path from "path";
 import { BusEtaDirectionsError } from "../bus-eta.error";
@@ -22,7 +17,6 @@ const mockedGet = axios.get as jest.Mock;
 const FIXTURE: NaverDirectionsResponse = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../../../../__tests__/nest/bus/fixtures/naver-directions-inja.json"), "utf8"),
 );
-// Student center bus lot → N Center → Welfare Hall
 const STOPS: LatLng[] = [
   { lat: 37.587367, lng: 126.993643 },
   { lat: 37.292298, lng: 126.975057 },
@@ -42,10 +36,8 @@ describe("BusEtaTravelClient.fetchOffsets", () => {
   };
 
   it("sends start, waypoints and goal as lng,lat, with the keys in headers only", async () => {
-    // Arrange
     mockedGet.mockResolvedValue({ data: fixture() });
 
-    // Act & Assert
     await expect(new BusEtaTravelClient().fetchOffsets(STOPS, CREDS)).resolves.toEqual([0, 4099, 4317]);
     const [url, opts] = mockedGet.mock.calls[0]!;
     expect(url).toBe("https://maps.apigw.ntruss.com/map-direction/v1/driving");
@@ -65,22 +57,17 @@ describe("BusEtaTravelClient.fetchOffsets", () => {
     ["a reset", { code: "ECONNRESET" }],
     ["a 5xx", { status: 503 }],
   ])("retries once after %s", async (_label, fields) => {
-    // Arrange
     mockedGet.mockRejectedValueOnce(axiosError(fields)).mockResolvedValueOnce({ data: fixture() });
 
-    // Act & Assert
     await expect(new BusEtaTravelClient().fetchOffsets(STOPS, CREDS, { retryDelayMs: 0 })).resolves.toEqual([0, 4099, 4317]);
     expect(mockedGet).toHaveBeenCalledTimes(2);
   });
 
   it("Revoked key: no retry after an authentication error, and the keys never reach the message", async () => {
-    // Arrange
     mockedGet.mockRejectedValue(axiosError({ status: 401 }));
 
-    // Act
     const err = (await new BusEtaTravelClient().fetchOffsets(STOPS, CREDS, { retryDelayMs: 0 }).catch((e: unknown) => e)) as BusEtaDirectionsError;
 
-    // Assert
     expect(mockedGet).toHaveBeenCalledTimes(1);
     expect(err).toBeInstanceOf(BusEtaDirectionsError);
     expect(err).toMatchObject({ provider: "naver", kind: "auth", status: 401 });
@@ -88,29 +75,21 @@ describe("BusEtaTravelClient.fetchOffsets", () => {
   });
 
   it("gives up after the one retry", async () => {
-    // Arrange
     mockedGet.mockRejectedValue(axiosError({ status: 502 }));
 
-    // Act & Assert
     await expect(new BusEtaTravelClient().fetchOffsets(STOPS, CREDS, { retryDelayMs: 0 })).rejects.toMatchObject({ kind: "http", status: 502 });
     expect(mockedGet).toHaveBeenCalledTimes(2);
   });
 
   it("omits waypoints for a two-stop sequence", async () => {
-    // Arrange
     mockedGet.mockRejectedValue(axiosError({ status: 400 }));
 
-    // Act & Assert
     await expect(new BusEtaTravelClient().fetchOffsets([STOPS[0]!, STOPS[1]!], CREDS)).rejects.toMatchObject({ kind: "http" });
     expect(mockedGet.mock.calls[0]![1].params).not.toHaveProperty("waypoints");
     expect(mockedGet).toHaveBeenCalledTimes(1);
   });
 });
 
-/**
- * A synthetic forced route, never captured: start, two via points and goal on
- * a straight path north, reached at 0, 100, 700 and 820 s.
- */
 const PATH: Array<[number, number]> = [
   [127.0, 37.3],
   [127.0, 37.31],
@@ -141,13 +120,10 @@ describe("BusEtaTravelClient.fetchRouteTimes", () => {
   beforeEach(() => mockedGet.mockReset());
 
   it("sends the via points as NAVER waypoints, lng,lat joined by |, and returns stop offsets and legs", async () => {
-    // Arrange
     mockedGet.mockResolvedValue({ data: FORCED_ROUTE });
 
-    // Act
     const times = await new BusEtaTravelClient().fetchRouteTimes(FORCED_POINTS, CREDS);
 
-    // Assert
     expect(times).toEqual({ stopOffsetsSec: [0, 820], legsSec: [100, 600, 120] });
     const [url, opts] = mockedGet.mock.calls[0]!;
     expect(url).toBe("https://maps.apigw.ntruss.com/map-direction/v1/driving");
@@ -156,12 +132,10 @@ describe("BusEtaTravelClient.fetchRouteTimes", () => {
   });
 
   it("retries once after a 5xx, as the stops-only call does", async () => {
-    // Arrange
     const err = new axios.AxiosError("boom");
     (err as { response?: unknown }).response = { status: 503 };
     mockedGet.mockRejectedValueOnce(err).mockResolvedValueOnce({ data: FORCED_ROUTE });
 
-    // Act & Assert
     await expect(new BusEtaTravelClient().fetchRouteTimes(FORCED_POINTS, CREDS, { retryDelayMs: 0 })).resolves.toMatchObject({ stopOffsetsSec: [0, 820] });
     expect(mockedGet).toHaveBeenCalledTimes(2);
   });
@@ -170,15 +144,12 @@ describe("BusEtaTravelClient.fetchRouteTimes", () => {
     [5, 1],
     [6, 0],
   ])("NAVER takes at most 5 waypoints: a route with %i points between its ends makes %i calls", async (between, calls) => {
-    // Arrange
     mockedGet.mockResolvedValue({ data: FORCED_ROUTE });
     const via: RoutePoint = { at: { lat: 37.31, lng: 127.0 }, kind: "via" };
     const points = [FORCED_POINTS[0]!, ...Array.from({ length: between }, () => via), FORCED_POINTS[3]!];
 
-    // Act
     await new BusEtaTravelClient().fetchRouteTimes(points, CREDS).catch((e: unknown) => e);
 
-    // Assert
     expect(mockedGet).toHaveBeenCalledTimes(calls);
   });
 });
@@ -188,7 +159,6 @@ describe("BusEtaTravelClient.fetchOffsets redirects", () => {
   afterEach(() => servers.closeAll());
 
   it("fails on a cross-origin 302 and never requests the Location target, so the keys go nowhere else", async () => {
-    // Arrange
     const targetHits: http.IncomingHttpHeaders[] = [];
     const target = await servers.serve((req, res) => {
       targetHits.push(req.headers);
@@ -204,10 +174,8 @@ describe("BusEtaTravelClient.fetchOffsets redirects", () => {
       actualGet(`http://127.0.0.1:${(redirector.address() as { port: number }).port}/naver`, config),
     );
 
-    // Act
     const err = await new BusEtaTravelClient().fetchOffsets(STOPS, { keyId: "key-id-123", key: "secret-456" }, { retryDelayMs: 0 }).catch((e: unknown) => e);
 
-    // Assert
     expect(targetHits).toEqual([]);
     expect(err).toMatchObject({ kind: "http", status: 302 });
   });

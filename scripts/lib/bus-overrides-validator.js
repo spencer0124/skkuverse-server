@@ -1,20 +1,3 @@
-/**
- * The shape every bus_campus.bus_overrides document must have, as the
- * collection's `$jsonSchema` validator, so MongoDB refuses a bad write instead
- * of the server dropping the document at read time (busOverrideDoc in
- * src/bus/schedule/bus-schedule.schema.ts). A dropped override fails open: its
- * day falls through to the weekly pattern and serves the regular timetable on a
- * day the operator closed.
- *
- * Only a `replace` override needs `entries`; `noService` may leave them out.
- * __tests__/nest/bus/bus-overrides-validator.test.ts pins this schema, and the
- * check below, to busOverrideDoc over the same documents on a real mongod.
- *
- * Applied by scripts/apply-bus-overrides-validator.js. The seed scripts call
- * assertValidOverrides before they write, so a bad document stops the run with
- * every problem listed, before MongoDB is asked.
- */
-
 const OBJECT_ITEMS = { bsonType: "array", items: { bsonType: "object" } };
 
 const BUS_OVERRIDES_SCHEMA = {
@@ -46,11 +29,6 @@ function bsonTypeOf(value) {
   return typeof value;
 }
 
-/**
- * The problems of `value` against `schema`, each prefixed with its path. Reads
- * only the keywords BUS_OVERRIDES_SCHEMA uses: bsonType, enum, required,
- * properties, items and anyOf.
- */
 function violationsOf(value, schema, at) {
   const problems = [];
   if (schema.bsonType) {
@@ -81,7 +59,6 @@ function keyOf(doc, index) {
   return isObject && typeof doc.serviceId === "string" ? `${doc.serviceId}/${doc.date}` : `#${index}`;
 }
 
-/** Throws one error listing every document that bus_overrides would refuse, and why. */
 function assertValidOverrides(docs) {
   const bad = docs.flatMap((doc, index) => {
     const problems = overrideViolations(doc);

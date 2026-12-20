@@ -1,13 +1,3 @@
-/**
- * The Jongro route lines as production stored them on 2026-10-18
- * (fixtures/jongro-route-paths.json): each route's line as TOPIS answered it,
- * its stored documents, an in-memory repository holding them, and a
- * BusRoutePathService over that repository, which a spec of a reader of the
- * lines (the bus config) builds on. Each station carries the direction TOPIS
- * named on 2026-10-23 (the fixture's `_about`). No process
- * seeds the lines at boot (ADR 0012, D3), so a test that needs
- * a stored line stores it here.
- */
 import { JONGRO_ROUTES } from "../../../src/bus/bus.constants";
 import type { BusRoutePathClient } from "../../../src/bus/route-path/bus-route-path.client";
 import type { JongroRoutePathDocument } from "../../../src/bus/route-path/bus-route-path.document";

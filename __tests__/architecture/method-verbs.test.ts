@@ -1,28 +1,3 @@
-/**
- * Method verbs carry a return contract (ADR 0010, D4), checked against the
- * declared return type:
- *
- *   - a public method of a `*.repository.ts` class starts with a verb from
- *     REPOSITORY_VERBS and returns what that verb promises: `find*` one or
- *     `null`, `list*` an array, Set or Map, `count*` a number, `exists*` a
- *     boolean. There is no `get*`.
- *   - a public method or exported function of a `*.client.ts` starts with
- *     `fetch`, `post` or `send`.
- *   - an exported function of a `.rules` or `.mapper` file starts with `is`,
- *     `has`, `can`, `needs` or `should` exactly when it returns a boolean.
- *
- * A repository or client method without a return type is a violation: the
- * contract is read from the annotation, not inferred.
- *
- * In every non-spec src/ file, a top-level function named `assert…` returns
- * `void` or an `asserts …` predicate: it throws or passes, and one that hands
- * back what it read is a `parse…` or `load…`.
- *
- * A repository returns data, never a response (ADR 0010, D2): no public
- * repository method names a type that an exported `.mapper` function returns
- * (document types and brands aside). Response shapes are what mappers make,
- * so a repository that returns one has done the service's job.
- */
 import ts from "typescript";
 import { NEST_LIFECYCLE, isExported, isNonPublic } from "../helpers/architecture/ast";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -58,7 +33,6 @@ const CLIENT_VERBS: Readonly<Record<string, Contract>> = { fetch: anything, post
 
 const PREDICATE = /^(?:is|has|can|needs|should)[A-Z]/;
 
-/** The declared return type with `Promise<…>` removed, or undefined when there is none. */
 function returnType(node: ts.SignatureDeclarationBase, sf: ts.SourceFile): string | undefined {
   if (!node.type) return undefined;
   const text = node.type.getText(sf).trim();
@@ -72,7 +46,6 @@ function roleOf(file: string): string | undefined {
   return /\.(repository|client|rules|mapper)\.ts$/.exec(file)?.[1];
 }
 
-/** Functions a file exports, by declaration or by an `export { … }` list. */
 function exportedFunctions(sf: ts.SourceFile): ts.FunctionDeclaration[] {
   const listed = new Set<string>();
   for (const s of sf.statements) {
@@ -94,7 +67,6 @@ function verbViolation(name: string, type: string | undefined, verbs: Readonly<R
   return !contract || type === undefined || !contract(type);
 }
 
-/** `<file>: <name>` for each method or function whose name and declared return type disagree. */
 export function methodVerbViolations(file: string, source: string): string[] {
   const role = roleOf(file);
   if (!role || file.endsWith(".spec.ts")) return [];
@@ -131,7 +103,6 @@ export function methodVerbViolations(file: string, source: string): string[] {
 
 const ASSERT_NAME = /^assert[A-Z]/;
 
-/** `<file>: <name>` for each top-level `assert…` function that returns something other than void or `asserts`. */
 export function assertVerbViolations(file: string, source: string): string[] {
   if (file.endsWith(".spec.ts")) return [];
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
@@ -153,7 +124,6 @@ export function assertVerbViolations(file: string, source: string): string[] {
     .map(([name]) => `${file}: ${name}`);
 }
 
-/** Names of the types referenced in a type node, type parameters excluded. */
 function typeNames(node: ts.TypeNode, typeParams: ReadonlySet<string>): string[] {
   const names: string[] = [];
   const visit = (n: ts.Node): void => {
@@ -168,10 +138,6 @@ function typeNames(node: ts.TypeNode, typeParams: ReadonlySet<string>): string[]
 
 const typeParamsOf = (node: ts.SignatureDeclarationBase) => new Set((node.typeParameters ?? []).map((p) => p.name.text));
 
-/**
- * The types exported `.mapper` functions return, minus `notData`: the types a
- * repository must not return.
- */
 export function mapperOutputTypes(
   sources: ReadonlyArray<{ file: string; source: string }>,
   notData: ReadonlySet<string>,
@@ -188,7 +154,6 @@ export function mapperOutputTypes(
   return names;
 }
 
-/** Types any layer may hold: every type a `.document` file declares, and every brand. */
 export function dataTypeNames(sources: ReadonlyArray<{ file: string; source: string }>): Set<string> {
   const names = new Set<string>();
   for (const { file, source } of sources) {
@@ -203,7 +168,6 @@ export function dataTypeNames(sources: ReadonlyArray<{ file: string; source: str
   return names;
 }
 
-/** `<file>: <method>` for each public repository method whose return type names a mapper output. */
 export function repositoryReturnViolations(file: string, source: string, mapperOutputs: ReadonlySet<string>): string[] {
   if (!file.endsWith(".repository.ts")) return [];
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
@@ -218,7 +182,7 @@ export function repositoryReturnViolations(file: string, source: string, mapperO
   return out;
 }
 
-describe("method verb rule applies as specified", () => {
+describe("ADR 0010 D4: method verb rule applies as specified", () => {
   const repo = "src/x/x.repository.ts";
 
   it("accepts each repository verb with the return type it promises", () => {
@@ -285,9 +249,8 @@ export { isGeometry, isOpen, openNow, toKey, withLabel };`;
   });
 });
 
-describe("assert verb rule applies as specified", () => {
+describe("ADR 0010 D4: assert verb rule applies as specified", () => {
   it("passes an assert that returns void or asserts, and fails one that returns what it read", () => {
-    // Arrange
     const source = [
       "export function assertValid(raw: unknown): void {}",
       "function assertShape(raw: unknown): asserts raw is X {}",
@@ -297,13 +260,12 @@ describe("assert verb rule applies as specified", () => {
       "export function parseConfig(raw: unknown): Config { return raw as Config; }",
     ].join("\n");
 
-    // Act & Assert
     expect(assertVerbViolations("src/x/x.config.ts", source)).toEqual(["src/x/x.config.ts: assertValidConfig", "src/x/x.config.ts: assertUntyped"]);
     expect(assertVerbViolations("src/x/x.config.spec.ts", source)).toEqual([]);
   });
 });
 
-describe("repository return rule applies as specified", () => {
+describe("ADR 0010 D2: repository return rule applies as specified", () => {
   const mapper = {
     file: "src/x/x.mapper.ts",
     source: `
@@ -334,7 +296,7 @@ export class XRepository {
   });
 });
 
-describe("repositories", () => {
+describe("ADR 0010 D2: repositories", () => {
   it("return no type a mapper produces", () => {
     const files = sourceFiles();
     const read = (f: string) => ({ file: f, source: readSource(f) });
@@ -349,7 +311,7 @@ describe("repositories", () => {
   });
 });
 
-describe("method verbs", () => {
+describe("ADR 0010 D4: method verbs", () => {
   it("match their declared return types (find → T | null, list → collection, no get; fetch/post/send in clients; is/has/can/needs/should ⇔ boolean)", () => {
     const files = sourceFiles();
     expectAllowlisted(
@@ -359,12 +321,10 @@ describe("method verbs", () => {
   });
 });
 
-describe("assert functions", () => {
+describe("ADR 0010 D4: assert functions", () => {
   it("return void or an asserts predicate", () => {
-    // Act
     const violations = sourceFiles().flatMap((f) => assertVerbViolations(f, readSource(f)));
 
-    // Assert
     expectAllowlisted("assert-verbs", violations);
   });
 });

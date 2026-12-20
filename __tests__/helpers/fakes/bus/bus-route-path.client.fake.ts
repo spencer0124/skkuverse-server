@@ -1,8 +1,3 @@
-/**
- * Scripted BusRoutePathClient: each TOPIS route id answers the line set for
- * it in `answers`, or rejects with `failWith`. `requestedIds` records every
- * request.
- */
 import type { BusRoutePathClient } from "../../../../src/bus/route-path/bus-route-path.client";
 import type { FetchedRoutePath } from "../../../../src/bus/route-path/bus-route-path.types";
 import type { PublicOf } from "../public-of";

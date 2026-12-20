@@ -5,7 +5,6 @@ import type { BuildingSearchData, BuildingSearchMeta } from "./building-search.w
 export type TierMode = "exact" | "prefix" | "substring";
 
 export interface RelevanceTier<TDoc> {
-  /** WHY: higher wins; spaced by 10 so a tier can be inserted between two. */
   readonly score: number;
   readonly paths: readonly StringPath<TDoc>[];
   readonly mode: TierMode;
@@ -20,7 +19,6 @@ export type RankedFacet<T> = {
 
 export interface RankedSearchResult<T> {
   items: T[];
-  /** WHY: campus-agnostic, unlike `total`: the app's campus toggle shows both campuses. */
   counts: SearchCounts;
   total: number;
   truncated: boolean;
@@ -50,14 +48,12 @@ export interface SearchLimit {
   truncated: boolean;
 }
 
-/** WHY: a search inside one building (ADR 0025, D3): `skkuId` names the building, and `keyword` and `campus` are the global search's. */
 export interface InBuildingSearch {
   skkuId: SkkuId;
   keyword: string;
   campus: Campus | undefined;
 }
 
-/** WHY: the mapper's output; the controller sends `data` and adds `meta` through `withMeta`. */
 export interface BuildingSearch {
   data: BuildingSearchData;
   meta: BuildingSearchMeta;

@@ -1,13 +1,6 @@
-/**
- * The shared map schemas: the place schemas MapRepository parses each read
- * through (one for the overlay route, one for the sheets; the same renderable
- * rules, kept in step with the places importer, scripts/lib/map-places-file.js,
- * boundary 4.3), and the live activation.
- */
 import { liveActivation, overlayPlaceDoc, sheetPlaceDoc } from "./map.schema";
 import { fixtureMiniAppIds } from "../../__tests__/helpers/miniapps/registry-fixture";
 
-// The importer is CommonJS and outside tsconfig, so it is required.
 const { parsePlacesFile } = require("../../scripts/lib/map-places-file");
 
 type Row = Record<string, unknown>;
@@ -33,7 +26,6 @@ const DOC = imported(ROW)[0] as Row;
 
 const THREE_POSITION_RING = { type: "Polygon", coordinates: [[[126.97, 37.29], [126.971, 37.29], [126.97, 37.29]]] };
 
-// Each renderable rule broken once: [rule, the importer row, the stored document].
 const BROKEN: Array<[string, Row, Row]> = [
   ["a blank title", { ...ROW, title: "  " }, { ...DOC, title: { ko: "  " } }],
   [
@@ -58,29 +50,23 @@ const BROKEN: Array<[string, Row, Row]> = [
 
 describe("overlayPlaceDoc agrees with the places importer", () => {
   it("accepts what the importer writes for a valid row", () => {
-    // Act
     const docs = imported(ROW);
 
-    // Assert
     expect(docs).toHaveLength(1);
     expect(overlayPlaceDoc.safeParse(docs[0]).success).toBe(true);
   });
 
   it.each(BROKEN)("both refuse %s", (_rule, row, doc) => {
-    // Act
     const written = imported(row);
     const read = overlayPlaceDoc.safeParse(doc);
 
-    // Assert
     expect(written).toEqual([]);
     expect(read.success).toBe(false);
   });
 
   it("accepts an open-ended window and a title only in Chinese", () => {
-    // Arrange
     const doc = { ...DOC, title: { ko: "", zh: "摊位" }, hours: [{ startAt: new Date(), endAt: null }] };
 
-    // Act & Assert
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(true);
   });
 });
@@ -102,7 +88,6 @@ const STORED: Row = {
   detail: { kind: "booth", blocks: "not checked here", actions: [] },
 };
 
-// Every reason a place is not renderable: each refused by both place schemas.
 const UNRENDERABLE: Array<[string, Row]> = [
   ["no title", { ...STORED, title: undefined }],
   ["a title that is not text", { ...STORED, title: "우끼끼친" }],
@@ -125,17 +110,14 @@ const UNRENDERABLE: Array<[string, Row]> = [
 
 describe("overlayPlaceDoc and sheetPlaceDoc", () => {
   it.each(UNRENDERABLE)("both refuse %s", (_case, doc) => {
-    // Act & Assert
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(false);
     expect(sheetPlaceDoc.safeParse(doc).success).toBe(false);
   });
 
   it("keep a renderable place as stored: a window's label, the geometry and the fields they do not check", () => {
-    // Act
     const overlay = overlayPlaceDoc.parse(STORED);
     const sheet = sheetPlaceDoc.parse(STORED);
 
-    // Assert
     expect(overlay).toEqual(STORED);
     expect(sheet).toEqual(STORED);
     expect(overlay.location).toBe(POINT);
@@ -148,13 +130,11 @@ describe("overlayPlaceDoc and sheetPlaceDoc", () => {
     ["a field whose label and value are not text", { ...STORED, fields: [{ label: "운영", value: 7 }] }],
     ["an empty window list, meaning always open", { ...STORED, hours: [] }],
   ])("accept a renderable place with %s, as before", (_case, doc) => {
-    // Act & Assert
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(true);
     expect(sheetPlaceDoc.safeParse(doc).success).toBe(true);
   });
 });
 
-// What drawing a place's fields and buttons would throw on: the overlay read leaves the place out instead.
 const UNDRAWABLE: Array<[string, Row]> = [
   ["a field that is null", { ...STORED, fields: [null] }],
   ["a field that is not an object", { ...STORED, fields: [7] }],
@@ -166,7 +146,6 @@ const UNDRAWABLE: Array<[string, Row]> = [
 
 describe("overlayPlaceDoc", () => {
   it.each(UNDRAWABLE)("refuses %s, which the sheet read still accepts: it draws neither", (_case, doc) => {
-    // Act & Assert
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(false);
     expect(sheetPlaceDoc.safeParse(doc).success).toBe(true);
   });
@@ -174,10 +153,8 @@ describe("overlayPlaceDoc", () => {
 
 describe("liveActivation", () => {
   it("reads the id and the end, an absent end as none", () => {
-    // Arrange
     const until = new Date("2026-10-03T00:00:00Z");
 
-    // Act & Assert
     expect(liveActivation.parse({ _id: "eskara-2026", activeUntil: until })).toEqual({ _id: "eskara-2026", activeUntil: until });
     expect(liveActivation.parse({ _id: "eskara-2026", activeUntil: null })).toEqual({ _id: "eskara-2026", activeUntil: null });
     expect(liveActivation.parse({ _id: "eskara-2026" })).toEqual({ _id: "eskara-2026", activeUntil: null });
@@ -187,7 +164,6 @@ describe("liveActivation", () => {
     ["an id that is not a layer set id", { _id: 7, activeUntil: null }],
     ["an end that is not a Date", { _id: "eskara-2026", activeUntil: "2026-10-03" }],
   ])("refuses %s", (_case, doc) => {
-    // Act & Assert
     expect(liveActivation.safeParse(doc).success).toBe(false);
   });
 });

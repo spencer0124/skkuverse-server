@@ -19,7 +19,6 @@ export class BusEtaLivePoller implements OnModuleInit {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: SHUTTLE_ETA=off (the development default) registers nothing, so neither NAVER nor TOPIS is called; config.ts exits at boot without the keys.
   onModuleInit(): void {
     if (!config.shuttleEta.enabled) return logger.info({ event: "bus.eta.disabled", poller: "shuttle-eta-live" }, "SHUTTLE_ETA=off: poller not registered");
     const live = new BusEtaLiveService({

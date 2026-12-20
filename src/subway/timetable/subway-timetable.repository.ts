@@ -45,7 +45,6 @@ export class SubwayTimetableRepository {
     return this.report({ event: "subway.timetables.part_invalid", ...fields, issues: this.toIssueLines(parsed.error) }, "A stored subway timetable fails its schema");
   }
 
-  // WHY: throttled per event and subject (the header's revision, a part's id), so a new revision or part logs at once.
   private report({ event, subject, ...fields }: { event: string; subject: string } & Record<string, unknown>, message: string): null {
     const taken = this.logThrottle.take(`${event} ${subject}`);
     if (taken) logger.error({ event, dataset: SUBWAY_TIMETABLES_DATASET, ...fields, ...taken }, message);

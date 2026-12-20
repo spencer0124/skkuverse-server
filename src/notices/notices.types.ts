@@ -1,6 +1,5 @@
 export interface CursorPayload {
   d: string;
-  // WHY: still emitted and accepted, never read: a cursor minted here stays decodable by the release before (ADR 0007).
   c?: string;
   i: string;
 }

@@ -13,19 +13,13 @@ export type LineDirection = Extract<BusGroup["screen"], { directions: unknown }>
 
 export type StationDirection = Pick<LineDirection, "id" | "label">;
 
-/** WHY: a station by its index and the stations version that placed it, null on the HSSC line, which has none. */
 export type PlacedStation = { stationIndex: number; stationsVersion: string | null };
 
-/** WHY: a realtime line's directions in line order, and each station's direction id by index, null where none joins. */
 export interface LineDirections {
   directions: LineDirection[];
   directionIds: Array<string | null>;
 }
 
-/**
- * WHY: a Jongro station with its transfer lines, joined by ARS number from the route's stored attributes, and the stop
- * its pole is, null for a virtual stop.
- */
 export type AttributedJongroStation = JongroStation & { transferLines: TransferLine[]; stopId?: string | null };
 
 export type AnyStation = HsscLineStation | AttributedJongroStation;
@@ -60,7 +54,6 @@ export interface BusGroupSources {
   lang: SupportedLang;
   stops: GroupStops;
   hsscStations: readonly HsscLineStation[];
-  /** WHY: the bus-stops aliases, which name the stop of a Jongno station whose pole a local stop is. */
   aliases: StopAliases;
   jongroRoutes: ReadonlyArray<AttributedJongroRoute>;
   webviewOrigin: string;

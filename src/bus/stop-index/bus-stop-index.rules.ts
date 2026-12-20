@@ -12,7 +12,6 @@ export function toPoleArsId(stopId: string): string | null {
   return ARS_ID_PATTERN.test(arsId) ? arsId : null;
 }
 
-/** WHY: a pole's station id or its `seoul-<arsId>` alias names the stop the pole is, a slug itself (ADR 0019, D5). */
 export function toCanonicalStopId(aliases: StopAliases, stopId: string): string | undefined {
   const arsId = toPoleArsId(stopId);
   if (arsId !== null) return aliases.stopIdByArsId.get(arsId);
@@ -58,7 +57,6 @@ class StopIndexBuilder {
     }
   }
 
-  // WHY: a loop lists its terminal twice (02's 01881 departing and arriving); its first index is where riders board.
   addJongroRoute(route: RegistryRoute): void {
     const seenTopisIds = new Set<string>();
     route.registryStations.forEach(({ arsId, topisId, stationName }, stationIndex) => {
@@ -74,7 +72,6 @@ class StopIndexBuilder {
     });
   }
 
-  // WHY: a member the index cannot find (TOPIS dropped its pole) is left out and named, never failing the build (ADR 0022, D4).
   addStopAreas(): Array<{ stopAreaId: string; memberId: string }> {
     const indexedIdOf = (memberId: string): string | null => {
       const stopId = toCanonicalStopId(this, memberId);
@@ -89,8 +86,6 @@ class StopIndexBuilder {
   }
 }
 
-// WHY: each stop's served routes, in the order /bus/config lists the HSSC line, the shuttle groups, then each Jongno route;
-// an ARS alias of a pole another stop's TOPIS alias claims serves nothing, so it is named with the unmatched ones.
 export function toStopIndex(snapshot: BusStopsSnapshot, routes: readonly RegistryRoute[]): Omit<StopIndex, "registryFailure"> {
   const builder = new StopIndexBuilder(snapshot);
   builder.addHsscLine();

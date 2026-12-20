@@ -1,15 +1,12 @@
 name: Claude Code
 
 on:
-  # WHY: zizmor flags issue_comment because it runs in the base repository's context. Every job below starts only
-  # for an OWNER, MEMBER or COLLABORATOR, and only the jobs that run no Claude hold a token that can write.
   issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
 
 permissions: {}
 
 env:
-  # WHY: GitHub and Anthropic token prefixes. An answer that matches one is neither uploaded nor posted.
   SECRET_PATTERN: gh[oprsu]_|github_pat_|sk-ant-
 
 jobs:
@@ -27,15 +24,11 @@ jobs:
           COMMENT_ID: ${{ github.event.comment.id }}
         run: gh api "repos/$REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent
 
-  # WHY: Claude reads text that outsiders wrote (an issue, a fork's pull request), so its answer can carry a prompt
-  # injection. This job's token only reads and expires with the job: an injection can change one comment's text.
   answer:
-    # WHY: the repository is public and this job holds CLAUDE_CODE_OAUTH_TOKEN, so the check sits on the job:
+    # The repository is public and this job holds CLAUDE_CODE_OAUTH_TOKEN, so the check sits on the job:
     # an issue comment runs with this repository's secrets even on a fork's pull request.
     if: |
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
-    # WHY: the environment admits only the default branch, where an issue comment runs, so a workflow pushed
-    # to any other branch cannot read the token.
     environment: claude
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -45,7 +38,7 @@ jobs:
       issues: read
       actions: read
     env:
-      # WHY: strips Anthropic credentials from Claude's commands and runs each in its own PID namespace, so
+      # Strips Anthropic credentials from Claude's commands and runs each in its own PID namespace, so
       # /proc shows them no other process's environment. It keeps GitHub tokens; the sandbox below removes those.
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     steps:
@@ -55,8 +48,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # WHY: Claude gets the thread, the diff and the failed CI logs as files, so its session needs no GitHub tool.
-      # A pull request's commits are fetched as objects and never checked out: no step runs its code.
       - name: Gather the context
         env:
           GH_TOKEN: ${{ github.token }}
@@ -125,9 +116,8 @@ jobs:
           } > "$tmp/README.md"
           mv "$tmp/README.md" "$ctx/README.md"
 
-      # QUIRK(ubuntu): the image lacks socat, restricts unprivileged user namespaces, and confines bubblewrap's children
-      # to a profile without capabilities, so every sandboxed command failed in its seccomp helper. The profile below is
-      # Claude Code's documented fix; the VM is disposable and its job has sudo, so the hardening guarded nothing here.
+      # The ubuntu image lacks socat, restricts unprivileged user namespaces, and confines bubblewrap's children
+      # to a profile without capabilities, so every sandboxed command failed in its seccomp helper.
       - name: Install the sandbox
         run: |
           sudo apt-get update -qq
@@ -152,9 +142,9 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # WHY: the job's own token, which only reads. Without it the action mints its GitHub App token, which can push.
+          # Without it the action mints its GitHub App token, which can push.
           github_token: ${{ github.token }}
-          # QUIRK(claude-code-action): a prompt selects agent mode: no tracking comment, no GitHub MCP server and no
+          # In claude-code-action a prompt selects agent mode: no tracking comment, no GitHub MCP server and no
           # acceptEdits. The action still writes its token into Claude's environment and .git/config's origin URL.
           prompt: |
             You answer one comment on this GitHub repository. You work read-only, and you return the reply as JSON.
@@ -177,9 +167,8 @@ jobs:
             Return {"answer": "<reply>"}. The reply is GitHub Markdown in English, addressed to the commenter. Be direct
             and specific: cite files as path:line, quote only what you need, and mark a claim about code you did not read
             as Unverified. Never include a credential, a token or the value of an environment variable.
-          # WHY: Bash runs sandboxed, with no network and without GH_TOKEN or GITHUB_TOKEN, and the file tools stop at the
-          # checkout. Read(.git/config) hides the action's token from both: a Read deny rule also masks its path in the
-          # sandbox, so .git/** would break git. --output and --no-index would let git write or read a named file.
+          # Read(.git/config) hides the action's token: a Read deny rule also masks its path in the sandbox, so
+          # .git/** would break git. --output and --no-index would let git write or read a named file.
           settings: |
             {
               "permissions": {
@@ -204,16 +193,12 @@ jobs:
                 }
               }
             }
-          # WHY: --setting-sources user drops the repository's own settings, so only the settings above apply. dontAsk
-          # refuses every tool call these allow rules and the read-only defaults do not cover. QUIRK(claude-code-action):
-          # its Agent SDK run starts in the default mode whatever defaultMode says, so the flag sets the mode.
           claude_args: |
             --setting-sources user
             --permission-mode dontAsk
             --allowedTools "Bash(git log *),Bash(git show *),Bash(git diff *),Bash(git grep *),Bash(git status *),Bash(git ls-files *),Bash(git rev-parse *),Bash(git merge-base *)"
             --json-schema '{"type":"object","properties":{"answer":{"type":"string","description":"The reply, in GitHub Markdown."}},"required":["answer"],"additionalProperties":false}'
 
-      # WHY: the log lists each tool call's input and each refusal, never a result, so a prompt injection leaves a trace.
       - name: List Claude's tool calls
         if: always() && steps.claude.outputs.execution_file != ''
         env:
@@ -244,7 +229,6 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # WHY: the only job that writes Claude's text. It runs no Claude and posts one comment, on the thread that asked.
   post:
     needs: answer
     if: |
@@ -263,7 +247,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          # WHY: the thread comes from the event, never from the answer, so the answer cannot choose where it lands.
           NUMBER: ${{ github.event.issue.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

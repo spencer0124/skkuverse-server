@@ -9,7 +9,7 @@ audience: internal
 
 # Configure Map Overlays
 
-> Everything the map can draw, and how to add or change one — which tier you edit, whether it needs a deploy, and what to check when a shape does not appear. The wire contract is [reference/map-overlays-api.md](../reference/map-overlays-api.md); why the module is shaped this way is [explanation/map-architecture.md](../explanation/map-architecture.md).
+> Everything the map can draw, and how to add or change one — which tier you edit, whether it needs a deploy, and what to check when a shape does not appear. The wire is `src/map/map.wire.ts` and `src/map/config/map-config.wire.ts`; how the module works is [explanation/map-architecture.md](../explanation/map-architecture.md), and why it is shaped this way is ADRs [0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md), [0029](../decisions/0029-festival-places-and-hours.md) and [0030](../decisions/0030-map-layers-and-chips.md).
 
 ## Overview
 
@@ -32,7 +32,7 @@ pins and shapes together — so a client draws the whole map with one fetch.
 | `groundImage` | No | No | an image pinned to a bounding box |
 
 The first three are real end to end. The rest are **reserved** — written down in
-[map-overlays-api.md §2.3](../reference/map-overlays-api.md), with the arm, the
+[ADR 0028, D3](../decisions/0028-map-overlays-one-schema-one-route-per-source.md), with the arm, the
 producer branch and the client component all still to build. See [Add a new overlay
 kind](#add-a-new-overlay-kind) for what that costs.
 
@@ -107,11 +107,11 @@ A festival is three things, each written by its own tool, in this order:
 2. **Its places**, in the eventmap database: `npm run eventmap:import` with
    `--file <sheet> --layer-set-id <layerSetId>`. A synthetic sheet, such as the
    committed festival one, is refused for production
-   ([event-places.md §6.1](../reference/event-places.md#61-loading-content)). The import also creates the festival's
+   ([Load or remove a festival's places](#load-or-remove-a-festivals-places)). The import also creates the festival's
    activation, disabled.
 3. **Its window**: open the activation with
    `npm run eventmap -- open --layer-set-id <layerSetId>`, `--prod` for
-   production ([event-places.md §6.2](../reference/event-places.md#62-the-window--and-the-kill-switch)).
+   production ([Run a festival](#run-a-festival)).
    Opening it is user-visible at once.
 
 Within a minute of the push and the window, `/map/config` serves the
@@ -128,6 +128,127 @@ If a stored set fails the server's checks at read (a schema tightened by a
 deploy), only that set is left out, logged as `map.layer_sets.invalid_set`
 with its issues; the others keep serving. Run `npm run data -- check --prod`
 from the new checkout before such a deploy.
+
+### Load or remove a festival's places
+
+`--file` has no default. With `NODE_ENV=production` the importer refuses a
+sheet whose `_readme` calls it synthetic or that names an `example_club_`
+handle, before it connects. The committed `scripts/data/eskara-2026-places.json`
+is such a sheet and serves `_dev`; production imports the real sheet, kept
+outside this repository.
+
+```bash
+# Check the sheet and report. Writes nothing.
+NODE_ENV=production npm run eventmap:import -- --file <sheet> --dry-run
+# Import. Creates the activation if absent, disabled, and never enables one.
+NODE_ENV=production npm run eventmap:import -- --file <sheet>
+# Also delete the places that left the sheet.
+NODE_ENV=production npm run eventmap:import -- --file <sheet> --delete-missing
+```
+
+Nothing is written if any place is rejected. `--delete-missing` really
+deletes: a cancelled place is removed from the sheet and then from the
+database, so pass it only with a complete sheet.
+
+Import at any time before the festival. `/map/config` advertises no festival
+layer and `/map/overlays/event` serves no overlay until the window opens, so
+places can sit on production unseen.
+
+### Run a festival
+
+`npm run eventmap` opens, checks and closes a layer set's window. It acts on
+`<name>_dev` unless you pass `--prod`, and prints the target on its own line.
+
+```bash
+npm run eventmap -- status --prod
+npm run eventmap -- open --prod --minutes <festival length in minutes>
+npm run eventmap -- close --prod
+```
+
+1. Rehearse before the festival, not during it. `open` without `--minutes`
+   opens a 15-minute window, which closes itself if you forget it.
+2. For the festival, pass `--minutes` once with its whole length.
+   `--no-expiry` leaves the window open until someone runs `close`. Use it
+   only when no shipped app build can draw the layer set yet (check the
+   shipped tree, not the branch), or for a long event whose end is truly
+   unknown. While it is set, `status` prints `NO EXPIRY`.
+3. To take the festival off the map (rain, a wrong sheet), run `close`. It
+   needs no deploy. `/map/config` turns over within one
+   `EVENT_CACHE_TTL_MS` (`src/map/map.constants.ts`), the overlay routes
+   within two, and a device may keep a fetched event body for up to a minute.
+
+`eventmap` never creates an activation: an unknown `--layer-set-id` is an
+error, so import the places first.
+
+### Replay a past festival on `_dev`
+
+```bash
+npm run eventmap:revive-dev                  # sync _dev to the committed sheet, open a 240-minute dev window
+npm run eventmap:revive-dev -- --minutes 30  # a shorter window
+npm run eventmap -- close                    # end it early (no --prod: _dev)
+```
+
+It refuses `NODE_ENV=production` and `--prod`. Only a local server reads
+`_dev`, so point a dev build at it
+([run-the-server-locally.md](run-the-server-locally.md)). Push the festival
+versions of the `campus-banners` and `home-layout` datasets to `_dev` with
+`npm run data` ([configure-home.md](configure-home.md)), with each festival
+banner's `startAt` and `endAt` moved around the replay: a banner whose window
+has passed is left out.
+
+### Author a festival's places sheet
+
+One file per layer set, `scripts/data/<layerSetId>-places.json`, with a
+`places` list. The reader (`scripts/lib/map-places-file.js`) states every rule
+and names the path of each error.
+
+- A bare string is Korean only: `"title": "연합 주점"` is `{ "ko": "연합 주점" }`.
+- Write a window that crosses midnight with the next day's date: a stall
+  open 18:00 to 00:00 ends at `00:00` on the following morning.
+- Every window must start inside a day of the layer set's `day` facet, or
+  the place shows in no day tab. Never write the day on the place: the server
+  puts a place in the day its window starts in.
+- `order` is required. For a list the council orders per day, add
+  `"orderByOption": { "day1": 3, "day2": 11 }`, one entry for every day the
+  place is on; `order` stays the fallback and the pin tiebreak.
+- Put `tag` filters under `facets` as option ids, `"facets": { "org": ["council"] }`.
+  The import tests check each against the layer set.
+- Occupants with no spot of their own stack under a head. Give them the
+  area's one point, together with a head place that names the area. The
+  head's category needs a higher `pinPriority` than theirs, and its `hours`
+  must cover theirs ([ADR 0029, D4](../decisions/0029-festival-places-and-hours.md)).
+- A page of a registered mini app is a `miniapp` action with its target,
+  `"actionValue": "eskara-2026/eskara/wristband"`, not an `external` URL.
+  The importer refuses a target the `miniapps` dataset on the same side does
+  not register, and refuses to run with no registry stored there.
+- A `webview` action stays root-relative (`/eskara/entry`); the server
+  resolves it when it serves the place.
+- A place's `detail` is the sheet a tap opens, shaped as `PlaceSheet` in
+  `src/map/event-details/map-event-details.wire.ts`. Its reader refuses an
+  unknown key at every level, so a misspelled key fails the import. Put the
+  first `table` first when it is the point: the app shows the first table in
+  the collapsed card and uses the first `image` as its hero.
+- Upload each photo to the media origin (`MEDIA_ORIGIN` in
+  `src/infra/origins.ts`) before you import: the reader checks the URL's text
+  and never fetches it, so a key with nothing behind it is a blank image on
+  every phone. Name the key after its content,
+  `<layerSetId>/<purpose>/<placeId>/<nn>-<first 8 hex of its sha256>.jpg`, and
+  never overwrite one: a new photo takes a new key.
+
+### Author a festival's layer windows
+
+A layer's `defaultVisibleWhen` windows are an ops choice, not a rollup of its
+places' `hours`
+([ADR 0030, D2](../decisions/0030-map-layers-and-chips.md)).
+
+1. Make the windows of two layers in one chip group hand over rather than
+   overlap: two crowded layers drawn at once is what the windows exist to
+   prevent. Bounds are half-open, so `[11:00, 18:00)` and `[18:00, 00:00)` meet
+   exactly.
+2. Hand over around the whole clock. A gap between the last window and the
+   first is a stretch when the map opens with neither layer drawn.
+3. A place whose hours run past its layer's window is still one toggle or one
+   chip away; do not stretch the window to cover it.
 
 ### Draw a festival zone or a route line
 
@@ -246,7 +367,7 @@ trusted answer; no line is committed
   the route test pins `4CAF50` for every route layer. A deploy.
 - **Which line lies on top:** the layer order in `BASE_LAYERS`; a later layer
   draws over an earlier one, so `jongro07_route` comes after
-  `jongro08_route` ([Draw order](../reference/map-overlays-api.md#draw-order)).
+  `jongro08_route` ([ADR 0028, D8](../decisions/0028-map-overlays-one-schema-one-route-per-source.md)).
 - **On by default:** set `defaultVisibleWhen` to `{ kind: "always" }` on the
   layer. It is served with the next `/map/config`.
 - **A line that did not update:** look for `bus.jongro.path_change_held` in the
@@ -286,13 +407,13 @@ sheet. Set `tapChip` to a chip id on its **category**:
 The wire carries `tap: { "kind": "chip", "chipId": … }`, and the app runs that
 chip exactly as the chip row would. The details route serves no sheet for the
 category. A push is refused for a `tapChip` naming no authored chip, and one on an
-`interactive: false` category. Contract: [map-overlays-api.md §2.6](../reference/map-overlays-api.md).
+`interactive: false` category. Contract: `overlayTap` in `src/map/map.wire.ts`.
 
 ### Say a category's pins name an area, not a spot
 
 When a category's places have no spot of their own — placed on the day,
 stacked on one point for an area — set `locationAccuracy: "area"` on the
-category. Absent means `"exact"`. Contract: [map-overlays-api.md §2.7](../reference/map-overlays-api.md).
+category. Absent means `"exact"`. Contract: `locationAccuracy` in `src/map/map.wire.ts`.
 
 ### Style a layer
 
@@ -354,7 +475,7 @@ edits:
 
 The three that cannot be geometry-tagged (`circle`, `multiPath`, `groundImage`)
 are the reason the union is tagged on the renderer at all; the argument is in
-[map-overlays-api.md §2.3](../reference/map-overlays-api.md).
+[ADR 0028, D3](../decisions/0028-map-overlays-one-schema-one-route-per-source.md).
 
 ## Troubleshooting
 
@@ -381,7 +502,8 @@ Work top-down — the earlier entries are far more common.
 
 ## Related
 
-- [reference/map-overlays-api.md](../reference/map-overlays-api.md) — the wire contract: the overlay schema, the `kind` rules, the ring guarantees
-- [reference/event-places.md](../reference/event-places.md) — the festival's storage and the window kill-switch runbook
+- [decisions/0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md) — the overlay schema, the `kind` rules, the ring guarantees
+- [decisions/0029](../decisions/0029-festival-places-and-hours.md) — festival places, hours and the pin ladder
+- [decisions/0030](../decisions/0030-map-layers-and-chips.md) — layer flags, chips and list facets
 - [explanation/map-architecture.md](../explanation/map-architecture.md) — why `src/map/` is shaped this way, and the order to read it in
 - [docs/README.md](../README.md) — writing rules

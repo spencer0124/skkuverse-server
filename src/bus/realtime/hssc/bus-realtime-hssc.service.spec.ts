@@ -1,14 +1,3 @@
-/**
- * BusRealtimeHsscService over a scripted client and an in-memory bus_cache:
- * what a tick keeps and stores. Stale thresholds, the stop-name mapping and
- * the circular → linear sequence math are asserted exactly, and every failure
- * rejects so the poller registry counts it, leaving the served list as it was.
- * Each tick also appends the feed's events to the event log once each, every
- * row the feed sends including the ones too stale to serve, after bus_cache,
- * and warns once when the feed's rows stop parsing, a format change. A row that
- * puts a fresh bus back in its lap is stored as the feed sent it, beside the
- * bus's previous anchor row, which the live route reads instead (ADR 0018, D8).
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../../infra/logger", () => mockLogger);
 
@@ -59,68 +48,53 @@ beforeEach(() => {
   service = new BusRealtimeHsscService(asReal<BusRealtimeHsscClient>(client), cache, asReal<BusRealtimeHsscRepository>(feedLog), clock);
 });
 
-describe("BusRealtimeHsscService.listBuses", () => {
+describe("ADR 0012 D1: BusRealtimeHsscService.listBuses", () => {
   it("initially returns empty array", async () => {
-    // Act & Assert
     expect(await service.listBuses()).toEqual([]);
   });
 
   it("serves bus_cache over the process's own memory", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBusDoc({ sequence: "3" })]);
 
-    // Act & Assert
     expect(await service.listBuses()).toEqual([hsscBusDoc({ sequence: "3" })]);
   });
 });
 
-// WHY: the live route reads the cached buses as stop events with when the poller wrote them (ADR 0019, D6).
-describe("BusRealtimeHsscService.findStopEvents", () => {
+describe("ADR 0019 D6: BusRealtimeHsscService.findStopEvents", () => {
   it("answers each cached bus as its latest stop event, with the write instant", async () => {
-    // Arrange
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "0" }), hsscBusDoc({ seq: "x" })]);
     busCache.writtenAt = new Date("2026-10-20T00:59:55Z");
 
-    // Act
     const events = await service.findStopEvents();
 
-    // Assert
     expect(events.checkedAt).toEqual(new Date("2026-10-20T00:59:55Z"));
     expect(events.events.map((event) => [event.vehicleId, event.seq])).toEqual([["32150", 0]]);
   });
 
   it("answers no event and no write instant before the poller wrote", async () => {
-    // Act & Assert
     expect(await service.findStopEvents()).toEqual({ events: [], checkedAt: null });
   });
 });
 
-// WHY: every role reads bus_cache only, so combined answers as an api replica does (ADR 0012, D1).
-describe("BusRealtimeHsscService.listBuses after its own tick", () => {
+describe("ADR 0012 D1: BusRealtimeHsscService.listBuses after its own tick, because every role reads bus_cache only", () => {
   it("serves no bus once the bus_cache entry is gone, though a tick filled the process's memory", async () => {
-    // Arrange
     client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
     await service.refresh();
     busCache.values.delete("hssc");
 
-    // Act
     const buses = await service.listBuses();
 
-    // Assert
     expect(buses).toEqual([]);
   });
 
   it("keeps the first sighting across ticks while bus_cache serves", async () => {
-    // Arrange
     client.buses = [createApiItem("혜화동로터리", "6", koreanNow(2))];
     await service.refresh();
     busCache.values.delete("hssc");
     client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect((await service.listBuses())[0]!.estimatedTime).toBe(120);
   });
 });
@@ -128,39 +102,30 @@ describe("BusRealtimeHsscService.listBuses after its own tick", () => {
 describe("BusRealtimeHsscService.refresh", () => {
   describe("stopNameMapping", () => {
     it("maps 농구장정류소 correctly", async () => {
-      // Arrange
       client.buses = [createApiItem("농구장정류소", "5", koreanNow())];
 
-      // Act
       await service.refresh();
 
-      // Assert
       const result = await service.listBuses();
       expect(result.length).toBe(1);
       expect(result[0]!.stationName).toBe("농구장 (셔틀버스정류소)");
     });
 
     it("maps 혜화동로터리 correctly", async () => {
-      // Arrange
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
 
-      // Act
       await service.refresh();
 
-      // Assert
       const result = await service.listBuses();
       expect(result.length).toBe(1);
       expect(result[0]!.stationName).toBe("혜화동로터리 [미정차]");
     });
 
     it("passes unmapped names through", async () => {
-      // Arrange
       client.buses = [createApiItem("새로운정류장", "3", koreanNow())];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses())[0]!.stationName).toBe("새로운정류장");
     });
   });
@@ -172,181 +137,135 @@ describe("BusRealtimeHsscService.refresh", () => {
       [8, "4"],
       [10, "6"],
     ])("seq=%i → realsequence=%s", async (seq, expected) => {
-      // Arrange
       client.buses = [createApiItem("성균관대입구사거리", String(seq), koreanNow())];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses())[0]!.sequence).toBe(expected);
     });
   });
 
-  describe("time filtering", () => {
+  describe("ADR 0019 D8: time filtering", () => {
     it("keeps items within 10min for non-농구장 stations", async () => {
-      // Arrange
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow(5))];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses()).length).toBe(1);
     });
 
     it("filters out items older than 10min for non-농구장 stations", async () => {
-      // Arrange
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow(15))];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses()).length).toBe(0);
     });
 
     it("filters out 농구장 items older than 3min", async () => {
-      // Arrange
       client.buses = [createApiItem("농구장정류소", "5", koreanNow(4))];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses()).length).toBe(0);
     });
 
     it("keeps 농구장 items within 3min", async () => {
-      // Arrange
       client.buses = [createApiItem("농구장정류소", "5", koreanNow(2))];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses()).length).toBe(1);
     });
 
-    // WHY: the poller keeps a layover for the live route's 15 minutes; the deprecated route still serves 3 (ADR 0019, D8).
     it("keeps a 농구장 bus laying over 4 minutes in bus_cache, which listBuses leaves out", async () => {
-      // Arrange
       client.buses = [createApiItem("농구장정류소", "5", koreanNow(4))];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect(busCache.values.get("hssc")).toHaveLength(1);
       expect(await service.listBuses()).toEqual([]);
     });
 
     it("drops a 농구장 bus laying over 16 minutes from bus_cache", async () => {
-      // Arrange
       client.buses = [createApiItem("농구장정류소", "5", koreanNow(16))];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect(busCache.values.get("hssc")).toEqual([]);
     });
   });
 
   describe("dwell timer", () => {
     it("keeps a bus's first sighting at the same stop, so its seconds there grow", async () => {
-      // Arrange
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow(2))];
       await service.refresh();
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect((await service.listBuses())[0]!.estimatedTime).toBe(120);
     });
   });
 
   describe("empty/error responses", () => {
     it("handles empty API response", async () => {
-      // Arrange
       client.buses = [];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect(await service.listBuses()).toEqual([]);
     });
 
-    // Failures reject so the poller registry can count them (it logs the
-    // transitions); the served list stays as it was.
     it("rejects on an API error and keeps the previous state", async () => {
-      // Arrange
       client.failWith = new Error("Network error");
 
-      // Act & Assert
       await expect(service.refresh()).rejects.toThrow("Network error");
       expect(await service.listBuses()).toEqual([]);
     });
 
     it("rejects when the bus_cache write fails — api replicas would serve stale data", async () => {
-      // Arrange
       client.buses = [];
       busCache.failWith = new Error("mongo down");
 
-      // Act & Assert
       await expect(service.refresh()).rejects.toThrow("mongo down");
     });
 
     it("stores an empty tick under `hssc`, so the key outlives a night with no bus", async () => {
-      // Arrange
       client.buses = [];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect(busCache.values.get("hssc")).toEqual([]);
     });
 
     it("writes nothing on an API error", async () => {
-      // Arrange
       client.failWith = new Error("HSSC response is not an array (string)");
 
-      // Act & Assert
       await expect(service.refresh()).rejects.toThrow("not an array");
       expect(busCache.values.has("hssc")).toBe(false);
     });
 
     it("stores what it keeps under `hssc`", async () => {
-      // Arrange
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
 
-      // Act
       await service.refresh();
 
-      // Assert
       expect(busCache.values.get("hssc")).toEqual([expect.objectContaining({ stationName: "혜화동로터리 [미정차]" })]);
     });
   });
 });
 
-// WHY: the deprecated route reads the feed's own row and the live route the held one (ADR 0018, D8; ADR 0019, D11).
-describe("BusRealtimeHsscService.refresh with a row that goes back in the lap", () => {
+describe("ADR 0018 D8: BusRealtimeHsscService.refresh with a row that goes back in the lap, which the deprecated route reads as the feed's row and the live route as the held one", () => {
   const atRotary = (seq: string, inout: string, get_date: string) => ({ line_no: "32149", inout, stop_no: `2842${seq}`, seq, stop_name: "혜화동로터리", get_date });
 
   it("stores the feed's row for the deprecated route and holds the previous anchor row for the live route", async () => {
-    // Arrange
     client.buses = [atRotary("1", "LEFT", koreanNow(1))];
     await service.refresh();
     client.buses = [atRotary("10", "LEFT_LAST", koreanNow())];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(busCache.values.get("hssc")).toEqual([
       expect.objectContaining({ seq: "10", inout: "LEFT_LAST", sequence: "6", anchorRow: { seq: "1", inout: "LEFT", get_date: koreanNow(1), stationName: "혜화동로터리 [미정차]", eventDate: moment(NOW).tz("Asia/Seoul").subtract(1, "minutes").format("YYYY-MM-DD HH:mm:ss") } }),
     ]);
@@ -355,31 +274,25 @@ describe("BusRealtimeHsscService.refresh with a row that goes back in the lap", 
   });
 
   it("anchors on the feed's row again once it moves forward, storing no anchor row", async () => {
-    // Arrange
     client.buses = [atRotary("1", "LEFT", koreanNow(2))];
     await service.refresh();
     client.buses = [atRotary("10", "LEFT_LAST", koreanNow(1))];
     await service.refresh();
     client.buses = [{ line_no: "32149", inout: "EMERGENCY", stop_no: "284002", seq: "2", stop_name: "성균관대입구사거리", get_date: koreanNow() }];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(busCache.values.get("hssc")![0]).not.toHaveProperty("anchorRow");
     expect((await service.findStopEvents()).events.map(({ seq, inout }) => [seq, inout])).toEqual([[2, "EMERGENCY"]]);
   });
 
   it("stores no anchor row key for a bus moving forward, so the cached document keeps its shape", async () => {
-    // Arrange
     client.buses = [atRotary("10", "LEFT_LAST", koreanNow(1))];
     await service.refresh();
     client.buses = [{ line_no: "32149", inout: "ENTERED", stop_no: "285693", seq: "0", stop_name: "혜화역 1번출구 셔틀버스 정류소", get_date: koreanNow() }];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(Object.keys(busCache.values.get("hssc")![0]!)).not.toContain("anchorRow");
   });
 });
@@ -388,13 +301,10 @@ describe("BusRealtimeHsscService.refresh feed event log", () => {
   const LEFT_AT_ROTARY = { line_no: "32149", inout: "LEFT", stop_no: "284258", seq: "1", stop_name: "혜화동로터리", get_date: "2026-10-20 오전 9:59:30" };
 
   it("appends each row as an event with its parsed time and the tick's time", async () => {
-    // Arrange
     client.buses = [LEFT_AT_ROTARY];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(feedLog.feedEvents).toEqual([
       {
         lineNo: "32149",
@@ -410,29 +320,23 @@ describe("BusRealtimeHsscService.refresh feed event log", () => {
   });
 
   it("hands a row the feed repeats on the next tick to no write", async () => {
-    // Arrange
     client.buses = [LEFT_AT_ROTARY];
     await service.refresh();
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(feedLog.batches.map((batch) => batch.length)).toEqual([1, 0]);
   });
 
   it("appends the next event of a line, at the same stop or the next", async () => {
-    // Arrange
     client.buses = [{ ...LEFT_AT_ROTARY, inout: "ENTERED", get_date: "2026-10-20 오전 9:59:10" }];
     await service.refresh();
     client.buses = [LEFT_AT_ROTARY];
     await service.refresh();
     client.buses = [{ ...LEFT_AT_ROTARY, seq: "2", get_date: "2026-10-20 오전 10:01:02" }];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(feedLog.feedEvents.map((event) => [event.seq, event.inout])).toEqual([
       [1, "ENTERED"],
       [1, "LEFT"],
@@ -441,43 +345,33 @@ describe("BusRealtimeHsscService.refresh feed event log", () => {
   });
 
   it("appends a row too stale to serve, a frozen line included, once", async () => {
-    // Arrange
     const frozen = { ...LEFT_AT_ROTARY, line_no: "32153", get_date: "2025-02-14 오후 3:04:05" };
     client.buses = [frozen];
     await service.refresh();
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(busCache.values.get("hssc")).toEqual([]);
     expect(feedLog.feedEvents).toEqual([expect.objectContaining({ lineNo: "32153", getDate: new Date("2025-02-14T06:04:05.000Z") })]);
   });
 
   it("keeps an EMERGENCY row as received", async () => {
-    // Arrange
     client.buses = [{ ...LEFT_AT_ROTARY, inout: "EMERGENCY" }];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(feedLog.feedEvents.map((event) => event.inout)).toEqual(["EMERGENCY"]);
   });
 
   it("leaves out a row whose time does not parse and logs the rest", async () => {
-    // Arrange
     client.buses = [{ ...LEFT_AT_ROTARY, line_no: "32150", get_date: "2026-10-20 9:59:30" }, LEFT_AT_ROTARY];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(feedLog.feedEvents.map((event) => event.lineNo)).toEqual(["32149"]);
   });
 
   it("stores an event a restarted poller sends again once", async () => {
-    // Arrange
     client.buses = [LEFT_AT_ROTARY];
     await service.refresh();
     const restarted = new BusRealtimeHsscService(
@@ -487,19 +381,15 @@ describe("BusRealtimeHsscService.refresh feed event log", () => {
       clock,
     );
 
-    // Act
     await restarted.refresh();
 
-    // Assert
     expect(feedLog.feedEvents).toHaveLength(1);
   });
 
   it("rejects when the log write fails, after bus_cache is written, and retries the event on the next tick", async () => {
-    // Arrange
     client.buses = [LEFT_AT_ROTARY];
     feedLog.failWith = new Error("mongo down");
 
-    // Act & Assert
     await expect(service.refresh()).rejects.toThrow("mongo down");
     expect(busCache.values.has("hssc")).toBe(true);
     feedLog.failWith = null;
@@ -508,10 +398,8 @@ describe("BusRealtimeHsscService.refresh feed event log", () => {
   });
 
   it("writes no event on an API error", async () => {
-    // Arrange
     client.failWith = new Error("Network error");
 
-    // Act & Assert
     await expect(service.refresh()).rejects.toThrow("Network error");
     expect(feedLog.batches).toEqual([]);
   });
@@ -529,60 +417,47 @@ describe("BusRealtimeHsscService.refresh feed format change", () => {
   });
 
   it("warns once, with a raw get_date, while every row of every tick fails to parse", async () => {
-    // Arrange
     client.buses = [UNPARSED, { ...UNPARSED, line_no: "32150" }];
 
-    // Act
     await service.refresh();
     await service.refresh();
     await service.refresh();
 
-    // Assert
     expect(warnings()).toHaveLength(1);
     expect(logText(warnings()[0])).toContain("2026-10-20 09:59:30");
   });
 
   it("does not warn while one row of the tick parses", async () => {
-    // Arrange
     client.buses = [UNPARSED, PARSED];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(warnings()).toEqual([]);
   });
 
   it("does not warn for a tick with no row", async () => {
-    // Arrange
     client.buses = [];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(warnings()).toEqual([]);
     expect(recoveries()).toEqual([]);
   });
 
   it("keeps the warning through a night with no row, so the format change is not reported twice", async () => {
-    // Arrange
     client.buses = [UNPARSED];
     await service.refresh();
     client.buses = [];
     await service.refresh();
     client.buses = [UNPARSED];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(warnings()).toHaveLength(1);
     expect(recoveries()).toEqual([]);
   });
 
   it("logs the recovery once rows parse again, and warns again on the next change", async () => {
-    // Arrange
     client.buses = [UNPARSED];
     await service.refresh();
     client.buses = [];
@@ -592,10 +467,8 @@ describe("BusRealtimeHsscService.refresh feed format change", () => {
     await service.refresh();
     client.buses = [UNPARSED];
 
-    // Act
     await service.refresh();
 
-    // Assert
     expect(recoveries()).toHaveLength(1);
     expect(warnings()).toHaveLength(2);
   });

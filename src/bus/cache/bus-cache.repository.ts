@@ -8,7 +8,6 @@ import logger from "../../infra/logger";
 import { ensureIndexesAtBoot, mongoCollection } from "../../infra/mongo";
 import type { BusCacheDocument, BusCacheEntry, BusCacheKey, BusCacheValueByKey } from "./bus-cache.document";
 
-// WHY: each replica answers a burst of realtime requests from one read per key per 5 s.
 const MEMORY_TTL_MS = 5_000;
 const MISSING_LOG_INTERVAL_MS = 60_000;
 
@@ -19,7 +18,6 @@ export class BusCacheRepository implements OnModuleInit {
 
   constructor(private readonly clock: Clock) {}
 
-  // WHY: every ROLE ensures it: the poller writes bus_cache and the api replicas read it.
   onModuleInit(): Promise<void> {
     return ensureIndexesAtBoot("bus.cache", () => this.ensureIndexes());
   }
@@ -43,14 +41,12 @@ export class BusCacheRepository implements OnModuleInit {
       name: `bus_cache.${key}`,
       ttlMs: MEMORY_TTL_MS,
       load: () => this.loadValue(key),
-      // WHY: the memory bounds bus_cache reads per replica rather than staleness, so CACHE=off keeps it.
       keepWhenCacheOff: true,
     });
     this.loaders.set(key, loader);
     return loader;
   }
 
-  // WHY: MongoDB drops a key a minute after its last write, so a stopped poller empties bus_cache.
   private async ensureIndexes(): Promise<void> {
     await this.busCache().createIndex({ _updatedAt: 1 }, { expireAfterSeconds: 60, name: "ttl_updatedAt" });
   }
@@ -62,8 +58,6 @@ export class BusCacheRepository implements OnModuleInit {
     return null;
   }
 
-  // WHY: a missing key serves an empty list that reads as "no bus running"; this line shows a stopped writer
-  // or a key typo. SEE: docs/explanation/bus-architecture.md ("Invariants")
   private warnMissing(key: BusCacheKey): void {
     const ticket = this.missingThrottle.take(key);
     if (!ticket) return;

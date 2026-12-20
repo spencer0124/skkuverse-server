@@ -9,7 +9,6 @@ import type { MiniAppIndexEntry, MiniAppLogo, ShellConfig } from "./miniapps.wir
 
 const NOT_A_SENDER: SenderCredentials = Object.freeze({ status: "pending", scopes: Object.freeze([]), signingKeys: Object.freeze([]) });
 
-// WHY: an entry without a `sender` is pending, with no scopes and no keys.
 function toSenderCredentials({ sender }: Readonly<MiniAppDetailRaw>): SenderCredentials {
   if (sender === undefined) return NOT_A_SENDER;
   return Object.freeze({ status: sender.status, scopes: Object.freeze([...sender.scopes]), signingKeys: Object.freeze([...sender.signingKeys]) });
@@ -28,7 +27,6 @@ export function resolveLogo(logo: MiniAppLogoRaw, webOrigin: string): MiniAppLog
   }
 }
 
-// WHY: named fields rather than `...entry`, so no on-disk value reaches the wire past the schema.
 export function toIndexEntry(entry: MiniAppIndexEntryRaw, webOrigin: string): Readonly<MiniAppIndexEntry> {
   return Object.freeze({
     id: entry.id,
@@ -41,10 +39,6 @@ export function toIndexEntry(entry: MiniAppIndexEntryRaw, webOrigin: string): Re
   });
 }
 
-/**
- * WHY: a copy of the @skkuverse/miniapp SDK's tolerant manifest parse (that package is ESM-only, this server
- * CommonJS), kept in step by hand: a bad value is dropped, and the default takes its place.
- */
 export function parseShellFields(value: unknown): Partial<ShellConfig> {
   if (!isRecord(value)) return {};
   const bar = pick(value.bar, SHELL_BARS);

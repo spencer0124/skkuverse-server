@@ -13,7 +13,6 @@ import type { EventDrops } from "./map-event.types";
 
 @Injectable()
 export class MapEventService {
-  // WHY: the whole projection is cached: every client asks for the same body, so the scan runs once per TTL per replica.
   private readonly overlaysCache = createCachedLoader({
     name: "event overlays",
     ttlMs: EVENT_CACHE_TTL_MS,
@@ -29,7 +28,6 @@ export class MapEventService {
     private readonly miniApps: MiniappsService,
   ) {}
 
-  /** WHY: empty, not an error, when no festival is live: the app asks whenever the layer is configured. */
   getEventOverlays(): Promise<MapOverlays> {
     return this.overlaysCache.get();
   }
@@ -46,7 +44,6 @@ export class MapEventService {
     return { overlays };
   }
 
-  // WHY: the map fails soft (ADR 0010 D5): with no registry read, a `miniapp` button is unresolved and dropped, never the place.
   private async miniAppTargetCheck(layerSetId: string): Promise<(value: string) => boolean> {
     const registry = await this.miniApps.findCurrent();
     if (registry !== null) return (value) => registry.isKnownMiniAppTarget(value);

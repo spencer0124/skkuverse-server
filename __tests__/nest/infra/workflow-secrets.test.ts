@@ -1,38 +1,3 @@
-/**
- * The repository is public, so a workflow runs for people who are not its
- * maintainers, and its logs are public too:
- *
- *   - no workflow uses `pull_request_target`, which runs a fork's PR with the
- *     base repository's secrets and a write token;
- *   - every workflow sets `permissions:` at the top, read-only or empty, so a
- *     job gets write access only where it names it, and none names
- *     `contents: write`;
- *   - only claude.yml reads a secret, in any syntax, and it keeps its secret
- *     in an environment of its own (`claude`), which no other workflow uses;
- *   - no workflow grants `security-events: write`;
- *   - no `run:` script interpolates an expression: an event field, a branch
- *     name or a step output reaches a script only through `env:`, so text an
- *     outsider wrote is never pasted into a shell command;
- *   - nothing under .github/ names a repository of the maintainer's personal
- *     account, where the private repositories live, except the public ones
- *     that repo-links.json lists;
- *   - ci.yml reads no secret and clones no other repository: the contract and
- *     conventions checks in scripts/check-ci.sh, which it runs, use the copies
- *     vendored under .github/contract-tools/, hash-locked in
- *     .contracts.lock.json;
- *   - every job in claude.yml holds the gate itself: it starts only for an
- *     issue comment from an OWNER, MEMBER or COLLABORATOR, and every
- *     disjunct of its gate checks `author_association`;
- *   - claude.yml never holds a token that can push: no `id-token` permission
- *     (the action mints its GitHub App token through it), no `@claude edit`
- *     mode, and the action runs on the job's own `github.token`;
- *   - claude.yml runs Claude only in `answer`, whose token reads, with Bash
- *     sandboxed without network or GitHub tokens; only `ack` and `post`,
- *     which run no Claude, write, and `post` writes to the event's thread;
- *
- * Patterns rather than a YAML parser: the repo has no parser dependency. The
- * rules are tested on the mutants they exist to catch, then on the real files.
- */
 import fs from "fs";
 import path from "path";
 
@@ -45,23 +10,18 @@ const workflow = (name: string) => read(`${WORKFLOWS}/${name}`);
 const SECRET_HOLDERS = ["claude.yml"];
 const GATE = /^contains\(fromJSON\('\["OWNER","MEMBER","COLLABORATOR"\]'\), github\.event\.(comment|review)\.author_association\)$/;
 
-/** The top-level `on:` block. */
 const triggers = (yaml: string) => /^on:\n((?: {2}.*\n|\s*\n)*)/m.exec(yaml)?.[1] ?? "";
 const triggerNames = (yaml: string) => [...triggers(yaml).matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
 
-/** The top-level `permissions:` value, inline or as a block. */
 function topLevelPermissions(yaml: string): string | undefined {
   const m = /^permissions:(.*)\n((?: {2}.*\n)*)/m.exec(yaml);
   return m === null ? undefined : (m[1]!.trim() || m[2]!.trim());
 }
 
-/** The lines YAML reads as keys and values: full-line comments dropped. */
 const yamlLines = (yaml: string) => yaml.split("\n").filter((line) => !/^\s*#/.test(line));
 
-/** A secret read in any syntax: `secrets.X`, `secrets['X']`, or the whole context. */
 export const readsSecret = (yaml: string) => /\bsecrets\s*[.[]|\(\s*secrets\s*\)/.test(yaml);
 
-/** Each secret read outside comment lines, as written: `secrets.X`, `secrets['X']` or `(secrets)`. */
 export const secretReads = (yaml: string) =>
   yamlLines(yaml)
     .join("\n")
@@ -73,7 +33,6 @@ export const grantsWrite = (yaml: string) => yamlLines(yaml).some((line) => /^\s
 
 export const grantsSecurityEventsWrite = (yaml: string) => yamlLines(yaml).some((line) => /^\s*security-events:\s*write\b/.test(line));
 
-/** A job's own `permissions:` entries as sorted `name: level` strings. */
 export function jobPermissions(body: string): string[] {
   const block = /^ {4}permissions:\n((?: {6}.*\n)*)/m.exec(body)?.[1] ?? "";
   return block
@@ -83,7 +42,6 @@ export function jobPermissions(body: string): string[] {
     .sort();
 }
 
-/** `<line>: <text>` for each line of a `run:` script that holds a `${{ }}` expression. */
 export function interpolatedRuns(yaml: string): string[] {
   const lines = yaml.split("\n");
   const found: string[] = [];
@@ -117,7 +75,6 @@ export function namesPersonalRepository(text: string, links: RepoLinks = repoLin
   return [...text.matchAll(new RegExp(`github\\.com[:/]${personalAccount}/([\\w.-]*)`, "gi"))].some(([, repo]) => !exposed.has(repoNameOf(repo!)));
 }
 
-/** Two-space-indented keys under `jobs:`, each with its body. */
 function jobBlocks(yaml: string): Map<string, string> {
   const jobs = yaml.slice(yaml.indexOf("\njobs:\n"));
   const blocks = new Map<string, string>();
@@ -125,7 +82,6 @@ function jobBlocks(yaml: string): Map<string, string> {
   return blocks;
 }
 
-/** A job's `if:`, inline or as a block scalar, without a `${{ }}` wrapper. */
 function jobIf(body: string): string | undefined {
   const m = /^ {4}if:[ \t]*(.*)\n((?: {6}.*\n)*)/m.exec(body);
   if (m === null) return undefined;
@@ -133,7 +89,6 @@ function jobIf(body: string): string | undefined {
   return text.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").trim();
 }
 
-/** Split an expression on a top-level operator, outside parentheses and '…' strings. */
 function splitTop(expr: string, op: "||" | "&&"): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -154,7 +109,6 @@ function splitTop(expr: string, op: "||" | "&&"): string[] {
   return parts.map((p) => p.trim());
 }
 
-/** The expression without parentheses that wrap all of it. */
 function unwrap(expr: string): string {
   let e = expr.trim();
   while (e.startsWith("(") && e.endsWith(")")) {
@@ -176,11 +130,9 @@ function unwrap(expr: string): string {
 
 const conjuncts = (disjunct: string) => splitTop(unwrap(disjunct), "&&").map(unwrap);
 
-/** The disjuncts of a condition that do not require the author to be an OWNER, MEMBER or COLLABORATOR. */
 export const ungatedDisjuncts = (condition: string) =>
   splitTop(unwrap(condition), "||").filter((d) => !conjuncts(d).some((c) => GATE.test(c)));
 
-/** The jobs whose own condition lets someone who is not a maintainer start them: a job gets no credit for needing another. */
 export function ungatedJobs(yaml: string): string[] {
   return [...jobBlocks(yaml)]
     .filter(([, body]) => {
@@ -190,7 +142,6 @@ export function ungatedJobs(yaml: string): string[] {
     .map(([name]) => name);
 }
 
-/** The events a workflow listens to that no gated condition names. */
 export function eventsWithoutGate(yaml: string): string[] {
   const named = [...jobBlocks(yaml).values()]
     .flatMap((body) => {
@@ -206,7 +157,6 @@ const GATED_IF = (event: string, field: string) =>
   `(github.event_name == '${event}' && contains(github.event.${field}.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.${field}.author_association))`;
 
 describe("the public-workflow rules apply as specified", () => {
-  // M1: a new workflow a fork's pull request starts, holding claude.yml's secret and a write grant.
   const forkWorkflow = [
     "name: Mutant",
     "on:",
@@ -227,7 +177,6 @@ describe("the public-workflow rules apply as specified", () => {
   ].join("\n");
 
   it("refuses a pull-request workflow that reads a secret, uses the environment, writes contents or interpolates the title", () => {
-    // Act & Assert
     expect(readsSecret(forkWorkflow)).toBe(true);
     expect(usesEnvironment(forkWorkflow)).toBe(true);
     expect(grantsWrite(forkWorkflow)).toBe(true);
@@ -243,17 +192,14 @@ describe("the public-workflow rules apply as specified", () => {
     ["bracket syntax with spaces", "token: ${{ secrets [ \"X\" ] }}"],
     ["the whole context", "all: ${{ toJSON(secrets) }}"],
   ])("finds a secret read in %s", (_case, line) => {
-    // Act & Assert
     expect(readsSecret(line)).toBe(true);
   });
 
   it("finds no secret read in prose about secrets", () => {
-    // Act & Assert
     expect(readsSecret("# its secrets live in an environment; no secret, secrets, or secrets: here")).toBe(false);
   });
 
   it("lists each secret read in any syntax, and none on a comment line", () => {
-    // Arrange
     const body = [
       "    steps:",
       "      # reads secrets.IN_A_COMMENT",
@@ -264,7 +210,6 @@ describe("the public-workflow rules apply as specified", () => {
       "",
     ].join("\n");
 
-    // Act & Assert
     expect(secretReads(body)).toEqual(["secrets.ONE", "secrets['TWO']", "(secrets)"]);
   });
 
@@ -273,12 +218,10 @@ describe("the public-workflow rules apply as specified", () => {
     ["a step output in a block", "      - name: x\n        run: |\n          ls \"$DIR\"\n          ls x-\"${{ steps.mongod.outputs.version }}\""],
     ["the head branch", "        run: git checkout ${{ github.head_ref }}"],
   ])("finds an expression in a run script: %s", (_case, yaml) => {
-    // Act & Assert
     expect(interpolatedRuns(yaml)).toHaveLength(1);
   });
 
   it("allows an expression in env: and with:, beside a run script that reads it", () => {
-    // Arrange
     const yaml = [
       "      - name: x",
       "        env:",
@@ -290,7 +233,6 @@ describe("the public-workflow rules apply as specified", () => {
       "          token: ${{ github.token }}",
     ].join("\n");
 
-    // Act & Assert
     expect(interpolatedRuns(yaml)).toEqual([]);
   });
 
@@ -298,7 +240,6 @@ describe("the public-workflow rules apply as specified", () => {
     ["an ssh clone URL", `git clone git@github.com:${personalAccount}/example.git`],
     ["an https URL", `see https://github.com/${personalAccount}/example/blob/main/x.md`],
   ])("finds %s of a personal-account repository", (_case, text) => {
-    // Act & Assert
     expect(namesPersonalRepository(text)).toBe(true);
   });
 
@@ -310,15 +251,12 @@ describe("the public-workflow rules apply as specified", () => {
     ["a public repository next to a private one", `https://github.com/${personalAccount}/${repoLinks.public[0]} https://github.com/${personalAccount}/skkuverse-web`],
     ["a private repository whose account is in other letter case", `https://github.com/${personalAccount.toUpperCase()}/skkuverse-web`],
   ])("finds %s on the personal account", (_case, text) => {
-    // Act & Assert
     expect(namesPersonalRepository(text)).toBe(true);
   });
 
   it("finds a public repository of the personal account once repo-links.json names another owner", () => {
-    // Arrange
     const text = `https://github.com/${personalAccount}/${repoLinks.public[0]}`;
 
-    // Act & Assert
     expect(namesPersonalRepository(text, { owner: "someone-else", public: repoLinks.public })).toBe(true);
   });
 
@@ -327,12 +265,10 @@ describe("the public-workflow rules apply as specified", () => {
     ["a clone URL of a public repository", `git clone git@github.com:${repoLinks.owner}/${repoLinks.public[0]}.git`],
     ["a public repository in other letter case", `https://github.com/${repoLinks.owner}/${repoLinks.public[0]}`.toUpperCase()],
   ])("passes %s at the configured owner", (_case, text) => {
-    // Act & Assert
     expect(namesPersonalRepository(text)).toBe(false);
   });
 
   it("finds a security-events write grant, and reads a job's own permissions as sorted entries", () => {
-    // Arrange
     const yaml = [
       "name: Mutant",
       "jobs:",
@@ -347,7 +283,6 @@ describe("the public-workflow rules apply as specified", () => {
     ].join("\n");
     const [, body = ""] = [...jobBlocks(yaml)][0] ?? [];
 
-    // Act & Assert
     expect(grantsSecurityEventsWrite(yaml)).toBe(true);
     expect(grantsSecurityEventsWrite("      security-events: read")).toBe(false);
     expect(grantsSecurityEventsWrite("      # security-events: write")).toBe(false);
@@ -355,26 +290,20 @@ describe("the public-workflow rules apply as specified", () => {
   });
 
   it("finds an extra disjunct without the author_association check, even on a gated line", () => {
-    // Arrange
-    // M2: one gated line, one ungated disjunct.
     const condition = `${GATED_IF("issue_comment", "comment")} || (github.event_name == 'issues')`;
 
-    // Act & Assert
     expect(ungatedDisjuncts(condition)).toEqual(["(github.event_name == 'issues')"]);
   });
 
   it("finds a check that is not a conjunct of its disjunct", () => {
-    // Arrange
     const gate = `contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)`;
 
-    // Act & Assert
     expect(ungatedDisjuncts(`github.event_name == 'issue_comment' && (${gate} || true)`)).toHaveLength(1);
     expect(ungatedDisjuncts(`github.event_name == 'issue_comment' && !${gate}`)).toHaveLength(1);
     expect(ungatedDisjuncts(`(github.event_name == 'issue_comment' || github.event_name == 'issues') && ${gate}`)).toEqual([]);
   });
 
   it("finds a job that does not hold the gate itself, whatever it needs", () => {
-    // Arrange
     const yaml = (...secondJob: string[]) =>
       [
         "on:",
@@ -389,7 +318,6 @@ describe("the public-workflow rules apply as specified", () => {
       ].join("\n");
     const second = (...lines: string[]) => ["  second:", "    needs: read", ...lines, "    runs-on: ubuntu-latest"];
 
-    // Act & Assert
     expect(ungatedJobs(yaml())).toEqual([]);
     expect(ungatedJobs(yaml(...second()))).toEqual(["second"]);
     expect(ungatedJobs(yaml(...second("    if: needs.read.result == 'success'")))).toEqual(["second"]);
@@ -400,75 +328,58 @@ describe("the public-workflow rules apply as specified", () => {
 
 describe(".github/workflows on a public repository", () => {
   it("do not use pull_request_target", () => {
-    // Act
     const users = files.filter((f) => /pull_request_target/.test(workflow(f)));
 
-    // Assert
     expect(files.length).toBeGreaterThan(0);
     expect(users).toEqual([]);
   });
 
   it("set a read-only or empty default for the token at the top of each workflow", () => {
-    // Act
     const defaults = Object.fromEntries(files.map((f) => [f, topLevelPermissions(workflow(f))]));
 
-    // Assert
     for (const f of files) expect([f, defaults[f]]).toEqual([f, expect.stringMatching(/^(\{\}|contents: read)$/)]);
   });
 
   it("read secrets only in claude.yml", () => {
-    // Act
     const readers = files.filter((f) => readsSecret(workflow(f)));
 
-    // Assert
     expect(readers.filter((f) => !SECRET_HOLDERS.includes(f))).toEqual([]);
   });
 
   it("use an environment only in the workflows that hold a secret", () => {
-    // Act
     const users = files.filter((f) => usesEnvironment(workflow(f)));
 
-    // Assert
     expect(users).toEqual(SECRET_HOLDERS);
   });
 
   it("grant contents: write in no workflow", () => {
-    // Act
     const writers = files.filter((f) => grantsWrite(workflow(f)));
 
-    // Assert
     expect(writers).toEqual([]);
   });
 
   it("grant security-events: write in no workflow", () => {
-    // Act
     const writers = files.filter((f) => grantsSecurityEventsWrite(workflow(f)));
 
-    // Assert
     expect(writers).toEqual([]);
   });
 
   it("pass expressions to run scripts only through env:", () => {
-    // Act
     const found = files.flatMap((f) => interpolatedRuns(workflow(f)).map((hit) => `${f}:${hit}`));
 
-    // Assert
     expect(found).toEqual([]);
   });
 });
 
 describe(".github/", () => {
   it("names no repository of the maintainer's personal account but the public ones", () => {
-    // Arrange
     const walk = (dir: string): string[] =>
       fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
       );
 
-    // Act
     const naming = walk(".github").filter((f) => namesPersonalRepository(read(f)));
 
-    // Assert
     expect(naming).toEqual([]);
   });
 });
@@ -477,16 +388,13 @@ describe("ci.yml", () => {
   const ci = workflow("ci.yml");
 
   it("reads no secret and clones no other repository", () => {
-    // Assert
     expect(readsSecret(ci)).toBe(false);
     expect(ci).not.toMatch(/git clone|git@github\.com/);
   });
 
   it("runs the contract and conventions checks from the vendored copies, through scripts/check-ci.sh", () => {
-    // Arrange
     const checks = read("scripts/check-ci.sh");
 
-    // Assert
     expect(ci).toMatch(/check-cmd: "npm run check:ci"/);
     expect(checks).toMatch(/^step contracts python3 \.github\/contract-tools\/exported\/sync_contracts\.py check --repo server --root \.$/m);
     expect(checks).toMatch(/python3 \.github\/contract-tools\/exported\/lint_conventions\.py --root \./);
@@ -496,13 +404,10 @@ describe("ci.yml", () => {
 
 describe("the vendored contract tools", () => {
   it("are hash-locked in .contracts.lock.json at the paths scripts/check-ci.sh runs", () => {
-    // Arrange
     const lock = JSON.parse(read(".contracts.lock.json")) as { contracts: Record<string, { path: string }> };
 
-    // Act
     const paths = Object.values(lock.contracts).map((c) => c.path);
 
-    // Assert
     expect(paths).toEqual(
       expect.arrayContaining([
         ".github/contract-tools/exported/sync_contracts.py",
@@ -521,7 +426,6 @@ describe("claude.yml", () => {
   const runsClaude = (body: string) => /^ +uses: anthropics\/claude-code-action@/m.test(body);
 
   it("has an ack, an answer and a post job, each starting only for an OWNER, MEMBER or COLLABORATOR, for every event it listens to", () => {
-    // Assert
     expect(triggerNames(claude).length).toBeGreaterThan(0);
     expect([...jobs.keys()]).toEqual(["ack", "answer", "post"]);
     expect(ungatedJobs(claude)).toEqual([]);
@@ -529,27 +433,22 @@ describe("claude.yml", () => {
   });
 
   it("reads its secret only in the job that holds the gate, never at the workflow level", () => {
-    // Arrange
     const [workflowLevel = ""] = claude.split("\njobs:\n");
     const readers = [...jobs].filter(([, body]) => readsSecret(body)).map(([name]) => name);
 
-    // Assert
     expect(readsSecret(workflowLevel)).toBe(false);
     expect(readers.length).toBeGreaterThan(0);
     expect(readers.filter((name) => ungatedJobs(claude).includes(name))).toEqual([]);
   });
 
   it("holds no token that can push: no id-token permission and no `@claude edit` mode", () => {
-    // Assert
     expect(claude).not.toMatch(/id-token/);
     expect(claude).not.toMatch(/@claude\s+edit/i);
   });
 
   it("runs Claude only in answer, on a token that reads, and writes only from the jobs that run no Claude", () => {
-    // Act
     const claudeJobs = [...jobs].filter(([, body]) => runsClaude(body)).map(([name]) => name);
 
-    // Assert
     expect(claudeJobs).toEqual(["answer"]);
     expect(jobPermissions(answer)).toEqual(["actions: read", "contents: read", "issues: read", "pull-requests: read"]);
     expect(jobPermissions(jobs.get("ack") ?? "")).toEqual(["issues: write"]);
@@ -557,11 +456,9 @@ describe("claude.yml", () => {
   });
 
   it("runs the action on the job's own token, with the user settings alone, and scrubs subprocess environments", () => {
-    // Arrange
     const actionSteps = answer.match(/^ +uses: anthropics\/claude-code-action@/gm) ?? [];
     const ownTokens = answer.match(/^ {10}github_token: \$\{\{ github\.token \}\}$/gm) ?? [];
 
-    // Assert
     expect(actionSteps.length).toBeGreaterThan(0);
     expect(ownTokens).toHaveLength(actionSteps.length);
     expect(answer).toMatch(/^ {6}CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"$/m);
@@ -569,10 +466,8 @@ describe("claude.yml", () => {
   });
 
   it("sandboxes Claude's commands without network or GitHub tokens, and keeps it out of .git/config and the git forms that read or write other files", () => {
-    // Act
     const settings = JSON.parse(/^ {10}settings: \|\n((?: {12}.*\n)+)/m.exec(answer)?.[1] ?? "{}");
 
-    // Assert
     expect(settings.permissions).toMatchObject({ defaultMode: "dontAsk", blockReadsOutsideWorkingDirectories: true });
     expect(settings.permissions.deny).toEqual(
       expect.arrayContaining(["Read(.git/config)", "Bash(*--output*)", "Bash(*--no-index*)", "Edit", "Write", "WebFetch", "Bash(gh *)"]),
@@ -593,20 +488,15 @@ describe("claude.yml", () => {
   });
 
   it("posts to the thread the event names, never to one the answer names", () => {
-    // Assert
     expect(post).toMatch(/^ {10}NUMBER: \$\{\{ github\.event\.issue\.number \}\}$/m);
     expect(post).toMatch(/gh api "repos\/\$REPO\/issues\/\$NUMBER\/comments"/);
   });
 
-  // WHY: the runner image loads Ubuntu's bwrap-userns-restrict AppArmor profile, whose unpriv_bwrap child profile
-  // strips the capabilities the sandbox's seccomp helper needs, so every sandboxed command failed before it started.
   it("replaces Ubuntu's bubblewrap profile and checks a nested user namespace before Claude runs", () => {
-    // Arrange
     const steps = answer.split(/^ {6}- /m);
     const install = steps.findIndex((step) => /^name: Install the sandbox$/m.test(step));
     const run = steps.findIndex((step) => /^ {8}uses: anthropics\/claude-code-action@/m.test(step));
 
-    // Assert
     expect(install).toBeGreaterThan(0);
     expect(install).toBeLessThan(run);
     expect(steps[install]).toMatch(/^ {10}profile bwrap \/usr\/bin\/bwrap flags=\(unconfined\) \{$/m);
@@ -614,21 +504,15 @@ describe("claude.yml", () => {
     expect(steps[install]).toMatch(/^ {10}bwrap .*--unshare-user .* -- unshare --user --map-root-user true$/m);
   });
 
-  // WHY: the action's Agent SDK run starts in the default mode whatever permissions.defaultMode says.
   it("starts Claude in dontAsk mode from the command line", () => {
-    // Assert
     expect(answer).toMatch(/^ {12}--permission-mode dontAsk$/m);
   });
 
   it("keeps its secret in the `claude` environment", () => {
-    // Assert
     expect(answer).toMatch(/^ {4}environment: claude$/m);
   });
 
-  // WHY: the `claude` environment admits only the default branch. An issue comment runs there, while a review or a
-  // review comment runs on the pull request's merge ref and would start without the secret.
   it("listens only to issue comments", () => {
-    // Assert
     expect(triggerNames(claude)).toEqual(["issue_comment"]);
   });
 });

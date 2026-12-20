@@ -1,21 +1,3 @@
-/**
- * UiCampusService over an in-memory dataset store, the real mini app registry
- * and a fixed clock (ADR 0013, D6): the campus
- * sheet is built from the stored `campus-banners` dataset, cached for
- * DATASET_CACHE_TTL_MS so a push serves within a minute, kept through an
- * invalid reload, and unavailable (503) when no good banners were ever read.
- * A banner whose action names a mini app the registry no longer holds is left
- * out and logged once per revision; a carousel left with no banner is left out
- * as one whose every banner has closed.
- *
- * And the registry revision each request reads: banners that name a mini app
- * take one registry snapshot per request, so a registry push reaches them within a TTL with the banners
- * unchanged, and a left-out banner is logged once per pair of revisions. Banners that name none read no
- * registry, so they serve while it is unavailable; banners that name one answer MINIAPP_REGISTRY_UNAVAILABLE.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time; the mapper's clock stays the injected one.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -47,7 +29,6 @@ function carousel(...items: Array<Record<string, unknown>>): Record<string, unkn
   return { type: "banner_carousel", id: "campus_banners", aspectRatio: 6, autoRotateSec: 4, items };
 }
 
-// Revision 1 of the campus-banners dataset: every banner closed on 2026-10-03.
 function fixtureBanners(): Record<string, unknown> {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/ui/fixtures/campus-banners.dataset.json"), "utf8")) as Record<string, unknown>;
   delete fixture._about;
@@ -69,15 +50,12 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("UiCampusService.getCampusSheet", () => {
+describe("ADR 0013 D6: UiCampusService.getCampusSheet", () => {
   it("serves the stored banners in the request's language", async () => {
-    // Arrange
     repository.storeCampusBanners(carousel(image("a"), image("b")));
 
-    // Act
     const sheet = await service.getCampusSheet("en");
 
-    // Assert
     expect(sheet).toEqual({
       minAppVersion: "2.0.0",
       sections: [
@@ -96,87 +74,69 @@ describe("UiCampusService.getCampusSheet", () => {
   });
 
   it("serves no section for revision 1, whose every banner has closed", async () => {
-    // Arrange
     repository.storeCampusBanners(fixtureBanners());
 
-    // Act & Assert
     expect(await service.getCampusSheet("ko")).toEqual({ minAppVersion: "2.0.0", sections: [] });
   });
 
   it("serves a pushed revision once the TTL has passed, and not before", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     repository.storeCampusBanners(carousel(image("a")));
     await service.getCampusSheet("ko");
     repository.storeCampusBanners(carousel(image("a"), image("b")));
 
-    // Act
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS - 1);
     const beforeTtl = await service.getCampusSheet("ko");
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS);
     const atTtl = await service.getCampusSheet("ko");
 
-    // Assert
     expect(bannerIdsOf(beforeTtl)).toEqual(["a"]);
     expect(bannerIdsOf(atTtl)).toEqual(["a", "b"]);
   });
 
   it("keeps serving the good revision when the next one fails its schema", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     repository.storeCampusBanners(carousel(image("a")));
     const good = await service.getCampusSheet("ko");
     repository.storeCampusBanners({ ...carousel(image("b")), extra: 1 });
 
-    // Act
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS);
     const served = await service.getCampusSheet("ko");
 
-    // Assert
     expect(served).toEqual(good);
   });
 
   it("answers CAMPUS_BANNERS_UNAVAILABLE (503) on a first read that finds nothing", async () => {
-    // Act & Assert
     await expect(service.getCampusSheet("ko")).rejects.toMatchObject({ code: "CAMPUS_BANNERS_UNAVAILABLE", httpStatus: 503 });
   });
 
   it("answers CAMPUS_BANNERS_UNAVAILABLE (503) on a first read that fails, logging the failure", async () => {
-    // Arrange
     const failure = new Error("server selection timed out");
     repository.failWith = failure;
 
-    // Act & Assert
     await expect(service.getCampusSheet("ko")).rejects.toMatchObject({ code: "CAMPUS_BANNERS_UNAVAILABLE", httpStatus: 503 });
     expect(callsOf("error", "ui.campus_banners.read_failed")).toEqual([expect.objectContaining({ err: failure })]);
   });
 
   it("leaves out a banner whose mini app is unregistered, and serves the rest", async () => {
-    // Arrange
     repository.storeCampusBanners(carousel(image("a"), image("gone", { actionType: "miniapp", actionValue: "removed-by-a-deploy" }), image("c")));
 
-    // Act
     const sheet = await service.getCampusSheet("ko");
 
-    // Assert
     expect(bannerIdsOf(sheet)).toEqual(["a", "c"]);
   });
 
   it("leaves the carousel out when its only banner is left out", async () => {
-    // Arrange
     repository.storeCampusBanners(carousel(image("gone", { actionType: "miniapp", actionValue: "removed-by-a-deploy" })));
 
-    // Act & Assert
     expect(await service.getCampusSheet("ko")).toEqual({ minAppVersion: "2.0.0", sections: [] });
   });
 
   it("logs each left-out banner at error once per revision, however often it reloads", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     const stale = carousel(image("a"), image("gone", { actionType: "miniapp", actionValue: "removed-by-a-deploy" }));
     repository.storeCampusBanners(stale);
 
-    // Act
     for (let reload = 0; reload < 3; reload++) {
       jest.setSystemTime(NOW.getTime() + reload * DATASET_CACHE_TTL_MS);
       await service.getCampusSheet("ko");
@@ -185,7 +145,6 @@ describe("UiCampusService.getCampusSheet", () => {
     jest.setSystemTime(NOW.getTime() + 3 * DATASET_CACHE_TTL_MS);
     await service.getCampusSheet("ko");
 
-    // Assert
     expect(repository.readCount).toBe(4);
     expect(callsOf("error", "ui.campus_banners.item_left_out")).toEqual([
       expect.objectContaining({ revision: 1, path: "items.1.actionValue" }),
@@ -194,7 +153,7 @@ describe("UiCampusService.getCampusSheet", () => {
   });
 });
 
-describe("UiCampusService.getCampusSheet against the registry revision each request reads", () => {
+describe("ADR 0013 D6: UiCampusService.getCampusSheet against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
 
   const serviceOver = (miniapps: FakeMiniappsRepository) => new UiCampusService(asReal<UiCampusRepository>(repository), miniappsServiceOver(miniapps, clock), clock);
@@ -210,19 +169,16 @@ describe("UiCampusService.getCampusSheet against the registry revision each requ
   });
 
   it("serves a banner left out under one registry revision once a registry push adds its mini app, the banners unchanged", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     repository.storeCampusBanners(carousel(image("a"), image("wave", { actionType: "miniapp", actionValue: "wave-run" })));
     const before = await service.getCampusSheet("ko");
     registry.storeRegistry(fixtureRegistryWithWaveRun());
 
-    // Act
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS - 1);
     const beforeTtl = await service.getCampusSheet("ko");
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS);
     const atTtl = await service.getCampusSheet("ko");
 
-    // Assert
     expect(bannerIdsOf(before)).toEqual(["a"]);
     expect(bannerIdsOf(beforeTtl)).toEqual(["a"]);
     expect(bannerIdsOf(atTtl)).toEqual(["a", "wave"]);
@@ -230,11 +186,9 @@ describe("UiCampusService.getCampusSheet against the registry revision each requ
   });
 
   it("logs a left-out banner once per pair of banner and registry revisions", async () => {
-    // Arrange
     jest.useFakeTimers({ now: NOW });
     repository.storeCampusBanners(carousel(image("a"), image("wave", { actionType: "miniapp", actionValue: "wave-run" })));
 
-    // Act
     await service.getCampusSheet("ko");
     await service.getCampusSheet("ko");
     registry.storeRegistry(fixtureRegistry());
@@ -242,7 +196,6 @@ describe("UiCampusService.getCampusSheet against the registry revision each requ
     await service.getCampusSheet("ko");
     await service.getCampusSheet("ko");
 
-    // Assert
     expect(callsOf("error", "ui.campus_banners.item_left_out")).toEqual([
       expect.objectContaining({ revision: 1, registryRevision: 1, path: "items.1.actionValue" }),
       expect.objectContaining({ revision: 1, registryRevision: 2, path: "items.1.actionValue" }),
@@ -250,34 +203,27 @@ describe("UiCampusService.getCampusSheet against the registry revision each requ
   });
 
   it("serves banners that name no mini app while the registry is unavailable, reading no registry", async () => {
-    // Arrange
     const unreachable = unreachableRegistry();
     service = serviceOver(unreachable);
     repository.storeCampusBanners(carousel(image("a"), image("b", { actionType: "webview", actionValue: "/skku/lostandfound" })));
 
-    // Act
     const sheet = await service.getCampusSheet("ko");
 
-    // Assert
     expect(bannerIdsOf(sheet)).toEqual(["a", "b"]);
     expect(unreachable.readCount).toBe(0);
   });
 
   it("serves revision 1, which names no mini app, while the registry is unavailable", async () => {
-    // Arrange
     service = serviceOver(unreachableRegistry());
     repository.storeCampusBanners(fixtureBanners());
 
-    // Act & Assert
     expect(await service.getCampusSheet("ko")).toEqual({ minAppVersion: "2.0.0", sections: [] });
   });
 
   it("answers MINIAPP_REGISTRY_UNAVAILABLE (503) for banners that name a mini app while no registry was ever read", async () => {
-    // Arrange
     service = serviceOver(unreachableRegistry());
     repository.storeCampusBanners(carousel(image("a"), image("inja", { actionType: "miniapp", actionValue: "inja" })));
 
-    // Act & Assert
     await expect(service.getCampusSheet("ko")).rejects.toMatchObject({ code: "MINIAPP_REGISTRY_UNAVAILABLE", httpStatus: 503 });
   });
 });

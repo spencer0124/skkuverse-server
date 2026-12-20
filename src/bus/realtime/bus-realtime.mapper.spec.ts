@@ -1,7 +1,3 @@
-/**
- * The realtime mapper the Jongro flow and the arrival flow share: a plate
- * number becomes its last four digits ("----" when there is none).
- */
 import { toCarNumber } from "./bus-realtime.mapper";
 
 describe("toCarNumber", () => {
@@ -12,7 +8,6 @@ describe("toCarNumber", () => {
     ["", "----"],
     [undefined, "----"],
   ])("%j → %s", (plateNo, expected) => {
-    // Act & Assert
     expect(toCarNumber(plateNo)).toBe(expected);
   });
 });

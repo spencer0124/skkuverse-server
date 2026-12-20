@@ -20,7 +20,6 @@ function toOverlayAction(action: PlaceAction): OverlayAction {
   };
 }
 
-// WHY: a bad button is dropped and logged, not the place: losing one button is recoverable, a missing booth is not.
 function toOverlayActions(actions: readonly PlaceAction[], context: EventOverlayContext): OverlayAction[] {
   return actions.flatMap((action) => {
     const reason = actionDropReason(action, context.isKnownMiniAppTarget);
@@ -29,7 +28,6 @@ function toOverlayActions(actions: readonly PlaceAction[], context: EventOverlay
   });
 }
 
-// WHY: `null` where the category is authored inert; a `tapChip` category runs that chip instead of opening a place.
 function toOverlayTap(presentation: ItemPresentation, placeId: string): OverlayBase["tap"] {
   if (!presentation.interactive) return null;
   return presentation.tapChip ? { kind: "chip", chipId: presentation.tapChip } : { kind: "event", placeId };

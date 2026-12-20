@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
  * Seed ESKARA fasttrack-inja overrides into bus_campus_dev.
- * Simulates 2-day ESKARA event on 2026-03-09 (Mon) and 2026-03-10 (Tue).
- *
- * Usage: node scripts/seed-eskara.js
  */
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
@@ -23,8 +20,6 @@ async function main() {
   const db = client.db("bus_campus_dev");
   const overridesCol = db.collection("bus_overrides");
 
-  // --- Day 1: 2026-03-09 (Mon) — ESKARA 1일차 ---
-  // Based on 9.11(목) screenshot: fasttrack INJA 4편
   const day1Entries = [
     { index: 1, time: "11:00", routeType: "fasttrack", busCount: 1, notes: null },
     { index: 2, time: "13:00", routeType: "fasttrack", busCount: 1, notes: null },
@@ -32,8 +27,6 @@ async function main() {
     { index: 4, time: "16:00", routeType: "fasttrack", busCount: 1, notes: null },
   ];
 
-  // --- Day 2: 2026-03-10 (Tue) — ESKARA 2일차 ---
-  // Based on 9.12(금) screenshot: fasttrack INJA 9편 (비천당 앞, 10:30-14:00)
   const day2Entries = [
     { index: 1, time: "10:30", routeType: "fasttrack", busCount: 1, notes: null },
     { index: 2, time: "11:00", routeType: "fasttrack", busCount: 1, notes: null },
@@ -70,10 +63,8 @@ async function main() {
     },
   ];
 
-  // Before the delete, so a bad document leaves the old ones in place.
   assertValidOverrides(overrides);
 
-  // Remove existing fasttrack-inja overrides for these dates
   await overridesCol.deleteMany({
     serviceId: "fasttrack-inja",
     date: { $in: ["2026-03-09", "2026-03-10"] },
@@ -82,7 +73,6 @@ async function main() {
   const result = await overridesCol.insertMany(overrides);
   console.log(`Inserted ${result.insertedCount} fasttrack-inja overrides`);
 
-  // Verify
   console.log("\n--- Verification ---");
   const all = await overridesCol.find({ serviceId: "fasttrack-inja" }).sort({ date: 1 }).toArray();
   for (const o of all) {

@@ -13,7 +13,6 @@ export class MiniappsNotificationsRepository implements OnModuleInit {
     return ensureIndexesAtBoot("miniapps", () => this.ensureIndexes(), { attempts: 3, backoffMs: 1_000, failLevel: "error" });
   }
 
-  // WHY: the insert is the claim: the unique index refuses a second row with the key, however many sends race.
   async claimSentNotification(doc: SentNotificationDoc): Promise<boolean> {
     try {
       await this.sentNotifications().insertOne(doc);
@@ -24,7 +23,7 @@ export class MiniappsNotificationsRepository implements OnModuleInit {
     }
   }
 
-  // QUIRK(mongo): the planner takes a partial index only for a filter that restates its `$type`, not for a bare equality.
+  // MongoDB's planner takes a partial index only for a filter that restates its `$type`, not for a bare equality.
   findSentNotificationByIdempotencyKey(miniAppId: string, idempotencyKey: string): Promise<SentNotificationDoc | null> {
     const filter = { miniAppId, idempotencyKey: { $eq: idempotencyKey, $type: "string" as const } };
     return this.sentNotifications().findOne(filter, { maxTimeMS: HOT_READ_MAX_TIME_MS });
@@ -46,7 +45,6 @@ export class MiniappsNotificationsRepository implements OnModuleInit {
       .toArray();
   }
 
-  // WHY: the feed reads newest first within one mini app, the moment a push wakes every subscriber.
   private async ensureIndexes(): Promise<void> {
     await Promise.all([
       this.sentNotifications().createIndex({ miniAppId: 1, sentAt: -1 }),

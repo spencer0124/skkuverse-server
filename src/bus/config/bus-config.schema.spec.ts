@@ -1,7 +1,3 @@
-/**
- * busGroupVisibility: always, or a KST date range whose `until` is not before
- * its `from`, with an optional HH:mm `fromTime`; anything else is refused.
- */
 import { busGroupVisibility } from "./bus-config.schema";
 
 describe("busGroupVisibility", () => {
@@ -14,7 +10,6 @@ describe("busGroupVisibility", () => {
     [{ type: "always", from: "2026-10-12" }, false],
     [{ type: "sometimes" }, false],
   ])("%j → %s", (visibility, expected) => {
-    // Act & Assert
     expect(busGroupVisibility.safeParse(visibility).success).toBe(expected);
   });
 });

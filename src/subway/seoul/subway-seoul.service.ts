@@ -11,9 +11,6 @@ import type { PolledNetwork, SettledObservations } from "./subway-seoul.types";
 const API_SOURCE = "seoul-subway-api";
 const TRAIN_MAP_SOURCE = "seoul-trainmap";
 
-// WHY: no switch here: with SUBWAY=off nothing calls the provider (its pollers do not register). Each upstream
-// call takes one from its source's daily ceiling first, so a runaway loop stops at the ceiling. A tick's calls
-// settle apart, so one failing line drops no other line's trains (2026-10-17 05:16, line 4's page had no train).
 @Injectable()
 export class SubwaySeoulService {
   private readonly apiCap = new DailyCap(API_SOURCE, config.subway.apiDailyCap);
@@ -47,8 +44,6 @@ export class SubwaySeoulService {
     return toSettledObservations(TRAIN_MAP_SOURCE, eventResults, []);
   }
 
-  // WHY: read before any call and the ceiling, so a never-read topology rejects the tick with no call made;
-  // the name maps are built once per revision.
   private async findPolledNetwork(): Promise<PolledNetwork> {
     const { revision, registry } = await this.topology.current();
     if (this.polled?.revision === revision) return this.polled;

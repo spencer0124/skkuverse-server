@@ -47,7 +47,6 @@ const childrenOf = (item: TransitSectionRaw["items"][number]) => (item.kind === 
 export const transitLayoutFile = z
   .strictObject({ version: z.literal(TRANSIT_LAYOUT_VERSION), sections: z.array(transitSectionFile) })
   .superRefine((layout, ctx) => {
-    // WHY: an item id is the analytics id of a tap, and a repeat would place one group or station twice.
     const repeatedSection = findRepeatedId(layout.sections.map((section, i) => ({ id: section.id, path: ["sections", i, "id"] })));
     const repeatedItem = findRepeatedId(
       layout.sections.flatMap((section, sectionIndex) =>

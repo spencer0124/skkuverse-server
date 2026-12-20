@@ -16,7 +16,6 @@ const UPSTREAM = "gbis";
 const REQUEST_TIMEOUT_MS = 10_000;
 const SUCCESS_RESULT_CODE = 0;
 const QUOTA_REASON_CODE = "22";
-// WHY: a spent quota refuses every tick until it resets; a line a minute still feeds the 10-minute alert.
 const QUOTA_LOG_INTERVAL_MS = 60_000;
 
 type SeatRoute = Pick<JongroRoute, "code" | "busRouteId">;
@@ -25,7 +24,7 @@ type SeatRoute = Pick<JongroRoute, "code" | "busRouteId">;
 export class BusRealtimeGbisClient {
   private readonly quotaThrottle = createLogThrottle(QUOTA_LOG_INTERVAL_MS);
 
-  // QUIRK(gbis): a Gyeonggi route's TOPIS busRouteId is its GBIS routeId (7800: 200000150).
+  // a Gyeonggi route's TOPIS busRouteId is its GBIS routeId (7800: 200000150).
   async fetchSeats(route: SeatRoute): Promise<VehicleSeats[]> {
     const body = await this.fetchBody(route);
     if (isQuotaExceeded(body)) throw this.toQuotaError(route);
@@ -41,7 +40,7 @@ export class BusRealtimeGbisClient {
     return [msgBody.busLocationList].flat().map((bus) => this.toVehicleSeats(bus));
   }
 
-  // QUIRK(gbis): data.go.kr takes the service key in the query string, so a failure keeps only its status or code.
+  // data.go.kr takes the service key in the query string, so a failure keeps only its status or code.
   private async fetchBody(route: SeatRoute): Promise<unknown> {
     try {
       const { data } = await axios.get<unknown>(LOCATION_URL, {
@@ -68,7 +67,6 @@ export class BusRealtimeGbisClient {
     return new UpstreamError(`GBIS ${code} seats: gateway refused, ${refusal.message} (${refusal.code})`, UPSTREAM, { headerCd: refusal.code, headerMsg: refusal.message });
   }
 
-  // WHY: a spent quota loses every route's seats until it resets, so it is told apart for its alert.
   private toQuotaError({ code }: SeatRoute): UpstreamError {
     const ticket = this.quotaThrottle.take(OPERATION);
     if (ticket) logger.warn({ event: "bus.gbis.quota_exceeded", operation: OPERATION, code, suppressed: ticket.suppressed }, "GBIS refused a call over the key's daily quota");

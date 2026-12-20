@@ -12,7 +12,7 @@ audience: internal
 > The server half of adding, editing or removing a mini app in `GET /miniapps`: the `miniapps`
 > dataset you push with `npm run data`, the first-party origin a page we host needs in code, the
 > order of a registry push, a layout push and a deploy, and how to check each step in production.
-> The wire contract is [reference/miniapps-api.md](../reference/miniapps-api.md). Building the page
+> The wire is `src/miniapps/miniapps.wire.ts`. Building the page
 > itself is a separate, cross-repo procedure in `skkuverse-miniapp`, outside this repository.
 > A page is deployed only after it passes that repository's miniapp spec check, whose identity
 > rules (the id pattern, the `<id>.mini.skkuverse.com` host) match this registry's.
@@ -39,7 +39,7 @@ its path before anything is written:
 - the datasets that name a mini app (`home-layout`, `campus-banners`, `transit-layout`): a push that
   drops an id one of them still names is refused, naming the dataset, its path and the id;
 - the games registry: mini apps and games share one id namespace, so an id the target database's
-  `games` lists is refused ([reference/games-api.md](../reference/games-api.md)).
+  `games` lists is refused ([List a hosted game](edit-runtime-data.md#list-a-hosted-game)).
 
 Two things stay out of the dataset. A **first-party mini app** (one we host) also needs its origin and
 owner in `src/infra/origins.ts`, a code change: that entry grants its bridge, has the manifest poller
@@ -69,7 +69,7 @@ fetch its shell, and maps its origin to its id in `/app/config`'s `miniapps.orig
      client's stored state key off it.
    - `order`: the ascending position among every entry, served on `GET /miniapps`.
    - `homeLogo` / `shellLogo`: at least one; the absent one is filled from the other. The three logo
-     shapes and their allowed hosts are in [reference/miniapps-api.md §2.1](../reference/miniapps-api.md#21-logos).
+     shapes and their allowed hosts are in `src/miniapps/miniapps.schema.ts`.
    - `hidden: true` keeps it out of an old build's grid while a deep link, a map button and its own
      shell still reach it.
 
@@ -121,7 +121,7 @@ The origin is a trust decision held in code, so the code lands first:
 2. From that checkout, push the registry entry as for a third-party mini app, `_dev` then `--prod`,
    with `startUrl` on the new origin and no `shell`: the page declares its shell in
    `public/skkuverse.json`, which the manifest poller stores and every `GET /miniapps/:id` merges over
-   the registry's ([reference/miniapps-api.md §3.2](../reference/miniapps-api.md)).
+   the registry's (`src/miniapps/manifest/`).
 3. Land `dev` → `main` ([cicd-and-branch-protection.md](../cicd-and-branch-protection.md)) and deploy it. Deploying is the maintainer's step, documented outside this repository.
 
 Between the push and the deploy, the running replicas list the mini app but give it no bridge, no
@@ -229,7 +229,7 @@ A `?b=$RANDOM` query skips a shared cache's five-minute copy.
 
 ## Related
 
-- [reference/miniapps-api.md](../reference/miniapps-api.md): the wire contract, the shell merge and the push checks
+- [reference/miniapps-api.md](../reference/miniapps-api.md): how a mini app's backend signs a send or a history read
 - [how-to/edit-runtime-data.md](edit-runtime-data.md): `npm run data`, history, rollback and `check`
 - [how-to/configure-home.md](configure-home.md): placing a registered mini app on the home screen
 - [explanation/miniapps-architecture.md](../explanation/miniapps-architecture.md): the registry snapshot and what reads it

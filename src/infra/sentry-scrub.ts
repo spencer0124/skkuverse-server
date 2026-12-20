@@ -1,14 +1,11 @@
-/**
- * QUIRK(sentry): pino's lines are redacted before they are written, but the SDK builds error events from
- * the request and from outgoing-call breadcrumbs, whose URLs can carry a service key in the query or path.
- */
+// Sentry builds error events from the request and from outgoing-call breadcrumbs, whose URLs can carry a
+// service key in the query or path.
 import type { Breadcrumb, ErrorEvent, Log } from "@sentry/nestjs";
 import config from "./config";
 import { maskQuery, maskUrl, pickHeaders } from "./log-redact";
 import { isRecord } from "../shared/object.util";
 
-// QUIRK(healthchecks): the heartbeat service issues ping URLs on this host, and the path after it is
-// the check's credential; the configured ping URL's own host counts too.
+// The heartbeat service issues ping URLs on its own host, and the path after it is the check's credential.
 const HEALTHCHECKS_PING_HOST = "hc-ping.com";
 
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
@@ -45,7 +42,7 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (data) {
     if (typeof data.url === "string" && isHealthchecksPingUrl(data.url)) return null;
     if (typeof data.url === "string") data.url = maskUrl(data.url);
-    // QUIRK(sentry): an outgoing call's query and fragment travel apart from its url.
+    // Sentry records an outgoing call's query and fragment apart from its url.
     delete data["http.query"];
     delete data["http.fragment"];
   }
@@ -54,7 +51,6 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
 
 const URL_IN_TEXT = /https?:\/\/[^\s"'<>]+/gi;
 
-// WHY: an error or a console line may quote the URL it called, key and all.
 function maskUrlsInText(text: string): string {
   return text.replace(URL_IN_TEXT, (url) => (isHealthchecksPingUrl(url) ? toPathlessUrl(url) : maskUrl(url)));
 }
@@ -82,10 +78,8 @@ function toPathlessUrl(url: string): string {
 
 const MAX_FLATTEN_DEPTH = 2;
 
-/**
- * QUIRK(sentry): a nested attribute is stored as one JSON string, which cannot be filtered on;
- * `res.statusCode` makes "every 5xx in the last hour" a query. Keys stop at three segments.
- */
+// Sentry stores a nested attribute as one JSON string, which cannot be filtered on; `res.statusCode` makes
+// "every 5xx in the last hour" a query.
 export function flattenLogAttributes(log: Log): Log {
   if (!log.attributes) return log;
   const flat: Record<string, unknown> = {};

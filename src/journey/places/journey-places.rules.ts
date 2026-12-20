@@ -23,8 +23,6 @@ function lookUp(coordsOf: CoordsOf | null, id: string, [unread, unknown]: [strin
   return coords === undefined ? { message: unknown } : { coords };
 }
 
-// WHY: each kind resolves through its owning catalog in the target environment (ADR 0022, D4); no option needs a stop
-// area yet, so the planner resolves none and the push refuses one.
 function lookUpPlace({ kind, id }: PlaceRef, catalog: JourneyCatalog): Lookup {
   if (kind === "bus_stop") return lookUp(catalog.stopCoordsOf, id, ["no stored bus-stops, so the stop was not resolved", `"${id}" is not a stop of bus-stops`]);
   if (kind === "skku_building") return lookUp(fromMap(catalog.buildingCoords), id, ["buildings was not read, so the building was not resolved", `"${id}" is not a stored building`]);
@@ -50,7 +48,6 @@ function citedIssues(cited: CitedPlace, catalog: JourneyCatalog): JourneyIssue[]
   return [...coordsIssues, ...platformIssues(cited, place, catalog)];
 }
 
-/** WHY: every cited place stands where its kind may, resolves in its owning catalog, has coords, and names a platform only where one is boarded. */
 export function toPlaceIssues(data: JourneyRoutesData, catalog: JourneyCatalog): JourneyIssue[] {
   return toCitedPlaces(data).flatMap((cited) => citedIssues(cited, catalog));
 }

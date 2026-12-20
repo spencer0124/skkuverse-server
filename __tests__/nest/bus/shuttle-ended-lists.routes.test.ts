@@ -1,15 +1,3 @@
-/**
- * The home bus cards (GET /ui/home/transit, and /ui/home/transitlist for builds that still call it) and the stop list
- * (GET /bus/stops) over published term records (ADR 0015, D9), on the production pipeline (buildTestApp) with every
- * store in memory and the clock fixed at 12:00 KST on 2026-12-18, a day the commute card is still open.
- *
- * Nothing published: every card and every stop is listed, as before. Once a commute service's last record is past,
- * its routes leave the stop list and a stop only it served goes too, while the card stays so long as another of its
- * five services has not ended. When all five have, the commute card and the stations visible with it leave the tab,
- * and the transit list counts one card fewer. A record ahead of the date keeps all of it: a service between two
- * records has not ended. A campus service whose term has no record never ends: its card stays, and the tab's bus
- * item carries the mark that the school has not posted the timetable, while the transit list carries none.
- */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -111,15 +99,12 @@ async function listsOf() {
   };
 }
 
-describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops with no published subject", () => {
+describe("ADR 0015 D9: GET /ui/home/transit, /ui/home/transitlist and /bus/stops with no published subject", () => {
   it("lists the commute card, its stations and every commute stop", async () => {
-    // Arrange
     await bootWith();
 
-    // Act
     const lists = await listsOf();
 
-    // Assert
     expect(lists.tabItemIds).toEqual(expect.arrayContaining(["bus:commute", "group:commute-stations"]));
     expect(lists.cardGroupIds).toContain("commute");
     expect(lists.stopIds).toContain("jeongja-exit3");
@@ -127,15 +112,12 @@ describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops with no publ
   });
 });
 
-describe("GET /bus/stops once one commute service has ended", () => {
+describe("ADR 0015 D9: GET /bus/stops once one commute service has ended", () => {
   it("leaves out its routes and a stop only it served, and keeps the card and every other service", async () => {
-    // Arrange
     await bootWith(...endedPilots(["jeongja"]));
 
-    // Act
     const lists = await listsOf();
 
-    // Assert
     expect(lists.stopServiceIds.has("commute-jeongja")).toBe(false);
     expect(lists.stopServiceIds.has("commute-jamsil")).toBe(true);
     expect(lists.stopIds).not.toContain("jeongja-exit3");
@@ -145,18 +127,15 @@ describe("GET /bus/stops once one commute service has ended", () => {
   });
 });
 
-describe("GET /ui/home/transit and /ui/home/transitlist once every commute service has ended", () => {
+describe("ADR 0015 D9: GET /ui/home/transit and /ui/home/transitlist once every commute service has ended", () => {
   it("leaves out the commute card and its stations, counts one card fewer, and keeps the other cards and stops", async () => {
-    // Arrange
     await bootWith();
     const before = await listsOf();
     await app.close();
     await bootWith(...endedPilots(COMMUTE_LINES));
 
-    // Act
     const lists = await listsOf();
 
-    // Assert
     expect(lists.tabItemIds).not.toContain("bus:commute");
     expect(lists.tabItemIds).not.toContain("group:commute-stations");
     expect(lists.tabItemIds).toEqual(expect.arrayContaining(["bus:campus", "bus:hssc"]));
@@ -168,15 +147,12 @@ describe("GET /ui/home/transit and /ui/home/transitlist once every commute servi
   });
 });
 
-describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops while a record lies ahead", () => {
+describe("ADR 0015 D9: GET /ui/home/transit, /ui/home/transitlist and /bus/stops while a record lies ahead", () => {
   it("keeps the card, its stations and every commute stop for services between two records", async () => {
-    // Arrange
     await bootWith(...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line, { endsOn: "2026-12-10", nextStartsOn: "2027-03-02" })));
 
-    // Act
     const lists = await listsOf();
 
-    // Assert
     expect(lists.tabItemIds).toEqual(expect.arrayContaining(["bus:commute", "group:commute-stations"]));
     expect(lists.cardGroupIds).toContain("commute");
     expect(lists.stopIds).toContain("jeongja-exit3");
@@ -184,28 +160,22 @@ describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops while a reco
   });
 });
 
-describe("GET /ui/home/transit and /ui/home/transitlist for a campus term the school has not posted", () => {
+describe("ADR 0015 D9: GET /ui/home/transit and /ui/home/transitlist for a campus term the school has not posted", () => {
   it("keeps the campus card and marks its bus item, marking no other, and adds nothing to the transit list", async () => {
-    // Arrange
     now = new Date("2026-12-21T01:00:00.000Z");
     await bootWith(...campusTermVersions());
 
-    // Act
     const lists = await listsOf();
 
-    // Assert
     expect(lists.tabBusMarks).toEqual({ campus: "시간표 공지 전", hssc: null, jongro02: null, jongro07: null, jongro08: null });
     expect(lists.cardGroupIds).toContain("campus");
   });
 
   it("marks no bus item while the term has a record", async () => {
-    // Arrange
     await bootWith(...campusTermVersions());
 
-    // Act
     const lists = await listsOf();
 
-    // Assert
     expect(Object.values(lists.tabBusMarks).every((mark) => mark === null)).toBe(true);
   });
 });

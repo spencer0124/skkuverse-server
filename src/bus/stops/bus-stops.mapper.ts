@@ -11,14 +11,11 @@ type StopSubwayStation = NonNullable<ServedStop["subwayStation"]>;
 
 interface StopSources {
   catalog: Readonly<ScheduleStopCatalog>;
-  /** WHY: station slug → title; absent where no stop names a station. */
   subwayTitles?: SubwayTitles;
-  /** WHY: false leaves out every stop's map, guide or not; absent serves each guide. */
   hasStopMaps?: boolean;
 }
 
-// QUIRK(naver): NAVER Map's unofficial panorama app link, built here so a format change is one deploy, not an
-// app update; each value appears three times, for the app, the redirect page and the web viewer's fallbackUrl.
+// NAVER Map's unofficial panorama app link; each value appears three times, for the app, the redirect page and the web viewer's fallbackUrl.
 export function toStreetViewUrl({ panoId, pan, tilt, fov }: StopPanorama): string {
   const fallback = `https://viewer.map.naver.com/panorama/?id=${panoId}&heading=${pan}&tilt=${tilt}&fov=${fov}`;
   return (
@@ -31,10 +28,8 @@ export function toStreetViewUrl({ panoId, pan, tilt, fov }: StopPanorama): strin
   );
 }
 
-// WHY: a bus-stops push refuses a name or label without a Korean text, which pick() falls back to.
 const textIn = (text: I18n, lang: SupportedLang): string => pick(text, lang) ?? text.ko;
 
-/** WHY: places become markers labeled in the request language, walks become paths; both arrays always present. */
 function toStopMap(guide: StopGuide, lang: SupportedLang): StopMap {
   return {
     markers: (guide.places ?? []).map((p) => ({ id: p.id, kind: p.kind, label: textIn(p.name, lang), number: p.number, coords: p.coords })),
@@ -49,8 +44,6 @@ function toStopSubwayStation({ id: stopId, subwayStationId: id }: ScheduleStop, 
   return { id, title: title[lang] };
 }
 
-// WHY: optional fields appear only when the catalog sets their source; the photo is the variant in the request
-// language, else the original, which has no words and reads the same in every language.
 function toServedStop(stop: ScheduleStop, lang: SupportedLang, titles: SubwayTitles): ServedStop {
   const served: ServedStop = { id: stop.id, name: textIn(stop.name, lang) };
   const detail = pick(stop.detail, lang);
@@ -76,11 +69,6 @@ function toServedSequenceStop(entry: SequenceStop, name: I18n, lang: SupportedLa
   return served;
 }
 
-/**
- * WHY: the stop sequences of some services and the catalog stops they reference, for one language: a sequence stop
- * is named by its catalog stop or its own label, `stops` lists each referenced stop once in order of first
- * reference, and a service without sequences is absent from `sequences`.
- */
 export function resolveStopSequences(serviceIds: readonly string[], lang: SupportedLang, { catalog, subwayTitles = new Map(), hasStopMaps = true }: StopSources): ResolvedStops {
   const sequences: ResolvedStops["sequences"] = {};
   const referenced: string[] = [];
@@ -111,12 +99,10 @@ export function resolveStopSequences(serviceIds: readonly string[], lang: Suppor
   return { sequences, stops: catalogStops.map((stop) => toServedStop(stop, lang, subwayTitles)) };
 }
 
-/** WHY: one stop as a stop page serves it: its config record, never its map, which belongs to a group's screen. */
 export function toStopRecord(stop: ScheduleStop, lang: SupportedLang, subwayTitles: SubwayTitles): ServedStop {
   return toServedStop(withoutGuide(stop), lang, subwayTitles);
 }
 
-/** WHY: one stored revision as its readers take it, frozen, with each alias keyed by its ARS number or TOPIS station id. */
 export function toBusStopsSnapshot({ revision, data }: StoredBusStops): BusStopsSnapshot {
   const stopIdByArsId = new Map(data.stops.flatMap((stop) => (stop.arsIds ?? []).map((arsId) => [arsId, stop.id] as const)));
   const stopIdByTopisId = new Map(data.stops.flatMap((stop) => (stop.topisIds ?? []).map((topisId) => [topisId, stop.id] as const)));

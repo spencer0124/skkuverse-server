@@ -1,8 +1,3 @@
-/**
- * The suffix vocabulary of ADR 0010 (D4), shared by the architecture rules
- * that read file names: `<name>.<role>.ts`, wrapped by `.spec` and `.generated`.
- */
-
 export const ROLES = new Set([
   "module",
   "controller",
@@ -51,12 +46,10 @@ export const EXEMPT = new Set([
   "src/instrument.ts",
   "src/app.module.ts",
   "src/types.d.ts",
-  // Not yet a role file: it reads the loaded categories itself; it joins a `.rules` file once it takes them as input.
   "src/notices/notices.topics.ts",
 ]);
 
 export interface ParsedName {
-  /** Dot-separated parts without `.ts`, `.spec` and `.generated`. */
   parts: string[];
   dir: string;
 }

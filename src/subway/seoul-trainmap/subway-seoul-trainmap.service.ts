@@ -9,9 +9,6 @@ import type { EmptySpell, TrainMapLine, TrainMapTrain } from "./subway-seoul-tra
 
 const OK_STATUS = 200;
 
-// WHY: one request reads every line, and each line's blocks are parsed on their own, so markup that breaks one line
-// fails that line alone. A line has no train for a while after the window opens each morning, so an empty line fails
-// only once its empty spell is too long to be that (MAX_EMPTY_LINE_MS).
 @Injectable()
 export class SubwaySeoulTrainmapService {
   private readonly emptySpellByLine = new Map<string, EmptySpell>();

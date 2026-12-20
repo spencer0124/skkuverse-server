@@ -189,7 +189,14 @@
         "hours": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Hours"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/StoredHours"
+              }
+            ]
           }
         },
         "notes": {
@@ -226,8 +233,8 @@
         }
       }
     },
-    "Hours": {
-      "description": "Service hours as the school states them.",
+    "StoredHours": {
+      "description": "One hours entry as versions published before the hours were lines hold it. A version is never rewritten, so the contract describes this shape beside the line, and a reader takes the entry as its line \"[label] text\".",
       "type": "object",
       "additionalProperties": false,
       "required": [

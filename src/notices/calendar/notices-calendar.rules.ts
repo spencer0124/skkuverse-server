@@ -11,12 +11,11 @@ interface Stretch { start?: Point; end?: Point }
 
 const KST_TZID = "Asia/Seoul";
 const LOCATION_SEPARATOR = " / ";
-// WHY: Korea has kept +09:00 all year since 1988, so one STANDARD rule is the whole zone.
+// Korea has kept +09:00 all year since 1988.
 const KST_TIMEZONE = ["BEGIN:VTIMEZONE", `TZID:${KST_TZID}`, "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"];
-// WHY: RFC 5545 has no suspended status; a suspended item will not happen at its stored time, so it exports as cancelled.
+// RFC 5545 has no suspended status.
 const EVENT_STATUS: Readonly<Record<NoticeScheduleItemV2["status"], string>> = { scheduled: "CONFIRMED", rescheduled: "CONFIRMED", tentative: "TENTATIVE", cancelled: "CANCELLED", suspended: "CANCELLED" };
 
-// WHY: any one day of a range of days (`latest`) would be invented.
 export const isExportable = ({ start, end }: Stretch): boolean => start?.latest === undefined && end?.latest === undefined;
 const hasTime = ({ start, end }: Stretch): boolean => start?.time !== undefined || end?.time !== undefined;
 
@@ -49,7 +48,7 @@ function toAllDayBounds({ end }: Entry, first: Point): [string, string] {
   return [toDateValue(first.date), toDateValue(toNextDate(end && end.date > first.date ? end.date : first.date))];
 }
 
-// WHY: a deadline is the moment of its end, and RFC 5545 needs a DTEND after its DTSTART or none.
+// RFC 5545 needs a DTEND after its DTSTART or none.
 function toTimedBounds({ start, end }: Entry, first: Point): [string, string | undefined] {
   if (!start) return [toDateTimeValue(first, "end"), undefined];
   const [startValue, endValue] = [toDateTimeValue(start, "start"), end && toDateTimeValue(end, "end")];
@@ -63,7 +62,7 @@ function toRecurrence({ start, rrule, exdate = [], rdate = [] }: Entry, isTimed:
   return [`RRULE:${toRule(rrule, isTimed)}`, ...(exdates.length > 0 ? [`EXDATE${toDateParam(isTimed)}:${exdates.join(",")}`] : []), ...extras];
 }
 
-// WHY: RFC 5545 section 3.3.10: UNTIL is a UTC instant when DTSTART has a zoned time; the series runs through its last Seoul day.
+// RFC 5545 section 3.3.10: UNTIL is a UTC instant when DTSTART has a zoned time.
 function toRule({ freq, byDay, until }: NonNullable<Entry["rrule"]>, isTimed: boolean): string {
   const last = until && (isTimed ? toUtcStamp(new Date(`${until}T23:59:59+09:00`)) : toDateValue(until));
   return [`FREQ=${freq.toUpperCase()}`, ...(byDay ? [`BYDAY=${byDay.join(",")}`] : []), ...(last ? [`UNTIL=${last}`] : [])].join(";");
@@ -72,7 +71,7 @@ function toRule({ freq, byDay, until }: NonNullable<Entry["rrule"]>, isTimed: bo
 const toTimedExtra = ({ start, end }: { start: Point; end?: Point }): string =>
   end ? `RDATE;TZID=${KST_TZID};VALUE=PERIOD:${toDateTimeValue(start, "start")}/${toDateTimeValue(end, "end")}` : `RDATE;TZID=${KST_TZID}:${toDateTimeValue(start, "start")}`;
 
-// WHY: EXDATE removes only occurrences of a recurrence (RFC 5545 section 3.8.5.1), so a plain span's skipped days are listed here.
+// RFC 5545 section 3.8.5.1: EXDATE removes only occurrences of a recurrence.
 function toDescription({ rrule, exdate = [], gaps = [], parts = [] }: NoticeScheduleItemV2, firstDate: string): string[] {
   const agenda = parts.map((part) => [toStretchText(part, firstDate), part.title].filter(Boolean).join(" "));
   const skipped = [...gaps.map((gap) => toStretchText(gap, "")), ...(rrule ? [] : exdate)];
@@ -89,7 +88,7 @@ const toDateParam = (isTimed: boolean): string => (isTimed ? `;TZID=${KST_TZID}`
 const toNextDate = (date: string): string => toCalendarDate(toDayNumber(date) + 1);
 const toDateValue = (date: string): string => date.replaceAll("-", "");
 
-// WHY: DATE-TIME has no 24:00, and an end with no time closes its day, so both are 00:00 of the next day; a start with no time opens its day.
+// RFC 5545 DATE-TIME has no 24:00.
 function toDateTimeValue({ date, time }: { date: string; time?: string }, side: "start" | "end"): string {
   const isNextDay = time === "24:00" || (time === undefined && side === "end");
   const clock = time === undefined || time === "24:00" ? "0000" : time.replace(":", "");

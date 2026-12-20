@@ -15,14 +15,12 @@ import { isNoResultHeaderCd, isUsableHeaderCd, toBusType, toObservedAt, toServic
 import type { JongroBusSighting } from "./bus-realtime-jongro.types";
 
 const REQUEST_TIMEOUT_MS = 10_000;
-// WHY: a spent quota or a refused key stops every route of the operation until it resets; a line a minute per operation tells it.
 const REFUSAL_LOG_INTERVAL_MS = 60_000;
 const REFUSAL_LINES: Partial<Record<UpstreamFailure["kind"], { event: string; message: string }>> = {
   quota: { event: "bus.topis.quota_exceeded", message: "TOPIS refused a call over the key's daily quota" },
   auth: { event: "bus.topis.key_refused", message: "TOPIS refused the service key" },
 };
 
-// QUIRK(topis): the envelope both endpoints answer with; itemList is null on "4" (no result).
 interface TopisEnvelope<TRow> {
   msgHeader?: { headerCd?: string; headerMsg?: string };
   msgBody?: { itemList?: TRow[] | null };
@@ -31,7 +29,6 @@ interface TopisEnvelope<TRow> {
 type BusSlot = "1" | "2";
 type TopisBusField = "vehId" | "plainNo" | "sectOrd" | "traTime" | "isLast" | "rerdie_Div" | "reride_Num" | "arrmsg" | "busType";
 
-// QUIRK(topis): each row names its first and second bus in fields suffixed 1 and 2, every value a string.
 type TopisArrivalRow = { [K in `${TopisBusField}${BusSlot}`]: string } & {
   stId: string;
   staOrd: string;
@@ -44,12 +41,9 @@ const BUS_SLOTS: readonly BusSlot[] = ["1", "2"];
 
 type TrackedPositionField = "vehId" | "sectOrd" | "sectDist" | "fullSectDist" | "dataTm";
 
-// QUIRK(topis): the data.go.kr operations whose daily quotas these calls spend (docs/explanation/bus-architecture.md, "Invariants").
 type TopisOperation = "getArrInfoByRouteAllList" | "getBusPosByRtidList";
 interface TopisCall { url: string; what: string; operation: TopisOperation; code: string }
 
-// QUIRK(topis): a getBusPosByRtid row; its coordinates are gpsX/gpsY (tmX/tmY come null), its turnaround stop
-// trnstnid, sectDist and fullSectDist km, stopFlag "1" at a stop, dataTm a KST yyyyMMddHHmmss, lastStTm seconds.
 interface TopisPositionRow {
   lastStnId: string | null;
   trnstnid?: string | null;
@@ -84,7 +78,6 @@ export class BusRealtimeJongroClient {
     return rows.map((row) => this.toSighting(row, what));
   }
 
-  // WHY: "4" (no result) is an empty list, so the tick still writes; an answer with no list at all rejects.
   private async fetchRows<TRow>(call: TopisCall): Promise<TRow[]> {
     const body = await this.fetchBody<TRow>(call);
     const headerCd = body?.msgHeader?.headerCd;
@@ -95,7 +88,6 @@ export class BusRealtimeJongroClient {
     return rows;
   }
 
-  // WHY: never rethrows the axios error, whose URL holds the key; the rejection carries what failed instead.
   private async fetchBody<TRow>(call: TopisCall): Promise<TopisEnvelope<TRow>> {
     const answer = await axios.get<TopisEnvelope<TRow>>(call.url, { timeout: REQUEST_TIMEOUT_MS }).then(({ data }) => ({ body: data }), toTopisAnswer);
     const failure = toTopisFailure(answer);
@@ -139,16 +131,12 @@ export class BusRealtimeJongroClient {
     };
   }
 
-  // WHY: a bus's position on the route and its time are what the arrival is built from; without them the row
-  // is not TOPIS's shape, so the tick rejects instead of serving a made-up number.
   private requireInteger(row: TopisArrivalRow, field: keyof TopisArrivalRow, what: string): number {
     const parsed = toTopisInteger(row[field]);
     if (parsed === null) throw new UpstreamError(`TOPIS row has a non-numeric ${field} (${what})`, "topis");
     return parsed;
   }
 
-  // WHY: the stop places the bus and the coordinates draw it, the vehicle and its place in the section track it;
-  // without one the row is not TOPIS's shape, and a made-up value would draw the bus in the wrong place.
   private toSighting(row: TopisPositionRow, what: string): JongroBusSighting {
     const field = (name: "lastStnId" | "gpsX" | "gpsY"): string => {
       const text = row[name]?.trim();

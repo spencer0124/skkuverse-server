@@ -1,9 +1,3 @@
-/**
- * SEE: docs/how-to/run-the-server-locally.md — a local run holds credentials that reach real
- * people (the dev FCM_FUNCTION_URL pushes to every topic subscriber), so development switches outbound
- * side effects off. Per-run values, never in the secret store (__tests__/nest/infra/runtime-switches.test.ts).
- */
-
 export type RuntimeMode = "production" | "development" | "test";
 export type PushDelivery = "live" | "suppressed";
 
@@ -42,7 +36,6 @@ interface Resolution {
 
 const ON_OFF: readonly OnOff[] = ["on", "off"];
 
-// WHY: a value outside `allowed` is reported, never coerced to the default.
 function enumReader(env: NodeJS.ProcessEnv, errors: string[]): EnumReader {
   return <T extends string>(name: string, allowed: readonly T[]): T | undefined => {
     const raw = env[name];
@@ -72,7 +65,6 @@ function isOn(
   return (resolution.read(name, ON_OFF) ?? (resolution.mode === "development" ? "off" : "on")) === "on";
 }
 
-// WHY: a production override may only reduce outbound effects, never remove a guard.
 function isGuardOn(resolution: Resolution, name: "CACHE"): boolean {
   const on = isOn(resolution, name);
   if (resolution.mode === "production" && !on) {

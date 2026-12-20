@@ -14,10 +14,8 @@ import type { CampusBannerCarouselRaw } from "./ui-campus.schema";
 import type { CampusBannerIssue, CampusBannersRevision, ResolvedCampusBanners } from "./ui-campus.types";
 import type { CampusSheet } from "./ui-campus.wire";
 
-// SEE: docs/explanation/ui-architecture.md ("Invariants"): one registry snapshot per request, only when a banner names a mini app.
 @Injectable()
 export class UiCampusService {
-  // WHY: the filter runs once per pair of revisions, so each left-out banner is logged once per pair, not per request.
   private resolved: ResolvedCampusBanners | null = null;
   private readonly loader: DatasetLoader<CampusBannersRevision>;
 

@@ -18,7 +18,6 @@ const DAYS_PER_WEEK = 7;
 const ANNUAL_KEY = /^\d{2}-\d{2}$/;
 const EXACT_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** WHY: MM-DD recurs every year, YYYY-MM-DD applies once; the key's shape says which. */
 export function isRestDayKey(key: string): boolean {
   if (ANNUAL_KEY.test(key)) return isCalendarDate(`${LEAP_YEAR}-${key}`);
   if (!EXACT_KEY.test(key) || !isCalendarDate(key)) return false;
@@ -32,18 +31,15 @@ export function toRestDays(labelByKey: Readonly<Record<string, string>>): RestDa
   return restDays;
 }
 
-/** WHY: exact date first, then the yearly MM-DD rule. */
 export function lookupRestDay(restDays: RestDays, dateStr: string): string | null {
   return restDays.exact.get(dateStr) ?? restDays.annual.get(dateStr.slice(5)) ?? null;
 }
 
-/** WHY: an academic year runs from March 1 to the last day of February, as SKKU and the crawler count it. */
 export function toAcademicYear(dateStr: string): number {
   const year = Number(dateStr.slice(0, 4));
   return dateStr.slice(5) >= ACADEMIC_YEAR_FIRST_DAY ? year : year - 1;
 }
 
-/** WHY: dates are YYYY-MM-DD, so string order is date order. */
 export function isSemesterPair(year: number, semesters: readonly Semester[]): boolean {
   const [termOne, termTwo] = semesters;
   return semesters.length === 2 && termOne?.term === 1 && termTwo?.term === 2 && isInOrderWithin(year, termOne, termTwo);
@@ -54,7 +50,6 @@ function isInOrderWithin(year: number, termOne: Semester, termTwo: Semester): bo
   return first <= termOne.start && termOne.start <= termOne.end && termOne.end < termTwo.start && termTwo.start <= termTwo.end && termTwo.end < next;
 }
 
-// SEE: docs/decisions/0021-academic-calendar.md ("D3. The default rule")
 export function toRuleSemesters(year: number, isPublicHoliday: (dateStr: string) => boolean): Semester[] {
   return [toRuleSemester(1, toTermOneStart(year, isPublicHoliday)), toRuleSemester(2, toTermTwoStart(year))];
 }
@@ -69,8 +64,6 @@ const PERIOD_KINDS_OF_TERM: Readonly<Record<Term, { during: AcademicPeriodKind; 
   2: { during: "semester2", after: "winter" },
 };
 
-// WHY: a vacation is the gap between two semesters, so the days of an academic year before its term 1 are the winter
-// of the year before.
 export function toAcademicPeriodName(dateStr: string, semesters: readonly Semester[]): AcademicPeriodName {
   const year = toAcademicYear(dateStr);
   const begun = semesters.filter(({ start }) => start <= dateStr).at(-1);
@@ -81,8 +74,6 @@ export function toAcademicPeriodName(dateStr: string, semesters: readonly Semest
 
 const isWeekend = (day: moment.Moment): boolean => day.isoWeekday() > LAST_WEEKDAY;
 
-// EVIDENCE: 2026 opened on 03-02, a substitute holiday, and 2025 on the day after its substitute holiday 03-03
-// (the crawled calendars of 2024 to 2026).
 function toTermOneStart(year: number, isPublicHoliday: (dateStr: string) => boolean): moment.Moment {
   const day = moment.utc(`${year}-${TERM_ONE_EARLIEST_DAY}`, DATE_FORMAT, true);
   if (!isWeekend(day)) return day;

@@ -5,13 +5,10 @@ import { NoticesDispatchService } from "./notices-dispatch.service";
 import type { DispatchPing } from "./notices-dispatch.types";
 import type { SweepSummary } from "./notices-dispatch.wire";
 
-// CONTRACT(skkuverse-crawler): its cycle-end ping (skkuverse-crawler/py/src/skkuverse_crawler/plugins/dispatch/client.py) reads only processed,
-// sent and failed; the body is log correlation only. The crawler is the only caller, with its internal token.
 @Controller("internal/notices")
 export class NoticesDispatchController {
   constructor(private readonly dispatch: NoticesDispatchService) {}
 
-  // WHY: 200, not Nest's 201 for a POST, as every internal route answers.
   @Post("dispatch-pending")
   @HttpCode(200)
   @InternalRoute("notices.dispatch")

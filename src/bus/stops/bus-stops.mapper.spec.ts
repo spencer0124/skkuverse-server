@@ -1,9 +1,3 @@
-/**
- * The stops as one language's client sees them: the stop-sequence helper
- * (catalog stop or label, each referenced stop listed once, optional fields
- * only when set, the photo variant in the request language) and the street
- * view link, verified on a phone.
- */
 import type { SupportedLang } from "../../infra/types";
 import { resolveStopSequences, toStreetViewUrl } from "./bus-stops.mapper";
 import type { ScheduleStopCatalog } from "./bus-stops.types";
@@ -13,19 +7,15 @@ const VERIFIED_LINK =
 
 describe("toStreetViewUrl", () => {
   it("returns exactly the link verified on a phone", () => {
-    // Act & Assert
     expect(toStreetViewUrl({ panoId: "oCt8OYgXgYopNL-f4h4MAw", pan: -53, tilt: 0, fov: 80 })).toBe(VERIFIED_LINK);
   });
 
   it("carries the same panorama and view in all three places", () => {
-    // Arrange
     const url = new URL(toStreetViewUrl({ panoId: "t3fVimfVujMkQbI7-J3YnQ", pan: -72, tilt: 12, fov: 60 }));
     const q = url.searchParams;
 
-    // Act
     const fallback = new URL(q.get("fallbackUrl")!);
 
-    // Assert
     expect(fallback.origin + fallback.pathname).toBe("https://viewer.map.naver.com/panorama/");
     const f = fallback.searchParams;
     for (const [app, page, viewer] of [
@@ -112,26 +102,20 @@ describe("resolveStopSequences", () => {
   };
 
   it("lists only referenced catalog stops, each once, in order of first reference", () => {
-    // Arrange
     const { stops } = resolveStopSequences(["commute-jeongja", "commute-jamsil", "commute-dogok"], "ko", { catalog });
 
-    // Act & Assert
     expect(stops.map((s) => s.id)).toEqual(["jeongja-exit3", "nsc-opposite"]);
   });
 
   it("omits a service without sequences", () => {
-    // Arrange
     const { sequences } = resolveStopSequences(["commute-jeongja", "commute-dogok"], "ko", { catalog });
 
-    // Act & Assert
     expect(Object.keys(sequences)).toEqual(["commute-jeongja"]);
   });
 
   it("names a catalog stop by its name and a plain stop by its label, with action and timing", () => {
-    // Arrange
     const { sequences } = resolveStopSequences(["commute-jeongja"], "ko", { catalog });
 
-    // Act & Assert
     expect(sequences["commute-jeongja"]).toEqual({
       up: [
         { label: "정자역 3번 출구", action: "board", timing: "scheduled", stopId: "jeongja-exit3" },
@@ -145,7 +129,6 @@ describe("resolveStopSequences", () => {
   });
 
   it("serves a note only when the sequence stop has one, resolved like text", () => {
-    // Arrange
     const withNote: ScheduleStopCatalog = {
       ...catalog,
       sequences: {
@@ -158,20 +141,16 @@ describe("resolveStopSequences", () => {
       },
     };
 
-    // Act
     const up = (lang: SupportedLang) => resolveStopSequences(["commute-jeongja"], lang, { catalog: withNote }).sequences["commute-jeongja"]!.up!;
 
-    // Assert
     expect(up("ko")[0]!.note).toBe("정자역 탑승");
     expect(up("zh")[0]!.note).toBe("Board · Jeongja");
     expect(up("ko")[1]).not.toHaveProperty("note");
   });
 
   it("resolves text zh → en → ko", () => {
-    // Arrange
     const { stops, sequences } = resolveStopSequences(["commute-jeongja"], "zh", { catalog });
 
-    // Act & Assert
     expect(stops[0]!.name).toBe("Jeongja Stn. Exit 3");
     expect(stops[0]!.detail).toBe("파리바게뜨 앞");
     expect(stops[1]!.name).toBe("N中心对面");
@@ -179,20 +158,16 @@ describe("resolveStopSequences", () => {
   });
 
   it("serves the photo variant for the language, else the original", () => {
-    // Act
     const photo = (lang: SupportedLang) => resolveStopSequences(["commute-jeongja"], lang, { catalog }).stops[0]!.photoUrl;
 
-    // Assert
     expect(photo("zh")).toBe(`${MEDIA}/jeongja-exit3/zh-22222222.jpg`);
     expect(photo("ko")).toBe(`${MEDIA}/jeongja-exit3/ko-11111111.jpg`);
     expect(photo("en")).toBe(`${MEDIA}/jeongja-exit3/original-00000000.jpg`);
   });
 
   it("builds the street view link", () => {
-    // Act
     const stop = resolveStopSequences(["commute-jeongja"], "ko", { catalog }).stops[0]!;
 
-    // Assert
     expect(stop.streetViewUrl).toBe(VERIFIED_LINK);
   });
 
@@ -201,10 +176,8 @@ describe("resolveStopSequences", () => {
     ["en", "Exit 3"],
     ["zh", "3号出口"],
   ] as const)("serves the guide as a map, the exit labeled in %s", (lang, label) => {
-    // Act
     const stop = resolveStopSequences(["commute-jeongja"], lang, { catalog }).stops[0]!;
 
-    // Assert
     expect(stop.map).toEqual({
       markers: [{ id: "exit3", kind: "subwayExit", label, number: 3, coords: { lat: 37.365922, lng: 127.107774 } }],
       paths: [
@@ -222,10 +195,8 @@ describe("resolveStopSequences", () => {
   });
 
   it("Pin-only stop: an empty guide serves empty markers and paths, with coords", () => {
-    // Act
     const stop = resolveStopSequences(["commute-gwanggyo"], "ko", { catalog }).stops.find((s) => s.id === "nsc-welfare")!;
 
-    // Assert
     expect(stop).toEqual({
       id: "nsc-welfare",
       name: "복지회관 앞",
@@ -235,22 +206,17 @@ describe("resolveStopSequences", () => {
   });
 
   it("emits no key for a field the catalog does not set: no guide, no map", () => {
-    // Arrange
     const { stops } = resolveStopSequences(["commute-jamsil"], "ko", { catalog });
 
-    // Act & Assert
     expect(stops[0]).toEqual({ id: "nsc-opposite", name: "N센터 건너편" });
   });
 
   it.each(["ko", "en", "zh"] as const)("Stops without maps: leaves out every map and keeps every other field and sequence (%s)", (lang) => {
-    // Arrange
     const ids = ["commute-jeongja", "commute-jamsil", "commute-gwanggyo"];
     const withMaps = resolveStopSequences(ids, lang, { catalog });
 
-    // Act
     const withoutMaps = resolveStopSequences(ids, lang, { catalog, hasStopMaps: false });
 
-    // Assert
     expect(withMaps.stops.filter((stop) => "map" in stop).map((stop) => stop.id)).toEqual(["jeongja-exit3", "nsc-welfare"]);
     expect(withoutMaps.stops).toEqual(withMaps.stops.map(({ map: _map, ...stop }) => stop));
     expect(withoutMaps.sequences).toEqual(withMaps.sequences);
@@ -268,19 +234,15 @@ describe("resolveStopSequences", () => {
       ["en", "Jeongja Station"],
       ["zh", "亭子站"],
     ] as const)("serves a tagged stop its station's slug and %s title, as the last field", (lang, title) => {
-      // Act
       const [stop] = resolveStopSequences(["commute-jeongja"], lang, { catalog: tagged, subwayTitles: TITLES }).stops;
 
-      // Assert
       expect(stop!.subwayStation).toEqual({ id: "jeongja", title });
       expect(Object.keys(stop!)).toEqual(["id", "name", "detail", "coords", "photoUrl", "streetViewUrl", "map", "subwayStation"]);
     });
 
     it("serves no subwayStation key on a stop that names no station", () => {
-      // Act
       const { stops } = resolveStopSequences(["commute-jeongja"], "ko", { catalog: tagged, subwayTitles: TITLES });
 
-      // Assert
       expect(stops.map((stop) => [stop.id, "subwayStation" in stop])).toEqual([
         ["jeongja-exit3", true],
         ["nsc-opposite", false],
@@ -288,7 +250,6 @@ describe("resolveStopSequences", () => {
     });
 
     it("throws on a tagged stop whose station has no title, which the catalog loader refuses", () => {
-      // Act & Assert
       expect(() => resolveStopSequences(["commute-jeongja"], "ko", { catalog: tagged, subwayTitles: new Map() })).toThrow("stop jeongja-exit3 names subway station jeongja");
       expect(() => resolveStopSequences(["commute-jeongja"], "ko", { catalog: tagged })).toThrow("stop jeongja-exit3 names subway station jeongja");
     });

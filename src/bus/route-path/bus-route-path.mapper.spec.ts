@@ -1,10 +1,3 @@
-/**
- * The route path mappers: TOPIS points and
- * stations into a line in `no` order as [lng, lat] and stations in `seq`
- * order with their turnaround flag and direction (null where TOPIS sent
- * none); the stored document with its
- * version; and the read shape the map draws, by route id and code.
- */
 import type { RoutePathStation } from "./bus-route-path.document";
 import { toFetchedRoutePath, toRoutePath, toRoutePathDocument } from "./bus-route-path.mapper";
 import { toPathVersion } from "./bus-route-path.rules";
@@ -24,17 +17,14 @@ const station = (sequence: number): RoutePathStation => ({ topisId: `t${sequence
 
 describe("toFetchedRoutePath", () => {
   it("orders the points by `no` into [lng, lat] and the stations by `seq`, with transYn as the turnaround", () => {
-    // Arrange
     const points = [
       { no: 2, gpsX: 126.992165, gpsY: 37.588136 },
       { no: 10, gpsX: 126.993, gpsY: 37.589 },
       { no: 1, gpsX: 126.992154, gpsY: 37.588157 },
     ];
 
-    // Act
     const fetched = toFetchedRoutePath(points, [topisStation(2, "Y"), topisStation(1)]);
 
-    // Assert
     expect(fetched.path).toEqual([
       [126.992154, 37.588157],
       [126.992165, 37.588136],
@@ -47,10 +37,8 @@ describe("toFetchedRoutePath", () => {
   });
 
   it("keeps each station's direction, the turnaround's outbound one included, and null where TOPIS sent none", () => {
-    // Act
     const { stations } = toFetchedRoutePath([], [topisStation(3, "N", "성균관대운동장"), topisStation(2, "Y", "이화사거리"), topisStation(1, "N", null)]);
 
-    // Assert
     expect(stations.map((each) => [each.sequence, each.direction])).toEqual([
       [1, null],
       [2, "이화사거리"],
@@ -61,24 +49,19 @@ describe("toFetchedRoutePath", () => {
 
 describe("toRoutePathDocument", () => {
   it("stores the route's TOPIS id, the content, its version and when it was written", () => {
-    // Arrange
     const fetched = { path: [[127, 37.5]] as [number, number][], stations: [station(1)] };
     const syncedAt = new Date("2026-10-18T03:00:00Z");
 
-    // Act
     const doc = toRoutePathDocument({ id: "jongro07", busRouteId: "100900004" }, fetched, syncedAt);
 
-    // Assert
     expect(doc).toEqual({ _id: "jongro07", busRouteId: "100900004", path: fetched.path, stations: fetched.stations, pathVersion: toPathVersion(fetched), syncedAt });
   });
 });
 
 describe("toRoutePath", () => {
   it("names the line by its route id and code", () => {
-    // Arrange
     const content = { path: [[127, 37.5]] as [number, number][], stations: [station(1)] };
 
-    // Act & Assert
     expect(toRoutePath({ id: "jongro07", code: "07" }, content)).toEqual({ routeId: "jongro07", code: "07", ...content });
   });
 });

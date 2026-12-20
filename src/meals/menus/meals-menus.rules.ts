@@ -2,7 +2,6 @@ import moment from "moment-timezone";
 import { MEAL_CODES, WEEKDAYS } from "./meals-menus.constants";
 import type { MealCode, MenuCell, MenuItem, Weekday } from "./meals-menus.document";
 
-/** CONTRACT(skkuverse-crawler): `MealDoc.key` of skkuverse-crawler/py/src/skkuverse_crawler/modules/meals/models.py. */
 export function toMenuId(cafeteriaId: string, date: string, meal: MealCode): string {
   return `${cafeteriaId}:${date}:${meal}`;
 }
@@ -17,7 +16,6 @@ export function toWeekday(date: string): Weekday {
   return weekday;
 }
 
-/** WHY: a `junk` cell is placeholder text (`test`) and a `closed` one says the corner is not operating. */
 export function isServedCell(cell: MenuCell): boolean {
   return cell.parseStatus !== "junk" && cell.parseStatus !== "closed";
 }
@@ -26,7 +24,6 @@ export function isServedOn(item: MenuItem, weekday: Weekday): boolean {
   return item.days.length === 0 || item.days.includes(weekday);
 }
 
-/** WHY: a corner left with no item is shown only when its raw text stands in for the items. */
 export function isShownCorner(itemCount: number, needsReview: boolean): boolean {
   return itemCount > 0 || needsReview;
 }

@@ -1,15 +1,3 @@
-/**
- * In-memory MiniappsRepository: the content database's `datasets`, one
- * document per dataset name. findRegistry reads as the real read does (pinned
- * in src/miniapps/miniapps.repository.spec.ts): the `miniapps` document's
- * revision and data only, parsed with the same schema, so a missing or
- * invalid document reads as `null`. `storeRegistry` stores data unchecked at
- * the next revision, as `npm run data` would without its checks, so a test
- * can seed an invalid one; `seededWith(data)` builds a fake holding it as
- * revision 1. `failWith` makes the next reads reject, as a database error
- * would, wrapped in MiniappsRegistryReadError as the real read wraps it;
- * `readCount` counts the reads that reached the store.
- */
 import { MINIAPPS_DATASET } from "../../../../src/miniapps/miniapps.constants";
 import { MiniappsRegistryReadError } from "../../../../src/miniapps/miniapps.error";
 import type { MiniappsRepository } from "../../../../src/miniapps/miniapps.repository";
@@ -28,7 +16,6 @@ export class FakeMiniappsRepository implements PublicOf<MiniappsRepository> {
     return repository;
   }
 
-  /** Stores `data` as the next revision of `miniapps`, unchecked, and returns that revision. */
   storeRegistry(data: unknown): number {
     const current = this.datasets.get(MINIAPPS_DATASET);
     const revision = typeof current?.revision === "number" ? current.revision + 1 : 1;

@@ -1,19 +1,3 @@
-/**
- * The calendar's rules.
- *
- * The school rest days of the `skku-rest-days` dataset: which keys a push may
- * store (a calendar month-day a leap year has, recurring yearly, or a calendar
- * date from 1900 to 2999, applying once), how the keys are filed, and which
- * label a date gets (an exact date before the yearly rule).
- *
- * The academic year: a date's academic year (March 1 to the last day of
- * February), whether a crawled year's two semesters are usable, the default
- * rule that answers a year no valid crawled document covers, checked against
- * the semesters SKKU published for 2024 to 2026 (the crawler's captured pages,
- * __tests__/nest/calendar/fixtures/academic-calendars.json), and whether a
- * date falls in a semester or a vacation, and which of the four periods the
- * school names a shuttle timetable by (a semester, or the vacation after it).
- */
 import fs from "fs";
 import path from "path";
 import { lookupKoreanPublicHoliday } from "../shared/korean-public-holiday.util";
@@ -44,17 +28,14 @@ describe("isRestDayKey", () => {
     ["9-28", false],
     ["2027-3-02", false],
   ])("%j is a rest day key: %s", (key, expected) => {
-    // Act & Assert
     expect(isRestDayKey(key)).toBe(expected);
   });
 });
 
 describe("toRestDays", () => {
   it("files each MM-DD key as yearly and each YYYY-MM-DD key as one-off, with its label", () => {
-    // Act
     const restDays = toRestDays({ "09-28": "공자탄신일", "2027-03-02": "학사휴교", "09-25": "건학기념일" });
 
-    // Assert
     expect(restDays).toEqual({
       exact: new Map([["2027-03-02", "학사휴교"]]),
       annual: new Map([["09-28", "공자탄신일"], ["09-25", "건학기념일"]]),
@@ -62,17 +43,14 @@ describe("toRestDays", () => {
   });
 
   it("answers no rest day for none", () => {
-    // Act & Assert
     expect(toRestDays({})).toEqual({ exact: new Map(), annual: new Map() });
   });
 });
 
 describe("lookupRestDay", () => {
   it("prefers an exact date over the annual rule", () => {
-    // Arrange
     const days: RestDays = { exact: new Map([["2030-09-28", "공자탄신일 (특별)"]]), annual: new Map([["09-28", "공자탄신일"]]) };
 
-    // Act & Assert
     expect(lookupRestDay(days, "2030-09-28")).toBe("공자탄신일 (특별)");
     expect(lookupRestDay(days, "2031-09-28")).toBe("공자탄신일");
     expect(lookupRestDay(days, "2031-09-27")).toBeNull();
@@ -88,7 +66,6 @@ describe("toAcademicYear", () => {
     ["2026-12-31", 2026],
     ["2027-01-01", 2026],
   ])("%s is in academic year %s", (date, year) => {
-    // Act & Assert
     expect(toAcademicYear(date)).toBe(year);
   });
 });
@@ -111,17 +88,14 @@ describe("isSemesterPair", () => {
     ["a term 1 that ends on term 2's first day", [{ ...TERM_1, end: "2026-08-31" }, TERM_2], false],
     ["a term 1 that ends the day before term 2", [{ ...TERM_1, end: "2026-08-30" }, TERM_2], true],
   ] as Array<[string, Semester[], boolean]>)("%s: %s", (_label, semesters, expected) => {
-    // Act & Assert
     expect(isSemesterPair(2026, semesters)).toBe(expected);
   });
 });
 
 describe("toRuleSemesters", () => {
   it.each(["2024", "2025", "2026"])("answers %s as SKKU published it, over the rule-based public holidays", (year) => {
-    // Act
     const semesters = toRuleSemesters(Number(year), isRuleHoliday);
 
-    // Assert
     expect(semesters).toEqual(CRAWLED[year]!.semesters);
   });
 
@@ -130,37 +104,29 @@ describe("toRuleSemesters", () => {
     [2025, [{ term: 1, start: "2025-03-04", end: "2025-06-23" }, { term: 2, start: "2025-09-01", end: "2025-12-19" }]],
     [2026, [{ term: 1, start: "2026-03-02", end: "2026-06-19" }, { term: 2, start: "2026-08-31", end: "2026-12-18" }]],
   ])("answers the truth table for %s", (year, semesters) => {
-    // Act & Assert
     expect(toRuleSemesters(year as number, isRuleHoliday)).toEqual(semesters);
   });
 
   it("opens term 1 on a weekday 03-02 even when it is a holiday, as 2026 did on its substitute holiday", () => {
-    // Act
     const [termOne] = toRuleSemesters(2026, () => true);
 
-    // Assert
     expect(termOne?.start).toBe("2026-03-02");
   });
 
   it("skips every holiday after a weekend 03-02, as 2025 skipped its substitute holiday", () => {
-    // Act
     const [termOne] = toRuleSemesters(2025, (date) => date === "2025-03-03" || date === "2025-03-04");
 
-    // Assert
     expect(termOne?.start).toBe("2025-03-05");
   });
 
   it("asks no public holiday when 03-02 is a weekday", () => {
-    // Arrange
     const asked: string[] = [];
 
-    // Act
     toRuleSemesters(2026, (date) => {
       asked.push(date);
       return false;
     });
 
-    // Assert
     expect(asked).toEqual([]);
   });
 
@@ -173,18 +139,14 @@ describe("toRuleSemesters", () => {
     [2033, "2033-08-29"],
     [2035, "2035-09-03"],
   ])("opens term 2 of %s on the Monday nearest 09-01, %s", (year, start) => {
-    // Act
     const [, termTwo] = toRuleSemesters(year, () => false);
 
-    // Assert
     expect(termTwo?.start).toBe(start);
   });
 
   it("ends a Tuesday-start term on the Monday before sixteen weeks have passed", () => {
-    // Act
     const [termOne] = toRuleSemesters(2025, isRuleHoliday);
 
-    // Assert
     expect(termOne).toEqual({ term: 1, start: "2025-03-04", end: "2025-06-23" });
   });
 });
@@ -206,12 +168,10 @@ describe("toAcademicPeriod", () => {
     ["2026-12-19", "vacation", null],
     ["2027-02-28", "vacation", null],
   ])("%s is a %s day of term %s", (date, kind, term) => {
-    // Act & Assert
     expect(toAcademicPeriod(date, SEMESTERS, "crawled")).toEqual({ kind, term, source: "crawled" });
   });
 
   it("carries the source it is given", () => {
-    // Act & Assert
     expect(toAcademicPeriod("2026-03-02", SEMESTERS, "rule")).toEqual({ kind: "semester", term: 1, source: "rule" });
   });
 });
@@ -234,7 +194,6 @@ describe("toAcademicPeriodName", () => {
     ["2026-12-19", 2026, "winter"],
     ["2027-02-28", 2026, "winter"],
   ])("names %s the %s %s", (date, year, kind) => {
-    // Act & Assert
     expect(toAcademicPeriodName(date, SEMESTERS)).toEqual({ year, kind });
   });
 });

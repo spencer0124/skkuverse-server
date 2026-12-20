@@ -15,8 +15,6 @@ export function withEtag<T>(data: T, etag: string, cacheControl?: string): WithE
   return new EtagEnvelope(data, etag, cacheControl);
 }
 
-// WHY: an exact match ends here as a bare 304 (no ETag, Cache-Control or X-Response-Time); a weak or listed
-// one reaches Express's freshness check, which answers 304 with those headers. Clients have relied on both.
 @Injectable()
 export class EtagInterceptor implements NestInterceptor {
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {

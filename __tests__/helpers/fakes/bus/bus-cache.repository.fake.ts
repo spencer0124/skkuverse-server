@@ -1,13 +1,3 @@
-/**
- * In-memory BusCacheRepository: one value per bus_cache key, as the real
- * upsert and read keep them (the real read's 5 s memory is pinned in
- * bus-cache.repository.spec.ts), typed by the key map so a test seeds only
- * a shape bus_cache can hold. `failWith` makes every call reject.
- *
- * Each key's write instant is `updatedAtByKey`'s, else `writtenAt`: an upsert
- * stamps `writtenAt`, as the real one stamps its clock's time, and a value a
- * test seeds through `values` reads as written then too.
- */
 import type { BusCacheEntry, BusCacheKey, BusCacheValueByKey } from "../../../../src/bus/cache/bus-cache.document";
 import type { BusCacheRepository } from "../../../../src/bus/cache/bus-cache.repository";
 import type { PublicOf } from "../public-of";

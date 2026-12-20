@@ -1,39 +1,3 @@
-/**
- * File and class names under src/ (ADR 0010, D4):
- *
- *   - suffix: `<name>.<role>.ts` with a role from the closed vocabulary below.
- *     `.spec` and `.generated` wrap a valid name (`foo.service.spec.ts`).
- *     `.util` is allowed only in src/shared/, `.ports` only for
- *     src/perimeter/perimeter.ports.ts. Files in src/infra/ are named by
- *     the resource they wrap (`db.ts`, `logger.ts`) and need no role, as
- *     are the LocalDev perimeter implementations in src/perimeter/local-dev/
- *     by the port they implement.
- *   - kebab-case: every dot-separated part of the name.
- *   - class name: an exported class in a file whose role is a class role is
- *     PascalCase(name) + PascalCase(role): `notice-dispatch.repository.ts`
- *     exports `NoticeDispatchRepository`. A `.error.ts` file may export several
- *     classes; each starts with PascalCase(name) and ends with `Error`.
- *   - exported types: only a `.types`, `.document`, `.schema`, `.wire` or
- *     `.ports` file exports an interface or type alias; a type used inside one file stays
- *     there, unexported. src/infra/ files, named by resource, are not checked.
- *   - main export: a class-role, `.decorator` or `.bootstrap` file exports
- *     something named after the file, so either can be found from the other:
- *     a class `NoStoreMiddleware`, a function `noStoreMiddleware`, a decorator
- *     `CacheControl`. A `.bootstrap` file builds the app or applies the
- *     app-wide pipeline, so its function opens with the verb:
- *     `http-app.bootstrap.ts` exports `bootstrapHttpApp`.
- *   - type files: a `.types` or `.document` file holds no runtime code. A
- *     `.wire` file is not one: it holds zod schemas and their `z.input` types.
- *   - brands: a brand type (an alias of `Brand<…>` in a `.types` file) gets
- *     its brand only from its one minter, a top-level function in the `.rules`
- *     file of the folder that declares it: `is<Brand>`, a type predicate, or
- *     `to<Brand>`, the only place `as <Brand>` appears. `brand-casts` reports a
- *     cast, a type predicate, `z.custom<Brand>` or zod's `.brand<` anywhere
- *     else in a non-spec source; specs may cast. `brand-minters` reports a
- *     brand whose folder's `.rules` holds no minter, or more than one. Both
- *     read syntax only, so a cast through an alias (`type X = SkkuId`) or a
- *     generic `as T` is not seen.
- */
 import ts from "typescript";
 import { exportsOf, parseSource } from "../helpers/architecture/ast";
 import { numberedKeys } from "../helpers/architecture/comments";
@@ -45,9 +9,7 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const inInfra = (dir: string) => dir === "src/infra" || dir.startsWith("src/infra/");
 const inShared = (dir: string) => dir === "src/shared" || dir.startsWith("src/shared/");
-// WHY: a perimeter implementation is named by the port it implements (docs/decisions/0023-perimeter-ports.md).
 const inPerimeterImplementations = (dir: string) => dir === "src/perimeter/local-dev";
-// WHY: the role exists for one file, the perimeter port declarations (docs/decisions/0023-perimeter-ports.md).
 const PORTS_FILE = "src/perimeter/perimeter.ports.ts";
 
 export function suffixViolation(file: string): boolean {
@@ -78,7 +40,6 @@ function exportedClasses(source: string): string[] {
     .map((b) => b.local ?? b.exported);
 }
 
-/** `<file>: <class>` for each exported class whose name does not match its file. */
 export function classNameViolations(file: string, source: string): string[] {
   if (EXEMPT.has(file) || file.endsWith(".spec.ts")) return [];
   const { parts } = parse(file);
@@ -93,7 +54,6 @@ export function classNameViolations(file: string, source: string): string[] {
     .map((name) => `${file}: ${name}`);
 }
 
-/** Exported interfaces and type aliases, and the names in a type-only `export { … }`, re-exports included. */
 function exportedTypes(source: string): string[] {
   return exportsOf(parseSource("x.ts", source))
     .bindings.filter((b) => b.isType)
@@ -102,7 +62,6 @@ function exportedTypes(source: string): string[] {
 
 const TYPE_ROLES = new Set(["types", "document", "schema", "wire", "ports"]);
 
-/** `<file>: <type>` for each type a role file other than `.types`, `.document`, `.schema` or `.wire` exports. */
 export function exportedTypeViolations(file: string, source: string): string[] {
   if (EXEMPT.has(file) || file.endsWith(".spec.ts")) return [];
   const { parts } = parse(file);
@@ -110,7 +69,6 @@ export function exportedTypeViolations(file: string, source: string): string[] {
   return exportedTypes(source).map((name) => `${file}: ${name}`);
 }
 
-/** Value names a file exports: classes, functions, variables, enums, and the non-type names of `export { … }`. */
 function exportedValues(source: string): string[] {
   return exportsOf(parseSource("x.ts", source))
     .bindings.filter((b) => !b.isType)
@@ -119,7 +77,6 @@ function exportedValues(source: string): string[] {
 
 const NAMED_EXPORT_ROLES = new Set([...CLASS_ROLES, "decorator", "bootstrap"]);
 
-/** `<file>` when a class-role, decorator or bootstrap file exports values but none named after the file. */
 export function mainExportViolations(file: string, source: string): string[] {
   if (EXEMPT.has(file) || file.endsWith(".spec.ts")) return [];
   const { parts } = parse(file);
@@ -131,7 +88,6 @@ export function mainExportViolations(file: string, source: string): string[] {
   return [file];
 }
 
-/** `<file>: <name>` for each runtime statement in a `.types` or `.document` file. */
 export function typeFileViolations(file: string, source: string): string[] {
   const { parts } = parse(file);
   if (parts.length !== 2 || !["types", "document"].includes(parts[1]!)) return [];
@@ -156,7 +112,6 @@ export function typeFileViolations(file: string, source: string): string[] {
   });
 }
 
-/** Each type alias declared as `Brand<…>` in the given `.types` sources, mapped to the folder that declares it. */
 export function declaredBrands(sources: ReadonlyArray<{ file: string; source: string }>): Map<string, string> {
   const folders = new Map<string, string>();
   for (const { file, source } of sources) {
@@ -175,7 +130,6 @@ export function declaredBrands(sources: ReadonlyArray<{ file: string; source: st
   return folders;
 }
 
-/** The first brand a type names, alone or inside a union, an array, an object or a type argument. */
 function brandIn(type: ts.Node, brands: ReadonlyMap<string, string>): string | undefined {
   if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && brands.has(type.typeName.text)) {
     return type.typeName.text;
@@ -183,7 +137,6 @@ function brandIn(type: ts.Node, brands: ReadonlyMap<string, string>): string | u
   return ts.forEachChild(type, (child) => brandIn(child, brands));
 }
 
-/** The name of the top-level `function` declaration that holds `node`, if one does. */
 function enclosingFunctionName(node: ts.Node): string | undefined {
   let top = node;
   while (!ts.isSourceFile(top.parent)) top = top.parent;
@@ -199,10 +152,6 @@ const calleeName = (call: ts.CallExpression): string | undefined =>
 
 const isRulesSource = (file: string) => !file.endsWith(".spec.ts") && parse(file).parts[1] === "rules";
 
-/**
- * `<file>: as <Brand>`, `is <Brand>`, `z.custom<Brand>` or `.brand<` for each place a non-spec source
- * mints a brand outside its minter (`to<Brand>` may cast, `is<Brand>` may narrow), `#n` on repeats.
- */
 export function brandCastViolations(file: string, source: string, brands: ReadonlyMap<string, string>): string[] {
   if (file.endsWith(".spec.ts")) return [];
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
@@ -227,10 +176,6 @@ export function brandCastViolations(file: string, source: string, brands: Readon
   return numberedKeys(file, labels);
 }
 
-/**
- * `<Brand>: 0 minters`, or `<Brand>: <n> minters (<file>#<function>, …)`, unless the `.rules` file of
- * the folder that declares the brand holds exactly one top-level function `is<Brand>` or `to<Brand>`.
- */
 export function brandMinterViolations(
   brands: ReadonlyMap<string, string>,
   rulesSources: ReadonlyArray<{ file: string; source: string }>,
@@ -253,7 +198,7 @@ export function brandMinterViolations(
   });
 }
 
-describe("naming rules apply as specified", () => {
+describe("ADR 0010 D4: naming rules apply as specified", () => {
   it.each([
     "src/building/building.service.ts",
     "src/notices/notice-dispatch.repository.ts",
@@ -287,7 +232,6 @@ describe("naming rules apply as specified", () => {
     expect(suffixViolation(file)).toBe(true);
   });
 
-  // WHY: a perimeter implementation is named by the port it implements, as an infra file is by its resource.
   it.each([
     ["src/perimeter/local-dev/request-authenticator.ts", false],
     ["src/perimeter/local-dev/perimeter-classes.spec.ts", false],
@@ -296,7 +240,6 @@ describe("naming rules apply as specified", () => {
     ["src/perimeter/perimeter-registry.ts", true],
     ["src/perimeter/local-dev/local-dev.overlay.ts", true],
   ])("names a perimeter implementation %s by its port, violating: %s", (file, violates) => {
-    // Act & Assert
     expect(suffixViolation(file)).toBe(violates);
   });
 
@@ -351,7 +294,6 @@ describe("naming rules apply as specified", () => {
   });
 
   it("lets a .wire file export its schemas' z.input types next to the schemas", () => {
-    // Arrange
     const file = "src/x/x.wire.ts";
     const source = [
       'import { z } from "zod";',
@@ -359,7 +301,6 @@ describe("naming rules apply as specified", () => {
       "export type X = z.input<typeof x>;",
     ].join("\n");
 
-    // Act & Assert
     expect(exportedTypeViolations(file, source)).toEqual([]);
     expect(typeFileViolations(file, source)).toEqual([]);
   });
@@ -412,7 +353,6 @@ describe("naming rules apply as specified", () => {
   const brands = declaredBrands([brandTypes]);
 
   it("finds each Brand<…> alias and the folder that declares it", () => {
-    // Act & Assert
     expect(brands).toEqual(
       new Map([
         ["XId", "src/x"],
@@ -465,7 +405,6 @@ describe("naming rules apply as specified", () => {
       ["as XId", "is XCode"],
     ],
   ])("brand-casts reports %s", (_case, file, source, labels) => {
-    // Act & Assert
     expect(brandCastViolations(file, source, brands)).toEqual(labels.map((label) => `${file}: ${label}`));
   });
 
@@ -474,7 +413,6 @@ describe("naming rules apply as specified", () => {
     ["the predicate of is<Brand> there", "src/x/x.rules.ts", "export function isXCode(v: string): v is XCode { return v !== ''; }"],
     ["any cast in a spec", "src/x/x.service.spec.ts", "const a = 1 as XId;\nfunction f(v: number): v is XId { return true; }"],
   ])("brand-casts allows %s", (_case, file, source) => {
-    // Act & Assert
     expect(brandCastViolations(file, source, brands)).toEqual([]);
   });
 
@@ -515,15 +453,13 @@ describe("naming rules apply as specified", () => {
       ["XCode: 0 minters"],
     ],
   ])("brand-minters with %s", (_case, rules, expected) => {
-    // Arrange
     const rulesSources = rules.map(([file, source]) => ({ file: file!, source: source! }));
 
-    // Act & Assert
     expect(brandMinterViolations(brands, rulesSources)).toEqual(expected);
   });
 });
 
-describe("src/ file and class names", () => {
+describe("ADR 0010 D4: src/ file and class names", () => {
   const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
   it("use a role from the suffix vocabulary", () => {
@@ -559,11 +495,8 @@ describe("src/ file and class names", () => {
     files.filter((f) => f.endsWith(suffix)).map((f) => ({ file: f, source: readSource(f) }));
 
   it("mint a brand only in its own minter", () => {
-    // Arrange
     const brands = declaredBrands(sourcesEndingIn(".types.ts"));
 
-    // Assert
-    // A rename of Brand would empty the map and pass both brand rules vacuously.
     expect(brands.size).toBeGreaterThan(0);
     expectAllowlisted(
       "brand-casts",
@@ -572,10 +505,8 @@ describe("src/ file and class names", () => {
   });
 
   it("mint each brand in exactly one is<Brand>/to<Brand> in the declaring folder's .rules file", () => {
-    // Arrange
     const brands = declaredBrands(sourcesEndingIn(".types.ts"));
 
-    // Act & Assert
     expectAllowlisted("brand-minters", brandMinterViolations(brands, sourcesEndingIn(".rules.ts")));
   });
 

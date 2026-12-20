@@ -35,9 +35,6 @@
  * Snapshots hold production data (notices behind auth, too). Write them outside
  * the repository or to a gitignored path; capture refuses a path inside the
  * repository that git does not ignore. Never commit one.
- *
- * Requests are sequential GETs with redirects not followed (a 3xx is part of
- * the contract), one at a time to stay far below the API's rate limit.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -52,8 +49,6 @@ const TIMEOUT_MS = 15000;
 const MAX_LINES_PER_URL = 30;
 const USER_AGENT = "skkuverse-compare-responses";
 const AUTH_ENV = "COMPARE_AUTHORIZATION";
-
-// ── URL list ────────────────────────────────────────────────────────────────
 
 function parseUrlList(text) {
   const paths = [];
@@ -73,9 +68,6 @@ function parseUrlList(text) {
   return paths;
 }
 
-// ── Recording a response ────────────────────────────────────────────────────
-
-/** The four contract headers from a fetch `Headers` or a plain object; absent is null. */
 function pickHeaders(headers) {
   const get =
     typeof headers.get === "function"
@@ -96,7 +88,6 @@ function isJsonContentType(contentType) {
   return contentType != null && /^application\/(?:[\w.-]+\+)?json\s*(?:;|$)/i.test(contentType);
 }
 
-/** What a snapshot keeps of one response. A JSON content-type with an unparseable body is kept as text. */
 function buildRecord({ status, headers, text }) {
   const picked = pickHeaders(headers);
   if (isJsonContentType(picked["content-type"])) {
@@ -108,15 +99,6 @@ function buildRecord({ status, headers, text }) {
   }
   return { status, headers: picked, bodyType: "text", body: text };
 }
-
-// ── Shapes ──────────────────────────────────────────────────────────────────
-//
-// A shape is the set of kinds a value can take, keyed by kind:
-//   { string: true, null: true }               a string or null
-//   { object: { id: Shape, name: Shape } }      an object and the shape of each key
-//   { array: Shape }                            an array and the union of its items ({} = empty)
-// Merging two shapes unions their kinds, an object's keys and an array's items.
-// Optional keys are not tracked: an object's keys are those seen on any element.
 
 function kindOf(value) {
   if (value === null) return "null";
@@ -160,8 +142,6 @@ function describeShape(shape) {
   return kinds.length ? kinds.join("|") : "nothing (empty array)";
 }
 
-// ── Diffing ─────────────────────────────────────────────────────────────────
-
 function childPath(parent, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${parent}.${key}` : `${parent}[${JSON.stringify(key)}]`;
 }
@@ -175,7 +155,6 @@ function typedPreview(value) {
   return value === null ? "null" : `${kindOf(value)} ${preview(value)}`;
 }
 
-/** Deep-equal diff of two JSON values; returns one line per difference. Key order is not compared. */
 function diffValues(expected, actual, at = "body", out = []) {
   const ke = kindOf(expected);
   const ka = kindOf(actual);
@@ -199,7 +178,6 @@ function diffValues(expected, actual, at = "body", out = []) {
   return out;
 }
 
-/** Diff of two shapes; returns one line per difference. `[]` in a path means "every array item". */
 function diffShapes(expected, actual, at = "body", out = []) {
   const de = describeShape(expected);
   const da = describeShape(actual);
@@ -227,7 +205,6 @@ function diffText(expected, actual) {
   return `body: text differs at char ${i}: ${around(expected)} -> ${around(actual)}`;
 }
 
-/** Every difference between two recorded responses, as report lines. */
 function compareRecords(expected, actual, mode) {
   if (!MODES.includes(mode)) throw new Error(`unknown mode: ${mode} (expected ${MODES.join(" or ")})`);
   const out = [];
@@ -254,7 +231,6 @@ function compareRecords(expected, actual, mode) {
   return out;
 }
 
-/** One result per path: the snapshot's record for it against the live one. */
 function diffSnapshot(snapshot, actualByPath, paths, mode) {
   return paths.map((p) => {
     const expected = snapshot.responses[p];
@@ -284,8 +260,6 @@ function formatReport(results, mode, maxLinesPerUrl = MAX_LINES_PER_URL) {
   return lines.join("\n") + "\n";
 }
 
-// ── Snapshot file ───────────────────────────────────────────────────────────
-
 function readSnapshot(file) {
   const snapshot = JSON.parse(fs.readFileSync(file, "utf8"));
   if (snapshot.version !== SNAPSHOT_VERSION || typeof snapshot.responses !== "object" || snapshot.responses === null) {
@@ -294,14 +268,11 @@ function readSnapshot(file) {
   return snapshot;
 }
 
-/** True when `file` lies inside this repository at a path git does not ignore. */
 function isTrackableInRepo(file) {
   const rel = path.relative(ROOT, path.resolve(file));
   if (rel.startsWith("..") || path.isAbsolute(rel)) return false;
   return spawnSync("git", ["-C", ROOT, "check-ignore", "-q", "--", rel]).status !== 0;
 }
-
-// ── CLI ─────────────────────────────────────────────────────────────────────
 
 const USAGE =
   "usage: compare-responses.js capture --base <url> --urls <file> --out <snapshot.json> [--lang ko] [--force]\n" +

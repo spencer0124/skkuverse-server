@@ -1,10 +1,3 @@
-/**
- * NoticesDetailService over FakeNoticesDetailRepository: a stored notice comes back as its row with the schedule from the
- * real NoticesScheduleService and the blocks from the real NoticesBlocksService, by article or by share code; a missing or
- * soft-deleted one comes back as null, and a notice's other copies are listed by its cluster.
- *
- * src/infra/logger.ts is mocked: a refused schedule logs `notices.schedule.unparsed`.
- */
 import { ObjectId } from "mongodb";
 import type { Clock } from "../../infra/clock";
 
@@ -52,14 +45,11 @@ beforeEach(() => {
 
 describe("NoticesDetailService.findNoticeParts", () => {
   it("returns the stored row with its schedule and blocks, and null for a missing or soft-deleted notice", async () => {
-    // Arrange
     const brief = { language: "ko", bullets: [{ text: "요약" }], version: "brief-2" };
     repository.docs = [doc({ articleNo: 1, schedule: storedSchedule, brief }), doc({ articleNo: 2, isDeleted: true })];
 
-    // Act
     const [stored, deleted, missing] = await Promise.all([1, 2, 3].map((articleNo) => service.findNoticeParts("skku-notice02", articleNo)));
 
-    // Assert
     expect(stored?.doc.articleNo).toBe(1);
     expect(stored?.schedule?.map((item) => item.id)).toEqual(["D1"]);
     expect(stored?.blocks).toEqual({ brief, audience: null, refs: null });
@@ -69,7 +59,6 @@ describe("NoticesDetailService.findNoticeParts", () => {
 
 describe("NoticesDetailService.findNoticePartsByShareCode", () => {
   it("returns the row the share code names with its schedule and blocks, and null for an unknown code or a soft-deleted notice", async () => {
-    // Arrange
     const brief = { language: "ko", bullets: [{ text: "요약" }], version: "brief-2" };
     repository.docs = [
       doc({ articleNo: 1, shareCode: "Ab3-_xYz", schedule: storedSchedule, brief }),
@@ -77,10 +66,8 @@ describe("NoticesDetailService.findNoticePartsByShareCode", () => {
       doc({ articleNo: 3, shareCode: "Ef5-_vWx" }),
     ];
 
-    // Act
     const [stored, deleted, unknown] = await Promise.all(["Ab3-_xYz", "Cd4-_wXy", "Gh6-_uVw"].map((code) => service.findNoticePartsByShareCode(code)));
 
-    // Assert
     expect(stored?.doc.articleNo).toBe(1);
     expect(stored?.schedule?.map((item) => item.id)).toEqual(["D1"]);
     expect(stored?.blocks).toEqual({ brief, audience: null, refs: null });
@@ -90,13 +77,10 @@ describe("NoticesDetailService.findNoticePartsByShareCode", () => {
 
 describe("NoticesDetailService.findNoticeRow", () => {
   it("returns the stored row alone, its legacy-shared flag included, and null for a missing or soft-deleted notice", async () => {
-    // Arrange
     repository.docs = [doc({ articleNo: 1, shareCode: "Ab3-_xYz", legacyShared: true }), doc({ articleNo: 2, isDeleted: true })];
 
-    // Act
     const [stored, deleted, missing] = await Promise.all([1, 2, 3].map((articleNo) => service.findNoticeRow("skku-notice02", articleNo)));
 
-    // Assert
     expect(stored).toMatchObject({ articleNo: 1, shareCode: "Ab3-_xYz", legacyShared: true });
     expect(stored).not.toHaveProperty("blocks");
     expect([deleted, missing]).toEqual([null, null]);
@@ -105,7 +89,6 @@ describe("NoticesDetailService.findNoticeRow", () => {
 
 describe("NoticesDetailService.listCopies", () => {
   it("lists the other undeleted copies of the notice's cluster by source, and none for a notice alone in it", async () => {
-    // Arrange
     const dupOf = new ObjectId();
     const alone = doc({ articleNo: 9, sourceId: "skku-notice04" });
     repository.docs = [
@@ -120,10 +103,8 @@ describe("NoticesDetailService.listCopies", () => {
 
     const reads = jest.spyOn(repository, "listCopies");
 
-    // Act
     const [others, none] = await Promise.all([service.listCopies({ _id: self._id, dupOf }), service.listCopies(alone)]);
 
-    // Assert
     expect(others).toEqual([
       { sourceId: "skku-notice02", articleNo: 3, date: "2026-10-14", sourceUrl: "u" },
       { sourceId: "skku-notice06", articleNo: 2, date: "2026-10-14", sourceUrl: "u" },

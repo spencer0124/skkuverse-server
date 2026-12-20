@@ -1,46 +1,73 @@
----
-title: A Cross-posted Notice Is Pushed Once per Sweep, by Content Group
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-01
-audience: internal
----
+# 0005. 교차 게시된 공지는 cluster 단위로 한 번 push
 
-# 0005. A Cross-posted Notice Is Pushed Once per Sweep, by Content Group
+- 문제: 한 CMS 글이 게시판마다 별도 문서, 두 게시판 구독자가 같은 push를 2번 받음
+- 결정: `dupOf` cluster마다 Cloud Function 호출 1회, 이미 닿은 topic 제외
 
-> Why the dispatcher merges identical copies of one article into one Cloud Function call, and what that costs. Decided 2026-08-04.
+| ID | 결정 |
+| --- | --- |
+| D1 | sweep 안의 같은 `dupOf` cluster는 Cloud Function 호출 1회 |
+| D2 | sweep은 batch를 먼저 claim한 뒤 group 구성 |
+| D3 | 늦게 claim된 사본은 cluster가 못 닿은 topic에만 push |
+| D4 | `TOPIC_CAP`은 Cloud Function topic 한도 이하 |
+| D5 | group 대표는 topic 있는 member 중 가장 낮은 `sourceId` |
+| D6 | sweep 요약에 `cfCalls`·`dedupedDocs` 추가 |
 
-## Context
+## 결정
 
-SKKU's CMS shows one article on several boards. The crawler's `(articleNo, sourceId)` key (umbrella ADR 0001) makes each a separate document, and one Cloud Function call per document sent a subscriber of two boards the same push twice. Measured on prod (6,868 notices, 2026-08-04):
+### D1. sweep 안의 같은 `dupOf` cluster는 Cloud Function 호출 1회
 
-- Two cross-post families: the 8-way 통합게시판 (`skku-main` + `skku-notice02`–`08`) and a 16-way family nobody had reported (eight colleges × `undergrad`/`grad`; e.g. articleNo 159941).
-- Copies share `title` and `contentHash` exactly: they are filtered views of one CMS page, so the HTML is byte-identical, and the hash is the crawler's sha256 of it.
-- Copies are crawled within 5–15 s of each other, in one cycle.
-- The Cloud Function queries `devices` with one `array-contains-any` over all topics of a call, so a device subscribed to several returns once. One call cannot duplicate; the duplicates came from splitting topics over calls.
+- 결정: 한 sweep에서 cluster key가 같은 공지를 한 group으로 묶음
+  - cluster key: crawler가 쓰는 `dupOf`, 없으면 그 공지의 `_id`
+  - group은 member topic의 합집합으로 호출 1회
+  - Cloud Function은 한 호출의 topic을 `array-contains-any` 1회로 조회
+  - 정확히 같은 사본만 묶음, 유사도 판정 없음
+  - 새 교차 게시 묶음에도 코드 변경 없음
+- 근거: 2026-08-04, 8개·16개 게시판 교차 게시 묶음이 topic별 호출로 중복 push
+- 감수: 동시 sweep 2개가 group을 나누면 중복 push 가능
+  - `sweepInFlight`는 process 하나만 막음
+- 기각: 교차 게시 묶음을 코드에 고정
+  - 새 게시판마다 배포, 아무도 모르는 묶음은 놓침
+- 기각: crawler가 정식 문서 하나만 저장
+  - crawler의 key 소유와 게시판별 목록이 깨짐 (umbrella ADR 0001)
+- 기각: topic을 최대 10개씩 나눠 여러 번 호출
+  - 나눈 호출이 중복의 원인
 
-## Decision
+### D2. sweep은 batch를 먼저 claim한 뒤 group 구성
 
-- **Within one sweep, documents with the same trimmed `title` and `contentHash` form a group, and the group gets one call with the union of its topics** (`dedupKeyOf`, `dispatchGroup`). Content-based, so a new cross-post family needs no code.
-- **Exact match only.** No fuzzy matching; a document without a hash is a group of one. Swallowing a real notice by a false merge is worse than a duplicate push.
-- **Claim the batch, then group.** Claiming and sending one at a time sends a copy before its siblings are seen. `sweepBatchCap` still counts documents, not groups.
-- Amended 2026-10-29: the in-sweep key is the crawler's `dupOf` (`clusterKeyOf`), the `_id` of the earliest copy that shares the trimmed `title` and `contentHash` (umbrella ADR 0001). It is the same partition as `dedupKeyOf`, kept by the crawler on every notice. The crawler writes it before the push gate, so a claimed copy always has it. A notice without it is a group of one. Copies in different sweeps still push separately, and the release before still reads the title and hash, so the server rolls back alone.
-- Amended 2026-12-01 (umbrella ADR 0014): a copy claimed in a later sweep no longer pushes the cluster again. After the claim the sweep reads the cluster's other copies that pushed and were not skipped, by `dupOf` on the existing `dupOf_1_sourceId_1__id_1` index. While the cluster's latest push is newer than `REPOST_PUSH_AFTER_DAYS` (7 days), every board it ever pushed is covered. A group pushes only to its uncovered topics and sends the covered ones as `excludeTopics` (`DUPLICATE_PUSH = "unreached"`); with none uncovered it is recorded as a skip with `pushSkippedReason: "duplicate"`. A skip is no push: it covers nothing and does not move the window. The window is the cluster's, not each topic's. A copy claimed 7 days or more after the cluster's latest push pushes in full. Cluster membership is the crawler's `dupOf`, so no `notice_dispatch_log` is needed.
-- **`TOPIC_CAP` 30, never above the Cloud Function's own topic limit** (`src/notices/notices.topics.ts`). 30 is Firestore's `array-contains-any` limit. A merged 16-way group unions 16 topics; capping at the old 10 would silently drop six departments' subscribers. Raise the Cloud Function first: a payload over its limit gets a 400 and fails permanently after the retries.
+- 결정: 한 sweep의 claim을 모두 마친 뒤 group 구성
+  - `sweepBatchCap`은 group이 아닌 문서 수
+- 기각: 하나씩 claim하고 바로 발송
+  - 형제 사본을 보기 전에 한 사본이 먼저 발송
 
-Rejected:
+### D3. 늦게 claim된 사본은 cluster가 못 닿은 topic에만 push
 
-- A `notice_dispatch_log` with a canonical key: catches siblings across sweeps, but a collection, a migration and its consistency cost more than the symptom. Still rejected in 2026-12-01: the crawler's `dupOf` already names the cluster.
-- Hard-coding the cross-post families: a deploy per new board, and it misses families nobody knows (the 16-way one).
-- The crawler storing one canonical document: breaks the crawler's key ownership (umbrella ADR 0001) and the per-board tab lists.
-- Splitting topics into calls of at most 10: the split is the cause of the duplicates.
+- 결정: claim 뒤 같은 `dupOf`의 push된 다른 사본을 읽음
+  - skip으로 기록된 사본은 제외
+  - cluster 최근 push가 `REPOST_PUSH_AFTER_DAYS` 이내면 그 topic은 도달
+  - group은 도달 안 한 topic에만 push, 도달 topic은 `excludeTopics`
+  - 남은 topic이 없으면 `pushSkippedReason: "duplicate"` skip
+  - skip은 push 아님, topic 도달과 기간 갱신 없음
+  - 기간은 topic별이 아닌 cluster 기준
+  - 최근 push 뒤 `REPOST_PUSH_AFTER_DAYS` 이상 지난 사본은 전체 push
+- 근거: 2026-06·07, 교차 게시 group 54개 중 16개(30%)가 5분 넘게 분산
+- 기각: sweep 간 사본을 잡는 `notice_dispatch_log` collection
+  - collection·migration·정합성 비용, `dupOf`가 이미 cluster 지정
 
-## Consequences
+### D4. `TOPIC_CAP`은 Cloud Function topic 한도 이하
 
-- A cross-post is one push, and Cloud Function calls fall in the same ratio. No schema, index or crawler change, so the server rolls back alone.
-- **A late sibling pushes only to what the cluster did not reach.** About 30% of cross-post groups spread over more than 5 minutes (June 5/18, July 11/36). Since 2026-12-01 such a copy pushes only to the topics its cluster has not pushed, while the cluster's latest push is under 7 days old, and a repost 7 days or more later pushes in full. Before then it got its own full push.
-- **Replica race.** The crawler's ping and the poller's cron sweep can overlap and split a group; `sweepInFlight` guards one process only. Same result as a late sibling.
-- **The deep link opens one copy**: the lowest `sourceId` among the members that have a topic, so never a topic-less mirror such as `skku-main`. The content is identical, since the hash matched.
-- **A re-post with different markup is not merged**: its hash differs. Measured: 4 of 504 groups (0.8%), all edited after posting.
-- The sweep summary carries `cfCalls` and `dedupedDocs` for measuring the merge rate. They are additive: the crawler reads only `processed`, `sent` and `failed` from it (CONTRACT with skkuverse-crawler).
+- 결정: 한 호출의 topic 상한 `TOPIC_CAP`, Cloud Function 한도를 넘지 않음
+  - 올릴 때는 Cloud Function 한도를 먼저 올림
+  - 한도를 넘은 payload는 400, 재시도 뒤 영구 실패
+  - 16개 게시판 group의 topic 합집합 16개
+- 근거: Firestore `array-contains-any` 한도 30개
+
+### D5. group 대표는 topic 있는 member 중 가장 낮은 `sourceId`
+
+- 결정: push deep link는 topic 있는 member 중 `sourceId`가 가장 낮은 사본
+  - `skku-main`처럼 topic 없는 mirror는 대표 제외
+- 근거: 같은 CMS 글의 사본, 내용 동일
+
+### D6. sweep 요약에 `cfCalls`·`dedupedDocs` 추가
+
+- 결정: sweep 요약에 병합률 측정용 `cfCalls`·`dedupedDocs` 기록
+  - crawler는 `processed`·`sent`·`failed`만 읽음, 추가 field는 호환

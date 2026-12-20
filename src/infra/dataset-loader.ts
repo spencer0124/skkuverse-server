@@ -5,11 +5,6 @@ import config from "./config";
 import { createLogThrottle } from "../shared/log-throttle.util";
 import logger from "./logger";
 
-/**
- * WHY: the read contract every dataset reader keeps (ADR 0013 D6), in one place so it cannot drift.
- * `load` returns null when the stored dataset is missing or invalid; a reload that does so, or fails,
- * serves the last good value inside the stale window. With none, `get` throws `toUnavailable()`.
- */
 export interface DatasetLoaderOptions<T> {
   name: string;
   load: () => Promise<T | null>;
@@ -34,7 +29,6 @@ class NoGoodDatasetError extends Error {
 export function createDatasetLoader<T>(opts: DatasetLoaderOptions<T>): DatasetLoader<T> {
   const { name, clock, isReadError, toUnavailable } = opts;
   const readFailedThrottle = createLogThrottle(opts.logIntervalMs, () => clock.now().getTime());
-  // WHY: the cached loader caches no failure; with no good value, the database sees one read per TTL, not one per request.
   let unavailableUntil = 0;
   let lastFailure: unknown = null;
   const loader = createCachedLoader<T>({
@@ -60,7 +54,6 @@ export function createDatasetLoader<T>(opts: DatasetLoaderOptions<T>): DatasetLo
       return await loader.get();
     } catch (err) {
       if (!(err instanceof NoGoodDatasetError || isReadError(err))) throw err;
-      // WHY: every caller waiting on one failed load receives the same error; it is one failure to remember and log.
       if (err === lastFailure) throw toUnavailable();
       lastFailure = err;
       if (config.cache.enabled) unavailableUntil = clock.now().getTime() + DATASET_CACHE_TTL_MS;

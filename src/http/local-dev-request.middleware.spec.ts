@@ -1,8 +1,3 @@
-/**
- * The local-development request filter (ADR 0023, D2): a local-dev server answers a request only when it came
- * straight from this machine, so one that passed a proxy or a tunnel (any forwarding header) or names a host other
- * than a loopback name (a rebinding DNS name) is refused before any route runs.
- */
 import type { NextFunction, Request, Response } from "express";
 import { LocalDevRequestMiddleware } from "./local-dev-request.middleware";
 
@@ -25,12 +20,10 @@ function run(headers: Record<string, string>): { status: number | undefined; bod
   return outcome;
 }
 
-describe("LocalDevRequestMiddleware.use", () => {
+describe("ADR 0023 D2: LocalDevRequestMiddleware.use", () => {
   it.each(["localhost:3000", "localhost", "127.0.0.1:3000", "127.0.0.2", "[::1]:3000", "[::1]", "[0:0:0:0:0:0:0:1]:3000", "[::ffff:127.0.0.1]:3000"])("passes a request for %s", (host) => {
-    // Act
     const outcome = run({ host });
 
-    // Assert
     expect(outcome).toEqual({ status: undefined, body: undefined, passed: true });
   });
 
@@ -43,36 +36,25 @@ describe("LocalDevRequestMiddleware.use", () => {
     ["Via", { via: "1.1 tunnel" }],
     ["CF-Connecting-IP", { "cf-connecting-ip": "203.0.113.7" }],
   ])("refuses a request carrying %s", (_name, headers) => {
-    // Act
     const outcome = run({ host: "localhost:3000", ...headers });
 
-    // Assert
     expect(outcome.passed).toBe(false);
     expect(outcome.status).toBe(403);
     expect(outcome.body).toEqual({ error: { code: "LOCAL_DEV_ONLY", message: "A local-development server answers requests from this machine only" } });
   });
 
   it.each(["rebind.example:3000", "192.168.0.10:3000", "localhost.evil.test", "0.0.0.0:3000", "[::]:3000", "[::ffff:192.168.0.10]:3000", "127.0.0.1:3000@rebind.example", "127.0.0.1/@rebind.example", "127.0.0.1\\@rebind.example", "127.0.0.1#.rebind.example", "localhost?.rebind.example", ""])("refuses a request for the host %j", (host) => {
-    // Act
     const outcome = run({ host });
 
-    // Assert
     expect(outcome.passed).toBe(false);
     expect(outcome.status).toBe(403);
   });
 
   it("refuses a request without a Host header", () => {
-    // Act & Assert
     expect(run({}).status).toBe(403);
   });
 });
 
-/**
- * A page on another site can make the developer's browser send a simple request (a form POST) to a local-dev
- * server, whose internal routes take no credential there. Such a request carries the page's Origin, or at least
- * `Sec-Fetch-Site: cross-site`, so the filter refuses it; the simulator app, curl and a dev server on a loopback
- * origin keep working.
- */
 describe("LocalDevRequestMiddleware.use against cross-site requests", () => {
   const host = "127.0.0.1:3000";
 
@@ -86,10 +68,8 @@ describe("LocalDevRequestMiddleware.use against cross-site requests", () => {
     ["an address typed in the address bar", { "sec-fetch-site": "none" }],
     ["a same-site request", { "sec-fetch-site": "same-site" }],
   ])("passes %s", (_case, headers) => {
-    // Act
     const outcome = run({ host, ...headers });
 
-    // Assert
     expect(outcome).toEqual({ status: undefined, body: undefined, passed: true });
   });
 
@@ -103,10 +83,8 @@ describe("LocalDevRequestMiddleware.use against cross-site requests", () => {
     ["a cross-site request without an Origin", { "sec-fetch-site": "cross-site" }],
     ["a website's origin that claims to be same-origin", { origin: "https://evil.example", "sec-fetch-site": "same-origin" }],
   ])("refuses %s", (_case, headers) => {
-    // Act
     const outcome = run({ host, ...headers });
 
-    // Assert
     expect(outcome.passed).toBe(false);
     expect(outcome.status).toBe(403);
     expect(outcome.body).toEqual({ error: { code: "LOCAL_DEV_ONLY", message: "A local-development server answers requests from this machine only" } });

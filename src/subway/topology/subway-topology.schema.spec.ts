@@ -1,17 +1,6 @@
-/**
- * subwayTopologyDataset, the shape of the `subway-topology` dataset:
- * each served platform's two directions, keyed
- * by platform id, and the neighbor stops, keyed by platform id. A push is
- * refused on it and the read parses with it. Revision 1 (the fixture) passes
- * as it is; a copy missing any field of a direction or a neighbor, a malformed
- * platform id, more than three upstream platforms or a name missing a
- * language fails with its path. storedSubwayTopology, the stored document as
- * the repository reads it, needs its revision and data.
- */
 import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topology";
 import { storedSubwayTopology, subwayTopologyDataset } from "./subway-topology.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const fixture = (): Record<string, any> => subwayTopologyFixture();
 
 function messagesOf(raw: unknown): string[] {
@@ -21,20 +10,16 @@ function messagesOf(raw: unknown): string[] {
 
 describe("subwayTopologyDataset", () => {
   it("passes revision 1 as it is, in its order", () => {
-    // Act
     const parsed = subwayTopologyDataset.parse(fixture());
 
-    // Assert
     expect(parsed).toEqual(fixture());
     expect(JSON.stringify(parsed)).toBe(JSON.stringify(fixture()));
   });
 
   it.each(["platforms", "neighbors"])("fails a copy without %s", (field) => {
-    // Arrange
     const data = fixture();
     delete data[field];
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([expect.stringMatching(new RegExp(`^${field}: `))]);
   });
 
@@ -48,11 +33,9 @@ describe("subwayTopologyDataset", () => {
     [["neighbors", "KR-1-P152"], "line"],
     [["neighbors", "KR-1-P152"], "seoulName"],
   ] as const)("fails a copy whose %j has no %s, with its path", (path, field) => {
-    // Arrange
     const data = fixture();
     delete path.reduce((node, key) => node[key], data)[field];
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([expect.stringMatching(new RegExp(`^${[...path, field].join("\\.")}: `))]);
   });
 
@@ -74,11 +57,9 @@ describe("subwayTopologyDataset", () => {
     ["a misspelled optional field", (data: Record<string, any>) => (data.neighbors["KR-1-P152"].trainmapName = "의왕"), /^neighbors\.KR-1-P152: Unrecognized key/],
     ["a station's field on a direction", (data: Record<string, any>) => (data.platforms["S1-4-420"].up.line = "4"), /^platforms\.S1-4-420\.up: Unrecognized key/],
   ])("fails %s, with its path", (_case, arrange, message) => {
-    // Arrange
     const data = fixture();
     arrange(data);
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([expect.stringMatching(message)]);
   });
 
@@ -102,50 +83,40 @@ describe("subwayTopologyDataset", () => {
       /^neighbors\.S1-4-432\.name: a neighbor with a station id needs a name$/,
     ],
   ])("fails %s, with its path", (_case, arrange, message) => {
-    // Arrange
     const data = fixture();
     arrange(data);
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([expect.stringMatching(message)]);
   });
 
   it("passes a neighbor with no station id and no coords, as revision 2 stored every one", () => {
-    // Arrange
     const data = fixture();
     delete data.neighbors["S1-4-421"].stationId;
     delete data.neighbors["S1-4-421"].coords;
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([]);
   });
 
   it("passes a neighbor with no station id, no name and no train-map name", () => {
-    // Arrange
     const data = fixture();
     delete data.neighbors["S1-8-2814"].name;
     delete data.neighbors["S1-8-2814"].trainMapName;
 
-    // Act & Assert
     expect(messagesOf(data)).toEqual([]);
   });
 });
 
 describe("storedSubwayTopology", () => {
   it("passes a stored revision with its data", () => {
-    // Act & Assert
     expect(storedSubwayTopology.safeParse({ revision: 1, data: fixture() }).success).toBe(true);
   });
 
   it.each(["revision", "data"])("fails a stored document without %s", (field) => {
-    // Arrange
     const stored: Record<string, unknown> = { revision: 1, data: fixture() };
     delete stored[field];
 
-    // Act
     const result = storedSubwayTopology.safeParse(stored);
 
-    // Assert
     expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([field]);
   });
 });

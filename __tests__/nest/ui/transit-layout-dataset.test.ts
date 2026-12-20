@@ -1,15 +1,3 @@
-/**
- * The transit layout's round trip between its one writer and its reader, over a
- * real `mongod` (ADR 0013, D3 and D6): what
- * `npm run data` stores through scripts/lib/datasets/store.js, UiTransitRepository
- * reads back unchanged, at the stored revision, and a document whose data the
- * server's schema refuses reads as `null`, so it is never served.
- *
- * The writer is the tool's own store module, not a copy of its document shape,
- * so a change to how the tool stores a dataset that the reader does not follow
- * fails here. The repository comes from a Nest testing module, as the app
- * builds it.
- */
 import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
@@ -17,7 +5,6 @@ import { Test } from "@nestjs/testing";
 import type { UiTransitRepository } from "../../../src/ui/transit/ui-transit.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type Config = typeof import("../../../src/infra/config");
@@ -61,42 +48,33 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("a transit layout stored by npm run data, read by UiTransitRepository", () => {
+describe("ADR 0013 D3, ADR 0013 D6: a transit layout stored by npm run data, read by UiTransitRepository", () => {
   it("reads back the pushed layout, equal to the data pushed, at its revision", async () => {
-    // Arrange
     const first = fixtureLayout();
     const pushed = fixtureLayout() as { sections: Array<Record<string, unknown>> };
     pushed.sections = [pushed.sections[1]!, pushed.sections[0]!, pushed.sections[2]!];
     await store.create(content, "transit-layout", first, { by: AUTHOR, now: NOW });
     const result = await store.push(content, "transit-layout", pushed, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTransitLayout();
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     expect(stored).toEqual({ revision: 2, layout: pushed });
   });
 
   it("reads a stored layout that holds a field the schema refuses as null", async () => {
-    // Arrange
     await store.create(content, "transit-layout", { ...fixtureLayout(), sectionz: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTransitLayout();
 
-    // Assert
     expect(stored).toBeNull();
   });
 
   it("reads a database that holds no transit-layout dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const stored = await repository.findTransitLayout();
 
-    // Assert
     expect(stored).toBeNull();
   });
 });

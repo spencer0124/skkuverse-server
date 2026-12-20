@@ -1,10 +1,7 @@
-// SEE: docs/decisions/0023-perimeter-ports.md ("D4. One opaque overlay entry") — where each mode's implementations
-// come from; PerimeterModule constructs them once per process.
 import { LOCAL_DEV_CLASSES } from "./local-dev/perimeter-classes";
 import { loadOverlayEntry } from "./perimeter-overlay.rules";
 import { PORT_LABELS, PORT_TOKENS, type PerimeterClasses, type PerimeterMode, type PerimeterPorts, type PortName } from "./perimeter.ports";
 
-// WHY: a record per port, so a method added to a port fails the type check here until its stub throws too.
 const PORT_METHODS: { readonly [K in PortName]: Readonly<Record<keyof PerimeterPorts[K], true>> } = {
   requestAuthenticator: { authenticate: true },
   rateLimitPolicy: { handlerFor: true },
@@ -22,7 +19,6 @@ export function perimeterClassesFor(mode: Exclude<PerimeterMode, "test">): Perim
   return mode === "overlay" ? loadOverlayEntry().classes : LOCAL_DEV_CLASSES;
 }
 
-// WHY: a stub, not a default implementation, so a route test that reaches a port without its fake fails naming it.
 export function toTestStub<K extends PortName>(name: K): PerimeterPorts[K] {
   const stub = Object.create(PORT_TOKENS[name].prototype as object) as Record<string, unknown>;
   for (const method of Object.keys(PORT_METHODS[name])) {

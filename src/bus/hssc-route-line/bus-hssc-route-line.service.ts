@@ -28,7 +28,6 @@ export class BusHsscRouteLineService {
     });
   }
 
-  // WHY: the map serves the Jongno lines without this one; the repository and the loader log the cause at error.
   async findCurrent(): Promise<HsscRouteLine | null> {
     try {
       return await this.loader.get();

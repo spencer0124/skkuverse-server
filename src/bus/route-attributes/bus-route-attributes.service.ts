@@ -11,10 +11,8 @@ import { BusRouteAttributesRepository } from "./bus-route-attributes.repository"
 import { toMissingRouteIds, toUnknownRouteIds } from "./bus-route-attributes.rules";
 import type { RouteAttributesSnapshot } from "./bus-route-attributes.types";
 
-// SEE: docs/explanation/bus-architecture.md ("Invariants"): the attributes join where they are served, never in the registry.
 @Injectable()
 export class BusRouteAttributesService {
-  // WHY: a reload every TTL re-finds the same gap; it is logged once per revision this process loads.
   private loggedRevision: number | null = null;
   private readonly loader: DatasetLoader<RouteAttributesSnapshot>;
 
@@ -37,7 +35,6 @@ export class BusRouteAttributesService {
     return this.loader.get();
   }
 
-  // WHY: for a reader that serves the other groups without the Jongro routes; the loader and repository log the cause at error.
   async findCurrent(): Promise<RouteAttributesSnapshot | null> {
     try {
       return await this.loader.get();
@@ -47,7 +44,6 @@ export class BusRouteAttributesService {
     }
   }
 
-  // WHY: for a reader of one route: a route the revision lacks answers the same 503 as attributes never read.
   async attributesOf(routeId: string): Promise<JongroRouteAttributes> {
     const attributes = (await this.loader.get()).attributesOf(routeId);
     if (attributes === undefined) throw new BusRouteAttributesUnavailableError();

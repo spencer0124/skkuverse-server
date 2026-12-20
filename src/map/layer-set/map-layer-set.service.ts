@@ -15,7 +15,6 @@ import { assertValidChipSpecs, assertValidLinkChips } from "./map-layer-set.rule
 import type { LayerSet } from "./map-layer-set.schema";
 import type { MapChipSpec, MapLayerSetsRevision } from "./map-layer-set.types";
 
-// SEE: docs/explanation/map-architecture.md (Structure): /map/config and the event routes ask this one service.
 @Injectable()
 export class MapLayerSetService {
   private readonly reported = new Set<string>();
@@ -29,7 +28,6 @@ export class MapLayerSetService {
     load: () => this.repository.findActiveActivation(this.clock.now()),
   });
 
-  // WHY: the permanent chips are checked when Nest builds the provider, so a broken one fails the boot.
   constructor(
     private readonly repository: MapRepository,
     layerSetRepository: MapLayerSetRepository,
@@ -49,7 +47,6 @@ export class MapLayerSetService {
     });
   }
 
-  /** WHY: a cached activation is checked against the clock on every call, so its window closes on time between reloads. */
   async liveLayerSet(): Promise<LayerSet | null> {
     const activation = await this.activationCache.get();
     if (!activation) return null;
@@ -70,7 +67,6 @@ export class MapLayerSetService {
     return event ? [...BASE_CHIPS, ...eventChipSpecs(event)] : BASE_CHIPS;
   }
 
-  // WHY: the documented degraded answer (ADR 0013 D6): with no good layer sets read, the base map serves, never a 503.
   private async storedLayerSets(activationId: string): Promise<MapLayerSetsRevision | null> {
     try {
       return await this.layerSets.get();
@@ -84,7 +80,6 @@ export class MapLayerSetService {
     }
   }
 
-  // WHY: once per activation per revision: a warn per request would bury the one line that matters.
   private reportUnservable(activationId: string, stored: MapLayerSetsRevision): void {
     const key = `${activationId}@${stored.revision}`;
     if (this.reported.has(key)) return;

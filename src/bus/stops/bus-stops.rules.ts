@@ -16,7 +16,6 @@ function isNonBlank(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
-// WHY: `ko` is required; `en` and `zh` are optional but never blank when present.
 function i18nError(value: unknown): string | null {
   if (!isRecord(value)) return "must be an object with a Korean text";
   if (!isNonBlank(value.ko)) return "has no Korean text";
@@ -24,7 +23,6 @@ function i18nError(value: unknown): string | null {
   return blank ? `has a blank ${blank} text` : null;
 }
 
-// WHY: South Korea, generously: a swapped lat/lng lands far outside it.
 function isKoreanLatLng(value: unknown): value is LatLng {
   if (!isRecord(value) || typeof value.lat !== "number" || typeof value.lng !== "number") return false;
   return value.lat >= 33 && value.lat <= 39 && value.lng >= 124 && value.lng <= 132;
@@ -92,7 +90,6 @@ interface PlaceContext {
   seen: Set<string>;
 }
 
-// WHY: fills `places` with the coordinates a walk may end at.
 function placeErrors(place: unknown, at: string, { places, seen }: PlaceContext): string[] {
   if (!isRecord(place)) return [`${at} must be an object`];
   const idError = placeIdError(place, at, seen);
@@ -157,7 +154,6 @@ function walksErrors(guide: Raw, label: string, context: WalkContext): string[] 
   return guide.walks.flatMap((walk, i) => walkErrors(walk, `${label}: guide.walks[${i}]`, context));
 }
 
-// WHY: only what today's app can draw is accepted: a reserved kind written now would reach builds that cannot render it.
 function guideErrors(stop: Raw, label: string): string[] {
   const guide = stop.guide;
   if (!isRecord(guide)) return [`${label}: guide must be an object`];
@@ -192,7 +188,6 @@ function stopsErrors(stops: unknown[], stopIds: Set<string>): string[] {
 function walkDirectionOf(stop: unknown): Array<[string, "to" | "from"]> {
   if (!isRecord(stop) || !isNonBlank(stop.id) || !isRecord(stop.guide) || !Array.isArray(stop.guide.walks)) return [];
   const id = stop.id;
-  // WHY: a walk without exactly one stop end is already reported by guideErrors.
   return stop.guide.walks
     .filter((walk) => isRecord(walk) && (walk.to === STOP_END) !== (walk.from === STOP_END))
     .map((walk) => [id, (walk as Raw).to === STOP_END ? "to" : "from"]);
@@ -215,7 +210,6 @@ interface SequenceContext {
   walks: WalkDirections;
 }
 
-// WHY: `seen` is per route sequence: a stop may appear once in each.
 interface RouteContext extends SequenceContext {
   seen: Set<string>;
 }
@@ -225,7 +219,6 @@ function stopRefErrors(entry: Raw, at: string, { stopIds, walks, seen }: RouteCo
   if (typeof entry.stopId !== "string" || !stopIds.has(entry.stopId)) errors.push(`${at}: unknown stop id ${JSON.stringify(entry.stopId)}`);
   else if (seen.has(entry.stopId)) errors.push(`${at}: stop ${entry.stopId} appears twice`);
   else seen.add(entry.stopId);
-  // WHY: a walk is drawn one way; a stop used the other way would show riders the wrong arrow.
   if (entry.action === "alight" && walks.toStop.has(entry.stopId as string)) {
     errors.push(`${at}: stop ${String(entry.stopId)} has a walk to the stop (boarding), but this sequence alights there`);
   }
@@ -254,7 +247,6 @@ function sequenceStopErrors(entry: unknown, at: string, context: RouteContext): 
   return errors;
 }
 
-// WHY: the run departs from its first stop, and a run nobody gets off is not one.
 function runShapeErrors(sequence: unknown[], at: string): string[] {
   const errors: string[] = [];
   const first = sequence[0];
@@ -296,8 +288,6 @@ function etaSequenceErrors(sequence: unknown, at: string, hasCoords: ReadonlyMap
   return errors;
 }
 
-// WHY: an opted-in sequence is sent to a directions API as one route: every stop needs coordinates, the run a
-// departure to measure from and a drop-off to estimate.
 function etaErrors(stops: unknown[], sequences: Raw, optIns: EtaOptIns): string[] {
   const hasCoords = new Map(stops.filter(isRecord).filter((s) => isNonBlank(s.id)).map((s) => [s.id as string, isKoreanLatLng(s.coords)]));
   return [...optIns].flatMap(([serviceId, routeTypes]) =>
@@ -327,7 +317,6 @@ export function validateStopCatalog(raw: unknown, knownServiceIds: ReadonlySet<s
   return [...errors, ...etaErrors(raw.stops, raw.sequences, optIns)];
 }
 
-// WHY: a malformed root or stop is validateStopCatalog's to report; this names only the station a well-formed stop is at.
 export function subwayStationErrors(raw: unknown, stationIds: ReadonlySet<string>): string[] {
   const stops = isRecord(raw) && Array.isArray(raw.stops) ? raw.stops : [];
   return stops.flatMap((stop) => {
@@ -343,13 +332,11 @@ interface BusStopsIssue {
   message: string;
 }
 
-/** WHY: what the checked-out code serves, which a push is checked against. */
 interface BusStopsCheckContext {
   knownServiceIds: ReadonlySet<string>;
   optIns: EtaOptIns;
   stationIds: ReadonlySet<string>;
   laneStrategies: LaneStrategies;
-  /** WHY: the stop index the data tool builds from the stored TOPIS registry and route lines; without it no member is checked. */
   stopAreaResolution?: { stopIdOf: (memberId: string) => string | null; coordsOf: (stopId: string) => LatLng | null };
 }
 
@@ -363,8 +350,6 @@ const STOP_LABEL = /^stop (\S+): /;
 const STOP_INDEX_LABEL = /^stops\[(\d+)\]/;
 const SEQUENCE_LABEL = /^sequences ([^.\s:[]+)(?:\.([^\s:[]+))?(?:\[(\d+)\])?/;
 
-// WHY: the catalog checks label each issue ("stop <id>", "sequences <service>.<route type>[<index>]"); the label is
-// read back into the dataset path the push report prints.
 function catalogPathOf(message: string, stopIds: readonly string[]): Array<string | number> {
   const stopIndex = STOP_INDEX_LABEL.exec(message);
   if (stopIndex) return ["stops", Number(stopIndex[1])];
@@ -375,7 +360,6 @@ function catalogPathOf(message: string, stopIds: readonly string[]): Array<strin
   return ["sequences", serviceId, ...(routeType === undefined ? [] : [routeType]), ...(index === undefined ? [] : [Number(index)])];
 }
 
-// WHY: the tool keeps one issue per path (scripts/lib/datasets/checks.js), so the messages of one path are one issue.
 function joinedByPath(issues: readonly BusStopsIssue[]): BusStopsIssue[] {
   const byPath = new Map<string, BusStopsIssue>();
   for (const { path, message } of issues) {
@@ -392,7 +376,6 @@ function catalogIssues(data: BusStopsData, { knownServiceIds, optIns, stationIds
   return joinedByPath([...issues, ...stationIssues]);
 }
 
-// WHY: a strategy only travels with an estimated sequence: one the code opts in and the data holds.
 function laneStrategyIssues({ sequences }: BusStopsData, { optIns, laneStrategies }: BusStopsCheckContext): BusStopsIssue[] {
   return Object.entries(laneStrategies).flatMap(([serviceId, byRouteType]) =>
     Object.keys(byRouteType)
@@ -447,7 +430,6 @@ function aliasIssues({ stops }: BusStopsData): BusStopsIssue[] {
   });
 }
 
-// WHY: push checks the snapshot cannot serve past; the read skips the timetable cross-check, which needs another database.
 export function storedLineAndAliasErrors(data: BusStopsData): string[] {
   return [...hsscLineIssues(data), ...aliasIssues(data)].map(({ path, message }) => `${path.join(".")}: ${message}`);
 }
@@ -460,7 +442,6 @@ function overlayIssues({ topis = {} }: BusStopsData, { stationIds }: BusStopsChe
   });
 }
 
-// WHY: the app opens only a stop it can place on its map; push only, since a stop list serves `coords: null`.
 function servedCoordsIssues({ stops, sequences, hssc }: BusStopsData): BusStopsIssue[] {
   const sequenceStopIds = Object.values(sequences).flatMap((byRouteType) => Object.values(byRouteType).flat().filter(isRecord).map((entry) => entry.stopId));
   const namedIds = new Set([...hssc.stations.map((station) => station.stopId), ...sequenceStopIds]);
@@ -478,7 +459,6 @@ function leftOutIssue({ stopAreaId, areaIndex, memberIndex, memberId, stopId, he
   return { path: memberPath(areaIndex, memberIndex), message: `"${memberId}" is the stop ${stopId}, which ${heldBy === stopAreaId ? "this area lists" : `area ${String(heldBy)} holds`} already` };
 }
 
-// WHY: an area is one place to pick, drawn at its members' centroid, so a member farther than the radius is another place.
 function spreadIssues(areaIndex: number, members: ReadonlyArray<{ memberIndex: number; stopId: string; coords: LatLng | null }>): BusStopsIssue[] {
   const unplaced = members.filter((member) => member.coords === null);
   if (unplaced.length > 0) return unplaced.map(({ memberIndex, stopId }) => ({ path: memberPath(areaIndex, memberIndex), message: `stop ${stopId} has no coords, so the area's centroid cannot place it` }));
@@ -500,12 +480,10 @@ function stopAreaIssues({ stopAreas = [] }: BusStopsData, { stopAreaResolution }
   return issues.sort((first, second) => (first.path[1] as number) - (second.path[1] as number));
 }
 
-/** WHY: every check a bus-stops push runs after its schema, each issue at its path. */
 export function toBusStopsIssues(data: BusStopsData, context: BusStopsCheckContext): BusStopsIssue[] {
   return [...catalogIssues(data, context), ...laneStrategyIssues(data, context), ...hsscLineIssues(data), ...aliasIssues(data), ...servedCoordsIssues(data), ...overlayIssues(data, context), ...stopAreaIssues(data, context)];
 }
 
-/** WHY: what the dataset names in the code-held sources: each stop's and overlay entry's subway station, each sequence's service. */
 export function busStopsReferences({ stops, sequences, topis = {} }: BusStopsData): BusStopsReference[] {
   const station = (id: string | undefined, path: Array<string | number>): BusStopsReference[] => (id === undefined ? [] : [{ dataset: "subwayStations", id, path }]);
   return [

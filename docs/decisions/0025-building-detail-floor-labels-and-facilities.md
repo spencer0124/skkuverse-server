@@ -1,150 +1,82 @@
----
-title: The Building Detail Serves Floor Labels and the Building's Facilities
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-18
-audience: public
----
+# 0025. 건물 상세는 층 학과 라벨과 시설 제공, 검색은 한 건물 안도 지원
 
-# 0025. The Building Detail Serves Floor Labels and the Building's Facilities
+- 문제: 앱 건물 시트의 층 행이 방 개수만 표시, 방에 분류 없음
+- 결정: 학과 라벨과 SKKU 시설 목록을 서버가 계산, 상세와 검색에 제공
 
-> What `GET /building/:skkuId` adds for the app's redesigned building sheet: a department label for each floor and the building's facilities by floor. Also how `GET /building/search` searches inside one building for the sheet. Read it before you change the floor guide's data or the building search, or add a building route.
+## 결정
 
-## Status
+### D1. 층 라벨은 학과 이름, 없으면 층 이름
 
-Accepted 2026-12-18. Implemented.
+- 결정: 상세가 `floors[].departments`로 층의 학과 이름 목록 제공
+  - 학과 이름: 방 이름의 `[가-힣A-Za-z]+?(학과|학부)` 최단 일치
+  - `학과` 앞 한 글자도 인정 (`수학과`, `화학과`)
+  - 최단 일치로 `통계학과학과`를 학과 하나로 묶지 않음
+  - `전공` 제외, `안전공학` 안에서도 일치
+  - 방 수 많은 순, 동률은 가장 낮은 방 코드 순, 최대 2개
+  - 앱은 `·`로 연결, 빈 목록이면 층 이름 표시
+  - 규칙은 서버에서 실행, 수정은 앱 출시 없이 배포로 반영
+- 근거: 2026-12-18 실측, 방 있는 층 377개 중 104개에 라벨, 이름 98종
+- 감수: 공용 사무실 `열린학과`를 학과로 오인
+- 기각: 강의실 수(`강의실 n개`)나 방 수(`공간 n개`)
+  - 신입생은 자기 학과 층을 찾음, 개수는 펼친 층보다 정보 적음
+- 기각: 정규식 분류 필터 칩 (`공부`, `프린트`, `학과사무실`)
+  - 이름 종류마다 규칙 필요, 10층 건물에서 거르는 효과 작음
+- 기각: 방 이름마다 모델로 분류
+  - 크롤러 enrich 단계와 검토 큐 필요
 
-## Context
+### D2. 상세는 건물 시설을 층별로 제공
 
-The app is redesigning its building sheet. The sheet shows these sections in this order, and a row of chips at its top jumps to each one:
+- 결정: 상세가 `facilities`로 `buildNo`가 같은 `kind` `facility` 행 제공
+  - 항목: `{id, kind, label, name, floor, spaceCd}`, `id`는 `conspaceCd`
+  - `floor`: 한국어 층 이름, `floors[].floor.ko`와 같은 키
+  - 층 없는 행은 `floor: null`
+  - `floors`에 없는 층의 행도 제공, 목록 층 뒤에 배치
+  - `keywords` 미포함, 검색이 서버에서 사용 (D3)
+  - 정렬: `FACILITY_KINDS` 순 (`other` 마지막), `floors` 안 층 위치, 한국어 이름
+  - `kind`와 라벨은 SKKU 분류에서 `toFacilityKind`로 매핑
+  - 매핑 없는 분류는 `other`, 라벨은 SKKU 분류 이름
+  - `PC실` 분류 행 제외
+    - SKKU가 도서관·실험실·교육실·카페도 `PC실`로 분류
+    - 모든 `PC실` 행의 keywords 동일, 구분 불가
+  - 조인은 건물과 층, 방 코드 미사용
+    - 방 코드로는 행 약 40%만 방에 배치
+  - 앱 시설 섹션: 라벨마다 있는 층 나열
+  - 앱 층 행: 층에 있는 시설 종류마다 아이콘 하나, 펼치지 않아도 보임
+  - `other` 시설은 아이콘 없이 시설 섹션에만 표시
+  - 시설 행 없는 건물은 시설 섹션 없음
+    - SKKU 목록이 시설을 빠뜨릴 수 있음, "프린터 없음" 표시 안 함
+- 근거: 2026-12-18 실측, `PC실` 39행 중 설명이 `PC실`인 행 26개
+- 기각: skkuverse-crawler에서 D1·D2 라벨을 계산해 저장
+  - 크롤러 저장 필드 이름은 두 저장소 사이 계약, 라벨도 계약에 편입
+  - `buildings` 문서에 저장한 라벨은 공개 라우트로도 전송
+  - 라벨 표, 학과 2개 상한, `PC실` 제외는 표시 규칙, 디자인 리뷰 한 번에 3회 변경
+  - 읽을 때 계산 비용 작음, 방 801개 건물의 학과 추출 약 0.15 ms (2026-12-18, 노트북, 합성 이름)
 
-| Section | What it shows | What it reads |
-| --- | --- | --- |
-| Header | The building's number, campus and name | `building`, served today |
-| Calendar | This week's notice schedule entries placed in the building | `GET /v2/notices/places`, served today |
-| Indoor map | The buildings connected indoors, and a crop of the HSSC floor map | `connections`, served today, and the app's own floor map |
-| Floor guide | One row for each floor, lowest first. A connected floor links to the other building's floor | `floors` and `connections`, served today. The floor label and the facilities are new (D1 and D2) |
-| Facilities | Each kind of facility and the floors where it is | New (D2) |
-| Accessibility | Elevators, accessible toilets, ramps and parking | `accessibility.detail`, served today |
-| Building info | The description | `description`, served today |
+### D3. `GET /building/search`는 `skkuId`가 있으면 한 건물 안을 검색
 
-A floor row today says only how many rooms the floor has. The data has two gaps:
-
-- **A room has no category.** In skkumap, a `spaces` document holds a floor, a room code and a name, and nothing else. Measured on 2026-12-18, rule-based categories left 45% of the 7,696 rooms as "other". Classifying every name would need a model step in the crawler and human review.
-- **Building did not read `facilities` rows of `kind` `facility`.** These are the printers, cafes, stores, ATMs, vending machines and AEDs that SKKU lists in sisulList. The rows already carry SKKU's own category, the floor and search keywords. Only 69 of the 213 rows carry a room code. Joined by building and floor instead, these rows land on a floor that `spaces` lists:
-
-| Facility | Rows | On a listed floor |
-| --- | --- | --- |
-| Printer and PC room | 62 | 47 |
-| Cafe, store, convenience store and fast food | 31 | 30 |
-| ATM | 20 | 13 |
-| Vending machine | 41 | 39 |
-| AED | 30 | 27 |
-
-## Decision
-
-### D1. A floor is labeled by its departments, else by its floor name
-
-- The detail serves `floors[].departments`. This is the list of department names found in the floor's room names. A department name is the shortest match of `[가-힣A-Za-z]+?(학과|학부)`. One letter before `학과` is enough, so `수학과` and `화학과` count. The list puts the department with the most rooms first, breaks a tie by the lowest room code, and keeps at most two.
-- The app shows the departments joined by `·`. When the list is empty, the app shows the floor name.
-- The lazy match keeps `통계학과학과` from becoming one department. The pattern leaves out `전공`, because `전공` also matches inside `안전공학`.
-- Measured on 2026-12-18, 104 of the 377 floors that have rooms get a label, with 98 distinct names. A shared office named `열린학과` reads as a department. The sheet accepts that misread.
-- The rule runs on the server so that a fix ships with a deploy, not with an app release.
-
-Rejected:
-
-- **A classroom count (`강의실 n개`) or a room count (`공간 n개`).** A new student looks for the floor of their department, and a count says little that the expanded floor does not.
-- **Regex categories as filter chips (`공부`, `프린트`, `학과사무실`).** Their categories need rules for each kind of name, and a chip filters little in a building with ten floors.
-- **A model that classifies each distinct room name.** It needs a crawler enrich step and a review queue. It stays open as a later step if the department label proves too thin.
-
-### D2. The detail serves the building's facilities by floor
-
-- The detail serves `facilities`. It lists the `facilities` rows of `kind` `facility` whose `buildNo` is the building's.
-- Each facility is `{id, kind, label, name, floor, spaceCd}`: its id (`conspaceCd`), a fixed `kind` key, a label, its name, its floor and its `spaceCd`.
-  - `floor` is the Korean floor name, the key of `floors[].floor.ko` when `spaces` lists that floor. A row with no floor is served with `floor: null`.
-  - A floor can be missing from `floors`: on 2026-12-18, 3 rows sat on a floor of a building with no rooms in `spaces`. The detail still serves them, after the listed floors.
-  - The item carries no `keywords`. The search reads SKKU's `keywords` on the server (D3).
-  - The list is ordered by kind (the order of the table below, with `other` last), then by the floor's place in `floors`, then by Korean name.
-- The `kind` key and the label come from SKKU's category:
-
-| SKKU category | Label |
-| --- | --- |
-| `프린트매니저`, `복사실` | 프린터 |
-| `커피` | 카페 |
-| `편의점` | 편의점 |
-| `매점/문구` | 매점 |
-| `ATM`, `금융` | ATM |
-| `자판기` | 자판기 |
-| `제세동기(AED)` | AED |
-| `PC실` | Left out |
-| Any other category | SKKU's category name |
-
-- The detail leaves out the rows that `toFacilityKind` excludes, which are the rows of the category `PC실`, because SKKU files rooms of other kinds under that category. Measured on 2026-12-18, 39 rows carry the category `PC실` (`bizKind` `0513`). SKKU's `description` of these rows reads:
-
-| Description | Rows |
-| --- | --- |
-| `PC실` | 26 |
-| Library | 4 |
-| Lab | 3 |
-| Education room | 2 |
-| Cafe (킹고까페) | 2 |
-| Multimedia room | 1 |
-| None | 1 |
-
-- All 39 rows carry the same keywords, so the keywords cannot tell a PC room from the other rows either.
-- The join uses the building and the floor, not the room code. The room code would place about 40% of the rows on a room. The building and the floor place most of them on a floor, as the table in Context shows.
-- The app shows the facilities in two places:
-  - The facilities section lists each label and the floors where it is.
-  - Each floor row shows one icon for each kind of facility on that floor, so a reader sees a printer without expanding the floor. A facility whose category the table above does not name has no icon and shows only in the facilities section.
-- Measured on 2026-12-18, 88 floors hold a facility of a named kind, and no floor holds more than four named kinds.
-- A building with no facility rows shows no facilities section. The sheet never says that a building has no printer, because SKKU's list can omit one.
-
-Rejected:
-
-- **Deriving the labels of D1 and D2 in skkuverse-crawler and storing them.**
-  - The crawler's stored field names are a contract between the two repositories (skkuverse-crawler `docs/decisions/adr-014-campus-map-ownership.md`, decision ②). A stored label would join that contract.
-  - A floor label stored on a `buildings` document would go out on the public routes, as any added field does (same ADR, decision ⑩).
-  - The label table, the two-department cap and the `PC실` exclusion are display rules. They changed three times in one design review, and each change to a stored label means rewriting the stored rows.
-  - Deriving the labels at read time costs little. Measured on 2026-12-18 with Node on a laptop and synthetic room names at the real count, the departments of the largest building (801 rooms) take about 0.15 ms, and the facility labels take about 0.5 µs. A MongoDB read costs milliseconds.
-  - The crawler is the right place for a later step that classifies room names with a model. D1 rejects that step for now and leaves it open.
-
-### D3. `GET /building/search` searches inside one building when it gets `skkuId`
-
-- `GET /building/search` takes an optional `skkuId`, the same id as `GET /building/:skkuId` (`src/building/search/building-search.schema.ts`). Before this decision the route took only `q` and `campus`.
-- An invalid `skkuId` answers `400` `INVALID_ID`. A valid `skkuId` that no building has answers `404` `NOT_FOUND`, as the detail does.
-- `campus` still applies, as an AND filter. A building outside the requested campus returns no rooms and no facilities.
-- With `skkuId`, the response holds `buildings: []`, that building's rooms and its facilities:
-  - **Rooms** rank by the tiers of [ADR 0006](0006-building-search-relevance-ranking.md) without the `buildingName` tiers (`inBuildingSpaceSearch` in `src/building/search/building-search.query.ts`). Inside one building, every room matches the building's own name. With those tiers, a search for the building's name returns rooms up to the weak cap. Measured on 2026-12-18, `수선관` inside 수선관 returned 100 rooms, the weak cap.
-  - **Facilities** are the building's `facilities` rows of `kind` `facility`, as D2 reads them. A row matches when the keyword is a case-insensitive substring of its name, its label or one of its `keywords`. The search leaves out the rows that `toFacilityKind` excludes (`PC실`) and the rows with no floor. A hit is `{id, kind, label, name, floor, spaceCd}`, and its `floor` is bilingual, as a room hit's floor is. Hits are ordered by kind, then floor, then name.
-  - `meta.facilityCount` is the number of facility hits.
-- Without `skkuId`, the search stays as it was, apart from `facilities: []` and `meta.facilityCount: 0`.
-- A room hit already carries its floor (`spaces[].items[].floor` in `src/building/search/building-search.wire.ts`). A facility hit carries its floor too, so the app draws both under floor headings.
-- The app sends the request and draws the hits. It holds no matching rules.
-- A search inside one building keeps the row caps of ADR 0006 (`SPACE_SEARCH_LIMIT` and `SPACE_WEAK_LIMIT` in `src/building/search/building-search.rules.ts`). A room code prefix falls in the strong band, whose cap is above the largest building's 801 rooms. A code prefix search in one building is never cut.
-- A tap on a hit works as follows:
-  - A room hit expands its floor and scrolls to the room.
-  - A facility hit whose room is listed on its floor acts as a room hit.
-  - Any other facility hit scrolls to its floor's row, which carries the facility's icon.
-- A facility with no floor has no place on a floor, so the search leaves it out while the open question in Consequences stands.
-- The search covers the floor guide and the facilities only. The calendar, the accessibility rows and the description are short, and a reader can see all of them on the sheet.
-
-Rejected:
-
-- **Filtering on the device.** The ranking rules of ADR 0006 would exist twice, and the global and the in-building results could disagree. The app should only draw. Filtering on the device has one advantage, results with no network wait. This decision gives it up and accepts one request for each debounced keystroke.
-- **A search over the whole sheet.** Notice titles and description sentences would mix into the results of a room code search.
-
-## Consequences
-
-- `src/building/catalog/building-catalog.wire.ts` gains `floors[].departments` and `facilities`. Both fields are additions, so the released apps ignore them.
-- The search's query schema (`src/building/search/building-search.schema.ts`) gains `skkuId`, and its wire (`src/building/search/building-search.wire.ts`) gains the facility hits. The parameter is optional, so the released apps are unaffected.
-- The produced contracts change with both wires and need `npm run contracts:export`.
-- The catalog and the search repositories read `facilities` rows of `kind` `facility`, and parse each with `facilityDoc`. The glossary of [Building architecture](../explanation/building-architecture.md) names the facility kind and a floor's departments.
-- The detail grows by the facility rows. As of writing, the building with the most has 19.
-- The sheet's layout and styling are the app's decision and live in the app's own records.
-- Open:
-  - The header's ring color comes from the HSSC floor map's line colors. A building outside that map needs a fallback color.
-  - A facility with no floor cannot go on a floor. The facilities section could list it without a floor, or leave it out.
-  - If department misreads grow, they need a small reviewed list of exceptions.
-  - The search without `skkuId` could also cover facilities.
-  - A room name hit falls in the weak band of ADR 0006, which `SPACE_WEAK_LIMIT` caps. A broad name search inside a large building could be cut. No real query has been measured against that cap.
+- 결정: 선택 파라미터 `skkuId`, `GET /building/:skkuId`와 같은 id
+  - 잘못된 `skkuId`: `400` `INVALID_ID`
+  - 없는 건물: `404` `NOT_FOUND`, 상세와 동일
+  - `campus`는 AND 필터, 다른 캠퍼스 건물이면 방·시설 없음
+  - 응답: `buildings: []`, 그 건물의 방과 시설
+  - 방: ADR 0006 등급에서 `buildingName` 등급 제외 (`inBuildingSpaceSearch`)
+    - 건물 안 모든 방이 건물 이름과 일치
+  - 시설: D2와 같은 행, 이름·라벨·`keywords` 중 하나에 대소문자 무시 부분 일치
+  - 시설 검색은 `PC실` 행과 층 없는 행 제외
+  - 시설 결과: `{id, kind, label, name, floor, spaceCd}`, `floor`는 이중 언어
+  - 시설 결과 정렬: 종류, 층, 이름
+  - `meta.facilityCount`: 시설 결과 수
+  - `skkuId` 없으면 기존 검색, `facilities: []`, `meta.facilityCount: 0`
+  - 방·시설 결과 모두 층 보유, 앱이 층 제목 아래 표시
+  - 앱은 요청과 표시만, 매칭 규칙 없음
+  - ADR 0006 행 상한 유지, 방 코드 접두는 strong 구간, 잘리지 않음
+  - 방 결과 탭: 층 펼치고 방으로 스크롤
+  - 층에 방이 있는 시설 결과 탭: 방 결과와 동일
+  - 그 밖의 시설 결과 탭: 시설 아이콘이 있는 층 행으로 스크롤
+  - 검색 범위는 층 안내와 시설만, 일정·접근성·설명 제외
+- 근거: 2026-12-18 실측, 수선관 안 `수선관` 검색이 `buildingName` 등급으로 weak 상한 100행
+- 감수: debounce된 입력마다 요청 하나, 네트워크 대기
+- 기각: 기기 안 필터링
+  - ADR 0006 순위 규칙 중복, 전체 검색과 건물 안 결과 불일치 가능
+- 기각: 시트 전체 검색
+  - 방 코드 검색 결과에 공지 제목과 설명 문장 혼입

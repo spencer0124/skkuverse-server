@@ -63,8 +63,6 @@ function toRunSec(stops: readonly ScheduledStop[]): number | null {
   return runSec;
 }
 
-// WHY: a train's row has no time at a station it passes; a train calling there and at its next stop
-// runs between them in the sum of its legs, its stands left out, which the nearest one in time gives.
 function toPassingStop(train: ScheduledTrain, trains: readonly ScheduledTrain[], platformId: string): ScheduledStop | null {
   const passes = trains.flatMap((caller) => {
     const from = caller.stops.findIndex((stop) => stop.platformId === platformId);
@@ -98,7 +96,6 @@ function toLentDelaySec(candidate: Candidate, ahead: readonly Candidate[]): numb
   return ahead.filter(isLender).at(-1)?.delaySec ?? null;
 }
 
-// WHY: at the served station a train's arrival is observed whatever its delay, standing delays only its departure, and a seen train is placed by its own sighting.
 function toServedDelaySec(candidate: Candidate, ahead: readonly Candidate[]): number | null {
   if (candidate.sighting && isAtServedStation(candidate)) return toEventDelaySec(candidate.train, candidate.sighting.latest);
   return candidate.delaySec ?? (candidate.sighting ? null : toLentDelaySec(candidate, ahead));
@@ -110,8 +107,6 @@ function isSeenAtOrPast(candidate: Candidate): boolean {
   return latestPlatformId !== undefined && platformIds.indexOf(latestPlatformId) >= platformIds.indexOf(candidate.servedAt.platformId);
 }
 
-// WHY: on the tracker's path every train is seen at the served station (2026-10-17: all 157 to 16:35), so one overdue
-// there with a row stop before it is late, not gone, until a later train on its track (no local) is seen there.
 function isAwaitedTrain(input: EstimateInput, candidate: Candidate, later: readonly Candidate[]): boolean {
   const isOvertaken = later.some((other) => other.train.express === candidate.train.express && isSeenAtOrPast(other));
   const isInDelayRange = plusSec(candidate.servedAt.departureAt ?? candidate.scheduledArrivalAt, MAX_DELAY_SEC) >= input.now;
@@ -145,8 +140,6 @@ function toArrival(candidate: Candidate, delaySec: number | null): Omit<TrainArr
   };
 }
 
-// WHY: a train seen at the station has outrun its countdown, a spent one counts no more, and one implying a delay
-// out of range is likelier for a train not running yet, as a first train at its origin.
 function toRejectionReason(candidate: Candidate, row: CountdownRow, now: Date): CountdownRejectionReason | null {
   const liveArrivalAt = plusSec(row.generatedAt, row.remainingSec);
   if (isAtServedStation(candidate)) return "at_station";

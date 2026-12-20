@@ -6,7 +6,6 @@ import type { HsscFeedEventDoc } from "./bus-realtime-hssc.document";
 
 const COLLECTION = "hssc_feed_events";
 const DUPLICATE_KEY_CODE = 11000;
-// WHY: long enough to hold an exam period and the weeks around it for the ETA model this log trains.
 const RETENTION_SECONDS = 180 * 24 * 60 * 60;
 
 @Injectable()
@@ -15,7 +14,6 @@ export class BusRealtimeHsscRepository implements OnModuleInit {
     return ensureIndexesAtBoot("bus.hssc.feed_events", () => this.ensureIndexes());
   }
 
-  // WHY: unordered, so an event the unique index already holds fails alone and the rest of the batch is stored.
   async recordFeedEvents(events: HsscFeedEventDoc[]): Promise<number> {
     if (events.length === 0) return 0;
     try {

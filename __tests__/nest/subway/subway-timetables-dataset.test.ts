@@ -1,19 +1,3 @@
-/**
- * The subway timetables' round trip between their one writer and the store,
- * over a real `mongod` (ADR 0013, D1, D3 and D6): what `npm run data` checks with the
- * catalog's `subway-timetables` entry and stores through
- * scripts/lib/datasets/parts.js is one header, whose manifest names one part
- * per table key, and one `dataset_parts` document per table, each read back
- * equal to the table pushed. SubwayTimetableRepository reads that header at
- * its revision and each table by its part id as the server's schema parses
- * it; a part the schema refuses, or a header or part not stored, reads as
- * `null`, so nothing is served from it.
- *
- * The writer is the tool's own catalog, checks and parts modules, not a copy
- * of their document shapes, so a change to how the tool stores a parted
- * dataset that the reader does not follow fails here. The repository comes
- * from a Nest testing module, as the app builds it.
- */
 import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
@@ -22,7 +6,6 @@ import type { Timetable } from "../../../src/subway/timetable/subway-timetable.t
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
 const { checkParts } = require("../../../scripts/lib/datasets/checks");
 const parts = require("../../../scripts/lib/datasets/parts");
@@ -38,8 +21,6 @@ const SRC = path.join(__dirname, "../../../src");
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const AUTHOR = "alice@example.com";
 const DATASET = "subway-timetables";
-// EVIDENCE: storing all 18 tables (one upsert each) and reading them back through the part schema takes about 1 s
-// alone, the tool's and the repository's own work, and ran past Jest's 5 s default under an 8-worker run.
 const ROUND_TRIP_TIMEOUT_MS = 20_000;
 
 let mongod: TestMongod;
@@ -48,7 +29,6 @@ let content: MongoDb;
 let repository: SubwayTimetableRepository;
 let checkedTables: CheckedPart[];
 
-/** The fixture's tables as the push checks them: parsed, keyed and summarized by the catalog entry. */
 function checkFixture(): CheckedPart[] {
   const catalog = loadCatalog((relativePath: string) => require(path.join(SRC, relativePath)));
   const files = subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
@@ -57,8 +37,6 @@ function checkFixture(): CheckedPart[] {
   return checked.parts;
 }
 
-// EVIDENCE: checking the 18 tables took 230-330 ms of each test, and under an 8-worker run three of these tests
-// reached the 5 s timeout; so the checks run once and each test gets its own copy to change.
 function checkedFixture(): CheckedPart[] {
   return structuredClone(checkedTables);
 }
@@ -87,15 +65,12 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the subway timetables stored by npm run data", () => {
+describe("ADR 0013 D1, ADR 0013 D3: the subway timetables stored by npm run data", () => {
   it("Revision 1: names 18 tables, one part per key, each read back equal to its table", async () => {
-    // Arrange
     const checked = checkedFixture();
 
-    // Act
     const result = await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 1 });
     const header = await store.readDataset(content, DATASET);
     const entries = header.data.parts as ManifestEntry[];
@@ -110,17 +85,14 @@ describe("the subway timetables stored by npm run data", () => {
   }, ROUND_TRIP_TIMEOUT_MS);
 
   it("One line rebuilt: revision 2 changing the three 2호선 tables names the same parts as revision 1 for the other 15", async () => {
-    // Arrange
     const checked = checkedFixture();
     await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });
     const rebuilt = checked.map((part) =>
       part.data.line === "2" ? { ...part, data: { ...part.data, source: { ...part.data.source, revision: "2026-11-01" } } } : part,
     );
 
-    // Act
     const result = await parts.push(content, DATASET, rebuilt, { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    // Assert
     expect(result).toMatchObject({ ok: true, revision: 2 });
     const [first, second] = await Promise.all([store.readRevision(content, DATASET, 1), store.readRevision(content, DATASET, 2)]);
     const idsOf = (entries: ManifestEntry[]) => new Map(entries.map((entry) => [entry.key, entry.partId]));
@@ -131,59 +103,47 @@ describe("the subway timetables stored by npm run data", () => {
   }, ROUND_TRIP_TIMEOUT_MS);
 });
 
-describe("the subway timetables stored by npm run data, read by SubwayTimetableRepository", () => {
+describe("ADR 0013 D1, ADR 0013 D6: the subway timetables stored by npm run data, read by SubwayTimetableRepository", () => {
   it("reads revision 1's manifest, then each table by its part id, equal to the table pushed", async () => {
-    // Arrange
     const checked = checkedFixture();
     await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });
 
-    // Act
     const manifest = await repository.findManifest();
     const tables = await Promise.all((manifest?.data.parts ?? []).map((part) => repository.findTable(part, manifest?.revision ?? 0)));
 
-    // Assert
     expect(manifest?.revision).toBe(1);
     expect(manifest?.data.parts.map((part) => part.key)).toEqual(checked.map((part) => part.key));
     expect(tables).toEqual(checked.map((part) => part.data));
   }, ROUND_TRIP_TIMEOUT_MS);
 
   it("reads a stored part the schema refuses as null", async () => {
-    // Arrange
     const checked = checkedFixture();
     const refused = checked.map((part) => (part.key === "KR-1-weekday" ? { ...part, data: { ...part.data, dayType: "sunday" } } : part));
     await parts.create(content, DATASET, refused, { by: AUTHOR, now: NOW });
     const manifest = await repository.findManifest();
     const entry = manifest!.data.parts.find((part) => part.key === "KR-1-weekday")!;
 
-    // Act
     const table = await repository.findTable(entry, manifest!.revision);
 
-    // Assert
     expect(table).toBeNull();
   });
 
   it("reads a part the manifest names but the store lost as null", async () => {
-    // Arrange
     await parts.create(content, DATASET, checkedFixture(), { by: AUTHOR, now: NOW });
     const manifest = await repository.findManifest();
     const entry = manifest!.data.parts[0]!;
     await content.collection("dataset_parts").deleteOne({ _id: entry.partId as never });
 
-    // Act
     const table = await repository.findTable(entry, manifest!.revision);
 
-    // Assert
     expect(table).toBeNull();
   });
 
   it("reads a database that holds no subway-timetables dataset as null", async () => {
-    // Arrange
     await store.create(content, "home-layout", { version: 1, sections: [] }, { by: AUTHOR, now: NOW });
 
-    // Act
     const manifest = await repository.findManifest();
 
-    // Assert
     expect(manifest).toBeNull();
   });
 });

@@ -1,7 +1,3 @@
-/**
- * In-memory BusRealtimeGbisRepository: one seats document per route id, replaced whole as the real replaceOne does,
- * or every write rejects with `failWith` and every read with `readFailWith`; `reads` counts the finds.
- */
 import type { BusSeatsDocument } from "../../../../src/bus/realtime/gbis/bus-realtime-gbis.document";
 import type { BusRealtimeGbisRepository } from "../../../../src/bus/realtime/gbis/bus-realtime-gbis.repository";
 import type { PublicOf } from "../public-of";

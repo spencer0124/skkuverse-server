@@ -14,12 +14,9 @@ import { etaOptIns, storedLineAndAliasErrors, subwayStationErrors, validateStopC
 import type { BusStopsSnapshot, EtaOptIns, ResolvedStops, ScheduleStop } from "./bus-stops.types";
 import type { ServedStop } from "../bus.wire";
 
-// SEE: docs/explanation/bus-architecture.md ("Invariants"): the config groups, the smart view and the estimate pollers read the stops here.
 @Injectable()
 export class BusStopsService {
-  // WHY: a reload every TTL finds the same revision; its snapshot is built, and frozen, once.
   private built: BusStopsSnapshot | null = null;
-  // WHY: a revision the catalog checks refuse is never served; it is logged once, and the last good one keeps serving.
   private refusedRevision: number | null = null;
   private readonly loader: DatasetLoader<BusStopsSnapshot>;
   private readonly subwayTitles: ReadonlyMap<string, LocalizedName>;

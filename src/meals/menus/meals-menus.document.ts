@@ -17,7 +17,6 @@ export interface MenuItem {
   quantity: string | null;
   options: MenuOption[];
   tags: string[];
-  /** WHY: the weekdays the item is served on, empty for every day: a weekly board marks `[수]` items. */
   days: Weekday[];
 }
 
@@ -33,8 +32,6 @@ export interface MenuCell {
   needsReview: boolean;
 }
 
-// CONTRACT(skkuverse-crawler): `MealDoc` of skkuverse-crawler/py/src/skkuverse_crawler/modules/meals/models.py, one
-// document per cafeteria, KST date and served meal in `meals`, `cells: []` included; the fields this server reads.
 export interface MenuDoc {
   _id: string;
   cafeteriaId: string;

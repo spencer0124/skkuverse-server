@@ -57,7 +57,6 @@ export function findTimetable(timetables: readonly Timetable[], platform: Networ
   return timetables.find((t) => toTimetableKey(t) === toPlatformTimetableKey(platform, dayType)) ?? null;
 }
 
-// WHY: every tick reads tables of tens of thousands of stop times, so the time zone is applied once per table.
 export function toScheduledTrains(timetable: Timetable, serviceDate: string): ScheduledTrain[] {
   const midnightMs = toServiceInstant(serviceDate, 0).getTime();
   const toInstant = (seconds: number | null): Date | null => (seconds === null ? null : new Date(midnightMs + seconds * SECOND_MS));
@@ -78,7 +77,6 @@ export function toLineRoutes(timetable: Timetable): LineRoutes {
   return { up: toRoute(timetable, "up"), down: toRoute(timetable, "down") };
 }
 
-// WHY: by missing table, every platform it would serve, so a push refusal and the read's gap line name each one.
 export function toUncoveredPlatformIdsByKey(keys: ReadonlySet<string>, platforms: readonly NetworkPlatform[]): Map<string, string[]> {
   const platformIdsByKey = new Map<string, string[]>();
   const uncovered = platforms.flatMap((platform) =>
@@ -93,8 +91,6 @@ export function toTimetableCoverageIssues(timetables: readonly Timetable[], plat
   return [...uncovered].map(([key, ids]) => ({ path: [key], message: `no table for ${ids.map((id) => `${id} ${key.split("-").at(-1)}`).join(", ")}` }));
 }
 
-// WHY: a table last used for an earlier service day goes unless this day needs it again, so a process holds at most
-// one day type per line and a weekday's tables, kept from Tuesday into Wednesday, are not read again.
 export function toEvictedTimetableKeys(held: ReadonlyMap<string, { lastServiceDate: string }>, serviceDate: string, neededKeys: ReadonlySet<string>): string[] {
   return [...held].filter(([key, { lastServiceDate }]) => lastServiceDate < serviceDate && !neededKeys.has(key)).map(([key]) => key);
 }
@@ -154,8 +150,6 @@ function isAdjacent(before: string, after: string): boolean {
 
 const listed = (rows: readonly string[]): string => rows.slice(0, SHOWN_TRAIN_COUNT).join(", ") + (rows.length > SHOWN_TRAIN_COUNT ? ", ..." : "");
 
-// WHY: the tracker sees a train only at the stops it follows to a platform, so a long run between two of them, a
-// train in view too briefly before the platform or a station skipped between them leaves its estimate blind there.
 export function toTrackedStopIssues(timetables: readonly Timetable[], platforms: readonly NetworkPlatform[]): NetworkIssue[] {
   const tracked = timetables.flatMap((t) => platforms.filter((p) => toPlatformTimetableKey(p, t.dayType) === toTimetableKey(t)).flatMap((p) => toTrackedStops(t, p)));
   return tracked.flatMap((each) => {
@@ -179,7 +173,6 @@ function toStopTimesOutsideServiceWindow(timetable: Timetable, platform: Network
   );
 }
 
-// WHY: the tracker observes only inside the service window, so a stop time outside it would never be tracked.
 export function toServiceWindowIssues(timetables: readonly Timetable[], platforms: readonly NetworkPlatform[]): NetworkIssue[] {
   const servedBy = (timetable: Timetable) => platforms.filter((p) => toPlatformTimetableKey(p, timetable.dayType) === toTimetableKey(timetable));
   return timetables.flatMap((timetable) =>

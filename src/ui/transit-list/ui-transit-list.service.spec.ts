@@ -1,15 +1,3 @@
-/**
- * UiTransitListService over a fake BusConfigService and a fixed Clock: the
- * request's language picks the groups, the Clock's instant decides which
- * date-range groups show (whole KST days, opened later on the first day by
- * `fromTime`), and each shown group becomes its card in the order given.
- * Several instants fall on different dates in UTC and KST. A group whose every service has ended (ADR 0015, D9) is
- * left out, as in the transit tab, and one service not ended keeps it.
- * Each call is
- * counted by a deprecation warn line, at most one an hour on the Clock, which
- * carries how many calls it held back.
- */
-
 jest.mock("../../infra/logger", () => ({
   warn: jest.fn(),
   info: jest.fn(),
@@ -53,7 +41,6 @@ function busGroup(id: string, visibility: BusGroupVisibility, label = id): BusGr
   };
 }
 
-/** A schedule group listing `serviceIds`, with the realtime group's card. */
 function scheduleGroup(id: string, serviceIds: readonly string[], visibility: BusGroupVisibility): BusGroup {
   const services = serviceIds.map((serviceId) => ({ serviceId, label: serviceId, endpoint: `/bus/schedule/data/${serviceId}/smart` }));
   return { ...busGroup(id, visibility), screenType: "schedule", screen: { defaultServiceId: serviceIds[0]!, services, heroCard: null, routeBadges: [], features: [] } };
@@ -80,9 +67,8 @@ beforeEach(() => {
   busConfig.busGroupsByLang.set("ko", [ALWAYS, PILOT, FROM_NOON]);
 });
 
-describe("UiTransitListService.listBusGroupCards with ended shuttle services", () => {
+describe("ADR 0015 D9: UiTransitListService.listBusGroupCards with ended shuttle services", () => {
   const COMMUTE_LINES = ["jeongja", "jamsil"] as const;
-  // WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18).
   const AFTER_PILOT = "2026-12-21T01:00:00.000Z";
   const COMMUTE = scheduleGroup("commute", COMMUTE_LINES.map((line) => `commute-${line}`), { type: "always" });
 
@@ -93,18 +79,14 @@ describe("UiTransitListService.listBusGroupCards with ended shuttle services", (
   }
 
   it("leaves out a group once every service it lists has ended, and keeps a realtime group", async () => {
-    // Act
     const groupIds = await groupIdsAfterPilot(...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line)));
 
-    // Assert
     expect(groupIds).toEqual(["hssc"]);
   });
 
   it("keeps a group while one service it lists has not ended", async () => {
-    // Act
     const groupIds = await groupIdsAfterPilot(...commuteTermVersions("jeongja"));
 
-    // Assert
     expect(groupIds).toEqual(["hssc", "commute"]);
   });
 });
@@ -115,10 +97,8 @@ describe("UiTransitListService.listBusGroupCards", () => {
     ["2026-10-12T02:55:00.000Z", ["hssc", "commute"]],
     ["2026-10-12T02:55:00.001Z", ["hssc", "commute"]],
   ])("at %s, around 11:55 KST on the first day of a fromTime range, lists %p", async (iso, groupIds) => {
-    // Act
     const cards = await serviceAt(iso).listBusGroupCards("ko");
 
-    // Assert
     expect(cards.map((card) => card.groupId)).toEqual(groupIds);
   });
 
@@ -129,22 +109,16 @@ describe("UiTransitListService.listBusGroupCards", () => {
     ["2026-12-18T14:59:59.999Z", ["hssc", "pilot", "commute"]],
     ["2026-12-18T15:00:00.000Z", ["hssc"]],
   ])("at %s, around the KST date edges of the ranges, lists %p", async (iso, groupIds) => {
-    // Act
     const cards = await serviceAt(iso).listBusGroupCards("ko");
 
-    // Assert
     expect(cards.map((card) => card.groupId)).toEqual(groupIds);
   });
 
   it("shows a range on its KST first day while the UTC date is still the day before", async () => {
-    // Arrange
-    // 01:30 KST on the 20th is 16:30 UTC on the 19th: a check in UTC would still hide the pilot.
     const service = serviceAt("2026-10-19T16:30:00Z");
 
-    // Act
     const groupIds = (await service.listBusGroupCards("ko")).map((card) => card.groupId);
 
-    // Assert
     expect(groupIds).toContain("pilot");
     expect((await serviceAt("2026-10-19T14:59:59.999Z").listBusGroupCards("ko")).map((card) => card.groupId)).not.toContain(
       "pilot",
@@ -152,13 +126,10 @@ describe("UiTransitListService.listBusGroupCards", () => {
   });
 
   it("maps each shown group of the request's language to its card", async () => {
-    // Arrange
     busConfig.busGroupsByLang.set("en", [busGroup("hssc", { type: "always" }, "HSSC Shuttle")]);
 
-    // Act
     const cards = await serviceAt("2026-10-20T00:00:00Z").listBusGroupCards("en");
 
-    // Assert
     expect(cards).toEqual([
       {
         groupId: "hssc",
@@ -178,11 +149,9 @@ describe("UiTransitListService.listBusGroupCards, counted as a deprecated route"
   });
 
   it("logs one warn line for two calls within an hour, then the next with the count it held back", async () => {
-    // Arrange
     let nowIso = "2026-10-20T00:00:00.000Z";
     const service = listOver({ now: () => new Date(nowIso) });
 
-    // Act
     await service.listBusGroupCards("ko");
     nowIso = "2026-10-20T00:59:59.999Z";
     await service.listBusGroupCards("ko");
@@ -190,7 +159,6 @@ describe("UiTransitListService.listBusGroupCards, counted as a deprecated route"
     nowIso = "2026-10-20T01:00:00.000Z";
     await service.listBusGroupCards("ko");
 
-    // Assert
     expect(linesWithinTheHour).toBe(1);
     expect(legacyLines()).toEqual([
       [{ event: "ui.transit_list.legacy_called", suppressed: 0 }, expect.any(String)],

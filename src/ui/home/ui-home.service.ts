@@ -14,10 +14,8 @@ import type { HomeLayoutRaw } from "./ui-home.schema";
 import type { HomeLayoutIssue, HomeLayoutRevision, ResolvedHomeLayout } from "./ui-home.types";
 import type { HomeLayout } from "./ui-home.wire";
 
-// SEE: docs/explanation/ui-architecture.md ("Invariants"): one registry snapshot per request, only when the layout names a mini app.
 @Injectable()
 export class UiHomeService {
-  // WHY: the filter runs once per pair of revisions, so each left-out item is logged once per pair, not per request.
   private resolved: ResolvedHomeLayout | null = null;
   private readonly loader: DatasetLoader<HomeLayoutRevision>;
 

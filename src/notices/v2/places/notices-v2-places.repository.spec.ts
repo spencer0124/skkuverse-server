@@ -1,10 +1,3 @@
-/**
- * NoticesV2PlacesRepository: every notice the day map can show, which the crawler writes. What it guards: one `find` of
- * the notices not soft-deleted, posted on or after the service start date, that store a place id in `places` on an item or a part, with only the fields the map names a notice by and the stored schedule,
- * within the hot-read bound, which FakeNoticesV2PlacesRepository follows; the read runs at most once every five minutes
- * and serves its last rows for an hour when a reload fails; a document that does not parse is left out and logged by its
- * id, a set of them once an hour.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 const mongoCollection = jest.fn(() => ({ find }));
@@ -31,7 +24,6 @@ let repository: NoticesV2PlacesRepository;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // The cached loader reads Date.now; only the clock is faked, never the promise queue.
   jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
   toArray.mockResolvedValue([ROW]);
   repository = new NoticesV2PlacesRepository();
@@ -43,10 +35,8 @@ afterEach(() => {
 
 describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
   it("reads every placed notice in one find, with only the fields the map uses, within the hot-read bound", async () => {
-    // Act
     const rows = await repository.listPlacedNotices();
 
-    // Assert
     expect(rows).toEqual([ROW]);
     expect(mongoCollection).toHaveBeenCalledWith(config.notices.dbName, "notices");
     expect(find.mock.calls[0]).toEqual([
@@ -63,47 +53,38 @@ describe("NoticesV2PlacesRepository.listPlacedNotices", () => {
   });
 
   it("reads once every five minutes, and hands back the same rows in between", async () => {
-    // Arrange
     const first = await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS - 1);
     const within = await repository.listPlacedNotices();
 
-    // Act
     jest.advanceTimersByTime(1);
     await repository.listPlacedNotices();
 
-    // Assert
     expect(within).toBe(first);
     expect(find).toHaveBeenCalledTimes(2);
   });
 
   it("serves the last rows when a reload fails within the hour, and rejects a first read that fails", async () => {
-    // Arrange
     await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS);
     toArray.mockRejectedValue(new Error("cluster unreachable"));
 
-    // Act & Assert
     await expect(repository.listPlacedNotices()).resolves.toEqual([ROW]);
     await expect(new NoticesV2PlacesRepository().listPlacedNotices()).rejects.toThrow("cluster unreachable");
   });
 
   it("leaves out and logs a document that does not parse, by its id, once an hour for the same set", async () => {
-    // Arrange
     const untitled = { ...ROW, _id: new ObjectId("66a1b2c3d4e5f6a7b8c9d0e2"), title: undefined };
     toArray.mockResolvedValue([ROW, untitled]);
 
-    // Act
     const rows = await repository.listPlacedNotices();
     jest.advanceTimersByTime(FIVE_MINUTES_MS);
     await repository.listPlacedNotices();
-    // The reload past the TTL runs behind the stale answer; let it finish before the clock moves on.
     await new Promise(setImmediate);
     jest.advanceTimersByTime(HOUR_MS);
     await repository.listPlacedNotices();
     await new Promise(setImmediate);
 
-    // Assert
     expect(rows).toEqual([ROW]);
     expect(find).toHaveBeenCalledTimes(3);
     expect(mockLogger.warn).toHaveBeenCalledTimes(2);

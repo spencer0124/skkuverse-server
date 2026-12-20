@@ -1,20 +1,3 @@
-/**
- * GET /subway/stations/:stationId/arrivals while an upstream fails, end to end
- * on fakes: the real `seoul` provider and its pollers (registered into a
- * recording stand-in for the poller registry), the tracker, the timetable and
- * estimate doors and the arrivals route, over FakeSubwaySeoulApiClient,
- * the stored topology's revision 1 in FakeSubwayTopologyRepository, the
- * trimmed fixture of revision 1 in FakeSubwayTimetableRepository,
- * FakeSubwaySeoulTrainmapClient (the line 1 and 4 positions and the line 4
- * page captured on 2026-10-16 22:27 KST, joined with the line 1 page as the one
- * page of every line the crawl reads; the line 1 page dates from 20:45, so
- * its trains are too far from their timetable rows to count), FakeSubwayRepository, FakeCalendarRepository and a
- * scripted Clock. Each test is a scenario of "Serving survives a failing
- * source": a train map that cannot be parsed fails its own
- * job while the API's arrivals keep being served; a failing API leaves the
- * train map's arrivals served; and with neither upstream answering for 3
- * minutes every listed train is on the `timetable` basis.
- */
 import fs from "fs";
 import path from "path";
 import { Global, Module } from "@nestjs/common";
@@ -56,14 +39,12 @@ const FIXTURES = path.join(__dirname, "fixtures");
 const rows = <T>(name: string, list: string): T[] => JSON.parse(fs.readFileSync(path.join(FIXTURES, name), "utf8"))[list];
 const page = (name: string): string => fs.readFileSync(path.join(FIXTURES, name), "utf8");
 
-// WHY: the train map is one page for every line, requested as line 0.
 const ALL_LINES = "0";
 const at = (kst: string): Date => new Date(`2026-10-16T${kst}+09:00`);
 const clock = { current: at("22:27:30"), now(): Date { return this.current; } };
 const ticks = new Map<string, Tick>();
 const registry = { registerPoller: (fn: Tick, _intervalMs: number, name: string): void => void ticks.set(name, fn) };
 
-// Stands in for the @Global SchedulingModule, which provides the registry in main.ts; it records each tick by name.
 @Global()
 @Module({ providers: [{ provide: PollerRegistryService, useValue: registry }], exports: [PollerRegistryService] })
 class SchedulingStubModule {}
@@ -73,7 +54,6 @@ let httpServer: import("http").Server;
 let apiClient: FakeSubwaySeoulApiClient;
 let trainmapClient: FakeSubwaySeoulTrainmapClient;
 
-// A fresh app per test: the tracker keeps its train histories in memory, so no test inherits another's.
 beforeEach(async () => {
   ticks.clear();
   apiClient = new FakeSubwaySeoulApiClient();
@@ -118,8 +98,6 @@ function answerApi(): void {
   apiClient.arrivals.clear();
 }
 
-// WHY: every call of the tick, one per registered line and station: a tick whose arrivals calls still answer is
-// tracked (subway-seoul.service.spec.ts).
 function failApi(): void {
   const outage = new Error("seoul-subway-api: HTTP 503");
   for (const line of SUBWAY_LINES) apiClient.positions.set(line.seoul.lineName, outage);
@@ -152,16 +130,13 @@ const trainsOf = (body: { data: { lines: { directions: { trains: WireTrain[] }[]
 
 describe("Serving survives a failing source", () => {
   it("Crawl breaks: responses keep succeeding with API-based arrivals, and the crawl job reports failing", async () => {
-    // Arrange
     breakTrainMap();
 
-    // Act
     const crawl = tickAt("22:27:30", "subway-trainmap");
     await expect(crawl).rejects.toMatchObject({ source: "seoul-trainmap" });
     await tickAt("22:27:31", "subway-seoul");
     const res = await getAt("22:27:33", "sungkyunkwan");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.lines[0].generatedAt).toBe(toKstInstant(at("22:27:31").getTime()));
     const observed = trainsOf(res.body).filter((train) => train.basis === "estimate" && train.stopsAway !== null);
@@ -169,15 +144,12 @@ describe("Serving survives a failing source", () => {
   });
 
   it("API fails: arrivals are served from the train map and the timetable, and the API job reports failing", async () => {
-    // Arrange
     failApi();
 
-    // Act
     await expect(tickAt("22:27:30", "subway-seoul")).rejects.toThrow("seoul-subway-api: HTTP 503");
     await tickAt("22:27:31", "subway-trainmap");
     const res = await getAt("22:27:33", "hyehwa");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.lines[0].generatedAt).toBe(toKstInstant(at("22:27:31").getTime()));
     const observed = trainsOf(res.body).filter((train) => train.basis === "estimate" && train.stopsAway !== null);
@@ -185,7 +157,6 @@ describe("Serving survives a failing source", () => {
   });
 
   it("Both down: with neither upstream answering for 3 minutes, every listed train has basis timetable", async () => {
-    // Arrange
     await tickAt("22:27:30", "subway-seoul");
     await tickAt("22:27:31", "subway-trainmap");
     failApi();
@@ -197,10 +168,8 @@ describe("Serving survives a failing source", () => {
     }
     const oneMinuteIn = await getAt("22:28:31", "hyehwa");
 
-    // Act
     const threeMinutesIn = await getAt("22:30:31", "hyehwa");
 
-    // Assert
     expect(outcomes.every((outcome) => outcome instanceof Error)).toBe(true);
     expect(trainsOf(oneMinuteIn.body).some((train) => train.basis !== "timetable")).toBe(true);
     expect(threeMinutesIn.status).toBe(200);

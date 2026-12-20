@@ -1,14 +1,3 @@
-/**
- * In-memory NoticesListRepository over `docs`, with the real reads' filters, sort and limit (pinned in
- * notices-list.repository.spec.ts and, over a real mongod, notices-characterization.routes.test.ts): the
- * scope's sources, not deleted, on or after the service start date and the search text (the title or the
- * text of any stored brief bullet). The scan adds the
- * cursor, sorts newest first by (date, _id) and reads `size` rows with SCAN_PROJECTION, and the read by ids serves
- * those notices in stored order, unsorted as the real read is, with LIST_PROJECTION, its `$regexFind` run over the
- * body as a JavaScript regular expression and its nested list title inclusion keeping the fields it names (the real
- * ones are pinned over a real mongod in notices-characterization.routes.test.ts). The member lookup keeps the notices at or before the lookup's cursor whose `dupOf` is one of its
- * keys, and keeps only the fields of CLUSTER_MEMBER_PROJECTION.
- */
 import config from "../../../../src/infra/config";
 import type { ObjectId } from "mongodb";
 import type { ClusterMember, NoticeListRow, ScannedRow } from "../../../../src/notices/list/notices-list.document";
@@ -20,7 +9,6 @@ import type { PublicOf } from "../public-of";
 
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-// WHY: Mongo orders strings by code unit, not locale, and stored dates mix "YYYY-MM-DD" with "YYYY-MM-DD HH:mm".
 const newestFirst = (a: NoticeDoc, b: NoticeDoc): number =>
   byCodeUnit(b.date, a.date) || byCodeUnit(b._id.toHexString(), a._id.toHexString());
 
@@ -28,7 +16,6 @@ type RegexFind = { $regexFind: { input: string; regex: string } };
 type NestedInclusion = Readonly<Record<string, 1>>;
 type FieldSpec = 1 | RegexFind | NestedInclusion;
 
-/** What Mongo answers: null for an input that is no string, else the first match with its index and capture groups. */
 const regexFind = (doc: NoticeDoc, { input, regex }: RegexFind["$regexFind"]): { match: string; idx: number; captures: string[] } | null => {
   const text = doc[input.slice(1) as keyof NoticeDoc];
   const found = typeof text === "string" ? new RegExp(regex).exec(text) : null;
@@ -37,13 +24,11 @@ const regexFind = (doc: NoticeDoc, { input, regex }: RegexFind["$regexFind"]): {
 
 const isEmbeddedDocument = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The `text` of each stored bullet, as the dotted path `brief.bullets.text` reaches them: none when the brief or its bullets are not stored as documents and an array. */
 const briefBulletTexts = (doc: NoticeDoc): unknown[] => {
   const bullets = isEmbeddedDocument(doc.brief) ? doc.brief.bullets : undefined;
   return Array.isArray(bullets) ? bullets.map((bullet) => (isEmbeddedDocument(bullet) ? bullet.text : undefined)) : [];
 };
 
-/** `{ field: { a: 1, b: 1 } }` keeps the listed fields of an embedded document, and leaves out a stored value that is no document. */
 const includeNested = (stored: Record<string, unknown>, fields: NestedInclusion): Record<string, unknown> =>
   Object.fromEntries(Object.keys(fields).filter((key) => Object.hasOwn(stored, key)).map((key) => [key, stored[key]]));
 
@@ -58,7 +43,6 @@ const projectField = (doc: NoticeDoc, field: string, spec: FieldSpec): unknown =
   return isRegexFind(spec) ? regexFind(doc, spec.$regexFind) : includeNested(stored as Record<string, unknown>, spec);
 };
 
-/** An inclusion projection, plus its `$regexFind` fields and nested inclusions: only the listed fields that the document has. */
 const project = <T>(doc: NoticeDoc, projection: Record<string, FieldSpec>): T =>
   Object.fromEntries(
     Object.entries(projection)

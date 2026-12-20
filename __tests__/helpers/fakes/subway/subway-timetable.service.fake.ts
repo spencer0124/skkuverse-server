@@ -1,10 +1,3 @@
-/**
- * SubwayTimetableService over the platforms and timetables a spec hands it, for a line the committed
- * registry and tables do not serve yet: it builds each platform's schedule with the real timetable rules
- * (service date, day type, routes, scheduled instants), as the real service does over the committed ones, with
- * no public holiday, every platform's table at hand. Which stored table a platform reads, the holiday calendar and
- * a table that cannot be read are subway-timetable.service.spec.ts's.
- */
 import type { SubwayPlatform } from "../../../../src/subway/subway.types";
 import {
   findTimetable,

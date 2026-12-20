@@ -8,7 +8,6 @@ interface Plane {
   y: number;
 }
 
-/** WHY: the fraction of the segment from→to where the origin's foot lies, clamped to the segment. */
 function footFraction(from: Plane, to: Plane): number {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -16,10 +15,6 @@ function footFraction(from: Plane, to: Plane): number {
   return lengthSq === 0 ? 0 : Math.max(0, Math.min(1, -(from.x * dx + from.y * dy) / lengthSq));
 }
 
-/**
- * WHY: a flat projection around the point is exact to well under a meter over one segment of a few hundred
- * meters; the distance along the line still sums the vertices' great-circle distances.
- */
 export function projectOntoPolyline(polyline: readonly LatLng[], point: LatLng): { alongM: number; offsetM: number } {
   const metersPerLng = METERS_PER_DEGREE * Math.cos((point.lat * Math.PI) / 180);
   const toPlane = (vertex: LatLng): Plane => ({ x: (vertex.lng - point.lng) * metersPerLng, y: (vertex.lat - point.lat) * METERS_PER_DEGREE });

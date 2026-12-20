@@ -28,7 +28,6 @@ function toTile(tile: TileRaw, context: HomeLayoutContext): Tile {
 }
 
 function toSection(section: SectionRaw, context: HomeLayoutContext): Section {
-  // WHY: a carousel whose images have all closed is kept: the app draws its default banner in an empty one.
   if (section.type === "banner_carousel") return toBannerCarousel(section, context.lang, context.now);
   const title = section.title === undefined ? {} : { title: toLocalizedText(section.title, context.lang) };
   if (section.type === "tile_grid") {

@@ -1,27 +1,3 @@
-/**
- * Characterization of the shuttle timetable route over a real `mongod`
- * (ADR 0011, D6): what
- * GET /bus/schedule/data/:serviceId/week answers for timetable patterns
- * (`bus_schedules`) and per-date overrides (`bus_overrides`) seeded the way
- * `npm run schedule` writes them, through the production pipeline with only
- * `Clock` overridden.
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The app
- * boots every bus module `src/app.module.ts` imports, so a module split needs no
- * edit here.
- *
- * `/week` takes its week from `?from=` and refuses one more than a year from
- * today, so `Clock` stands at 10:00 KST on Tuesday 2026-10-20. Each test boots
- * its own app: ScheduleService keeps a resolved week in memory for an hour,
- * which one test pins on purpose. Each service's notices and SKKU's rest days
- * are revision 1 of the `bus-service-notices` and `skku-rest-days` datasets,
- * stored in the content database through the data tool's
- * scripts/lib/datasets/store.js (ADR 0013, D1).
- *
- * An entry is served as stored, with no `basis` (ADR 0015, D9): the field the wire carried for a while and dropped with
- * the term records (`served`).
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Document } from "mongodb";
 import request from "supertest";
@@ -29,7 +5,6 @@ import { Clock } from "../../../src/infra/clock";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
@@ -42,12 +17,10 @@ const NOW = new Date("2026-10-20T01:00:00Z");
 const CLOCK = { now: (): Date => new Date(NOW) };
 const SERVICE_NOTICE = { style: "ai", text: "도착 시간은 실시간 교통 상황을 반영해요", source: "service" };
 
-/** Entries as served: as stored. */
 function served(...times: string[]): Document[] {
   return entries(...times);
 }
 
-/** Entries in the shape scripts/data/*-schedule.json carries. */
 function entries(...times: string[]): Document[] {
   return times.map((time, i) => ({
     index: i + 1,
@@ -122,9 +95,8 @@ function byDate(res: request.Response): Record<string, Day> {
   return Object.fromEntries((res.body.data.days as Day[]).map((d) => [d.date, d]));
 }
 
-describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overrides", () => {
+describe("ADR 0013 D1, ADR 0015 D9: GET /bus/schedule/data/:serviceId/week over seeded patterns and overrides", () => {
   it("resolves a week from Monday to Sunday: overrides on both edge days, patterns between, other services ignored", async () => {
-    // Arrange
     await schedules.insertMany([
       { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4], effectiveFrom: "2026-08-31", entries: entries("07:00", "10:00") },
       { serviceId: "campus-inja", patternId: "friday", days: [5], effectiveFrom: "2026-08-31", entries: entries("08:00") },
@@ -138,10 +110,8 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
       { serviceId: "campus-jain", date: "2026-11-10", type: "noService", label: "자인 휴무", notices: [], entries: [] },
     ]);
 
-    // Act
     const res = await week("campus-inja", "2026-11-11");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ serviceId: "campus-inja", requestedFrom: "2026-11-11", from: "2026-11-09" });
     const days = byDate(res);
@@ -170,7 +140,6 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
   });
 
   it("serves a noService override with its own notices only", async () => {
-    // Arrange
     await schedules.insertOne({ serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4], entries: entries("07:00") });
     await overrides.insertOne({
       serviceId: "campus-inja",
@@ -181,10 +150,8 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
       entries: [],
     });
 
-    // Act
     const res = await week("campus-inja", "2026-11-16");
 
-    // Assert
     expect(byDate(res)["2026-11-18"]).toEqual({
       date: "2026-11-18",
       dayOfWeek: 3,
@@ -197,7 +164,6 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
   });
 
   it("switches patterns on their inclusive effective bounds, and the later effectiveFrom wins an overlap", async () => {
-    // Arrange
     await schedules.insertMany([
       { serviceId: "campus-inja", patternId: "old", days: [1, 2, 3, 4], effectiveUntil: "2026-11-25", entries: entries("06:00") },
       { serviceId: "campus-inja", patternId: "new", days: [1, 2, 3, 4], effectiveFrom: "2026-11-26", entries: entries("06:30") },
@@ -205,10 +171,8 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
       { serviceId: "campus-inja", patternId: "b-overlap", days: [5], effectiveFrom: "2026-11-01", entries: entries("08:15") },
     ]);
 
-    // Act
     const res = await week("campus-inja", "2026-11-23");
 
-    // Assert
     const days = byDate(res);
     expect(["2026-11-24", "2026-11-25", "2026-11-26"].map((d) => days[d]!.schedule)).toEqual([
       served("06:00"),
@@ -219,20 +183,17 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
   });
 
   it("closes a holiday-respecting service on a Korean public holiday and runs one that is not", async () => {
-    // Arrange
     const friday = { patternId: "friday", days: [5], entries: entries("08:00") };
     await schedules.insertMany([
       { serviceId: "campus-inja", ...friday },
       { serviceId: "fasttrack-inja", ...friday },
     ]);
 
-    // Act
     const [inja, fasttrack] = await Promise.all([
       week("campus-inja", "2026-12-21"),
       week("fasttrack-inja", "2026-12-21"),
     ]);
 
-    // Assert
     expect(byDate(inja)["2026-12-25"]).toEqual({
       date: "2026-12-25",
       dayOfWeek: 5,
@@ -245,29 +206,23 @@ describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overri
   });
 
   it("keeps serving a resolved week from memory after the database changes", async () => {
-    // Arrange
     await schedules.insertOne({ serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4], entries: entries("07:00") });
     const before = await week("campus-inja", "2026-11-30");
     await schedules.updateOne({ patternId: "weekday" }, { $set: { entries: entries("09:00") } });
 
-    // Act
     const after = await week("campus-inja", "2026-12-02");
 
-    // Assert
     expect(byDate(before)["2026-12-01"]!.schedule).toEqual(served("07:00"));
     expect(byDate(after)["2026-12-01"]!.schedule).toEqual(served("07:00"));
     expect(after.body.data).toMatchObject({ requestedFrom: "2026-12-02", from: "2026-11-30" });
   });
 
   it("answers 304 to the ETag it served", async () => {
-    // Arrange
     await schedules.insertOne({ serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4], entries: entries("07:00") });
     const first = await week("campus-inja", "2026-12-07");
 
-    // Act
     const second = await week("campus-inja", "2026-12-07").set("If-None-Match", first.headers.etag as string);
 
-    // Assert
     expect(first.headers.etag).toMatch(/^"week-campus-inja-2026-12-07-[0-9a-f]{32}"$/);
     expect(first.headers["cache-control"]).toBe("public, max-age=300");
     expect(second.status).toBe(304);

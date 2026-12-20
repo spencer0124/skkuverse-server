@@ -14,15 +14,11 @@ const { switches, errors: switchErrors } = resolveRuntimeSwitches(
   runtimeMode(NODE_ENV),
 );
 
-// WHY: typed `string`: every value read through these is in required-env.ts's list, so the exit at the
-// end of this file runs before any caller reads one. No DB name falls back to another database.
 const asRequired = (value: string | undefined): string => value as string;
 const dbNameFor = (baseName: string | undefined): string => asRequired(requiredEnv.dbNameFor(mode, baseName));
 
 const requiredByEnv = new Map(requiredEnv.requiredValues(process.env).map((v) => [v.env, v]));
 
-// WHY: a value read in a role that does not require it throws at that read, so a wrong scope in
-// required-env.ts fails loudly instead of putting `undefined` in a URL (ADR 0012, D4).
 function roleScoped(envName: string): string {
   const entry = requiredByEnv.get(envName);
   if (entry === undefined) throw new Error(`${envName} is not in src/infra/required-env.ts`);
@@ -43,8 +39,6 @@ const config = {
   useProdApi: USE_PROD_API,
   port: process.env.PORT || 3000,
 
-  // WHY: read per call, like role(): only a listening role needs it, and the check at the end of this file
-  // refuses a listening boot without one.
   get host(): string {
     const host = process.env.HOST;
     if (!host) throw new Error("HOST is required where the server listens (src/perimeter/perimeter-mode.rules.ts)");
@@ -54,7 +48,6 @@ const config = {
   perimeter: {
     mode: process.env.PERIMETER_MODE as PerimeterMode,
     settings: perimeterSettingsOf(process.env),
-    // WHY: the deploy builds the image with the overlay's commit; a build without the overlay is labelled `none`.
     overlayBuild: process.env.PERIMETER_OVERLAY_SHA || "none",
   },
 
@@ -85,7 +78,6 @@ const config = {
       notices: process.env.MONGO_NOTICES_COLLECTION || "notices",
       linkPreviews: "link_previews",
     },
-    // WHY: no default: a filter boundary that reverted to an old date would expose hidden notices.
     get serviceStartDate(): string {
       return roleScoped("NOTICES_SERVICE_START_DATE");
     },
@@ -94,11 +86,7 @@ const config = {
       get internalToken(): string {
         return roleScoped("INTERNAL_DISPATCH_TOKEN");
       },
-      // SEE: docs/decisions/0008-dispatch-age-gate-on-publication-date.md — measured against the
-      // notice's publication `date`, not crawl time; 14 days matched 2,498 of 2,498 real pushes.
       maxAgeDays: 14,
-      // SEE: docs/decisions/0003-fcm-dispatch-cloud-function-claim-lease.md — long enough that a slow
-      // round trip does not trip a re-claim, short enough that a crashed dispatcher's claims free up.
       claimLeaseMs: 10 * FCM_TIMEOUT_MS,
       sweepCronIntervalMs: parseInt(process.env.NOTICES_DISPATCH_SWEEP_MS || "", 10) || 30 * 60 * 1000,
       maxAttempts: 5,
@@ -154,8 +142,6 @@ const config = {
     enabled: switches.cacheEnabled,
   },
 
-  // WHY: the keys are required where pollers run even while SHUTTLE_ETA is off, so a rendered .env without
-  // them fails at boot, not at a poller's first tick.
   shuttleEta: {
     enabled: switches.shuttleEtaEnabled,
     naver: {
@@ -170,15 +156,10 @@ const config = {
       return roleScoped("TMAP_APP_KEY");
     },
     naverDailyCap: 1000,
-    // WHY: about four times a Friday's bus-lane probe requests, and well inside the TOPIS function's daily quota.
     topisDailyCap: 2000,
-    // QUIRK(tmap): one app serves dev and prd (its terms count several apps for one service as abuse),
-    // so development gets a small share of the app's daily calls.
     tmapDailyCap: isProduction ? 900 : 50,
   },
 
-  // WHY: about twice each source's calls in a weekday's service window, 22 API calls per 10 s tick and one
-  // crawl per 15 s (ADR 0017, D3), so only a runaway loop reaches one.
   subway: {
     enabled: switches.subwayEnabled,
     get seoulApiKey(): string {
@@ -196,12 +177,10 @@ const config = {
     },
   },
 
-  // WHY: the regional bus pollers spend the daily TOPIS quota per operation that production's key holds.
   regionalBus: {
     enabled: switches.regionalBusEnabled,
   },
 
-  // WHY: the GBIS seat poller spends most of the daily quota of the key production holds.
   gbis: {
     enabled: switches.gbisEnabled,
     get serviceKey(): string {
@@ -209,23 +188,18 @@ const config = {
     },
   },
 
-  // CONTRACT(skkuverse-crawler): skkuverse-crawler/py/src/skkuverse_crawler/plugins/mongo/public_holidays.py writes it in
-  // MONGO_DB_NAME_BUS_CAMPUS, which this server reads as mongo.dbName.
   holidays: {
     collections: {
       publicHolidays: "public_holidays",
     },
   },
 
-  // CONTRACT(skkuverse-crawler): skkuverse-crawler/py/src/skkuverse_crawler/modules/schedule/module.py writes it in its
-  // base database, which this server reads as notices.dbName.
   calendar: {
     collections: {
       academicCalendars: "academic_calendars",
     },
   },
 
-  // WHY: the literal "disabled" turns Sentry off where a DSN is required (docker-compose.local-verify.yml).
   sentry: {
     dsn: process.env.SENTRY_DSN,
     enabled: !!process.env.SENTRY_DSN && process.env.SENTRY_DSN !== "disabled",
@@ -233,7 +207,6 @@ const config = {
     release: process.env.GIT_SHA || undefined,
   },
 
-  // WHY: read per call, like role(): a test sets it per case. Only production's config sets it, so a laptop never pings.
   healthchecks: {
     pollerPingUrl(): string | undefined {
       return process.env.HEALTHCHECKS_POLLER_PING_URL || undefined;
@@ -255,7 +228,6 @@ const config = {
     },
   },
 
-  // WHY: read per call, not at import: ROLE is set per execution context, and a test sets it per case.
   role(): requiredEnv.Role {
     return requiredEnv.envRole(process.env);
   },
@@ -297,18 +269,14 @@ function exitOnInvalidPerimeter(errors: readonly string[]): void {
     { event: "config.invalid_perimeter", errors },
     "Invalid PERIMETER_MODE, HOST or overlay entry — fix what `errors` names",
   );
-  // WHY: jest.setup.ts sets the mode and host, so a test that changes one did it on purpose and fails as the boot does.
   if (isTest) {
     throw new Error(`FATAL: Invalid perimeter:\n  ${errors.join("\n  ")}`);
   }
   process.exit(1);
 }
 
-// WHY: before the missing values: a checkout without the overlay also lacks the values only the overlay reads.
 if (process.env.PERIMETER_MODE === "overlay") exitOnInvalidPerimeter(overlayResolveErrors());
 
-// SEE: docs/decisions/0004-strict-config-pre-deploy-dry-load.md — the pre-deploy dry-load requires this
-// file, so a deploy with a missing value stops before it replaces a running container.
 const missing = requiredEnv.listMissingRequired(process.env).map(({ name, env }) => ({ name, env }));
 if (missing.length > 0) {
   logger.fatal(
@@ -326,7 +294,6 @@ if (malformed.length > 0) {
     { event: "config.malformed_required", malformed },
     "Malformed required config — fix the env vars in `malformed`",
   );
-  // WHY: a test runs without most keys, but one set in the wrong shape was set on purpose, so it fails as the boot does.
   if (isTest) {
     throw new Error(`FATAL: Malformed required config — fix these env vars:\n${requiredEnv.describeMalformedRequired(process.env).join("\n")}`);
   }

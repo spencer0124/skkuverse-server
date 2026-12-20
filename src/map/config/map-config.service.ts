@@ -15,7 +15,6 @@ export class MapConfigService {
 
   constructor(private readonly layerSet: MapLayerSetService) {}
 
-  // WHY: one live layer set read per request, shared by the layers and the chips, so the two cannot disagree.
   async getMapConfig(lang: SupportedLang): Promise<MapConfig> {
     const liveLayerSet = await this.liveLayerSet();
     return toMapConfig({
@@ -26,7 +25,6 @@ export class MapConfigService {
     });
   }
 
-  // WHY: a failed lookup serves the base layers: the app's fallback for a failed /map/config has no building layers.
   private async liveLayerSet(): Promise<LayerSet | null> {
     try {
       return await this.layerSet.liveLayerSet();

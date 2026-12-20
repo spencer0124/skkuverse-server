@@ -3,26 +3,13 @@
  * Close the regular campus shuttle on the ESKARA 2026 days and point riders at
  * the festival shuttle.
  *
- * On 2026-10-01 (Thu) and 2026-10-02 (Fri) the regular 인자셔틀 runs as part
- * of the festival timetable, which the home screen's 축제 인자셔틀 tile shows
- * with its 정규/증차 badges. The regular schedule page would otherwise keep
- * serving the weekday pattern for those days, so this writes a noService
- * override per direction and day. The override carries a notice, which makes
- * ScheduleService.resolveSmartSchedule open the page on that day instead of
- * skipping ahead to the next Monday (see isSelectable there).
- *
  * Usage:
  *   node scripts/seed-eskara-2026-noservice.js --dry-run   # print, write nothing
  *   node scripts/seed-eskara-2026-noservice.js             # write to bus_campus_dev
  *   node scripts/seed-eskara-2026-noservice.js --prod      # write to bus_campus
  *
- * Flags follow scripts/set-campus-schedule.js (--prod, never NODE_ENV).
  * Idempotent: replaceOne upserts on the unique {serviceId, date} index from
- * src/bus/schedule/bus-schedule.repository.ts. Nothing to undo afterwards — past dates are
- * never queried.
- *
- * NOTE: every process reloads a cached week a minute after it read it
- * (WEEK_CACHE_TTL_MS), so the write is served within a minute; no restart.
+ * src/bus/schedule/bus-schedule.repository.ts.
  */
 const path = require("node:path");
 
@@ -32,10 +19,6 @@ const { assertValidOverrides } = require("./lib/bus-overrides-validator");
 
 const DATES = ["2026-10-01", "2026-10-02"];
 const SERVICE_IDS = ["campus-inja", "campus-jain"];
-// The label is the no-service card's subtitle, which every app build shows
-// (the day chips don't render labels), so it carries the pointer. The notice
-// is the banner above the card on builds that render notices on no-service
-// days; it says something different so the two don't read as a duplicate.
 const LABEL = "홈 화면의 '축제 인자셔틀'을 확인해 주세요";
 const NOTICE = {
   style: "info",
@@ -56,7 +39,6 @@ function parseArgs(argv) {
   return args;
 }
 
-/** Same suffixing as set-campus-schedule.js resolveDbName. */
 function resolveDbName(isProd) {
   const base = process.env.MONGO_DB_NAME_BUS_CAMPUS;
   if (!base) {

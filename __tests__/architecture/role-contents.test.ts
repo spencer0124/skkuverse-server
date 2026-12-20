@@ -1,32 +1,3 @@
-/**
- * A role file holds what its role names (ADR 0010, D4): a `.rules` file
- * decides or computes, so it exports at least one function; a `.constants`
- * file holds values, so it exports no function; a `.schema` file holds zod
- * schemas, their types and parse helpers, so it exports no predicate (a
- * function named `is…`, `has…`, `can…`, `needs…` or `should…`, or one
- * declared to return a boolean or a type predicate). A decision a schema
- * needs is a refinement inside it or a function in `.rules`.
- *
- * A function is a `function` declaration, or a `const` bound to an arrow or
- * function expression, exported in place or through `export { … }`;
- * parentheses, `as` and `satisfies` around it are seen through, and so is a
- * call that wraps it (`memoize((x) => …)`). A `.constants` export also fails
- * when it is a class, holds code (an object of functions,
- * `Object.freeze(() => …)`) or is named as a predicate; a `.schema` export
- * fails when it re-exports a predicate by name or is an object with a
- * predicate member. Specs are not checked.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- *
- * A class role holds its class: in a module scope, a `.service`,
- * `.controller`, `.repository`, `.client` or `.poller` file declares no
- * top-level function, exported or not: no `function`, and no constant that
- * holds code (an arrow, an object of methods, a lookup table of arrows, a call
- * wrapping a function), and no second class. A decision goes to `.rules`, a reshape
- * to `.mapper`, Mongo syntax to `.query`, and a helper only the class uses
- * becomes its private method. Constants and types may sit beside the class.
- */
 import ts from "typescript";
 import { collect, exportsOf, isExported, isFunctionExpression, parseSource, skipOuter, type ExportedBinding } from "../helpers/architecture/ast";
 import { expectExempted } from "../helpers/architecture/exemptions";
@@ -43,14 +14,11 @@ interface ExportedFunction {
   returnType: ts.TypeNode | undefined;
 }
 
-/** A node that is, or carries, code: a function, an arrow, a method or a class. */
 const isCode = (n: ts.Node): boolean =>
   isFunctionExpression(n) || ts.isMethodDeclaration(n) || ts.isClassExpression(n) || ts.isClassDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isGetAccessor(n) || ts.isSetAccessor(n);
 
-/** Whether a node holds code anywhere inside it: `{ of(doc) {…} }`, `Object.freeze(() => 1)`, `memoize((x) => …)`. */
 const holdsCode = (node: ts.Node): boolean => collect(node, (n): n is ts.Node => isCode(n)).length > 0;
 
-/** The function an exported binding is: a declaration, or a variable bound to a (wrapped) function, alone or as a call's argument. */
 function asFunction(b: ExportedBinding): ExportedFunction | undefined {
   if (b.kind === "function" && b.declaration && ts.isFunctionDeclaration(b.declaration)) return { name: b.exported, returnType: b.declaration.type };
   const value = b.initializer;
@@ -63,10 +31,6 @@ function asFunction(b: ExportedBinding): ExportedFunction | undefined {
   return undefined;
 }
 
-/**
- * The functions a source exports, directly or through `export { … }`, each once (an overloaded function by
- * its implementation's name). Parentheses, `as` and `satisfies` around a function are seen through.
- */
 export function exportedFunctions(file: string, source: string): ExportedFunction[] {
   return exportsOf(parseSource(file, source)).bindings.flatMap((b) => {
     const fn = b.isType ? undefined : asFunction(b);
@@ -79,7 +43,6 @@ const isBooleanType = (type: ts.TypeNode | undefined): boolean =>
 
 const isPredicate = (fn: ExportedFunction): boolean => PREDICATE_NAME.test(fn.name) || isBooleanType(fn.returnType);
 
-/** `<file>: function <name>` for each export of a `.constants` source that is or holds code, or is named as a predicate. */
 function constantsViolations(file: string, bindings: readonly ExportedBinding[]): string[] {
   return bindings
     .filter((b) => !b.isType)
@@ -91,7 +54,6 @@ function constantsViolations(file: string, bindings: readonly ExportedBinding[])
     .map((b) => `${file}: function ${b.exported}`);
 }
 
-/** The predicates a `.schema` source exports: functions by name or return type, re-exports by name, and an object's predicate members. */
 function schemaPredicates(file: string, bindings: readonly ExportedBinding[]): string[] {
   return bindings.flatMap((b) => {
     if (b.isType) return [];
@@ -111,7 +73,6 @@ function schemaPredicates(file: string, bindings: readonly ExportedBinding[]): s
   });
 }
 
-/** `<file>: <problem>` for a `.rules`, `.constants` or `.schema` source that holds what its role does not. */
 export function roleContentViolations(file: string, source: string): string[] {
   if (!file.startsWith("src/") || file.endsWith(".spec.ts")) return [];
   const role = parse(file).parts.at(-1);
@@ -124,11 +85,6 @@ export function roleContentViolations(file: string, source: string): string[] {
 
 const CLASS_ROLES_WITHOUT_FUNCTIONS = new Set(["service", "controller", "repository", "client", "poller"]);
 
-/**
- * `<file>: top-level function <name>` for each top-level declaration of a class-role source that is or holds code
- * (a function, an arrow, an object of methods, a call wrapping a function), and `<file>: second class <name>` for
- * each class beside the exported one.
- */
 export function classRoleFunctionViolations(file: string, source: string): string[] {
   if (!file.startsWith("src/") || file.endsWith(".spec.ts")) return [];
   if (!CLASS_ROLES_WITHOUT_FUNCTIONS.has(parse(file).parts.at(-1) ?? "")) return [];
@@ -150,7 +106,7 @@ export function classRoleFunctionViolations(file: string, source: string): strin
   return out;
 }
 
-describe("role contents rule applies as specified", () => {
+describe("ADR 0010 D4: role contents rule applies as specified", () => {
   it.each([
     ["a .rules function declaration", "src/x/x.rules.ts", "export function toX(n: number): number { return n; }"],
     ["a .rules arrow", "src/x/x.rules.ts", "export const isX = (n: number): boolean => n > 1;"],
@@ -171,7 +127,6 @@ describe("role contents rule applies as specified", () => {
     ["another role", "src/x/x.mapper.ts", "export const X = 1;"],
     ["a file outside src/", "scripts/x.constants.ts", "export function f(): void {}"],
   ])("passes %s", (_case, file, source) => {
-    // Act & Assert
     expect(roleContentViolations(file, source)).toEqual([]);
   });
 
@@ -197,30 +152,25 @@ describe("role contents rule applies as specified", () => {
     ["a .schema predicate re-exported", "src/x/x.schema.ts", 'export { isX } from "./x.rules";', ["predicate isX"]],
     ["a .schema object with a predicate member", "src/x/x.schema.ts", "export const checks = { isX: (n: number): boolean => n > 1 };", ["predicate checks.isX"]],
   ])("fails %s", (_case, file, source, problems) => {
-    // Act & Assert
     expect(roleContentViolations(file, source)).toEqual(problems.map((p) => `${file}: ${p}`));
   });
 
   it("counts an overloaded function once", () => {
-    // Arrange
     const source = "export function isX(n: number): boolean;\nexport function isX(n: unknown): boolean { return true; }";
 
-    // Act & Assert
     expect(roleContentViolations("src/x/x.schema.ts", source)).toEqual(["src/x/x.schema.ts: predicate isX"]);
   });
 });
 
-describe("src/ .rules, .constants and .schema files", () => {
+describe("ADR 0010 D4: src/ .rules, .constants and .schema files", () => {
   it("hold what their role names", () => {
-    // Arrange
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
-    // Act & Assert
     expectAllowlisted(RULE, files.flatMap((f) => roleContentViolations(f, readSource(f))));
   });
 });
 
-describe("class role rule applies as specified", () => {
+describe("ADR 0010 D4: class role rule applies as specified", () => {
   it.each([
     ["a function declaration beside a service", "src/x/x.service.ts", "function reasonOf(): string { return ''; }\nexport class XService {}", ["reasonOf"]],
     ["an exported arrow beside a controller", "src/x/x.controller.ts", "export const parseId = (raw: string) => Number(raw);\nexport class XController {}", ["parseId"]],
@@ -230,15 +180,12 @@ describe("class role rule applies as specified", () => {
     ["a call-wrapped arrow", "src/x/x.service.ts", "const reasonOf = memoize((doc: unknown) => String(doc));\nexport class XService {}", ["reasonOf"]],
     ["a parenthesised arrow", "src/x/x.client.ts", "const toX = ((n: number) => n);\nexport class XClient {}", ["toX"]],
   ])("fails %s", (_case, file, source, names) => {
-    // Act & Assert
     expect(classRoleFunctionViolations(file, source)).toEqual(names.map((name) => `${file}: top-level function ${name}`));
   });
 
   it("fails a second class beside the role's class", () => {
-    // Arrange
     const source = "class Reason { static of(doc: unknown): string { return String(doc); } }\nexport class XService {}";
 
-    // Act & Assert
     expect(classRoleFunctionViolations("src/x/x.service.ts", source)).toEqual(["src/x/x.service.ts: second class Reason"]);
   });
 
@@ -247,20 +194,16 @@ describe("class role rule applies as specified", () => {
     ["a function in another role", "src/x/x.rules.ts", "export function toX(): number { return 1; }"],
     ["a spec", "src/x/x.service.spec.ts", "function arrange(): void {}"],
   ])("passes %s", (_case, file, source) => {
-    // Act & Assert
     expect(classRoleFunctionViolations(file, source)).toEqual([]);
   });
 });
 
-describe("class-role files in the module scopes", () => {
+describe("ADR 0010 D4: class-role files in the module scopes", () => {
   it("declare no function beside their class", () => {
-    // Arrange
     const files = filesUnder("src").filter((f) => f.endsWith(".ts") && moduleScopes().some((scope) => inScope(f, scope)));
 
-    // Act
     const violations = files.flatMap((f) => classRoleFunctionViolations(f, readSource(f)));
 
-    // Assert
     expectExempted("class-role-functions", violations);
   });
 });

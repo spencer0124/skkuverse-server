@@ -1,20 +1,9 @@
 #!/usr/bin/env node
-/**
- * Phase 0: Cross-validate buildInfo floorItem vs spaceList data.
- *
- * Verifies that spaceList is a superset of buildInfo floorItem,
- * confirming we can use spaceList as the single source of truth
- * for space/floor data (no need to embed floors in buildings).
- *
- * Usage: node scripts/verify-campus-data.js
- */
 
 const axios = require("axios");
 
 const BASE_URL =
   "https://www.skku.edu/skku/about/campusInfo/campusMap.do";
-
-// ── API helpers ──
 
 async function fetchBuildList(campusCd) {
   const url = `${BASE_URL}?mode=buildList&mode=list&srSearchValue=&campusCd=${campusCd}`;
@@ -38,8 +27,6 @@ async function fetchSpaceList(campusCd) {
   return data.items || [];
 }
 
-// ── Concurrency helper ──
-
 async function mapWithConcurrency(items, concurrency, fn) {
   const results = [];
   for (let i = 0; i < items.length; i += concurrency) {
@@ -50,12 +37,9 @@ async function mapWithConcurrency(items, concurrency, fn) {
   return results;
 }
 
-// ── Main ──
-
 async function main() {
   console.log("=== Phase 0: Campus Data Cross-Validation ===\n");
 
-  // 1. Fetch all buildings from both campuses
   console.log("[1/4] Fetching building lists...");
   const [hsscBuildings, nscBuildings] = await Promise.all([
     fetchBuildList(1),
@@ -66,7 +50,6 @@ async function main() {
     `  HSSC: ${hsscBuildings.length}, NSC: ${nscBuildings.length}, Total: ${allBuildings.length}\n`
   );
 
-  // 1a. Check buildNo uniqueness
   const buildNoSet = new Set();
   const duplicateBuildNos = [];
   for (const b of allBuildings) {
@@ -82,9 +65,8 @@ async function main() {
   }
   console.log();
 
-  // 2. Fetch buildInfo for each building (concurrency 5)
   console.log("[2/4] Fetching buildInfo for all buildings (concurrency 5)...");
-  const buildInfoMap = new Map(); // buildNo → { floorItems, attachItems }
+  const buildInfoMap = new Map();
   const failedDetails = [];
 
   const detailResults = await mapWithConcurrency(allBuildings, 5, async (b) => {
@@ -132,7 +114,6 @@ async function main() {
   }
   console.log();
 
-  // 3. Fetch all spaces from spaceList
   console.log("[3/4] Fetching spaceList for both campuses...");
   const [hsscSpaces, nscSpaces] = await Promise.all([
     fetchSpaceList(1),
@@ -143,7 +124,6 @@ async function main() {
     `  HSSC: ${hsscSpaces.length}, NSC: ${nscSpaces.length}, Total: ${allSpaces.length}\n`
   );
 
-  // 3a. Check spaceCd uniqueness
   const spaceCdCount = new Map();
   for (const s of allSpaces) {
     spaceCdCount.set(s.spaceCd, (spaceCdCount.get(s.spaceCd) || 0) + 1);
@@ -170,12 +150,10 @@ async function main() {
   }
   console.log();
 
-  // 4. Cross-validate: compare buildInfo space_cd vs spaceList spaceCd
   console.log("[4/4] Cross-validating...\n");
 
-  // Build sets
   const buildInfoSpaceCds = new Set();
-  const buildInfoSpaceDetails = new Map(); // space_cd → { floor_nm, spcae_nm, buildNo }
+  const buildInfoSpaceDetails = new Map();
   for (const [buildNo, { floorItems }] of buildInfoMap) {
     for (const fi of floorItems) {
       buildInfoSpaceCds.add(fi.space_cd);
@@ -201,15 +179,12 @@ async function main() {
     });
   }
 
-  // 4a. In buildInfo but NOT in spaceList
   const onlyInBuildInfo = [...buildInfoSpaceCds].filter(
     (cd) => !spaceListCds.has(cd)
   );
-  // 4b. In spaceList but NOT in buildInfo
   const onlyInSpaceList = [...spaceListCds].filter(
     (cd) => !buildInfoSpaceCds.has(cd)
   );
-  // 4c. In both — check for field value differences
   const inBoth = [...buildInfoSpaceCds].filter((cd) => spaceListCds.has(cd));
   const fieldDifferences = [];
   for (const cd of inBoth) {
@@ -236,7 +211,6 @@ async function main() {
     }
   }
 
-  // ── Report ──
   console.log("══════════════════════════════════════════");
   console.log("           VALIDATION REPORT");
   console.log("══════════════════════════════════════════\n");
@@ -268,7 +242,6 @@ async function main() {
   );
   console.log();
 
-  // Show details for issues
   if (onlyInBuildInfo.length > 0) {
     console.log("─── Spaces ONLY in buildInfo (not in spaceList) ───");
     for (const cd of onlyInBuildInfo.slice(0, 20)) {
@@ -295,7 +268,6 @@ async function main() {
     console.log();
   }
 
-  // ── Verdict ──
   console.log("══════════════════════════════════════════");
   if (
     onlyInBuildInfo.length === 0 &&

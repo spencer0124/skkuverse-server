@@ -1,12 +1,3 @@
-/**
- * BuildingPlaceRepository: the synced spaces the place index is built from,
- * read whole behind a single-flight cache. What it guards: one read of the
- * spaces with a spaceCd, only the fields the index reads, in the order of the
- * spaces' unique index and within the hot-read bound, which
- * FakeBuildingPlaceRepository follows; a space skkuverse-crawler wrote that
- * does not parse is left out and logged by its spaceCd; the TTL forces a
- * re-read; and a failed read reaches the caller instead of an empty index.
- */
 const toArray = jest.fn();
 const sort = jest.fn(() => ({ toArray }));
 const find = jest.fn(() => ({ sort }));
@@ -46,10 +37,8 @@ afterEach(() => {
 
 describe("BuildingPlaceRepository.listSpaces", () => {
   it("reads every space with a spaceCd once, with only the fields the index reads, in spaceCd order", async () => {
-    // Act
     const [first, second] = await Promise.all([repository.listSpaces(), repository.listSpaces()]);
 
-    // Assert
     expect(first).toEqual([SPACE]);
     expect(second).toBe(first);
     expect(find).toHaveBeenCalledTimes(1);
@@ -64,13 +53,10 @@ describe("BuildingPlaceRepository.listSpaces", () => {
   });
 
   it("leaves out and logs a space that does not parse, and keeps the rest", async () => {
-    // Arrange
     toArray.mockResolvedValue([SPACE, { ...SPACE, spaceCd: "33B102", campus: "seoul" }, { ...SPACE, spaceCd: "33B103", buildNo: undefined }]);
 
-    // Act
     const spaces = await repository.listSpaces();
 
-    // Assert
     expect(spaces).toEqual([SPACE]);
     expect(mockLogger.warn).toHaveBeenCalledWith(
       { event: "building.spaces.invalid", count: 2, invalid: ["33B102: campus", "33B103: buildNo"] },
@@ -79,24 +65,19 @@ describe("BuildingPlaceRepository.listSpaces", () => {
   });
 
   it("serves the cached read within the TTL and re-reads once it has passed", async () => {
-    // Arrange
     await repository.listSpaces();
 
-    // Act
     clock += BUILDING_CACHE_TTL_MS - 1;
     await repository.listSpaces();
     clock += 1;
     await repository.listSpaces();
 
-    // Assert
     expect(find).toHaveBeenCalledTimes(2);
   });
 
   it("surfaces a failed read", async () => {
-    // Arrange
     toArray.mockRejectedValue(new Error("mongo down"));
 
-    // Act & Assert
     await expect(repository.listSpaces()).rejects.toThrow("mongo down");
   });
 });

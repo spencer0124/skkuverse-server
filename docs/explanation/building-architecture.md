@@ -15,15 +15,15 @@ audience: internal
 
 Building serves SKKU's campus map, which skkuverse-crawler copies into MongoDB, as list, detail and search. It owns no truth about the campus and writes none of it: skkuverse-crawler fetches SKKU's campusMap.do and writes `buildings`, `spaces` and `facilities` (its `docs/decisions/adr-014-campus-map-ownership.md`), so SKKU's field names stop in the crawler. Building parses each document where it reads it, and derives `displayNo` from `buildNo` on every read. It also serves two hand-written collections.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| skkuverse-crawler, `campusmap` (SKKU campusMap.do, modes buildList, buildInfo and spaceList) | `skku` | Buildings and facilities with names, coordinates, photo, attachments and the parsed barrier-free text; rooms per floor, with `conspaceCd` | `buildings` and `spaces`, parsed by `buildingDoc` and `storedSpace` (and their picks) in the building, catalog and place repositories |
-| skkuverse-crawler, `campusmap` module (SKKU campusMap.do, mode sisulList) | — | The facility registry: cafeterias, cafes, ATMs and more, each with a `conspaceCd` and the `buildNo` it sits in | `facilities`, every row (`FacilityDoc`, skkuverse-crawler `adr-014-campus-map-ownership.md`); the `kind` `cafeteria` rows parsed by `cafeteriaDoc` in `BuildingCatalogRepository` and `BuildingCafeteriaListRepository`, and the `kind` `facility` rows parsed by `facilityDoc` in `BuildingCatalogRepository` and `BuildingSearchRepository` |
-| MongoDB | `mongo` | Storage, the GeoJSON indexes, and the aggregation the search runs | The five repositories, through `mongoCollection` |
-| `scripts/seed-connections.js` | — | Hand-written walkways between two floors | `connections`, read by `BuildingCatalogRepository` |
-| `scripts/import-campus-shapes.js` | — | Authored footprints, boundaries and paths | `campus_shapes`, parsed by `campusShapeDoc` in `BuildingRepository` |
-| `src/building/place/place-lexicon.json` | — | Facility slugs and the places skkumap lacks, reviewed as code | `placeLexicon`, parsed at import by `placeLexiconFile` |
-| skkuverse-crawler, a notice's stored place ids | — | The pinned places the crawler resolved itself, as `space:<campus>:<spaceCd>`, `building:<campus>:<buildNo>` or `facility:<campus>:<slug>`, or `unresolved` | `BuildingPlaceDisplayService.describePlaces` and `describePlaceSheets`, which take the id strings and read each through `toStoredPlace` |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| skkuverse-crawler, `campusmap` (SKKU campusMap.do, modes buildList, buildInfo and spaceList) | Buildings and facilities with names, coordinates, photo, attachments and the parsed barrier-free text; rooms per floor, with `conspaceCd` | `buildings` and `spaces`, parsed by `buildingDoc` and `storedSpace` (and their picks) in the building, catalog and place repositories |
+| skkuverse-crawler, `campusmap` module (SKKU campusMap.do, mode sisulList) | The facility registry: cafeterias, cafes, ATMs and more, each with a `conspaceCd` and the `buildNo` it sits in | `facilities`, every row (`FacilityDoc`, skkuverse-crawler `adr-014-campus-map-ownership.md`); the `kind` `cafeteria` rows parsed by `cafeteriaDoc` in `BuildingCatalogRepository` and `BuildingCafeteriaListRepository`, and the `kind` `facility` rows parsed by `facilityDoc` in `BuildingCatalogRepository` and `BuildingSearchRepository` |
+| MongoDB | Storage, the GeoJSON indexes, and the aggregation the search runs | The five repositories, through `mongoCollection` |
+| `scripts/seed-connections.js` | Hand-written walkways between two floors | `connections`, read by `BuildingCatalogRepository` |
+| `scripts/import-campus-shapes.js` | Authored footprints, boundaries and paths | `campus_shapes`, parsed by `campusShapeDoc` in `BuildingRepository` |
+| `src/building/place/place-lexicon.json` | Facility slugs and the places skkumap lacks, reviewed as code | `placeLexicon`, parsed at import by `placeLexiconFile` |
+| skkuverse-crawler, a notice's stored place ids | The pinned places the crawler resolved itself, as `space:<campus>:<spaceCd>`, `building:<campus>:<buildNo>` or `facility:<campus>:<slug>`, or `unresolved` | `BuildingPlaceDisplayService.describePlaces` and `describePlaceSheets`, which take the id strings and read each through `toStoredPlace` |
 
 buildInfo returns rooms that spaceList lacks, and the other way round, so the crawler merges both into `spaces`, and `sources` records which listed a room.
 

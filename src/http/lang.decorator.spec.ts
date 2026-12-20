@@ -1,4 +1,3 @@
-/** @Lang passes the language LangMiddleware set, and fails the request when it did not run. */
 import { Controller, Get, type INestApplication } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
@@ -35,26 +34,20 @@ async function buildApp({ langMiddleware }: { langMiddleware: boolean }): Promis
 
 describe("@Lang", () => {
   it("passes the language LangMiddleware set", async () => {
-    // Arrange
     const app = await buildApp({ langMiddleware: true });
 
-    // Act
     const res = await request(app.getHttpServer()).get("/t").set("Accept-Language", "en-US,en;q=0.9");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ lang: "en" });
     await app.close();
   });
 
   it("fails the request when LangMiddleware did not run, instead of defaulting", async () => {
-    // Arrange
     const app = await buildApp({ langMiddleware: false });
 
-    // Act
     const res = await request(app.getHttpServer()).get("/t");
 
-    // Assert
     expect(res.status).toBe(500);
     expect(res.body.error.code).toBe("INTERNAL_ERROR");
     await app.close();

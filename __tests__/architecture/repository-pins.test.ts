@@ -1,26 +1,3 @@
-/**
- * A repository's reads are pinned in its own spec (`.claude/rules/tests.md`,
- * "What to double"): a fake applies the real read's filter, projection and
- * sort, so the repository spec must hold the query object the fake copies, or
- * a dropped filter passes every test while the fake keeps filtering.
- *
- * In a module scope, each public method of a `*.repository.ts` class that
- * reads (a `find`, `findOne`, `aggregate`, `countDocuments`,
- * `estimatedDocumentCount` or `distinct` in its body, in a private method it
- * calls, or in the `load` of a `createCachedLoader` whose `.get()` it calls)
- * is called inside a test of the sibling `*.repository.spec.ts` that also
- * asserts on the Mongo stub's calls: `expect(<stub>…)` reading `.mock.calls`,
- * or matched with `toHaveBeenCalledWith`, `toHaveBeenNthCalledWith` or
- * `toHaveBeenLastCalledWith`, with at least one argument that is not
- * `expect.anything()` or `expect.any(…)`. The stub is what the spec's
- * `jest.mock` of `infra/db` or `infra/mongo` is built from (its factory's
- * names, and the declarations and assignments they reach), so an assertion
- * on the logger or another mock does not pin a read. A call counts by
- * the method's name, so a spec's same-named wrapper
- * (`const listBuildings = () => repository.listBuildings()`) counts too.
- *
- * Every module scope is checked, and there is no allowlist.
- */
 import ts from "typescript";
 import { MONGO_READS, NEST_LIFECYCLE, collect, importsOf, isNonPublic, parseSource, resolveSpecifier, skipOuter } from "../helpers/architecture/ast";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";
@@ -32,7 +9,6 @@ const CALL_ASSERTIONS = new Set(["toHaveBeenCalledWith", "toHaveBeenNthCalledWit
 
 const isFunctionNode = (n: ts.Node | undefined): boolean => !!n && (ts.isArrowFunction(n) || ts.isFunctionExpression(n));
 
-/** Whether `node` holds a Mongo read call (an Array `find(fn)` is not one). */
 function holdsRead(node: ts.Node): boolean {
   let found = false;
   const visit = (n: ts.Node): void => {
@@ -46,7 +22,6 @@ function holdsRead(node: ts.Node): boolean {
   return found;
 }
 
-/** `this.<name>(…)` and `this.<name>.get()` calls in `node`: the members it reaches. */
 function thisMembersCalled(node: ts.Node): Set<string> {
   const names = new Set<string>();
   const visit = (n: ts.Node): void => {
@@ -63,7 +38,6 @@ function thisMembersCalled(node: ts.Node): Set<string> {
   return names;
 }
 
-/** The public methods of a repository source's classes that read, directly or through a member they call. */
 export function readingMethods(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const out: string[] = [];
@@ -103,7 +77,6 @@ function callsNamed(body: ts.Node, name: string): boolean {
 
 const identifiersIn = (node: ts.Node): string[] => collect(node, ts.isIdentifier).map((i) => i.text);
 
-/** The left side's root name of an assignment: `findFor[name] = …` → `findFor`. */
 function rootName(e: ts.Expression): string | undefined {
   let n = skipOuter(e);
   for (;;) {
@@ -113,11 +86,6 @@ function rootName(e: ts.Expression): string | undefined {
   }
 }
 
-/**
- * The names a spec's Mongo stub is made of: the identifiers in the factory of its `jest.mock` of `infra/db` or
- * `infra/mongo` and the names it imports from them, and, transitively, those in the top-level declarations of,
- * assignments to and `mock…(…)` implementations of each of them.
- */
 export function mongoStubNames(specFile: string, spec: string): Set<string> {
   const sf = parseSource(specFile, spec);
   const names = new Set<string>();
@@ -154,7 +122,6 @@ export function mongoStubNames(specFile: string, spec: string): Set<string> {
   return names;
 }
 
-/** `expect.anything()` / `expect.any(…)`: an argument that pins nothing. */
 const isWildcard = (e: ts.Expression): boolean => {
   const n = skipOuter(e);
   return ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === "expect" && /^any(?:thing)?$/.test(n.expression.name.text);
@@ -162,11 +129,6 @@ const isWildcard = (e: ts.Expression): boolean => {
 
 const isExpectCall = (n: ts.Node): n is ts.CallExpression => ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === "expect";
 
-/**
- * Whether `body` asserts on the calls of the Mongo stub: an `expect(<stub>…)` whose subject reads `.mock.calls` or is
- * matched with `toHaveBeenCalledWith` (or Nth/Last), its root one of `stubNames`, with at least one argument that is
- * not `expect.anything()`/`expect.any(…)`.
- */
 function assertsOnStubCalls(body: ts.Node, stubNames: ReadonlySet<string>): boolean {
   return collect(body, ts.isCallExpression).some((matcher) => {
     if (!ts.isPropertyAccessExpression(matcher.expression)) return false;
@@ -183,7 +145,6 @@ function assertsOnStubCalls(body: ts.Node, stubNames: ReadonlySet<string>): bool
   });
 }
 
-/** The methods no test of the spec both calls and pins with an assertion on a stub's calls. */
 export function unpinnedMethods(methods: readonly string[], specFile: string, spec: string | undefined): string[] {
   if (spec === undefined) return [...methods];
   const stubNames = mongoStubNames(specFile, spec);
@@ -193,7 +154,6 @@ export function unpinnedMethods(methods: readonly string[], specFile: string, sp
   return methods.filter((name) => !bodies.some((body) => callsNamed(body, name)));
 }
 
-/** `<file>: <method>` for each reading method of a repository in `scopes` its spec does not pin. */
 export function repositoryPinViolations(files: readonly string[], scopes: readonly string[], read: (f: string) => string): string[] {
   const present = new Set(files);
   return files
@@ -220,15 +180,12 @@ export class XRepository {
 
 describe("repository pin rule applies as specified", () => {
   it("finds the public reads: direct, through a private method, and through a cached loader", () => {
-    // Act
     const methods = readingMethods("src/x/x.repository.ts", REPOSITORY);
 
-    // Assert
     expect(methods).toEqual(["findById", "listAll", "countOpen"]);
   });
 
   it("accepts a test that calls the method, or a same-named wrapper, and asserts on a stub's calls", () => {
-    // Arrange
     const spec = `
 jest.mock("../infra/db", () => ({ getClient: () => ({ db: () => ({ collection: () => ({ find, findOne, countDocuments }) }) }) }));
 const listAll = () => repository.listAll();
@@ -245,12 +202,10 @@ it("pins the loader", async () => {
   expect(find).toHaveBeenNthCalledWith(1, {});
 });`;
 
-    // Act & Assert
     expect(unpinnedMethods(["findById", "listAll", "countOpen"], "src/x/x.repository.spec.ts", spec)).toEqual([]);
   });
 
   it("refuses a call with no assertion on a stub's calls, an assertion in another test, and a missing spec", () => {
-    // Arrange
     const spec = `
 it("returns null", async () => {
   await expect(repository.findById(1)).resolves.toBeNull();
@@ -263,13 +218,11 @@ it("pins something else", async () => {
   expect(findOne.mock.calls).toEqual([]);
 });`;
 
-    // Act & Assert
     expect(unpinnedMethods(["findById", "listAll"], "src/x/x.repository.spec.ts", spec)).toEqual(["findById", "listAll"]);
     expect(unpinnedMethods(["findById"], "src/x/x.repository.spec.ts", undefined)).toEqual(["findById"]);
   });
 
   it("refuses an assertion on another mock, and one whose arguments pin nothing", () => {
-    // Arrange
     const spec = `
 const collectionFor = (name: string) => ({ find: findFor[name] });
 jest.mock("../infra/mongo", () => ({ mongoCollection: (_db: string, name: string) => collectionFor(name) }));
@@ -286,32 +239,26 @@ it("pins", async () => {
   expect(findFor.items.mock.calls[0]).toEqual([{ open: true }, { maxTimeMS: 1 }]);
 });`;
 
-    // Act & Assert
     expect(unpinnedMethods(["findById", "listAll", "countOpen"], "src/x/x.repository.spec.ts", spec)).toEqual(["findById", "listAll"]);
   });
 
   it("checks only repositories in the given scopes", () => {
-    // Arrange
     const sources: Record<string, string> = {
       "src/x/x.repository.ts": REPOSITORY,
       "src/z/z.repository.ts": REPOSITORY,
       "src/x/x.repository.spec.ts": "",
     };
 
-    // Act
     const violations = repositoryPinViolations(Object.keys(sources), ["src/x/"], (f) => sources[f]!);
 
-    // Assert
     expect(violations).toEqual(["src/x/x.repository.ts: findById", "src/x/x.repository.ts: listAll", "src/x/x.repository.ts: countOpen"]);
   });
 });
 
 describe("repositories in the module scopes", () => {
   it("pin each read's query object in their own spec", () => {
-    // Act
     const violations = repositoryPinViolations(filesUnder("src"), moduleScopes(), readSource);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 });

@@ -1,10 +1,3 @@
-/**
- * In-memory MealsMenusRepository over `meals`, with the real read's filter
- * (`_id` in every cafeteria × meal code of the date), projection and parse,
- * pinned in meals-menus.repository.spec.ts: a document the schema rejects is
- * left out. `documents` holds what the crawler wrote, unparsed; `failWith`
- * makes the read reject, as a database error would.
- */
 import type { MenuDoc } from "../../../../src/meals/menus/meals-menus.document";
 import type { MealsMenusRepository } from "../../../../src/meals/menus/meals-menus.repository";
 import { toMenuIds } from "../../../../src/meals/menus/meals-menus.rules";

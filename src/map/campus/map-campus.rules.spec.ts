@@ -1,8 +1,3 @@
-/**
- * Which hand-authored campus shapes are drawn (a known base layer, a
- * structurally drawable geometry, a Korean title), and which buildings have a
- * position worth sending.
- */
 import type { CampusShapeDoc } from "../../building/building.document";
 import { hasFinitePosition, shapeSkipReason } from "./map-campus.rules";
 
@@ -28,7 +23,6 @@ function shape(over: Partial<CampusShapeDoc> = {}): CampusShapeDoc {
 
 describe("shapeSkipReason", () => {
   it("draws a shape on a base layer with a drawable ring and a Korean title", () => {
-    // Act & Assert
     expect(shapeSkipReason(shape())).toBeNull();
   });
 
@@ -37,7 +31,6 @@ describe("shapeSkipReason", () => {
     [{ geometry: { type: "Polygon", coordinates: [RING.slice(0, 3)] } }, "fp: geometry is not drawable, or the Korean title is blank"],
     [{ title: { ko: "", en: "Outline" } }, "fp: geometry is not drawable, or the Korean title is blank"],
   ] as Array<[Partial<CampusShapeDoc>, string]>)("skips %j", (over, reason) => {
-    // Act & Assert
     expect(shapeSkipReason(shape(over))).toBe(reason);
   });
 });
@@ -48,7 +41,6 @@ describe("hasFinitePosition", () => {
     [[Number.NaN, 37.58], false],
     [[126.99, Number.NaN], false],
   ])("treats %j as a position: %s", (pair, expected) => {
-    // Act & Assert
     expect(hasFinitePosition(pair)).toBe(expected);
   });
 });

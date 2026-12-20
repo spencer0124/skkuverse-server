@@ -51,7 +51,6 @@ export function toMapChips(specs: readonly MapChipSpec[], lang: SupportedLang): 
   }));
 }
 
-// WHY: `label` is taken out and put back resolved; left in `rest`, the `{ko, en, zh}` object would reach the wire.
 export function toMapLayers(specs: readonly LayerSpec[], lang: SupportedLang): MapConfig["layers"] {
   return specs.map(({ id, markerStyle, label, tabs, ...rest }) => ({
     id,

@@ -15,10 +15,10 @@ audience: internal
 
 Meals serves the cafeterias and their menus. It owns no data. The cafeterias are building's: skkuverse-crawler mirrors SKKU's facility registry into `facilities`, building parses the cafeteria rows where it reads them, and meals reads them through `BuildingCafeteriaListService` and their buildings through `BuildingService`, the doors building opens to other features ([ADR 0010, D1](../decisions/0010-server-architecture.md)). The menus are skkuverse-crawler's: it crawls SKKU's menu pages for this week and next and writes one document per cafeteria, KST date and served meal into `meals` (database `MONGO_MEALS_DB_NAME`), which this module only reads.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| building (`BuildingCafeteriaListService`, `BuildingService`) | `mongo` | The campus's cafeterias from `facilities`, and the buildings they sit in from `buildings` | `BuildingCafeteriaListService.listCafeterias`, `BuildingService.listAllBuildings` |
-| skkuverse-crawler (meals module) | — | The menu of each cafeteria per KST date and meal code, in `meals` (`MealDoc` in `py/src/skkuverse_crawler/modules/meals/models.py`) | `MealsMenusRepository.listMenus` |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| building (`BuildingCafeteriaListService`, `BuildingService`) | The campus's cafeterias from `facilities`, and the buildings they sit in from `buildings` | `BuildingCafeteriaListService.listCafeterias`, `BuildingService.listAllBuildings` |
+| skkuverse-crawler (meals module) | The menu of each cafeteria per KST date and meal code, in `meals` (`MealDoc` in `py/src/skkuverse_crawler/modules/meals/models.py`) | `MealsMenusRepository.listMenus` |
 
 ## Glossary
 

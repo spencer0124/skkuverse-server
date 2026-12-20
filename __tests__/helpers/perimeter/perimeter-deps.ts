@@ -1,7 +1,3 @@
-/**
- * What a contract suite hands an implementation (ADR 0023, D4): deps as the poller would build them, whose token
- * reader throws, so a constructor that reads a token fails the suite, and a request view built from plain headers.
- */
 import { Writable } from "node:stream";
 import pino from "pino";
 import { toCounterWindow } from "../../../src/perimeter/perimeter-counters.rules";
@@ -9,7 +5,6 @@ import type { InternalScopeName, PerimeterCounters, PerimeterDeps, PerimeterRequ
 
 export const CONTRACT_NOW = new Date("2026-10-19T16:30:00Z");
 
-/** Counts in memory, one count per key and window of the deps' clock, as the shared counters do across processes. */
 export class MemoryPerimeterCounters implements PerimeterCounters {
   readonly counts = new Map<string, number>();
 
@@ -27,7 +22,6 @@ export class MemoryPerimeterCounters implements PerimeterCounters {
   }
 }
 
-/** A logger whose lines a test reads back as parsed JSON objects. */
 export function capturingLogger(): { logger: PerimeterDeps["logger"]; lines: Array<Record<string, unknown>> } {
   const lines: Array<Record<string, unknown>> = [];
   const stream = new Writable({
@@ -57,10 +51,8 @@ export function perimeterTestDeps(overrides: Partial<PerimeterDeps> = {}): Perim
   };
 }
 
-/** The case every contract shares: the poller constructs every class, with no token to read. */
 export function itConstructsLikeThePoller<P>(make: (deps: PerimeterDeps) => P): void {
   it("constructs with deps whose token reader throws, as the poller does", () => {
-    // Act & Assert
     expect(() => make(perimeterTestDeps())).not.toThrow();
   });
 }

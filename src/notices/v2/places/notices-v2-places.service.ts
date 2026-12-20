@@ -28,7 +28,6 @@ export class NoticesV2PlacesService {
     return read.answers.get(`${window.from}/${window.to}`) ?? this.answerWindow(read, window);
   }
 
-  // WHY: the answer is kept as it is computed, so requests that ask at once share it; a failed one is dropped, so the next retries.
   private answerWindow(read: PlacedRead, { from, to }: PlacesWindow): Promise<NoticePlacesWindow> {
     const key = `${from}/${to}`;
     if (read.answers.size >= MAX_ANSWERED_WINDOWS) read.answers.delete(read.answers.keys().next().value ?? key);
@@ -38,7 +37,6 @@ export class NoticesV2PlacesService {
     return answer;
   }
 
-  // WHY: the read returns the same rows until its cache reloads, so each schedule is parsed, and each window answered, once per read.
   private async readPlacedNotices(): Promise<PlacedRead> {
     const rows = await this.repository.listPlacedNotices();
     if (this.read?.rows !== rows) this.read = { rows, notices: selectEarliestCopies(rows).map((row) => ({ notice: toPlacesNotice(row), items: this.schedules.parseSchedule(row) })), answers: new Map() };

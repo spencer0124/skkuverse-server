@@ -1,8 +1,3 @@
-/**
- * Revision 1 of the `miniapps` dataset, __tests__/nest/miniapps/fixtures/miniapps.dataset.json
- * without its provenance note, as the push stores it: the registry the specs and route tests of every
- * reader of the mini app registry seed a FakeMiniappsRepository with, and a MiniappsService over it.
- */
 import fs from "fs";
 import path from "path";
 import type { Clock } from "../../../src/infra/clock";
@@ -23,29 +18,24 @@ export function fixtureRegistry(): { index: { version: number; miniApps: Array<R
   return dataset;
 }
 
-/** The fixture's mini app ids, in index order: what the places importer reads from the stored registry. */
 export function fixtureMiniAppIds(): string[] {
   return fixtureRegistry().index.miniApps.map((entry) => String(entry.id));
 }
 
 const FIXED_CLOCK: Clock = { now: () => new Date("2026-10-20T03:00:00.000Z") };
 
-/** A FakeMiniappsRepository holding the fixture as revision 1, typed as the real repository a constructor takes. */
 export function fixtureRegistryRepository(): MiniappsRepository {
   return asReal<MiniappsRepository>(FakeMiniappsRepository.seededWith(fixtureRegistry()));
 }
 
-/** A MiniappsService over fixtureRegistryRepository(). */
 export function fixtureMiniappsService(clock: Clock = FIXED_CLOCK): MiniappsService {
   return new MiniappsService(fixtureRegistryRepository(), clock);
 }
 
-/** A MiniappsService over `repository`, for a spec that pushes, empties or fails the registry it reads. */
 export function miniappsServiceOver(repository: FakeMiniappsRepository, clock: Clock = FIXED_CLOCK): MiniappsService {
   return new MiniappsService(asReal<MiniappsRepository>(repository), clock);
 }
 
-/** The fixture with one more third-party mini app, `wave-run`, registered: the push a reader must pick up. */
 export function fixtureRegistryWithWaveRun(): ReturnType<typeof fixtureRegistry> {
   const registry = fixtureRegistry();
   registry.index.miniApps.push({ id: "wave-run", name: "Wave Run", order: 50, homeLogo: { kind: "emoji", emoji: "🌊" } });
@@ -53,7 +43,6 @@ export function fixtureRegistryWithWaveRun(): ReturnType<typeof fixtureRegistry>
   return registry;
 }
 
-/** The snapshot `fixtureMiniappsService().current()` resolves to, built synchronously for a pure rules spec. */
 export function fixtureRegistrySnapshot(): MiniAppRegistry {
   return toMiniAppRegistry(checkedRegistry.parse(fixtureRegistry()), 1, WEB_ORIGIN);
 }

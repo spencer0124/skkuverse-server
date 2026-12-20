@@ -15,13 +15,13 @@ audience: internal
 
 App config assembles one body, the same for every client. The values belong to their sources: the platform gates to the `app-platform-gates` dataset ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)), the one value it reads from MongoDB, so a raised floor is a push, not a deploy; and the origins and the owner of each first-party mini app and game origin to `src/infra/origins.ts`.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| `npm run data` | — | The minimum version, the update URL and the minimum OS per platform, pushed without a deploy | the `app-platform-gates` dataset, read by `AppConfigRepository.findPlatformGates` |
-| The first-party web origins | — | The origins allowed to talk to the native bridge, and the web app's origin | `BRIDGE_ORIGINS` and `WEB_ORIGIN` in `src/infra/origins.ts` |
-| The first-party mini app owners | — | Each first-party mini app origin and the mini app that owns it | `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN` in `src/infra/origins.ts` |
-| The first-party game owners | — | Each first-party game origin and the game that owns it | `GAME_ID_BY_FIRST_PARTY_ORIGIN` in `src/infra/origins.ts` |
-| skkuverse-app | — | Nothing; it reads the body at boot | `GET /app/config` |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| `npm run data` | The minimum version, the update URL and the minimum OS per platform, pushed without a deploy | the `app-platform-gates` dataset, read by `AppConfigRepository.findPlatformGates` |
+| The first-party web origins | The origins allowed to talk to the native bridge, and the web app's origin | `BRIDGE_ORIGINS` and `WEB_ORIGIN` in `src/infra/origins.ts` |
+| The first-party mini app owners | Each first-party mini app origin and the mini app that owns it | `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN` in `src/infra/origins.ts` |
+| The first-party game owners | Each first-party game origin and the game that owns it | `GAME_ID_BY_FIRST_PARTY_ORIGIN` in `src/infra/origins.ts` |
+| skkuverse-app | Nothing; it reads the body at boot | `GET /app/config` |
 
 ## Glossary
 

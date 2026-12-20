@@ -1,9 +1,3 @@
-/**
- * Builders for the documents the bus pollers write to bus_cache, typed by the
- * key map (src/bus/cache/bus-cache.document.ts), so a test seeds a shape the
- * cache can hold and states only the fields it checks. Lives under helpers/ so
- * jest does not collect it as a suite.
- */
 import type {
   HsscBusDoc,
   JongroArrivalBus,
@@ -51,7 +45,6 @@ export function jongroPositionDoc(extra: Partial<JongroBusPositionDoc> = {}): Jo
   };
 }
 
-/** A bus of an arrival row; the default is 종로07's 서울70사5537 two stops before ord 3, 3 minutes away. */
 export function jongroArrivalBus(extra: Partial<JongroArrivalBus> = {}): JongroArrivalBus {
   return {
     traTime: 185,
@@ -67,7 +60,6 @@ export function jongroArrivalBus(extra: Partial<JongroArrivalBus> = {}): JongroA
   };
 }
 
-/** What TOPIS sends for a bus slot it has no bus for. */
 export function noArrivalBus(extra: Partial<JongroArrivalBus> = {}): JongroArrivalBus {
   return jongroArrivalBus({ traTime: 0, sectOrd: 0, arrmsg: "", plainNo: " ", vehId: "0", rerideDiv: 0, rerideNum: 0, ...extra });
 }

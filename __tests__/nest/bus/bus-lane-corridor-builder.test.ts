@@ -1,16 +1,3 @@
-/**
- * scripts/build-bus-lane-corridor.js feeds the `bus-lane-corridor` dataset
- * (ADR 0013, D3): it rebuilds the centerline, its boundaries and the
- * probe routes' section ranges into a working file `npm run data -- pull`
- * wrote, in place, keeping the entry and exit points and the pull's revision,
- * so `push` sends the result. It writes nothing under src/, refuses a file the
- * tool did not write, and its probe and entry-exit checks read the same file.
- *
- * The script runs as a child process over a saved Overpass answer and a
- * directory of TOPIS answers (fixtures/bus-lane-corridor-builder/, synthetic:
- * a straight corridor 25.6 km long), so it fetches nothing. Its output passes
- * the server's own push checks.
- */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,14 +9,10 @@ import { corridorFixture } from "../../helpers/bus/bus-lane-corridor";
 const ROOT = path.join(__dirname, "../../..");
 const SCRIPT = path.join(ROOT, "scripts/build-bus-lane-corridor.js");
 const SOURCES = path.join(__dirname, "fixtures/bus-lane-corridor-builder");
-// WHY: the builder once rewrote a committed file in this folder; a run adds nothing to it.
 const LANE_DIR = path.join(ROOT, "src/bus/eta/lane");
 
 const PULLED = { dataset: "bus-lane-corridor", target: "dev", baseRevision: 3, pulledAt: "2026-10-20T03:00:00.000Z" };
 
-// Entry and exit points on the synthetic corridor (lng 127.0502, 37.52 to 37.29), on each carriageway's side, where
-// revision 1 puts them on the real one: about 1 km past 한남IC and at 신갈JC. Revision 1's own points lie 3 to 5 km
-// off this corridor, which the push refuses.
 const SYNTHETIC_ENTRY_EXIT = {
   southbound: { entry: { lat: 37.5115, lng: 127.05 }, exit: { lat: 37.2925, lng: 127.05 } },
   northbound: { entry: { lat: 37.2925, lng: 127.0504 }, exit: { lat: 37.5115, lng: 127.0504 } },
@@ -45,7 +28,6 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A working file as `pull` writes it, holding revision 1 of the corridor with entry and exit points on the synthetic one; returns its path. */
 function pulledWorkingFile(envelope: Record<string, unknown> = PULLED, data: unknown = { ...corridorFixture(), entryExit: SYNTHETIC_ENTRY_EXIT }): string {
   const file = path.join(dir, "bus-lane-corridor.json");
   fs.writeFileSync(file, `${JSON.stringify({ ...envelope, data }, null, 2)}\n`);
@@ -59,16 +41,13 @@ function runBuilder(args: string[]): { status: number | null; stdout: string; st
 
 const buildArgs = (file: string): string[] => ["--file", file, "--osm", path.join(SOURCES, "overpass.json"), "--topis-dir", SOURCES];
 
-describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
+describe("ADR 0013 D3: scripts/build-bus-lane-corridor.js on a pulled working file", () => {
   it("Rebuild from OSM: rewrites data.corridor and data.probeRoutes in place, keeping data.entryExit and the pull's revision", () => {
-    // Arrange
     const file = pulledWorkingFile();
     const laneFilesBefore = fs.readdirSync(LANE_DIR);
 
-    // Act
     const run = runBuilder(buildArgs(file));
 
-    // Assert
     expect(run).toMatchObject({ status: 0, stderr: "" });
     const written = JSON.parse(fs.readFileSync(file, "utf8"));
     expect(Object.keys(written)).toEqual(["dataset", "target", "baseRevision", "pulledAt", "data"]);
@@ -99,59 +78,47 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
   });
 
   it("--dry-run prints the summary and writes nothing", () => {
-    // Arrange
     const file = pulledWorkingFile();
     const before = fs.readFileSync(file, "utf8");
 
-    // Act
     const run = runBuilder([...buildArgs(file), "--dry-run"]);
 
-    // Assert
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("boundaries: 한남IC 0, 반포IC 2224");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
   it("refuses a file without the working-file wrapper, writing nothing", () => {
-    // Arrange
     const file = path.join(dir, "plain.json");
     fs.writeFileSync(file, JSON.stringify(corridorFixture()));
     const before = fs.readFileSync(file, "utf8");
 
-    // Act
     const run = runBuilder(buildArgs(file));
 
-    // Assert
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("is not a working file written by `pull`");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
   it("refuses a working file of another dataset, writing nothing", () => {
-    // Arrange
     const file = pulledWorkingFile({ ...PULLED, dataset: "skku-rest-days" }, { "09-25": "건학기념일" });
     const before = fs.readFileSync(file, "utf8");
 
-    // Act
     const run = runBuilder(buildArgs(file));
 
-    // Assert
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("holds skku-rest-days, not bus-lane-corridor");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
   it("refuses a file that does not exist, naming the pull that writes it", () => {
-    // Act
     const run = runBuilder(buildArgs(path.join(dir, "missing.json")));
 
-    // Assert
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("run `pull` first");
   });
 
   it("--check-probe projects the saved bus positions onto the working file's corridor", () => {
-    // Arrange
     const file = pulledWorkingFile();
     runBuilder(buildArgs(file));
     const positions = path.join(dir, "positions");
@@ -161,10 +128,8 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
       fs.writeFileSync(path.join(positions, `buspos-${routeId}.json`), JSON.stringify({ msgHeader: { headerCd: "0" }, msgBody: { itemList: items } }));
     }
 
-    // Act
     const run = runBuilder(["--file", file, "--topis-dir", SOURCES, "--check-probe", positions]);
 
-    // Assert
     expect(run).toMatchObject({ status: 0, stderr: "" });
     expect(run.stdout).toContain("8800 8800-1 sect 4 (반포IC → 양재IC) southbound 0 m off, along 5560 m");
     expect(run.stdout).toContain('{"inRange":1,"onCorridor":1,"maxDistanceM":0,"wrongSide":0}');

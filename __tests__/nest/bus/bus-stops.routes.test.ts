@@ -1,21 +1,3 @@
-/**
- * The routes that serve the stored `bus-stops` dataset, over main.ts's
- * pipeline with every repository faked and the clock fixed at 12:00 KST on
- * 2026-10-20:
- *
- * - Never read: `/bus/config`, its `hssc`, `campus` and `commute` groups,
- *   `/ui/home/transit` and `/ui/home/transitlist` answer 503
- *   BUS_STOPS_UNAVAILABLE with no Cache-Control, while `fasttrack` and the
- *   realtime routes serve. The Jongro groups' stations name their stops, so
- *   `/bus/config/jongro02`, `jongro07` and `jongro08` answer that 503 too.
- * - A push that replaces a commute stop's photo reaches `/bus/config` and
- *   `/bus/config/commute`, ETag included, once the dataset TTL has passed, and
- *   leaves `/bus/config/hssc`'s ETag as it was.
- *
- * Each test boots its own app over its own stores, so no dataset cache crosses
- * tests. A push lands within the TTL through Jest's fake system time, which
- * `createCachedLoader` reads; the clock reads it too.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusCacheModule } from "../../../src/bus/cache/bus-cache.module";
@@ -54,7 +36,6 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const transitLayoutFixture = require("../ui/fixtures/transit-layout.dataset.json") as Record<string, unknown>;
 
-// WHY: 12:00 KST on 2026-10-20, so the commute card is open and the answer does not depend on the day the suite runs.
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const CLOCK: Clock = { now: () => new Date(Date.now()) };
 const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;
@@ -125,15 +106,12 @@ describe("bus stops never read", () => {
   it.each(["/bus/config", "/bus/config/hssc", "/bus/config/campus", "/bus/config/commute", "/ui/home/transit", "/ui/home/transitlist"])(
     "Fresh replica, database down: answers %s with 503 BUS_STOPS_UNAVAILABLE and no Cache-Control",
     async (url) => {
-      // Arrange
       const stops = stopsHolding(null);
       stops.failWith = new Error("server selection timed out");
       const app = await boot(stops);
 
-      // Act
       const res = await request(app.getHttpServer()).get(url);
 
-      // Assert
       expect(res.status).toBe(503);
       expect(res.body).toEqual({ error: UNAVAILABLE });
       expect(res.headers["cache-control"]).toBeUndefined();
@@ -143,13 +121,10 @@ describe("bus stops never read", () => {
   it.each(["/bus/config/jongro02", "/bus/config/jongro07", "/bus/config/jongro08"])(
     "Jongro group from wave 4: answers %s with 503 BUS_STOPS_UNAVAILABLE and no Cache-Control",
     async (url) => {
-      // Arrange
       const app = await boot(stopsHolding(null));
 
-      // Act
       const res = await request(app.getHttpServer()).get(url);
 
-      // Assert
       expect(res.status).toBe(503);
       expect(res.body).toEqual({ error: UNAVAILABLE });
       expect(res.headers["cache-control"]).toBeUndefined();
@@ -159,25 +134,19 @@ describe("bus stops never read", () => {
   it.each(["/bus/config/fasttrack", "/bus/realtime/data/hssc", "/bus/realtime/data/jongro07"])(
     "Groups that read no stops: answers %s with 200 while no bus-stops is stored",
     async (url) => {
-      // Arrange
       const app = await boot(stopsHolding(null));
 
-      // Act
       const res = await request(app.getHttpServer()).get(url);
 
-      // Assert
       expect(res.status).toBe(200);
     },
   );
 
   it("answers 404 GROUP_NOT_FOUND for an unknown group, not 503", async () => {
-    // Arrange
     const app = await boot(stopsHolding(null));
 
-    // Act
     const res = await request(app.getHttpServer()).get("/bus/config/nope");
 
-    // Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("GROUP_NOT_FOUND");
   });
@@ -193,20 +162,17 @@ describe("a bus-stops push", () => {
   const photoOf = (group: { screen: { stops: Array<{ id: string; photoUrl?: string }> } }) => group.screen.stops.find((stop) => stop.id === "jeongja-exit3")?.photoUrl;
 
   it("Photo replaced: answers a revalidation of /bus/config and /bus/config/commute after the TTL with 200, the new photo and a new ETag", async () => {
-    // Arrange
     const stops = stopsHolding(busStopsFixture());
     const app = await boot(stops);
     const config = await request(app.getHttpServer()).get("/bus/config");
     const commute = await request(app.getHttpServer()).get("/bus/config/commute");
     stops.storeStops(withNewPhoto());
 
-    // Act
     const withinTtl = await request(app.getHttpServer()).get("/bus/config/commute").set("If-None-Match", commute.headers.etag);
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS);
     const configAfter = await request(app.getHttpServer()).get("/bus/config").set("If-None-Match", config.headers.etag);
     const commuteAfter = await request(app.getHttpServer()).get("/bus/config/commute").set("If-None-Match", commute.headers.etag);
 
-    // Assert
     expect(withinTtl.status).toBe(304);
     expect(configAfter.status).toBe(200);
     expect(configAfter.headers.etag).not.toBe(config.headers.etag);
@@ -217,17 +183,14 @@ describe("a bus-stops push", () => {
   });
 
   it("Unrelated group: keeps /bus/config/hssc's ETag after a push that changes a commute stop only", async () => {
-    // Arrange
     const stops = stopsHolding(busStopsFixture());
     const app = await boot(stops);
     const before = await request(app.getHttpServer()).get("/bus/config/hssc");
     stops.storeStops(withNewPhoto());
     jest.setSystemTime(NOW.getTime() + DATASET_CACHE_TTL_MS);
 
-    // Act
     const after = await request(app.getHttpServer()).get("/bus/config/hssc").set("If-None-Match", before.headers.etag);
 
-    // Assert
     expect(stops.stored?.revision).toBe(2);
     expect(after.status).toBe(304);
   });

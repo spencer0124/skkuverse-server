@@ -1,8 +1,3 @@
-/**
- * In-memory BusEtaProbeRepository: spans by `_id`, so a span recorded again
- * replaces itself as the real bulk replace does. `recordCalls` counts the
- * writes.
- */
 import type { BusLaneSpanDoc } from "../../../../src/bus/eta/probe/bus-eta-probe.document";
 import type { BusEtaProbeRepository } from "../../../../src/bus/eta/probe/bus-eta-probe.repository";
 import type { PublicOf } from "../public-of";

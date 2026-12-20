@@ -12,7 +12,6 @@ export interface PlaceAction {
   style?: "primary" | "secondary";
 }
 
-/** WHY: absolute instants, never "18:00": a window crossing midnight needs no date arithmetic. `endAt: null` is unannounced. */
 export interface OpeningWindow {
   startAt: Date;
   endAt: Date | null;
@@ -39,19 +38,14 @@ export interface PlaceDetailDoc {
   blocks: PlaceBlockDoc[];
 }
 
-// CONTRACT(scripts): scripts/lib/map-places-file.js builds places and scripts/lib/eventmap-db.js writes them.
-// SEE: docs/reference/event-places.md §2 for each field and who edits it.
 export interface MapPlaceDoc {
-  /** WHY: a human-authored slug, not an ObjectId: the ops sheet is keyed by it. */
   _id: string;
   layerSetId: string;
   campus: Campus;
-  /** WHY: an open string: next year's category is a Mongo edit, not a deploy. */
   category: string;
   location: OverlayGeometry;
   title: I18n;
   subtitle?: I18n | null;
-  /** WHY: empty means always open, and nothing else: a cancelled place is deleted, not flagged. */
   hours: OpeningWindow[];
   fields: Array<{ label: I18n; value: I18n }>;
   actions: PlaceAction[];
@@ -62,13 +56,10 @@ export interface MapPlaceDoc {
   updatedAt: Date;
 }
 
-// CONTRACT(scripts): scripts/lib/eventmap-db.js and scripts/eventmap-window.js write activations; ops edit them by hand.
 export interface ActivationDoc {
-  /** WHY: the layer set's id, so one activation per layer set. */
   _id: string;
   activeFrom: Date | null;
   activeUntil: Date | null;
-  /** WHY: the ops kill switch that needs no deploy; it is why activations live in Mongo, not the layer-set file. */
   enabled: boolean;
   updatedAt: Date;
 }
@@ -78,7 +69,6 @@ export type OverlayPlaceDoc = Pick<
   "_id" | "campus" | "category" | "location" | "title" | "subtitle" | "hours" | "fields" | "actions" | "order" | "facets" | "orderByOption"
 >;
 
-/** WHY: `detail` is read block by block and button by button, and the sheet reads no field or button, so those stay unknown. */
 export type SheetPlaceDoc = Pick<MapPlaceDoc, "_id" | "category" | "location" | "title" | "hours"> & {
   fields: unknown[];
   actions: unknown[];

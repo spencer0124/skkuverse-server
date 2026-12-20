@@ -5,7 +5,6 @@ export interface SubwayTopologyData {
   neighbors: Record<string, SubwayNeighbor>;
 }
 
-/** WHY: one revision of the stored topology joined to the code-held network, built once per revision. */
 export interface TopologySnapshot {
   revision: number;
   registry: SubwayRegistry;

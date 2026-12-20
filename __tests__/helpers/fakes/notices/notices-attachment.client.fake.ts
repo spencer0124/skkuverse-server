@@ -1,8 +1,3 @@
-/**
- * NoticesAttachmentClient with scripted answers: `sessionIds` hands out one PHPSESSID per session fetch (an
- * Error rejects it), `upstreams` one upstream per attachment fetch, in order, already translated as the real
- * client translates axios's answer (notices-attachment.client.spec.ts covers that). Every call is recorded.
- */
 import type { NoticesAttachmentClient } from "../../../../src/notices/attachment/notices-attachment.client";
 import type { AttachmentUpstream } from "../../../../src/notices/attachment/notices-attachment.types";
 import type { PublicOf } from "../public-of";

@@ -1,24 +1,3 @@
-/**
- * A type one feature takes from another comes from a file that declares
- * types (ADR 0010, D4): a type-only binding (`import type { … }`, or
- * `import { type X }`) whose specifier leaves its feature for another one
- * (`src/<a>/…` importing `src/<b>/…`) names a `.types`, `.document`,
- * `.schema` or `.wire` file. The feature's door, its `.module` and
- * `.service`, may be imported as a type too: a class injected by DI is
- * named by its own file. Shared folders (config, http, infra, scheduling,
- * shared) are not features. Specs are checked like sources.
- *
- * Type-only re-exports (`export type { X } from`), `export * from` and
- * `import("…").X` types count as type bindings too, and a folder import
- * (`"../../miniapps"`) names no type file.
- *
- * A value import across features is the ESLint feature boundary's
- * (eslint.config.js, `boundaries/feature/…`), which lets every type import
- * through; this rule says where those types come from.
- *
- * The rule is strict: no allowlist, and no list may hold an entry under src/
- * (scope-entries.test.ts).
- */
 import { importsOf, isSharedLayer, parseSource } from "../helpers/architecture/ast";
 import { parse } from "../helpers/architecture/names";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -27,13 +6,11 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 const RULE = "type-imports";
 const TYPE_SOURCE_ROLES = new Set(["types", "document", "schema", "wire", "service", "module"]);
 
-/** The feature a repo path (a file, or a module path without `.ts`) belongs to; undefined for a shared layer. */
 const featureOf = (target: string): string | undefined => {
   const top = /^src\/([^/.]+)(?:\/|$)/.exec(target)?.[1];
   return top === undefined || isSharedLayer(top) ? undefined : top;
 };
 
-/** `<file> → <target>: <names>` for each type-only binding taken from another feature's non-type file. */
 export function typeImportViolations(file: string, source: string): string[] {
   const own = featureOf(file);
   if (own === undefined || !file.endsWith(".ts")) return [];
@@ -50,7 +27,7 @@ export function typeImportViolations(file: string, source: string): string[] {
   return [...byTarget].map(([target, names]) => `${file} → ${target}: ${names.join(", ")}`);
 }
 
-describe("type import rule applies as specified", () => {
+describe("ADR 0010 D4: type import rule applies as specified", () => {
   const file = "src/ui/home/ui-home.mapper.ts";
 
   it.each([
@@ -63,7 +40,6 @@ describe("type import rule applies as specified", () => {
     ["a value import, the feature boundary's to judge", 'import { helper } from "../../bus/bus-config/bus-config.data";'],
     ["a package", 'import type { Filter } from "mongodb";'],
   ])("passes a type import from %s", (_case, source) => {
-    // Act & Assert
     expect(typeImportViolations(file, source)).toEqual([]);
   });
 
@@ -78,27 +54,22 @@ describe("type import rule applies as specified", () => {
     ["an import type", 'type L = import("../../miniapps/types").MiniAppLogo;', "src/miniapps/types: MiniAppLogo"],
     ["a folder import", 'import type { X } from "../../miniapps";', "src/miniapps: X"],
   ])("fails %s", (_case, source, label) => {
-    // Act & Assert
     expect(typeImportViolations(file, source)).toEqual([`${file} → ${label}`]);
   });
 
   it("checks specs too, and no file outside a feature", () => {
-    // Arrange
     const source = 'import type { MiniAppLogo } from "../../miniapps/types";';
 
-    // Act & Assert
     expect(typeImportViolations("src/ui/home/ui-home.mapper.spec.ts", source)).toHaveLength(1);
     expect(typeImportViolations("src/infra/x/y.ts", source)).toEqual([]);
     expect(typeImportViolations("scripts/x/y.ts", source)).toEqual([]);
   });
 });
 
-describe("src/ type imports across features", () => {
+describe("ADR 0010 D4: src/ type imports across features", () => {
   it("come from a type file, or the feature's service or module", () => {
-    // Arrange
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
-    // Act & Assert
     expectAllowlisted(RULE, files.flatMap((f) => typeImportViolations(f, readSource(f))));
   });
 });

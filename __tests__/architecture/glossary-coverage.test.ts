@@ -1,25 +1,6 @@
-/**
- * A module doc's glossary, context and flowchart cannot drift from the code
- * (ADR 0010, D14). For each feature module:
- *
- *   - each Quirk tag cell of the Context table holds backticked systems or —;
- *   - every brand declared under `src/<m>/` (`Brand<…, "X">`) is in a Term cell;
- *   - every collection in `config.<m>.collections` (src/infra/config.ts) and
- *     every route of the module's controllers, `<METHOD> <path>`, is in the
- *     flowchart;
- *   - the backticked identifiers of the Not column are exactly the names of the
- *     ESLint block `glossary/<m>`, which bans them in `src/<m>/**`;
- *   - a Term cell that names its code, `term (`Name`)`, says the term in the
- *     name: each word of the term opens a word of the name (`scroll card`
- *     and `ScrollCards`), so the glossary cannot make a mismatch official.
- *
- * And no module keeps its glossary in .claude/rules/naming.md. The template is
- * not a module, so it is not checked here.
- */
 import type { Linter } from "eslint";
 import ts from "typescript";
 import {
-  CONTEXT_HEADER,
   GLOSSARY_HEADER,
   NONE_CELL,
   codeSpans,
@@ -40,11 +21,9 @@ const ESLINT_CONFIG: Linter.Config[] = require("../../eslint.config.js");
 const CONFIG_FILE = "src/infra/config.ts";
 const NAMING_FILE = ".claude/rules/naming.md";
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-const QUIRK_CELL = /^`[a-z][a-z0-9-]*`(?:,\s*`[a-z][a-z0-9-]*`)*$/;
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)];
 
-/** The brand names a source declares: `X` of each `Brand<…, "X">`. */
 export function brandNames(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const names: string[] = [];
@@ -66,7 +45,6 @@ function objectProperty(object: ts.ObjectLiteralExpression | undefined, name: st
   return found && ts.isPropertyAssignment(found) && ts.isObjectLiteralExpression(found.initializer) ? found.initializer : undefined;
 }
 
-/** The values of `config.<module>.collections`; `process.env.X || "name"` gives its default. A value that is neither throws. */
 export function configCollections(source: string, module: string): string[] {
   const sf = ts.createSourceFile(CONFIG_FILE, source, ts.ScriptTarget.Latest, true);
   const config = sf.statements
@@ -123,11 +101,9 @@ export interface GlossaryInput {
   config: readonly Linter.Config[];
 }
 
-/** `<module>: <gap>` for each malformed Quirk tag cell, and each brand, collection, route or Not name the doc and the code disagree on. */
 export function glossaryViolations(input: GlossaryInput): string[] {
   const { module } = input;
   const doc = parseDoc(input.doc ?? "");
-  const quirkCells = doc.tables.filter((t) => t.header === CONTEXT_HEADER).flatMap((t) => columnCells(t, "Quirk tag"));
   const glossary = doc.tables.filter((t) => t.header === GLOSSARY_HEADER);
   const terms = new Set(glossary.flatMap((t) => columnCells(t, "Term")).flatMap(codeSpans));
   const notNames = unique(
@@ -139,9 +115,6 @@ export function glossaryViolations(input: GlossaryInput): string[] {
   );
   const diagram = mermaidText(doc);
   return [
-    ...quirkCells
-      .filter((cell) => cell !== NONE_CELL && !QUIRK_CELL.test(cell))
-      .map((cell) => `${module}: Quirk tag ${JSON.stringify(cell)} is neither backticked systems nor ${NONE_CELL}`),
     ...unique(input.brands).filter((brand) => !terms.has(brand)).map((brand) => `${module}: brand ${brand} has no Term cell`),
     ...unique(input.collections)
       .filter((c) => !namesWord(diagram, c))
@@ -157,7 +130,6 @@ export function glossaryViolations(input: GlossaryInput): string[] {
 
 const TERM_WITH_NAME = /^(.+?)\s*\(`([A-Za-z_$][\w$]*)`\)$/;
 
-/** The lower-case words of a term or a code name: `layer set`, `ScrollCards` → scroll, cards; `skkuId` → skku, id. */
 export function wordsOf(text: string): string[] {
   return text
     .replace(/`/g, "")
@@ -168,7 +140,6 @@ export function wordsOf(text: string): string[] {
     .map((word) => word.toLowerCase());
 }
 
-/** A Term cell `term (`Name`)` whose name lacks a word of its term, as `term (Name)`; other cells pass. */
 export function termNameMismatch(cell: string): string | null {
   const match = TERM_WITH_NAME.exec(cell.trim());
   if (!match) return null;
@@ -178,7 +149,6 @@ export function termNameMismatch(cell: string): string | null {
   return isSaid ? null : `${term.trim()} (${name})`;
 }
 
-/** A `### <module>` heading in naming.md is a module glossary left behind. */
 export function namingGlossaryViolations(naming: string, modules: readonly string[]): string[] {
   return parseDoc(naming)
     .headings.filter((h) => h.level === 3 && modules.includes(h.text.replace(/`/g, "").trim().toLowerCase()))
@@ -203,10 +173,10 @@ function realGlossaryInput(module: string, files: readonly string[]): GlossaryIn
 const DOC = [
   "## Context",
   "",
-  "| System | Quirk tag | Gives | Enters at |",
-  "| --- | --- | --- | --- |",
-  "| HSSC | `hssc` | Bus positions | `HsscClient` |",
-  "| MongoDB | — | Storage | `BusRepository` |",
+  "| System | Gives | Enters at |",
+  "| --- | --- | --- |",
+  "| HSSC | Bus positions | `HsscClient` |",
+  "| MongoDB | Storage | `BusRepository` |",
   "",
   "## Glossary",
   "",
@@ -235,49 +205,30 @@ const INPUT: GlossaryInput = {
   config: [{ name: "boundaries/get-client", files: ["src/**/*.ts"] }, BLOCK],
 };
 
-describe("glossary-coverage rule applies as specified", () => {
+describe("ADR 0010 D14: glossary-coverage rule applies as specified", () => {
   it("passes a doc that names every brand, collection and route, with a matching id-denylist", () => {
-    // Act
     const violations = glossaryViolations(INPUT);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 
-  it("wants — in a Quirk tag cell with no quirk", () => {
-    // Arrange
-    const doc = DOC.replace("| MongoDB | — |", "| MongoDB | none |");
-
-    // Act
-    const violations = glossaryViolations({ ...INPUT, doc });
-
-    // Assert
-    expect(violations).toEqual(['bus: Quirk tag "none" is neither backticked systems nor —']);
-  });
-
   it("names a brand that no Term cell has", () => {
-    // Act
     const violations = glossaryViolations({ ...INPUT, brands: ["StationId", "RouteId"] });
 
-    // Assert
     expect(violations).toEqual(["bus: brand RouteId has no Term cell"]);
   });
 
   it("names a collection the flowchart lacks, matched on word boundaries", () => {
-    // Act
     const violations = glossaryViolations({ ...INPUT, collections: ["bus_cache", "stations"] });
 
-    // Assert
     expect(violations).toEqual(["bus: collection stations is not in the flowchart"]);
     expect(namesWord('raw[("buildings_raw")]', "buildings")).toBe(false);
     expect(namesWord('raw[("buildings_raw")] --> b[("buildings")]', "buildings")).toBe(true);
   });
 
   it("names a route the flowchart lacks, and does not read a longer path as a shorter one", () => {
-    // Act
     const violations = glossaryViolations({ ...INPUT, routes: ["GET /bus/hssc/:stationId", "GET /bus/nearby", "GET /bus/hssc"] });
 
-    // Assert
     expect(violations).toEqual(["bus: route GET /bus/nearby is not in the flowchart", "bus: route GET /bus/hssc is not in the flowchart"]);
     expect(namesRoute('r["GET /health/ready"]', "GET /health")).toBe(false);
     expect(namesRoute('r["GET /health/ready"] --> l["GET /health"]', "GET /health")).toBe(true);
@@ -288,25 +239,20 @@ describe("glossary-coverage rule applies as specified", () => {
     ["a Not name missing from the block", "error", ["stopId"], ["bus: Not name term is missing from eslint glossary/bus"]],
     ["a block that only warns", "warn", ["stopId", "term"], ['bus: eslint glossary/bus id-denylist is not "error"']],
   ])("names %s", (_name, severity, names, expected) => {
-    // Arrange
     const denylist: Linter.RuleEntry = [severity, ...names];
     const config = [{ ...BLOCK, rules: { "id-denylist": denylist } }];
 
-    // Act
     const violations = glossaryViolations({ ...INPUT, config });
 
-    // Assert
     expect(violations).toEqual(expected);
   });
 
   it("wants exactly one glossary block, over the module's own files", () => {
-    // Act
     const none = glossaryViolations({ ...INPUT, config: [] });
     const two = glossaryViolations({ ...INPUT, config: [BLOCK, BLOCK] });
     const elsewhere = glossaryViolations({ ...INPUT, config: [{ ...BLOCK, files: ["src/**/*.ts"] }] });
     const nothingBanned = glossaryViolations({ ...INPUT, doc: DOC.replace("`stopId`, a bare id", "a bare id").replace(", `term`", ""), config: [] });
 
-    // Assert
     expect(none).toEqual(["bus: 0 eslint glossary/bus blocks, expected one"]);
     expect(two).toEqual(["bus: 2 eslint glossary/bus blocks, expected one"]);
     expect(elsewhere).toEqual(['bus: eslint glossary/bus files is ["src/**/*.ts"], expected ["src/bus/**/*.ts"]']);
@@ -314,7 +260,6 @@ describe("glossary-coverage rule applies as specified", () => {
   });
 
   it("finds brands in Brand<…, \"X\">, and collections with their env default", () => {
-    // Arrange
     const source = [
       'export type SkkuId = Brand<number, "SkkuId">;',
       "export type Plain = Brand<number, Name>;",
@@ -327,7 +272,6 @@ describe("glossary-coverage rule applies as specified", () => {
       "};",
     ].join("\n");
 
-    // Act & Assert
     expect(brandNames("src/x/x.types.ts", source)).toEqual(["SkkuId"]);
     expect(configCollections(config, "ad")).toEqual(["ads", "ad_events"]);
     expect(configCollections(config, "health")).toEqual([]);
@@ -346,50 +290,39 @@ describe("glossary-coverage rule applies as specified", () => {
     ["sheet (`PlaceDetail`)", "sheet (PlaceDetail)"],
     ["chip group (`MapChipSpec`)", "chip group (MapChipSpec)"],
   ])("reads the term cell %j as a mismatch: %j", (cell, mismatch) => {
-    // Act & Assert
     expect(termNameMismatch(cell)).toBe(mismatch);
   });
 
   it("names a term its code name does not say", () => {
-    // Arrange
     const doc = DOC.replace("| route | One bus line |", "| route (`BusLine`) | One bus line |");
 
-    // Act
     const violations = glossaryViolations({ ...INPUT, doc });
 
-    // Assert
     expect(violations).toEqual(["bus: term route (BusLine) is not said in its code name"]);
   });
 
   it("fails a module glossary left in naming.md, and keeps the shared one", () => {
-    // Arrange
     const naming = "## Glossary\n\n### Every module\n\n| Term | Meaning | Not |\n\n### building\n\n| Term | Meaning | Not |\n";
 
-    // Act
     const violations = namingGlossaryViolations(naming, ["ad", "building"]);
 
-    // Assert
     expect(violations).toEqual([".claude/rules/naming.md: ### building"]);
   });
 });
 
-describe("module glossaries", () => {
+describe("ADR 0010 D14: module glossaries", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 
   it.each(modules)("of %s name every brand, collection and route, and match its id-denylist", (module) => {
-    // Act
     const violations = glossaryViolations(realGlossaryInput(module, files));
 
-    // Assert
     expect(violations).toEqual([]);
   });
 
   it("live only in the module docs, not in .claude/rules/naming.md", () => {
-    // Act
     const violations = namingGlossaryViolations(readSource(NAMING_FILE), modules);
 
-    // Assert
     expect(violations).toEqual([]);
   });
 });

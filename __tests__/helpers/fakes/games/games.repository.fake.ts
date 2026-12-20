@@ -1,11 +1,3 @@
-/**
- * In-memory GamesRepository: the content database's `games` dataset. The read reads as the real one does (pinned
- * in src/games/games.repository.spec.ts): the revision and data only, parsed with the same schema, so a missing or
- * invalid document reads as `null`. `storeGames` stores data unchecked at the next revision, as `npm run data`
- * would without its checks, so a test can seed an invalid one; `seededWith(data)` builds a fake holding it as
- * revision 1. `failWith` makes the next reads reject, as a database error would, wrapped in GamesRegistryReadError
- * as the real read wraps it; `readCount` counts the reads that reached the store.
- */
 import type { StoredGames } from "../../../../src/games/games.document";
 import { GamesRegistryReadError } from "../../../../src/games/games.error";
 import type { GamesRepository } from "../../../../src/games/games.repository";
@@ -23,7 +15,6 @@ export class FakeGamesRepository implements PublicOf<GamesRepository> {
     return repository;
   }
 
-  /** Stores `data` as the next revision of `games`, unchecked, and returns that revision. */
   storeGames(data: unknown): number {
     const revision = typeof this.stored?.revision === "number" ? this.stored.revision + 1 : 1;
     this.stored = { revision, data: structuredClone(data) };

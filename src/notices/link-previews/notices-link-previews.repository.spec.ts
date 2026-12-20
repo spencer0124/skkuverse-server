@@ -1,8 +1,3 @@
-/**
- * NoticesLinkPreviewsRepository: the `link_previews` documents the crawler writes, read by their URL keys. What it
- * guards: one `find` on `_id` in the asked URLs with status `ok`, only the key, the status and the two texts, within the hot-read bound,
- * which FakeNoticesLinkPreviewsRepository follows; a document that does not parse is left out and logged by its key.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 
@@ -33,10 +28,8 @@ beforeEach(() => {
 
 describe("NoticesLinkPreviewsRepository.listLinkPreviews", () => {
   it("reads the ok previews of the asked URLs in one find, with only the fields the detail uses", async () => {
-    // Act
     const previews = await repository.listLinkPreviews(["https://a.example/x", "https://b.example/x"]);
 
-    // Assert
     expect(previews).toEqual([PREVIEW]);
     expect(find).toHaveBeenCalledTimes(1);
     expect(find.mock.calls[0]).toEqual([
@@ -46,13 +39,10 @@ describe("NoticesLinkPreviewsRepository.listLinkPreviews", () => {
   });
 
   it("leaves out and logs a document that does not parse, and keeps the rest", async () => {
-    // Arrange
     toArray.mockResolvedValue([PREVIEW, { _id: "https://b.example/x", title: "B" }, { _id: "https://c.example/x", status: "ok", title: 7 }]);
 
-    // Act
     const previews = await repository.listLinkPreviews(["https://a.example/x"]);
 
-    // Assert
     expect(previews).toEqual([PREVIEW]);
     expect(mockLogger.warn).toHaveBeenCalledWith(
       { event: "notices.link_previews.invalid", count: 2, invalid: ["https://b.example/x: status", "https://c.example/x: title"] },
@@ -61,10 +51,8 @@ describe("NoticesLinkPreviewsRepository.listLinkPreviews", () => {
   });
 
   it("lets a failed read reach the caller", async () => {
-    // Arrange
     toArray.mockRejectedValue(new Error("mongo down"));
 
-    // Act & Assert
     await expect(repository.listLinkPreviews(["https://a.example/x"])).rejects.toThrow("mongo down");
   });
 });

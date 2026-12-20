@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Build the 경부고속도로 bus-lane corridor of the `bus-lane-corridor` dataset
- * (ADR 0013, D2 and D3): the centerline with its named boundaries, and
+ * Build the 경부고속도로 bus-lane corridor of the `bus-lane-corridor` dataset:
+ * the centerline with its named boundaries, and
  * each probe route's `sectOrd` ranges. It rewrites `data.corridor` and
  * `data.probeRoutes` of a working file `npm run data -- pull` wrote, in place,
  * keeping `data.entryExit` and the pulled revision, and writes nothing under
- * src/. The lane hours and strategies are code (src/bus/eta/lane/).
+ * src/.
  *
  * The result reaches the server only through a push, which runs the server's
- * own corridor checks (docs/how-to/edit-runtime-data.md):
+ * own corridor checks:
  *
  *   npm run data -- pull bus-lane-corridor
  *   node scripts/build-bus-lane-corridor.js
@@ -67,11 +67,8 @@ const ON_CORRIDOR_M = 60;
 const STATION_SIDE_TOLERANCE_M = 400;
 const VIA_POINT_MAX_M = 150;
 
-// The corridor ends at 신갈JC where the southbound exit to 영동고속도로 leaves 경부 (OSM node 436210017,
-// exits 45A/45B); the 한남IC end is where the named 경부 carriageways begin, at the south end of 한남대교.
 const SOUTH_END_NODE = 436210017;
 
-// OSM node ids per boundary, averaged after projection. 한남IC and 신갈JC are the corridor ends.
 const BOUNDARY_NODES = [
   ["반포IC", [2244637670, 11073569991]],
   ["서초IC", [732030777, 732030799, 732030981, 11091065444]],
@@ -88,7 +85,6 @@ const PROBE_ROUTES = [
   { routeId: "228000175", name: "5005" },
 ];
 
-// TOPIS timing points (`stNm` without "(미정차)") that lie on the corridor.
 const CORRIDOR_STATIONS = new Set([
   "한남IC", "반포IC", "서초IC", "양재IC", "청계산입구역", "서울진입", "성남진입",
   "금토JC", "판교IC", "서울TG", "금곡", "죽전", "신갈JC",
@@ -138,7 +134,6 @@ function cumulative(points) {
   return along;
 }
 
-/** The nearest point of a polyline to `p`: its distance in meters, its along-distance and the point itself. */
 function project(points, along, p) {
   const q = toXY(p);
   let best = { distanceM: Infinity, alongM: 0, point: points[0] };
@@ -158,7 +153,6 @@ function project(points, along, p) {
   return best;
 }
 
-/** Points every `stepM` along a polyline, its last point included. */
 function resample(points, stepM) {
   const along = cumulative(points);
   const total = along[along.length - 1];
@@ -178,7 +172,6 @@ function resample(points, stepM) {
 
 const keyOf = (p) => `${p.lat},${p.lon}`;
 
-/** One carriageway: from the way that starts furthest along `isFirst`, follow same-direction ways end to start. */
 function chain(ways, isFirst) {
   const byStart = new Map();
   for (const way of ways) {
@@ -246,7 +239,7 @@ function buildBoundaries(osm, centerline) {
 
 async function topisJson(fn, routeId) {
   const key = requireEnv("SEOUL_BUS_SERVICE_KEY");
-  // QUIRK(TOPIS): the stored key is already URL-encoded; encoding it again breaks it.
+  // TOPIS: the stored key is already URL-encoded; encoding it again breaks it.
   const res = await fetch(`${TOPIS_URL}/${fn}?serviceKey=${key}&busRouteId=${routeId}&resultType=json`, {
     signal: AbortSignal.timeout(15000),
   });
@@ -263,7 +256,6 @@ async function readOrFetch(dir, prefix, fn, routeId) {
 
 const stationName = (item) => item.stNm.replace(/\(미정차\)$/, "");
 
-/** Each direction's section range: from the section that reaches its first corridor station to the one that leaves its last. */
 function sectionRanges(items) {
   const runs = [];
   for (const item of items) {
@@ -309,7 +301,6 @@ async function readOsm(args) {
   return JSON.parse(text);
 }
 
-/** The pulled working file at `file`; throws naming what is wrong with it, so nothing is fetched or written. */
 function readCorridorFile(file) {
   const working = readWorkingFile(file);
   if (working.dataset !== DATASET) throw new Error(`${file} holds ${working.dataset}, not ${DATASET}`);
@@ -354,7 +345,6 @@ async function checkProbe(lane, source) {
       totals.inRange++;
       const p = project(centerline, along, { lat: Number(bus.gpsY), lng: Number(bus.gpsX) });
       const on = p.distanceM <= ON_CORRIDOR_M;
-      // A bus past station N toward N+1: southbound its along lies after N's boundary and before N+1's; northbound the reverse.
       const behind = alongOf.get(nameByOrd.get(sectOrd));
       const ahead = alongOf.get(nameByOrd.get(sectOrd + 1));
       const sign = direction === "southbound" ? 1 : -1;
@@ -377,7 +367,6 @@ async function checkProbe(lane, source) {
   if (totals.wrongSide > 0) process.exitCode = 1;
 }
 
-// Inside the 2 calls each, the stops of 인자셔틀 (the bus-stops dataset's hssc-bus-lot, nsc-n-center, nsc-opposite and hssc-600th).
 const CHECK_TRIPS = {
   southbound: { start: { lat: 37.587367, lng: 126.993643 }, goal: { lat: 37.292298, lng: 126.975057 } },
   northbound: { start: { lat: 37.292536, lng: 126.975077 }, goal: { lat: 37.587258, lng: 126.993904 } },

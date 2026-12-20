@@ -1,11 +1,3 @@
-/**
- * In-memory BusRegistryRepository: one document per route id, kept as the
- * real writes keep them (insertRoute never overwrites, updateStations sets
- * only where the stored version is the one read, updateServiceHours sets the
- * hours beside the stations; all pinned in bus-registry.repository.spec.ts).
- * Reads return a copy. `failWith` makes every call reject. `readRouteIds`
- * records the route id of every read, `serviceHoursWrites` counts hour writes.
- */
 import type { JongroRouteDocument, StationServiceHours } from "../../../../src/bus/registry/bus-registry.document";
 import type { BusRegistryRepository } from "../../../../src/bus/registry/bus-registry.repository";
 import type { PublicOf } from "../public-of";

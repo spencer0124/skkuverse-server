@@ -1,6 +1,5 @@
 import type { NoticeDoc } from "../notices.document";
 
-// QUIRK(atlas): the `$regexFind` of a find projection answers `{ match, idx, captures }`, or null for no match and for a body that is null or absent.
 export interface FirstImageMatch {
   captures: string[];
 }

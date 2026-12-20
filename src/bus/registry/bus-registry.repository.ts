@@ -12,19 +12,16 @@ const ROUTE_PROJECTION = { stations: 1, turnaroundTopisId: 1, stationsVersion: 1
 
 @Injectable()
 export class BusRegistryRepository {
-  // WHY: $setOnInsert on the route id, so a bootstrap never overwrites a list another writer stored first.
   async insertRoute({ _id, ...route }: JongroRouteDocument): Promise<boolean> {
     const result = await this.routes().updateOne({ _id }, { $setOnInsert: route }, { upsert: true });
     return result.upsertedCount === 1;
   }
 
-  // WHY: parsed, since the how-to has an operator write this document by hand.
   async findRoute(routeId: string): Promise<JongroRouteDocument | null> {
     const doc = await this.routes().findOne({ _id: routeId }, { projection: ROUTE_PROJECTION, maxTimeMS: HOT_READ_MAX_TIME_MS });
     return doc === null ? null : jongroRouteDocument.parse(doc);
   }
 
-  // WHY: guarded by the version the caller read, so two writers never clobber each other.
   async updateStations(routeId: string, fromVersion: string, route: StoredRoute): Promise<boolean> {
     const result = await this.routes().updateOne({ _id: routeId, stationsVersion: fromVersion }, { $set: route });
     return result.matchedCount === 1;
@@ -35,7 +32,6 @@ export class BusRegistryRepository {
     return doc === null ? [] : (jongroRouteServiceHours.parse(doc).serviceHours ?? []);
   }
 
-  // WHY: one writer, the poller, so no version guard; the stations and their version stay as stored.
   async updateServiceHours(routeId: string, serviceHours: readonly StationServiceHours[]): Promise<void> {
     await this.routes().updateOne({ _id: routeId }, { $set: { serviceHours: [...serviceHours] } });
   }

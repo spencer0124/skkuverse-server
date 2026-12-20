@@ -1,12 +1,3 @@
-/**
- * MiniappsManifestPoller registers one poller per first-party origin of
- * src/infra/origins.ts, named `miniapp-manifest-<hostname>`, every four
- * minutes, so one mini app's origin down marks only its own poller failing
- * (ADR 0012, D1). A tick is that origin's refresh and rejects with
- * it. The registry is a `registerPoller` spy (ADR 0011 D2) and the service a
- * stub; whether a process runs its pollers (ROLE) is the registry's. A game
- * origin serves no mini-app manifest, so none of its hosts is polled.
- */
 import { FIRST_PARTY_MINIAPP_ORIGINS, GAME_ID_BY_FIRST_PARTY_ORIGIN } from "../../infra/origins";
 import type { PollerRegistryService } from "../../scheduling/poller-registry.service";
 import { MiniappsManifestPoller } from "./miniapps-manifest.poller";
@@ -21,12 +12,10 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("MiniappsManifestPoller.onModuleInit", () => {
+describe("ADR 0011 D2, ADR 0012 D1: MiniappsManifestPoller.onModuleInit", () => {
   it("registers one four-minute poller per first-party origin, named after its host", () => {
-    // Act
     new MiniappsManifestPoller(registry, manifests).onModuleInit();
 
-    // Assert
     expect(registerPoller.mock.calls.map(([, intervalMs, name]) => [intervalMs, name])).toEqual([
       [240_000, "miniapp-manifest-eskara.miniapp.skkuverse.com"],
       [240_000, "miniapp-manifest-mukja.mini.skkuverse.com"],
@@ -38,36 +27,29 @@ describe("MiniappsManifestPoller.onModuleInit", () => {
   });
 
   it("ticks refresh their own origin and reject with it", async () => {
-    // Arrange
     const failure = new Error("manifest 503 from https://mukja.mini.skkuverse.com");
     refresh.mockRejectedValue(failure);
     new MiniappsManifestPoller(registry, manifests).onModuleInit();
     const tick = registerPoller.mock.calls[1]![0];
 
-    // Act & Assert
     await expect(Promise.resolve(tick())).rejects.toBe(failure);
     expect(refresh.mock.calls).toEqual([[FIRST_PARTY_MINIAPP_ORIGINS[1]]]);
   });
 
   it("ticks resolve when the refresh does", async () => {
-    // Arrange
     refresh.mockResolvedValue(undefined);
     new MiniappsManifestPoller(registry, manifests).onModuleInit();
     const tick = registerPoller.mock.calls[5]![0];
 
-    // Act & Assert
     await expect(Promise.resolve(tick())).resolves.toBeUndefined();
     expect(refresh.mock.calls).toEqual([["https://timetable.mini.skkuverse.com"]]);
   });
 
   it("registers no poller for a first-party game origin", () => {
-    // Arrange
     const gameHosts = Object.keys(GAME_ID_BY_FIRST_PARTY_ORIGIN).map((origin) => new URL(origin).hostname);
 
-    // Act
     new MiniappsManifestPoller(registry, manifests).onModuleInit();
 
-    // Assert
     const names = registerPoller.mock.calls.map(([, , name]) => name);
     expect(names.filter((name) => gameHosts.some((host) => name.endsWith(host)))).toEqual([]);
   });

@@ -1,15 +1,3 @@
-/**
- * isDrawableGeometry, the structural check a stored geometry passes before it
- * is served or parsed (building.schema.ts, the map overlay reads). What it
- * guards: only an object whose `type` is exactly Point, LineString or Polygon
- * passes; a position is an array of at least two finite numbers, so an
- * altitude rides along and a numeric string, NaN or Infinity does not; a line
- * needs two positions; a polygon needs at least one ring, and every ring,
- * holes included, needs four positions, the minimum that closes a triangle.
- * Anything else answers false instead of throwing.
- *
- * Every position is [lng, lat], GeoJSON order, around NSC.
- */
 import { isDrawableGeometry } from "./geojson.util";
 
 const A = [126.97, 37.29];
@@ -32,7 +20,6 @@ describe("isDrawableGeometry accepts", () => {
     ["a Polygon with a hole of four positions", { type: "Polygon", coordinates: [TRIANGLE, HOLE] }],
     ["a geometry with keys it does not read", { type: "Point", coordinates: A, bbox: [0, 0, 1, 1] }],
   ])("%s", (_case, geometry) => {
-    // Act & Assert
     expect(isDrawableGeometry(geometry)).toBe(true);
   });
 });
@@ -49,7 +36,6 @@ describe("isDrawableGeometry rejects a value that is not a geometry object", () 
     ["a type it does not draw", { type: "MultiPoint", coordinates: [A, B] }],
     ["a Point without coordinates", { type: "Point" }],
   ])("%s", (_case, value) => {
-    // Act & Assert
     expect(isDrawableGeometry(value)).toBe(false);
   });
 });
@@ -65,7 +51,6 @@ describe("isDrawableGeometry rejects a Point whose position is not two finite nu
     ["an array-like object", { 0: 126.97, 1: 37.29, length: 2 }],
     ["a nested position", [A]],
   ])("%s", (_case, coordinates) => {
-    // Act & Assert
     expect(isDrawableGeometry({ type: "Point", coordinates })).toBe(false);
   });
 });
@@ -78,7 +63,6 @@ describe("isDrawableGeometry rejects a LineString", () => {
     ["whose coordinates are a single position", A],
     ["whose coordinates are [null]", [null]],
   ])("%s", (_case, coordinates) => {
-    // Act & Assert
     expect(isDrawableGeometry({ type: "LineString", coordinates })).toBe(false);
   });
 });
@@ -92,7 +76,6 @@ describe("isDrawableGeometry rejects a Polygon", () => {
     ["whose coordinates are one ring, a level too shallow", TRIANGLE],
     ["whose coordinates are [null]", [null]],
   ])("%s", (_case, coordinates) => {
-    // Act & Assert
     expect(isDrawableGeometry({ type: "Polygon", coordinates })).toBe(false);
   });
 });

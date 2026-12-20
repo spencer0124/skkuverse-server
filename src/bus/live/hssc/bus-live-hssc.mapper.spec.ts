@@ -1,8 +1,3 @@
-/**
- * The HSSC line in the live shape (ADR 0019, D2, D5, D6, D8): one vehicle per fresh bus with no plate, occupancy, seats
- * or low-floor flag the feed never gives, and no last-bus flag, which is the call's (ADR 0022, D2), a position from its latest stop event checked when the poller wrote, each stop
- * a station named by its stop id with no pole number, running while a bus is fresh, and no data without one.
- */
 import type { HsscEta } from "../../realtime/hssc-eta/bus-realtime-hssc-eta.types";
 import { toLiveHsscGroup } from "./bus-live-hssc.mapper";
 import type { HsscLiveBus } from "./bus-live-hssc.types";
@@ -21,11 +16,9 @@ const bus: HsscLiveBus = {
 const eta = (stopsAway: number, arrivesAt: string): HsscEta => ({ status: "enRoute", vehicleId: "32149", stopsAway, observedAt: at("2026-10-20T00:59:00Z"), arrivesAt: at(arrivesAt) });
 
 describe("toLiveHsscGroup", () => {
-  it("serves each fresh bus once and each stop with its estimates", () => {
-    // Act
+  it("ADR 0019 D6, ADR 0022 D3: serves each fresh bus once and each stop with its estimates", () => {
     const group = toLiveHsscGroup({ stations: [{ stationIndex: 8, stopId: "hssc-skku-junction", etas: [eta(1, "2026-10-20T01:01:52Z")] }], buses: [bus], checkedAt: CHECKED_AT });
 
-    // Assert
     expect(group).toEqual({
       groupId: "hssc",
       stationsVersion: null,
@@ -79,22 +72,17 @@ describe("toLiveHsscGroup", () => {
     });
   });
 
-  it("lists at most two arrivals at a station", () => {
-    // Arrange
+  it("ADR 0019 D9: lists at most two arrivals at a station", () => {
     const etas = [eta(1, "2026-10-20T01:01:00Z"), eta(3, "2026-10-20T01:04:00Z"), eta(6, "2026-10-20T01:09:00Z")];
 
-    // Act
     const group = toLiveHsscGroup({ stations: [{ stationIndex: 8, stopId: "hssc-skku-junction", etas }], buses: [bus], checkedAt: CHECKED_AT });
 
-    // Assert
     expect(group.stations[0]!.arrivals.map(({ stopsAway }) => stopsAway)).toEqual([1, 3]);
   });
 
-  it("serves no data when no bus is fresh, and no write instant before the poller wrote", () => {
-    // Act
+  it("ADR 0019 D6, ADR 0019 D8: serves no data when no bus is fresh, and no write instant before the poller wrote", () => {
     const group = toLiveHsscGroup({ stations: [], buses: [], checkedAt: null });
 
-    // Assert
     expect(group).toEqual({ groupId: "hssc", stationsVersion: null, updatedAt: null, operation: "noData", vehicles: [], stations: [] });
   });
 });

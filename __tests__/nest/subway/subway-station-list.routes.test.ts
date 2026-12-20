@@ -1,15 +1,3 @@
-/**
- * GET /subway/stations through the real controller, the station list service,
- * SubwayStationsService and SubwayStationCoordsService, with the stored
- * `subway-station-coords` revision 1 in FakeSubwayStationCoordsRepository,
- * FakeSubwayRepository and a fixed Clock. What it guards: one request lists
- * every served station in SUBWAY_STATIONS order, each with its slug, its title
- * and its lines' display data in the request language, its campus and its
- * camera point, as the wire publishes it; the body follows Accept-Language, so it is
- * `private, max-age=300` with `meta.lang`; the general rate-limit class counts it, once; and
- * coords the server lacks, for one station or for all because the dataset was
- * never read, are served as null in a 200, never a 503 (ADR 0013 D6).
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
@@ -67,10 +55,8 @@ describe("GET /subway/stations", () => {
   });
 
   it("lists every served station in order with its title, lines and coords, as the wire publishes it", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ lang: "ko" });
     expect(res.body.data.stations.map((station: ListedStationBody) => station.id)).toEqual(SERVED_ORDER);
@@ -90,10 +76,8 @@ describe("GET /subway/stations", () => {
   });
 
   it("files every station under its campus, as the bus stop list does: 혜화 under hssc, 사당, 금정, 종로5가, 미금, 복정, 가락시장 and 송파 under none, the rest under nsc, as the wire publishes it", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stations.map((station: ListedStationBody) => [station.id, station.campus])).toEqual([
       ["sungkyunkwan", "nsc"],
@@ -116,10 +100,8 @@ describe("GET /subway/stations", () => {
   });
 
   it("lists 미금, 복정, 가락시장 and 송파, where the commute shuttle calls between its ends, with every line that stops there and no campus, as the wire publishes it", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(stationOf(res.body, "migeum")).toEqual({
       id: "migeum",
       title: "미금역",
@@ -137,10 +119,8 @@ describe("GET /subway/stations", () => {
   });
 
   it("lists 사당, 금정 and 종로5가, which a journey boards or alights at, with every line that stops there and no campus, as the wire publishes it", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(stationOf(res.body, "sadang")).toEqual({
       id: "sadang",
       title: "사당역",
@@ -157,20 +137,16 @@ describe("GET /subway/stations", () => {
   });
 
   it("is private for 300 s, since the titles and line names follow Accept-Language", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
     expect(res.headers.vary).toContain("Accept-Language");
   });
 
   it("serves the titles, line names and markers in the request language", async () => {
-    // Act
     const en = await request(app.getHttpServer()).get("/subway/stations").set("Accept-Language", "en");
     const zh = await request(app.getHttpServer()).get("/subway/stations").set("Accept-Language", "zh");
 
-    // Assert
     expect(en.body.meta).toEqual({ lang: "en" });
     expect(stationOf(en.body, "sungkyunkwan")?.title).toBe("Sungkyunkwan Univ. Station");
     expect(stationOf(en.body, "jeongja")?.lines.map((line) => [line.name, line.marker.text])).toEqual([
@@ -183,19 +159,16 @@ describe("GET /subway/stations", () => {
   });
 
   it("is counted by the general rate-limit class bound to subway, once", async () => {
-    // Arrange
     const before = rateLimitPolicy.counts.get("general")!;
 
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(rateLimitPolicy.counts.get("general")! - before).toBe(1);
   });
 });
 
-describe("GET /subway/stations with stored coords that lack a station", () => {
+describe("ADR 0013 D6: GET /subway/stations with stored coords that lack a station", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
@@ -209,10 +182,8 @@ describe("GET /subway/stations with stored coords that lack a station", () => {
   });
 
   it("Deploy adds a station before its coords: lists it with null coords in a 200 and keeps the others' coords, as the wire publishes it", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("private, max-age=300");
     expect(res.body.data.stations.map((station: ListedStationBody) => station.id)).toEqual(SERVED_ORDER);
@@ -222,7 +193,7 @@ describe("GET /subway/stations with stored coords that lack a station", () => {
   });
 });
 
-describe("GET /subway/stations while the stored coords cannot be read", () => {
+describe("ADR 0013 D6: GET /subway/stations while the stored coords cannot be read", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
@@ -236,10 +207,8 @@ describe("GET /subway/stations while the stored coords cannot be read", () => {
   });
 
   it("lists every station with null coords in a 200, never a 503, as the wire publishes it", async () => {
-    // Act
     const res = await request(app.getHttpServer()).get("/subway/stations");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.body.data.stations.map((station: ListedStationBody) => [station.id, station.coords])).toEqual(SERVED_ORDER.map((id) => [id, null]));
     expect(stationOf(res.body, "hyehwa")?.lines.map((line) => line.code)).toEqual(["4"]);

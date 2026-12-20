@@ -1,14 +1,3 @@
-/**
- * A Jongno stop call, the live arrival before it is served (ADR 0019, D1): TOPIS's state becomes the status, its time an instant
- * from the row's mkTm (its travel time, else the time in its text, else unknown), and its end-of-service and no-information texts become
- * the station's operation instead of an arrival. Its stops away count the bus's next stop as 1 (ADR 0019, D4), one more
- * than TOPIS's staOrd − sectOrd, since an arrival row's sectOrd is the next stop's own staOrd. A bus the positions show
- * standing at the station comes first there, arriving and 0 stops away, whether or not TOPIS dropped it from the row, and
- * the row's slots follow without it, two at most (ADR 0019, D14). A vehicle's occupancy comes from the arrival row nearest ahead of it,
- * its plate is TOPIS's full plate, and a bus's last-run flag, from any row that names it, is carried by every call naming it
- * (ADR 0022, D2); a live call has no run, headsign, first-run or express flag of its own.
- * Its low-floor flag is read from TOPIS's bus type: true for a low-floor bus, false for a general one, null otherwise.
- */
 import { jongroArrivalBus, jongroPositionDoc } from "../../../../__tests__/helpers/bus/bus-cache-docs";
 import type { StopCall } from "../../../shared/call.types";
 import type { JongroBusTracking, TrackedPosition } from "../../realtime/group/bus-realtime-group.types";
@@ -41,9 +30,8 @@ const realtimeArrival = (extra: Partial<RealtimeArrival> = {}): RealtimeArrival 
 });
 const slot = (arrival: Partial<RealtimeArrival> = {}, travelSeconds: number | null = 185, bus = jongroArrivalBus()) => ({ bus, arrival: realtimeArrival(arrival), travelSeconds });
 
-describe("toJongroCall", () => {
+describe("ADR 0019 D1, ADR 0022 D2: toJongroCall", () => {
   it("serves a running bus en route at mkTm plus its travel time, TOPIS's prediction", () => {
-    // Act & Assert
     expect(toJongroCall(slot(), MADE_AT_MS)).toEqual({
       status: "enRoute",
       expectedArrivalAt: new Date("2026-10-20T10:02:05+09:00"),
@@ -69,44 +57,34 @@ describe("toJongroCall", () => {
     ["unknown", 120, "unknown", null],
     ["running", null, "unknown", null],
   ] as const)("serves TOPIS state %s with %s seconds as %s at %s", (state, travelSeconds, status, expectedArrivalAt) => {
-    // Act
     const call = toJongroCall(slot({ state }, travelSeconds), MADE_AT_MS);
 
-    // Assert
     expect(call).toMatchObject({ status, expectedArrivalAt: expectedArrivalAt === null ? null : new Date(expectedArrivalAt) });
   });
 
   it("serves no instant when the row's mkTm did not parse", () => {
-    // Act & Assert
     expect(toJongroCall(slot(), null)).toMatchObject({ status: "unknown", expectedArrivalAt: null });
   });
 
   it.each(["ended", "noInfo"] as const)("serves no arrival for %s, which is the station's operation", (state) => {
-    // Act & Assert
     expect(toJongroCall(slot({ state }), MADE_AT_MS)).toBeNull();
   });
 
   it("names no vehicle for a slot TOPIS names none for", () => {
-    // Act
     const call = toJongroCall(slot({ state: "waiting", stopsAway: null, carNumber: null }, null, jongroArrivalBus({ vehId: "0" })), MADE_AT_MS);
 
-    // Assert
     expect(call).toMatchObject({ vehicleId: null, stopsAway: null });
   });
 });
 
-describe("toJongroCall stops away", () => {
-  // EVIDENCE: TOPIS's own pairs, 2026-10-17 (topis-jongro-arrivals.json) and 2026-10-22 production: the arriving-soon text has
-  // sectOrd == staOrd while the positions put the bus one section behind, and the "N stops before" text has staOrd − sectOrd == N.
+describe("ADR 0019 D4: toJongroCall stops away", () => {
   it.each([
     [{ staOrd: 3, sectOrd: 3, arrmsg: "곧 도착" }, 0, 1],
     [{ staOrd: 12, sectOrd: 11, arrmsg: "2분19초후[1번째 전]" }, 1, 2],
     [{ staOrd: 16, sectOrd: 3, arrmsg: "12분41초후[13번째 전]" }, 13, 14],
   ])("counts TOPIS's %j (staOrd − sectOrd %i) as %i, its next stop being 1", (fields, topisCount, stopsAway) => {
-    // Arrange
     const counted = slot({ stopsAway: topisCount, message: fields.arrmsg }, 60, jongroArrivalBus(fields));
 
-    // Act & Assert
     expect(toJongroCall(counted, MADE_AT_MS)?.stopsAway).toBe(stopsAway);
   });
 });
@@ -129,17 +107,15 @@ const vehicleStatesOf = (standing: Array<[string, number]>, lastBusIds: string[]
   namedVehicleIds: new Set(namedVehicleIds),
 });
 
-describe("withVehicleState", () => {
+describe("ADR 0019 D6: withVehicleState", () => {
   it.each([
     ["not the last bus", vehicleStatesOf([], []), { status: "arriving", stopsAway: 1, isLastRun: false }],
     ["the last bus by another row", vehicleStatesOf([], ["100000103"]), { status: "arriving", stopsAway: 1, isLastRun: true }],
   ] as const)("serves a bus that is %s with the vehicle's flag, its status and stops away the row's", (_case, vehicleStates, expected) => {
-    // Act & Assert
     expect(withVehicleState(named(), vehicleStates)).toMatchObject(expected);
   });
 
   it("keeps the slot's own flag on an arrival that names no vehicle", () => {
-    // Act & Assert
     expect(withVehicleState(named({ vehicleId: null, stopsAway: null, isLastRun: true, status: "waitingToDepart" }), vehicleStatesOf([], []))).toMatchObject({
       status: "waitingToDepart",
       stopsAway: null,
@@ -148,17 +124,14 @@ describe("withVehicleState", () => {
   });
 });
 
-// WHY: Seoul BIS signage: a bus standing at a stop reads arriving until it leaves, and TOPIS drops it from that stop's row (ADR 0019, D14).
-describe("toStationCalls", () => {
+describe("ADR 0019 D9, ADR 0019 D14: toStationCalls, where a bus standing at a station is arriving until it leaves and TOPIS drops it from that station's row", () => {
   const standingCall = { status: "arriving", expectedArrivalAt: null, expectedDepartureAt: null, scheduledArrivalAt: null, scheduledDepartureAt: null, basis: "provider", stopsAway: 0, runId: null, headsign: null, isFirstRun: null, isExpress: null };
   const behind = named({ status: "enRoute", expectedArrivalAt: new Date("2026-10-20T10:02:00+09:00"), stopsAway: 3, vehicleId: "100000104", providerText: "3분후[2번째 전]" });
   const waitingSlot = named({ status: "waitingToDepart", expectedArrivalAt: null, stopsAway: null, vehicleId: null, providerText: "출발대기" });
 
   it("serves a bus standing here that the row dropped first, arriving and 0 stops away, then the row's first slot, two at most", () => {
-    // Act
     const calls = toStationCalls([behind, waitingSlot], 4, vehicleStatesOf([["100000103", 4]], [], ["100000104"]));
 
-    // Assert
     expect(calls).toEqual([
       { ...standingCall, isLastRun: null, vehicleId: "100000103", providerText: null },
       { ...behind, isLastRun: false },
@@ -166,10 +139,8 @@ describe("toStationCalls", () => {
   });
 
   it("serves the row's slot naming the bus standing here as that bus, arriving and 0 stops away, and lists it once", () => {
-    // Act
     const calls = toStationCalls([behind, named()], 4, vehicleStatesOf([["100000103", 4]], ["100000103"], ["100000103", "100000104"]));
 
-    // Assert
     expect(calls).toEqual([
       { ...standingCall, isLastRun: true, vehicleId: "100000103", providerText: "곧 도착" },
       { ...behind, isLastRun: false },
@@ -180,10 +151,8 @@ describe("toStationCalls", () => {
     ["the station before", 3],
     ["the station after", 5],
   ])("leaves the row as TOPIS sent it for a bus standing at %s", (_case, standingIndex) => {
-    // Act
     const calls = toStationCalls([named(), behind], 4, vehicleStatesOf([["100000103", standingIndex]], [], ["100000103", "100000104"]));
 
-    // Assert
     expect(calls.map(({ status, stopsAway, vehicleId }) => [status, stopsAway, vehicleId])).toEqual([
       ["arriving", 1, "100000103"],
       ["enRoute", 3, "100000104"],
@@ -191,10 +160,8 @@ describe("toStationCalls", () => {
   });
 
   it("serves two buses standing here before the row, cut at two", () => {
-    // Act
     const calls = toStationCalls([behind], 4, vehicleStatesOf([["100000101", 4], ["100000102", 4]], [], ["100000104"]));
 
-    // Assert
     expect(calls.map(({ status, stopsAway, vehicleId }) => [status, stopsAway, vehicleId])).toEqual([
       ["arriving", 0, "100000101"],
       ["arriving", 0, "100000102"],
@@ -202,15 +169,13 @@ describe("toStationCalls", () => {
   });
 
   it("cuts the row at two when no bus stands here", () => {
-    // Act
     const calls = toStationCalls([named(), behind, waitingSlot], 4, vehicleStatesOf([], [], ["100000103", "100000104"]));
 
-    // Assert
     expect(calls.map(({ vehicleId }) => vehicleId)).toEqual(["100000103", "100000104"]);
   });
 });
 
-describe("toVehicleStates", () => {
+describe("ADR 0019 D6: toVehicleStates", () => {
   const trackedAs = (status: JongroBusTracking["status"], sequence: string, vehicleId: string): TrackedPosition => ({
     position: jongroPositionDoc({ sequence, vehicleId }),
     tracking: { status, vehicleId } as JongroBusTracking,
@@ -220,13 +185,10 @@ describe("toVehicleStates", () => {
   const of = (vehId: string, isLastBus: boolean, stopsAway: number | null = 2) => slot({ isLastBus, stopsAway }, 60, jongroArrivalBus({ vehId }));
 
   it("places a bus at the stop where its position stands, and no bus in transit or waiting", () => {
-    // Arrange
     const positions = [trackedAs("atStop", "5", "100000101"), trackedAs("running", "8", "100000102"), trackedAs("waiting", "1", "100000103")];
 
-    // Act
     const { standingStationIndexById } = toVehicleStates({ rows: [], positions });
 
-    // Assert
     expect([...standingStationIndexById]).toEqual([["100000101", 4]]);
   });
 
@@ -235,26 +197,21 @@ describe("toVehicleStates", () => {
     [[false, true], true],
     [[false, false], false],
   ])("calls a bus whose rows read %j the last bus: %s", (flags, isLastBus) => {
-    // Arrange
     const rows = flags.map((flag, index) => row(index + 2, of("100000103", flag)));
 
-    // Act
     const { lastBusIds } = toVehicleStates({ rows, positions: [] });
 
-    // Assert
     expect(lastBusIds.has("100000103")).toBe(isLastBus);
   });
 
   it("calls no vehicle the last bus from a slot that names none", () => {
-    // Act
     const { lastBusIds } = toVehicleStates({ rows: [row(2, of("0", true, null))], positions: [] });
 
-    // Assert
     expect([...lastBusIds]).toEqual([]);
   });
 });
 
-describe("toStationOperation", () => {
+describe("ADR 0019 D8: toStationOperation", () => {
   it.each([
     [["running"], "running"],
     [["ended", "ended"], "ended"],
@@ -265,26 +222,22 @@ describe("toStationOperation", () => {
     [["waiting"], "running"],
     [[], "noData"],
   ] as const)("slots %j → %s", (states, expected) => {
-    // Act & Assert
     expect(toStationOperation(states.map((state) => slot({ state })))).toBe(expected);
   });
 });
 
-describe("toNearestSlot", () => {
+describe("ADR 0019 D13: toNearestSlot", () => {
   const at = (staOrd: number) => slot({}, 60, jongroArrivalBus({ staOrd }));
 
   it("takes the row of the vehicle's next stop", () => {
-    // Act & Assert
     expect(toNearestSlot([at(3), at(8), at(7)], 6)?.bus.staOrd).toBe(7);
   });
 
   it("takes the first row in station order when none is its next stop, or its position is unknown", () => {
-    // Act & Assert
     expect([toNearestSlot([at(9), at(3)], 6)?.bus.staOrd, toNearestSlot([at(9), at(3)], null)?.bus.staOrd]).toEqual([3, 3]);
   });
 
   it("answers none when no row names the vehicle", () => {
-    // Act & Assert
     expect(toNearestSlot([], 6)).toBeUndefined();
   });
 });
@@ -295,24 +248,22 @@ describe("toOccupancy", () => {
     [{ crowding: "crowded", passengerCount: null }, { level: "crowded", passengerCount: null }],
     [{ crowding: null, passengerCount: null }, null],
   ] as const)("%j → %j", (fields, expected) => {
-    // Act & Assert
     expect(toOccupancy(realtimeArrival(fields))).toEqual(expected);
   });
 });
 
-describe("toPlateNumber", () => {
+describe("ADR 0019 D2: toPlateNumber", () => {
   it.each([
     ["서울74사5537", "서울74사5537"],
     [" 서울74사5537 ", "서울74사5537"],
     [" ", null],
     ["", null],
   ])("%j → %j", (plainNo, expected) => {
-    // Act & Assert
     expect(toPlateNumber(plainNo)).toBe(expected);
   });
 });
 
-describe("toOlderInstant", () => {
+describe("ADR 0019 D6: toOlderInstant", () => {
   const [earlier, later] = [new Date("2026-10-20T00:59:30Z"), new Date("2026-10-20T00:59:55Z")];
 
   it.each([
@@ -322,21 +273,17 @@ describe("toOlderInstant", () => {
     [earlier, null, earlier],
     [null, null, null],
   ])("%s and %s → %s", (a, b, expected) => {
-    // Act & Assert
     expect(toOlderInstant(a, b)).toEqual(expected);
   });
 });
 
-describe("toLowFloor", () => {
+describe("ADR 0019 D13: toLowFloor", () => {
   it.each([
     ["lowFloor", true],
     ["general", false],
-    // WHY: TOPIS's articulated type says nothing about the floor, so it is no answer rather than false.
     ["articulated", null],
-    // WHY: a row a poller older than the field wrote, or one TOPIS sent no documented type for.
     [undefined, null],
   ] as const)("%j → %j", (busType, expected) => {
-    // Act & Assert
     expect(toLowFloor(busType)).toBe(expected);
   });
 });

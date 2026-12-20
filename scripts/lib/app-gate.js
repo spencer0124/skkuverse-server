@@ -1,12 +1,5 @@
 "use strict";
 
-/**
- * Pure checks for `npm run app-gate:check`: the App Store's live listing against
- * what /app/config serves for iOS. Kept apart from the CLI so jest can require it
- * without argv, network or process.exit. Requiring this file has no side effects.
- */
-
-/** Compares dot-separated numeric versions ("3.6.2", "16.4"); a missing part counts as 0. */
 function compareVersions(a, b) {
   const left = a.split(".").map(Number);
   const right = b.split(".").map(Number);
@@ -19,11 +12,6 @@ function compareVersions(a, b) {
 
 const isVersion = (value) => typeof value === "string" && /^\d+(\.\d+)*$/.test(value);
 
-/**
- * `store` is the App Store lookup's first result ({ version, minimumOsVersion });
- * `served` is the served `ios` gate ({ minVersion, minOsVersion }).
- * Returns one line per problem; an empty list passes.
- */
 function iosGateProblems(store, served) {
   const fields = [
     ["App Store version", store?.version],

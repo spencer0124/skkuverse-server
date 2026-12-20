@@ -14,7 +14,6 @@ export function gameIdsOf({ games }: GameIds): LocatedId[] {
   return games.map((game, position) => ({ id: game.id, path: ["games", position, "id"] }));
 }
 
-// WHY: `origin` drops userinfo, so a URL that carries one is refused apart: the page must load as the origin itself.
 function isOnOrigin(url: string, origin: string): boolean {
   if (!URL.canParse(url)) return false;
   const parsed = new URL(url);
@@ -28,13 +27,11 @@ function entryUrlIssues({ id, entryUrl }: EntryUrls["games"][number], position: 
   return [{ path: ["games", position, "entryUrl"], message: `"${id}" owns ${origin}, so its entryUrl must be on it` }];
 }
 
-// WHY: which origin a game owns is a trust decision held in code; a push may not point a game at another origin.
 export function toGameOriginIssues({ games }: EntryUrls, owners: Readonly<Record<string, string>>): GameIssue[] {
   const originOfId = new Map(Object.entries(owners).map(([origin, id]) => [id, origin]));
   return games.flatMap((game, position) => entryUrlIssues(game, position, originOfId));
 }
 
-// WHY: the registries share one id namespace, so neither may list an id the other holds.
 export function toTakenIdIssues(ids: readonly LocatedId[], takenIds: readonly string[], registry: string): GameIssue[] {
   const taken = new Set(takenIds);
   return ids.filter(({ id }) => taken.has(id)).map(({ id, path }) => ({ path, message: `"${id}" is already an id in ${registry}` }));

@@ -1,9 +1,7 @@
 import type { CameraMotion } from "../map.types";
 
-// WHY: per request while the activation lookup keeps failing, so the line says once a minute that it still does.
 export const LOOKUP_FAILED_LOG_INTERVAL_MS = 60_000;
 
-// EVIDENCE: the furthest building is 460 m (HSSC) and 487 m (NSC) from its centre; the centres are 32,692 m apart.
 const CAMPUS_RADIUS_M = 1000;
 
 export const CAMPUS_ENTRIES = [
@@ -24,7 +22,6 @@ export const CAMPUS_ENTRIES = [
     centerLng: 126.974942,
     defaultZoom: 15.8,
     defaultTilt: 0,
-    // EVIDENCE: the campus grid runs about 6° east of north (the stadium's long axis in OSM).
     defaultBearing: 6,
     radiusM: CAMPUS_RADIUS_M,
   },

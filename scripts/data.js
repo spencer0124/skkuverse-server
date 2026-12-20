@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * `npm run data`: the one tool that edits runtime datasets in the content
- * database (docs/decisions/0013-runtime-data-in-mongodb.md; how-to:
- * docs/how-to/edit-runtime-data.md). The server only reads them.
+ * database.
  *
  * Usage (npm run data -- <command> ...):
  *   pull <dataset>                        write .data/<dev|prod>/<dataset>.json, or
@@ -22,8 +21,7 @@
  *               the stored timetables (bus-stops): check against the documents
  *               `npm run schedule` would write from that file instead of the
  *               stored ones of the same service and pattern, then print that
- *               command for the same target (a sequence-length change;
- *               docs/how-to/edit-bus-stops.md). A stored or file pattern that
+ *               command for the same target (a sequence-length change). A stored or file pattern that
  *               ended before today (KST) is skipped, never checked.
  *
  *   --prod      target the production database (default: the _dev one)
@@ -35,21 +33,7 @@
  * This file is the command-line surface only: arguments, the target, the
  * confirmation, printing and exit codes (0 done or no change, 1 refused, 2
  * usage). A check's warning is printed with the diff or by `check` and leaves
- * the exit code at 0. The datasets and their validation are scripts/lib/datasets/catalog.js
- * over the compiled dist/src (so `npm run data` builds first), the checks
- * checks.js, the MongoDB protocol store.js (and parts.js for a parted
- * dataset), the pulled file working-file.js (working-dir.js). A collection a
- * check reads outside the content database (the catalog's `collections`) is
- * read here, from the target environment, and never written.
- *
- * Why --prod and not NODE_ENV: as scripts/set-campus-schedule.js says, an env
- * var is silently lost when a command is pasted across two lines; a flag cannot
- * be dropped without dropping the word next to it.
- *
- * MONGO_URL is never printed, in part or whole: every line this tool prints
- * passes through a redactor of its credentials, its hosts (with mongodb+srv,
- * every host of the cluster domain) and any IPv4 address, and an error prints
- * only its class and redacted message, never a stack.
+ * the exit code at 0.
  */
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
@@ -124,13 +108,8 @@ function parseArgs(argv) {
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g;
 
-/**
- * Replaces MONGO_URL, its credentials, its hosts and any IPv4 address in any
- * text. With mongodb+srv, every host under the SRV host's parent domain too:
- * the driver's errors name the replica hosts the SRV record resolved to. The
- * user name is redacted only as `user:` or `user@`, so a database name that
- * contains it still prints whole.
- */
+// With mongodb+srv the driver's errors name the replica hosts the SRV record resolved to, so every host under the
+// SRV host's parent domain is redacted too.
 function redactorFor(url) {
   const secrets = new Set();
   const patterns = [];
@@ -188,7 +167,6 @@ function show(value) {
 
 const isContainer = (value) => value !== null && typeof value === "object";
 
-/** One line per changed path: `~ a.b: x -> y`, `+ a.c: z`, `- a.d: w`. */
 function diffLines(before, after, at = "") {
   if (isDeepStrictEqual(before, after)) return [];
   if (!isContainer(before) || !isContainer(after) || Array.isArray(before) !== Array.isArray(after)) {
@@ -271,7 +249,6 @@ function refuseIssues(issues) {
   return new Refusal([`REFUSED: ${issues.length} issue(s), nothing written:`, ...issues.map((issue) => `  ${issueLine(issue)}`)].join("\n"));
 }
 
-/** Prints each warning: a check's finding that refuses nothing. */
 function printWarnings(ctx, warnings) {
   if (warnings.length === 0) return;
   ctx.out(`${warnings.length} warning(s), not refused:`);
@@ -280,7 +257,6 @@ function printWarnings(ctx, warnings) {
 
 const isParted = (ctx) => Boolean(ctx.catalog.datasets[ctx.args.dataset].parts);
 
-/** True when production is written only after the operator confirms at the prompt. */
 const confirmsAtPrompt = (args) => args.prod && !args.yes;
 
 async function repair(ctx, db, dataset) {
@@ -290,11 +266,6 @@ async function repair(ctx, db, dataset) {
   }
 }
 
-/**
- * The repair of ADR 0013 D4, or a note for a run that writes nothing before a
- * confirmation: `--dry-run`, `check`, and `--prod` without `--yes`, whose
- * confirmed write repairs first (confirmAndWrite).
- */
 async function repairOrReport(ctx, db, dataset) {
   if (ctx.args.dryRun || ctx.args.command === "check" || confirmsAtPrompt(ctx.args)) {
     const revision = await store.findUnrecorded(db, dataset);
@@ -306,7 +277,6 @@ async function repairOrReport(ctx, db, dataset) {
   await repair(ctx, db, dataset);
 }
 
-/** Prints the diff (or a parted dataset's report, `lines`) and the checks' warnings, then writes after the confirmation production needs. */
 async function confirmAndWrite(ctx, { before, after, lines: report, summary, warnings = [], write }) {
   const lines = report ?? (before === null ? [`+ ${summary}: ${JSON.stringify(after).length} bytes of JSON`] : diffLines(before, after));
   ctx.out(`diff of ${ctx.args.dataset} (${summary}):`);
@@ -335,12 +305,10 @@ function reportStored(ctx, result, base) {
   ctx.out("Every api replica that serves it reads it within 60 s, with no restart.");
 }
 
-/** The key of the collection `--against` replaces for `dataset`: the one it declares that a file can stand in for. */
 function againstKeyOf(catalog, dataset) {
   return (catalog.datasets[dataset].collections ?? []).find((key) => catalog.collections[key].fromFile);
 }
 
-/** `--against`'s documents: what the collection's own writer would store from the file. */
 function againstDocs(ctx, spec) {
   let raw;
   try {
@@ -351,10 +319,6 @@ function againstDocs(ctx, spec) {
   return refusingOnError(() => spec.fromFile(raw));
 }
 
-/**
- * Reads a declared collection from the target environment's database, with `--against`'s documents in place of
- * the stored ones of the same key. Reads only.
- */
 function collectionReader(ctx) {
   return async (key, spec) => {
     const base = ctx.env[spec.database];
@@ -374,7 +338,6 @@ function collectionReader(ctx) {
   };
 }
 
-/** The documents the server still serves, printing each other one as skipped; all of them for a collection that does not say. */
 function withoutExpired(ctx, spec, docs) {
   if (!spec.splitExpired) return docs;
   const { served, expired } = spec.splitExpired(docs, ctx.now());
@@ -382,7 +345,6 @@ function withoutExpired(ctx, spec, docs) {
   return served;
 }
 
-/** `data`'s warnings, or a refusal listing every issue. */
 async function checkedWarnings(ctx, db, data) {
   const { stored } = await readStored(db, ctx.catalog, [ctx.args.dataset]);
   const collections = await readCollections(ctx.catalog, [ctx.args.dataset], ctx.readCollection);
@@ -391,7 +353,6 @@ async function checkedWarnings(ctx, db, data) {
   return warnings;
 }
 
-/** After a push, rollback or copy `--against` a file: the command that writes it to the same target, which follows at once. */
 function printApplyCommand(ctx) {
   if (!ctx.args.against) return;
   const spec = ctx.catalog.collections[againstKeyOf(ctx.catalog, ctx.args.dataset)];
@@ -435,7 +396,6 @@ async function create(ctx) {
   return EXIT_OK;
 }
 
-/** Refuses a working file or directory at `where` that holds another dataset or was pulled from the other target. */
 function refuseUntargeted(ctx, where, working) {
   const { dataset } = ctx.args;
   const shown = path.relative(process.cwd(), where);
@@ -448,7 +408,6 @@ function refuseUntargeted(ctx, where, working) {
   );
 }
 
-/** Rethrows what a reader of the working file or directory threw as a refusal. */
 function refusingOnError(read) {
   try {
     return read();
@@ -493,10 +452,6 @@ async function push(ctx) {
   return EXIT_OK;
 }
 
-/**
- * One line per key of either manifest: `unchanged`, `changed` with its summary's differences (and, from
- * `changesByKey`, what the catalog's `changesOf` read between the stored and the pushed part), `added` or `removed`.
- */
 function partReport(before, after, changesByKey = new Map()) {
   const beforeByKey = new Map((before?.parts ?? []).map((entry) => [entry.key, entry]));
   const afterByKey = new Map(after.parts.map((entry) => [entry.key, entry]));
@@ -515,7 +470,6 @@ function partReport(before, after, changesByKey = new Map()) {
 const partIdLines = (manifest) => manifest.parts.map((entry) => `${entry.key} ${entry.partId}`).join("\n");
 const samePartIds = (before, after) => partIdLines(before) === partIdLines(after);
 
-/** The checked parts of `files`, their manifest and the checks' warnings, or a refusal listing every issue. */
 async function checkedParts(ctx, files) {
   const { stored } = await readStored(ctx.db, ctx.catalog, [ctx.args.dataset]);
   const collections = await readCollections(ctx.catalog, [ctx.args.dataset], ctx.readCollection);
@@ -525,7 +479,6 @@ async function checkedParts(ctx, files) {
   return { parts: checked.parts, manifest, warnings: checked.warnings };
 }
 
-/** The parts `manifest` names, or a refusal naming every one that is not stored. */
 async function readNamedParts(ctx, db, manifest, revision) {
   const found = await parts.readParts(db, manifest);
   if (found.missing.length > 0) {
@@ -534,10 +487,6 @@ async function readNamedParts(ctx, db, manifest, revision) {
   return found.parts;
 }
 
-/**
- * By changed key, the catalog's `changesOf(stored, pushed)` over the parsed parts; none when the catalog has no
- * `changesOf`. A stored part this checkout's schema rejects gets a line saying so, and the push goes on.
- */
 async function partChanges(ctx, current, checked) {
   const { schema, changesOf } = ctx.catalog.datasets[ctx.args.dataset].parts;
   if (!changesOf) return new Map();
@@ -607,7 +556,6 @@ async function pushParts(ctx) {
   return EXIT_OK;
 }
 
-/** Stores again the parts the current revision names and the directory holds unchanged, when some are missing; the header stays. */
 async function restoreParts(ctx, current, checked, missing) {
   const { dataset } = ctx.args;
   const keyById = new Map(current.data.parts.map((entry) => [entry.partId, entry.key]));
@@ -623,7 +571,6 @@ async function restoreParts(ctx, current, checked, missing) {
   return EXIT_OK;
 }
 
-/** The parts a stored manifest names, checked as a push checks them; refuses one that is missing. */
 async function checkedNamedParts(ctx, db, manifest, revision) {
   const named = await readNamedParts(ctx, db, manifest, revision);
   return checkedParts(
@@ -758,7 +705,6 @@ async function connectAndRun(ctx, url, serverSelectionTimeoutMS) {
   const client = new MongoClient(url, { serverSelectionTimeoutMS });
   try {
     await client.connect();
-    // WHY: `against` is shared by reference, so what the reader finds in the file reaches the handler's context.
     const connected = { ...ctx, client, db: client.db(ctx.dbName), against: { creates: false } };
     return await HANDLERS[ctx.args.command]({ ...connected, readCollection: collectionReader(connected) });
   } finally {
@@ -766,12 +712,6 @@ async function connectAndRun(ctx, url, serverSelectionTimeoutMS) {
   }
 }
 
-/**
- * Runs one command and resolves its exit code. `deps` replaces what the
- * command line takes from the process, for the tests: env, root, load (or a
- * whole catalog), stdout, stderr, isTTY, ask, now, whoami and
- * serverSelectionTimeoutMS.
- */
 async function run(argv, deps = {}) {
   const env = deps.env ?? process.env;
   const redact = redactorFor(env.MONGO_URL);
@@ -825,7 +765,6 @@ async function run(argv, deps = {}) {
 }
 
 if (require.main === module) {
-  // Anchored to the repo, not the shell's cwd, as the other scripts do.
   require("dotenv").config({ path: path.join(REPO_ROOT, ".env") });
   run(process.argv.slice(2)).then((code) => {
     process.exitCode = code;

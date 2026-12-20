@@ -12,9 +12,8 @@ reviews:
       instructions: >-
         The rules are in CLAUDE.md. Before proposing a fix, check it against the ESLint boundary blocks in
         eslint.config.js and the architecture tests in __tests__/architecture/: a fix one of them rejects is not a fix.
-        In src/, only the comments on the keep list in CLAUDE.md stay, with no tag (ADR 0027 in
-        docs/decisions/0027-adopt-pstack-comment-rule.md). Do not ask for a comment: ask for a name, a type or a test
-        instead. Comments in tests follow .claude/rules/tests.md.
+        Comments follow pstack's Comment Sicko keep list as shipped (ADR 0027 in
+        docs/decisions/0027-adopt-pstack-comment-rule.md), with no repository additions.
     - path: "src/bus/**"
       instructions: >-
         Before reporting a TOPIS rejection that lacks `failure.kind`, read `toTopisFailure` in src/bus/bus.rules.ts,
@@ -28,9 +27,9 @@ reviews:
         regression.
     - path: "__tests__/**"
       instructions: >-
-        Test conventions are in .claude/rules/tests.md (ADR 0011). Each test body marks its steps with `// Arrange`,
-        `// Act` and `// Assert`, a service spec uses the fakes in __tests__/helpers/fakes/ rather than mocks, and an
-        existing test, floor or allowlist entry is never edited, skipped or deleted to get green.
+        Test conventions are in .claude/rules/tests.md (ADR 0011). A service spec uses the fakes in
+        __tests__/helpers/fakes/ rather than mocks, and an existing test, floor or allowlist entry is never edited,
+        skipped or deleted to get green.
     - path: ".github/workflows/**"
       instructions: >-
         The checks are scripts/check-ci.sh (`npm run check:ci`). ci.yml only calls .github/workflows/checks.yml,

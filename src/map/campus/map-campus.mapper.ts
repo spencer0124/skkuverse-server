@@ -20,7 +20,6 @@ const noEventFields = (): Pick<MarkerBase, "hours" | "subtitle" | "fields" | "ac
   orderByOption: {},
 });
 
-// WHY: no tap: these exist because the buildings collection is empty, so /building/:id would only fail.
 export function toFallbackOverlays(): MapOverlay[] {
   return FALLBACK_MARKERS.flatMap((marker) => {
     const base: MarkerBase = {
@@ -39,7 +38,6 @@ export function toFallbackOverlays(): MapOverlay[] {
   });
 }
 
-// WHY: the one place a [lng, lat] pair is rebuilt rather than served as stored; the coordinates spec pins the order.
 function toBuildingOverlays(building: CampusBuilding): MapOverlay[] {
   const [lng, lat] = building.location.coordinates;
   const base: MarkerBase = {
@@ -51,7 +49,6 @@ function toBuildingOverlays(building: CampusBuilding): MapOverlay[] {
     ...CAMPUS_MARKER,
     tap: { kind: "skku_building", placeId: String(building._id) },
   };
-  // QUIRK(skku): both building writers store a missing English name as "", so `||`, not `??`.
   const names = building.name.ko ? [{ ...base, layerId: LAYER_LABELS, text: { ko: building.name.ko, en: building.name.en || building.name.ko } }] : [];
   const numbers = building.displayNo ? [{ ...base, layerId: LAYER_NUMBERS, text: { ko: building.displayNo, en: building.displayNo } }] : [];
   return [...numbers, ...names];
@@ -75,7 +72,6 @@ function toShapeBase(shape: CampusShapeDoc): OverlayBase {
     order: shape.order,
     facets,
     orderByOption,
-    // WHY: a footprint opens the same sheet as its number pin; a boundary or a path stays a backdrop.
     tap: shape.skkuId === null ? null : { kind: "skku_building", placeId: String(shape.skkuId) },
   };
 }

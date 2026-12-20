@@ -1,14 +1,10 @@
-/**
- * Firebase ID tokens a test signs with a key pair of its own, and Google's public-key endpoint answered from
- * 127.0.0.1 with that key, so the real firebase-admin verifies them end to end without reaching Google.
- */
 import { generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import type { AddressInfo } from "node:net";
 import { LoopbackServers } from "../nest/loopback-servers";
 
-// QUIRK(firebase-admin): its token verifier fetches the ID-token signing keys from this URL over node:https.
+// firebase-admin's token verifier fetches the ID-token signing keys from this URL over node:https.
 const KEY_HOST = "www.googleapis.com";
 const KEY_PATH = "/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
 const KEY_ID = "test-signing-key";
@@ -17,15 +13,12 @@ export interface IdTokenClaims {
   projectId: string;
   uid: string;
   signInProvider: string;
-  /** The `email` and `email_verified` claims, left out of the token when no email is given. */
   email?: string;
   emailVerified?: boolean;
 }
 
 export interface SignOptions {
-  /** Signs with this key instead of the one the key endpoint serves. */
   key?: KeyObject;
-  /** Issued two hours ago, so it expired an hour ago. */
   isExpired?: boolean;
 }
 
@@ -33,13 +26,12 @@ export class LocalFirebaseSigningKey {
   private readonly servers = new LoopbackServers();
   private readonly keyPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
   private redirect: jest.SpyInstance | undefined;
-  /** While true, the key endpoint answers 500. A 503 fails the same way, after firebase-admin retries it for about 7 s. */
+  // A 503 from the key endpoint fails the same way, after firebase-admin retries it for about 7 s.
   isKeyEndpointDown = false;
 
-  /** Answers firebase-admin's key fetch with this key until `stop`. Every other https request goes out unchanged. */
   async start(): Promise<void> {
     const publicKey = this.keyPair.publicKey.export({ type: "spki", format: "pem" });
-    // WHY: max-age=0, because firebase-admin caches the keys per app for max-age, and another test's key differs.
+    // firebase-admin caches the keys per app for max-age.
     const server = await this.servers.serve((_req, res) => {
       if (this.isKeyEndpointDown) {
         res.writeHead(500).end();
@@ -63,9 +55,7 @@ export class LocalFirebaseSigningKey {
     await this.servers.closeAll();
   }
 
-  /** A token Firebase Auth would issue for this project and user, valid for the next hour unless `isExpired`. */
   sign(claims: IdTokenClaims, { key = this.keyPair.privateKey, isExpired = false }: SignOptions = {}): string {
-    // WHY: firebase-admin checks iat and exp against its own clock, which a test cannot fix.
     const issuedAtSeconds = Math.floor(Date.now() / 1000) - (isExpired ? 7200 : 0);
     const header = encode({ alg: "RS256", kid: KEY_ID, typ: "JWT" });
     const payload = encode({
@@ -84,7 +74,6 @@ export class LocalFirebaseSigningKey {
   }
 }
 
-/** A private key whose public half no key endpoint serves, to sign a token that must fail its signature check. */
 export function strangerSigningKey(): KeyObject {
   return generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
 }

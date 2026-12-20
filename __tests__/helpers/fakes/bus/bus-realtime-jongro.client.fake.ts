@@ -1,9 +1,3 @@
-/**
- * Scripted BusRealtimeJongroClient: every route answers the arrivals and
- * sightings set by the test (empty, TOPIS's "no result", until set), or
- * rejects with `failWith`. `positionsRouteIds` records the TOPIS route id of
- * each position request.
- */
 import type { JongroArrivalDoc } from "../../../../src/bus/cache/bus-cache.document";
 import type { JongroRoute } from "../../../../src/bus/bus.types";
 import type { BusRealtimeJongroClient } from "../../../../src/bus/realtime/jongro/bus-realtime-jongro.client";

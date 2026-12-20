@@ -8,7 +8,6 @@ import type { BusScheduleDoc } from "./bus-schedule.document";
 import type { PublishedDay, TimetableDay } from "./bus-schedule.types";
 import type { ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
 
-// WHY: one week serves every language, as its labels and the service notices do, which are Korean.
 const WEEK_LANG = "ko";
 
 export function toStoredTimetableDay(pattern: BusScheduleDoc | undefined): TimetableDay | undefined {
@@ -16,7 +15,6 @@ export function toStoredTimetableDay(pattern: BusScheduleDoc | undefined): Timet
   return { display: "schedule", entries: pattern.entries, notices: [] };
 }
 
-// SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the term records")
 export function toPublishedTimetableDay(day: PublishedDay): TimetableDay | undefined {
   switch (day.kind) {
     case "hidden":

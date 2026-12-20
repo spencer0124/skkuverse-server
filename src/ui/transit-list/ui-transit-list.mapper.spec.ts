@@ -1,7 +1,3 @@
-/**
- * A bus group becomes its card on the transit tab: the group's label and card
- * fields, a blank subtitle sent as null, and the screen it opens by its type.
- */
 import type { BusGroup } from "../../bus/config/bus-config.wire";
 import { toBusGroupCard } from "./ui-transit-list.mapper";
 import { transitList } from "./ui-transit-list.wire";
@@ -20,10 +16,8 @@ function group(overrides: Partial<BusGroupCardSource> = {}): BusGroupCardSource 
 
 describe("toBusGroupCard", () => {
   it("maps a realtime group to its card and the realtime screen", () => {
-    // Act
     const card = toBusGroupCard(group());
 
-    // Assert
     expect(card).toEqual({
       groupId: "hssc",
       card: {
@@ -39,13 +33,10 @@ describe("toBusGroupCard", () => {
   });
 
   it("opens the schedule screen for a schedule group and sends a blank subtitle as null", () => {
-    // Arrange
     const schedule = group({ id: "campus", screenType: "schedule", card: { ...group().card, subtitle: "" } });
 
-    // Act
     const card = toBusGroupCard(schedule);
 
-    // Assert
     expect(card.action).toEqual({ route: "/bus/schedule", groupId: "campus" });
     expect(card.card.subtitle).toBeNull();
   });

@@ -1,25 +1,3 @@
-/**
- * The server's zod mirror of the crawler's stored `schedule` (src/notices/schedule/notices-schedule.schema.ts) against
- * the vendored JSON Schema (contracts/consumed/notice-schedule.schema.json), in its v2 shape.
- *
- * Each fixture is judged twice, by the vendored schema through Ajv and by the mirror, and the two verdicts must match:
- * the hand-written stored schedule the route tests serve, hand-written ones for each shape the schema allows (a
- * series, a deadline, a gap, an extra occurrence, parts, a range of days, each place, evidence and run field), each
- * enum value the vendored schema lists, and one break of each rule it states. Every v1 schedule a crawler dev run
- * stored is refused by both: v2 keeps no compatibility. A value or a required key the crawler adds, or a key it
- * renames, turns a verdict here. What the mirror accepts it hands over whole, less the crawler's bookkeeping `key` and
- * `groupId`, so a key it forgot to declare cannot be stripped unnoticed. Ajv runs without format checks, which it
- * would refuse to compile: the one format, `run.nextTry`'s date-time, is bookkeeping no reader reads.
- *
- * Seven differences are deliberate, and pinned below so a move on either side shows:
- *   - an unknown key: the schema refuses it, the mirror strips it, as every reader of a crawler record does;
- *   - the bookkeeping `key` and `groupId`: the schema requires them, the mirror never reads them;
- *   - an item id that is not eight hex digits: the reader needs only an id unique within the notice;
- *   - an id another item or part repeats, a day no calendar has, and a part with parts of its own: the schema's
- *     patterns let them through, the mirror refuses what the calendar export and the detail cannot serve;
- *   - a series whose start or end is a range of days: the schema lets it through, though the schedule stage never
- *     writes one, and the mirror refuses it, since a series repeats a first occurrence on exact days.
- */
 import Ajv2020 from "ajv/dist/2020";
 import fs from "fs";
 import path from "path";
@@ -43,7 +21,6 @@ const withRun = (patch: Json): Json => ({ ...scheduleOf(ITEM), run: { ...RUN, ..
 const without = (record: Json, key: string): Json => Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 const withoutBookkeeping = (schedule: Json): Json => without(without(schedule, "key"), "groupId");
 const PART = { id: "1b2c3d4e", title: "Part 1", status: "scheduled", start: { date: "2026-11-10", time: "14:00" }, end: { date: "2026-11-10", time: "15:00" }, evidence: [] };
-/** The node of the vendored schema at a path of keys. */
 const schemaAt = (...keys: string[]): Json => keys.reduce<Json>((node, key) => node[key] as Json, VENDORED);
 const enumAt = (...keys: string[]): string[] => schemaAt("$defs", ...keys).enum as string[];
 
@@ -146,13 +123,10 @@ const BROKEN_RULES: Array<[string, Json]> = [
 
 describe("the notice schedule mirror accepts what the vendored schema accepts", () => {
   it.each([...WRITTEN, ...EVERY_VALUE])("accepts %s and hands it over whole", (_name, schedule) => {
-    // Arrange
     const stored = JSON.parse(JSON.stringify(schedule)) as Json;
 
-    // Act
     const parsed = storedSchedule.safeParse(stored);
 
-    // Assert
     expect(schemaAccepts(stored)).toBe(true);
     expect(parsed.success && parsed.data).toEqual(withoutBookkeeping(stored));
   });
@@ -160,59 +134,46 @@ describe("the notice schedule mirror accepts what the vendored schema accepts", 
 
 describe("the notice schedule mirror refuses what the vendored schema refuses", () => {
   it("has every v1 schedule of the crawler dev run to judge", () => {
-    // Act & Assert
     expect(V1_RECORDS.schedules).toHaveLength(9);
   });
 
   it.each(V1_RECORDS.schedules.map((schedule, index): [string, Json] => [`v1 dev record ${index + 1}`, schedule]))("refuses %s", (_name, schedule) => {
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, false]);
   });
 
   it.each([...REQUIRED_KEYS, ...BROKEN_RULES])("refuses %s", (_name, schedule) => {
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, false]);
   });
 });
 
 describe("the notice schedule mirror departs from the vendored schema only where it means to", () => {
   it("strips a key it does not know, which the schema refuses", () => {
-    // Arrange
     const schedule = scheduleOf({ ...ITEM, confidence: 0.9 });
 
-    // Act
     const parsed = storedSchedule.parse(schedule);
 
-    // Assert
     expect(schemaAccepts(schedule)).toBe(false);
     expect(parsed.items[0]).not.toHaveProperty("confidence");
   });
 
   it.each(["key", "groupId"])("reads a schedule with no %s, which the schema requires and the reader never uses", (key) => {
-    // Arrange
     const schedule = without(scheduleOf(ITEM), key);
 
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, true]);
   });
 
   it("strips the single `place` of a v1 item, which the schema refuses and no reader falls back to", () => {
-    // Arrange
     const schedule = withItem({ place: { text: "Business Hall", id: "building:hssc:33", campus: "hssc" } });
 
-    // Act
     const parsed = storedSchedule.parse(schedule);
 
-    // Assert
     expect(schemaAccepts(schedule)).toBe(false);
     expect(parsed.items[0]).not.toHaveProperty("place");
   });
 
   it("reads an item id that is not eight hex digits", () => {
-    // Arrange
     const schedule = withItem({ id: "D5" });
 
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([false, true]);
   });
 
@@ -223,7 +184,6 @@ describe("the notice schedule mirror departs from the vendored schema only where
     ["a part with parts of its own", withItem({ parts: [{ ...PART, parts: [] }] })],
     ["a series starting on a range of days", withItem({ start: { date: "2026-11-02", latest: "2026-11-08" }, rrule: { freq: "weekly", until: "2026-11-30" } })],
   ])("refuses %s, which the schema's patterns let through", (_name, schedule) => {
-    // Act & Assert
     expect([schemaAccepts(schedule), mirrorAccepts(schedule)]).toEqual([true, false]);
   });
 });

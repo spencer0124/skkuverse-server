@@ -7,7 +7,6 @@ import { PUSH_SCOPES, SENDER_STATUSES } from "../perimeter/perimeter.ports";
 import { isIssuedSigningKey, isServableStartUrl, isSingleEmoji, toDuplicateKeyIdIssues, toRegistryCrossReferenceIssues } from "./miniapps.rules";
 import { miniAppDetail } from "./miniapps.wire";
 
-// WHY: site-root-relative, so WEB_ORIGIN stays the one place that host is written.
 const LOGO_PATH_RE = /^\/[\w\-./]+$/;
 const HTTP_URL_RE = /^https?:\/\//;
 
@@ -17,7 +16,6 @@ const miniAppLogoRaw = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("emoji"), emoji: z.string().refine(isSingleEmoji) }),
 ]);
 
-// WHY: strict, because a misspelt key (`homelogo`) would pass and do nothing: the loader reads these names only.
 const indexEntryRaw = z.strictObject({
   id: z.string().regex(REGISTRY_ID_RE),
   name: z.string(),
@@ -56,7 +54,6 @@ export const registryFile = z.object({
   details: z.record(z.string(), detailRaw),
 });
 
-// WHY: the index and the details name each other, so a push that adds one half without the other is refused.
 export const checkedRegistry = registryFile.superRefine((file, ctx) => {
   for (const { path, message } of toRegistryCrossReferenceIssues(file)) ctx.addIssue({ code: "custom", path, message });
 });

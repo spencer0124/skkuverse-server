@@ -1,12 +1,3 @@
-/**
- * Every fake follows one real class (ADR 0011, D3; tests.md). A file
- * under `__tests__/helpers/fakes/` is named `<module>/<name>.<role>.fake.ts`,
- * exactly one `src/<module>/**\/<name>.<role>.ts` exists and exports the class
- * `<Name>`, and the fake exports `class Fake<Name> implements PublicOf<<Name>>`.
- * `PublicOf` is what makes `npm run typecheck` fail when the real class gains
- * or renames a public member, so a fake without it drifts unnoticed.
- * `naming.test.ts` covers only `src/`.
- */
 import ts from "typescript";
 import { isExported } from "../helpers/architecture/ast";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
@@ -18,7 +9,6 @@ const FAKE_PATH = /^__tests__\/helpers\/fakes\/([a-z0-9-]+)\/([a-z0-9]+(?:-[a-z0
 const PORT_FAKE_PATH = /^__tests__\/helpers\/fakes\/perimeter\/([a-z0-9]+(?:-[a-z0-9]+)*)\.fake\.ts$/;
 const PORTS_FILE = "src/perimeter/perimeter.ports.ts";
 
-/** The src/ files a fake may follow, and their text. */
 export interface SrcTree {
   files: readonly string[];
   read(file: string): string;
@@ -58,7 +48,6 @@ function implementsPublicOf(fake: ts.ClassDeclaration, real: string): boolean {
     });
 }
 
-/** A perimeter port's fake: `perimeter/<port>.fake.ts` follows the class `<Port>` of the ports file. */
 function portFakeViolations(file: string, source: string, src: SrcTree, port: string): string[] {
   const className = pascal(port);
   if (!src.files.includes(PORTS_FILE) || !exportedClass(PORTS_FILE, src.read(PORTS_FILE), className)) {
@@ -69,7 +58,6 @@ function portFakeViolations(file: string, source: string, src: SrcTree, port: st
   return implementsPublicOf(fake, className) ? [] : [`${file}: Fake${className} does not implement PublicOf<${className}>`];
 }
 
-/** `<fake file>: <reason>` for the first way the fake breaks the rule, or nothing. */
 export function fakeShapeViolations(file: string, source: string, src: SrcTree): string[] {
   if (file === PUBLIC_OF) return [];
   const port = file.match(PORT_FAKE_PATH)?.[1];
@@ -95,7 +83,7 @@ export function fakeShapeViolations(file: string, source: string, src: SrcTree):
   return [];
 }
 
-describe("fake shape rule applies as specified", () => {
+describe("ADR 0011 D3: fake shape rule applies as specified", () => {
   const FAKE = "__tests__/helpers/fakes/building/building.repository.fake.ts";
   const REAL = "src/building/building.repository.ts";
   const REAL_SOURCE = "export class BuildingRepository implements OnModuleInit {}";
@@ -186,13 +174,11 @@ describe("fake shape rule applies as specified", () => {
       ["__tests__/helpers/fakes/building/building.repository.ts: not named <module>/<name>.<role>.fake.ts"],
     ],
   ])("%s", (_case, file, source, sources, expected) => {
-    // Act & Assert
     expect(fakeShapeViolations(file, source, tree(sources))).toEqual(expected);
   });
 });
 
-// WHY: a perimeter port is a class of the ports file, not a role file, so its fake is named by the port alone.
-describe("fake shape rule applies to perimeter port fakes", () => {
+describe("ADR 0011 D3: fake shape rule applies to perimeter port fakes", () => {
   const PORTS = "src/perimeter/perimeter.ports.ts";
   const PORTS_SOURCE = "export abstract class OriginTrust {}\nexport abstract class OutboundPolicy {}";
   const FAKE = "__tests__/helpers/fakes/perimeter/origin-trust.fake.ts";
@@ -206,20 +192,16 @@ describe("fake shape rule applies to perimeter port fakes", () => {
     ["a wrong class name", FAKE, "export class FakeOrigins implements PublicOf<OriginTrust> {}", [`${FAKE}: exports no class FakeOriginTrust`]],
     ["no PublicOf", FAKE, "export class FakeOriginTrust extends OriginTrust {}", [`${FAKE}: FakeOriginTrust does not implement PublicOf<OriginTrust>`]],
   ])("%s", (_case, file, source, expected) => {
-    // Act & Assert
     expect(fakeShapeViolations(file, source, tree({ [PORTS]: PORTS_SOURCE }))).toEqual(expected);
   });
 });
 
-describe("fake shape", () => {
+describe("ADR 0011 D3: fake shape", () => {
   it("names every fake after the one src/ class it implements through PublicOf", () => {
-    // Arrange
     const src: SrcTree = { files: sourceFiles(), read: readSource };
 
-    // Act
     const violations = filesUnder(FAKES_DIR).flatMap((f) => fakeShapeViolations(f, readSource(f), src));
 
-    // Assert
     expectAllowlisted("fake-shape", violations);
   });
 });

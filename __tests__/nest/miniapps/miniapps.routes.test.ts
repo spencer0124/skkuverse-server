@@ -1,18 +1,3 @@
-/**
- * GET /miniapps and GET /miniapps/:id through the production pipeline
- * (buildTestApp): the real catalog controller, service and registry door, over
- * the `miniapps` dataset fixture stored in the registry fake, no stored
- * manifests and the notification fakes.
- *
- * These endpoints are the SSOT the mobile client replaced its bundled registry
- * with, so the guards that matter are: the index is ordered, image logo URIs are
- * absolute under WEB_ORIGIN or MEDIA_ORIGIN (never a bare path — the client renders them
- * directly into <Image source={{uri}}>), every index id resolves to a detail,
- * and an unknown slug 404s rather than 200-ing with null. A replica that never
- * read the registry answers 503 MINIAPP_REGISTRY_UNAVAILABLE on every registry
- * route, uncached, and a pushed registry revision is served within a minute
- * (ADR 0013, D6).
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { MEDIA_ORIGIN, WEB_ORIGIN } from "../../../src/infra/origins";
@@ -42,7 +27,6 @@ import { miniAppDetail } from "../../../src/miniapps/miniapps.wire";
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
 
-// WHY: one fixed instant, so nothing these routes answer depends on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-14T03:00:00.000Z") };
 
 function bootCatalogApp(registry: FakeMiniappsRepository): Promise<NestExpressApplication> {
@@ -61,8 +45,6 @@ function bootCatalogApp(registry: FakeMiniappsRepository): Promise<NestExpressAp
 }
 
 beforeAll(async () => {
-  // No manifest is stored, as for a first-party mini app whose origin has never
-  // answered the poller: every mini app keeps its registry shell.
   app = await bootCatalogApp(FakeMiniappsRepository.seededWith(fixtureRegistry()));
   httpServer = app.getHttpServer();
 });
@@ -73,10 +55,8 @@ afterAll(async () => {
 
 describe("GET /miniapps", () => {
   it("returns { version, miniApps } in the standard envelope", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
 
-    // Act & Assert
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({});
     expect(typeof res.body.data.version).toBe("number");
@@ -85,32 +65,25 @@ describe("GET /miniapps", () => {
   });
 
   it("is cacheable by clients and shared caches: static, language-independent", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
 
-    // Act & Assert
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
   });
 
   it("orders entries by `order` ascending", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
     const orders = res.body.data.miniApps.map(
       (m: { order: number }) => m.order,
     );
 
-    // Act & Assert
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
   });
 
   it("resolves both logos of every entry, image logos to an absolute URL", async () => {
-    // Act & Assert
     const res = await request(httpServer).get("/miniapps");
     for (const entry of res.body.data.miniApps) {
-      // The single `logo` is gone; both slots are always present on the wire.
       expect(entry).not.toHaveProperty("logo");
       for (const logo of [entry.homeLogo, entry.shellLogo]) {
-        // The raw on-disk `path`/`url` must not leak — the client reads `uri` or `emoji`.
         expect(logo).not.toHaveProperty("path");
         expect(logo).not.toHaveProperty("url");
         if (logo.kind === "emoji") {
@@ -118,7 +91,6 @@ describe("GET /miniapps", () => {
           expect(logo).not.toHaveProperty("uri");
           continue;
         }
-        // Both on-disk image spellings leave as one wire shape.
         expect(logo.kind).toBe("remote");
         expect(
           logo.uri.startsWith(`${WEB_ORIGIN}/`) || logo.uri.startsWith(`${MEDIA_ORIGIN}/`),
@@ -128,33 +100,27 @@ describe("GET /miniapps", () => {
   });
 
   it("lets the grid tile and the shell logo differ (ESKARA: 📖 tile, poster in the shell)", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
     const eskara = res.body.data.miniApps.find((m: { id: string }) => m.id === "eskara-2026");
 
-    // Act & Assert
     expect(eskara.homeLogo).toEqual({ kind: "emoji", emoji: "📖" });
     expect(eskara.shellLogo.kind).toBe("remote");
     expect(eskara.shellLogo.uri.startsWith(`${MEDIA_ORIGIN}/`)).toBe(true);
   });
 
   it("fills an unset logo from the other one", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
     const hssc = res.body.data.miniApps.find((m: { id: string }) => m.id === "hssc");
 
-    // Act & Assert
     expect(hssc.shellLogo).toEqual(hssc.homeLogo);
   });
 
   it("keeps hidden entries in the index, flagged, so deep links still resolve them", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
     const hidden = res.body.data.miniApps
       .filter((m: { hidden?: boolean }) => m.hidden === true)
       .map((m: { id: string }) => m.id);
 
-    // Act & Assert
     expect(hidden).toEqual([
       "eskara-2026",
       "inja",
@@ -170,24 +136,19 @@ describe("GET /miniapps", () => {
     for (const entry of res.body.data.miniApps) {
       if ("hidden" in entry) expect(typeof entry.hidden).toBe("boolean");
     }
-    // Hidden from the grid is not gone: the detail still answers.
     const detail = await request(httpServer).get("/miniapps/hssc");
     expect(detail.status).toBe(200);
   });
 
   it("serves an emoji logo as the emoji, for the client to draw in Tossface", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
     const mukja = res.body.data.miniApps.find((m: { id: string }) => m.id === "mukja");
 
-    // Act & Assert
-    // Only homeLogo is authored for mukja; the shell takes the same emoji.
     expect(mukja.homeLogo).toEqual({ kind: "emoji", emoji: "😋" });
     expect(mukja.shellLogo).toEqual({ kind: "emoji", emoji: "😋" });
   });
 
   it("gives every entry a slug id and a display name", async () => {
-    // Act & Assert
     const res = await request(httpServer).get("/miniapps");
     for (const entry of res.body.data.miniApps) {
       expect(entry.id).toMatch(/^[a-z0-9-]+$/);
@@ -197,17 +158,14 @@ describe("GET /miniapps", () => {
   });
 
   it("requires no auth (succeeds without a Bearer token)", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps");
 
-    // Act & Assert
     expect(res.status).toBe(200);
   });
 });
 
 describe("GET /miniapps/:id", () => {
   it("resolves a detail for every id in the index", async () => {
-    // Act & Assert
     const index = await request(httpServer).get("/miniapps");
     for (const entry of index.body.data.miniApps) {
       const res = await request(httpServer).get(`/miniapps/${entry.id}`);
@@ -216,7 +174,6 @@ describe("GET /miniapps/:id", () => {
       expect(res.body.data.startUrl).toMatch(/^https?:\/\//);
       expect(typeof res.body.data.verified).toBe("boolean");
       expect(Array.isArray(res.body.data.relatedLinks)).toBe(true);
-      // Always the complete merged config now — never sparse, never absent.
       const shell = res.body.data.shell;
       expect(Object.keys(shell).sort()).toEqual(["background", "bar", "header", "statusBar"]);
       expect(["top", "bottom", "none"]).toContain(shell.bar);
@@ -227,10 +184,6 @@ describe("GET /miniapps/:id", () => {
   });
 
   it("serves DEFAULT_SHELL for a first-party app whose manifest has never loaded (mocked offline)", async () => {
-    // Act & Assert
-    // A first-party detail carries no shell of its own (register-a-miniapp.md
-    // §2): its manifest is the one source. With the origin unreachable the page
-    // is too, so what the shell looks like around it no longer matters.
     for (const id of ["eskara-2026", "mukja", "playlist", "booth-box", "inja"]) {
       const res = await request(httpServer).get(`/miniapps/${id}`);
       expect(res.body.data.shell).toEqual({
@@ -243,60 +196,45 @@ describe("GET /miniapps/:id", () => {
   });
 
   it("marks a found detail cacheable", async () => {
-    // Arrange
     const index = await request(httpServer).get("/miniapps");
     const id = index.body.data.miniApps[0].id;
     const res = await request(httpServer).get(`/miniapps/${id}`);
 
-    // Act & Assert
     expect(res.headers["cache-control"]).toBe("public, max-age=300");
   });
 
   it("404s on an unknown slug rather than returning null", async () => {
-    // Arrange
     const res = await request(httpServer).get("/miniapps/does-not-exist");
 
-    // Act & Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("MINIAPP_NOT_FOUND");
-    // A slug that ships in a later deploy must not stay a cached 404.
     expect(res.headers["cache-control"] ?? "").not.toMatch(/public/);
   });
 
   it("404s on a path-traversal-shaped slug", async () => {
-    // Arrange
-    // The id is only ever a key into the stored registry's details, never a
-    // path, so a traversal slug can only miss the Map — but assert it, because
-    // that guarantee lives in the snapshot's design and not in the route.
     const res = await request(httpServer).get("/miniapps/..%2F..%2Fpackage");
 
-    // Act & Assert
     expect(res.status).toBe(404);
   });
 });
 
 describe("GET /miniapps and GET /miniapps/:id wire", () => {
   it("serves the published index shape", async () => {
-    // Act
     const res = await request(httpServer).get("/miniapps");
 
-    // Assert
     expectWire(miniAppIndex, res.body.data);
   });
 
   it("serves the published detail shape for every registered mini app", async () => {
-    // Arrange
     const index = await request(httpServer).get("/miniapps");
 
-    // Act
     const details = await Promise.all(index.body.data.miniApps.map((entry: { id: string }) => request(httpServer).get(`/miniapps/${entry.id}`)));
 
-    // Assert
     for (const res of details) expectWire(miniAppDetail, res.body.data);
   });
 });
 
-describe("the registry routes on a replica that has never read the registry", () => {
+describe("ADR 0013 D6: the registry routes on a replica that has never read the registry", () => {
   let unreadApp: NestExpressApplication;
 
   beforeAll(async () => {
@@ -310,22 +248,19 @@ describe("the registry routes on a replica that has never read the registry", ()
   });
 
   it.each(["/miniapps", "/miniapps/hssc", "/miniapps/hssc/notifications"])("answer %s with 503 MINIAPP_REGISTRY_UNAVAILABLE, uncached", async (url) => {
-    // Act
     const res = await request(unreadApp.getHttpServer()).get(url);
 
-    // Assert
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: { code: "MINIAPP_REGISTRY_UNAVAILABLE", message: "The mini app registry is unavailable" } });
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 });
 
-describe("a registry push while the app runs", () => {
+describe("ADR 0013 D6: a registry push while the app runs", () => {
   const T0 = new Date("2026-10-14T03:00:00.000Z");
   let liveApp: NestExpressApplication;
   let registry: FakeMiniappsRepository;
 
-  /** The fixture with one more third-party mini app, `wave-run`, registered. */
   function withWaveRun(): ReturnType<typeof fixtureRegistry> {
     const pushed = fixtureRegistry();
     pushed.index.miniApps.push({ id: "wave-run", name: "Wave Run", order: 50, homeLogo: { kind: "emoji", emoji: "🌊" } });
@@ -334,7 +269,6 @@ describe("a registry push while the app runs", () => {
   }
 
   beforeEach(async () => {
-    // Only Date is faked: the registry cache reads Date.now(), and the HTTP stack keeps its real timers.
     jest.useFakeTimers({ now: T0, doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
     registry = FakeMiniappsRepository.seededWith(fixtureRegistry());
     liveApp = await bootCatalogApp(registry);
@@ -346,18 +280,15 @@ describe("a registry push while the app runs", () => {
   });
 
   it("lists a pushed mini app and serves its detail within the dataset TTL, with no restart", async () => {
-    // Arrange
     await request(liveApp.getHttpServer()).get("/miniapps");
     registry.storeRegistry(withWaveRun());
 
-    // Act
     jest.setSystemTime(T0.getTime() + DATASET_CACHE_TTL_MS - 1);
     const beforeTtl = await request(liveApp.getHttpServer()).get("/miniapps/wave-run");
     jest.setSystemTime(T0.getTime() + DATASET_CACHE_TTL_MS);
     const index = await request(liveApp.getHttpServer()).get("/miniapps");
     const detail = await request(liveApp.getHttpServer()).get("/miniapps/wave-run");
 
-    // Assert
     expect(beforeTtl.status).toBe(404);
     expect(index.body.data.miniApps.map((entry: { id: string }) => entry.id)).toContain("wave-run");
     expect(detail.status).toBe(200);

@@ -2,31 +2,12 @@
 /**
  * Import the campus geometry sheet into the building DB's `campus_shapes`.
  *
- * The sibling of `import-eventmap-places.js`, and deliberately the same shape:
- * one file in, and nothing written if the file does not PARSE. A half-imported
- * map is worse than no map — the missing outlines are invisible and the ones
- * that made it look authoritative.
- *
- * "Nothing written" covers parse errors, which is every rule the reader owns.
- * It does not cover a Mongo rejection: `geojson-geometry.js` defers unclosed
- * and self-intersecting rings to the 2dsphere index, so those surface at write
- * time. The write is one unordered `bulkWrite`, so such a rejection costs one
- * document rather than truncating the sheet at whichever row it hit.
- *
- * This collection is hand-authored and NOT synced from campusMap.do, which is
- * why it is a sibling of `buildings` rather than a field on it: the crawler
- * owns that document's shape, and a campus boundary has no building _id to hang
- * off in the first place.
- *
  * Usage:
  *   node scripts/import-campus-shapes.js [options]
  *
  *   --file <path>       default scripts/data/campus-shapes.json
  *   --dry-run           validate and report, write nothing
  *   --delete-missing    delete shapes absent from the sheet
- *
- * `--delete-missing` is opt-in for the reason its sibling's is: a truncated
- * sheet plus an automatic delete is how the campus outlines disappear.
  */
 require("dotenv").config();
 const fs = require("fs");
@@ -38,7 +19,6 @@ const { upsertDocs } = require("./lib/upsert-docs");
 
 const DEFAULT_FILE = path.join(__dirname, "data", "campus-shapes.json");
 
-/** Everything but `updatedAt`, so a re-import of an unchanged sheet is a no-op. */
 const COMPARED_FIELDS = [
   "campus",
   "layerId",
@@ -49,12 +29,6 @@ const COMPARED_FIELDS = [
   "order",
 ];
 
-/**
- * The building DB name for the current NODE_ENV.
- *
- * Duplicated from src/infra/config.ts rather than imported, exactly as
- * `eventmap-db.js` duplicates it: scripts/ is CommonJS and outside tsconfig.
- */
 function resolveDbName() {
   const base = process.env.MONGO_BUILDING_DB_NAME;
   if (!base) throw new Error("MONGO_BUILDING_DB_NAME not set in .env");
@@ -101,8 +75,6 @@ async function main() {
   console.log(`database  ${dbName}`);
   console.log(`parsed    ${docs.length} shape(s), ${errors.length} problem(s)`);
 
-  // Abort before touching Mongo. A rejected shape means the sheet is wrong, and
-  // importing the rest would hide that behind a map that looks fine.
   if (errors.length > 0) {
     console.error("\nRejected — nothing was written:");
     for (const e of errors) console.error(`  ${e}`);
@@ -125,8 +97,6 @@ async function main() {
       return;
     }
 
-    // Same helper the event sheet uses — one bulkWrite, and the same
-    // "only write what changed" rule, so `updatedAt` keeps meaning something.
     const summary = await upsertDocs(shapes, docs, new Date(), COMPARED_FIELDS);
     console.log(
       `\nshapes    ${summary.inserted} inserted, ${summary.updated} updated, ` +

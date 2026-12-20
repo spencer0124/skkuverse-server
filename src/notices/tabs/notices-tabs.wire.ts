@@ -12,9 +12,8 @@ const pickerSource = z.object({
   name: z.string(),
   campus: z.string().nullable(),
   college: z.string().nullable(),
-  /** WHY: the crawler's `crawlAvailable`, under the name the app reads. */
   noticeAvailable: z.boolean(),
-  /** WHY: an i18n key (`loginRequired`); `excludeReasonText` is its copy in the request's language. */
+  /** An i18n key; `excludeReasonText` is its copy in the request's language. */
   excludeReason: z.string().nullable(),
   excludeReasonText: z.string().nullable(),
 });

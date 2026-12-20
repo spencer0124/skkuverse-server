@@ -1,15 +1,13 @@
 // tsc only emits .js (from .ts) and copies-through .js files. JSON assets
 // that are require()'d or fs.readFileSync'd at runtime must be staged into
-// dist/ separately. List every such asset here.
+// dist/ separately.
 const fs = require("fs");
 const path = require("path");
 
 const assets = [
-  // src/notices/notices.config.ts reads these with fs.readFileSync(__dirname/<name>)
   ["src/notices/categories.json", "dist/src/notices/categories.json"],
   ["src/notices/sources.json", "dist/src/notices/sources.json"],
   ["src/notices/exclude-reasons.json", "dist/src/notices/exclude-reasons.json"],
-  // src/building/place/building-place.config.ts reads this with fs.readFileSync(__dirname/<name>)
   ["src/building/place/place-lexicon.json", "dist/src/building/place/place-lexicon.json"],
 ];
 
@@ -19,15 +17,9 @@ for (const [src, dest] of assets) {
   process.stdout.write(`  copied ${src} → ${dest}\n`);
 }
 
-// tsconfig.build.json compiles src/ only, but tsc never cleans dist/: a
-// dist/__tests__ left by an older build would otherwise ship in the image.
 fs.rmSync("dist/__tests__", { recursive: true, force: true });
 process.stdout.write("  stripped dist/__tests__\n");
 
-// Unit tests live next to their sources as src/**/*.spec.ts and
-// tsconfig.build.json excludes them. A compiled spec in dist/ means that
-// exclude was lost, and the image would ship test code (and its jest.mock
-// calls) to production.
 const specs = fs
   .readdirSync("dist", { recursive: true, encoding: "utf8" })
   .filter((f) => /\.spec\.js$/.test(f));

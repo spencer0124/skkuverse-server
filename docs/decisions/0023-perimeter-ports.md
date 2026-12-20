@@ -1,139 +1,261 @@
----
-title: Perimeter Ports — Access Decisions Behind Public Interfaces
-type: adr
-status: accepted
-owner: spencer0124
-last-updated: 2026-12-15
-audience: public
----
+# 0023. 접근 결정은 포트 뒤에 두고 구현은 mode가 선택
 
-# 0023. Perimeter Ports — Access Decisions Behind Public Interfaces
+- 문제: 접근 결정이 middleware, infra helper, controller에 흩어짐
+- 결정: 접근 결정을 포트 9개 뒤에 두고, 구현은 필수 `PERIMETER_MODE`가 선택
 
-> The code that decides who may call this API, how often, from which origin and to which outbound hosts sits behind nine ports in `src/perimeter/perimeter.ports.ts`. This repository holds the ports, the route bindings, a mode switch, local-development implementations and contract suites; production implementations are supplied at build time and are not part of it. Read this before you add a route that needs authentication, a limit, an access class, an internal caller, a push sender check, a CORS origin or an outbound call.
-
-## Status
-
-Accepted 2026-10-26, when every call site asked its port. The production implementations are not in this repository: the build supplies them as the entry D4 loads. [Changes during implementation](#changes-during-implementation) records where the build departed from the first draft.
-
-## Context
-
-- Access decisions were spread over HTTP middleware, `src/infra/` helpers and controllers: token verification, limiter keying, internal caller checks, push sender checks, the CORS origin list and the outbound address checks for the attachment proxy. A feature reached each of them through a different kind of import.
-- This repository is meant to be public. A reader of the public code should get the shapes of these decisions, not the production policy behind them: the policy can change without a release of this code, and it is the part an attacker tunes against.
-- Security must not depend on that policy staying unread. Each production implementation is reviewed on its own, and the parts a client can observe (status codes, `Retry-After`, CORS headers) stay observable.
-- Config already fails fast ([0004](0004-strict-config-pre-deploy-dry-load.md)): a missing required value stops the boot and the pre-deploy dry-load. A build that silently ran without its access policy would break that rule in the worst place.
-
-## Decision
-
-A path written `perimeter/…` is under `src/`.
-
-### D1. Nine ports, one file
-
-`src/perimeter/perimeter.ports.ts` declares each port as an abstract class, which is also its Nest injection token ([0010](0010-server-architecture.md), D1: an abstract class token when a role has more than one real implementation). The upper-case names are the ports' names in docs and error messages (`PORT_LABELS`).
-
-| Port | Decides | Called by |
-| --- | --- | --- |
-| `REQUEST_AUTHENTICATOR` | Whether a request carries a principal: anonymous, a user, one of our services, or rejected. It may also return fields for the request's access line | The authentication middleware, before any limiter |
-| `RATE_LIMIT_POLICY` | The handler for a rate-limit class (`general`, `notices`) | The limiter middleware classes and their route bindings |
-| `ACCESS_POLICY` | Whether a principal may use a route's access class (`notices-list`, `notices-item`): allowed, or refused as `unauthenticated` (401) or `forbidden` (403) | `AccessRouteGuard`, bound with the class by a handler's `@AccessRoute(…)`, after the authentication middleware and before any pipe |
-| `INTERNAL_AUTHORIZER` | Whether a caller may use an internal scope | `InternalScopeGuard`, bound with the scope by a handler's `@InternalRoute(…)` |
-| `MINIAPP_PUSH_AUTHORIZER`, `MINIAPP_PUSH_QUOTA` | Whether a call may send or read as the mini app in its path, and whether a send fits the configured quota | The push sender service (`src/miniapps/sender/`), for every push route |
-| `PUSH_CONTENT_POLICY` | Whether a push draft may be stored and sent | The push sender service |
-| `ORIGIN_TRUST` | Whether a browser origin may read responses (CORS) | `bootstrapHttpApp` |
-| `OUTBOUND_POLICY` | Whether the server may fetch a URL for a purpose, and how the request is made | The attachment proxy |
-| `ABUSE_SIGNALS` | Where security-relevant events go | Nothing yet |
-
-Port 5 has two tokens, so there are ten. A port takes a request view (`PerimeterRequest`: method, request target as received, IP, a header reader), never an Express request, so an implementation can be tested without a server. `RATE_LIMIT_POLICY` is the deliberate exception: it returns an Express handler, so a limiter stays an ordinary library middleware. What stays public around each port: the middleware and guard bindings, the principal and decision types, the scope and class names (rate-limit and access), the 401, 403 and 429 response shapes, the push draft type and its 400 shape, the outbound purpose enum, and the `/app/config` wire with the first-party origin tables it serves.
-
-The ports change together with `PERIMETER_PORTS_VERSION`. Once an overlay has been built against the ports, any change to `perimeter.ports.ts` increments it, removing a scope or a class name included.
-
-### D2. A required mode, with no default
-
-`PERIMETER_MODE` chooses where every implementation comes from. It has no default, and like `NODE_ENV`, `ROLE` and `PORT` it is set per execution context, never in a rendered `.env`.
-
-| Mode | Implementations | Set by |
-| --- | --- | --- |
-| `overlay` | The production implementations, loaded from one opaque entry built into the image | The compose files, production and `verify:serve` |
-| `local-dev` | The public `LocalDev…` classes in `perimeter/local-dev/` | `npm run dev` |
-| `test` | None: each token resolves to a stub that throws on first use and names its port | `jest.setup.ts` |
-
-`local-dev` is not a weaker copy of production. Its authenticator verifies Firebase ID tokens against the public project id, through a Firebase app of its own, and keeps no cache or trust rules. Each rate-limit class gets its own limiter, built on the same limiter library, at one fixed per-IP limit, so a route bound to two classes counts once in each. Every access class, internal scope and push sender is allowed. CORS trusts `http://localhost` and `http://127.0.0.1` origins only. The outbound policy allows an http or https URL on any host but keeps the address checks of `src/shared/outbound-guard.util.ts`: no loopback, private or link-local address, as a literal, a DNS answer or a redirect hop. Each class logs a banner at construction saying the perimeter is not the production one. A filter on every route refuses a request that came through a proxy, names a non-loopback host or was sent by another site's page: one carrying `Forwarded`, any `X-Forwarded-*`, `X-Real-IP`, `Via` or `CF-Connecting-IP`, a `Host` other than a loopback name, an `Origin` other than an http or https loopback origin, or, without an `Origin`, `Sec-Fetch-Site: cross-site`. A tunnel, a rebinding DNS name or a website's simple POST cannot reach a `local-dev` server.
-
-A required `HOST` joins the mode: the server listens on `config.host`, not on every interface. Development uses a loopback address and the containers `0.0.0.0`, so container health checks call `127.0.0.1`.
-
-### D3. The mode check
-
-`perimeter/perimeter-mode.rules.ts` imports nothing from `src/infra/`. It runs in two layers:
-
-- **At import of `src/infra/config.ts`** (the boot and the pre-deploy dry-load), string checks only: a missing or unknown `PERIMETER_MODE`; `local-dev` unless `NODE_ENV` is set to `development` explicitly, or with a `HOST` that is not a loopback address; `test` unless `NODE_ENV=test`; a missing `HOST` where the process listens; in `overlay`, an entry that does not resolve. Nothing is loaded: `config.ts` runs before the error reporter starts.
-- **In `validateEnv()`** (the Nest bootstrap, `ConfigModule`, and the pre-deploy dry-load, which runs it after loading `config`), the full check in `overlay` mode: the entry loads; its `portsVersion` equals `PERIMETER_PORTS_VERSION`; every port has a class whose prototype extends the port; and the entry's `settingsErrors()` accepts the configured settings sections. Under `NODE_ENV=test` the perimeter check still runs, before the early return for missing values.
-
-There is no override. The boot line logs the mode, and in `overlay` mode the overlay's build identity.
-
-### D4. One opaque overlay entry
-
-An implementation set is a `PerimeterClasses` record: one class per port, each constructed with `PerimeterDeps` (a logger, a clock, the host, `null` on the poller, which listens on nothing, the Firebase project id, the internal tokens by scope, shared counters and the settings sections). Every role constructs every class, the poller included, so a constructor reads only the logger, the clock, the host and the settings, and never a token. An overlay exports `{ portsVersion, classes, settingsErrors }` from a single entry, `perimeter.overlay`. It imports this repository's ports file, packages and the `src/shared/` modules `eslint.config.js` lists for `boundaries/perimeter-implementations` (`PERIMETER_SHARED_MODULES`: the link and mini-app target checks, the outbound address guard, the log throttle), nothing else from this repository, and constructing a class has no side effects beyond its own state. A file in an implementation set is named by the port it implements (`request-authenticator.ts`), as a `src/infra/` file is named by its resource.
-
-Three root files of `src/perimeter/` construct implementations, and nothing else does. `perimeter-registry.rules.ts` chooses the classes per mode: the entry's in `overlay` mode, `local-dev/` in `local-dev` mode, and in `test` mode a stub per port that throws on first use and names the port. `perimeter.config.ts` builds `PerimeterDeps` and the providers: one provider loads the mode's classes once per process, and one provider per port constructs its class once. `perimeter-overlay.rules.ts` loads the entry with one `require` of `OVERLAY_ENTRY`, a path built from that file's directory, the single exception to the ban on `require()` in `src/` ([0010](0010-server-architecture.md), D9). `PerimeterModule` (`@Global()`) registers those providers; `AppModule` imports it first and `buildTestApp` adds it to every test app. The build empties `dist/` first, so an entry left from an earlier build cannot load. `OVERLAY_ENTRY` names a gitignored path under `src/`; nothing in the repository imports it.
-
-Configured numbers reach the implementations as settings sections: every set variable whose name matches `PERIMETER_SETTINGS_RE` (`PERIMETER_SETTINGS`, then `_` and an upper-case word, any number of times), each one base64url-encoded JSON value, handed over as one name-to-value record (`PerimeterDeps.settings`, built by `perimeterSettingsOf`). The entry's one `settingsErrors(sections)` validates every section it reads for the mode check, naming the variable in each error, and each implementation parses the section it needs. Each section is strict on its own; a section the overlay reads that is missing fails the boot, with no default; a section it does not read is ignored. A new kind of number is a new section, never a key added to one, so an older image keeps reading the sections it knows unchanged. `src/infra/required-env.ts` names each section the overlay reads, one by one, rather than the pattern, so `render_env.py`'s list and the env manifest stay exact. Base64url, so no quoting layer can change a value. The units and keys inside a section are not part of this repository. The shared counters (`PerimeterCounters.increment(key, windowSeconds)`, answering the count and a `release` that takes that one count back from the same window, so a refused send spends nothing) count across every process for low-volume quotas, one upserted document per key and window in `perimeter_counters`, expired by a TTL index created only where pollers run ([0012](0012-runtime-roles.md), D3); they are never written once per request.
-
-### D5. CORS before dependency injection
-
-`bootstrapHttpApp` mounts helmet, request logging, the JSON body parser and the language middleware on the Express instance before Nest exists. CORS is applied after `create` returns, when every provider is already constructed, so the bootstrap reads `ORIGIN_TRUST` from the application container and hands the CORS middleware an origin callback. A request without an `Origin` header never reaches the port. A refused origin, or a port that throws, gets the same answer as before: `Vary: Origin` and no `Access-Control-Allow-Origin`, a preflight still `204`; a throw is logged. No perimeter code runs before the container exists.
-
-### D6. Signed calls
-
-A signed call is checked against what the caller sent. The request target is the URL as received, so the reverse proxy in front must pass the URI through unchanged. The raw body is captured only on the route paths a feature lists (`RAW_BODY_ROUTE_PATHS`, the signed send; a GET signs the hash of no bytes, so a history read keeps none), which `bootstrapHttpApp` takes from its caller, so the shared layer names no route; every handler that reads `rawBody` is on a listed path (`raw-body-routes.test.ts`). Whether a body can be verified is `isVerifiableSignedBody`, beside `PushCall` in the ports file. A signed route refuses a body with any `Content-Encoding` (the body parser would hand over decoded bytes), and a POST whose raw body is missing is unauthenticated. The route binding refuses both for every decision signed by a key, whatever the implementation decided; a call allowed with no key, as `local-dev` allows every call, is not a signed call. The capture matches a listed path exactly, while the router also takes a trailing slash and any case: a signed sender must call the exact path (`/miniapps/<id>/notifications`, no trailing slash, lower case), or its POST arrives with no raw body and is refused with 401. The signature covers the request target as received, the query included.
-
-### D7. Contract suites and fakes
-
-- A contract suite per port, in `__tests__/helpers/perimeter/`, states what every implementation must do: an absent credential is anonymous, a rejected one never reaches the limiter, a class's handler is the same instance on every call, a refusal answers the public 429 body, an internal decision is a boolean, never a throw, whatever the credential, an outbound refusal is recognized by `isBlocked`, a class constructs with deps whose token reader throws, and a push decision is well formed, never a throw, for any sender, and an access decision is well formed, never a throw, for every class and principal, and the access line fields an authentication carries are strings that hold no part of the credential sent. The signed-route refusals of D6 are the binding's, tested at the route. The local-dev classes and the production implementations run the same suites. Behavior that is policy is tested only beside the implementation that holds it.
-- A route test injects each port it reaches as a fake, `__tests__/helpers/fakes/perimeter/<port>.fake.ts`, through `buildTestApp`'s overrides. With no fake, the `test` stub fails the test and names the port. `RATE_LIMIT_POLICY` and `ACCESS_POLICY` are the two defaults: every limited route reaches the first and every notices list and item route the second, so `buildTestApp` passes a `FakeRateLimitPolicy` and a `FakeAccessPolicy`, which allows every request, unless the overrides name the port, and a test that reads the counts, principals, decisions or refusals passes its own.
-
-### D8. Boundaries, enforced
-
-- `src/perimeter/` is a shared layer and imports no feature module (ESLint `boundaries/perimeter-layer`). Feature code and `src/http/` import only `perimeter.ports`; only `src/perimeter/` imports `local-dev/` or the overlay; nothing imports the overlay statically (`boundaries/perimeter`, `boundaries/http` and the feature blocks; `eslint-syntax.test.ts` pins the one `require`).
-- An implementation imports only the ports file, the listed `src/shared/` modules, its own folder and packages (`boundaries/perimeter-implementations`), so the overlay can build against those alone.
-- Every port has a fake, a contract suite and a `LocalDev…` class (`perimeter-ports.test.ts`).
-- Every handler under `internal/` carries `@InternalRoute(…)`, which sets its scope and binds `InternalScopeGuard` (`internal-scopes.test.ts`).
-- Outside `src/perimeter/`, no file calls `rateLimit(`, `verifyIdToken` or a constant-time token comparison (`perimeter/calls`).
-- `.ports` joins the closed role vocabulary of [0010](0010-server-architecture.md), D4, for `src/perimeter/perimeter.ports.ts` alone.
-
-## Changes during implementation
-
-Where the build departed from the first draft, and why. None changes what production answers.
-
-| Change | Why |
+| ID | 결정 |
 | --- | --- |
-| The registry is three root files (D4), not one `perimeter.registry.ts`, and the draft's `perimeter.mode-check.ts` is two, `perimeter-mode.rules.ts` and `perimeter-overlay.rules.ts` | A root file in `src/` takes a role from the vocabulary: the class choice and the loader are `.rules`, the provider list a `.config`, and a `.module` is capped at a few lines |
-| `boundaries/module-loads` keeps its ignores, and the one `require` carries one inline disable | Two assertions pin those ignores; `eslint-syntax.test.ts` pins that the disable and the `require` are the only ones in `src/` |
-| `PerimeterDeps.host` is `null` on the poller, not an empty string | Every reader had to know that `""` meant "listens on nothing" |
-| `PERIMETER_MODE=test` needs `NODE_ENV=test`, as `local-dev` needs `development` | A development process with the test stubs booted with no perimeter at all |
-| The outbound address guard and the log throttle moved to `src/shared/` | `local-dev` keeps the address checks (no loopback, private or link-local fetch), and an implementation keeps its throttled warning, without importing `src/infra/` |
-| The signed-body refusals of D6 are the route binding's (`toPushRefusal`, `src/miniapps/sender/`), only for a decision signed by a key | A refusal tied to the signature holds for every implementation, and an implementation still decides calls that carry no key |
-| The raw body is captured on the paths a feature lists (`RAW_BODY_ROUTE_PATHS`), passed to `bootstrapHttpApp` | A route regex in `src/http/` made a shared layer name a feature route |
-| `@InternalRoute(scope)` replaces a scope decorator plus `@UseGuards`, and `guard` joins the role vocabulary | One decorator cannot be half applied |
-| `buildTestApp` passes `FakeRateLimitPolicy` unless a test names the port (D7); it also flags an `Origin` sent without `FakeOriginTrust` when the app closes | Every limited route reaches the policy, and an override in every route test touched files that never read it; a refusal by the throwing CORS stub is silent |
-| The `local-dev` limiter counts each class on its own (D2) | `/notices/overview` passes two classes and was counted twice against one bucket |
-| An authentication may carry fields for the request's access line (`accessLogFields`, a flat record of strings); `PERIMETER_PORTS_VERSION` is 3 | The access line's fields were fixed in `src/infra/http-logging.ts`, so an implementation could not add one. The middleware puts the fields on the request, and the access line adds them as it adds `route`, ahead of its own fields |
-| A principal may be one of our own services (`kind: "service"`, named by `serviceId`); `PERIMETER_PORTS_VERSION` is 4 | A caller that is one of our services could only be named a user or left anonymous. The access policy decides which classes a service may use, and the rate-limit policy may key on its `serviceId` |
-| Without the overlay, Jest maps `OVERLAY_ENTRY` to a stand-in entry under `__tests__/helpers/perimeter/` (`jest.config.js`): one empty subclass per LocalDev class and a settings check that accepts any sections. A public case asserts only what holds for every valid overlay; the overlay's own specs hold its policy | The registry and the mode check have `overlay`-mode cases, and `overlayResolveErrors()` calls `require.resolve`, which a virtual Jest mock does not serve |
+| D1 | 포트 9개를 파일 하나에 선언 |
+| D2 | 기본값 없는 필수 mode |
+| D3 | mode 검사는 두 층 |
+| D4 | `overlay` 구현은 opaque entry 하나 |
+| D5 | CORS는 의존성 주입 뒤에 적용 |
+| D6 | 서명 호출은 받은 그대로 검사 |
+| D7 | 포트마다 contract suite와 fake |
+| D8 | 경계는 ESLint와 아키텍처 테스트로 강제 |
 
-## Options considered
+## 결정
 
-| Option | Verdict |
-| --- | --- |
-| A public default implementation that denies by default | Rejected: it would still be a policy to read and maintain, and a build that lost its production implementations would run on it unnoticed |
-| An interface plus a string or Symbol token per port | Rejected: [0010](0010-server-architecture.md), D1 uses an abstract class as the token |
-| Loading the overlay in `config.ts`, so its first import refuses everything | Rejected: `config.ts` runs before the error reporter starts and is imported by modules the overlay may reach; the string checks there and the full load in `validateEnv()` refuse the same images |
-| Resolving `ORIGIN_TRUST` before Nest, outside the container | Rejected: CORS is applied after `create` already, so the container instance serves it with no second construction path |
-| Conditional package imports (`#perimeter` with a custom condition) instead of one `require` | Runner-up: static imports and no `require` exception, but every entry point, Jest and knip need the condition configured |
-| Implementations reading config and the logger directly | Rejected: an implementation would import half of `src/infra/`, and the mode check could not load it without side effects |
+### D1. 포트 9개를 파일 하나에 선언
 
-## Consequences
+- 결정: 포트마다 abstract class, 그 class가 Nest injection token
+  - 선언 파일은 `perimeter.ports` 하나
+  - 실제 구현이 둘 이상인 role은 abstract class token (ADR 0010 D1)
+  - 문서와 오류 메시지의 포트 이름은 `PORT_LABELS`
+  - `REQUEST_AUTHENTICATOR`: 요청의 principal 판정
+    - anonymous, user, 우리 서비스, rejected
+    - 인증 middleware가 limiter보다 먼저 호출
+    - access line 필드(`accessLogFields`, 문자열 평면 record)를 함께 반환 가능
+  - `RATE_LIMIT_POLICY`: rate-limit class별 handler
+    - limiter middleware class와 route binding이 호출
+  - `ACCESS_POLICY`: principal의 access class 사용 허용 여부
+    - 거부는 `unauthenticated`(401) 또는 `forbidden`(403)
+    - `@AccessRoute(…)`가 묶는 `AccessRouteGuard`가 호출
+    - 인증 middleware 뒤, pipe 앞
+  - `INTERNAL_AUTHORIZER`: 호출자의 internal scope 사용 허용 여부
+    - `@InternalRoute(…)`가 묶는 `InternalScopeGuard`가 호출
+  - `MINIAPP_PUSH_AUTHORIZER`: 경로의 미니앱으로 보내기·읽기 허용 여부
+  - `MINIAPP_PUSH_QUOTA`: 보내기가 설정된 quota 안인지
+    - 둘 다 push sender 서비스가 모든 push route에서 호출
+  - `PUSH_CONTENT_POLICY`: push 초안 저장·전송 허용 여부
+  - `ORIGIN_TRUST`: 브라우저 origin의 응답 읽기 허용 여부(CORS)
+  - `OUTBOUND_POLICY`: 목적별 URL fetch 허용과 요청 방식, 첨부 proxy가 호출
+  - `ABUSE_SIGNALS`: 보안 관련 이벤트의 행선지
+  - 포트 5는 token 2개, token은 총 10개
+  - principal의 서비스 종류는 `kind: "service"`, `serviceId`로 이름
+    - access policy가 서비스의 class 사용을 판정
+    - rate-limit policy는 `serviceId`를 key로 사용 가능
+  - 포트는 Express 요청 대신 요청 view(`PerimeterRequest`)를 받음
+    - method, 받은 그대로의 request target, IP, header reader
+    - 서버 없이 구현 테스트 가능
+  - 예외: `RATE_LIMIT_POLICY`는 Express handler 반환
+    - limiter는 일반 라이브러리 middleware 그대로
+  - 공개로 남는 것: middleware·guard binding, principal·decision 타입
+  - 공개로 남는 것: scope·rate-limit class·access class 이름
+  - 공개로 남는 것: 401, 403, 429 응답 모양, push 초안 타입과 400 모양
+  - 공개로 남는 것: outbound purpose enum
+  - 공개로 남는 것: `/app/config` wire와 first-party origin 표
+  - 클라이언트가 관찰하는 상태 코드, `Retry-After`, CORS 헤더는 관찰 가능하게 유지
+  - `perimeter.ports`가 바뀌면 `PERIMETER_PORTS_VERSION` 증가
+    - scope나 class 이름 제거 포함
+- 근거: 정책은 이 코드 릴리스 없이 바뀜, 보안은 정책 비공개에 의존하지 않음
+- 감수: 포트 변경은 이 저장소와 구현 양쪽에 걸침
+- 기각: 포트마다 interface와 문자열·Symbol token
+  - ADR 0010 D1은 abstract class token 사용
 
-- A process without a mode, or in `overlay` mode without a matching entry, does not start; the dry-load fails before any container changes.
-- An outsider runs the server with `PERIMETER_MODE=local-dev` on a loopback address and sees the banner; nothing it runs resembles the production policy. Reaching a laptop server from a phone on the LAN or through a tunnel needs the `overlay` mode.
-- Route tests name the ports they reach. A route that starts calling a port fails its tests until a fake is added.
-- Every port change spans this repository and the implementations; `PERIMETER_PORTS_VERSION` turns a mismatch into a boot failure instead of a runtime error.
-- The `RATE_LIMIT` runtime switch is removed: `local-dev` is the one development setting for the perimeter. The other runtime switches gate upstream calls and cost and stay.
+### D2. 기본값 없는 필수 mode
+
+- 결정: `PERIMETER_MODE`가 모든 구현의 출처를 선택, 기본값 없음
+  - `NODE_ENV`, `ROLE`, `PORT`처럼 실행 맥락마다 설정
+  - 렌더된 `.env`에 없음
+  - `overlay`: 이미지에 빌드된 opaque entry 하나의 구현
+    - compose 파일과 `verify:serve`가 설정
+  - `local-dev`: 공개 `LocalDev…` class, `npm run dev`가 설정
+  - `test`: 구현 없음, Jest 설정이 지정
+    - token마다 처음 쓸 때 포트 이름과 함께 throw하는 stub
+  - `local-dev` authenticator: 공개 project id로 Firebase ID token 검증
+    - 자체 Firebase app, 캐시와 trust 규칙 없음
+  - `local-dev` limiter: rate-limit class마다 자체 limiter, IP당 고정 한도 하나
+    - class 2개에 묶인 route는 class마다 한 번씩 셈
+  - `local-dev`: 모든 access class, internal scope, push sender 허용
+  - `local-dev` CORS: `http://localhost`, `http://127.0.0.1` origin만 신뢰
+  - `local-dev` outbound: 모든 host의 http·https URL 허용
+    - 주소 검사 유지: loopback, private, link-local 주소 금지
+    - literal, DNS 응답, redirect hop 모두 검사
+  - `local-dev` class마다 생성 시 운영 perimeter가 아니라는 banner 로그
+  - `local-dev` filter가 모든 route에서 다음 요청 거부
+    - proxy 헤더(`Forwarded`, `X-Forwarded-*` 등)가 있는 요청
+    - loopback 이름이 아닌 `Host`
+    - http·https loopback origin이 아닌 `Origin`
+    - `Origin` 없이 `Sec-Fetch-Site: cross-site`
+    - tunnel, rebinding DNS 이름, 타 사이트의 simple POST 차단
+  - 필수 `HOST`: 서버는 모든 interface가 아닌 `config.host`에서 listen
+    - 개발은 loopback 주소, 컨테이너는 `0.0.0.0`
+  - `RATE_LIMIT` runtime switch 없음, 개발 perimeter 설정은 `local-dev` 하나
+- 기각: 기본 거부하는 공개 기본 구현
+  - 읽고 유지할 정책이 하나 더 생김
+  - 구현을 잃은 빌드가 그 구현으로 조용히 실행
+
+### D3. mode 검사는 두 층
+
+- 결정: mode 검사는 infra 계층 import 없이 두 층으로 실행
+  - 검사 파일은 `perimeter-mode.rules`
+  - 1층: `config` import 시, boot와 배포 전 dry-load, 문자열 검사만
+    - `PERIMETER_MODE` 없음 또는 모르는 값
+    - `local-dev`인데 `NODE_ENV=development` 명시 없음
+    - `local-dev`인데 loopback 아닌 `HOST`
+    - `test`인데 `NODE_ENV=test` 아님
+    - listen하는 프로세스에 `HOST` 없음
+    - `overlay`인데 entry가 resolve되지 않음
+    - 아무것도 load하지 않음, `config`는 error reporter보다 먼저 실행
+  - 2층: `validateEnv()`, Nest bootstrap, `ConfigModule`, dry-load
+    - `overlay`에서 entry load
+    - entry의 `portsVersion`이 `PERIMETER_PORTS_VERSION`과 같음
+    - 포트마다 그 포트를 상속한 class
+    - entry의 `settingsErrors()`가 설정 section 허용
+  - `NODE_ENV=test`에서도 perimeter 검사가 누락 값 early return보다 먼저
+  - override 없음
+  - boot 줄이 mode 로그, `overlay`에서는 overlay 빌드 식별자도
+- 근거: 필수 값 누락은 boot와 dry-load를 멈춤 (ADR 0004)
+- 기각: `config`에서 overlay를 load해 첫 import부터 전부 거부
+  - `config`는 error reporter보다 먼저 실행
+  - overlay가 닿는 module이 `config`를 import
+  - 1층 문자열 검사와 2층 load가 같은 이미지를 거부
+
+### D4. `overlay` 구현은 opaque entry 하나
+
+- 결정: 구현 집합은 `PerimeterClasses` record, `overlay`는 entry 하나
+  - record는 포트마다 class 하나
+  - 생성자 인자 `PerimeterDeps`: logger, `now`, host, Firebase project id
+  - `PerimeterDeps`: scope별 internal token, 공유 counter, 설정 section
+  - host는 poller에서 null, poller는 listen하지 않음
+  - 모든 role이 모든 class 생성, poller 포함
+  - 생성자는 logger, 시계, host, 설정만 읽음, token은 읽지 않음
+  - 생성은 자기 상태 외 부작용 없음
+  - entry `perimeter.overlay`가 `{ portsVersion, classes, settingsErrors }` export
+  - overlay의 import: ports 파일, 패키지, `PERIMETER_SHARED_MODULES`
+    - link·미니앱 target 검사, outbound 주소 guard, log throttle
+    - 그 밖의 이 저장소 코드 import 없음
+  - 구현 파일 이름은 구현하는 포트 이름(`request-authenticator`)
+  - 구현을 생성하는 곳은 perimeter 루트 파일 3개뿐
+    - `perimeter-registry.rules`: mode별 class 선택, `test`는 throw stub
+    - `perimeter.config`: `PerimeterDeps`와 provider 구성
+    - mode의 class는 프로세스마다 1번 load, 포트마다 1번 생성
+    - `perimeter-overlay.rules`: `OVERLAY_ENTRY`를 `require` 1번으로 load
+    - 그 `require`가 `require()` 금지의 유일한 예외 (ADR 0010 D9)
+  - `PerimeterModule`(`@Global()`)이 provider 등록
+    - `AppModule`이 가장 먼저 import, `buildTestApp`이 모든 test app에 추가
+  - 빌드는 `dist/`를 먼저 비움, 이전 빌드의 entry는 load 불가
+  - `OVERLAY_ENTRY`는 gitignore된 경로, 저장소의 어떤 코드도 import하지 않음
+  - overlay가 없으면 Jest가 `OVERLAY_ENTRY`를 대역 entry로 매핑
+    - LocalDev class마다 빈 subclass, 어떤 section이든 허용하는 설정 검사
+    - 공개 test는 모든 유효 overlay에 성립하는 것만 assert
+    - `overlayResolveErrors()`의 `require.resolve`는 Jest virtual mock이 받지 못함
+  - 설정 section: 이름이 `PERIMETER_SETTINGS_RE`에 맞는 변수 전부
+    - `PERIMETER_SETTINGS` 뒤에 `_`와 대문자 단어 반복
+    - 값마다 base64url JSON, quoting 층이 값을 바꾸지 못함
+    - 이름→값 record 하나로 전달(`PerimeterDeps.settings`, `perimeterSettingsOf`)
+    - entry의 `settingsErrors(sections)` 하나가 읽는 section 전부 검증
+    - 오류마다 변수 이름 명시
+    - 구현마다 필요한 section만 parse
+    - section마다 strict, 읽는 section이 없으면 boot 실패, 기본값 없음
+    - 읽지 않는 section은 무시
+    - 새 종류의 수는 새 section, 기존 section에 key 추가 금지
+    - 이전 이미지가 아는 section을 그대로 읽음
+    - required env 목록은 section을 패턴 대신 이름 하나씩 나열
+    - section 안의 단위와 key는 이 저장소 밖
+  - 공유 counter: `PerimeterCounters.increment(key, windowSeconds)`
+    - 횟수와 `release` 반환, `release`는 같은 window에서 그 1회 취소
+    - 거부된 보내기는 횟수 소비 없음
+    - 모든 프로세스에 걸친 횟수, 저빈도 quota용
+    - key·window마다 `perimeter_counters` upsert 문서 하나
+    - TTL index로 만료, poller가 도는 곳에서만 생성 (ADR 0012 D3)
+    - 요청마다 쓰지 않음
+- 기각: 조건부 package import(`#perimeter`, custom condition)
+  - 차점, 정적 import에 `require` 예외 없음
+  - 모든 entry point, Jest, knip에 condition 설정 필요
+- 기각: 구현이 config와 logger를 직접 읽음
+  - 구현이 infra 계층 절반을 import
+  - mode 검사가 부작용 없이 load 불가
+
+### D5. CORS는 의존성 주입 뒤에 적용
+
+- 결정: CORS는 Nest `create` 반환 뒤, container의 `ORIGIN_TRUST`로 적용
+  - `bootstrapHttpApp`이 Nest 전에 Express middleware 장착
+    - helmet, 요청 로그, JSON body parser, 언어 middleware
+  - CORS 적용 시점에는 모든 provider 생성 완료
+  - bootstrap이 container에서 `ORIGIN_TRUST`를 읽어 origin callback 전달
+  - `Origin` 헤더 없는 요청은 포트에 닿지 않음
+  - 거부된 origin과 throw한 포트: `Vary: Origin`, `Access-Control-Allow-Origin` 없음
+  - preflight는 그때도 `204`
+  - throw는 로그
+  - container 전에는 perimeter 코드 실행 없음
+- 기각: Nest 전에 container 밖에서 `ORIGIN_TRUST` resolve
+  - CORS는 이미 `create` 뒤 적용, 두 번째 생성 경로 불필요
+
+### D6. 서명 호출은 받은 그대로 검사
+
+- 결정: 서명 호출은 호출자가 보낸 그대로 검사
+  - request target은 받은 그대로의 URL, query 포함
+  - raw body는 기능이 나열한 경로(`RAW_BODY_ROUTE_PATHS`)에서만 수집
+    - 서명된 send만, GET은 빈 바이트의 해시에 서명
+    - history 읽기는 raw body 없음
+    - `bootstrapHttpApp`은 경로를 호출자에게서 받음, 공유 계층은 route 이름 없음
+    - `rawBody`를 읽는 handler는 모두 나열된 경로 (`raw-body-routes` 테스트)
+  - body 검증 가능 여부는 ports 파일의 `isVerifiableSignedBody`
+  - 서명 route는 `Content-Encoding`이 있는 body 거부
+    - body parser는 디코딩된 바이트를 넘김
+  - raw body 없는 POST는 unauthenticated
+  - route binding(`toPushRefusal`)이 key로 서명된 모든 결정에 두 거부 적용
+    - 구현의 결정과 무관
+    - 구현은 key 없는 호출을 계속 판정
+  - key 없이 허용된 호출은 서명 호출 아님, `local-dev`는 모든 호출 허용
+  - 수집은 나열 경로와 정확히 일치, router는 끝 slash와 대소문자 무시
+    - 서명 sender는 정확한 경로 호출: `/miniapps/<id>/notifications`
+    - 끝 slash 없음, 소문자
+    - 다른 형태의 POST는 raw body 없이 도착, 401
+
+### D7. 포트마다 contract suite와 fake
+
+- 결정: 포트마다 모든 구현이 지킬 contract suite, route test는 포트마다 fake
+  - 자격 없음은 anonymous
+  - 거부된 자격은 limiter에 닿지 않음
+  - class의 handler는 호출마다 같은 instance
+  - 거부는 공개 429 body
+  - internal 결정은 boolean, 어떤 자격에도 throw 없음
+  - outbound 거부는 `isBlocked`로 인식
+  - token reader가 throw하는 deps로도 class 생성
+  - push 결정은 모든 sender에 올바른 모양, throw 없음
+  - access 결정은 모든 class·principal에 올바른 모양, throw 없음
+  - 인증의 access line 필드는 문자열, 보낸 자격의 일부 없음
+  - D6의 서명 route 거부는 binding의 것, route에서 테스트
+  - 모든 구현이 같은 suite 실행
+  - 정책인 동작은 그 정책을 가진 구현 옆에서만 테스트
+  - route test는 닿는 포트를 `buildTestApp` override로 fake 주입
+    - fake가 없으면 `test` stub이 포트 이름과 함께 실패
+  - 기본 fake 2개: `FakeRateLimitPolicy`, 모두 허용하는 `FakeAccessPolicy`
+    - 제한된 route는 모두 `RATE_LIMIT_POLICY`에 닿음
+    - notices 목록·항목 route는 모두 `ACCESS_POLICY`에 닿음
+    - 횟수, principal, 결정, 거부를 읽는 test는 자기 fake 전달
+  - `buildTestApp`은 `FakeOriginTrust` 없이 보낸 `Origin`을 app 종료 때 표시
+    - throw하는 CORS stub의 거부는 조용함
+
+### D8. 경계는 ESLint와 아키텍처 테스트로 강제
+
+- 결정: perimeter 경계는 ESLint 규칙과 아키텍처 테스트가 강제
+  - perimeter는 공유 계층, 기능 module import 없음(`boundaries/perimeter-layer`)
+  - 기능 코드와 http 계층은 `perimeter.ports`만 import
+  - `local-dev`와 overlay는 perimeter만 import
+  - overlay의 정적 import 없음(`boundaries/perimeter`, `boundaries/http`, 기능 block)
+  - `eslint-syntax` 테스트가 `require` 1개와 inline disable 1개 고정
+  - 구현은 ports 파일, 나열된 shared 모듈, 자기 폴더, 패키지만 import
+    - `boundaries/perimeter-implementations`
+    - overlay가 그것만으로 빌드
+  - 포트마다 fake, contract suite, `LocalDev…` class (`perimeter-ports` 테스트)
+  - `internal/` 아래 handler는 모두 `@InternalRoute(…)` (`internal-scopes` 테스트)
+    - decorator 하나가 scope 설정과 `InternalScopeGuard` binding을 함께 적용
+    - 절반만 적용 불가
+  - perimeter 밖 호출 금지: `rateLimit(`, `verifyIdToken`, 상수 시간 token 비교
+    - `perimeter/calls` 규칙
+  - ADR 0010 D4 닫힌 role 어휘에 `.ports`와 `guard` 포함
+    - `.ports`는 `perimeter.ports` 하나만

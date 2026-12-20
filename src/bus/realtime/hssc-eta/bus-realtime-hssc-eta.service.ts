@@ -4,7 +4,6 @@ import { toHsscAnchor } from "./bus-realtime-hssc-eta.mapper";
 import { isLayingOver, toLapTimes, toSeq, toStationIndex, toStopEtas } from "./bus-realtime-hssc-eta.rules";
 import type { HsscBusAnchor, HsscEta, HsscStationTime } from "./bus-realtime-hssc-eta.types";
 
-// WHY: the engine's door for the live route, which speaks the HSSC line's station indexes, never the feed's seq.
 @Injectable()
 export class BusRealtimeHsscEtaService {
   toAnchors(events: readonly HsscStopEvent[]): HsscBusAnchor[] {

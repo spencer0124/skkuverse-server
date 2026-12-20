@@ -1,12 +1,3 @@
-/**
- * In-memory BusEtaRepository with the real reads' filters (pinned in
- * bus-eta.repository.spec.ts): by service and date, unexpired at `now`, or
- * the unexpired fixed live values of some services and dates, projected and
- * parsed as the real read does;
- * the upsert keeps a frozen document with the same stop count, as the real one
- * does. `unexpiredReads` counts the serving reads; `failWith` makes every call
- * reject.
- */
 import type { FixedEstimate, ShuttleEtaDoc } from "../../../../src/bus/eta/bus-eta.document";
 import type { BusEtaRepository } from "../../../../src/bus/eta/bus-eta.repository";
 import { fixedEstimate } from "../../../../src/bus/eta/bus-eta.schema";

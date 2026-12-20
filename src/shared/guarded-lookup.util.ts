@@ -23,7 +23,6 @@ type GuardedLookup = (
   callback: LookupCallback,
 ) => void;
 
-// WHY: every address must be public, not just the first: the socket may connect to any of them.
 export function createGuardedLookup(
   resolve: Resolver = dns.lookup as unknown as Resolver,
 ): GuardedLookup {

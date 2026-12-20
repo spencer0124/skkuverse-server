@@ -7,14 +7,11 @@ export function findSubwayStation(slug: string, registry: SubwayRegistry): Subwa
   return registry.stations.find((station) => station.id === slug) ?? null;
 }
 
-// WHY: a served platform named as a neighbor stop takes its station's name, which the code holds even when the stored
-// topology leaves that platform out; the topology gives such a platform no neighbor entry.
 export function findPlatformName(platformId: string, registry: SubwayRegistry): LocalizedName | null {
   const servedAt = SUBWAY_STATIONS.find((station) => station.platforms.some((platform) => platform.id === platformId));
   return registry.neighbors[platformId]?.name ?? servedAt?.name ?? null;
 }
 
-// SEE: docs/decisions/0022-journey-and-call-spec.md ("D2. The call"): a platform the train's row passes is no stop.
 export function toCallStopsAway(direction: PlatformDirection, platformId: string, train: Pick<StoredTrainArrival, "position" | "passedPlatformIds">): number | null {
   const { position } = train;
   const passed = new Set(train.passedPlatformIds ?? []);
@@ -26,7 +23,6 @@ export function toCallStopsAway(direction: PlatformDirection, platformId: string
   return stopsBefore + (position.state === "approaching" && !passed.has(position.stationId) ? 1 : 0) + 1;
 }
 
-// SEE: docs/reference/subway-api.md ("Call status")
 export function toCallStatus(direction: PlatformDirection, platformId: string, train: Pick<StoredTrainArrival, "position" | "source">): Call["status"] {
   const { position, source } = train;
   if (!position) return source === "scheduled" ? "scheduled" : "unknown";

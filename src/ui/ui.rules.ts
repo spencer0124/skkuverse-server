@@ -15,7 +15,6 @@ export function toMiniAppTargetReferences(link: LinkAction, path: MiniAppReferen
   return target === null ? [] : [{ dataset: "miniapps", id: target.id, path }];
 }
 
-// WHY: data that names no mini app is checked with no registry read; with no reference, no id is ever asked about.
 export function toGrammarOnlyRegistry(grammar: MiniAppGrammar): MiniAppRegistry {
   return {
     isRegistered: () => false,

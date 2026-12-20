@@ -1,9 +1,3 @@
-/**
- * A place as an event overlay: its layer, priority and tap from the category
- * table, its geometry served as stored (a polygon's rings rewound), its
- * windows as ISO instants, and its sheet buttons with the bad ones dropped
- * into the context's log.
- */
 import { z } from "zod";
 import { hasAnyText } from "../../infra/i18n";
 import { WEBVIEW_ORIGIN } from "../../shared/webview-origin.constants";
@@ -40,10 +34,8 @@ function place(over: Partial<MapPlaceDoc> = {}): MapPlaceDoc {
 
 describe("toEventOverlay", () => {
   it("draws a booth as a marker on its category's layer, tapping to the place", () => {
-    // Act
     const overlay = toEventOverlay(place(), context());
 
-    // Assert
     expect(overlay).toMatchObject({
       kind: "marker",
       layerId: "eskara26_booth",
@@ -56,34 +48,27 @@ describe("toEventOverlay", () => {
   });
 
   it("serves a point exactly as stored, by reference", () => {
-    // Arrange
     const doc = place();
 
-    // Act & Assert
     expect(toEventOverlay(doc, context()).geometry).toBe(doc.location);
   });
 
   it("draws a line as a path with no marker-only fields", () => {
-    // Act
     const overlay = toEventOverlay(place({ location: { type: "LineString", coordinates: [[126.97, 37.29], [126.98, 37.29]] } }), context());
 
-    // Assert
     expect(overlay.kind).toBe("path");
     expect(overlay).not.toHaveProperty("pinPriority");
   });
 
   it("ships valid buttons with a webview value made absolute, and logs the bad ones", () => {
-    // Arrange
     const ctx = context();
     const actions = [
       { id: "map", label: { ko: "지도" }, actionType: "webview" as const, actionValue: "/eskara/map", style: "primary" as const },
       { id: "bad", label: { ko: "나쁨" }, actionType: "route" as const, actionValue: "https://evil.com" },
     ];
 
-    // Act
     const overlay = toEventOverlay(place({ actions }), ctx);
 
-    // Assert
     expect(overlay.actions).toEqual([
       { id: "map", label: { ko: "지도", en: "지도" }, actionType: "webview", actionValue: `${WEBVIEW_ORIGIN}/eskara/map`, style: "primary" },
     ]);
@@ -91,8 +76,6 @@ describe("toEventOverlay", () => {
   });
 });
 
-// The overlay read's checks before PR E2, frozen here as the baseline: a place they accepted reached
-// toEventOverlay, so it was served, unless drawing it threw and failed the whole route.
 const BASELINE_PLACE = z.looseObject({
   title: z.custom<I18n>((title) => hasAnyText(title as I18n | null)),
   location: z.custom(isDrawableGeometry),
@@ -105,7 +88,6 @@ const STORED = { ...place(), fields: [{ label: { ko: "운영" }, value: { ko: "�
 const BUTTON = { id: "map", label: { ko: "지도" }, actionType: "webview", actionValue: `${WEBVIEW_ORIGIN}/eskara/map` };
 const RING = [[126.97, 37.29], [126.971, 37.29], [126.971, 37.291], [126.97, 37.29]];
 
-// [case, document, accepted before, accepted now]: every row the baseline accepts and the read now refuses throws below.
 const EQUIVALENCE: Array<[string, unknown, boolean, boolean]> = [
   ["a valid place", STORED, true, true],
   ["no title", { ...STORED, title: undefined }, false, false],
@@ -141,18 +123,15 @@ const EQUIVALENCE: Array<[string, unknown, boolean, boolean]> = [
 
 describe("the overlay read against toEventOverlay", () => {
   it.each(EQUIVALENCE)("%s: accepted before %s, now %s", (_case, doc, before, now) => {
-    // Act & Assert
     expect(BASELINE_PLACE.safeParse(doc).success).toBe(before);
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(now);
   });
 
   it.each(EQUIVALENCE.filter(([, , before, now]) => before && !now))("%s: refused now because drawing it throws", (_case, doc) => {
-    // Act & Assert
     expect(() => toEventOverlay(doc as OverlayPlaceDoc, context())).toThrow(TypeError);
   });
 
   it.each(EQUIVALENCE.filter(([, , , now]) => now))("%s: accepted, and drawn without a throw", (_case, doc) => {
-    // Act & Assert
     expect(() => toEventOverlay(overlayPlaceDoc.parse(doc), context())).not.toThrow();
   });
 });

@@ -1,13 +1,3 @@
-/**
- * The building mappers that list, detail and search share. What they guard:
- *  - campusLabel and withCampusLabel: each campus's label in each lang, added
- *    to an item without changing its other fields or the item itself;
- *  - toBuildingCard: the stored building plus campusLabel, with updatedAt as
- *    the ISO string JSON makes of the Date (absent when the document has
- *    none), and a card that parses as the buildingCard wire schema;
- *  - withEnFallback: an empty or missing English text shows the Korean one,
- *    and anything else, the given text included, is left as it is.
- */
 import type { SupportedLang } from "../infra/types";
 import type { BuildingDoc } from "./building.document";
 import { campusLabel, toBuildingCard, withCampusLabel, withEnFallback } from "./building.mapper";
@@ -45,20 +35,16 @@ describe("campusLabel", () => {
     ["nsc", "en", "NSC"],
     ["nsc", "zh", "自然校区"],
   ])("labels %s in %s as %s", (campus, lang, label) => {
-    // Act & Assert
     expect(campusLabel(campus, lang)).toBe(label);
   });
 });
 
 describe("withCampusLabel", () => {
   it("adds the label for the item's campus and keeps every other field", () => {
-    // Arrange
     const space = { campus: "nsc" as Campus, spaceCd: "21101", name: { ko: "강의실", en: "Lecture room" } };
 
-    // Act
     const labelled = withCampusLabel(space, "en");
 
-    // Assert
     expect(labelled).toStrictEqual({ ...space, campusLabel: "NSC" });
     expect(space).not.toHaveProperty("campusLabel");
   });
@@ -66,26 +52,20 @@ describe("withCampusLabel", () => {
 
 describe("toBuildingCard", () => {
   it("serves the stored building with its campus label and updatedAt as an ISO string", () => {
-    // Arrange
     const building = buildingDoc();
 
-    // Act
     const card = toBuildingCard(building, "ko");
 
-    // Assert
     expect(card).toStrictEqual({ ...building, campusLabel: "인사캠", updatedAt: "2026-10-10T03:04:05.678Z" });
     expect(building.updatedAt).toBe(UPDATED_AT);
   });
 
   it("leaves updatedAt out of the JSON when the document has none", () => {
-    // Arrange
     const building = buildingDoc();
     delete building.updatedAt;
 
-    // Act
     const card = toBuildingCard(building, "en");
 
-    // Assert
     expect(card.updatedAt).toBeUndefined();
     expect(JSON.parse(JSON.stringify(card))).not.toHaveProperty("updatedAt");
     expect(card.campusLabel).toBe("HSSC");
@@ -95,10 +75,8 @@ describe("toBuildingCard", () => {
     ["with updatedAt", buildingDoc()],
     ["without updatedAt", buildingDoc({ updatedAt: undefined })],
   ])("builds a card that parses as the wire schema, %s", (_case, building) => {
-    // Act
     const result = buildingCard.safeParse(JSON.parse(JSON.stringify(toBuildingCard(building, "ko"))));
 
-    // Assert
     expect(result.error?.issues).toBeUndefined();
   });
 });
@@ -113,18 +91,14 @@ describe("withEnFallback", () => {
     ["neither text", {}, {}],
     ["no text", undefined, undefined],
   ])("reads %s", (_case, text, expected) => {
-    // Act & Assert
     expect(withEnFallback(text)).toStrictEqual(expected);
   });
 
   it("returns a copy when it fills English, leaving the given text unchanged", () => {
-    // Arrange
     const text = { ko: "강의실", en: "" };
 
-    // Act
     const filled = withEnFallback(text);
 
-    // Assert
     expect(filled).toStrictEqual({ ko: "강의실", en: "강의실" });
     expect(text).toStrictEqual({ ko: "강의실", en: "" });
   });

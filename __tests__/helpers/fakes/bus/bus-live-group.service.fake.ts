@@ -1,10 +1,3 @@
-/**
- * Scripted BusLiveGroupService for the stop page: `findLiveGroup` answers the live group set in `groups`, or rejects
- * with the error `failWith` holds for it, or with the 404 the real one answers for a group it has none of;
- * `readGroupIds` records every read. `getLiveGroup`, the live route's, is not the stop page's and rejects.
- * `findStationDirection` answers the direction set in `directions` under `<groupId>:<stationIndex>:<stationsVersion>`,
- * else null, as the real one does for a station /bus/config names none at.
- */
 import { AppError } from "../../../../src/http/app.error";
 import type { WithMeta } from "../../../../src/http/response.types";
 import type { PlacedStation, StationDirection } from "../../../../src/bus/config/bus-config.types";

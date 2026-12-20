@@ -1,11 +1,3 @@
-/**
- * How the produced contracts are computed from `.wire` modules
- * (`__tests__/helpers/contracts/artifacts.ts`): which exports become ids, the
- * id shape, the exact bytes of a schema artifact and of `index.json`, and the
- * routes each id lists. The drift check and the export script compare and
- * write exactly these bytes, so a change here shows as a diff in
- * `contracts/produced/`.
- */
 import { z } from "zod";
 import { routeWireRefs } from "../helpers/architecture/wire-routes";
 import {
@@ -20,16 +12,13 @@ const moduleOf = (file: string, exports: Record<string, unknown>, source = ""): 
 
 describe("wire schemas", () => {
   it("are the zod exports of each module, modules in path order and exports by name", () => {
-    // Arrange
     const modules = [
       moduleOf("src/b/b.wire.ts", { zeta: z.string(), alpha: z.number(), B_KINDS: ["a"], toB: () => 1 }),
       moduleOf("src/a/a.wire.ts", { one: z.boolean() }),
     ];
 
-    // Act
     const schemas = wireSchemas(modules);
 
-    // Assert
     expect(schemas.map((s) => [s.id, s.source, s.exportName])).toEqual([
       ["a.one", "src/a/a.wire.ts", "one"],
       ["b.alpha", "src/b/b.wire.ts", "alpha"],
@@ -38,26 +27,21 @@ describe("wire schemas", () => {
   });
 
   it("fail on an id two files would both produce", () => {
-    // Arrange
     const modules = [
       moduleOf("src/b/x.wire.ts", { item: z.string() }),
       moduleOf("src/a/x.wire.ts", { item: z.string() }),
     ];
 
-    // Act & Assert
     expect(() => wireSchemas(modules)).toThrow("id x.item comes from both src/a/x.wire.ts and src/b/x.wire.ts");
   });
 });
 
 describe("a schema artifact", () => {
   it("is the input-mode draft-07 export, two-space indented, with a trailing newline", () => {
-    // Arrange
     const schema = z.object({ name: z.string(), tags: z.array(z.string()).optional() });
 
-    // Act
     const artifact = schemaArtifact(schema);
 
-    // Assert
     expect(artifact).toBe(
       [
         "{",
@@ -86,10 +70,8 @@ describe("a schema artifact", () => {
 
 describe("the produced files", () => {
   it("are an index.json of exactly {}\\n when there is no wire schema", () => {
-    // Act
     const files = producedFiles([], []);
 
-    // Assert
     expect([...files]).toEqual([["index.json", "{}\n"]]);
   });
 
@@ -134,14 +116,11 @@ describe("the produced files", () => {
   ].join("\n");
 
   it("index each id with its source, export and the sorted routes that reference it by schema or z.input alias", () => {
-    // Arrange
     const schemas = wireSchemas([searchWire, listWire]);
     const routes = routeWireRefs("src/x/list/x-list.controller.ts", controller);
 
-    // Act
     const index = contractIndex(schemas, routes);
 
-    // Assert
     expect(index).toEqual({
       "x-list.xList": {
         source: "src/x/list/x-list.wire.ts",
@@ -155,14 +134,11 @@ describe("the produced files", () => {
   });
 
   it("hold index.json, keys sorted, and one schema file per id", () => {
-    // Arrange
     const schemas = wireSchemas([searchWire, listWire]);
     const routes = routeWireRefs("src/x/list/x-list.controller.ts", controller);
 
-    // Act
     const files = producedFiles(schemas, routes);
 
-    // Assert
     expect([...files.keys()]).toEqual([
       "index.json",
       "x-list.xList.schema.json",

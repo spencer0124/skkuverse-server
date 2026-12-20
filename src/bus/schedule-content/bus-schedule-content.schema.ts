@@ -7,8 +7,6 @@ const calendarDate = z.string().refine(isCalendarDate, { error: "must be a calen
 
 const serviceNotice = z.strictObject({ style: z.enum(SERVICE_NOTICE_STYLES), text: z.string().min(1) });
 
-// WHY: dates are YYYY-MM-DD, so string order is date order; both days are inside the suspension. An invalid date
-// is already an issue at its own path, so the order is checked only between two dates.
 const suspendWindow = z
   .strictObject({ from: calendarDate, until: calendarDate })
   .refine(({ from, until }) => !isCalendarDate(from) || !isCalendarDate(until) || from <= until, { path: ["until"], error: "until must not be before from" });

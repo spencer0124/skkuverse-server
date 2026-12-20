@@ -1,8 +1,3 @@
-/**
- * The notification shapes. What it guards: the stored row byte for byte (key
- * order included), the log trace, the feed's language with its Korean
- * fallback, and the history's nulls for rows that lack a field.
- */
 import type { SentNotificationDoc } from "../miniapps.document";
 import { toFeedEntry, toHistoryEntry, toNotificationContent, toReplayedOutcome, toSendTrace, toSentNotification } from "./miniapps-notifications.mapper";
 
@@ -23,20 +18,16 @@ const DOC: SentNotificationDoc = {
 
 describe("toSentNotification", () => {
   it("writes the row in the stored key order, with delivery null and the key last", () => {
-    // Arrange
     const content = { title_ko: "제목", body_ko: "본문", title_en: "Title", body_en: null, actionType: "route", actionValue: "/campus" } as const;
 
-    // Act
     const doc = toSentNotification(content, { id: "n1", miniAppId: "eskara-2026", sentAt: SENT_AT, idempotencyKey: "retry-1" });
 
-    // Assert
     expect(JSON.stringify(doc)).toBe(JSON.stringify({ ...DOC, idempotencyKey: "retry-1" }));
   });
 });
 
 describe("toNotificationContent", () => {
   it("takes the texts and the action from a row, without its id, times or delivery", () => {
-    // Act & Assert
     expect(toNotificationContent({ ...DOC, delivery: { sent: 1, failed: 0, cleanedUp: 0 }, idempotencyKey: "retry-1" })).toEqual({
       title_ko: "제목",
       body_ko: "본문",
@@ -48,23 +39,18 @@ describe("toNotificationContent", () => {
   });
 
   it("leaves the action out of a row that has none", () => {
-    // Arrange
     const withoutAction: SentNotificationDoc = { ...DOC, actionType: undefined, actionValue: undefined };
 
-    // Act & Assert
     expect(toNotificationContent(withoutAction)).toEqual({ title_ko: "제목", body_ko: "본문", title_en: "Title", body_en: null });
   });
 });
 
-/** A push's map target (`chipId`, `placeId`) is stored after the action and compared on a repeat; a null one is no key. */
 describe("toSentNotification with a map target", () => {
   const CONTENT = { title_ko: "제목", body_ko: "본문", title_en: "Title", body_en: null, actionType: "route", actionValue: "/campus" } as const;
 
   it("writes chipId and placeId after the action, before the send time", () => {
-    // Act
     const doc = toSentNotification({ ...CONTENT, chipId: "eskara-2026_all", placeId: "bus_stop:hssc-600th" }, { id: "n1", miniAppId: "eskara-2026", sentAt: SENT_AT, idempotencyKey: "retry-1" });
 
-    // Assert
     expect(JSON.stringify(doc)).toBe(
       JSON.stringify({
         _id: "n1",
@@ -85,15 +71,12 @@ describe("toSentNotification with a map target", () => {
   });
 
   it("writes neither key when both are null", () => {
-    // Act
     const doc = toSentNotification({ ...CONTENT, chipId: null, placeId: null }, { id: "n1", miniAppId: "eskara-2026", sentAt: SENT_AT, idempotencyKey: "retry-1" });
 
-    // Assert
     expect(JSON.stringify(doc)).toBe(JSON.stringify({ ...DOC, idempotencyKey: "retry-1" }));
   });
 
   it("takes the map target back from a row, so a repeat with another place is told apart", () => {
-    // Act & Assert
     expect(toNotificationContent({ ...DOC, chipId: "day1", placeId: "subway_station:hyehwa" })).toEqual({
       title_ko: "제목",
       body_ko: "본문",
@@ -109,7 +92,6 @@ describe("toSentNotification with a map target", () => {
 
 describe("toReplayedOutcome", () => {
   it("answers a delivered row with its counts", () => {
-    // Act & Assert
     expect(toReplayedOutcome({ ...DOC, delivery: { sent: 5, failed: 1, cleanedUp: 0 } })).toEqual({
       notificationId: "n1",
       delivery: { sent: 5, failed: 1, cleanedUp: 0 },
@@ -118,7 +100,6 @@ describe("toReplayedOutcome", () => {
   });
 
   it.each(["not_sent", "unknown"] as const)("answers a failed row with its stored %s outcome and error", (outcome) => {
-    // Act & Assert
     expect(toReplayedOutcome({ ...DOC, deliveryError: { outcome, error: "boom" } })).toEqual({
       notificationId: "n1",
       delivery: null,
@@ -128,7 +109,6 @@ describe("toReplayedOutcome", () => {
   });
 
   it("answers unknown for a row with neither delivery nor deliveryError", () => {
-    // Act & Assert
     expect(toReplayedOutcome(DOC)).toEqual({
       notificationId: "n1",
       delivery: null,
@@ -140,7 +120,6 @@ describe("toReplayedOutcome", () => {
 
 describe("toSendTrace", () => {
   it("cuts the title to the log's length, says whether English was sent and names the key that signed", () => {
-    // Act & Assert
     expect(toSendTrace({ ...DOC, title_ko: "가".repeat(100) }, { keyId: "0123456789abcdef" })).toEqual({
       miniAppId: "eskara-2026",
       keyId: "0123456789abcdef",
@@ -153,7 +132,6 @@ describe("toSendTrace", () => {
   });
 
   it("names no key for a send signed by none", () => {
-    // Act & Assert
     expect(toSendTrace(DOC, { keyId: null }).keyId).toBeNull();
   });
 });
@@ -164,17 +142,14 @@ describe("toFeedEntry", () => {
     ["en", "Title", "본문"],
     ["zh", "제목", "본문"],
   ] as const)("serves %s as its own text, Korean where it has none", (lang, title, body) => {
-    // Act & Assert
     expect(toFeedEntry(DOC, lang)).toEqual({ id: "n1", title, body, sentAt: "2026-10-14T03:00:00.000Z", actionType: "route", actionValue: "/campus" });
   });
 });
 
 describe("toHistoryEntry", () => {
   it("serves null for a field the row lacks", () => {
-    // Arrange
     const legacy = { _id: "n4", miniAppId: "a", title_ko: "t", body_ko: "b", sentAt: SENT_AT } as unknown as SentNotificationDoc;
 
-    // Act & Assert
     expect(toHistoryEntry(legacy)).toEqual({
       id: "n4",
       title_ko: "t",
@@ -189,14 +164,12 @@ describe("toHistoryEntry", () => {
   });
 
   it("serves the Idempotency-Key a keyed row was sent with", () => {
-    // Act & Assert
     expect(toHistoryEntry({ ...DOC, idempotencyKey: "retry-1" }).idempotencyKey).toBe("retry-1");
   });
 });
 
 describe("toFeedEntry of a keyed row", () => {
   it("leaves the Idempotency-Key out of the public feed", () => {
-    // Act & Assert
     expect(toFeedEntry({ ...DOC, idempotencyKey: "retry-1" }, "ko")).not.toHaveProperty("idempotencyKey");
   });
 });

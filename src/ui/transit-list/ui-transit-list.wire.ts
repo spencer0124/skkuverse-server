@@ -16,7 +16,7 @@ const busGroupCard = z.object({
   }),
 });
 
-/** WHY: frozen; GET /ui/home/transit supersedes it. */
+/** frozen; GET /ui/home/transit supersedes it. */
 export const transitList = z.array(busGroupCard);
 
 export const transitListMeta = z.object({ busListCount: z.int() });

@@ -1,8 +1,3 @@
-/**
- * A BusScheduleService, and a BusScheduleEndedService over it, on in-memory stores: no stored timetable, revision 1 of
- * `bus-service-notices` and of `skku-rest-days`, and the shuttle facts of the term versions they are given (none: no
- * subject has published, so no service has ended).
- */
 import type { BusScheduleRepository } from "../../../src/bus/schedule/bus-schedule.repository";
 import { BusScheduleService } from "../../../src/bus/schedule/bus-schedule.service";
 import { BusScheduleEndedService } from "../../../src/bus/schedule-ended/bus-schedule-ended.service";

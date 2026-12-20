@@ -1,65 +1,3 @@
-/**
- * Characterization of every route and poller that reads the stop catalog
- * (src/bus/stops/schedule-stops.json) or the HSSC line (`HSSC_STATIONS`),
- * before both move into the `bus-stops` dataset (ADR 0011, D6). `/bus/config` and each `/bus/config/:groupId`,
- * `/ui/home/transit` and `/ui/home/transitlist`, and `/smart` and `/week` of
- * every service answer, in `ko`, `en` and `zh`, the bytes, `Cache-Control`,
- * `Vary` and `ETag` production served on 2026-10-21
- * (fixtures/bus-stops-production.capture.json, source commit 607051df);
- * `/bus/realtime/data/:groupId` answers the bodies today's code gives the
- * `bus_cache` rows seeded below; one `shuttle-eta-live` and one
- * `shuttle-eta-baseline` tick store the estimates, and send NAVER and TMAP the
- * stop coordinates, pinned below.
- *
- * The api app boots every module `src/app.module.ts` imports under
- * `src/scheduling/`, `src/bus/`, `src/ui/transit-list/` and `src/ui/transit/`,
- * through the production pipeline with only `Clock` overridden, at the
- * capture's instant (22:52 KST on Wednesday 2026-10-21, after the day's last
- * run). The `mongod` holds what production held then: the timetables as
- * committed at the source commit (fixtures/*-schedule.frozen.json,
- * byte-identical copies of scripts/data/*-schedule.json, built the way
- * `npm run schedule` writes them), the Jongno registry and route lines
- * (fixtures/jongro-registry-routes.json and jongro-route-paths.json, the
- * stations versions the captures carry), the `bus_cache` rows below, and in
- * the content database revision 1 of `transit-layout`, `miniapps`,
- * `jongro-route-attributes`, `bus-service-notices`, `skku-rest-days` and
- * `bus-lane-corridor`, and of `bus-stops` as its frozen copy
- * (fixtures/bus-stops.frozen.dataset.json), stored through the tool's own
- * scripts/lib/datasets/store.js. The smart view merges stored estimates the
- * pollers wrote from NAVER and TMAP, so `shuttle_eta` is seeded from the
- * captured bodies themselves (one document per estimated run, its offsets the
- * captured stop times less the departure); every other byte and the ETag over
- * the whole body is production's.
- *
- * The ticks run on poller apps of their own, over scripted NAVER, TMAP and
- * TOPIS whose answers follow the stop coordinates sent (one second per 10 m
- * along the stops), with `shuttle_eta` emptied first: the live tick at 16:30
- * KST on Thursday 2026-10-22, when the 16:30 campus runs depart and the 17:00
- * commute runs are in their window, and the baseline tick at 20:00 KST on
- * Friday 2026-10-23.
- *
- * A regression pin: a failure is a regression to report, and an expected
- * value changes only with the behavior it pins (`.claude/rules/tests.md`).
- * Cloudflare weakens the origin's ETag with `W/` when it compresses, so ETags
- * are compared without that prefix.
- *
- * One pinned behavior changed on purpose after the capture: each realtime station of `/bus/config` and of the `hssc` and Jongro
- * groups carries its `stopId`, last. Those bodies are now the captured ones
- * with exactly the stations' stop ids appended
- * (__tests__/helpers/bus/station-stop-ids.ts), and their ETags the md5 of that
- * JSON, as `BusConfigService` computes every config ETag; with every `stopId`
- * removed each is the captured body, and the captured ETag no longer answers
- * 304. The capture itself is unchanged, and the schedule groups and
- * `/ui/home/transitlist` still answer its bytes and ETags.
- *
- * `/ui/home/transit` changed on purpose too: each bus item states `mark: null`
- * (ADR 0015, D9). Its body is the captured one with exactly that field added
- * (__tests__/helpers/ui/transit-bus-marks.ts), its ETag the weak ETag of the
- * new bytes, and with every `mark` removed it is the captured body.
- *
- * The smart and week views answer the captured bytes again: an entry states no `basis` (ADR 0015, D9), the field the
- * wire carried for a while and dropped with the term records.
- */
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -84,7 +22,6 @@ import { withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/bus-stops-production.capture.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 const store = require("../../../scripts/lib/datasets/store");
 
@@ -113,8 +50,6 @@ const REALTIME_IDS = ["hssc", ...ROUTE_IDS] as const;
 
 const CAPTURED_AT = new Date(captured.capturedAt);
 const STORED_BY = { by: "characterization@example.com", now: CAPTURED_AT };
-// WHY: mongod's TTL monitor drops a bus_cache key a minute after `_updatedAt` by the wall clock; a seed dated
-// a year ahead outlives the suite. No reader of bus_cache reads `_updatedAt`.
 const CACHE_UPDATED_AT = new Date(Date.now() + 365 * 24 * 60 * 60_000);
 const VARY = "Accept-Language, Origin";
 
@@ -142,7 +77,6 @@ interface GroupBody {
   id: string;
 }
 
-// QUIRK(express): the default weak ETag, W/"<length hex>-<first 27 chars of the base64 SHA-1>" of the body bytes.
 function weakEtagOf(text: string): string {
   const body = Buffer.from(text, "utf8");
   const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
@@ -161,7 +95,6 @@ function smartDataOf(serviceId: keyof typeof captured.smart, lang: Lang): unknow
 const minutesOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const offsetSecOf = (departure: string, at: string | null): number => (at === null ? 0 : (((minutesOf(at) - minutesOf(departure)) % 1440) + 1440) % 1440) * 60;
 
-/** One `shuttle_eta` document per estimated run of a captured smart body, as the pollers stored it. */
 function estimatesOf(serviceId: string, days: CapturedDay[]): Array<Record<string, unknown>> {
   return days.flatMap((day) =>
     day.schedule.flatMap((entry) => {
@@ -193,8 +126,6 @@ const FROZEN_PATTERNS = ["campus-schedule.frozen.json", "commute-schedule.frozen
   buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", file), "utf8")))),
 );
 
-// Three HSSC buses as the poller writes them: after the turnaround (seq 6 → 2), at 혜화역 (seq 0 → 7) and the last
-// bus before 600주년기념관 (seq 4 → 11).
 const SEEDED_HSSC = [
   hsscBusDoc({ line_no: "32149", stop_no: "285688", seq: "6", stop_name: "600주년기념관 앞-하교", get_date: "2026-10-21 오후 10:51:10", sequence: "2", stationName: "600주년기념관", carNumber: "0000", eventDate: "2026-10-21 22:51:10", estimatedTime: 75 }),
   hsscBusDoc({ line_no: "32150", stop_no: "285682", seq: "0", stop_name: "혜화역 1번출구 셔틀버스 정류소", get_date: "2026-10-21 오후 10:50:05", sequence: "7", stationName: "혜화역 1번출구 (셔틀버스정류소)", carNumber: "0001", eventDate: "2026-10-21 22:50:05", estimatedTime: 140 }),
@@ -205,7 +136,6 @@ function stationOf(routeId: RouteId, index: number): { topisId: string; arsId: s
   return storedRoutes.routes.find((route) => route.id === routeId)!.stations[index]!;
 }
 
-/** One bus between the stored stations 0 and 1 of a route, and its arrival row at station 1. */
 function jongroSeed(routeId: RouteId, vehId: string, plainNo: string) {
   const at = stationOf(routeId, 0);
   const next = stationOf(routeId, 1);
@@ -328,7 +258,6 @@ function expectCaptured(res: request.Response, pinned: Captured): void {
   expect(originEtagOf(res.headers.etag)).toBe(originEtagOf(capture.etag));
 }
 
-/** The capture with every realtime station's stop id and each realtime screen's live fields (ADR 0019) appended and its directions inserted (D16), as served after it, and its ETag. */
 function configFromWave4(lang: Lang): Captured {
   const capture = configCapture(lang);
   const groups = capture.body.data.groups.map((group) => withLineDirections(withLiveScreen(withStationStopIds(group)), lang));
@@ -337,21 +266,17 @@ function configFromWave4(lang: Lang): Captured {
 
 describe("GET /bus/config", () => {
   it.each(LANGS)("answers in %s the bytes production served with only the realtime stations' stop ids and screens' live fields appended, and their ETag", async (lang) => {
-    // Act
     const res = await get("/bus/config", lang);
 
-    // Assert
     expectCaptured(res, configFromWave4(lang));
     expect(withoutLineDirections(withoutStationStopIds(withoutLiveScreen(res.body.data)))).toEqual(configCapture(lang).body.data);
     expect(originEtagOf(res.headers.etag)).not.toBe(originEtagOf(configCapture(lang).etag));
   });
 
   it.each(LANGS)("answers 304 in %s to the ETag from wave 4, and 200 to the one production served before it", async (lang) => {
-    // Act
     const current = await get("/bus/config", lang).set("If-None-Match", configFromWave4(lang).etag!);
     const before = await get("/bus/config", lang).set("If-None-Match", configCapture(lang).etag!);
 
-    // Assert
     expect(current.status).toBe(304);
     expect(current.text).toBe("");
     expect(before.status).toBe(200);
@@ -362,15 +287,12 @@ describe("GET /bus/config/:groupId", () => {
   it.each(LANGS.flatMap((lang) => (["hssc", "jongro02", "jongro07", "jongro08"] as const).map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the group production served with only its stations' stop ids appended, and its ETag",
     async (lang, groupId) => {
-      // Arrange
       const capture = configCapture(lang);
       const group = withLineDirections(withLiveScreen(withStationStopIds(groupOf(lang, groupId))), lang);
       const expected = { status: 200, etag: md5EtagOf(group), cacheControl: capture.cacheControl, vary: capture.vary, body: { meta: { lang }, data: group } };
 
-      // Act
       const res = await get(`/bus/config/${groupId}`, lang);
 
-      // Assert
       expectCaptured(res, expected);
       expect(withoutLineDirections(withoutStationStopIds(withoutLiveScreen(res.body.data)))).toEqual(groupOf(lang, groupId));
       expect(originEtagOf(res.headers.etag)).not.toBe(originEtagOf(capture.groupEtags[groupId]));
@@ -380,14 +302,11 @@ describe("GET /bus/config/:groupId", () => {
   it.each(LANGS.flatMap((lang) => SCHEDULE_GROUP_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the group production served, with its ETag",
     async (lang, groupId) => {
-      // Arrange
       const capture = configCapture(lang);
       const expected = { status: 200, etag: capture.groupEtags[groupId]!, cacheControl: capture.cacheControl, vary: capture.vary, body: { meta: { lang }, data: groupOf(lang, groupId) } };
 
-      // Act
       const res = await get(`/bus/config/${groupId}`, lang);
 
-      // Assert
       expectCaptured(res, expected);
     },
   );
@@ -395,18 +314,14 @@ describe("GET /bus/config/:groupId", () => {
 
 describe("GET /ui/home/transit and /ui/home/transitlist", () => {
   it.each(LANGS)("answers /ui/home/transit in %s with the bytes and ETag production served", async (lang) => {
-    // Act
     const res = await get("/ui/home/transit", lang);
 
-    // Assert
     expectCaptured(res, withBusItemMarks(captured.transit[lang]));
   });
 
   it.each(LANGS)("answers /ui/home/transitlist in %s with the bytes and ETag production served, with no Cache-Control", async (lang) => {
-    // Act
     const res = await get("/ui/home/transitlist", lang);
 
-    // Assert
     expectCaptured(res, captured.transitlist[lang]);
   });
 });
@@ -415,14 +330,11 @@ describe("GET /bus/schedule/data/:serviceId/smart and /week", () => {
   it.each(SERVICE_IDS.flatMap((serviceId) => LANGS.map((lang) => [serviceId, lang] as const)))(
     "answers %s's smart view in %s with the bytes and ETag production served",
     async (serviceId, lang) => {
-      // Arrange
       const capture = captured.smart[serviceId];
       const expected = { status: capture.status, etag: capture.etag[lang], cacheControl: capture.cacheControl, vary: capture.vary, body: { meta: { lang }, data: smartDataOf(serviceId, lang) } };
 
-      // Act
       const res = await get(`/bus/schedule/data/${serviceId}/smart`, lang);
 
-      // Assert
       expectCaptured(res, expected);
     },
   );
@@ -430,16 +342,13 @@ describe("GET /bus/schedule/data/:serviceId/smart and /week", () => {
   it.each(SERVICE_IDS.flatMap((serviceId) => LANGS.map((lang) => [serviceId, lang] as const)))(
     "answers %s's current week in %s with the bytes and ETag production served",
     async (serviceId, lang) => {
-      // Act
       const res = await get(`/bus/schedule/data/${serviceId}/week`, lang);
 
-      // Assert
       expectCaptured(res, captured.week[serviceId]);
     },
   );
 });
 
-// The bodies today's code answers for the seeded bus_cache, without `meta.lang`; the three languages differ only there.
 const REALTIME_BODIES: Record<(typeof REALTIME_IDS)[number], { meta: Record<string, unknown>; data: Record<string, unknown> }> = {
   hssc: {
     meta: { currentTime: "10:52 PM", totalBuses: 3, serverNow: "2026-10-21T22:52:25+09:00" },
@@ -578,18 +487,15 @@ const REALTIME_BODIES: Record<(typeof REALTIME_IDS)[number], { meta: Record<stri
   },
 };
 
-describe("GET /bus/realtime/data/:groupId", () => {
+describe("ADR 0019 D11: GET /bus/realtime/data/:groupId", () => {
   it.each(LANGS.flatMap((lang) => REALTIME_IDS.map((groupId) => [lang, groupId] as const)))(
     "answers in %s for %s the seeded buses, uncached, with production's group id and stations version",
     async (lang, groupId) => {
-      // Arrange
       const { meta, data } = REALTIME_BODIES[groupId];
       const expected = { meta: { lang, ...meta }, data };
 
-      // Act
       const res = await get(`/bus/realtime/data/${groupId}`, lang);
 
-      // Assert
       expect(res.status).toBe(captured.realtime[groupId].status);
       expect(res.body.data.groupId).toBe(captured.realtime[groupId].groupId);
       expect(res.body.data.stationsVersion).toBe(captured.realtime[groupId].stationsVersion ?? undefined);
@@ -601,7 +507,6 @@ describe("GET /bus/realtime/data/:groupId", () => {
   );
 });
 
-/** One second per 10 m along the stops, so a moved stop changes every later offset. */
 function offsetsAlong(stops: readonly LatLng[]): number[] {
   const { haversineM } = require("../../../src/shared/distance.util") as typeof import("../../../src/shared/distance.util");
   let sum = 0;
@@ -650,16 +555,14 @@ async function bootPoller(): Promise<PollerTick> {
 
 const storedEstimates = () => busDb.collection("shuttle_eta").find({}).sort({ _id: 1 }).toArray();
 
-describe("the shuttle ETA ticks", () => {
+describe("ADR 0015 D6: the shuttle ETA ticks", () => {
   beforeEach(async () => {
     await busDb.collection("shuttle_eta").deleteMany({});
   });
 
   it("stores the live value of every run due at 16:30 KST on Thursday, from the catalog's stops", async () => {
-    // Arrange
     const poller = await bootPoller();
 
-    // Act
     let result: unknown;
     try {
       result = await poller.tickAt("shuttle-eta-live", new Date("2026-10-22T16:30:00+09:00"));
@@ -667,7 +570,6 @@ describe("the shuttle ETA ticks", () => {
       await poller.close();
     }
 
-    // Assert
     expect(result).toEqual({ calls: 8, written: 8 });
     expect(await storedEstimates()).toEqual([
       { _id: "campus-inja|regular|2026-10-22|16:30|live", kind: "live", serviceId: "campus-inja", routeType: "regular", date: "2026-10-22", time: "16:30", departAt: new Date("2026-10-22T07:30:00.000Z"), offsetsSec: [0, 3285], source: "naver", fetchedAt: new Date("2026-10-22T07:30:00.000Z"), frozen: true, frozenAt: new Date("2026-10-22T07:30:00.000Z"), travel: { model: "car" }, expiresAt: new Date("2026-10-30T07:30:00.000Z") },
@@ -693,10 +595,8 @@ describe("the shuttle ETA ticks", () => {
   }, APP_BOOT_TIMEOUT_MS);
 
   it("stores the baseline value of every run left at 20:00 KST on Friday, from the catalog's stops", async () => {
-    // Arrange
     const poller = await bootPoller();
 
-    // Act
     let result: unknown;
     try {
       result = await poller.tickAt("shuttle-eta-baseline", new Date("2026-10-23T20:00:00+09:00"));
@@ -704,7 +604,6 @@ describe("the shuttle ETA ticks", () => {
       await poller.close();
     }
 
-    // Assert
     expect(result).toEqual({ calls: 3, written: 3 });
     expect(await storedEstimates()).toEqual([
       { _id: "commute-gangnam-yangjae|down|2026-10-23|20:15|baseline", kind: "baseline", serviceId: "commute-gangnam-yangjae", routeType: "down", date: "2026-10-23", time: "20:15", departAt: new Date("2026-10-23T11:15:00.000Z"), offsetsSec: [0, 2203, 2323], source: "tmap", fetchedAt: new Date("2026-10-23T11:00:00.000Z"), expiresAt: new Date("2026-10-24T11:00:00.000Z") },

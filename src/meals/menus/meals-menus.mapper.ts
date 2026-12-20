@@ -16,7 +16,6 @@ function toServedItem({ name, priceKrw, kind, dishes, quantity, options, tags }:
     kind,
     dishes,
     quantity,
-    // WHY: the wire promises the app a price on every option; an unpriced one stays readable in `rawText`.
     options: options.flatMap((option) => (option.extraKrw === null ? [] : [{ name: option.name, extraKrw: option.extraKrw }])),
     tags,
   };

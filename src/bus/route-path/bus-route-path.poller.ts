@@ -13,7 +13,6 @@ export class BusRoutePathPoller implements OnModuleInit {
     private readonly routePaths: BusRoutePathService,
   ) {}
 
-  // WHY: one poller per route, so one dead route does not mark the others down; REGIONAL_BUS=off syncs no regional line.
   onModuleInit(): void {
     for (const route of TOPIS_ROUTES) {
       const name = `jongro-path-${route.code}`;

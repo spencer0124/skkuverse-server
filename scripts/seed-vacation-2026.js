@@ -2,16 +2,6 @@
 /**
  * Seed 2026 summer vacation overrides for campus-inja and campus-jain.
  *
- * Inserts type:"replace" overrides for every weekday (Mon-Fri) from
- * 2026-07-08 through 2026-08-30 into bus_campus.bus_overrides. The range end
- * is a Sunday, so the last override actually written is Fri 2026-08-28.
- *
- * After Aug 30 the overrides have no matching dates, so the semester
- * schedule in bus_schedules resumes automatically from Mon Aug 31 — no
- * manual cleanup needed. Do NOT push this past Aug 30: the range once ran
- * through Aug 31, which delayed the semester timetable to Sep 1 and had to
- * be undone by scripts/unseed-vacation-2026-0831.js.
- *
  * Usage:
  *   node scripts/seed-vacation-2026.js --dry-run   # preview, no writes
  *   node scripts/seed-vacation-2026.js             # insert into prod bus_campus
@@ -48,7 +38,7 @@ function generateWeekdays(startStr, endStr) {
   const end   = new Date(Date.UTC(ey, em - 1, ed));
 
   for (const d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-    const dow = d.getUTCDay(); // 0=Sun, 6=Sat
+    const dow = d.getUTCDay();
     if (dow >= 1 && dow <= 5) {
       const yyyy = d.getUTCFullYear();
       const mm   = String(d.getUTCMonth() + 1).padStart(2, "0");
@@ -105,8 +95,6 @@ async function main() {
 
   const col = client.db(DB_NAME).collection("bus_overrides");
 
-  // insertMany with ordered:false — BulkWriteError on duplicates is expected
-  // on re-runs; we treat writeErrors as skipped (not fatal).
   try {
     const result = await col.insertMany(docs, { ordered: false });
     console.log(`Inserted: ${result.insertedCount}, Skipped (already existed): 0`);
@@ -119,7 +107,6 @@ async function main() {
     }
   }
 
-  // Verify
   const count = await col.countDocuments({
     serviceId: { $in: ["campus-inja", "campus-jain"] },
     date: { $gte: VACATION_START, $lte: VACATION_END },

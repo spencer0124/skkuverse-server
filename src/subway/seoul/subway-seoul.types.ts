@@ -25,7 +25,6 @@ export interface SettledProvider extends SubwayProvider {
   observe(): Promise<SettledObservations>;
 }
 
-/** WHY: what the Seoul pollers address and match rows with, built from one revision of the stored topology. */
 export interface PolledNetwork {
   revision: number;
   seoulLines: readonly SeoulLine[];

@@ -1,17 +1,3 @@
-/**
- * A service in a module scope has its spec (ADR 0011, D1): `x.service.ts`
- * → `x.service.spec.ts` in the same folder, over fakes. A service that only
- * delegates (a door that forwards to its repository, a call into a mapper the
- * mapper's spec covers) is exempt instead, in
- * `exemptions/service-specs.json` with the reason (helpers/architecture/
- * exemptions.ts). An exempt service keeps the shape its reason claims
- * (`delegationProblems`): no branch (`if`, `?:`, `switch`, `&&`, `||`, `??`)
- * and no loop in any method, and at most MAX_DELEGATION_STATEMENTS
- * statements per method. A service that grows a decision fails here until it
- * gets its spec, whatever its reason says.
- *
- * Every module scope is checked, and there is no allowlist.
- */
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -23,7 +9,6 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const RULE = "service-specs";
 
-/** Each `.service.ts` in a scope without its sibling spec, sorted. */
 export function servicesWithoutSpecs(files: readonly string[], scopes: readonly string[]): string[] {
   const present = new Set(files);
   return files
@@ -44,7 +29,6 @@ const isDecision = (n: ts.Node): n is ts.Node =>
   ts.isIterationStatement(n, false) ||
   (ts.isBinaryExpression(n) && BRANCH_OPERATORS.has(n.operatorToken.kind));
 
-/** `<file>: <Class.method> <problem>` for each method of a service's classes that does more than delegate. */
 export function delegationProblems(file: string, source: string): string[] {
   return parseSource(file, source)
     .statements.filter(ts.isClassDeclaration)
@@ -60,9 +44,8 @@ export function delegationProblems(file: string, source: string): string[] {
     );
 }
 
-describe("service spec rule applies as specified", () => {
+describe("ADR 0011 D1: service spec rule applies as specified", () => {
   it("asks a spec of each service in a scope, next to it, and nothing outside the scopes", () => {
-    // Arrange
     const files = [
       "src/a/a.service.ts",
       "src/a/a.service.spec.ts",
@@ -74,7 +57,6 @@ describe("service spec rule applies as specified", () => {
       "__tests__/nest/a/a.service.ts",
     ];
 
-    // Act & Assert
     expect(servicesWithoutSpecs(files, ["src/a/"])).toEqual(["src/a/b/a-b.service.ts", "src/a/c/a-c.service.ts"]);
   });
 
@@ -92,19 +74,15 @@ describe("service spec rule applies as specified", () => {
     });
 
     it("exempts the listed paths and reads a missing file as none", () => {
-      // Arrange
       write({ "src/a/a.service.ts": reason });
 
-      // Act & Assert
       expect(() => expectExempted("rule", ["src/a/a.service.ts"], dir)).not.toThrow();
       expect(readExemptions("missing", dir)).toEqual(new Map());
     });
 
     it("fails a violation it does not list, and a listed path that no longer violates", () => {
-      // Arrange
       write({ "src/a/a.service.ts": reason });
 
-      // Act & Assert
       expect(() => expectExempted("rule", ["src/a/a.service.ts", "src/b/b.service.ts"], dir)).toThrow(/src\/b\/b\.service\.ts/);
       expect(() => expectExempted("rule", [], dir)).toThrow(/Delete these[\s\S]*src\/a\/a\.service\.ts/);
     });
@@ -117,18 +95,15 @@ describe("service spec rule applies as specified", () => {
       ["an array", ["src/a/a.service.ts"]],
       ["unsorted paths", { "src/b/b.service.ts": reason, "src/a/a.service.ts": reason }],
     ])("is refused with %s", (_case, body) => {
-      // Arrange
       write(body);
 
-      // Act & Assert
       expect(() => readExemptions("rule", dir)).toThrow(/rule\.json/);
     });
   });
 });
 
-describe("delegation shape applies as specified", () => {
+describe("ADR 0011 D1: delegation shape applies as specified", () => {
   it("passes a service that forwards, and flags a branch, a loop or a long method", () => {
-    // Arrange
     const source = `
 export class XService {
   constructor(private readonly repository: XRepository) {}
@@ -140,10 +115,8 @@ export class XService {
   long(): void { this.a(); this.b(); this.c(); }
 }`;
 
-    // Act
     const problems = delegationProblems("src/x/x.service.ts", source);
 
-    // Assert
     expect(problems).toEqual([
       "src/x/x.service.ts: XService.pick decides (a branch or a loop)",
       "src/x/x.service.ts: XService.fallback decides (a branch or a loop)",
@@ -153,20 +126,16 @@ export class XService {
   });
 });
 
-describe("services in the module scopes", () => {
+describe("ADR 0011 D1: services in the module scopes", () => {
   it("have a sibling spec or a reasoned exemption", () => {
-    // Act & Assert
     expectExempted(RULE, servicesWithoutSpecs(filesUnder("src"), moduleScopes()));
   });
 
   it("keep the delegation shape their exemption claims", () => {
-    // Arrange
     const exempt = [...readExemptions(RULE).keys()];
 
-    // Act
     const problems = exempt.flatMap((file) => delegationProblems(file, readSource(file)));
 
-    // Assert
     expect(exempt.length).toBeGreaterThan(0);
     expect(problems).toEqual([]);
   });

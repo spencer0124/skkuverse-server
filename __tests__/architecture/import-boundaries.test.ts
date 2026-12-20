@@ -1,9 +1,3 @@
-/**
- * The ESLint import boundaries (eslint.config.js, blocks named `boundaries/...`)
- * are strict: a block's `ignores` holds globs that exempt a role (repositories,
- * specs) and the two Mongo owners, never a single file that breaks the rule.
- * ESLint never reports an ignored file, so a listed violator would pass silently.
- */
 import fs from "fs";
 import path from "path";
 import { Linter } from "eslint";
@@ -15,7 +9,6 @@ const tseslint = require("@typescript-eslint/eslint-plugin");
 const config: Linter.Config[] = require("../../eslint.config.js");
 
 const blocks = config.filter((c) => c.name?.startsWith("boundaries/"));
-// Every plugin a block may name: a block's rules are linted here without the rest of the config.
 const plugins = Object.assign({ "@typescript-eslint": tseslint }, ...config.map((c) => c.plugins ?? {}));
 
 function lint(rules: Linter.Config["rules"], file: string, source: string): Linter.LintMessage[] {
@@ -136,7 +129,6 @@ describe("import boundary blocks apply as specified", () => {
   });
 
   it("perimeter/ imports no feature, a type included, and reaches every shared layer", () => {
-    // Arrange
     const rules = block("boundaries/perimeter-layer").rules!;
     const bad = [
       ["src/perimeter/local-dev/x.ts", 'import { checkDraft } from "../../miniapps/notifications/miniapps-notifications.rules";'],
@@ -151,18 +143,14 @@ describe("import boundary blocks apply as specified", () => {
       ["src/perimeter/perimeter.config.ts", 'import config from "../infra/config";'],
     ];
 
-    // Act
     const badCounts = bad.map(([file, source]) => lint(rules, file!, source!).length);
     const okCounts = ok.map(([file, source]) => lint(rules, file!, source!).length);
 
-    // Assert
     expect(badCounts).toEqual([1, 1, 1]);
     expect(okCounts).toEqual([0, 0, 0, 0, 0]);
   });
 
-  // WHY: an implementation leaves for the overlay (ADR 0023, D4), so it may take only what the overlay build has.
   it("perimeter implementations import only the ports file, the listed shared modules, their own folder and packages", () => {
-    // Arrange
     const rules = block("boundaries/perimeter-implementations").rules!;
     const bad = [
       ["src/perimeter/local-dev/x.ts", 'import config from "../../infra/config";'],
@@ -181,19 +169,15 @@ describe("import boundary blocks apply as specified", () => {
       ["src/perimeter/local-dev/x.ts", 'import { rateLimit } from "express-rate-limit";'],
     ];
 
-    // Act
     const badCounts = bad.map(([file, source]) => lint(rules, file!, source!).length);
     const okCounts = ok.map(([file, source]) => lint(rules, file!, source!).length);
 
-    // Assert
     expect(badCounts).toEqual(bad.map(() => 1));
     expect(okCounts).toEqual(ok.map(() => 0));
     expect(block("boundaries/perimeter-implementations").files).toEqual(["src/perimeter/local-dev/**/*.ts"]);
   });
 
-  // WHY: the overlay compiles at src/private/, one level shallower than src/perimeter/local-dev/ (ADR 0023, D4).
   it("the overlay at src/private/ imports only the ports file, the listed shared modules, its own folder and packages", () => {
-    // Arrange
     const rules = block("boundaries/perimeter-overlay").rules!;
     const file = "src/private/x.ts";
     const bad = [
@@ -213,11 +197,9 @@ describe("import boundary blocks apply as specified", () => {
       'import { rateLimit } from "express-rate-limit";',
     ];
 
-    // Act
     const badCounts = bad.map((source) => lint(rules, file, source).length);
     const okCounts = ok.map((source) => lint(rules, file, source).length);
 
-    // Assert
     expect(badCounts).toEqual(bad.map(() => 1));
     expect(okCounts).toEqual(ok.map(() => 0));
   });
@@ -270,22 +252,17 @@ describe("boundaries/module-loads and boundaries/import-paths", () => {
     ["a `..` after a shared folder", "boundaries/import-paths", 'import { x } from "../../shared/../notices/x";'],
     ["a re-export through a `..`", "boundaries/import-paths", 'export { x } from "./sub/../../notices/x";'],
   ])("rejects %s in src/", (_case, name, source) => {
-    // Act
     const messages = lint(block(name).rules!, "src/building/probe/building-probe.rules.ts", source);
 
-    // Assert
     expect(messages).toHaveLength(1);
   });
 
   it("passes an import path that only climbs, a type import and a spec's require", () => {
-    // Arrange
     const file = "src/building/probe/building-probe.service.ts";
 
-    // Act
     const loads = lint(block("boundaries/module-loads").rules!, file, 'import axios from "axios";\ntype T = import("../building.types").T;');
     const paths = lint(block("boundaries/import-paths").rules!, file, 'import { db } from "../../infra/db";\nimport { b } from "./building-probe.rules";');
 
-    // Assert
     expect(loads).toEqual([]);
     expect(paths).toEqual([]);
     expect(block("boundaries/module-loads").ignores).toEqual(["src/**/*.spec.ts"]);
@@ -296,7 +273,6 @@ describe("boundaries/wire", () => {
   const file = "src/infra/x.wire.ts";
 
   it("lets a wire file import zod, another .wire and a .constants, wherever they sit", () => {
-    // Arrange
     const rules = block("boundaries/wire").rules!;
     const sources = [
       'import { z } from "zod";',
@@ -306,15 +282,12 @@ describe("boundaries/wire", () => {
       'import { mapPiece } from "../map/map.wire";',
     ];
 
-    // Act
     const reported = sources.filter((source) => lint(rules, file, source).length > 0);
 
-    // Assert
     expect(reported).toEqual([]);
   });
 
   it("rejects every other import, a type-only one included", () => {
-    // Arrange
     const rules = block("boundaries/wire").rules!;
     const sources = [
       'import { isX } from "./x.rules";',
@@ -325,15 +298,12 @@ describe("boundaries/wire", () => {
       'import { z } from "zod/v4";',
     ];
 
-    // Act
     const counts = sources.map((source) => lint(rules, file, source).length);
 
-    // Assert
     expect(counts).toEqual(sources.map(() => 1));
   });
 
   it("leaves a feature's wire import from src/infra/ to boundaries/infra", () => {
-    // Act & Assert
     expect(lint(block("boundaries/infra").rules!, file, 'import { mapPiece } from "../map/map.wire";')).toHaveLength(1);
   });
 });
@@ -352,23 +322,16 @@ describe("boundaries/lang", () => {
 
 describe("a boundary block's ignores", () => {
   it("list no single file but the two Mongo owners", () => {
-    // Act
     const listed = blocks.flatMap((b) =>
       (b.ignores ?? [])
         .filter((p) => !/[*{}]/.test(p) && p !== "src/infra/db.ts" && p !== "src/infra/mongo.ts")
         .map((file) => `${b.name ?? ""}: ${file}`),
     );
 
-    // Assert
     expect(listed).toEqual([]);
   });
 });
 
-/**
- * The perimeter boundary (ADR 0023, D8): feature code and src/http/ reach a perimeter decision through the ports
- * file alone, only src/perimeter/ reaches an implementation set, and nothing imports the overlay's private build
- * output by name.
- */
 describe("boundaries/perimeter, boundaries/http and the feature boundaries", () => {
   it.each([
     ["a feature, the ports", "src/notices/attachment/notices-attachment.service.ts", "../../perimeter/perimeter.ports", "boundaries/feature/notices/depth-2"],
@@ -378,10 +341,8 @@ describe("boundaries/perimeter, boundaries/http and the feature boundaries", () 
     ["the registry, its implementation set", "src/perimeter/perimeter-registry.rules.ts", "./local-dev/perimeter-classes", "boundaries/perimeter"],
     ["an implementation, the ports", "src/perimeter/local-dev/origin-trust.ts", "../perimeter.ports", "boundaries/perimeter"],
   ])("let %s import %s", (_case, file, specifier, name) => {
-    // Act
     const messages = lint(block(name).rules!, file, `import { X } from "${specifier}";`);
 
-    // Assert
     expect(messages).toEqual([]);
   });
 
@@ -395,10 +356,8 @@ describe("boundaries/perimeter, boundaries/http and the feature boundaries", () 
     ["the root module, the overlay", "src/app.module.ts", "./private/perimeter.overlay", "boundaries/perimeter"],
     ["the registry, the private build", "src/perimeter/perimeter-registry.rules.ts", "../private/perimeter.overlay", "boundaries/perimeter"],
   ])("reject %s import of %s", (_case, file, specifier, name) => {
-    // Act
     const messages = lint(block(name).rules!, file, `import type { X } from "${specifier}";`);
 
-    // Assert
     expect(messages).toHaveLength(1);
   });
 });

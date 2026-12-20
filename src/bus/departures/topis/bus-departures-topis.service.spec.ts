@@ -1,17 +1,3 @@
-/**
- * BusDeparturesTopisService, the door for TOPIS routes (ADR 0022, D6), over a scripted live route, the stored arrival
- * rows in an in-memory bus_cache and the real stop index over the stored registry (7800 as its bootstrap stores it)
- * and the `bus-stops` revision 1 with the four proposed 7800 stops: a 7800 leg cited by its poles' station ids
- * (119000302 to 200000159) rides from station index 40 to 57, its calls the live route's for the request language,
- * and boards past them at half the stored headway of the board station's row; it throws DepartureUnavailableError
- * for a line that is no TOPIS route, a stop the route does not call at, a reversed pair, a live group placed by
- * another stations version, and a route with no stored arrival rows. Overnight, when TOPIS stores no rows, the pole's
- * next first run comes from the hours last stated for it on the route's registry document (ADR 0022 PR (h)). Its
- * board lists the stations the ride passes between its two poles, in travel order, leaving out those TOPIS names
- * `(미정차)`: a stop the catalog holds by its catalog id and name, a bare pole by its station id and TOPIS name with the
- * coords of the stored route line; with a pole that has no coords, or no alight pole, it lists none (2026-10-26). A stop
- index that cannot look up a passed station (its registry unread) leaves the board intact with no stops (2026-10-26).
- */
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture, storedBusStopsRepository, storedBusStopsService } from "../../../../__tests__/helpers/bus/bus-stops";
 import { jongroArrivalDoc } from "../../../../__tests__/helpers/bus/bus-cache-docs";
@@ -92,15 +78,12 @@ function setup({ group = liveGroup(), hasArrivals = true, hasRows = true, servic
   return { service: new BusDeparturesTopisService(asReal<BusLiveGroupService>(live), jongro, index, asReal<BusRoutePathService>(routePaths)), live, index };
 }
 
-describe("BusDeparturesTopisService.listDepartures", () => {
+describe("ADR 0022 D6, ADR 0022 D7: BusDeparturesTopisService.listDepartures", () => {
   it("rides 7800 from the 사당 pole to the 성균관대 pole on the live route's calls, then at half the board row's headway", async () => {
-    // Arrange
     const { service, live } = setup();
 
-    // Act
     const board = await service.listDepartures(query());
 
-    // Assert
     expect(board.departures.map(({ board: boardCall, alight }) => [boardCall.vehicleId, boardCall.expectedArrivalAt, boardCall.headsign, alight?.expectedArrivalAt])).toEqual([
       ["200011607", new Date("2026-10-25T19:01:53+09:00"), "Toward 호매실동차고지", new Date("2026-10-25T19:36:10+09:00")],
     ]);
@@ -114,24 +97,18 @@ describe("BusDeparturesTopisService.listDepartures", () => {
     const HOURS_41 = { sequence: 41, firstTm: "2026-10-25T05:52:00+09:00", lastTm: "2026-10-25T23:50:00+09:00" };
 
     it("names the pole's next first run from the hours last stated for it on the route", async () => {
-      // Arrange
       const { service } = setup({ group: night(), hasRows: false, serviceHours: [{ ...HOURS_41, sequence: 40 }, HOURS_41] });
 
-      // Act
       const board = await service.listDepartures(query({ from: AT_02_00, until: new Date(AT_02_00.getTime() + 3 * 3_600_000) }));
 
-      // Assert
       expect([board.departures, board.continuation, board.nextServiceAt]).toEqual([[], { kind: "listed" }, new Date("2026-10-26T05:52:00+09:00")]);
     });
 
     it("names none when the route holds no hours for the pole", async () => {
-      // Arrange
       const { service } = setup({ group: night(), hasRows: false, serviceHours: [{ ...HOURS_41, sequence: 40 }] });
 
-      // Act
       const board = await service.listDepartures(query({ from: AT_02_00, until: new Date(AT_02_00.getTime() + 3 * 3_600_000) }));
 
-      // Assert
       expect(board.nextServiceAt).toBeNull();
     });
   });
@@ -141,41 +118,31 @@ describe("BusDeparturesTopisService.listDepartures", () => {
     ["a stop the route does not call at", query({ boardStopId: "hssc-bus-lot" })],
     ["a reversed pair", query({ boardStopId: "200000159", alightStopId: "119000302" })],
   ])("throws DepartureUnavailableError for %s", async (_case, asked) => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const listed = service.listDepartures(asked);
 
-    // Assert
     await expect(listed).rejects.toBeInstanceOf(DepartureUnavailableError);
   });
 
   it("throws DepartureUnavailableError when the live group's stations version is not the one the stop index placed", async () => {
-    // Arrange
     const { service } = setup({ group: liveGroup("0000000000") });
 
-    // Act & Assert
     await expect(service.listDepartures(query())).rejects.toBeInstanceOf(DepartureUnavailableError);
   });
 
   it("throws DepartureUnavailableError with no stored arrival rows: a stopped poller or REGIONAL_BUS off", async () => {
-    // Arrange
     const { service } = setup({ hasArrivals: false });
 
-    // Act & Assert
     await expect(service.listDepartures(query())).rejects.toThrow("no stored arrivals for gyeonggi7800");
   });
 
-  describe("Stops: the stations a ride passes between its board and alight poles, in travel order", () => {
+  describe("ADR 0022 D5: Stops: the stations a ride passes between its board and alight poles, in travel order", () => {
     it("lists 7800's stops from 사당 to 성균관대, leaving out the stations it passes without stopping (미정차)", async () => {
-      // Arrange
       const { service } = setup();
 
-      // Act
       const board = await service.listDepartures(query());
 
-      // Assert
       expect(board.stops?.map((stop) => [stop.id, stop.name, stop.action])).toEqual([
         ["220000009", "과천동행정복지센터", null],
         ["226000038", "의왕톨게이트", null],
@@ -188,13 +155,10 @@ describe("BusDeparturesTopisService.listDepartures", () => {
     });
 
     it("serves a stop the catalog aliases by its catalog id and name in the request language, tapped open on the map", async () => {
-      // Arrange
       const { service } = setup();
 
-      // Act
       const board = await service.listDepartures(query({ boardStopId: "sadang-median" }));
 
-      // Assert
       expect(board.stops?.[0]).toEqual({
         kind: "bus_stop",
         id: "sadang-exit9",
@@ -207,7 +171,6 @@ describe("BusDeparturesTopisService.listDepartures", () => {
     });
 
     it("serves the board with no stops when the stop index cannot look up a station the ride passes", async () => {
-      // Arrange
       const { stops, ...withoutStops } = await setup().service.listDepartures(query());
       const { service, index } = setup();
       const findStop = index.findStop.bind(index);
@@ -216,10 +179,8 @@ describe("BusDeparturesTopisService.listDepartures", () => {
         legPoles.has(stopId) ? findStop(stopId) : Promise.reject(new AppError("JONGRO_REGISTRY_UNAVAILABLE", "The Jongro station registry is unavailable", 503)),
       );
 
-      // Act
       const board = await service.listDepartures(query());
 
-      // Assert
       expect(stops).not.toBeUndefined();
       expect(board).toEqual(withoutStops);
       expect(board).not.toHaveProperty("stops");
@@ -229,13 +190,10 @@ describe("BusDeparturesTopisService.listDepartures", () => {
       ["a pole the catalog does not hold, with no stored route line to place it", { hasRoutePath: false }, query()],
       ["a board asked with no alight pole", {}, query({ alightStopId: null })],
     ])("lists none for %s", async (_case, options, asked) => {
-      // Arrange
       const { service } = setup(options);
 
-      // Act
       const board = await service.listDepartures(asked);
 
-      // Assert
       expect(board.stops).toBeUndefined();
       expect(board.departures.length).toBeGreaterThan(0);
     });

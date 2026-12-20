@@ -78,7 +78,6 @@ function toServedOption(option: JourneyOption, planned: PlannedOption, served: S
   return { ...base, reason: null, nextServiceAt: null, leaveAt: servedInstant(planned.leaveAt), arriveAt: servedInstant(planned.arriveAt), legs, warnings };
 }
 
-/** WHY: the route as served, its options in the planner's order; every place a running option cites is resolved before. */
 export function toServedRoute(route: JourneyRoute, { planned, order }: { planned: readonly PlannedOption[]; order: readonly number[] }, served: Served): ServedRoute {
   const options = order.flatMap((index) => {
     const option = route.options[index];

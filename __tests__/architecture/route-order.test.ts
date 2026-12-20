@@ -1,15 +1,8 @@
 /**
- * A static route is registered before a parameter route that would catch it
- * (ADR 0010, D3).
- *
- * Express answers with the first route that matches, and Nest registers
- * routes module by module in scan order: depth first from `AppModule`, a
- * module before its imports, each module once (`scanForModules` in
- * `@nestjs/core/scanner.js`), then each module's controllers in order and each
- * controller's handlers in declaration order. So when a sub-module shares its
- * parent's URL prefix, `/building/:skkuId` registered first would answer
- * `GET /building/search` with a 400. This rule replays that order from the
- * source and fails when an earlier route's pattern matches a later route.
+ * Express answers with the first route that matches, and Nest registers routes module by module in scan order:
+ * depth first from `AppModule`, a module before its imports, each module once (`scanForModules` in
+ * `@nestjs/core/scanner.js`), then each module's controllers in order and each controller's handlers in
+ * declaration order.
  */
 import ts from "typescript";
 import { routesIn, type Route } from "../helpers/architecture/routes";
@@ -20,7 +13,6 @@ interface ModuleDecl {
   controllers: string[];
 }
 
-/** The class name an `imports` entry refers to: `XModule` or `XModule.forRoot(…)`. */
 function importedName(e: ts.Expression): string | undefined {
   if (ts.isIdentifier(e)) return e.text;
   if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && ts.isIdentifier(e.expression.expression)) {
@@ -29,7 +21,6 @@ function importedName(e: ts.Expression): string | undefined {
   return undefined;
 }
 
-/** `@Module({ imports, controllers })` classes by name. */
 export function moduleDecls(sources: ReadonlyArray<{ file: string; source: string }>): Map<string, ModuleDecl> {
   const out = new Map<string, ModuleDecl>();
   for (const { file, source } of sources) {
@@ -55,7 +46,6 @@ export function moduleDecls(sources: ReadonlyArray<{ file: string; source: strin
   return out;
 }
 
-/** Routes in the order Nest registers them, starting from `root`. */
 export function registrationOrder(root: string, modules: ReadonlyMap<string, ModuleDecl>, routes: readonly Route[]): Route[] {
   const order: string[] = [];
   const seen = new Set<string>();
@@ -70,7 +60,6 @@ export function registrationOrder(root: string, modules: ReadonlyMap<string, Mod
   return order.flatMap((m) => modules.get(m)!.controllers.flatMap((c) => routes.filter((r) => r.controller === c)));
 }
 
-/** Whether `pattern` (with `:param` and `*rest` segments) matches the path of `route`. */
 function matches(pattern: string, path: string): boolean {
   const p = pattern.split("/").filter(Boolean);
   const s = path.split("/").filter(Boolean);
@@ -81,7 +70,6 @@ function matches(pattern: string, path: string): boolean {
   return p.length === s.length;
 }
 
-/** `<METHOD> <path> after <earlier path>` for each route an earlier one catches. */
 export function shadowedRoutes(ordered: readonly Route[]): string[] {
   const out: string[] = [];
   ordered.forEach((later, j) => {
@@ -93,7 +81,7 @@ export function shadowedRoutes(ordered: readonly Route[]): string[] {
   return out;
 }
 
-describe("route order rule applies as specified", () => {
+describe("ADR 0010 D3: route order rule applies as specified", () => {
   const CONTROLLERS = `
 @Controller("building")
 export class BuildingController {
@@ -131,7 +119,7 @@ export class BuildingSearchController {
   });
 });
 
-describe("routes", () => {
+describe("ADR 0010 D3: routes", () => {
   it("register static paths before the parameter paths that would catch them", () => {
     const files = sourceFiles();
     const read = (f: string) => ({ file: f, source: readSource(f) });

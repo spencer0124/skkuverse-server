@@ -1,10 +1,5 @@
 name: CI
 
-# The checks themselves are `npm run check:ci` (scripts/check-ci.sh), which local hooks run too. The checks workflow
-# installs, runs it, lints the workflows and reviews new dependencies; the ruleset requires its `ci / gate`.
-# WHY: a push to dev runs too, because work lands on dev directly and would otherwise meet CI only on the release.
-# The repository is public: the token is read-only and the job passes no secret, so a fork's pull request runs the
-# same checks as the maintainers' own.
 on:
   pull_request:
     branches: [main, dev]

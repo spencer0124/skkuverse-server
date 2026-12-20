@@ -1,10 +1,3 @@
-/**
- * toHsscBus keeps the API row whole and adds what the realtime and station
- * routes read: the linear sequence as a string, the app's stop name (the API's
- * when unmapped), the event time in KST and the seconds there; and
- * toHsscFeedEventDoc renames a row's fields for the feed event log, keeping
- * get_date as received beside its parsed instant.
- */
 import moment from "moment-timezone";
 import { toHsscBus, toHsscFeedEventDoc } from "./bus-realtime-hssc.mapper";
 
@@ -13,10 +6,8 @@ const firstSeenAt = moment.tz("2026-10-20 09:59:30", "YYYY-MM-DD HH:mm:ss", "Asi
 
 describe("toHsscBus", () => {
   it("keeps the row and adds the served fields", () => {
-    // Act
     const bus = toHsscBus(ROW, { sequence: 2, firstSeenAt, dwellSeconds: 30 });
 
-    // Assert
     expect(bus).toEqual({
       ...ROW,
       sequence: "2",
@@ -29,26 +20,21 @@ describe("toHsscBus", () => {
   });
 
   it("passes an unmapped stop name through", () => {
-    // Act & Assert
     expect(toHsscBus({ ...ROW, stop_name: "새로운정류장" }, { sequence: 2, firstSeenAt, dwellSeconds: 0 }).stationName).toBe("새로운정류장");
   });
 
   it("passes a stop name that names an Object.prototype member through", () => {
-    // Act & Assert
     expect(toHsscBus({ ...ROW, stop_name: "toString" }, { sequence: 2, firstSeenAt, dwellSeconds: 0 }).stationName).toBe("toString");
   });
 });
 
 describe("toHsscFeedEventDoc", () => {
   it("renames the row's fields and keeps get_date as received", () => {
-    // Arrange
     const getDate = new Date("2026-10-20T00:59:30.000Z");
     const polledAt = new Date("2026-10-20T00:59:40.000Z");
 
-    // Act
     const event = toHsscFeedEventDoc(ROW, { seq: 6, getDate }, polledAt);
 
-    // Assert
     expect(event).toEqual({
       lineNo: "1",
       seq: 6,

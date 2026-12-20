@@ -14,8 +14,6 @@ export class NoticesAttachmentService {
     private readonly outbound: OutboundPolicy,
   ) {}
 
-  // WHY: a referer only where the outbound policy allows a fetch: clients send the notice's sourceUrl, and anything
-  // else is refused before any outbound request.
   async fetchDownload({ url, referer, mode, name }: AttachmentRequest, log: AttachmentLog): Promise<AttachmentDownload> {
     if (!this.outbound.allows("notice-attachment", url)) throw new AppError("FORBIDDEN", "host not allowed", 403);
     if (referer && !this.outbound.allows("notice-attachment", referer)) throw new AppError("INVALID_PARAMS", "referer not allowed", 400);
@@ -23,13 +21,11 @@ export class NoticesAttachmentService {
     if (referer) await this.primeSession(headers, referer, { log, fresh: false });
     const upstream = await this.client.fetchAttachment(url, headers);
     if (!referer || !(upstream.contentType ?? "").includes("text/html")) return this.toDownload(upstream, url, { mode, name });
-    // WHY: an HTML page where a file was due is the board's login page: the session expired, so retry once.
     upstream.body.destroy();
     await this.primeSession(headers, referer, { log, fresh: true });
     return this.toDownload(await this.client.fetchAttachment(url, headers), url, { mode, name });
   }
 
-  // WHY: a declared length over the cap is refused before any header is written; the transfer enforces it again.
   private toDownload(upstream: AttachmentUpstream, url: string, { mode, name }: Pick<AttachmentRequest, "mode" | "name">): AttachmentDownload {
     if (upstream.contentLength !== undefined && upstream.contentLength > MAX_ATTACHMENT_BYTES) {
       upstream.body.destroy();

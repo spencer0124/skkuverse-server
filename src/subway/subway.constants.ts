@@ -1,6 +1,5 @@
 import type { LocalizedName, NetworkStation, SubwayLine, SubwayNetwork } from "./subway.types";
 
-// WHY: an approaching train is taken to arrive this long after its approach was shown.
 export const APPROACH_LEAD_MS = 30_000;
 
 export const MAX_UPSTREAM_PLATFORMS = 3;
@@ -8,8 +7,6 @@ export const MAX_UPSTREAM_PLATFORMS = 3;
 const named = (ko: string, en: string, zh: string): LocalizedName => ({ ko, en, zh });
 const marked = (ko: string, zh: string, color: string): SubwayLine["marker"] => ({ text: { ko, en: ko, zh }, color });
 
-// WHY: identities and their labels, branched on or sent upstream (ADR 0013, D2); each platform's
-// directions and the neighbor stops are the subway-topology dataset's. Order is the served order.
 export const SUBWAY_LINES: readonly SubwayLine[] = [
   { code: "1", name: named("1호선", "Line 1", "1号线"), color: "0052A4", marker: marked("1", "1", "0052A4"), seoul: { subwayId: "1001", lineName: "1호선", trainMapLine: "1", trainNumbers: "timetable" } },
   { code: "4", name: named("4호선", "Line 4", "4号线"), color: "00A5DE", marker: marked("4", "4", "007FAB"), seoul: { subwayId: "1004", lineName: "4호선", trainMapLine: "4", trainNumbers: "timetable" } },
@@ -24,8 +21,6 @@ const KORAIL = { source: "korail" } as const;
 const SHINBUNDANG = { source: "shinbundang" } as const;
 const seoulStation = (stationCode: string) => ({ source: "seoul-station", stationCode }) as const;
 
-// EVIDENCE: each platform's statnId as the Seoul real-time rows write it and its frCode as SearchInfoBySubwayNameService
-// does, captured 2026-10-25 and 2026-11-10 (__tests__/nest/subway/fixtures/; subway.constants.spec.ts checks both against them).
 export const SUBWAY_STATIONS: readonly NetworkStation[] = [
   { id: "sungkyunkwan", name: named("성균관대", "Sungkyunkwan Univ.", "成均馆大学"), seoulName: "성균관대", campus: "nsc", platforms: [{ id: "KR-1-P153", line: "1", statnId: "1001080153", frCode: "P153", timetable: KORAIL }] },
   { id: "hyehwa", name: named("혜화", "Hyehwa", "惠化"), seoulName: "혜화", campus: "hssc", platforms: [{ id: "S1-4-420", line: "4", statnId: "1004000420", frCode: "420", timetable: seoulStation("0420") }] },

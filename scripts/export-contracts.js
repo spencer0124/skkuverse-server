@@ -1,19 +1,8 @@
 #!/usr/bin/env node
 /**
- * Regenerate or check the produced contracts in contracts/produced/: one
- * draft-07 `<id>.schema.json` per `.wire` export, and `index.json` (id → source,
- * export, routes). Fixtures under contracts/produced/fixtures/ are hand-trimmed
- * and never written here. Policy: docs/decisions/0010-server-architecture.md D13.
- *
  * Usage:
  *   npm run contracts:export               # rewrite contracts/produced/ from src/**\/*.wire.ts
  *   npm run contracts:export -- --check    # exit 1 if contracts/produced/ is stale (npm test runs the same check)
- *
- * The export itself lives in the Jest test below, which imports every wire file
- * through ts-jest. A dist/-based script would see drift only after a build,
- * Node's type stripping cannot resolve the extensionless imports in src/, and
- * ts-node or tsx would be a new dependency. This script only runs that one test
- * file, with CONTRACTS_WRITE=1 unless --check is given.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -38,14 +27,11 @@ function main() {
   }
 
   const env = { ...process.env };
-  // A CONTRACTS_WRITE left exported in the shell must not turn --check into a write.
   delete env.CONTRACTS_WRITE;
   if (!args.check) env.CONTRACTS_WRITE = "1";
-  // WHY: Jest loads the ESM-only NestJS packages only under this flag, as the npm test script sets it.
+  // Jest loads the ESM-only NestJS packages only under this flag, as the npm test script sets it.
   env.NODE_OPTIONS = `${env.NODE_OPTIONS ?? ""} --experimental-vm-modules`.trim();
 
-  // One file cannot meet the global coverage thresholds in jest.config.js, so
-  // coverage is off; npm test still runs this file with coverage on.
   const result = spawnSync(
     process.execPath,
     [require.resolve("jest/bin/jest"), "--coverage=false", "--runTestsByPath", EXPORT_TEST],

@@ -1,10 +1,3 @@
-/**
- * BuildingPlaceService, the place index the display flow reads, over
- * in-memory repositories: the index joins the synced buildings and spaces
- * with the committed lexicon, is rebuilt only when a read returns new data,
- * reports a facility with no pinned slug, and a failed read rejects instead
- * of serving an empty index.
- */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
@@ -56,38 +49,30 @@ beforeEach(() => {
 
 describe("BuildingPlaceService.findPlaceIndex", () => {
   it("indexes the synced buildings, facilities and spaces", async () => {
-    // Act
     const index = await service.findPlaceIndex();
 
-    // Assert
     expect(index.placeByKey.get("133")?.name).toBe("경영관");
     expect(index.placeByKey.get("nsc:confucius-road")?.name).toBe("공자로");
     expect(index.spacesByCd.get("33B101")?.map((s) => s.campus)).toEqual(["hssc"]);
   });
 
   it("keeps the index while the reads return the same data, and rebuilds it when they change", async () => {
-    // Arrange
     const first = await service.findPlaceIndex();
 
-    // Act
     const same = await service.findPlaceIndex();
     places.spaces = [...places.spaces, spaceDoc("33B101", "233", "nsc")];
     const rebuilt = await service.findPlaceIndex();
 
-    // Assert
     expect(same).toBe(first);
     expect(rebuilt).not.toBe(first);
     expect(rebuilt.spacesByCd.get("33B101")?.map((s) => s.campus)).toEqual(["hssc", "nsc"]);
   });
 
   it("reports a facility with no pinned slug", async () => {
-    // Arrange
     buildings.buildings = [...buildings.buildings, buildingDoc(99, null, "nsc", "새 광장")];
 
-    // Act
     await service.findPlaceIndex();
 
-    // Assert
     expect(mockLogger.warn).toHaveBeenCalledTimes(1);
     const logged = logText(mockLogger.warn.mock.calls[0]);
     expect(logged).toContain("building.place.lexicon_gaps");
@@ -95,10 +80,8 @@ describe("BuildingPlaceService.findPlaceIndex", () => {
   });
 
   it("rejects when a read fails", async () => {
-    // Arrange
     places.failWith = new Error("mongo down");
 
-    // Act & Assert
     await expect(service.findPlaceIndex()).rejects.toThrow("mongo down");
   });
 });

@@ -4,7 +4,6 @@ import { Clock } from "../infra/clock";
 import { MiniappsRepository } from "./miniapps.repository";
 import { MiniappsService } from "./miniapps.service";
 
-// SEE: docs/explanation/miniapps-architecture.md
 @Module({
   providers: [MiniappsService, MiniappsRepository, Clock],
   exports: [MiniappsService],

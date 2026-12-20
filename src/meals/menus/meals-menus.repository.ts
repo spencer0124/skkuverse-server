@@ -13,7 +13,6 @@ import { menuDoc } from "./meals-menus.schema";
 
 const MENU_FIELDS = { _id: 1, cafeteriaId: 1, date: 1, meal: 1, cells: 1 } as const;
 
-// WHY: by `_id`, the crawler's key, so the read needs no index of a collection this server does not own.
 @Injectable()
 export class MealsMenusRepository {
   private readonly menusCache = new KeyedCache<MenuDoc[]>(MENU_CACHE_TTL_MS, MAX_CACHED_MENU_DATES, "meals.menus");

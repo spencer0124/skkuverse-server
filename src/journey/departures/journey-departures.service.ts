@@ -5,7 +5,6 @@ import type { DepartureBoard, DepartureQuery } from "../../shared/departure.type
 import { SubwayTimetableDeparturesService } from "../../subway/timetable/departures/subway-timetable-departures.service";
 import type { JourneySourceId } from "../journey.types";
 
-// SEE: docs/explanation/journey-architecture.md ("Structure"): the registry from a dataset line's source to its door.
 @Injectable()
 export class JourneyDeparturesService {
   constructor(
@@ -14,7 +13,6 @@ export class JourneyDeparturesService {
     private readonly topis: BusDeparturesTopisService,
   ) {}
 
-  // WHY: a Record over every source id, so a source added to JOURNEY_SOURCE_IDS fails `tsc` until it is mapped here.
   listDepartures(source: JourneySourceId, query: DepartureQuery): Promise<DepartureBoard> {
     const doorBySource: Readonly<Record<JourneySourceId, () => Promise<DepartureBoard>>> = {
       busTimetable: () => this.timetable.listDepartures(query),

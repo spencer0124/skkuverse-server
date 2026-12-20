@@ -1,28 +1,3 @@
-/**
- * The size ratchets (eslint.config.js, block "size-ratchets"; ADR 0010, D9)
- * stay tight. ESLint already fails anything over a limit; this fails a limit
- * that has drifted above the worst file or function, which would let new code
- * grow into the slack. Lines may sit within MARGIN of the worst so that a
- * small edit to the worst file does not force a config change; `complexity`
- * and `max-params` must equal the worst.
- *
- * The worst values are measured by linting src/ with each limit at its
- * minimum and reading the sizes ESLint reports.
- *
- * The per-role caps (blocks "size/<role>") are held the
- * same way: each `max-lines` within 10 of the largest file it covers, measured
- * with the block's own options (comment lines count, D9), none covering no
- * file, and every role with a file under src/ capped. So are their function caps (block "size-ratchets/migrated"): lines
- * within 10 of the longest function, `max-depth`, `max-params` and
- * `complexity` at the worst, over every module scope's files.
- *
- * A file over its role's cap with no domain seam to split along carries a
- * per-file cap, `exemptions/size-caps.json` (ADR 0010 D9), applied by a
- * `size-exemption/<file>` block after the role blocks. Its file is left out of
- * its role's largest-file measure; the entry fails when its file is gone, is
- * no longer covered by a role cap, is back under that cap, or sits more than
- * 10 lines below its own `max`.
- */
 import { Linter } from "eslint";
 import { readSizeCapExemptions, type SizeCapExemption } from "../helpers/architecture/exemptions";
 import { ROLES, parse } from "../helpers/architecture/names";
@@ -56,13 +31,11 @@ function setting(rule: RatchetRule, name = "size-ratchets"): { limit: number; op
   return typeof value === "number" ? { limit: value, options: {} } : { limit: value.max, options: value };
 }
 
-/** The size ESLint reports in a message: "(42)" or "complexity of 42". */
 export function reportedSize(message: string): number | undefined {
   const match = /\((\d+)\)|complexity of (\d+)/.exec(message);
   return match ? Number(match[1] ?? match[2]) : undefined;
 }
 
-/** Each rule at its minimum, keeping the block's other options, so ESLint reports every size. */
 function atMinimum(rules: readonly RatchetRule[], name: string): Linter.RulesRecord {
   return Object.fromEntries(
     rules.map((rule) => {
@@ -101,7 +74,6 @@ function worstSizes(
   return worst;
 }
 
-/** A file's lines as `max-lines` counts them with `options`. */
 function countedLines(file: string, linter: Linter, options: Record<string, unknown>): number {
   const rules: Linter.RulesRecord = {
     "max-lines": ["error", { ...options, max: 1 }],
@@ -115,7 +87,6 @@ function countedLines(file: string, linter: Linter, options: Record<string, unkn
   return size ?? 1;
 }
 
-/** `<folder>/**\/*<tail>` or a single file, as eslint.config.js derives them from the module scopes. */
 function matchesGlob(glob: string, file: string): boolean {
   if (!glob.includes("*")) return file === glob;
   const match = /^(src\/(?:[\w-]+\/)+)\*\*\/\*((?:\.[a-z]+)?\.ts)$/.exec(glob);
@@ -123,7 +94,6 @@ function matchesGlob(glob: string, file: string): boolean {
   return file.startsWith(match[1]!) && file.endsWith(match[2]!);
 }
 
-/** `<file>: <problem>` for each size-cap exemption whose file, role cap or ESLint block does not hold it. */
 export function sizeCapProblems(
   exemptions: ReadonlyMap<string, SizeCapExemption>,
   files: ReadonlySet<string>,
@@ -149,7 +119,7 @@ export function sizeCapProblems(
   });
 }
 
-describe("size ratchet measurement", () => {
+describe("ADR 0010 D9: size ratchet measurement", () => {
   it("reads the size from each rule's message", () => {
     expect(reportedSize("File has too many lines (440). Maximum allowed is 1.")).toBe(440);
     expect(reportedSize("Method 'run' has too many lines (122). Maximum allowed is 1.")).toBe(122);
@@ -159,7 +129,7 @@ describe("size ratchet measurement", () => {
   });
 });
 
-describe("size ratchets", () => {
+describe("ADR 0010 D9: size ratchets", () => {
   it("sit at the worst file and function (lines within 10, complexity and max-params exact)", () => {
     const worst = worstSizes();
     const loose = RULES.flatMap((rule) => {
@@ -207,23 +177,18 @@ describe("size ratchets", () => {
   });
 
   it("per role cover every role that has a file in a module scope", () => {
-    // Arrange
     const blocks = new Set(config.filter((c) => c.name?.startsWith("size/")).map((c) => c.name));
 
-    // Act
     const roles = [...new Set(sourceFiles().map((f) => parse(f).parts.at(-1) ?? ""))].filter((role) => ROLES.has(role));
     const uncapped = roles.filter((role) => !blocks.has(`size/${role}`)).sort();
 
-    // Assert
     expect(roles.length).toBeGreaterThan(0);
     expect(uncapped).toEqual([]);
   });
 
   it("per file, from exemptions/size-caps.json, raise only an over-cap file's max-lines, held within 10 of it", () => {
-    // Act
     const problems = sizeCapProblems(readSizeCapExemptions(), new Set(sourceFiles()), config);
 
-    // Assert
     expect(problems).toEqual([]);
     expect(config.filter((c) => c.name?.startsWith("size-exemption/")).map((c) => c.name)).toEqual(
       [...readSizeCapExemptions().keys()].map((f) => `size-exemption/${f}`),
@@ -231,7 +196,7 @@ describe("size ratchets", () => {
   });
 });
 
-describe("size cap exemption rule applies as specified", () => {
+describe("ADR 0010 D9: size cap exemption rule applies as specified", () => {
   const file = "src/building/building.rules.ts";
   const linter = new Linter({ configType: "flat" });
   const lines = countedLines(file, linter, { skipBlankLines: true, skipComments: false });
@@ -241,7 +206,6 @@ describe("size cap exemption rule applies as specified", () => {
   const reason = "no domain seam to split along yet (ADR 0010 D9)";
 
   it("passes a file over its role cap whose max sits within 10 of it, applied after the role block", () => {
-    // Act & Assert
     expect(sizeCapProblems(new Map([[file, { max: lines + 5, reason }]]), new Set([file]), [role, exemptBlock(lines + 5)])).toEqual([]);
   });
 
@@ -252,10 +216,8 @@ describe("size cap exemption rule applies as specified", () => {
     ["a block before the role block", lines, [exemptBlock(lines), role], new Set([file]), /does not apply/],
     ["a file that is gone", lines, [role, exemptBlock(lines)], new Set<string>(), /no such source/],
   ])("refuses %s", (_case, max, blocks, files, message) => {
-    // Act
     const problems = sizeCapProblems(new Map([[file, { max, reason }]]), files, blocks);
 
-    // Assert
     expect(problems).toEqual([expect.stringMatching(message)]);
   });
 });

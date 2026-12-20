@@ -23,7 +23,6 @@ export interface PushedFields {
 
 export type SkipReason = NonNullable<NoticeDoc["pushSkippedReason"]>;
 
-// WHY: `pushedAt` set too, so the claim's `pushedAt: null` and the partial index leave a skipped notice out.
 export interface SkippedFields {
   pushedAt: Date;
   pushSkippedReason: SkipReason;

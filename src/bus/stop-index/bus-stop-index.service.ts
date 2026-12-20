@@ -21,15 +21,11 @@ import type { FoundStop, IndexedStop, StopIndex, StopList } from "./bus-stop-ind
 interface BuiltIndex {
   key: string;
   index: StopIndex;
-  /** WHY: when a build that left out an unreadable or unstored route may read the registry again; null when every route was read. */
   retryAtMs: number | null;
 }
 
-// SEE: docs/explanation/bus-architecture.md ("Glossary"): the stop index, derived at read and never stored.
 @Injectable()
 export class BusStopIndexService {
-  // WHY: keyed by the stops' revision and every route's stations version, so a push or a TOPIS sync rebuilds it
-  // within its source's TTL (ADR 0013 D6, "a derived cache keeps the bound").
   private built: BuiltIndex | null = null;
   private readonly warnedRevisions = new Set<number>();
   private readonly logThrottle = createLogThrottle(STOP_INDEX_LOG_INTERVAL_MS, () => this.clock.now().getTime());
@@ -50,7 +46,6 @@ export class BusStopIndexService {
     return null;
   }
 
-  // WHY: the route lines are read once for every pole, so a list costs what one stop page does.
   async listStops(): Promise<StopList> {
     const index = await this.current();
     const routePaths = await this.readRoutePathsOrNone();
@@ -58,7 +53,6 @@ export class BusStopIndexService {
     return { snapshot: index.snapshot, stops, isPartial: index.registryFailure !== undefined || routePaths === null || routePaths.hasMissingRoutes };
   }
 
-  // WHY: a local stop is served as its config record, so a stop page and /bus/config cannot drift; a pole has none.
   servedRecordOf(stop: FoundStop, lang: SupportedLang): ServedStop | null {
     return stop.localStop && this.stops.servedStop(stop.localStop, lang);
   }
@@ -82,14 +76,10 @@ export class BusStopIndexService {
     return held?.retryAtMs != null && nowMs < held.retryAtMs && held.index.snapshot.revision === revision ? held.index : null;
   }
 
-  // WHY: a miss is not cached by the registry's loader, so an unlisted route not stored yet is read again only after
-  // the retry, as an unreadable one is, not once per request.
   private isRetried(reads: PromiseSettledResult<RegistryRoute | null>[]): boolean {
     return reads.some((read) => read.status === "rejected" || read.value === null);
   }
 
-  // WHY: an unlisted route adds only aliased poles (ADR 0019, D5), so one not stored yet (REGIONAL_BUS=off stores none)
-  // fails nothing; a failed read of the shared collection is the listed routes' to report.
   private readRoute(route: JongroRoute): Promise<RegistryRoute | null> {
     return route.isListed ? this.registry.routeOf(route.id) : this.registry.findRouteOf(route.id).catch(() => null);
   }
@@ -102,13 +92,10 @@ export class BusStopIndexService {
     return index;
   }
 
-  // WHY: an aliased pole is the dataset's, so its local stop still serves while the registry that lists it cannot be read.
   private aliasOwnerWhileUnread(index: StopIndex, stopId: string): string | undefined {
     return index.registryFailure === undefined ? undefined : toCanonicalStopId(index.snapshot, stopId);
   }
 
-  // WHY: only a pole (its `seoul-<arsId>` alias, or an id with no letter, which no slug is), or a local stop standing for one, may be
-  // served by a route the index left out; any other id is gone.
   private isPoleOrAliasing(index: StopIndex, stopId: string): boolean {
     return toPoleArsId(stopId) !== null || !SLUG_LETTER_PATTERN.test(stopId) || hasPoleAliases(index.snapshot, stopId);
   }
@@ -118,7 +105,6 @@ export class BusStopIndexService {
     return new AppError("JONGRO_REGISTRY_UNAVAILABLE", "The Jongro station registry is unavailable", 503);
   }
 
-  // WHY: a map pin is optional on a stop page, so a route line that cannot be read leaves it out.
   private async poleCoordsOf(stop: IndexedStop): Promise<LatLng | null> {
     if (stop.poles.length === 0) return null;
     try {
@@ -152,7 +138,6 @@ export class BusStopIndexService {
     }
   }
 
-  // WHY: stations change at runtime, so an alias no stored station has is a warning once per revision, not a refusal.
   private warnUnmatchedAliases({ snapshot: { revision }, unmatchedArsIds, unmatchedTopisIds }: StopIndex): void {
     if (unmatchedArsIds.length + unmatchedTopisIds.length === 0 || this.warnedRevisions.has(revision)) return;
     this.warnedRevisions.add(revision);
@@ -162,7 +147,6 @@ export class BusStopIndexService {
     );
   }
 
-  // WHY: TOPIS drops a pole at runtime, which a push could not foresee; the area serves its other members (ADR 0022, D4).
   private warnUnmatchedStopAreaMembers({ snapshot: { revision }, unmatchedStopAreaMembers: members }: StopIndex): void {
     const ticket = members.length > 0 ? this.logThrottle.take("stop_area_members") : null;
     if (ticket) {

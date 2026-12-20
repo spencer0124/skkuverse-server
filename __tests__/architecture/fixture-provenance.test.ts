@@ -1,11 +1,3 @@
-/**
- * Every fixture says where its data came from (ADR 0011, D7). A JSON file under a
- * `fixtures/` folder is an object whose `_about` string either names the date
- * it was captured (`YYYY-MM-DD`, next to the source and what was trimmed) or
- * says it is synthetic or hand-written (and why it was never captured). Without
- * that, a stale capture and an invented payload look the same once the upstream
- * changes. Whether `_about` names the right endpoint is a reviewer's call.
- */
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource } from "../helpers/architecture/tree";
 
@@ -18,7 +10,6 @@ export function isFixture(file: string): boolean {
   return FIXTURE.test(file);
 }
 
-/** `<file>: <reason>` when the fixture does not state its origin, or nothing. */
 export function provenanceViolations(file: string, text: string): string[] {
   let json: unknown;
   try {
@@ -35,7 +26,7 @@ export function provenanceViolations(file: string, text: string): string[] {
   return [];
 }
 
-describe("fixture provenance rule applies as specified", () => {
+describe("ADR 0011 D7: fixture provenance rule applies as specified", () => {
   const FILE = "__tests__/nest/bus/fixtures/hssc-realtime.json";
 
   it.each([
@@ -48,7 +39,6 @@ describe("fixture provenance rule applies as specified", () => {
     ["src/map/config/festival.json", false],
     ["__tests__/nest/bus/fixtures.json", false],
   ])("%s is a fixture: %s", (file, expected) => {
-    // Act & Assert
     expect(isFixture(file)).toBe(expected);
   });
 
@@ -79,20 +69,16 @@ describe("fixture provenance rule applies as specified", () => {
     ["a top-level string", '"captured 2026-10-10"', [`${FILE}: not a JSON object`]],
     ["malformed JSON", '{ "_about": "captured 2026-10-10", }', [`${FILE}: not valid JSON`]],
   ])("%s", (_case, text, expected) => {
-    // Act & Assert
     expect(provenanceViolations(FILE, text)).toEqual(expected);
   });
 });
 
-describe("fixture provenance", () => {
+describe("ADR 0011 D7: fixture provenance", () => {
   it("gives every JSON fixture an _about that names its capture date or says it is synthetic", () => {
-    // Arrange
     const fixtures = filesUnder(".").filter(isFixture);
 
-    // Act
     const violations = fixtures.flatMap((f) => provenanceViolations(f, readSource(f)));
 
-    // Assert
     expectAllowlisted(RULE, violations);
   });
 });

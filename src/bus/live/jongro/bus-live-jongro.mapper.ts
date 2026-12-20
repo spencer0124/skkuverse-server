@@ -54,7 +54,6 @@ function toNearestFields(nearest: TimedArrival | undefined): Pick<Vehicle, "occu
   return { occupancy: nearest ? toOccupancy(nearest.arrival) : null, seatsLeft: null };
 }
 
-// WHY: low-floor is the vehicle's own, so its position row alone decides it and its rows never give two answers (ADR 0019, D13).
 function toTrackedVehicle(tracked: TrackedPosition, namedSlots: readonly TimedArrival[]): Vehicle {
   const { position, tracking } = tracked;
   const trajectory = tracking.trajectory.map(({ atMs, s }) => ({ at: toKstInstant(atMs), s }));
@@ -68,8 +67,6 @@ function toTrackedVehicle(tracked: TrackedPosition, namedSlots: readonly TimedAr
   };
 }
 
-// WHY: TOPIS can name a bus its position rows lack (ADR 0019, D6); it is served once, with no position, its plate and
-// low-floor flag from the one row nearest ahead of it.
 function toUntrackedVehicle(vehicleId: string, namedSlots: readonly TimedArrival[]): Vehicle {
   const nearest = toNearestSlot(namedSlots, null);
   const plateNumber = nearest ? toPlateNumber(nearest.bus.plainNo) : null;
@@ -86,7 +83,6 @@ function toVehicles(reading: JongroReading, stations: readonly LiveStation[]): V
   return [...tracked, ...untracked];
 }
 
-/** WHY: a Jongno group as the live route serves it (ADR 0019), its stops named through the bus-stops aliases. */
 export function toLiveJongroGroup(groupId: string, reading: JongroReading, aliases: StopAliases): LiveGroup {
   const states = toVehicleStates(reading);
   const stations = reading.rows.map((row) => toStation(row, { route: reading.route, aliases, states }));
@@ -101,7 +97,6 @@ export function toLiveJongroGroup(groupId: string, reading: JongroReading, alias
   };
 }
 
-/** WHY: TOPIS reports no seats, so each vehicle takes the ones GBIS gave its id, in place (ADR 0019, D17). */
 export function withSeatsLeft(group: LiveGroup, seatsLeftByVehicleId: ReadonlyMap<string, number>): LiveGroup {
   if (seatsLeftByVehicleId.size === 0) return group;
   return { ...group, vehicles: group.vehicles.map((vehicle) => ({ ...vehicle, seatsLeft: seatsLeftByVehicleId.get(vehicle.id) ?? null })) };

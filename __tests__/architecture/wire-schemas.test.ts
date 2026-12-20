@@ -1,24 +1,6 @@
 /**
- * A `.wire` file publishes what a server deployable writes to another
- * repository, so each schema in it exports to JSON Schema without losing a
- * constraint (ADR 0010, D13). Five checks,
- * no allowlist, since the rule binds the first wire file:
- *
- *   - banned calls: no `.transform`, `.refine`, `.superRefine`, `.check`,
- *     `.brand`, `.pipe`, `.overwrite` or `.strict`, and no `z.preprocess`,
- *     `z.custom`, `z.date`, `z.strictObject`, `z.instanceof` or `z.lazy`. The
- *     export cannot be trusted to catch them: it drops a refinement or a
- *     brand, and exports only the input side of a transform or a pipe.
- *   - exports: every runtime export is a zod schema, and every exported type
- *     is a `z.input<…>` alias.
- *   - export: `z.toJSONSchema` succeeds in input and output mode (draft-07).
- *     The output mode throws on a transform buried in an imported piece.
- *   - open objects: the input-mode JSON holds no `additionalProperties: false`
- *     at any depth, so a consumer holding an older copy accepts a new field.
- *   - timestamps: a property named for an instant (`<event>At`, naming.md) is
- *     a `date-time` string, as `z.iso.datetime()` exports it. The server
- *     sends dates through `toISOString()`. An object so named is a structured
- *     date served as one (a notice badge's `{ date, time }`), not an instant.
+ * The JSON Schema export drops a refinement or a brand, and exports only the input side of a transform or a pipe.
+ * Its output mode throws on a transform buried in an imported piece.
  */
 import path from "path";
 import ts from "typescript";
@@ -36,7 +18,6 @@ const INSTANT_KEY = /[a-z0-9]At$/;
 type WireExports = Record<string, unknown>;
 type Json = unknown;
 
-/** `<file>: .<method>` or `<file>: z.<call>` for each banned call, `#n` on repeats. */
 export function bannedCallViolations(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
   const labels: string[] = [];
@@ -62,7 +43,6 @@ const isZodInput = (type: ts.TypeNode) =>
   type.typeName.left.text === "z" &&
   type.typeName.right.text === "input";
 
-/** `type <name>` for each exported type that is not a `z.input<…>` alias exported in place. */
 function exportedTypesNotZodInput(file: string, source: string): string[] {
   return exportsOf(parseSource(file, source))
     .bindings.filter((b) => b.isType)
@@ -75,7 +55,6 @@ function exportedTypesNotZodInput(file: string, source: string): string[] {
 
 const isZodSchema = (value: unknown): value is z.ZodType => value instanceof z.ZodType;
 
-/** `<file>: <name> is not a zod schema` and `<file>: type <name> is not a z.input alias`. */
 export function exportViolations(file: string, source: string, exported: WireExports): string[] {
   const values = Object.keys(exported)
     .filter((name) => name !== "__esModule" && !isZodSchema(exported[name]))
@@ -98,7 +77,6 @@ function exportJson(schema: z.ZodType, io: "input" | "output"): { json: Json } |
   }
 }
 
-/** `<file>#<name>: <mode> mode throws (<message>)` for each schema export that does not export. */
 export function exportFailures(file: string, exported: WireExports): string[] {
   return schemasOf(exported).flatMap(([name, schema]) =>
     (["input", "output"] as const).flatMap((io) => {
@@ -108,7 +86,6 @@ export function exportFailures(file: string, exported: WireExports): string[] {
   );
 }
 
-/** Every object node of a JSON value, with its JSON pointer. */
 function objectNodes(json: Json, pointer = "#"): Array<[string, Record<string, Json>]> {
   if (Array.isArray(json)) return json.flatMap((item, i) => objectNodes(item, `${pointer}/${i}`));
   if (typeof json !== "object" || json === null) return [];
@@ -119,7 +96,6 @@ function objectNodes(json: Json, pointer = "#"): Array<[string, Record<string, J
   ];
 }
 
-/** The input-mode JSON Schema of each schema export that exports; `exportFailures` reports the rest. */
 function inputJsonOf(exported: WireExports): Array<[string, Json]> {
   return schemasOf(exported).flatMap(([name, schema]) => {
     const result = exportJson(schema, "input");
@@ -127,7 +103,6 @@ function inputJsonOf(exported: WireExports): Array<[string, Json]> {
   });
 }
 
-/** `<file>#<name>: additionalProperties false at <pointer>` for each closed object in the input-mode export. */
 export function closedObjectViolations(file: string, exported: WireExports): string[] {
   return inputJsonOf(exported).flatMap(([name, json]) =>
     objectNodes(json)
@@ -147,7 +122,6 @@ function isDateTime(node: Json): boolean {
   return schema.type === "string" && schema.format === "date-time";
 }
 
-/** An object schema, nullable or not: a structured date, which the timestamp rule leaves alone. */
 function isObjectNode(node: Json): boolean {
   if (typeof node !== "object" || node === null) return false;
   const schema = node as Record<string, Json>;
@@ -159,7 +133,6 @@ function isObjectNode(node: Json): boolean {
   return schema.type === "object";
 }
 
-/** `<file>#<name>: <pointer> is not z.iso.datetime()` for each `<event>At` property that is not a date-time string. */
 export function timestampViolations(file: string, exported: WireExports): string[] {
   return inputJsonOf(exported).flatMap(([name, json]) =>
     objectNodes(json).flatMap(([pointer, node]) => {
@@ -172,7 +145,6 @@ export function timestampViolations(file: string, exported: WireExports): string
   );
 }
 
-/** Runs a synthetic wire source as CommonJS, with zod as its only import. */
 function loadSource(source: string): WireExports {
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -207,7 +179,7 @@ const PLAIN = [
   "export type XList = z.input<typeof xList>;",
 ].join("\n");
 
-describe("wire schema rules apply as specified", () => {
+describe("ADR 0010 D13: wire schema rules apply as specified", () => {
   it.each([
     ["z.string().transform((s) => s.length)", ".transform"],
     ["z.number().refine((n) => n > 0)", ".refine"],
@@ -224,20 +196,16 @@ describe("wire schema rules apply as specified", () => {
     ["z.instanceof(Date)", "z.instanceof"],
     ["z.lazy(() => z.string())", "z.lazy"],
   ])("banned calls: %s fails as %s", (schema, label) => {
-    // Arrange
     const source = `${ZOD}\nexport const x = ${schema};\nexport const y = ${schema};`;
 
-    // Act & Assert
     expect(bannedCallViolations(FILE, source)).toEqual([`${FILE}: ${label}`, `${FILE}: ${label} #2`]);
   });
 
   it("banned calls: plain structure passes, a field named transform included", () => {
-    // Act & Assert
     expect(bannedCallViolations(FILE, PLAIN)).toEqual([]);
   });
 
   it("exports: a constant, a function, an interface and a non-z.input type fail", () => {
-    // Arrange
     const source = [
       ZOD,
       "export const x = z.object({ name: z.string() });",
@@ -248,10 +216,8 @@ describe("wire schema rules apply as specified", () => {
       "export type XOut = z.output<typeof x>;",
     ].join("\n");
 
-    // Act
     const violations = exportViolations(FILE, source, loadSource(source));
 
-    // Assert
     expect(violations).toEqual([
       `${FILE}: X_KINDS is not a zod schema`,
       `${FILE}: toX is not a zod schema`,
@@ -262,22 +228,18 @@ describe("wire schema rules apply as specified", () => {
   });
 
   it("exports: zod schemas and their z.input aliases pass", () => {
-    // Act & Assert
     expect(exportViolations(FILE, PLAIN, loadSource(PLAIN))).toEqual([]);
   });
 
   it("export: a native date fails both modes and a transform fails the output mode", () => {
-    // Arrange
     const source = [
       ZOD,
       "export const dated = z.object({ at: z.date() });",
       "export const counted = z.object({ name: z.string().transform((s) => s.length) });",
     ].join("\n");
 
-    // Act
     const failures = exportFailures(FILE, loadSource(source));
 
-    // Assert
     expect(failures).toEqual([
       expect.stringMatching(/^src\/x\/x\.wire\.ts#counted: output mode throws \(/),
       expect.stringMatching(/^src\/x\/x\.wire\.ts#dated: input mode throws \(/),
@@ -286,21 +248,17 @@ describe("wire schema rules apply as specified", () => {
   });
 
   it("export: plain structure exports in both modes", () => {
-    // Act & Assert
     expect(exportFailures(FILE, loadSource(PLAIN))).toEqual([]);
   });
 
   it("open objects: a strict object at any depth fails", () => {
-    // Arrange
     const source = [
       ZOD,
       "export const x = z.object({ inner: z.strictObject({ a: z.string() }), list: z.array(z.object({}).strict()) });",
     ].join("\n");
 
-    // Act
     const violations = closedObjectViolations(FILE, loadSource(source));
 
-    // Assert
     expect(violations).toEqual([
       `${FILE}#x: additionalProperties false at #/properties/inner`,
       `${FILE}#x: additionalProperties false at #/properties/list/items`,
@@ -308,12 +266,10 @@ describe("wire schema rules apply as specified", () => {
   });
 
   it("open objects: z.object stays open in input mode", () => {
-    // Act & Assert
     expect(closedObjectViolations(FILE, loadSource(PLAIN))).toEqual([]);
   });
 
   it("timestamps: an <event>At property that is not a date-time string fails", () => {
-    // Arrange
     const source = [
       ZOD,
       "export const x = z.object({",
@@ -323,10 +279,8 @@ describe("wire schema rules apply as specified", () => {
       "});",
     ].join("\n");
 
-    // Act
     const violations = timestampViolations(FILE, loadSource(source));
 
-    // Assert
     expect(violations).toEqual([
       `${FILE}#x: #/properties/sentAt is not z.iso.datetime()`,
       `${FILE}#x: #/properties/createdAt is not z.iso.datetime()`,
@@ -335,7 +289,6 @@ describe("wire schema rules apply as specified", () => {
   });
 
   it("timestamps: an object named <event>At is a structured date, not an instant", () => {
-    // Arrange
     const source = [
       ZOD,
       "export const x = z.object({",
@@ -344,42 +297,35 @@ describe("wire schema rules apply as specified", () => {
       "});",
     ].join("\n");
 
-    // Act & Assert
     expect(timestampViolations(FILE, loadSource(source))).toEqual([]);
   });
 
   it("timestamps: z.iso.datetime(), nullable or optional, passes, and a word ending in at is no instant", () => {
-    // Act & Assert
     expect(timestampViolations(FILE, loadSource(PLAIN))).toEqual([]);
   });
 });
 
-describe("src/ wire files", () => {
+describe("ADR 0010 D13: src/ wire files", () => {
   const files = sourceFiles().filter((f) => f.endsWith(".wire.ts"));
   const load = (file: string): WireExports => require(path.join(ROOT, file)) as WireExports;
 
   it("call nothing the JSON Schema export would drop", () => {
-    // Act & Assert
     expect(files.flatMap((f) => bannedCallViolations(f, readSource(f)))).toEqual([]);
   });
 
   it("export only zod schemas and their z.input types", () => {
-    // Act & Assert
     expect(files.flatMap((f) => exportViolations(f, readSource(f), load(f)))).toEqual([]);
   });
 
   it("export to draft-07 JSON Schema in input and output mode", () => {
-    // Act & Assert
     expect(files.flatMap((f) => exportFailures(f, load(f)))).toEqual([]);
   });
 
   it("publish open objects", () => {
-    // Act & Assert
     expect(files.flatMap((f) => closedObjectViolations(f, load(f)))).toEqual([]);
   });
 
   it("send each instant as z.iso.datetime()", () => {
-    // Act & Assert
     expect(files.flatMap((f) => timestampViolations(f, load(f)))).toEqual([]);
   });
 });

@@ -19,8 +19,6 @@ interface TerminalDirection {
   direction: LineDirection;
 }
 
-// WHY: joined on both the sequence and the TOPIS id, so a station the registry and the route path place apart (one
-// synced before the other) gets no direction rather than its neighbour's.
 function joinedTerminalOf(station: RegistryStation, pathStations: readonly RoutePathStation[] | undefined): string | null {
   return pathStations?.find((candidate) => candidate.sequence === station.sequence && candidate.topisId === station.topisId)?.direction ?? null;
 }
@@ -42,7 +40,6 @@ const isOneBlockEach = (ranges: readonly TerminalRange[]): boolean =>
 
 const toTowardsLabel = (terminal: string, lang: SupportedLang): string => t(TOWARDS_LABEL_KEY, lang).replace(TERMINAL_PLACEHOLDER, terminal);
 
-// WHY: a direction heads to the next one's first station, and the last back to the line's first.
 function toTerminalDirections(ranges: readonly TerminalRange[], lang: SupportedLang): TerminalDirection[] {
   const [first] = ranges;
   if (first === undefined) return [];
@@ -55,8 +52,6 @@ function toTerminalDirections(ranges: readonly TerminalRange[], lang: SupportedL
   return directions;
 }
 
-// SEE: docs/reference/bus-live-api.md ("Directions"): TOPIS's terminal per station, the label flipping after the
-// turnaround; each id is the TOPIS id of the terminal it heads to.
 export function toJongroDirections(stations: readonly RegistryStation[], pathStations: readonly RoutePathStation[] | undefined, lang: SupportedLang): LineDirections {
   const terminals = stations.map((station) => joinedTerminalOf(station, pathStations));
   const ranges = toTerminalRanges(stations, terminals);
@@ -74,19 +69,15 @@ export function toHsscDirections(lang: SupportedLang): LineDirections {
   return { directions, directionIds: Array.from({ length: HSSC_POSITION_COUNT }, (_, index) => directionIdAt(index)) };
 }
 
-// WHY: a line placed by another stations version than the caller's (a sync between the two reads) names none.
 export function toLineStationDirection({ directions, directionIds }: LineDirections, stationIndex: number): StationDirection | null {
   const direction = directions.find((candidate) => candidate.id === directionIds[stationIndex]);
   return direction ? { id: direction.id, label: direction.label } : null;
 }
 
-/** WHY: each station's direction by index, as toLineStationDirection names one. */
 export function toLineStationDirections(line: LineDirections): Array<StationDirection | null> {
   return line.directionIds.map((_, stationIndex) => toLineStationDirection(line, stationIndex));
 }
 
-// WHY: a config placed by another stations version than the caller's (a sync between the two reads) would name another
-// station's direction at this index, so it names none.
 export function toStationDirection(group: BusGroup | null, stationIndex: number, stationsVersion: string | null): StationDirection | null {
   if (group === null || !("directions" in group.screen) || (group.screen.stationsVersion ?? null) !== stationsVersion) return null;
   const directionId = group.screen.stations[stationIndex]?.directionId ?? null;
@@ -94,7 +85,6 @@ export function toStationDirection(group: BusGroup | null, stationIndex: number,
   return direction ? { id: direction.id, label: direction.label } : null;
 }
 
-/** WHY: each station's direction by index, as toStationDirection names one. */
 export function toStationDirections(group: BusGroup | null, stationsVersion: string | null): Array<StationDirection | null> {
   if (group === null || !("stations" in group.screen)) return [];
   return group.screen.stations.map((_, stationIndex) => toStationDirection(group, stationIndex, stationsVersion));

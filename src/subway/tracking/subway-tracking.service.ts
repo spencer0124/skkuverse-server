@@ -18,9 +18,6 @@ import type { RunMatcher, SourceCountdownRows, StationObservations, TrackedPlatf
 
 const DIVERGENCE_LOG_INTERVAL_MS = 10 * 60_000;
 
-// WHY: the per-train histories live in memory: one poller process writes subway_arrivals (ADR 0012, D1), and a
-// restart rebuilds them from the next ticks. A train absent from the timetable is not served, and a
-// platform whose table cannot be read is skipped, the tick rejecting after the rest.
 @Injectable()
 export class SubwayTrackingService {
   private readonly historiesByPlatformId = new Map<string, ReadonlyMap<string, TrainHistory>>();
@@ -59,14 +56,10 @@ export class SubwayTrackingService {
     if (unavailable) throw unavailable;
   }
 
-  // WHY: the accuracy history listens here instead of the tracker calling it, so serving never depends on it;
-  // a listener must not reject, or it fails the tick after the arrivals are written.
   addTickListener(listener: TrackedTickListener): void {
     this.tickListeners.push(listener);
   }
 
-  // WHY: the matching flow registers here, as the history listens, so the tracker keeps its four dependencies; a
-  // tick on a trainset line with none registered fails rather than serve trainset numbers as trips.
   setRunMatcher(matcher: RunMatcher): void {
     this.runMatcher = matcher;
   }
@@ -76,8 +69,6 @@ export class SubwayTrackingService {
     return schedule && this.toPlatformDoc(schedule, null, now);
   }
 
-  // WHY: a trainset line's upstream numbers trainsets, not trips, so its events reach the histories under the runs
-  // they are matched to, and one matching no run is dropped (ADR 0017, D7); every other line's pass as they are.
   private toRunNumberedEvents(events: readonly TrainEvent[], schedules: readonly PlatformSchedule[], now: Date): TrainEvent[] {
     const isTrainsetLine = (schedule: PlatformSchedule): boolean => toSubwayLine(schedule.platform.line).seoul.trainNumbers === "trainset";
     const trainsetSchedules = [...new Map(schedules.filter(isTrainsetLine).map((schedule) => [schedule.platform.line, schedule])).values()];
@@ -124,7 +115,6 @@ export class SubwayTrackingService {
     return toArrivalsDoc(stamp, { up: documentedOf("up"), down: documentedOf("down") });
   }
 
-  // WHY: the live countdown is still served (ADR 0017, D5); the accuracy report later shows which was closer.
   private logDivergences(divergences: readonly CountdownDivergence[]): void {
     for (const divergence of divergences) {
       const ticket = this.divergenceThrottle.take(`${divergence.platformId} ${divergence.trainNo}`);
@@ -136,7 +126,6 @@ export class SubwayTrackingService {
     }
   }
 
-  // WHY: a countdown that is not served leaves no divergence line, and those lines are how a misleading one was found.
   private logRejections(rejections: readonly CountdownRejection[]): void {
     for (const rejection of rejections) {
       const ticket = this.rejectionThrottle.take(`${rejection.platformId} ${rejection.trainNo}`);

@@ -17,7 +17,6 @@ type WireLine = SubwayStationArrivals["lines"][number];
 type WireDirection = WireLine["directions"][number];
 type WireTrain = WireDirection["trains"][number];
 
-// WHY: a scheduled train's time is the timetable's at this platform; one stored before the pair has only arrivalAt for it.
 function toScheduledArrivalAt(train: StoredTrainArrival, basis: StopCall["basis"]): Date | null {
   if (train.scheduledArrivalAt !== undefined) return train.scheduledArrivalAt;
   return basis === "timetable" ? train.arrivalAt : null;
@@ -47,13 +46,10 @@ function toTrainCall(train: StoredTrainArrival, { platform, direction, serviceDa
 
 const toWireTrain = (train: StoredTrainArrival, at: TrainAt): WireTrain => ({ ...toCall(toTrainCall(train, at)), trainNo: train.trainNo });
 
-/** WHY: a platform's trains as the calls its board serves, up then down, so a journey ride boards one by the same call. */
 export function toPlatformCalls({ platform, doc }: PlatformArrivals): StopCall[] {
   return DIRECTIONS.flatMap((direction) => doc.directions[direction].map((train) => toTrainCall(train, { platform, direction: platform.directions[direction], serviceDate: doc.serviceDate })));
 }
 
-// WHY: a stop with no name is served as null, as a terminus is, not as a 500: a topology pushed ahead of a deploy may
-// drop the entry that named it (SubwayTopologyService logs it once per revision).
 function toNeighborStation(id: string | undefined, lang: SupportedLang, registry: SubwayRegistry): WireDirection["nextStation"] {
   const name = id === undefined ? null : findPlatformName(id, registry);
   return id === undefined || name === null ? null : { id, name: name[lang] };

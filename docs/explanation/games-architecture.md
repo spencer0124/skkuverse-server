@@ -15,10 +15,10 @@ audience: internal
 
 The registry is the `games` dataset in the content database ([ADR 0013](../decisions/0013-runtime-data-in-mongodb.md)), written only by `npm run data`, which checks each push with `gamesFile`, `toGameOriginIssues` and `toTakenIdIssues`. `GamesRepository.findGames` reads it, and `GamesService` serves it through `createDatasetLoader` as one frozen registry per revision. An entry holds exposure only: its id, its entry URL, whether it is enabled, and the lowest game protocol a host must speak. Whether a game is ranked, how its scores are checked, its copy and its overlay belong to skkuverse-app and its functions, never to this registry. Which origin each game owns stays in code, apart from every mini-app list (`GAME_ID_BY_FIRST_PARTY_ORIGIN` in `src/infra/origins.ts`); each revision read is checked against it and a mismatch is logged. Games and mini apps share one id namespace, so a push of either registry is refused for an id the other holds, and a home layout `game` tile names a listed game or one of the games installed builds ship bundled (`BUNDLED_GAME_IDS`). The module has one flow, so its controller sits at the root.
 
-| System | Quirk tag | Gives | Enters at |
-| --- | --- | --- | --- |
-| The content database | — | The `games` dataset: each hosted game's id, entry URL, enabled flag and minimum host protocol, checked at push by `npm run data` | `GamesRepository.findGames` |
-| skkuverse-app | — | Nothing; it reads the index and the entries | `GET /games` and `GET /games/:id` |
+| System | Gives | Enters at |
+| --- | --- | --- |
+| The content database | The `games` dataset: each hosted game's id, entry URL, enabled flag and minimum host protocol, checked at push by `npm run data` | `GamesRepository.findGames` |
+| skkuverse-app | Nothing; it reads the index and the entries | `GET /games` and `GET /games/:id` |
 
 ## Glossary
 

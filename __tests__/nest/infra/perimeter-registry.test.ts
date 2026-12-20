@@ -1,10 +1,3 @@
-/**
- * The perimeter registry in Nest (ADR 0023, D4): every port token resolves to one implementation per process from
- * the mode's source, overlay to the entry this build carries and local-dev to the LocalDev classes; the poller
- * constructs every class too, with no internal token to read and no host, and test mode resolves stubs. Through the
- * overlay's ports the retired internal push routes answer 404. The root module imports the registry first, and every
- * route test app gets it from buildTestApp. What the production entry decides is tested beside it, in the overlay.
- */
 import { Controller, Get, Module } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import fs from "node:fs";
@@ -47,7 +40,6 @@ import {
 const NOW = new Date("2026-10-19T16:30:00Z");
 const DISPATCH_TOKEN = config.notices.dispatch.internalToken;
 
-/** The registry's providers compiled under `role`, its counters stubbed: nothing here reaches Mongo. */
 async function compileRegistry(mode: "overlay" | "local-dev", role: string): Promise<(name: PortName) => unknown> {
   const previous = process.env.ROLE;
   process.env.ROLE = role;
@@ -65,33 +57,27 @@ async function compileRegistry(mode: "overlay" | "local-dev", role: string): Pro
   }
 }
 
-describe("perimeterProviders", () => {
+describe("ADR 0023 D4: perimeterProviders", () => {
   it.each<[string, "overlay" | "local-dev", () => PerimeterClasses]>([
     ["the overlay entry's classes", "overlay", () => loadOverlayEntry().classes],
     ["the LocalDev classes", "local-dev", () => LOCAL_DEV_CLASSES],
   ])("resolves every port to %s, once", async (_label, mode, classesOf) => {
-    // Arrange
     const classes = classesOf();
     const get = await compileRegistry(mode, "api");
 
-    // Act
     const resolved = PORT_NAMES.map((name) => [get(name), get(name)] as const);
 
-    // Assert
     PORT_NAMES.forEach((name, i) => {
       expect(resolved[i]![0]).toBeInstanceOf(classes[name]);
       expect(resolved[i]![1]).toBe(resolved[i]![0]);
     });
   });
 
-  // WHY: the ESKARA push console, the internal push routes' only caller, is retired and the routes with it (ADR 0020,
-  // D6); a request it or anyone else sends there finds no route, whatever token it carries.
   it.each<[string, Record<string, string>]>([
     ["the retired push token", { "X-Internal-Token": "retired-miniapp-push-token" }],
     ["the notice dispatch token", { "X-Internal-Token": DISPATCH_TOKEN }],
     ["no token", {}],
   ])("answers the retired internal push send and history with 404 under %s through the overlay's ports, writing and sending nothing", async (_label, headers) => {
-    // Arrange
     const get = await compileRegistry("overlay", "api");
     const repository = new FakeMiniappsNotificationsRepository();
     const client = new FakeMiniappsNotificationsClient();
@@ -115,14 +101,12 @@ describe("perimeterProviders", () => {
     const payload = { title_ko: "우천 안내", body_ko: "공연이 30분 지연됩니다.", actionType: "route", actionValue: "/miniapp-feed/eskara-2026" };
 
     try {
-      // Act
       const sent = await request(app.getHttpServer())
         .post("/internal/miniapps/eskara-2026/notifications")
         .set({ "Content-Type": "application/json", ...headers })
         .send(JSON.stringify(payload));
       const history = await request(app.getHttpServer()).get("/internal/miniapps/eskara-2026/notifications").set(headers);
 
-      // Assert
       expect([sent.status, sent.body.error?.code]).toEqual([404, "NOT_FOUND"]);
       expect([history.status, history.body.error?.code]).toEqual([404, "NOT_FOUND"]);
       expect(await repository.listSentNotifications("eskara-2026", 50)).toEqual([]);
@@ -133,11 +117,9 @@ describe("perimeterProviders", () => {
   });
 
   it("loads and checks the mode's classes once for every port, and only when Nest builds the providers", async () => {
-    // Arrange
     const load = jest.spyOn(registryRules, "perimeterClassesFor");
 
     try {
-      // Act
       const providers = perimeterProviders("overlay");
       const loadsBeforeCompile = load.mock.calls.length;
       const moduleRef = await Test.createTestingModule({ providers })
@@ -148,7 +130,6 @@ describe("perimeterProviders", () => {
         .compile();
       PORT_NAMES.forEach((name) => moduleRef.get(PORT_TOKENS[name]));
 
-      // Assert
       expect(loadsBeforeCompile).toBe(0);
       expect(load.mock.calls).toEqual([["overlay"]]);
     } finally {
@@ -157,18 +138,14 @@ describe("perimeterProviders", () => {
   });
 
   it("constructs every overlay class on the poller, which holds no internal token and listens nowhere", async () => {
-    // Act & Assert
     await expect(compileRegistry("overlay", "poller")).resolves.toBeInstanceOf(Function);
   });
 
   it("resolves every port to a stub that extends the port in test mode", async () => {
-    // Arrange
     const moduleRef = await Test.createTestingModule({ providers: perimeterProviders("test") }).compile();
 
-    // Act
     const stubs = PORT_NAMES.map((name) => moduleRef.get(PORT_TOKENS[name]));
 
-    // Assert
     PORT_NAMES.forEach((name, i) => expect(stubs[i]).toBeInstanceOf(PORT_TOKENS[name]));
   });
 });
@@ -186,24 +163,18 @@ describe("PerimeterModule", () => {
   class PingModule {}
 
   it("is the first module the root module imports", () => {
-    // Arrange
     const source = fs.readFileSync(path.join(__dirname, "../../../src/app.module.ts"), "utf8");
 
-    // Act
     const [first] = appModuleImports(source);
 
-    // Assert
     expect(first).toEqual({ name: "PerimeterModule", file: "src/perimeter/perimeter.module" });
   });
 
   it("fails a test app's close once CORS asked ORIGIN_TRUST without FakeOriginTrust, which it would refuse silently", async () => {
-    // Arrange
     const app = await buildTestApp({ imports: [PingModule] });
 
-    // Act
     const res = await request(app.getHttpServer()).get("/ping").set("Origin", "https://webview.skkuverse.com");
 
-    // Assert
     expect(res.status).toBe(200);
     expect(res.headers["access-control-allow-origin"]).toBeUndefined();
     await expect(app.close()).rejects.toThrow(
@@ -212,26 +183,20 @@ describe("PerimeterModule", () => {
   });
 
   it("closes a test app cleanly when no request sent an Origin", async () => {
-    // Arrange
     const app = await buildTestApp({ imports: [PingModule] });
 
-    // Act
     const res = await request(app.getHttpServer()).get("/ping");
 
-    // Assert
     expect(res.status).toBe(200);
     await expect(app.close()).resolves.toBeUndefined();
   });
 
   it("reaches every route test app through buildTestApp, as test-mode stubs", async () => {
-    // Arrange
     const app = await buildTestApp({ imports: [PingModule] });
 
     try {
-      // Act
       const outbound = app.get(OutboundPolicy);
 
-      // Assert
       expect(outbound).toBeInstanceOf(OutboundPolicy);
       expect(() => outbound.requestConfig("notice-attachment")).toThrow(/^OUTBOUND_POLICY\.requestConfig has no implementation/);
     } finally {

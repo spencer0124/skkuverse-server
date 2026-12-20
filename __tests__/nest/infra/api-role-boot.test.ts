@@ -1,22 +1,3 @@
-/**
- * An api replica writes nothing at boot (ADR 0012, D3): booted with ROLE=api on an
- * empty `mongod`, every module `src/app.module.ts` imports leaves the server
- * with no database, so no document, index or collection, and no seed. A poller
- * booted the same way ensures the indexes its repositories declare, which shows
- * the check can see a boot write within the same wait.
- *
- * Only `Clock` is overridden. The poller boot runs under a spy on
- * PollerRegistryService#registerPoller that registers nothing, so no tick calls
- * an upstream. An api boot fetches nothing (ADR 0012, D1): a stubbed
- * `fetch` records every URL it is asked for, and any other upstream call fails
- * the test through the network guard.
- *
- * The mirror for the poller (ADR 0012, D4): booted with ROLE=poller and every
- * api-scoped value deleted, each poller it registers runs once, its upstream
- * clients replaced by fakes, and none reads a value only api requires, which
- * src/infra/config.ts throws at that read. A poller may reject for another
- * reason (a fake answering nothing, an empty database).
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { MongoClient } from "mongodb";
 import { Clock } from "../../../src/infra/clock";
@@ -32,7 +13,6 @@ type Registry = typeof import("../../../src/scheduling/poller-registry.service")
 
 const CLOCK = { now: (): Date => new Date("2026-10-20T01:00:00Z") };
 const SYSTEM_DATABASES = new Set(["admin", "config", "local"]);
-// WHY: an index setup still running when the boot returns finishes in the background (src/infra/mongo.ts).
 const SETTLE_MS = 1_000;
 
 let mongod: TestMongod;
@@ -93,28 +73,22 @@ async function bootAndSettle(role: "api" | "poller"): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
-describe("booting every module on an empty database", () => {
+describe("ADR 0012 D1, ADR 0012 D3, ADR 0012 D4: booting every module on an empty database", () => {
   it("as an api replica creates no database, so no document, index or collection", async () => {
-    // Act
     await bootAndSettle("api");
 
-    // Assert
     expect(await userDatabases(db.getClient())).toEqual([]);
   }, APP_BOOT_TIMEOUT_MS);
 
   it("as an api replica fetches nothing", async () => {
-    // Act
     await bootAndSettle("api");
 
-    // Assert
     expect(fetched).toEqual([]);
   }, APP_BOOT_TIMEOUT_MS);
 
   it("as the poller ensures the indexes the repositories declare", async () => {
-    // Act
     await bootAndSettle("poller");
 
-    // Assert
     const busCacheIndexes = await db.getClient().db(config.mongo.dbName).collection(config.mongo.collections.busCache).indexes();
     expect(busCacheIndexes.map((index) => index.name)).toEqual(expect.arrayContaining(["_id_", expect.not.stringMatching(/^_id_$/)]));
     expect(await userDatabases(db.getClient())).toEqual(expect.arrayContaining([config.mongo.dbName, config.notices.dbName]));
@@ -141,7 +115,6 @@ describe("running every poller once as ROLE=poller without the api-scoped values
   });
 
   it("reads no value only api requires", async () => {
-    // Arrange
     const pollers: Array<{ name: string; fn: () => unknown }> = [];
     jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation((fn, _intervalMs, name) => {
       pollers.push({ name, fn });
@@ -149,12 +122,10 @@ describe("running every poller once as ROLE=poller without the api-scoped values
     const { buildPollerApp } = require("../../helpers/nest/poller-app") as { buildPollerApp: BuildPollerApp };
     app = await buildPollerApp();
 
-    // Act
     const outcomes = await Promise.all(
       pollers.map(async ({ name, fn }) => ({ name, err: await Promise.resolve().then(fn).then(() => null, (err: unknown) => err) })),
     );
 
-    // Assert
     expect(API_NAMES).toEqual(expect.arrayContaining(["INTERNAL_DISPATCH_TOKEN"]));
     expect(pollers.map((poller) => poller.name)).toEqual(
       expect.arrayContaining(["hssc", "jongro-07", "jongro-path-07", "notices-dispatch-sweep", "shuttle-eta-live"]),

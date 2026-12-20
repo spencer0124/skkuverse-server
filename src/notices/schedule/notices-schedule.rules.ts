@@ -16,9 +16,7 @@ interface Listing { instances: Instance[]; unlistedCount: number }
 interface Series { first: Instance; firstDay: number; lastDay: number; weekdays: ReadonlySet<number>; covers: Stretch[]; toKept: (instance: Instance) => Instance[] }
 
 const DAY_MINUTES = 1440;
-// WHY: a day with no time opens at its first minute and closes after its last; "24:00" is the next day's minute 0.
 const UNTIMED_MINUTE: Readonly<Record<Side, number>> = { start: 0, end: DAY_MINUTES };
-// WHY: a stored end is never 00:00 of the next day, so a cut at midnight ends the day before, at 24:00 when the item has a time.
 const MIDNIGHT_CLOCK: Readonly<Record<Side, string>> = { start: "00:00", end: "24:00" };
 const toDayOf = (minute: number): number => Math.floor(minute / DAY_MINUTES);
 const toMinuteOfDay = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -70,7 +68,6 @@ const toDays = ({ from, to }: Stretch): number[] => Array.from({ length: Math.ma
 const isInside = (day: number) => ({ from, to }: Stretch): boolean => from <= day && day <= to;
 const toDayInstances = ({ first, firstDay, toKept }: Series, day: number): Instance[] => toKept(toShifted(first, (day - firstDay) * DAY_MINUTES));
 
-// WHY: a gap removes the whole occurrence of each day in `cover`; an occurrence it only cuts into is expanded day by day.
 function toCutDays(first: Instance, { from, to }: Stretch): { cover: Stretch; cutDays: number[] } {
   const firstDay = toDayOf(first.from);
   const cover = toDayRange(firstDay, from - first.from, to - first.to);
@@ -78,7 +75,7 @@ function toCutDays(first: Instance, { from, to }: Stretch): { cover: Stretch; cu
   return { cover, cutDays: [...toDays({ from: overlap.from, to: Math.min(overlap.to, cover.from - 1) }), ...toDays({ from: Math.max(overlap.from, cover.to + 1), to: overlap.to })] };
 }
 
-// WHY: RFC 5545 section 3.8.5.3: DTSTART is the first instance whether or not it falls on the rule's days.
+// RFC 5545 section 3.8.5.3: DTSTART is the first instance whether or not it falls on the rule's days.
 function toHead(series: Series): { instances: Instance[]; nextDay: number } {
   const { first, firstDay, lastDay, weekdays, covers } = series;
   const instances: Instance[] = [];
@@ -92,7 +89,6 @@ function toHead(series: Series): { instances: Instance[]; nextDay: number } {
   return { instances, nextDay: day };
 }
 
-// SEE: docs/explanation/notices-architecture.md ("Invariants"): past the head, a stretch of days nothing marks is counted, and only its last day expanded.
 function toTail(series: Series, nextDay: number, markedDays: readonly number[]): Listing {
   const { lastDay, weekdays, covers } = series;
   const bounds = [...new Set([nextDay, lastDay + 1, ...markedDays.flatMap((day) => [day, day + 1]), ...covers.flatMap(({ from, to }) => [from, to + 1])])].filter((bound) => nextDay <= bound && bound <= lastDay + 1);
@@ -133,7 +129,6 @@ const isTouching = (window: Stretch) => ({ start, end }: Occurrence): boolean =>
   return first !== undefined && last !== undefined && toDayNumber(first.date) <= window.to && window.from <= toDayNumber(last.latest ?? last.date);
 };
 
-// SEE: docs/explanation/notices-architecture.md ("Invariants"): a series is cut at `to` and expanded on each day an occurrence reaching the window starts.
 export function toOccurrencesIn(entry: Entry, from: string, to: string): Occurrence[] {
   const window = { from: toDayNumber(from), to: toDayNumber(to) };
   const reach = entry.start && entry.end ? Math.max(0, toDayNumber(entry.end.date) - toDayNumber(entry.start.date)) : 0;
@@ -147,7 +142,6 @@ const toPointMinute = ({ start, end }: Pick<Entry, "start" | "end">): number => 
   return point ? toEdge({ date: point.latest ?? point.date, time: point.time }, "end").minute : Number.POSITIVE_INFINITY;
 };
 
-// SEE: docs/reference/notices-api.md ("v2 routes: `/v2/notices`"): an item sorts on its end, else its start, and a point on its last possible minute; an item with more than one occurrence on the latest end among them.
 export function toTimelineMinute(entry: Entry): number {
   const isOpenEnded = entry.rrule !== undefined && entry.rrule.until === undefined;
   const ends = (entry.rrule !== undefined || (entry.rdate?.length ?? 0) > 0 ? toInstances(isOpenEnded ? { ...entry, rrule: undefined } : entry).instances : []).map((instance) => toPointMinute(toOccurrence(instance)));

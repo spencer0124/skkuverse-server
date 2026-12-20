@@ -1,44 +1,17 @@
-/**
- * Two kinds of path that fail only outside the test run:
- *
- *   - assets: tsc emits only .js, so every JSON file under src/ that the code
- *     reads at runtime reaches dist/ only through scripts/copy-build-assets.js.
- *     A missing entry boots fine locally and crashes in production. Every JSON
- *     file under src/ must be listed there, every listed source must exist,
- *     and every literal `path.join(__dirname, "...json")` must name a listed
- *     file.
- *   - docs: a `src/...` path cited in docs/, CLAUDE.md or .claude/rules/ that
- *     no longer exists sends a reader, or an agent, to code that is gone.
- *     docs/archive/ is exempt: it is a snapshot of how things were. The other
- *     way round, a comment in src/ that cites a `docs/...md` path points a
- *     reader at a rationale (ADR 0027, D1), so that file must exist. A
- *     pointer may name a section as well: `docs/x.md (Section)`,
- *     `docs/x.md ("Section")`, `docs/x.md, "Section"`, `docs/x.md §2` or
- *     `docs/x.md#anchor`. The doc must have that heading: its exact text, or,
- *     for a numbered id (`D1`, `2`, `6.2`), a heading that opens with it
- *     (`D1. Layers`, `2. places`, `6.2 The window`). Sections are read in
- *     src/ comments and in every line of scripts/, whose JSON strings cite
- *     docs too.
- *   - scripts: a `src/...` path cited in scripts/ (code, comments, a data
- *     file's `_about`) that no longer exists, the same as docs. scripts/archive/
- *     is exempt like docs/archive/.
- */
 import fs from "fs";
 import path from "path";
 import { commentLines, commentsOf } from "../helpers/architecture/comments";
 import { parseDoc } from "../helpers/architecture/module-docs";
 import { expectAllowlisted, ROOT } from "../helpers/architecture/ratchet";
+import { escapeRegex } from "../../src/shared/regex.util";
 import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
-/** `src/...` sources listed in copy-build-assets.js, with their destinations. */
 export function listedAssets(script: string): Map<string, string> {
-  // A commented-out entry is not copied.
   const code = script.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   const pairs = [...code.matchAll(/\[\s*"(src\/[^"]+)",\s*"([^"]+)",?\s*\]/g)];
   return new Map(pairs.map((m) => [m[1]!, m[2]!]));
 }
 
-/** JSON files named by `path.join(__dirname, "<literal>", ...)` with literal arguments only. */
 export function literalJsonReads(file: string, source: string): string[] {
   const dir = path.posix.dirname(file);
   return [...source.matchAll(/\bjoin\(\s*__dirname\s*((?:,\s*"[^"]+"\s*)+)\)/g)]
@@ -49,18 +22,12 @@ export function literalJsonReads(file: string, source: string): string[] {
 
 const CITE = /src\/[\w./{},*<>@-]*/g;
 
-/** Expands one `{a,b}` group per pass; `src/x/{a,b}.json` → two paths. */
 function expandBraces(p: string): string[] {
   const m = p.match(/\{([^{}]*)\}/);
   if (!m) return [p];
   return m[1]!.split(",").flatMap((alt) => expandBraces(p.replace(m[0], alt)));
 }
 
-/**
- * The `src/...` paths a line cites. A path counts when it starts the token or
- * follows `../` (a relative link); `apps/mobile/src/...` or a URL is another
- * repo. Globs and `<placeholders>` are not paths.
- */
 export function citedPaths(line: string): string[] {
   const out: string[] = [];
   for (const m of line.matchAll(CITE)) {
@@ -73,7 +40,6 @@ export function citedPaths(line: string): string[] {
   return out;
 }
 
-/** The `docs/...md` paths a comment cites, anchors dropped. */
 export function citedDocs(comment: string): string[] {
   return [...comment.matchAll(/(?:^|[^\w/.-])(docs\/[\w./-]+\.md)/g)].map((m) => m[1]!);
 }
@@ -81,14 +47,12 @@ export function citedDocs(comment: string): string[] {
 export interface CitedSection {
   doc: string;
   section: string;
-  /** `#anchor`: matched against the GitHub slug of each heading. */
   isAnchor: boolean;
 }
 
 const SECTION_CITE =
   /(?:^|[^\w/.-])(docs\/[\w./-]+\.md)(?:#([\w-]+)|\s?\(\s*"?([^")]+?)"?\s*\)|,\s*"([^"]+)"|\s?§\s?(\d+(?:\.\d+)*))/g;
 
-/** The doc sections a text cites, in the forms the docblock lists; a JSON-escaped quote reads as a quote. */
 export function citedSections(text: string): CitedSection[] {
   return [...text.replace(/\\"/g, '"').matchAll(SECTION_CITE)].map((m) => ({
     doc: m[1]!,
@@ -105,15 +69,13 @@ const slugOf = (heading: string): string =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .replace(/\s/g, "-");
 
-/** Whether `headings` (their text, without the `#`s) hold the cited section. */
 export function hasSection(headings: readonly string[], { section, isAnchor }: Pick<CitedSection, "section" | "isAnchor">): boolean {
   if (isAnchor) return headings.some((h) => slugOf(h) === section);
   const wanted = section.toLowerCase();
-  const opensWithId = (h: string): boolean => NUMBERED_ID.test(section) && new RegExp(`^${section.replace(/\./g, "\\.")}(?:\\.|\\s)(?!\\d)`, "i").test(h);
+  const opensWithId = (h: string): boolean => NUMBERED_ID.test(section) && new RegExp(`^${escapeRegex(section)}(?:\\.|\\s)(?!\\d)`, "i").test(h);
   return headings.some((h) => h.trim().toLowerCase() === wanted || opensWithId(h.trim()));
 }
 
-/** `<file>: <doc> (<section>)` for each cited section the doc lacks; a missing doc is the other test's. */
 function missingSections(file: string, texts: readonly string[]): string[] {
   return texts.flatMap(citedSections).flatMap((cite) => {
     if (!fs.existsSync(path.join(ROOT, cite.doc))) return [];
@@ -192,12 +154,10 @@ describe("section citations apply as specified", () => {
     ['"_about": "docs/reference/map-overlays-api.md, \\"How to author\\""', { doc: "docs/reference/map-overlays-api.md", section: "How to author", isAnchor: false }],
     ["/** See docs/explanation/map-architecture.md#campus-shapes */", { doc: "docs/explanation/map-architecture.md", section: "campus-shapes", isAnchor: true }],
   ])("reads %j", (text, expected) => {
-    // Act & Assert
     expect(citedSections(text)).toEqual([expected]);
   });
 
   it("reads no section from a bare pointer or a path that is not a doc", () => {
-    // Act & Assert
     expect(citedSections("// SEE: docs/decisions/0006-x.md: why the tiers. And apps/docs/x.md (Y).")).toEqual([]);
   });
 
@@ -211,7 +171,6 @@ describe("section citations apply as specified", () => {
     ["a subsection number", "6.2"],
     ["a section number whose subsections exist too", "5"],
   ])("finds %s", (_case, section) => {
-    // Act & Assert
     expect(hasSection(HEADINGS, { section, isAnchor: false })).toBe(true);
   });
 
@@ -221,12 +180,10 @@ describe("section citations apply as specified", () => {
     ["a section number with no heading of its own", "6"],
     ["a subsection number that does not exist", "5.3"],
   ])("misses %s", (_case, section) => {
-    // Act & Assert
     expect(hasSection(HEADINGS, { section, isAnchor: false })).toBe(false);
   });
 
   it("matches an anchor against each heading's slug", () => {
-    // Act & Assert
     expect(hasSection(["Campus shapes", "6.2 The window"], { section: "campus-shapes", isAnchor: true })).toBe(true);
     expect(hasSection(["Campus shapes", "6.2 The window"], { section: "62-the-window", isAnchor: true })).toBe(true);
     expect(hasSection(["Campus shapes"], { section: "caching", isAnchor: true })).toBe(false);
@@ -267,7 +224,6 @@ describe("docs", () => {
       readSource(doc)
         .split("\n")
         .flatMap(citedPaths)
-        // A module specifier (`src/infra/db` in a jest.mock example) has no extension.
         .filter((p) => !fs.existsSync(path.join(ROOT, p)) && !fs.existsSync(path.join(ROOT, `${p}.ts`)))
         .map((p) => `${doc}: ${p}`),
     );
@@ -275,14 +231,11 @@ describe("docs", () => {
   });
 
   it("are cited from src/ comments and scripts/ only by sections they have", () => {
-    // Arrange
     const fromSrc = sourceFiles().map((file) => [file, commentsOf(file, readSource(file)).map((c) => commentLines(c).join(" "))] as const);
     const fromScripts = scriptFiles().map((file) => [file, readSource(file).split("\n")] as const);
 
-    // Act
     const missing = [...fromSrc, ...fromScripts].flatMap(([file, texts]) => missingSections(file, texts));
 
-    // Assert
     expectAllowlisted("doc-sections", missing);
   });
 
@@ -299,7 +252,6 @@ describe("docs", () => {
 
 describe("scripts", () => {
   it("cite only src/ paths that exist", () => {
-    // Act
     const stale = scriptFiles().flatMap((file) =>
       readSource(file)
         .split("\n")
@@ -308,7 +260,6 @@ describe("scripts", () => {
         .map((p) => `${file}: ${p}`),
     );
 
-    // Assert
     expectAllowlisted("scripts-paths", stale);
   });
 });

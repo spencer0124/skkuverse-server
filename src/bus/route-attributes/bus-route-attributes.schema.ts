@@ -13,9 +13,7 @@ const routeAttributes = z.strictObject({
   themeColor: hex6,
   iconType: z.string().min(1, NON_EMPTY),
   refreshInterval: z.number().refine((seconds) => seconds > 0, "required positive number"),
-  /** WHY: crowding compares a bus's passenger count with this; 18 is a 9 m village bus until the real count is known. */
   seatCount: z.number().refine((seats) => Number.isInteger(seats) && seats > 0, "required positive integer"),
-  /** WHY: keyed by ARS number, so a stop's subway badges follow it when TOPIS moves it in the list. */
   transferLinesByArsId: z.record(z.string(), z.array(transferLine).min(1, "required non-empty array")).superRefine((linesByArsId, ctx) => {
     if (Object.hasOwn(linesByArsId, "")) ctx.addIssue({ code: "custom", path: [""], message: "ARS number must be a non-empty string" });
   }),

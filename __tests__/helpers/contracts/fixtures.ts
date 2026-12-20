@@ -1,26 +1,15 @@
-/**
- * The golden fixtures' checks (ADR 0010, D13). Each
- * produced id has at least one `contracts/produced/fixtures/<id>/<case>.json`
- * of the shape `{ "_about": "<where it comes from>", "data": … }`; its `data`
- * parses with the id's wire schema, and the id's published JSON Schema
- * declares every property in it, so the published schema documents every
- * field the server really sends.
- */
 import { z } from "zod";
 import { undeclaredKeys } from "./undeclared-keys";
 
 export const FIXTURES_DIR = "contracts/produced/fixtures";
 
 export interface Fixture {
-  /** Repo-relative path. */
   file: string;
   json: unknown;
 }
 
 export interface FixtureSubject {
-  /** The export the index names: a zod schema, unless the index is stale. */
   schema: unknown;
-  /** The parsed `<id>.schema.json`, or undefined when it is missing. */
   published: unknown;
 }
 
@@ -35,7 +24,6 @@ function shapeViolation(json: unknown): string | undefined {
   return undefined;
 }
 
-/** A violation per fixture or id that breaks a rule above, ids in order and files in path order. */
 export function fixtureViolations(
   ids: readonly string[],
   fixtures: readonly Fixture[],

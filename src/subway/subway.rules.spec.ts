@@ -1,16 +1,3 @@
-/**
- * toNetworkIssues, the checks over the identities the code holds
- * (ADR 0013, D2): SUBWAY_LINES and SUBWAY_STATIONS pass, and a network with a
- * repeated station, platform, line code or subwayId, a platform on an unlisted
- * line, a second platform of one line at a station, or a line no platform uses
- * gets one issue each, with its path.
- *
- * A line of SUBWAY_LINES by its code: its Seoul ids,
- * its numbering, its color and its marker (one character: a numbered line's
- * number, a named line's first syllable in Korean). A code the
- * registry does not list throws: the registry's boot check makes that
- * unreachable for a registered platform.
- */
 import { SUBWAY_LINES, SUBWAY_STATIONS } from "./subway.constants";
 import { toNetworkIssues, toSubwayLine } from "./subway.rules";
 import type { NetworkStation, SubwayLine, SubwayNetwork } from "./subway.types";
@@ -26,9 +13,8 @@ const networkCopy = (): MutableNetwork => structuredClone({ lines: [...NETWORK.l
 const NEXT_STATION = NETWORK.stations.length;
 const NEXT_LINE = NETWORK.lines.length;
 
-describe("toNetworkIssues", () => {
+describe("ADR 0013 D2: toNetworkIssues", () => {
   it("finds no issue in the code's lines and stations", () => {
-    // Act & Assert
     expect(toNetworkIssues(NETWORK)).toEqual([]);
   });
 
@@ -69,19 +55,16 @@ describe("toNetworkIssues", () => {
       { path: ["lines", NEXT_LINE, "code"], message: 'line "9" has no platform' },
     ],
   ])("reports %s with its path", (_case, arrange, issue) => {
-    // Arrange
     const network = networkCopy();
     arrange(network);
 
-    // Act
     const issues = toNetworkIssues(network);
 
-    // Assert
     expect(issues).toContainEqual(issue);
   });
 });
 
-describe("toSubwayLine", () => {
+describe("ADR 0013 D2: toSubwayLine", () => {
   it.each([
     ["1", { subwayId: "1001", lineName: "1호선", trainMapLine: "1", trainNumbers: "timetable" }, "0052A4"],
     ["4", { subwayId: "1004", lineName: "4호선", trainMapLine: "4", trainNumbers: "timetable" }, "00A5DE"],
@@ -91,10 +74,8 @@ describe("toSubwayLine", () => {
     ["K1", { subwayId: "1075", lineName: "수인분당선", trainNumbers: "timetable" }, "F5A200"],
     ["D1", { subwayId: "1077", lineName: "신분당선", trainNumbers: "trainset" }, "D4003B"],
   ])("carries the seoul ids and the color of line %s", (code, seoul, color) => {
-    // Act
     const line = toSubwayLine(code);
 
-    // Assert
     expect(line.seoul).toEqual(seoul);
     expect(line.color).toBe(color);
   });
@@ -108,15 +89,12 @@ describe("toSubwayLine", () => {
     ["K1", { ko: "수인분당선", en: "Suin–Bundang Line", zh: "水仁·盆唐线" }, { ko: "수", en: "수", zh: "水" }, "A26B00"],
     ["D1", { ko: "신분당선", en: "Shinbundang Line", zh: "新盆唐线" }, { ko: "신", en: "신", zh: "新" }, "D4003B"],
   ])("names line %s and marks it with one character in every language, in its marker color", (code, name, text, color) => {
-    // Act
     const line = toSubwayLine(code);
 
-    // Assert
     expect([line.name, line.marker]).toEqual([name, { text, color }]);
   });
 
   it("throws on a line the registry does not list", () => {
-    // Act & Assert
     expect(() => toSubwayLine("9")).toThrow(/"9"/);
   });
 });

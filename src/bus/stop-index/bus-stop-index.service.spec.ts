@@ -1,13 +1,3 @@
-/**
- * BusStopIndexService, the door to the stop index: built
- * from the current `bus-stops` snapshot and every stored Jongno route over in-memory stores, kept while the
- * revision and every stations version stay, and rebuilt when one changes. An alias no stored station has is warned
- * once per revision. `findStop` resolves a stop id, an aliased pole's to its local stop, with the stop's own
- * coordinates or its pole's on the stored route line; an unread registry route is left out, and a pole only it
- * could name, or a local stop aliasing a pole that no readable route serves, is that route's 503, not a 404. With the stops never read, the index is the stops' 503.
- *
- * The registry's cached loader reads `Date.now()`, so its TTL is crossed with Jest's fake system time.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import { storedBusRegistryRepository, storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
@@ -21,7 +11,6 @@ import type { BusRoutePathService } from "../route-path/bus-route-path.service";
 import { BusStopIndexService } from "./bus-stop-index.service";
 
 const NOW = new Date("2026-10-21T13:52:00.000Z");
-// WHY: past the registry's 30 s TTL (REGISTRY_TTL_MS), which a sibling's spec may not import.
 const PAST_REGISTRY_TTL_MS = 31_000;
 type FixtureStop = { id: string; arsIds?: string[] };
 
@@ -57,22 +46,18 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("BusStopIndexService.findStop and the index it reads", () => {
+describe("ADR 0013 D6: BusStopIndexService.findStop and the index it reads", () => {
   it("builds the index once while the revision and the stations versions stay", async () => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const first = await service.findStop("seoul-01592");
     const second = await service.findStop("seoul-01592");
 
-    // Assert
     expect(second!.routes).toBe(first!.routes);
     expect(first!.routes.map((route) => route.groupId)).toEqual(["jongro07", "jongro08"]);
   });
 
   it("rebuilds the index once a route's stations version changes", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     const before = await service.findStop("seoul-01999");
     const jongro08 = registryRepository.routes.get("jongro08")!;
@@ -80,26 +65,21 @@ describe("BusStopIndexService.findStop and the index it reads", () => {
     jongro08.stationsVersion = "added-01999";
     jest.setSystemTime(NOW.getTime() + PAST_REGISTRY_TTL_MS);
 
-    // Act
     const after = await service.findStop("seoul-01999");
 
-    // Assert
     expect(before).toBeNull();
     expect(after?.routes).toEqual([{ kind: "jongro", groupId: "jongro08", stationIndex: 31, towards: null, stationsVersion: "added-01999" }]);
   });
 
   it("warns of an alias no stored station has once per revision", async () => {
-    // Arrange
     const { service, stopsRepository, data } = setup({ aliases: { "hssc-600th": ["09999"] } });
 
-    // Act
     await service.findStop("hssc-600th");
     await service.findStop("hssc-600th");
     stopsRepository.storeStops(data);
     jest.setSystemTime(NOW.getTime() + 61_000);
     await service.findStop("hssc-600th");
 
-    // Assert
     const warnings = jest.mocked(logger.warn).mock.calls.filter((call) => (call[0] as { event?: string }).event === "bus.stop_index.alias_unmatched");
     expect(warnings).toHaveLength(2);
     expect(logText(warnings[0])).toContain("09999");
@@ -107,218 +87,168 @@ describe("BusStopIndexService.findStop and the index it reads", () => {
   });
 
   it("leaves out a route whose registry is missing", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.routes.delete("jongro07");
 
-    // Act
     const stop = await service.findStop("seoul-01592");
 
-    // Assert
     expect(stop?.routes.map((route) => route.groupId)).toEqual(["jongro08"]);
   });
 
   it("answers the stops' 503 when they were never read", async () => {
-    // Arrange
     const { service, stopsRepository } = setup();
     stopsRepository.stored = null;
 
-    // Act & Assert
     await expect(service.findStop("hssc-bus-lot")).rejects.toMatchObject({ code: "BUS_STOPS_UNAVAILABLE", httpStatus: 503 });
   });
 });
 
-describe("BusStopIndexService.findStop", () => {
+describe("ADR 0019 D5: BusStopIndexService.findStop", () => {
   it("finds a TOPIS pole with its route line's coordinates", async () => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const stop = await service.findStop("seoul-01592");
 
-    // Assert
     expect(stop).toMatchObject({ id: "100900075", localStop: null, coords: { lat: 37.5834729904, lng: 127.0017632862 } });
     expect(stop?.snapshot.revision).toBe(1);
   });
 
   it("finds a local stop with its own coordinates", async () => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const stop = await service.findStop("jeongja-exit3");
 
-    // Assert
     expect(stop).toMatchObject({ id: "jeongja-exit3", localStop: { id: "jeongja-exit3" }, coords: { lat: 37.365499, lng: 127.107906 } });
   });
 
   it("finds an HSSC stop with no coordinates", async () => {
-    // Arrange
     const { service, data, stopsRepository } = setup();
     const withoutCoords: Record<string, unknown> = data.stops.find((stop) => stop.id === "hssc-hyehwa-exit1")!;
     delete withoutCoords.coords;
     stopsRepository.storeStops(data);
 
-    // Act
     const stop = await service.findStop("hssc-hyehwa-exit1");
 
-    // Assert
     expect(stop).toMatchObject({ id: "hssc-hyehwa-exit1", coords: null });
   });
 
   it("resolves an aliased pole to its local stop", async () => {
-    // Arrange
     const { service } = setup({ aliases: { "hssc-bus-lot": ["01618"] } });
 
-    // Act
     const byPole = await service.findStop("seoul-01618");
     const bySlug = await service.findStop("hssc-bus-lot");
 
-    // Assert
     expect(byPole?.id).toBe("hssc-bus-lot");
     expect(byPole?.routes.map((route) => route.groupId)).toEqual(["campus", "campus", "jongro07"]);
     expect(bySlug?.routes).toEqual(byPole?.routes);
   });
 
   it("draws an aliased local stop with no coordinates at its pole", async () => {
-    // Arrange
     const { service, data, stopsRepository } = setup({ aliases: { "hssc-student-center": ["01618"] } });
     const withoutCoords: Record<string, unknown> = data.stops.find((stop) => stop.id === "hssc-student-center")!;
     delete withoutCoords.coords;
     stopsRepository.storeStops(data);
 
-    // Act
     const stop = await service.findStop("hssc-student-center");
 
-    // Assert
     expect(stop?.coords).toEqual({ lat: 37.5874203934, lng: 126.9936746328 });
   });
 
   it("finds a pole with no coordinates when the route lines cannot be read", async () => {
-    // Arrange
     const { service, routePaths } = setup();
     routePaths.failWith = new Error("unreadable");
 
-    // Act
     const stop = await service.findStop("seoul-01592");
 
-    // Assert
     expect(stop).toMatchObject({ id: "100900075", coords: null });
   });
 
   it.each(["seoul-99999", "hssc-nowhere", "seoul-0159"])("answers null for %s, which no served route stops at", async (stopId) => {
-    // Arrange
     const { service } = setup();
 
-    // Act & Assert
     expect(await service.findStop(stopId)).toBeNull();
   });
 
   it("answers the missing route's 503 for a pole only it could name, and finds the others", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.routes.delete("jongro07");
 
-    // Act & Assert
     await expect(service.findStop("seoul-01616")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
     expect((await service.findStop("seoul-01592"))?.routes.map((route) => route.groupId)).toEqual(["jongro08"]);
     expect((await service.findStop("hssc-bus-lot"))?.id).toBe("hssc-bus-lot");
   });
 });
 
-// WHY: the owner's decision of 2026-10-25: a pole's stop id is its national nine-digit station id; `seoul-<arsId>`
-// is a legacy alias that never retires, answered as the canonical stop with the same 503 and 404 (ADR 0019, D5).
-describe("BusStopIndexService.findStop by national station id and by legacy id", () => {
+describe("ADR 0019 D5, ADR 0022 D4: BusStopIndexService.findStop by national station id and by legacy id", () => {
   it("finds a pole by its station id, and by its legacy id as that same stop", async () => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const [byStationId, byLegacyId] = [await service.findStop("100900075"), await service.findStop("seoul-01592")];
 
-    // Assert
     expect(byStationId).toMatchObject({ id: "100900075", localStop: null, coords: { lat: 37.5834729904, lng: 127.0017632862 } });
     expect(byLegacyId?.id).toBe("100900075");
     expect(byLegacyId?.routes).toEqual(byStationId?.routes);
   });
 
   it("resolves an aliased pole's station id to its local stop", async () => {
-    // Arrange
     const { service } = setup({ aliases: { "hssc-bus-lot": ["01618"] } });
 
-    // Act
     const stop = await service.findStop("100900221");
 
-    // Assert
     expect(stop?.id).toBe("hssc-bus-lot");
   });
 
   it.each(["100999999", "seoul-99999"])("answers null for %s, which names no served pole", async (stopId) => {
-    // Arrange
     const { service } = setup();
 
-    // Act & Assert
     expect(await service.findStop(stopId)).toBeNull();
   });
 
   it.each(["100900219", "seoul-01616"])("answers the unread route's 503 for %s, a pole only it names", async (stopId) => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.routes.delete("jongro07");
 
-    // Act & Assert
     await expect(service.findStop(stopId)).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
   });
 
   it("serves a local stop by its pole's station id while the route that lists the pole cannot be read", async () => {
-    // Arrange
     const { service, data, stopsRepository, registryRepository } = setup();
     (data.stops.find((stop) => stop.id === "hssc-bus-lot") as FixtureStop & { topisIds?: string[] }).topisIds = ["100900221"];
     stopsRepository.storeStops(data);
     registryRepository.routes.delete("jongro07");
 
-    // Act
     const stop = await service.findStop("100900221");
 
-    // Assert
     expect(stop?.id).toBe("hssc-bus-lot");
   });
 });
 
 describe("BusStopIndexService.servedRecordOf", () => {
   it("serves a local stop as its config record in the request language, without its map", async () => {
-    // Arrange
     const { service } = setup();
     const stop = (await service.findStop("jeongja-exit3"))!;
 
-    // Act
     const record = service.servedRecordOf(stop, "en");
 
-    // Assert
     expect(record).toMatchObject({ id: "jeongja-exit3", name: "Jeongja Stn. Exit 3", subwayStation: { id: "jeongja" } });
     expect(record).not.toHaveProperty("map");
   });
 
   it("serves none for a TOPIS pole", async () => {
-    // Arrange
     const { service } = setup();
     const stop = (await service.findStop("seoul-01592"))!;
 
-    // Act & Assert
     expect(service.servedRecordOf(stop, "ko")).toBeNull();
   });
 });
 
-// WHY: a registry outage must not cost a MongoDB read and an error line per stop page.
-describe("BusStopIndexService.findStop while the registry cannot be read", () => {
+describe("BusStopIndexService.findStop while the registry cannot be read, costing no MongoDB read or error line per stop page", () => {
   const events = (level: "warn" | "error", event: string) => jest.mocked(logger[level]).mock.calls.filter((call) => (call[0] as { event?: string }).event === event);
 
   it("answers a pole the 503 JONGRO_REGISTRY_UNAVAILABLE on a database error, logs the unread routes, and finds the local stops", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.failWith = new Error("connection timed out");
 
-    // Act & Assert
     await expect(service.findStop("seoul-01592")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
     expect((await service.findStop("hssc-bus-lot"))?.id).toBe("hssc-bus-lot");
     expect(events("error", "bus.stop_index.registry_unread")).toHaveLength(1);
@@ -326,83 +256,68 @@ describe("BusStopIndexService.findStop while the registry cannot be read", () =>
   });
 
   it("reads an unread route again only once REGISTRY_RETRY_MS has passed", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.routes.delete("jongro07");
 
-    // Act
     await service.findStop("hssc-bus-lot");
     await service.findStop("nsc-n-center");
     const beforeRetry = events("error", "bus.jongro.registry_missing").length;
     jest.setSystemTime(NOW.getTime() + PAST_REGISTRY_TTL_MS);
     await service.findStop("hssc-bus-lot");
 
-    // Assert
     expect(beforeRetry).toBe(1);
     expect(events("error", "bus.jongro.registry_missing")).toHaveLength(2);
   });
 
   it("logs a route that stays unread on the retries too, at most once a minute (review F1)", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.failWith = new Error("connection timed out");
     await service.findStop("hssc-bus-lot");
 
-    // Act
     jest.setSystemTime(NOW.getTime() + PAST_REGISTRY_TTL_MS);
     await service.findStop("hssc-bus-lot");
     const withinTheMinute = events("error", "bus.stop_index.registry_unread").length;
     jest.setSystemTime(NOW.getTime() + 2 * PAST_REGISTRY_TTL_MS);
     await service.findStop("hssc-bus-lot");
 
-    // Assert
     expect(withinTheMinute).toBe(1);
     expect(events("error", "bus.stop_index.registry_unread")).toHaveLength(2);
     expect(events("error", "bus.stop_index.registry_unread")[1]![0]).toMatchObject({ routeIds: ["jongro02", "jongro07", "jongro08"], suppressed: 1 });
   });
 
   it("serves an aliased pole's local stop while the route that lists the pole cannot be read", async () => {
-    // Arrange
     const { service, registryRepository } = setup({ aliases: { "hssc-bus-lot": ["01618"] } });
     registryRepository.routes.delete("jongro07");
 
-    // Act
     const stop = await service.findStop("seoul-01618");
 
-    // Assert
     expect(stop?.id).toBe("hssc-bus-lot");
     expect(stop?.routes.map((route) => route.groupId)).toEqual(["campus", "campus"]);
   });
 
-  // WHY: 404 tells a client the stop is gone; a local stop only an unread route serves is that route's 503, as its pole is.
-  it("answers the 503 for a local stop only its aliased pole's unread route serves, by its id and by its pole's", async () => {
-    // Arrange
+  it("answers the 503, not the 404 that means gone, for a local stop only its aliased pole's unread route serves, by its id and by its pole's", async () => {
     const { service, stopsRepository, registryRepository, data } = setup();
     data.stops.push({ id: "hssc-jongro-only", name: { ko: "종로 전용", en: "Jongno only", zh: "钟路专用" }, arsIds: ["01616"] } as FixtureStop);
     stopsRepository.storeStops(data);
     registryRepository.routes.delete("jongro07");
 
-    // Act & Assert
     await expect(service.findStop("hssc-jongro-only")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
     await expect(service.findStop("seoul-01616")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE", httpStatus: 503 });
   });
 
   it("finds that local stop once its route can be read, and answers null for a local stop that aliases nothing", async () => {
-    // Arrange
     const { service, stopsRepository, data } = setup();
     data.stops.push({ id: "hssc-jongro-only", name: { ko: "종로 전용", en: "Jongno only", zh: "钟路专용" }, arsIds: ["01616"] } as FixtureStop);
     stopsRepository.storeStops(data);
 
-    // Act
     const stop = await service.findStop("hssc-jongro-only");
 
-    // Assert
     expect(stop?.routes.map((route) => route.groupId)).toEqual(["jongro07"]);
     expect(await service.findStop("hssc-nowhere")).toBeNull();
   });
 });
 
-describe("BusStopIndexService stop areas", () => {
+describe("ADR 0022 D4: BusStopIndexService stop areas", () => {
   const memberWarnings = () => jest.mocked(logger.warn).mock.calls.filter((call) => (call[0] as { event?: string }).event === "bus.stop_index.stop_area_member_unmatched");
 
   function setupWithAreas(stopIds: string[]) {
@@ -411,19 +326,15 @@ describe("BusStopIndexService stop areas", () => {
     return context;
   }
 
-  /** A new stations version of jongro08 the registry serves once its TTL has passed. */
   function syncJongro08(registryRepository: ReturnType<typeof setup>["registryRepository"], version: string): void {
     registryRepository.routes.get("jongro08")!.stationsVersion = version;
   }
 
   it("answers each found and listed stop with the area that holds it", async () => {
-    // Arrange
     const { service } = setupWithAreas(["hssc-hyehwa-exit1", "seoul-01592"]);
 
-    // Act
     const [found, list] = [await service.findStop("seoul-01592"), await service.listStops()];
 
-    // Assert
     expect(found?.stopAreaId).toBe("hyehwa-exit1");
     expect(list.stops.filter((stop) => stop.stopAreaId !== undefined).map((stop) => [stop.id, stop.stopAreaId])).toEqual([
       ["hssc-hyehwa-exit1", "hyehwa-exit1"],
@@ -433,10 +344,8 @@ describe("BusStopIndexService stop areas", () => {
   });
 
   it("serves an area without a member the index cannot find, warning of it at most once a minute and never failing the read", async () => {
-    // Arrange
     const { service, registryRepository } = setupWithAreas(["hssc-hyehwa-exit1", "seoul-01592", "seoul-99999"]);
 
-    // Act
     const found = await service.findStop("hssc-hyehwa-exit1");
     syncJongro08(registryRepository, "second");
     jest.setSystemTime(NOW.getTime() + PAST_REGISTRY_TTL_MS);
@@ -445,7 +354,6 @@ describe("BusStopIndexService stop areas", () => {
     jest.setSystemTime(NOW.getTime() + 2 * PAST_REGISTRY_TTL_MS);
     await service.findStop("hssc-hyehwa-exit1");
 
-    // Assert
     expect(found?.stopAreaId).toBe("hyehwa-exit1");
     expect(memberWarnings()).toHaveLength(2);
     expect(memberWarnings().map((call) => (call[0] as { suppressed: number }).suppressed)).toEqual([0, 1]);
@@ -454,7 +362,7 @@ describe("BusStopIndexService stop areas", () => {
   });
 });
 
-describe("BusStopIndexService.listStops", () => {
+describe("ADR 0019 D5: BusStopIndexService.listStops", () => {
   const HSSC_LINE_STOP_IDS = [
     "hssc-basketball-court",
     "hssc-student-center",
@@ -469,18 +377,14 @@ describe("BusStopIndexService.listStops", () => {
   const idsOf = (list: { stops: Array<{ id: string }> }) => list.stops.map((stop) => stop.id);
 
   it("lists every stop once, in the index's order: the HSSC line, the shuttle sequences, then each Jongno route's new poles", async () => {
-    // Arrange
     const { service } = setup();
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     const ids = idsOf(list);
     expect(ids.slice(0, HSSC_LINE_STOP_IDS.length)).toEqual(HSSC_LINE_STOP_IDS);
     expect(ids[HSSC_LINE_STOP_IDS.length]).toBe("hssc-bus-lot");
     expect(new Set(ids).size).toBe(ids.length);
-    // WHY: 02's loop lists its terminal 01881 twice; 07 and 08 share 01592, which 07 reaches first.
     expect(ids.filter((id) => id === "100900204")).toHaveLength(1);
     expect(ids.indexOf("100900204")).toBeLessThan(ids.indexOf("100900075"));
     expect(list.stops.find((stop) => stop.id === "100900075")!.routes.map((route) => route.groupId)).toEqual(["jongro07", "jongro08"]);
@@ -488,19 +392,15 @@ describe("BusStopIndexService.listStops", () => {
   });
 
   it("lists an aliased pole once, under the local stop that aliases it", async () => {
-    // Arrange
     const { service } = setup({ aliases: { "hssc-bus-lot": ["01618"] } });
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     expect(idsOf(list)).not.toContain("100900221");
     expect(list.stops.find((stop) => stop.id === "hssc-bus-lot")!.routes.map((route) => route.groupId)).toEqual(["campus", "campus", "jongro07"]);
   });
 
   it("locates each stop: its own coordinates, else its pole's on the stored route line, else none", async () => {
-    // Arrange
     const { service, data, stopsRepository } = setup({ aliases: { "hssc-student-center": ["01618"] } });
     for (const stopId of ["hssc-student-center", "hssc-hyehwa-exit1"]) {
       const withoutCoords: Record<string, unknown> = data.stops.find((stop) => stop.id === stopId)!;
@@ -508,10 +408,8 @@ describe("BusStopIndexService.listStops", () => {
     }
     stopsRepository.storeStops(data);
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     const coordsOf = (stopId: string) => list.stops.find((stop) => stop.id === stopId)!.coords;
     expect(coordsOf("jeongja-exit3")).toEqual({ lat: 37.365499, lng: 127.107906 });
     expect(coordsOf("100900075")).toEqual({ lat: 37.5834729904, lng: 127.0017632862 });
@@ -521,28 +419,22 @@ describe("BusStopIndexService.listStops", () => {
   });
 
   it("leaves out a missing registry route's poles and marks the list partial", async () => {
-    // Arrange
     const { service, registryRepository } = setup();
     registryRepository.routes.delete("jongro07");
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     expect(idsOf(list)).not.toContain("100900219");
     expect(list.stops.find((stop) => stop.id === "100900075")!.routes.map((route) => route.groupId)).toEqual(["jongro08"]);
     expect(list.isPartial).toBe(true);
   });
 
   it("lists poles without coordinates, logged once, and marks the list partial when the route lines cannot be read", async () => {
-    // Arrange
     const { service, routePaths } = setup();
     routePaths.failWith = new Error("unreadable");
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     expect(list.stops.find((stop) => stop.id === "100900075")!.coords).toBeNull();
     expect(list.stops.find((stop) => stop.id === "jeongja-exit3")!.coords).toEqual({ lat: 37.365499, lng: 127.107906 });
     expect(list.isPartial).toBe(true);
@@ -550,31 +442,24 @@ describe("BusStopIndexService.listStops", () => {
   });
 
   it("marks the list partial when a route has no stored line", async () => {
-    // Arrange
     const { service, routePaths } = setup();
     routePaths.routePaths = { routePaths: routePaths.routePaths.routePaths.filter((routePath) => routePath.routeId !== "jongro02"), hasMissingRoutes: true };
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     expect(list.isPartial).toBe(true);
     expect(list.stops.find((stop) => stop.id === "100900075")!.coords).toEqual({ lat: 37.5834729904, lng: 127.0017632862 });
   });
 
   it("answers the stops' 503 when they were never read", async () => {
-    // Arrange
     const { service, stopsRepository } = setup();
     stopsRepository.stored = null;
 
-    // Act & Assert
     await expect(service.listStops()).rejects.toMatchObject({ code: "BUS_STOPS_UNAVAILABLE", httpStatus: 503 });
   });
 });
 
-// WHY: 7800 is unlisted (docs/archive/7800-unified-arrivals-2026-10.md, section 6): until its poller stores its stations it is
-// not a failing route, and once stored it adds only the poles a local stop aliases.
-describe("BusStopIndexService with 7800 unlisted", () => {
+describe("ADR 0019 D5: BusStopIndexService with 7800 unlisted", () => {
   const SKKU_TO_SADANG = { id: "nsc-skku-to-sadang", name: { ko: "성균관대학교" }, coords: { lat: 37.297198, lng: 126.9710096 }, topisIds: ["200000162"], campus: "nsc" };
 
   function setup7800({ isStored }: { isStored: boolean }) {
@@ -594,11 +479,9 @@ describe("BusStopIndexService with 7800 unlisted", () => {
   }
 
   it("reads 7800's missing registry document once per REGISTRY_RETRY_MS, not once per request", async () => {
-    // Arrange
     const { service, registryRepository } = setup7800({ isStored: false });
     const readsOf7800 = () => registryRepository.readRouteIds.filter((routeId) => routeId === "gyeonggi7800").length;
 
-    // Act
     await service.listStops();
     await service.findStop("nsc-n-center");
     await service.findStop("seoul-01592");
@@ -606,18 +489,14 @@ describe("BusStopIndexService with 7800 unlisted", () => {
     jest.setSystemTime(NOW.getTime() + PAST_REGISTRY_TTL_MS);
     await service.findStop("nsc-n-center");
 
-    // Assert
     expect([withinRetry, readsOf7800()]).toEqual([1, 2]);
   });
 
   it("serves the whole index before 7800's poller stored its stations, logging no unread registry and listing no stop for its alias", async () => {
-    // Arrange
     const { service } = setup7800({ isStored: false });
 
-    // Act
     const list = await service.listStops();
 
-    // Assert
     expect(list.isPartial).toBe(false);
     expect(await service.findStop("seoul-27113")).toBeNull();
     expect(jest.mocked(logger.error)).not.toHaveBeenCalled();
@@ -625,13 +504,10 @@ describe("BusStopIndexService with 7800 unlisted", () => {
   });
 
   it("lists 7800 at the local stop aliasing its 성균관대학교 pole, and adds none of its other poles", async () => {
-    // Arrange
     const { service } = setup7800({ isStored: true });
 
-    // Act
     const stop = await service.findStop("nsc-skku-to-sadang");
 
-    // Assert
     expect(stop?.routes).toEqual([
       { kind: "jongro", groupId: "gyeonggi7800", stationIndex: 23, towards: "성균관대역.고용노동부경기지청.율전성당", stationsVersion: registryDoc7800().stationsVersion },
     ]);
