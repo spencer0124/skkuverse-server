@@ -1,5 +1,5 @@
 {
-  "bootstrap": 48,
+  "bootstrap": 43,
   "client": 163,
   "config": 52,
   "constants": 47,
@@ -15,7 +15,7 @@
   "module": 16,
   "pipe": 31,
   "poller": 33,
-  "ports": 193,
+  "ports": 177,
   "query": 167,
   "repository": 113,
   "rules": 92,
