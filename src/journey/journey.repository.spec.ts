@@ -1,14 +1,4 @@
-/**
- * JourneyRepository: the read of the stored `journey-routes` dataset, which `npm run data` writes and the server only
- * parses (ADR 0013, D6).
- *
- * The query object is pinned here, since FakeJourneyRepository copies it: one document by `_id`, projecting only the
- * revision and the data, bounded by `maxTimeMS`, on the content database's `datasets`. A missing document and one
- * that fails the schema both read as `null`, each logged at error at most once a minute. A failed read rejects as
- * JourneyRoutesReadError.
- *
- * src/infra/db.ts (whose client src/infra/mongo.ts opens collections on) and src/infra/logger.ts are mocked.
- */
+/** ADR 0013 D6. */
 const findOne = jest.fn();
 const openedCollections: Array<{ dbName: string; name: string }> = [];
 

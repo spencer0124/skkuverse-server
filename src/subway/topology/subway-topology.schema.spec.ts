@@ -1,17 +1,6 @@
-/**
- * subwayTopologyDataset, the shape of the `subway-topology` dataset:
- * each served platform's two directions, keyed
- * by platform id, and the neighbor stops, keyed by platform id. A push is
- * refused on it and the read parses with it. Revision 1 (the fixture) passes
- * as it is; a copy missing any field of a direction or a neighbor, a malformed
- * platform id, more than three upstream platforms or a name missing a
- * language fails with its path. storedSubwayTopology, the stored document as
- * the repository reads it, needs its revision and data.
- */
 import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topology";
 import { storedSubwayTopology, subwayTopologyDataset } from "./subway-topology.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const fixture = (): Record<string, any> => subwayTopologyFixture();
 
 function messagesOf(raw: unknown): string[] {

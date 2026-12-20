@@ -1,19 +1,3 @@
-/**
- * The Seoul API rows as the tracker takes them: each position row at a
- * covered station (a served platform by its `statnId`, a neighbor by its name)
- * becomes a train event at its platform id, its state from
- * `trainSttus`, its time from `recptnDt` read in KST and its number per the
- * line's numbering; each arrival row with a positive `barvlDt` becomes a
- * countdown row at the platform of its own `statnId` at the called station,
- * while its `recptnDt` is within the arrival-row window of the fetch. Rows at
- * other stations or of unserved lines, `전역출발` rows, zero countdowns and
- * numbers the line's numbering refuses are left out; duplicates are kept for
- * the tracker to resolve. On line 2 (`circle`) a main-line train is numbered `2`
- * plus its last three digits, and a branch train gives neither an event nor a
- * countdown. Inputs are the captured 2026-10-16 positions of lines 1 and 4,
- * the 2026-10-17 21:07 positions of line 2, and the 2026-10-09 and 2026-10-17
- * arrivals (__tests__/nest/subway/fixtures/).
- */
 import fs from "fs";
 import path from "path";
 import type { SeoulArrivalRow, SeoulPositionRow } from "./subway-seoul-api.schema";
@@ -34,8 +18,6 @@ const FETCHED_2026_10_17 = new Date("2026-10-17T12:07:00Z");
 
 const SUNGKYUNKWAN_PLATFORMS = new Map([["1001080153", { platformId: "KR-1-P153", trainNumbers: "timetable" as const }]]);
 const HYEHWA_PLATFORMS = new Map([["1004000420", { platformId: "S1-4-420", trainNumbers: "timetable" as const }]]);
-// WHY: line 2's rows are read as a timetable line here, so the raw numbers show which platform each row's countdown
-// goes to; its own numbering is pinned on the Jamsil capture below.
 const GANGNAM_LINE_2: [string, CountdownPlatform] = ["1002000222", { platformId: "S1-2-222", trainNumbers: "timetable" }];
 const GANGNAM_SHINBUNDANG: [string, CountdownPlatform] = ["1077000687", { platformId: "DX-D1-4307", trainNumbers: "trainset" }];
 const JAMSIL_PLATFORMS = new Map<string, CountdownPlatform>([
@@ -43,7 +25,6 @@ const JAMSIL_PLATFORMS = new Map<string, CountdownPlatform>([
   ["1008000814", { platformId: "S1-8-2815", trainNumbers: "timetable" }],
 ]);
 
-// WHY: as toSeoulLines builds them: a served platform by its statnId, a neighbor by its name.
 const LINE_1: PositionPlatformIds = {
   platformIdByStatnId: new Map([["1001080153", "KR-1-P153"]]),
   platformIdByName: new Map([

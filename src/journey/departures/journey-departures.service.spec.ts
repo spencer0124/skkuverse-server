@@ -1,9 +1,4 @@
-/**
- * JourneyDeparturesService, the registry (ADR 0022, D6): a dataset line's source picks its door, and the query reaches
- * it unchanged, so a `busTimetable` line is answered by the timetabled-shuttle door with its runs and its next service,
- * a `subway` line by the subway timetable door with its trains between the two platforms, and a `topis` line by the
- * TOPIS door with the live route's predicted vehicles and the stored headway.
- */
+/** ADR 0022 D6. */
 import { storedJongroRouteDocuments } from "../../../__tests__/helpers/bus/bus-registry";
 import { jongroArrivalDoc } from "../../../__tests__/helpers/bus/bus-cache-docs";
 import { topisDepartures } from "../../../__tests__/helpers/bus/topis-departures";

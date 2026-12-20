@@ -1,9 +1,3 @@
-/**
- * stationIdParam: a station's slug, lowercase letters and digits in parts
- * joined by single hyphens, passes as it is; anything else, a KRIC platform
- * id included, is refused, which the route answers as a station it does not
- * serve.
- */
 import { stationIdParam } from "./subway-arrivals.schema";
 
 describe("stationIdParam", () => {

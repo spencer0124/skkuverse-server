@@ -1,11 +1,3 @@
-/**
- * The empty spell of a train-map line: how long a line's page has had no
- * train, over crawls at most MAX_EMPTY_CRAWL_GAP_MS apart, and when that is
- * too long to be the quiet before the first train (line 4 at 05:16 KST on
- * 2026-10-17). A longer gap between crawls, such as the overnight closure,
- * starts the spell over. And which train of the map is a branch train, by its
- * class's direction digit: 3 and above, which only line 2's shape lets through.
- */
 import { MAX_EMPTY_CRAWL_GAP_MS, MAX_EMPTY_LINE_MS } from "./subway-seoul-trainmap.constants";
 import { isBranchTrain, isEmptyTooLong, toEmptySpell } from "./subway-seoul-trainmap.rules";
 

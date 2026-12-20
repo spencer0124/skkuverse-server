@@ -1,11 +1,3 @@
-/**
- * SubwaySeoulApiService over a scripted client (the typed fake in
- * __tests__/helpers/fakes/subway/). What it guards: one request per line or
- * station, its rows mapped through the platform tables it is given, and a
- * failing request rejecting as it came, so the caller's poller reports it.
- * The payload parsing is subway-seoul-api.client.spec.ts's and the row
- * mapping subway-seoul-api.mapper.spec.ts's.
- */
 import { FakeSubwaySeoulApiClient } from "../../../__tests__/helpers/fakes/subway/subway-seoul-api.client.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { SubwaySeoulApiError } from "./subway-seoul-api.error";

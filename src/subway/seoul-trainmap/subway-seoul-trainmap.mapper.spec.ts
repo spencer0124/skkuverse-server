@@ -1,22 +1,3 @@
-/**
- * The Seoul Metro train map page as the tracker takes it. What it guards:
- * every train `div` of the line's blocks (`<n>line_metro` and
- * `<n>line_korail`) is read from its `class` and `title` into a four-digit
- * train number (a station `div`, whose class starts with a lowercase `t`, is
- * none: every fixture keeps a few), a station name, a status and a destination; a line block
- * with no train in it is no train (line 4 at 05:16 KST on 2026-10-17, before
- * its first train), and a page with no block for the line or a train title of
- * another shape is a parse failure; each train at a covered station becomes a train event
- * stamped with the crawl time, and `이동` (between stations) none. Inputs are
- * the line 1 and line 4 pages captured on 2026-10-16 and the page of every line
- * (`line=0`) captured on 2026-10-17 21:16, from which each line's blocks are
- * read alone (__tests__/nest/subway/fixtures/, see each file's first line).
- * Each line's class has its own shape: `T<code>_<Y|N>_<1|2>_` on lines 1, 3
- * and 4, line 2's direction digit 1 to 6, its branch trains' 3 to 6 dropped,
- * and line 8's `T<code>_<0|1|2>_<0|1>_`; a title names its destination with
- * the suffix for "bound for" or, for a line 2 circle train, as its inner or
- * outer circle, which becomes the destination.
- */
 import fs from "fs";
 import path from "path";
 import { SubwaySeoulTrainmapError } from "./subway-seoul-trainmap.error";
@@ -240,7 +221,6 @@ describe("toTrainMapTrains on lines 2, 3 and 8", () => {
 
   it("8호선 markup: reads class T2824_0_1_v2, flag 0 for 접근, titled 8057 approaching 단대오거리 for 모란", () => {
     // Act
-    // WHY: the line=0 page of 2026-10-18 10:16 KST wrote this div; flag 0 marks an approaching train on line 8, as on lines 5 to 7.
     const trains = toTrainMapTrains(`<div class="8line_metro">${trainDiv("8057열차  단대오거리 접근 모란행", "T2824_0_1_v2 tip")}</div>`, "8");
 
     // Assert

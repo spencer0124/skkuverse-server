@@ -1,20 +1,4 @@
-/**
- * SubwayArrivalsService over FakeSubwayRepository, the real tracker's
- * timetable-only document (on the real timetable door, FakeCalendarService and
- * the trimmed fixture of revision 1, stored in a fake) and a fixed Clock. What it guards: an unserved
- * station, a KRIC platform id included, finds nothing; a platform's state at
- * most 2 minutes old is served as the tracker stored it, whatever SUBWAY says,
- * since the switch stops only the poller (ADR 0012, D5); an older or missing
- * state serves that platform's timetable alone at the request's time, every
- * train on the `timetable` basis; and at a station of two platforms
- * each is judged on its own ("One line stale"), on Gangnam's line 2 and Shinbundang
- * platforms. A served station carries its stored coords; with none stored for
- * it, or none read at all, it serves the station with null coords, never a
- * 503, while an unserved slug still finds nothing. Every answer carries
- * `meta.serverNow`, the clock at +09:00 to the second. One platform's calls,
- * which a journey ride boards by, are the board's for that platform, and none
- * for a platform the topology does not serve.
- */
+/** ADR 0012 D5. */
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { storedSubwayTimetableService } from "../../../__tests__/helpers/subway/timetables";
 import { FakeSubwayRepository } from "../../../__tests__/helpers/fakes/subway/subway.repository.fake";

@@ -1,11 +1,3 @@
-/**
- * SubwayStationListService over the served stations in code and
- * SubwayStationCoordsService on FakeSubwayStationCoordsRepository: every
- * served station in SUBWAY_STATIONS order, in the request language, each
- * joined to its own coords by slug; a station the stored revision lacks, or
- * every station while the coords cannot be read, is listed with null coords,
- * never dropped and never an error.
- */
 import { stationCoordsFixture, storedStationCoordsRepository, storedStationCoordsService } from "../../../__tests__/helpers/subway/station-coords";
 import { SubwayStationsService } from "../stations/subway-stations.service";
 import { SubwayStationListService } from "./subway-station-list.service";

@@ -1,13 +1,4 @@
-/**
- * The arrivals route's lookups and decisions: a station is found by its slug
- * with its platforms, and a previous or next platform named in every language
- * (a served one by its station's name).
- * A call's stops away (ADR 0022, D2) counts the stations with a stop before this one, plus one: 1 approaching
- * and 0 standing here, i + 2 approaching the upstream platform at index i and i + 1 standing at or leaving it,
- * leaving out the platforms the train's row passes, and null beyond the upstream platforms.
- * A call's status: arriving when approaching or standing at this platform, enRoute when seen at an upstream
- * platform, scheduled when only the timetable knows it and nothing has seen it, and unknown otherwise.
- */
+/** ADR 0022 D2. */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { SubwayPlatform } from "../subway.types";
 import { findPlatformName, findSubwayStation, toCallStatus, toCallStopsAway } from "./subway-arrivals.rules";
@@ -89,7 +80,6 @@ describe("findPlatformName", () => {
 
 describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
-  // WHY: Sungkyunkwan Univ. down's upstream platforms, nearest first: Uiwang, Dangjeong, Gunpo.
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });
 
@@ -133,7 +123,6 @@ describe("toCallStopsAway, the call's stops away (ADR 0022, D2)", () => {
 
 describe("toCallStatus", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
-  // WHY: Sungkyunkwan Univ. down's upstream platforms, nearest first: Uiwang, Dangjeong, Gunpo.
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });
 

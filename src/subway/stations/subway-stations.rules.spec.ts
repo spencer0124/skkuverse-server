@@ -1,9 +1,3 @@
-/**
- * A served station as other modules read it: its slug, its title (its name
- * with the station suffix each language writes, a space before it in English
- * only), its campus and, in its platforms' order, each line's code, name, color and marker
- * from the code's lines, whose spec refuses a platform on an unlisted line.
- */
 import { SUBWAY_STATIONS } from "../subway.constants";
 import { toSubwayLine } from "../subway.rules";
 import type { NetworkStation, SubwayLine } from "../subway.types";

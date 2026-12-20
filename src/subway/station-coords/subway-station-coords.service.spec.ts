@@ -1,17 +1,4 @@
-/**
- * SubwayStationCoordsService, the door to the stored `subway-station-coords`
- * dataset (ADR 0013, D6), read over an in-memory store and a fixed clock.
- * `findCoords(stationId)` answers a served station's camera point from one
- * revision, cached for DATASET_CACHE_TTL_MS so a push is seen within a minute
- * and kept through a failed reload for DATASET_STALE_WINDOW_MS. The coords are
- * an enrichment the arrivals route serves without: with no good value, and
- * for a station the revision lacks or the code does not serve, it answers
- * null, never a 503. A station the code serves that the revision lacks, and a
- * stored station the code does not serve, are each logged at warn once per
- * revision; a failed read with nothing cached is logged at error.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
+/** ADR 0013 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeSubwayStationCoordsRepository } from "../../../__tests__/helpers/fakes/subway/subway-station-coords.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -31,7 +18,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeSubwayStationCoordsRepository();
   const coords = new SubwayStationCoordsService(asReal<SubwayStationCoordsRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);

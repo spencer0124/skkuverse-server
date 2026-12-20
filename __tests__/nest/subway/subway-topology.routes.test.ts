@@ -1,28 +1,3 @@
-/**
- * The readers of the stored `subway-topology` dataset, over main.ts's pipeline with every repository and
- * upstream client faked, the poller registry replaced by one that records each
- * tick, and the clock at 10:12 KST on Tuesday 2026-10-20, every platform's
- * arrival state fresh:
- *
- * - `GET /subway/stations/:id/arrivals` names each direction and its previous
- *   and next stations from the stored topology, and a push that renames a
- *   neighbor is served once the dataset TTL has passed.
- * - Topology never read: the route answers 503 SUBWAY_TOPOLOGY_UNAVAILABLE
- *   with no Cache-Control, and each Seoul poller tick rejects before any
- *   upstream call.
- * - A served platform the stored topology lacks is left out of its station,
- *   which answers 200 with its other platform; an entry for a platform the
- *   code does not serve changes no answer, and a neighbor such a push promotes
- *   to a served platform, its neighbor entry dropped, is served as a null
- *   previous or next station.
- * - The Seoul API poller matches rows at a neighbor a push adds once the TTL
- *   has passed, and keeps matching with the last good topology through a
- *   failed reload.
- *
- * Each test boots its own app over its own stores, so no dataset cache crosses
- * tests. A push lands within the TTL through Jest's fake system time, which
- * `createCachedLoader` reads; the clock reads it too.
- */
 import { Global, Module } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -64,7 +39,6 @@ type Tick = () => Promise<unknown>;
 
 const positionRows = require("./fixtures/realtime-position-line1.json").realtimePositionList as SeoulPositionRow[];
 
-// WHY: 10:12 KST on a Tuesday, inside the service window, the instant the seeded state was generated for.
 const NOW = new Date("2026-10-20T01:12:46.000Z");
 const CLOCK: Clock = { now: () => new Date(Date.now()) };
 const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;
@@ -97,7 +71,6 @@ const apps: NestExpressApplication[] = [];
 
 async function boot(stores: Stores): Promise<NestExpressApplication> {
   const registry = { registerPoller: (fn: Tick, _intervalMs: number, name: string): void => void stores.ticks.set(name, fn) };
-  // Stands in for the @Global SchedulingModule, which provides the registry in main.ts; it records each tick by name.
   @Global()
   @Module({ providers: [{ provide: PollerRegistryService, useValue: registry }], exports: [PollerRegistryService] })
   class SchedulingStubModule {}
@@ -150,7 +123,6 @@ type WireDirection = { direction: string; name: string; previousStation: { id: s
 const directionsOf = (body: { data: { lines: Array<{ platformId: string; directions: WireDirection[] }> } }, platformId: string) =>
   body.data.lines.find((line) => line.platformId === platformId)?.directions;
 
-/** A copy of a captured line 1 position row, its train arrived at `stationName`. */
 function arrivedAt(stationName: string): SeoulPositionRow {
   return { ...positionRows[0]!, statnNm: stationName, trainSttus: "1" };
 }

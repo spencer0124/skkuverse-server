@@ -1,34 +1,4 @@
-/**
- * Characterization of what the subway timetables serve (ADR 0011, D6): the arrivals route's timetable-only answers and one
- * tracker tick's written arrivals. Each must stay the same when the tables move
- * from committed files to the `subway-timetables` dataset.
- *
- * The app boots every module `src/app.module.ts` imports under
- * `src/scheduling/` and `src/subway/`, as an api replica, through the
- * production pipeline with only `Clock` overridden. It runs over a real
- * `mongod` whose content database holds revision 1 of `subway-topology` and
- * of `subway-station-coords` (stored through the tool's own
- * scripts/lib/datasets/store.js) and revision 1
- * of `subway-timetables`: the trimmed fixture, stored through scripts/lib/datasets/parts.js; whose
- * `public_holidays` holds 2026 with Christmas, and whose `subway_arrivals`
- * starts empty, so every platform is served from its timetable alone.
- *
- * - For every served station in `ko`, `en` and `zh`, at a weekday 08:00
- *   (Wednesday 2026-10-21), a Saturday 14:00 (2026-10-24), a public holiday
- *   11:00 (Friday 2026-12-25) and a weekday 00:20 (Wednesday 2026-10-21, the
- *   service day of Tuesday), `GET /subway/stations/:id/arrivals` answers the
- *   status, `Cache-Control`, `Vary`, `ETag` and bytes the code answered from
- *   the committed timetables.
- * - At the weekday 08:00, one tick of SubwayTrackingService over fixed
- *   observations (each line's trains departing a stop before each served
- *   platform, a minute late; the Shinbundang ones as trainsets; one 4호선
- *   countdown) writes the `subway_arrivals` documents it wrote then.
- *
- * Every expected value is fixtures/subway-timetables-characterization.golden.json,
- * generated from today's code at commit 2198cf04. A regression pin: a failure
- * is a regression to report, and an expected value changes only with the
- * behavior it pins (`.claude/rules/tests.md`).
- */
+/** ADR 0011 D6. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
@@ -40,7 +10,6 @@ import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, star
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import golden from "./fixtures/subway-timetables-characterization.golden.json";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
@@ -80,8 +49,6 @@ const departed = (trainNo: string, platformId: string, at: string, destination: 
   ...extra,
 });
 
-// Each served platform's direction: a train that left the stop before it a minute late; on 신분당선 under a trainset
-// number, which run matching renumbers.
 const OBSERVATIONS: ProviderObservations = {
   source: "characterization",
   events: [

@@ -1,9 +1,3 @@
-/**
- * A served station as GET /subway/stations lists it: its slug, its title and
- * each line's name and marker text in the request language, its campus, the
- * line codes and colors as they are, and its coords, null when the server has
- * none.
- */
 import type { ServedStation } from "../stations/subway-stations.types";
 import { toListedStation } from "./subway-station-list.mapper";
 

@@ -1,20 +1,3 @@
-/**
- * SubwayHistoryRepository over `subway_events` and `subway_predictions`. What it
- * guards: at boot `subway_events` is created as a time-series collection on
- * `at` with `meta` as its meta field, expiring after 180 days, and an existing
- * one is left as it is; `subway_predictions` gets its unique key (service
- * date, train, station, horizon), a partial index on the open records'
- * predicted instants for the unresolved sweep, and a 180-day TTL on `madeAt`.
- * Each tick writes in batches: one unordered insert of new events, one
- * unordered bulk of insert-only upserts of crossed horizons, one update per
- * observed arrival computing each record's error from its own prediction,
- * over the records isResolvableBy lets it resolve (made before the tick that
- * saw it, within 30 minutes of their predicted arrival, open or, for an
- * arrived row, resolved by an approaching row), and one update marking the
- * open records 30 minutes past their predicted arrival unresolved. The report
- * runs one bounded aggregation over the range's resolved and unresolved
- * records. A database error rejects; the service decides what that means.
- */
 const insertMany = jest.fn();
 const bulkWrite = jest.fn();
 const updateMany = jest.fn();

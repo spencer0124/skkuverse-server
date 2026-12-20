@@ -1,11 +1,4 @@
-/**
- * journeyRoutesDataset, the shape of the `journey-routes` dataset (ADR 0013, D5; ADR 0022, D4): revision 1 passes as
- * it is; a copy missing any field of the dataset, a line, a route, an option or a leg of each kind fails at its path;
- * an id outside `[a-z0-9-]{1,128}`, a place ref of an unknown kind, an empty evidence, minutes that are not a positive
- * whole number and a catch margin past five minutes fail. A ride's optional time-of-day minutes pass per day type as
- * bands starting at strictly later `HH:mm` times; a band out of order, at the same time, at a malformed time, or a day
- * type other than weekday and weekend fails. storedJourneyRoutes needs its revision and data.
- */
+/** ADR 0013 D5; ADR 0022 D4. */
 import { journeyRoutesFixture } from "../../__tests__/helpers/journey/journey-routes";
 import { journeyRoutesDataset, storedJourneyRoutes } from "./journey.schema";
 

@@ -1,13 +1,3 @@
-/**
- * The lines the `seoul` provider polls, derived from the registry: one per
- * line, with the Seoul API's ids, the train-map line and its numbering, and the tables from what the line's rows write
- * to a platform id: the Seoul API's statnId for a served platform and its name
- * for a neighbor, and the train map's name for both, where a neighbor's
- * differs. Each served station's arrival call maps a row's statnId to its
- * platform. And one upstream
- * tick's calls settled apart: what answered is kept beside what failed, and
- * only a tick whose every call failed has nothing to hand on.
- */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { CountdownRow, SubwayRegistry, TrainEvent } from "../subway.types";
 import { toSeoulLines, toSeoulStations, toSettledObservations, toTrainMapLines } from "./subway-seoul.rules";
@@ -95,11 +85,6 @@ const LINE_4_NAMES = {
   사당: "S1-4-433",
   금정: "KR-4-443",
 };
-// WHY: every name checked against the 2026-10-17 21:05–21:21 position rows and the train map pages, and the
-// ones tracked for coverage (ADR 0017, D6) against the 2026-10-18 11:16–11:35 position rows and train map pages (line 4 writes Seoul
-// Station as `서울`), and those Sadang, Geumjeong and Jongno 5-ga add against the 2026-10-25 12:23–12:27 ones (both write
-// Chongshin Univ. with its suffix), and those Migeum, Bokjeong, Garak Market, Songpa and line 8's stretch to Moran add against the 2026-11-10
-// ones (the API writes Namhansanseong Entrance with its suffix).
 const LINE_2_NAMES = {
   잠실: "S1-2-216",
   강남: "S1-2-222",
@@ -142,7 +127,6 @@ const LINE_3_NAMES = {
   경찰병원: "S1-3-341",
   오금: "S1-3-342",
 };
-// WHY: the API writes three line 8 stations with a bracketed suffix the train map leaves out.
 const LINE_8_STATIONS = {
   잠실: "S1-8-2815",
   강동구청: "S1-8-2813",

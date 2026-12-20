@@ -1,35 +1,3 @@
-/**
- * SubwayTrackingService over FakeSubwayRepository (through the real
- * SubwayStateService), the real timetable door
- * (on FakeCalendarService and the trimmed fixture of revision 1, stored in a fake), the real estimate
- * door and a scripted Clock, fed one upstream's observations per tick as the
- * pollers hand them. What it guards: each tick replaces both stations'
- * documents with their next three trains per direction, at absolute instants
- * and the tick's time, and a later tick rewrites only the documents whose
- * trains changed while its listeners get every platform; a train late at `의왕` is estimated late at `성균관대`; a
- * departure the train map shows ends a train the API still lists as arrived;
- * a positive countdown is served `live` until its source has been silent for
- * 90 s; a train missing for a minute keeps its delay and position, and still
- * does past 90 s; a countdown far from the estimate is
- * logged once per train within the throttle, and so is a rejected one, with
- * its reason; a train only in countdown rows
- * is not served; an upstream is not observed outside the service window; and
- * a failing upstream rejects its tick and writes nothing. On Saturday
- * 2026-10-17 (the holiday tables), shaped like that morning's captures: an
- * express seen departing `성균관대` stays off the list through its events at
- * stations it passes, northbound and southbound, while a late train ahead
- * would lend it a delay; an express first seen at a station it passes is
- * estimated from its departure from its last stop before it; and one seen
- * before its first stop, from the time it is scheduled to pass that station.
- * Its timetable-only document, which the arrivals route serves for a stale
- * state, lists every train `scheduled`, whatever the tracker has observed,
- * and leaves the countdown memory to the ticks. On a trainset line (a synthetic Shinbundang timetable, hand-written
- * in the shape scripts/subway-timetable/convert.py writes for it, on a fake timetable door), an observed trainset
- * becomes the history of the run it is matched to, which the tick's listeners see, and is served at that run's
- * scheduled arrival plus its delay; a trainset that matches no run is not served. A tick that needs a table its
- * process cannot read writes every other platform, hands them to its listeners, then rejects with the 503
- * SUBWAY_TIMETABLES_UNAVAILABLE naming the table.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -268,8 +236,6 @@ describe("SubwayTrackingService.track", () => {
   });
 
   it("Quiet tick: hands its listeners every platform while it rewrites only the documents whose trains changed", async () => {
-    // With nothing observed, Sungkyunkwan Univ.'s overdue trains are awaited, served from now, so they move each
-    // tick; Jeongja's Shinbundang trains are all scheduled and hold still.
     // Arrange
     const { service, repository, tickAt } = setup();
     const ticks: TrackedTick[] = [];
@@ -394,7 +360,6 @@ describe("SubwayTrackingService.track for an express seen before its first stop"
     await tickAt("10:23:37", api([southbound("0431", "KR-1-P155", "approaching", "10:23:35", "병점")]));
 
     // Assert
-    // WHY: the 2026-10-17 tick at 10:23:37 served 1913 at 10:27:36, 0431's delay; 1913 arrived at 10:24:48.
     expect(repository.docs.get(SUNGKYUNKWAN)?.directions.down.find((t) => t.trainNo === "1913")).toEqual({
       trainNo: "1913",
       destination: "신창",
@@ -468,7 +433,6 @@ function shinbundangRun(trainNo: string, direction: "up" | "down", firstHhmm: st
   return { trainNo, direction, destination: direction === "up" ? "신사" : "광교", express: false, stops };
 }
 
-// Synthetic: down runs at Pangyo 21:02 and 21:10, one up run, a minute between stations.
 const SHINBUNDANG_WEEKDAY: Timetable = {
   source: { kind: "shinbundang-station-timetable", ref: "synthetic", revision: "2026-10-17" },
   operator: "DX",
@@ -506,7 +470,6 @@ const JEONGJA_SHINBUNDANG: SubwayPlatform = {
 
 const JEONGJA_SUIN_BUNDANG_STATIONS = ["KR-K1-K229", "KR-K1-K230", "KR-K1-K231"];
 
-// Synthetic: one up train calling at Jeongja at 21:02.
 const SUIN_BUNDANG_WEEKDAY: Timetable = {
   source: { kind: "korail-xlsx", ref: "synthetic", revision: "2026-10-17" },
   operator: "KR",

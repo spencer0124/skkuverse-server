@@ -1,17 +1,4 @@
-/**
- * SubwayTimetableDeparturesService, the subway's door (ADR 0022, D6), over the trimmed `subway-timetables` fixture of
- * revision 1 read through the real SubwayTimetableService and a scripted holiday calendar: a line 4 ride from Hyehwa to
- * Geumjeong on a Tuesday lists the weekday table's trains with their times at both platforms; a public holiday reads the
- * holiday table; past midnight the line 1 ride from Geumjeong to Sungkyunkwan Univ. still boards the previous service day's last train;
- * after the day's last train the next service is the next service day's first train, read once per ride and day, so
- * polls after the last train do not read the tables again; and a platform off the ride's line, an unserved one, a
- * ride no train runs and a missing table each throw DepartureUnavailableError. A train the board platform's station
- * board lists live (a FakeSubwayArrivalsService) boards by that board's call, and only the board platform is read.
- * Each listed train carries the stops its own row calls at between the two platforms (ADR 0022, D5), placed by the
- * drafted revision 3 of `subway-topology` and the stored station coords: Hyehwa to Sadang, Hyehwa to Geumjeong through
- * Sadang and the Gwacheon line, Sadang back to Hyehwa, and Geumjeong to Sungkyunkwan Univ. on a local and on an
- * express; with no topology a train lists none.
- */
+/** ADR 0022 D5, D6. */
 jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeCalendarService } from "../../../../__tests__/helpers/fakes/calendar/calendar.service.fake";
 import { storedSubwayTimetableRepository, storedSubwayTimetableService, subwayTimetablesFixture } from "../../../../__tests__/helpers/subway/timetables";

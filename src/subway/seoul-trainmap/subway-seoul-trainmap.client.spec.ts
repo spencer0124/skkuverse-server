@@ -1,13 +1,4 @@
-/**
- * SubwaySeoulTrainmapClient against the Seoul Metro train map (ADR 0017, D2).
- * What it guards: one POST per line with a 5 s timeout, a User-Agent naming
- * skkuverse and no redirect followed; the page handed back as text, the
- * captured 2026-10-16 line 1 page as it came; and every failure (an HTTP
- * status, a redirect, a timeout, a body that is not text) rejecting with a
- * SubwaySeoulTrainmapError that names the source, status and code and keeps
- * neither the axios config nor the request. Parsing the page is
- * subway-seoul-trainmap.mapper.spec.ts's.
- */
+/** ADR 0017 D2. */
 import fs from "fs";
 import path from "path";
 import axios from "axios";

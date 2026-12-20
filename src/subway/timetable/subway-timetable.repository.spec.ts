@@ -1,16 +1,4 @@
-/**
- * SubwayTimetableRepository: the reads of the stored `subway-timetables` dataset, which `npm run data` writes as a
- * header manifest and one `dataset_parts` document per table, and the server only parses (ADR 0013, D1 and D6).
- *
- * The query objects are pinned here, since FakeSubwayTimetableRepository copies them: the header by `_id` on the
- * content database's `datasets`, projecting the revision and each part's key and id; a table by its part id on
- * `dataset_parts`, projecting its data; both bounded by `maxTimeMS`. A missing or invalid header and a missing or
- * invalid table read as `null`, each logged at error at most once a minute (a table with the revision and the key
- * that named it), so the readers keep their last good copy or answer 503. A failed read rejects as
- * SubwayTimetablesReadError.
- *
- * src/infra/db.ts (whose client src/infra/mongo.ts opens collections on) and src/infra/logger.ts are mocked.
- */
+/** ADR 0013 D1, D6. */
 const findOne = jest.fn();
 const openedCollections: Array<{ dbName: string; name: string }> = [];
 

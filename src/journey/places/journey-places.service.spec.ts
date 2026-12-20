@@ -1,10 +1,4 @@
-/**
- * JourneyPlacesService resolves a cited place through its owning catalog at plan time (ADR 0022, D4): a bus stop
- * through the stop index, named as its stop page names it in the request language, at its coords; an SKKU building by
- * its `_id`, named in the request language with English for Chinese; a served subway station by its title and stored
- * coords, with the platform the leg names; and null for a ref no catalog holds, a stop area, or a station with no
- * stored coords. No place is tappable yet.
- */
+/** ADR 0022 D4. */
 import { storedBuilding } from "../../../__tests__/helpers/building/buildings";
 import { storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
@@ -61,7 +55,6 @@ describe("JourneyPlacesService.findPlace", () => {
   it("serves and opens a stop cited by its seoul-<ARS> alias as the pole's nine-digit station id", async () => {
     // Arrange
     const routePaths = new FakeBusRoutePathService();
-    // WHY: a pole has no coords of its own; it is drawn on the stored line of a route that stops at it.
     routePaths.routePaths = { routePaths: [{ routeId: "jongro07", code: "07", ...capturedRoutePathOf("jongro07") }], hasMissingRoutes: false };
 
     // Act

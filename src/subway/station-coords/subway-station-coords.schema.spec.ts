@@ -1,17 +1,6 @@
-/**
- * subwayStationCoordsDataset, the shape of the `subway-station-coords`
- * dataset: each served station's camera point, `{ lat, lng }` in WGS84
- * degrees, keyed by station slug. A push is refused on it and the read parses
- * with it. Revision 1 (the fixture) passes as it is; a point outside South
- * Korea (lat 33 to 39, lng 124 to 132, so a swapped pair lands outside), a
- * missing coordinate and a key the dataset does not hold are each refused at
- * their path. storedStationCoords, the stored document as the repository
- * reads it, needs its revision and data.
- */
 import { stationCoordsFixture } from "../../../__tests__/helpers/subway/station-coords";
 import { storedStationCoords, subwayStationCoordsDataset } from "./subway-station-coords.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const fixture = (): Record<string, any> => stationCoordsFixture();
 
 function messagesOf(raw: unknown): string[] {

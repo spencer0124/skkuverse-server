@@ -1,11 +1,4 @@
-/**
- * toSubwayRegistry, the code-held network joined to one stored topology
- * (ADR 0013, D2): every served platform takes its two
- * directions from the topology, the neighbors are the topology's, and the
- * lines and stations keep the code's order and labels. A served platform the
- * topology has no entry for is left out of its station; an entry for a
- * platform the code does not serve joins nothing.
- */
+/** ADR 0013 D2. */
 import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topology";
 import { SUBWAY_NETWORK } from "../subway.constants";
 import { toSubwayRegistry } from "./subway-topology.mapper";

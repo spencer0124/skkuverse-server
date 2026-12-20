@@ -1,17 +1,6 @@
-/**
- * subwayRegistryFile, the shape of the subway registry: the
- * registry the code's network and revision 1 of `subway-topology` join into
- * passes; a copy missing any field of a line, a station, a
- * platform, a direction, a line's marker or a neighbor fails; a slug, a
- * platform id, a statnId, a station number (frCode), a color, a marker color, a Seoul station code, a campus or an
- * upstream list off its shape fails with its path, and so does a marker whose text is
- * not exactly one character (one grapheme) in any language.
- * The checks across entries are toNetworkIssues' and toTopologyIssues'.
- */
 import { subwayRegistryFixture } from "../../__tests__/helpers/subway/topology";
 import { subwayRegistryFile } from "./subway.schema";
 
-// WHY: the registry readers serve from revision 1, the shape the deleted committed registry file held.
 const committed = subwayRegistryFixture() as unknown as Record<string, unknown>;
 
 type Json = Record<string, unknown>;

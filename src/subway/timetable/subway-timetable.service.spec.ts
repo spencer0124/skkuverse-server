@@ -1,38 +1,4 @@
-/**
- * SubwayTimetableService, the timetable door the tracking and arrivals flows
- * read, over a scripted CalendarService (the fake in
- * __tests__/helpers/fakes/calendar/) and an in-memory `subway-timetables`
- * store. What it guards: each platform's schedule
- * is its own source's table for the service day (the Korail holiday table and
- * the Seoul Saturday table on a Saturday, both holiday tables on a public
- * holiday that falls on a Wednesday, Friday's weekday table for a train past
- * midnight), with its trains at instants of that day and its line's travel
- * order, which continues each direction's upstream platforms with its watched
- * ones; one platform's schedule is found by its platform id, and an unserved
- * id finds none; and the service window opens at 05:00 KST and closes at 01:10 after a
- * weekday and at 00:30 after a Saturday or a holiday. Over the trimmed
- * fixture of revision 1, all three day types, the tracked stations (ADR 0017, D6): every
- * station before a platform on its route is declared upstream or watched and
- * named by the provider, no run between two tracked stops of a train exceeds
- * the longest express run, every train is in view 10 minutes before the
- * platform or from where it starts, and no station of the line is skipped.
- * The day-type, window and instant rules themselves are
- * subway-timetable.rules.spec.ts's.
- *
- * The read path: no
- * table is read when the service is built; a table is read only when a
- * platform of its line is scheduled for the service day, once per stored
- * content, and held until a later service day needs another of its line; a
- * new revision reads only its changed tables, within a minute; a table that
- * cannot be read, or fails the schema, leaves the held copy serving for 24 h
- * after the manifest first named it, then its platforms have no schedule; a
- * platform with no table is reported: one schedule throws the 503
- * SubwayTimetablesUnavailableError, the list leaves it out and carries the
- * error naming its key; and a served platform whose table the revision lacks
- * is logged once per revision; one list converts each table of the day once,
- * its platforms sharing the routes and trains. The manifest's cached loader reads `Date.now()`,
- * so the TTL is crossed with Jest's fake system time.
- */
+/** ADR 0017 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeCalendarService } from "../../../__tests__/helpers/fakes/calendar/calendar.service.fake";
 import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topology";
@@ -44,7 +10,6 @@ import { SUBWAY_STATIONS } from "../subway.constants";
 import { TIMETABLE_OPERATOR_BY_SOURCE } from "./subway-timetable.constants";
 import type { PlatformSchedule, Timetable } from "./subway-timetable.types";
 
-// WHY: revision 1 of the stored topology, the directions these checks hold against revision 1 of the timetables.
 const TOPOLOGY = subwayTopologyFixture();
 const mockedLogger = logger as unknown as Record<"error" | "warn", jest.Mock>;
 
@@ -244,20 +209,9 @@ describe("SubwayTimetableService.isInServiceWindow", () => {
 });
 
 describe("SubwayTimetableService.listPlatformSchedules over the tracked stations", () => {
-  // WHY: the longest horizon the estimate is measured at (PREDICTION_HORIZONS_MIN in history/, which a timetable
-  // spec may not import): a train due within it should be seen on its own, not lent a delay.
   const HORIZON_SEC = 10 * 60;
-  // EVIDENCE: the longest run of subway-timetables revision 2 between two stops of one train with no stop between them is
-  // 600 s, the line 1 express from Gasan Digital Complex to Anyang (weekday 1909 and 1911), and between two adjacent
-  // stations 420 s (Shinbundang, Cheonggyesan to Pangyo).
   const MAX_UNOBSERVED_RUN_SEC = 600;
-  // WHY: a run starts at these with an arrival in its row: the Shinbundang table writes arrival = departure at a run's
-  // first stop (scripts/subway-timetable/convert.py), and every line 2 inner-circle lap starts at Seongsu, one station
-  // before Konkuk Univ., which stays untracked because an outer-circle lap starts there too under the number it reaches
-  // Jamsil with.
   const RUN_STARTS = ["DX-D1-D04", "DX-D1-4319", "DX-D1-4311", "DX-D1-4312", "S1-2-212"];
-  // WHY: the id frozen at first use, the codes the 2026-05-11 KRIC list skips and line 1's joins between Seoul Metro's
-  // section and Korail's, each pair adjacent.
   const ADJACENT_ACROSS_CODES = [
     "KR-1-P157 KR-1-1715",
     "KR-1-1715 KR-1-P155",
@@ -356,7 +310,6 @@ describe("SubwayTimetableService.listPlatformSchedules over the tracked stations
 });
 
 describe("SubwayTimetableService over the stored subway-timetables", () => {
-  // Tuesday 2026-10-20 02:00 KST, the service day of Monday.
   const NIGHT = new Date("2026-10-19T17:00:00.000Z");
   const MINUTE_MS = 60_000;
   const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -367,7 +320,6 @@ describe("SubwayTimetableService over the stored subway-timetables", () => {
     const repository = storedSubwayTimetableRepository(tables);
     const holidays = new FakeCalendarService();
     const service = storedSubwayTimetableService({ repository, holidays, clock });
-    // The clock and Date.now() move together: the service reads the one, the manifest's cached loader the other.
     const advanceTo = (instant: Date | string): Date => {
       now = new Date(instant);
       jest.setSystemTime(now);
@@ -441,7 +393,6 @@ describe("SubwayTimetableService over the stored subway-timetables", () => {
     const { schedules } = await service.listPlatformSchedules(NIGHT);
 
     // Assert
-    // WHY: a tick converts tens of thousands of stops; 25 platforms read 7 tables, so a conversion per platform more than doubles it.
     const keyOf = (s: PlatformSchedule): string => `${TIMETABLE_OPERATOR_BY_SOURCE[s.platform.timetable.source]}-${s.platform.line}-${s.dayType}`;
     const firstByKey = new Map(schedules.map((s) => [keyOf(s), s] as const).reverse());
     expect(schedules).toHaveLength(25);

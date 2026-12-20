@@ -1,10 +1,4 @@
-/**
- * JourneyRoutesService over fakes (ADR 0022, D6): it serves every stored route with `meta.serverNow`, plans each
- * once per route and language within five seconds (single-flight, a second language planned apart), reads one door
- * board per distinct line and stop pair, serves an option whose door fails as not running and unavailable while the
- * others plan, logged once, leaves out a route whose end no catalog resolves, serves an option a leg of which cites
- * an unresolved place as unavailable, orders a route's options by arrival, and answers 503 with no dataset stored.
- */
+/** ADR 0022 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { journeyRoutesFixture } from "../../../__tests__/helpers/journey/journey-routes";

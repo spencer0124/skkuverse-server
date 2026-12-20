@@ -1,14 +1,3 @@
-/**
- * SubwaySeoulApiClient against the Seoul real-time subway API as it answered
- * on 2026-10-09 and 2026-10-16 (captured fixtures in
- * __tests__/nest/subway/fixtures/, see each file's `_about`).
- * What it guards: one request per line or station, with the key and the
- * URL-encoded name in the path and a 5 s timeout; the rows handed back as
- * captured, duplicates included; `INFO-200` read as no rows; and every
- * failure (an HTTP status, a timeout, a refused key, a body of another shape)
- * rejecting with a SubwaySeoulApiError that names the source, status and code
- * and carries neither the URL nor the key.
- */
 import fs from "fs";
 import path from "path";
 import axios from "axios";
@@ -36,7 +25,6 @@ const INVALID_KEY = fixture("realtime-error-invalid-key.json");
 const client = new SubwaySeoulApiClient();
 const respond = (data: unknown) => mockedGet.mockResolvedValue({ status: 200, data });
 
-/** An axios error as axios builds one: its config and request hold the URL, and with it the key. */
 function axiosError(fields: { status?: number; code?: string }): Error {
   const url = `${API_ROOT}/realtimePosition/0/400/${encodeURIComponent("1호선")}`;
   const requestConfig = { url, timeout: 5000 };

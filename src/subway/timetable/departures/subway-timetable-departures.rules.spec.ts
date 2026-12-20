@@ -1,18 +1,4 @@
-/**
- * What the subway timetable door decides (ADR 0022, D2 and D6; docs/archive/transit-route-planner-2026-10.md "Producers"):
- * which trains of the service day's tables serve a ride from a board platform to an alight platform, joined within one
- * table by the train's own row and across two tables by train number, so a train that ends before the alight platform,
- * runs the other way or passes the alight platform (an express) is never listed, and a train whose number the alight
- * table does not hold is listed with no alight call; each listed train's board and alight calls carry the timetable's
- * times at those platforms as the subway board serves a timetable train (status scheduled, basis timetable, both
- * scheduled instants, the destination as headsign, run id `<line>/<serviceDate>/<trainNo>`), its first and last flags
- * taken across the trains that serve the ride, a time past midnight on the service day it belongs to; the window from
- * the query's instant to its end, at each edge; the next service; and the push check that a ride's platforms are on
- * its line and that every day type's tables run a train from one to the other. A train the board platform's stored
- * arrivals list (live or estimated) boards by the call the station board serves for its run, keeping the ride's first
- * and last flags, is listed by when it boards (a late train past its scheduled departure still is), and carries its
- * delay past the timetable there to its alight call as an estimate (ADR 0022 PR (h)).
- */
+/** ADR 0022 D2, D6. */
 import type { StopCall } from "../../../shared/call.types";
 import { SUBWAY_STATIONS } from "../../subway.constants";
 import type { NetworkPlatform } from "../../subway.types";
@@ -106,7 +92,6 @@ describe("toLegTrains", () => {
       train("K4505", "down", "오이도", [at(SADANG, "08:38:00", "08:38:30"), at(GEUMJEONG_4, "09:09:00", "09:09:30")]),
     ]);
 
-    // WHY: as if Geumjeong's line 4 platform were timed from Korail's own table, the source the plan held in reserve, not Seoul's.
     const korailTimed = { ...scheduleOf(alightTable, GEUMJEONG_4), platform: { ...platformOf(GEUMJEONG_4), timetable: { source: "korail" as const } } };
 
     // Act

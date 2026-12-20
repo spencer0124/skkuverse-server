@@ -1,12 +1,4 @@
-/**
- * The stops a subway ride passes (ADR 0022, D5), from the boarded train's own timetable row: toRideStops lists the
- * platforms that row calls at between the board and alight platforms, in travel order and never either end, so an
- * express lists only those it stops at and a train running the other way lists them reversed; it lists none for a row
- * that does not reach the alight platform after the board one, and none at all when one stop has no place.
- * toRideStopPlace places one platform: a station the code serves keeps its slug, its name in the request language, its
- * stored coords and its tap action; a neighbor of the topology its station id, its own name in the request language
- * and its coords, with no action; a platform neither places, and a neighbor missing its name or coords, is no place.
- */
+/** ADR 0022 D5. */
 import { subwayRegistryFixture } from "../../../../__tests__/helpers/subway/topology";
 import type { Place } from "../../../shared/place.wire";
 import type { ScheduledTrain } from "../subway-timetable.types";

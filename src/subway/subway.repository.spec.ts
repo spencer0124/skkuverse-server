@@ -1,10 +1,3 @@
-/**
- * SubwayRepository over `subway_arrivals`, one document per station keyed by
- * its station id. What it guards: a tracking tick replaces each station's
- * document whole, upserting it, in one unordered bulk write; the read lists
- * every station's document, bounded, which FakeSubwayRepository follows; and
- * an api replica reads at most once per 2 s however many requests it serves.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 const bulkWrite = jest.fn();
@@ -46,7 +39,6 @@ let repository: SubwayRepository;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // The cached loader reads Date.now; only the clock is faked, never the promise queue.
   jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
   toArray.mockResolvedValue([HYEHWA]);
   repository = new SubwayRepository();

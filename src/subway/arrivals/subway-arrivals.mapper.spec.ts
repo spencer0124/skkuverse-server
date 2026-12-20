@@ -1,26 +1,4 @@
-/**
- * toSubwayStationArrivals: a physical station and each of its platforms'
- * `subway_arrivals` documents become the arrivals response. The station
- * carries its slug, its name in the request language and the coords it is
- * handed, the camera point the app opens its sheet on, or null with none; each platform, in
- * the station's order, a line entry with the line's code, name, color and
- * marker (its one-character text in the request language and its color),
- * its KRIC id, its own document's generatedAt at +09:00 to the second and each of its two
- * directions, up then down,
- * its name, its previous station (the nearest upstream one) and its next
- * station, each by id and by name in that language, and its trains; each
- * train is ADR 0022's call plus its train number: a live or estimated time is
- * expected and the stored timetable arrival and departure scheduled beside it,
- * a scheduled train's time scheduled only; every instant at +09:00 to the
- * second; live, estimated and scheduled are the provider, estimate and
- * timetable bases; its status and stops away come from its stored position;
- * its run is `<line>/<serviceDate>/<trainNo>`; its destination is the
- * headsign, and its express, first-train and stored last-run flags are
- * served; a field a train stored before it lacks serves null. A previous or
- * next stop it has no name for is served as null, as a terminus is, and the
- * rest of the line still serves. toPlatformCalls gives one platform's trains as
- * the same calls, with Date instants, for a journey ride boarding there.
- */
+/** ADR 0022. */
 import { subwayRegistryFixture } from "../../../__tests__/helpers/subway/topology";
 import type { Call } from "../../shared/call.wire";
 import type { StoredTrainArrival, SubwayArrivalsDoc } from "../subway.document";
@@ -84,7 +62,6 @@ const DOC: SubwayArrivalsDoc = {
   },
 };
 
-// WHY: a train of DOC as a call, whose stored train carries none of the fields the poller added for the call.
 const call = (status: Call["status"], basis: Call["basis"], instants: Partial<Call>): Call => ({
   status,
   expectedArrivalAt: null,
@@ -353,7 +330,7 @@ describe("toSubwayStationArrivals", () => {
     expect(response.lines[0]?.line).toEqual({ code: "D1", name, color: "D4003B", marker: { text, color: "D4003B" } });
   });
 
-  it("serves null for a previous and a next station it has no name for, and the rest of the direction as before", () => {
+  it("serves null for a previous and a next station it has no name for, not a 500, as a topology pushed ahead of a deploy may drop the entry that named it, and the rest of the direction as before", () => {
     // Arrange
     const up = { ...HYEHWA_PLATFORM.directions.up, upstreamPlatformIds: ["S1-4-498", "S1-4-422", "S1-4-423"], nextPlatformId: "S1-4-499" };
     const platform: SubwayPlatform = { ...HYEHWA_PLATFORM, directions: { ...HYEHWA_PLATFORM.directions, up } };

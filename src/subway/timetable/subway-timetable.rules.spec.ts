@@ -1,14 +1,3 @@
-/**
- * The service-day rules: which service day an instant belongs to (it starts at 03:00 KST, so a train past
- * midnight is the previous day's), which day type each timetable source serves on a date, and how a
- * timetable's seconds become instants. Also the code's platforms, each found by its KRIC id with its line and
- * timetable source, and revision 2 of the stored topology's upstream, watched and next platforms and direction
- * names for each; which table a platform reads, the travel order of a line per direction, each table's key, and
- * the push check that every served platform's source has a table for each day type it declares, and the push
- * warnings over the stops the tracker follows to each served platform: no run over 600 s between two of them,
- * each train in view for 10 minutes before the platform, and no station of the line skipped between them. The
- * push check that every stop time at a served platform falls inside the service window of its table's day type.
- */
 import { subwayTimetablesFixture } from "../../../__tests__/helpers/subway/timetables";
 import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topology";
 import type { NetworkPlatform } from "../subway.types";
@@ -99,7 +88,6 @@ describe("toServiceInstant", () => {
   });
 });
 
-// WHY: revision 2 of the stored subway-timetables, trimmed (fixtures/subway-timetables/ of __tests__/nest/subway).
 const STORED = subwayTimetablesFixture();
 
 describe("findTimetable", () => {
@@ -309,7 +297,6 @@ describe("toUncoveredPlatformIdsByKey", () => {
 });
 
 describe("toTimetableCoverageIssues", () => {
-  // WHY: one small table per day type each served platform's source declares, the coverage a push must hold.
   const covering = (): Timetable[] => {
     const keys = listSubwayPlatforms().flatMap((platform) =>
       TIMETABLE_DAY_TYPES[platform.timetable.source].map((dayType) => ({ operator: TIMETABLE_OPERATOR_BY_SOURCE[platform.timetable.source], line: platform.line, dayType })),
@@ -371,7 +358,6 @@ describe("toTrackedStopIssues", () => {
     express: false,
     stops: stops.map(([station, arr, dep]) => ({ station, arr, dep })),
   });
-  // WHY: a down train from four stations out, so the down route runs from S1-4-424 and its view is long enough.
   const DOWN = train("9001", "down", [
     ["S1-4-424", 0, 30],
     ["S1-4-423", 150, 180],
@@ -381,7 +367,6 @@ describe("toTrackedStopIssues", () => {
   ]);
   const hyehwaWeekday = (up: TimetableTrain[], stations = ["S1-4-416", "S1-4-417", "S1-4-418", "S1-4-419", "S1-4-420", "S1-4-421", "S1-4-422", "S1-4-423", "S1-4-424"]): Timetable =>
     table({ source: { kind: "seoul-station", ref: "test", revision: "2026-10-01" }, operator: "S1", line: "4", stations, trains: [...up, DOWN] });
-  // WHY: the run from S1-4-418 to S1-4-419 lasts `gapSec`, every other run 90 to 100 s, and the train is in view 400 s plus the gap.
   const withRunOf = (gapSec: number): TimetableTrain =>
     train("4001", "up", [
       ["S1-4-416", 0, 30],
@@ -390,7 +375,6 @@ describe("toTrackedStopIssues", () => {
       ["S1-4-419", 270 + gapSec, 300 + gapSec],
       ["S1-4-420", 400 + gapSec, 430 + gapSec],
     ]);
-  // WHY: a train that starts at S1-4-418 and reaches S1-4-420 `viewSec` after its first arrival.
   const inViewFor = (viewSec: number): TimetableTrain =>
     train("4002", "up", [
       ["S1-4-418", 1000, 1030],
@@ -573,7 +557,6 @@ describe("toServiceWindowIssues", () => {
 
   it("ignores a table of another operator that holds a stop at the platform's station", () => {
     // Arrange
-    // WHY: the stop matches the platform's id, so only the table-key match keeps this table off the platform.
     const korailLine4 = table({
       operator: "KR",
       line: "4",

@@ -1,21 +1,4 @@
-/**
- * SubwaySeoulPoller registers `subway-seoul` every 10 s and `subway-trainmap`
- * every 15 s with SUBWAY on, and nothing with it off. Its ticks run the real
- * `seoul` provider over scripted clients (the fakes in
- * __tests__/helpers/fakes/subway/) into the real tracker over
- * FakeSubwayRepository, at a scripted Clock. What it guards: no upstream call
- * outside the service window (03:00 KST; 05:00 to 01:10 after a weekday, to
- * 00:30 after a Saturday); a source's daily ceiling rejects its ticks, calling
- * nothing, until 00:00 KST; a failing source rejects its own ticks only;
- * and within one tick, what answered reaches the tracker before the tick
- * rejects with the failure, so a failing line loses no other line's trains.
- * Each ceiling is about twice a weekday's calls as the registry derives them
- * (ADR 0017, D3), so a station that outgrows one fails here. Over the
- * 2026-10-25 captures of Sadang, Geumjeong and Jongno 5-ga (ADR 0022 D4), one
- * API tick serves every line there: trains standing at the platform, a
- * countdown live where the operator publishes one, and Geumjeong's Korail
- * sections estimated.
- */
+/** ADR 0017 D3; ADR 0022 D4. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -53,15 +36,11 @@ const subway = config.subway as { enabled: boolean; apiDailyCap: number; trainMa
 
 type Tick = () => Promise<unknown>;
 
-// WHY: the train map is one page for every line (line=0); the line 1 and line 4 captures joined stand for it.
 const ALL_LINES = "0";
 const LINES_1_AND_4_PAGE = `${page("trainmap-line1.html")}${page("trainmap-line4.html")}`;
 const BROKEN_LINE_4 = '<div class="4line_metro"><div class="T0421_Q_9_v2 tip" title="4050열차  동대문 도착 진접행"></div></div>';
-// WHY: one position call per registered line and one arrival call per registered station, however many the registry holds.
 const API_CALLS_PER_TICK = SUBWAY_LINES.length + SUBWAY_STATIONS.length;
-// WHY: 05:00 to 01:10 KST, the weekday window the service-window tests below pin; a sibling's constants are not importable.
 const WEEKDAY_WINDOW_SEC = (20 * 60 + 10) * 60;
-// WHY: the intervals the registration test pins (10 s and 15 s); a crawl is one request (line=0).
 const WEEKDAY_API_CALLS = API_CALLS_PER_TICK * (WEEKDAY_WINDOW_SEC / 10);
 const WEEKDAY_CRAWLS = WEEKDAY_WINDOW_SEC / 15;
 
@@ -93,7 +72,6 @@ function setup(startIso: string, topology = storedSubwayTopologyRepository()) {
   return { registerPoller, apiClient, trainmapClient, tracking, tickAt };
 }
 
-// The API key is a read-only getter (ADR 0012, D4); the tests change only these.
 const restore = { enabled: subway.enabled, apiDailyCap: subway.apiDailyCap, trainMapDailyCap: subway.trainMapDailyCap };
 afterEach(() => {
   Object.assign(subway, restore);
@@ -292,7 +270,6 @@ describe("SubwaySeoulPoller tracks what answered before it reports a failure", (
 
   it("tracks both lines' API events and still rejects the tick when 혜화's arrivals call fails", async () => {
     // Arrange
-    // At the line 4 fixture's capture time, so its rows are not too far ahead to track.
     const { apiClient, tracking, tickAt } = setup("2026-10-16T13:28:00Z");
     const failure = new Error("realtimeStationArrival: HTTP 500");
     apiClient.arrivals.set("혜화", failure);

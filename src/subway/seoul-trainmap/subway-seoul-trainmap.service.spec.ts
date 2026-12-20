@@ -1,17 +1,3 @@
-/**
- * SubwaySeoulTrainmapService over a scripted client (the typed fake in
- * __tests__/helpers/fakes/subway/). What it guards: one request per crawl, the
- * page of every line (`line=0`), each line's blocks then read on their own:
- * its trains mapped through the platform table it is given and stamped with
- * the crawl time it is given, and a line whose blocks do not parse a failure
- * of that line alone, beside the others' events; a request that fails rejects
- * the crawl, so the caller's poller reports failing. A line with no train is
- * no failure until it has had none for over MAX_EMPTY_LINE_MS of crawls at
- * most MAX_EMPTY_CRAWL_GAP_MS apart: each morning a line has no train for a
- * while after the service window opens (line 4 at 05:16 KST on 2026-10-17),
- * and the overnight closure is no crawl. Parsing is
- * subway-seoul-trainmap.mapper.spec.ts's.
- */
 import fs from "fs";
 import path from "path";
 import { FakeSubwaySeoulTrainmapClient } from "../../../__tests__/helpers/fakes/subway/subway-seoul-trainmap.client.fake";

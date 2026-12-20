@@ -1,11 +1,3 @@
-/**
- * SubwayStateService over FakeSubwayRepository, handed each tick's arrivals documents as the tracker hands them.
- * What it guards: a quiet tick
- * rewrites no platform whose trains are unchanged since its last write, a platform unchanged for
- * 60 s is rewritten with the tick's `generatedAt`, only the platforms that changed are
- * written, a new process writes every platform on its first tick, and a failed write is remembered as unwritten,
- * so the next tick writes it again. The documents are hand-written in the shape the tracker writes.
- */
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { FakeSubwayRepository } from "../../../__tests__/helpers/fakes/subway/subway.repository.fake";
 import type { StoredTrainArrival, SubwayArrivalsDoc } from "../subway.document";
@@ -56,7 +48,7 @@ describe("SubwayStateService.writeArrivals", () => {
     expect(repository.replaces).toBe(1);
   });
 
-  it("Freshness kept: trains unchanged for 60 s are rewritten with the tick's generatedAt", async () => {
+  it("Freshness kept: trains unchanged for 60 s are rewritten with the tick's generatedAt, so the arrivals route never serves them as stale while the tracker runs", async () => {
     // Arrange
     const { repository, service } = setup();
     await service.writeArrivals(tick("21:03:10"));
@@ -108,7 +100,7 @@ describe("SubwayStateService.writeArrivals", () => {
     expect([generatedAtOf(repository, JEONGJA_SHINBUNDANG), generatedAtOf(repository, JEONGJA_SUIN_BUNDANG)]).toEqual([at("21:03:20"), at("21:03:20")]);
   });
 
-  it("rejects with a failed write and writes those platforms again on the next tick", async () => {
+  it("rejects with a failed write and writes those platforms again on the next tick, as a document is remembered only once its write resolved", async () => {
     // Arrange
     const { repository, service } = setup();
     await service.writeArrivals(tick("21:03:10"));

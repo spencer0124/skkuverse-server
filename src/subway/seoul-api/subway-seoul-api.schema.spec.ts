@@ -1,14 +1,3 @@
-/**
- * The schemas SubwaySeoulApiClient reads the Seoul real-time subway API
- * through, checked against the 2026-10-09 and 2026-10-16 captures
- * (__tests__/nest/subway/fixtures/, see each file's `_about`). What it
- * guards: every captured body and row passes; a body or row missing any field
- * of its shape fails at that field's path; the bare status body of a failure
- * passes as a status; a train number is one to four digits (the Shinbundang
- * line numbers its trainsets from 1), an arrival row names its line by `subwayId`, every row its station by a ten-digit `statnId`, `trainSttus` is 0 to 3
- * and `recptnDt` a KST date and time. How the client turns a failed parse into
- * an error is subway-seoul-api.client.spec.ts's.
- */
 import fs from "fs";
 import path from "path";
 import { seoulApiStatus, seoulArrivalBody, seoulArrivalRow, seoulPositionBody, seoulPositionRow } from "./subway-seoul-api.schema";

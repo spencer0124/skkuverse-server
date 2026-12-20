@@ -1,8 +1,3 @@
-/**
- * accuracyQuery: the accuracy report's range is two KST service dates,
- * `YYYY-MM-DD`, both included, `from` not after `to`; anything else is refused
- * with an issue naming the field.
- */
 import { accuracyQuery } from "./subway-history.schema";
 
 const RANGE = { from: "2026-10-10", to: "2026-10-16" };

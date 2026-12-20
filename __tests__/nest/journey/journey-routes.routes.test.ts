@@ -1,17 +1,4 @@
-/**
- * Integration over JourneyRoutesController (GET /journey/routes) through the production pipeline (buildTestApp), with
- * revision 1 of `journey-routes` (the two 인자셔틀 options between 인사캠 정문 and 자과캠 정문): 200 with
- * `private, max-age=15`, `meta.serverNow` and both routes in data order, each option a walk to the boarding stop, the
- * 인자셔틀 ride and a walk to 정문, with places named in the request language and each tapped open on the map at it; the ride's board call equals the stop
- * page's call for the same run at 학생회관 버스 주차장, and its alight call the stop page's at N센터 앞 (ADR 0022, D1);
- * after Friday's last run the option is not running, ended, with Monday's first departure as its next service; and the
- * dataset never read answers 503 JOURNEY_ROUTES_UNAVAILABLE with no Cache-Control. The ride lists its next runs from
- * now as `upcoming` and no stop between its two (2026-10-26).
- *
- * Every store is in memory: the registry and route lines production stored (helpers/bus/), revision 1 of `bus-stops`,
- * the stored subway station coords, the two gates as buildings, a timetable and an estimate seeded per test. The
- * pollers never start (ROLE=api) and the clock is fixed, so each test boots its own app.
- */
+/** ADR 0022 D1. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingModule } from "../../../src/building/building.module";
@@ -86,9 +73,7 @@ import { FakeBusScheduleRepository } from "../../helpers/fakes/bus/bus-schedule.
 import { FakeJourneyRepository } from "../../helpers/fakes/journey/journey.repository.fake";
 import { storedStationCoordsRepository } from "../../helpers/subway/station-coords";
 
-// WHY: Tuesday 2026-10-20 14:10 KST, with the afternoon 인자셔틀 runs ahead.
 const AT_14_10_KST = new Date("2026-10-20T05:10:00.000Z");
-// WHY: 20:00 KST on Friday 2026-10-23, after the week's last run.
 const AT_FRIDAY_20_00_KST = new Date("2026-10-23T11:00:00.000Z");
 
 const run = (index: number, time: string, routeType = "regular") => ({ index, time, routeType, busCount: 1, notes: null, stopTimes: [time, null] });
@@ -101,7 +86,6 @@ void journeyAbout;
 const gate = (id: number, campus: "hssc" | "nsc", lng: number, lat: number) =>
   storedBuilding({ _id: id, buildNo: null, campus, type: "facility", name: { ko: "정문", en: "Main Gate" }, location: { type: "Point", coordinates: [lng, lat] } });
 
-/** A live estimate of a campus-inja regular run on 2026-10-20, fetched five minutes before 14:10 KST. */
 function liveEstimate(time: string, offsetsSec: number[]): ShuttleEtaDoc {
   return {
     _id: `campus-inja|regular|2026-10-20|${time}|live`,
@@ -179,7 +163,6 @@ type Route = { id: string; options: Option[] } & Record<string, any>;
 const withoutLang = ({ lang: _lang, ...meta }: { lang?: string }) => meta;
 const rideOf = (route: Route): Leg => route.options[0]!.legs.find((leg) => leg.kind === "ride")!;
 
-/** The stop page's timetabled call of `runId`, without the run's departure the page serves beside it. */
 async function stopPageCall(server: import("http").Server, stopId: string, runId: string): Promise<Call | undefined> {
   const page = await request(server).get(`/bus/stops/${stopId}/arrivals`);
   const arrivals = (page.body.data.routes as Array<{ kind: string; arrivals: Array<Call & { runDepartureAt: string }> }>).flatMap((entry) => (entry.kind === "timetable" ? entry.arrivals : []));
@@ -304,8 +287,6 @@ describe("GET /journey/routes", () => {
     expectWire(journeyRoutes, res.body.data);
   });
 
-  // WHY: the service day starts at 03:00 KST, so before it the night after the last run reads 운행종료 (ended), and
-  // from it the morning before the 08:00 first run, more than the plan's three hours away, reads not started.
   it.each([
     ["02:30, before the service day starts", "2026-10-20T02:30:00+09:00", "ended"],
     ["04:00, inside the service day", "2026-10-20T04:00:00+09:00", "notStarted"],

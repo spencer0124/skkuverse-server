@@ -1,9 +1,3 @@
-/**
- * The push check a schema cannot hold: the stored coords name exactly the
- * stations the checked-out code serves. A station the code serves without
- * coords, and coords for a station it does not serve, are each named at
- * `stations.<slug>`, missing ones in the code's order first.
- */
 import { stationCoordsFixture } from "../../../__tests__/helpers/subway/station-coords";
 import { SUBWAY_STATIONS } from "../subway.constants";
 import { toStationCoordsIssues } from "./subway-station-coords.rules";

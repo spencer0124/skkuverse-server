@@ -1,32 +1,3 @@
-/**
- * Integration over JourneyRoutesController (GET /journey/routes) and BusLiveGroupController (GET /bus/live/:groupId)
- * through the production pipeline (buildTestApp), with revision 3 of `journey-routes` (the 종로 08 and 7800 options
- * each way) and the TOPIS rows of 2026-10-25 (fixtures/topis-arrivals-service-hours.json) stored in bus_cache as the
- * poller writes them, moved to Tuesday 2026-10-20 so the trimmed weekday subway tables run (every date moved, every
- * time of day kept), beside the trimmed `subway-timetables`, the stored registry with 7800's and the four 7800 stops
- * `bus-stops` aliases:
- *
- * - a 종로 08 ride boards the predicted vehicle at 명륜시장.성대후문 (100900046), its board call equal to the one
- *   `/bus/live/jongro08` serves there for the same vehicle, and a 7800 ride boards at 사당역9번출구 (119000302) with
- *   the call `/bus/live/gyeonggi7800` serves at sadang-exit9 for the same vehicle; each clock is set before TOPIS made
- *   its rows so the predicted bus is still catchable after the walk, since the door reads TOPIS's predicted instants
- *   and never the clock;
- * - a ride past both predicted vehicles names no vehicle and boards half the stored headway after the rider is ready,
- *   as an estimate, and a vehicle GBIS reports with no seat left is skipped for it; the 1호선 board after such a ride
- *   warns `connectionAtRisk` when the rider has less time at 종로5가 than that arrival's uncertainty;
- * - rows a poller older than the stored headway wrote serve with no extrapolation;
- * - past the pole's last run, or once TOPIS says 운행종료 there, the option is not running, ended, with the next
- *   day's first run from the stored firstTm; before the first run, past the plan's window, with today's, and inside
- *   it the ride boards that first run at TOPIS's published time; overnight, with no rows stored, the next first run
- *   comes from the hours the poller kept on the route;
- * - an option whose first ride is a subway line after its last train, or whose TOPIS ride after 4호선 has ended, names
- *   its next service too;
- * - a ride's `upcoming` lists the next buses at its board pole from now, with no catch margin and a full bus skipped,
- *   their vehicles joining the ride's; its `stops` are the poles between its two in travel order, 7800's `(미정차)`
- *   stations left out and 종로 08's taken around its turnaround, and a subway ride's the stations its train calls at (2026-10-26).
- *
- * Every store is in memory; the pollers never start (ROLE=api), and each clock instant boots its own app.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingModule } from "../../../src/building/building.module";
@@ -215,7 +186,6 @@ async function optionOf(server: import("http").Server, routeId: string, optionId
   return route.options.find((option) => option.id === optionId)!;
 }
 
-/** The live route's call for `vehicleId` at the station `stopId` names, as `/bus/live/:groupId` serves it. */
 async function liveCall(server: import("http").Server, groupId: string, stopId: string, vehicleId: string): Promise<Call | undefined> {
   const res = await request(server).get(`/bus/live/${groupId}`);
   expect(res.status).toBe(200);
@@ -256,7 +226,6 @@ describe("GET /journey/routes with the TOPIS options", () => {
     expect(bus7800!.from).toMatchObject({ kind: "bus_stop", id: "sadang-exit9" });
     expect(bus7800!.board).toMatchObject({ vehicleId: "200010898", expectedArrivalAt: "2026-10-20T19:15:50+09:00" });
     expect(await liveCall(server, "gyeonggi7800", "sadang-exit9", "200010898")).toEqual(bus7800!.board);
-    // WHY: the vehicles also hold the earlier bus `upcoming` names at 사당 (2026-10-26 upcoming calls).
     expect(bus7800!.vehicles).toEqual([
       { id: "200010898", occupancy: null, seatsLeft: null, isLowFloor: false },
       { id: "200011607", occupancy: null, seatsLeft: null, isLowFloor: false },
@@ -287,10 +256,8 @@ describe("GET /journey/routes with the TOPIS options", () => {
 
     // Assert
     const [jongro] = ridesOf(option);
-    // Ready at 19:14:55, the walk and the margin from 19:07:55; the walk is then timed back from the boarding.
     expect([option.leaveAt, option.legs[0]!.endAt]).toEqual(["2026-10-20T19:12:25+09:00", "2026-10-20T19:18:25+09:00"]);
     expect(jongro!.board).toMatchObject({ status: "unknown", vehicleId: null, runId: null, basis: "estimate", expectedArrivalAt: "2026-10-20T19:19:25+09:00" });
-    // WHY: the board names no vehicle; the one listed is the bus `upcoming` names, which the rider cannot reach (2026-10-26 upcoming calls).
     expect([jongro!.basis, jongro!.vehicles.map((vehicle: { id: string }) => vehicle.id)]).toEqual(["estimate", ["100000074"]]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 
@@ -303,7 +270,6 @@ describe("GET /journey/routes with the TOPIS options", () => {
 
     // Assert
     const [jongro, line1] = ridesOf(option);
-    // WHY: 335 s at the platform is under the 종로 08 arrival's uncertainty, 150 s plus half its 9-minute headway (420 s).
     expect([jongro!.board.basis, jongro!.board.vehicleId, line1!.waitSec]).toEqual(["estimate", null, 335]);
     expect(option.warnings).toEqual([{ code: "connectionAtRisk", message: "종로5가역에서 갈아탈 차를 놓칠 수 있어요" }]);
   }, COLD_APP_TEST_TIMEOUT_MS);
@@ -345,7 +311,6 @@ describe("GET /journey/routes with the TOPIS options", () => {
   }, COLD_APP_TEST_TIMEOUT_MS);
 
   describe("Overnight: TOPIS answers no rows, so bus_cache holds none for 종로 08", () => {
-    // WHY: the hours the poller kept on the route from the previous service day's rows, dated as TOPIS dated them.
     const keptHours = (): StationServiceHours[] =>
       serviceHoursDocs("jongro08", "2026-10-19").flatMap(({ sequence, firstTm, lastTm }) => (firstTm && lastTm ? [{ sequence: Number(sequence), firstTm, lastTm }] : []));
 
@@ -401,8 +366,6 @@ describe("GET /journey/routes with the TOPIS options", () => {
     }, COLD_APP_TEST_TIMEOUT_MS);
   });
 
-  // WHY: the owner's rule that every option can show 운행종료 and its next service, checked for the sources the TOPIS
-  // options ride beside the TOPIS pole itself (above): the subway timetable as a first ride, and a TOPIS ride after one.
   describe("No service, from every source a ride reads", () => {
     it.each([
       ["the 1호선 timetable, after its last train to 종로5가, before 03:00", "nsc-to-hssc", "line1-jongro08", at("01:30:00", "2026-10-21"), "ended", "2026-10-21T06:05:30+09:00"],
@@ -439,7 +402,6 @@ describe("GET /journey/routes: the stops a ride passes between its board and ali
       ["bus_stop", "200000160", "성균관대역", null],
     ]);
     expect(bus7800!.stops[0].place.coords).toEqual({ lat: 37.4486082327, lng: 126.994122992 });
-    // WHY: the 4호선 ride lists the stations its train calls at between 혜화 and 사당, each placed by subway-topology revision 3.
     expect(line4!.stops.map(({ place }: { place: Record<string, unknown> }) => [place.kind, place.name, place.action])).toEqual(
       ["동대문", "동대문역사문화공원", "충무로", "명동", "회현", "서울역", "숙대입구", "삼각지", "신용산", "이촌", "동작", "총신대입구(이수)"].map((name) => ["subway_station", name, null]),
     );

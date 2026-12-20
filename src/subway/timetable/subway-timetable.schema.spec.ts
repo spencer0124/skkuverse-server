@@ -1,12 +1,6 @@
-/**
- * The timetable shape: a stored part as scripts/subway-timetable/convert.py writes it passes, a copy missing any field
- * fails, and a train number that is not four digits or a negative time fails. The `subway-timetables` header as
- * npm run data stores it: its revision and its manifest, one part id per table key.
- */
 import { subwayTimetableFixtureFiles } from "../../../__tests__/helpers/subway/timetables";
 import { storedTimetableManifest, timetableFile } from "./subway-timetable.schema";
 
-// WHY: the KR-1-weekday part of revision 1, trimmed (fixtures/subway-timetables/ of __tests__/nest/subway).
 const STORED = subwayTimetableFixtureFiles().find(({ file }) => file === "KR-1-weekday.json")!.table as unknown as Record<string, unknown>;
 
 const TRAIN = {

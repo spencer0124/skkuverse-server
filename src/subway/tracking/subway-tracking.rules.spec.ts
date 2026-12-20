@@ -1,16 +1,4 @@
-/**
- * The per-train event history: train numbers as four digits, progress as an ordinal along the
- * train's direction, the newest of one response's duplicate rows, regressions, older rows and rows over
- * 5 minutes ahead dropped, the earlier time winning for the same progress (so a train-map row keeps the
- * crawl that first showed it), the 15-minute hold for a missing train, and direction from destination and
- * train number, never from the upstream's `updnLine`; a destination counts only when every train of the table
- * runs it in one direction, so line 2's Seongsu, named both ways, leaves the number to decide. An event at a station a train's timetable row does not
- * call at (an express passing it) counts as the train's departure from its last stop before that station, at
- * the latest at the event's time, so it never replaces an observed stop event; before the train's first stop,
- * and on its run into its stop at the served station, the event stays its progress, at the station it passes;
- * and a train seen at or past the served station is held 47 minutes, not 15. A served train's passed platforms are
- * the upstream ones within reach its row does not call at, after its first stop, nearest first (ADR 0022, D2).
- */
+/** ADR 0022 D2. */
 import type { TrainEvent } from "../subway.types";
 import type { LineRoutes } from "../timetable/subway-timetable.types";
 import {
@@ -333,7 +321,6 @@ describe("mergeObservations", () => {
     ["15 m 1 s", "20:56:01", false],
   ])("holds a train seen before 성균관대 and missing from every upstream for %s only within 15 minutes", (_label, kst, isKept) => {
     // Arrange
-    // WHY: an express runs 510 s from Geumjeong to Sungkyunkwan Univ., and no upstream reliably reports it between them.
     const departedUiwang = history({ latest: { platformId: UIWANG, state: "departed", at: at("20:41:00"), ordinal: 8 } });
     const histories = new Map([["0493", departedUiwang]]);
 
@@ -349,7 +336,6 @@ describe("mergeObservations at stations an express passes", () => {
   const BYEONGJEOM = "KR-1-P157";
   const SERYU = "KR-1-1715";
   const SUWON = "KR-1-P155";
-  // The stops of 1910, 1912 (up) and 1913 (down) among the stations of the KR-1-holiday table.
   const STOP_STATION_IDS_BY_TRAIN_NO = new Map([
     ["1910", [BYEONGJEOM, SUWON, SUNGKYUNKWAN]],
     ["1912", [BYEONGJEOM, SUWON, SUNGKYUNKWAN]],

@@ -1,16 +1,3 @@
-/**
- * The Seoul API's per-line decisions: an arrival row counts only
- * while its `recptnDt` lies from 180 s before the fetch to 30 s after it, which
- * keeps out the Shinbundang line's rows dated minutes ahead and the
- * Suin–Bundang line's frozen ones;
- * and a train number becomes the timetable's per the line's numbering:
- * `timetable` drops an operator letter before or after the digits and pads to
- * four, `trainset` passes the number through for run matching, and `circle`
- * (line 2) drops a branch train, by its first digit `1`, `5` or `9` or its
- * branch destination, and numbers a main-line train `2` plus its last three
- * digits, as the timetable and the train map do (`3361` is `2361`). A number
- * of five digits is refused.
- */
 import { isArrivalRowInWindow, toTimetableTrainNo } from "./subway-seoul-api.rules";
 
 const FETCHED_AT = new Date("2026-10-17T12:07:00Z");
@@ -67,7 +54,6 @@ describe("toTimetableTrainNo", () => {
     // Act & Assert
     expect(toTimetableTrainNo(raw, numbering)).toBeNull();
   });
-
 });
 
 describe("toTimetableTrainNo on a circle line", () => {

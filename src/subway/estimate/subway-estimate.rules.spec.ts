@@ -1,13 +1,3 @@
-/**
- * The arrival estimates. A train's delay is its latest event against its own timetable row
- * (approaching = scheduled arrival − 30 s), not used outside −120…+2,700 s, and at least how long it has stood
- * past its scheduled departure; its arrival at the served station is that station's scheduled arrival plus
- * the delay (`estimated`). An unobserved train borrows the delay of the nearest observed train ahead within
- * 30 minutes, or is served at its scheduled time (`scheduled`), as is a train seen with a delay out of range.
- * A sighting counts whatever its delay: a train seen at the station is at its observed arrival, and
- * one seen leaving it or past it is gone. A positive published countdown wins
- * (`recptnDt` + `barvlDt`, `live`), and a gap over 120 s to the timetable estimate is returned as a divergence.
- */
 import type { CountdownRow, SubwayDirection } from "../subway.types";
 import type { ScheduledTrain } from "../timetable/subway-timetable.types";
 import type { TrainHistory, TrainProgress } from "../tracking/subway-tracking.types";
@@ -21,7 +11,6 @@ const HWASEO = "KR-1-P154";
 const at = (kst: string): Date => new Date(`2026-10-16T${kst}+09:00`);
 const plusSec = (instant: Date, seconds: number): Date => new Date(instant.getTime() + seconds * 1000);
 
-/** A train calling at Uiwang, Sungkyunkwan Univ. and Hwaseo in its direction's order, 210 s apart, standing 30 s at each. */
 function train(trainNo: string, direction: SubwayDirection, sungkyunkwanArrival: string): ScheduledTrain {
   const arrival = at(sungkyunkwanArrival);
   const stop = (platformId: string, offsetSec: number) => ({
@@ -58,7 +47,6 @@ function input(overrides: Partial<EstimateInput>): EstimateInput {
 
 const historiesOf = (...histories: TrainHistory[]) => new Map(histories.map((h) => [h.trainNo, h]));
 
-/** Train 0493: Uiwang 21:00:30–21:01:00, Sungkyunkwan Univ. 21:04:00–21:04:30, Hwaseo 21:07:30–21:08:00. */
 const T0493 = train("0493", "down", "21:04:00");
 
 describe("toDelaySec", () => {
@@ -315,7 +303,6 @@ describe("toStationArrivals", () => {
   });
 });
 
-/** A train with its own stops, as `[platformId, arrival, departure]` in KST, for the trains observed on 2026-10-17. */
 function trainWithStops(trainNo: string, direction: SubwayDirection, stops: readonly [string, string | null, string][]): ScheduledTrain {
   const destination = direction === "down" ? "오이도" : "불암산";
   return {
@@ -329,21 +316,18 @@ function trainWithStops(trainNo: string, direction: SubwayDirection, stops: read
 
 const HYEHWA = "S1-4-420";
 
-/** Train 0645 on the 2026-10-17 holiday table: Uiwang 10:43:00–10:43:30, Sungkyunkwan Univ. 10:46:30–10:47:00, Hwaseo 10:49:30–10:50:00. */
 const T0645 = trainWithStops("0645", "down", [
   [UIWANG, "10:43:00", "10:43:30"],
   [SUNGKYUNKWAN, "10:46:30", "10:47:00"],
   [HWASEO, "10:49:30", "10:50:00"],
 ]);
 
-/** Train 0435 on the 2026-10-17 holiday table: Sungkyunkwan Univ. 10:58:00–10:58:30. */
 const T0435 = trainWithStops("0435", "down", [
   [UIWANG, "10:54:30", "10:55:00"],
   [SUNGKYUNKWAN, "10:58:00", "10:58:30"],
   [HWASEO, "11:01:00", "11:01:30"],
 ]);
 
-/** Train 4555 on the 2026-10-17 Saturday table, southbound through Hyehwa at 10:55:00–10:55:30. */
 const T4555 = trainWithStops("4555", "down", [
   ["S1-4-418", "10:51:00", "10:51:30"],
   ["S1-4-419", "10:53:00", "10:53:30"],
@@ -362,7 +346,6 @@ describe("toStationArrivals, for a train last seen at the served station", () =>
     );
 
     // Assert
-    // WHY: the API reported it at Hwaseo only at 10:49:09, and its departure never came; 10:47:21 + 90 s is 10:48:51.
     expect(listed).toEqual([[at("10:46:51")], [at("10:46:51")], [], []]);
   });
 
@@ -498,7 +481,6 @@ describe("toStationArrivals, with a countdown far from the timetable", () => {
 
 const secondsUntil = (later: Date, earlier: Date): number => (later.getTime() - earlier.getTime()) / 1000;
 
-/** Train 0431 on the 2026-10-17 holiday table, southbound ahead of express 1913. */
 const T0431 = trainWithStops("0431", "down", [
   ["KR-1-P151", "10:09:30", "10:10:00"],
   [UIWANG, "10:12:00", "10:12:30"],
@@ -507,13 +489,11 @@ const T0431 = trainWithStops("0431", "down", [
   ["KR-1-P155", "10:21:30", "10:22:00"],
 ]);
 
-/** Express 1913 on the 2026-10-17 holiday table: its first stop the tables cover is Sungkyunkwan Univ. */
 const T1913 = trainWithStops("1913", "down", [
   [SUNGKYUNKWAN, "10:25:00", "10:25:30"],
   ["KR-1-P155", "10:30:00", "10:30:30"],
 ]);
 
-/** Train 0641 on the 2026-10-17 holiday table, calling at Dangjeong and Uiwang just after 1913 passes them. */
 const T0641 = trainWithStops("0641", "down", [
   ["KR-1-P151", "10:22:30", "10:23:00"],
   [UIWANG, "10:25:00", "10:25:30"],
@@ -532,7 +512,6 @@ describe("toStationArrivals, for an express seen at stations it passes before it
     const { arrivals } = toStationArrivals(input({ trains: [T0431, T1913, T0641], histories, now: at("10:23:37") }));
 
     // Assert
-    // WHY: 0641 runs from Uiwang to Sungkyunkwan Univ. in 180 s, so 1913 is scheduled to pass Uiwang at 10:22:00; it arrived at 10:24:48.
     expect(arrivals.find((a) => a.trainNo === "1913")).toMatchObject({
       arrivalAt: at("10:26:21"),
       source: "estimated",
@@ -552,7 +531,6 @@ describe("toStationArrivals, for an express seen at stations it passes before it
     const { arrivals } = toStationArrivals(input({ trains: [T1913, T0641], histories, now: at(now) }));
 
     // Assert
-    // WHY: 0641's 120 s to Uiwang and 180 s on make 1913's pass of Dangjeong 10:20:00; its 30 s stand at Uiwang is not 1913's.
     expect(arrivals.find((a) => a.trainNo === "1913")?.arrivalAt).toEqual(at(arrival));
   });
 
@@ -624,7 +602,6 @@ describe("toStationArrivals, rejecting a published countdown", () => {
 
 const GEUMJEONG = "KR-1-P149";
 
-/** Express 1935 on the 2026-10-17 holiday table: Geumjeong 16:17:30–16:18:30, Sungkyunkwan Univ. 16:27:00–16:28:00, Suwon. */
 const T1935: ScheduledTrain = {
   ...trainWithStops("1935", "down", [
     [GEUMJEONG, "16:17:30", "16:18:30"],
@@ -635,7 +612,6 @@ const T1935: ScheduledTrain = {
   destination: "신창",
 };
 
-/** Express 1937, the next one: Geumjeong 16:50:30–16:51:30, Sungkyunkwan Univ. 17:00:00–17:01:00. */
 const T1937: ScheduledTrain = {
   ...trainWithStops("1937", "down", [
     [GEUMJEONG, "16:50:30", "16:51:30"],
@@ -645,20 +621,17 @@ const T1937: ScheduledTrain = {
   destination: "천안",
 };
 
-/** Local 0461, the train ahead of 1935: Uiwang 16:19:30–16:20:00, Sungkyunkwan Univ. 16:23:00–16:23:30, Hwaseo 16:26:00–16:26:30. */
 const T0461 = trainWithStops("0461", "down", [
   [UIWANG, "16:19:30", "16:20:00"],
   [SUNGKYUNKWAN, "16:23:00", "16:23:30"],
   [HWASEO, "16:26:00", "16:26:30"],
 ]);
 
-/** Local 0463, scheduled at Sungkyunkwan Univ. after 1935: Uiwang 16:35:00–16:35:30, Sungkyunkwan Univ. 16:38:30–16:39:00. */
 const T0463 = trainWithStops("0463", "down", [
   [UIWANG, "16:35:00", "16:35:30"],
   [SUNGKYUNKWAN, "16:38:30", "16:39:00"],
 ]);
 
-/** 0461 left Hwaseo 60 s late, so it lends 1935 a delay of 60 s. */
 const H0461 = history("0461", { platformId: HWASEO, state: "departed", at: at("16:27:30") });
 
 const listed1935 = (overrides: Partial<EstimateInput>): TrainArrival | undefined =>
@@ -667,8 +640,6 @@ const listed1935 = (overrides: Partial<EstimateInput>): TrainArrival | undefined
   );
 
 describe("toStationArrivals, for a tracked train not seen yet", () => {
-  // 2026-10-17: no source reported express 1935 before it approached Sungkyunkwan Univ. at 16:38:53, 12.5 min late; it had
-  // been dropped at 16:29, its scheduled departure plus 0461's 60 s, and its estimates were 633 to 766 s early.
   it.each([
     ["16:20:00", "16:28:00"],
     ["16:29:00", "16:28:00"],
@@ -761,7 +732,6 @@ describe("toStationArrivals, for a tracked train seen at or past the station", (
 const JAMSIL = "S1-2-216";
 const GANGNAM = "S1-2-222";
 
-/** A line 2 inner-circle train on the 2026-10-18 holiday table, from Guui to Gangnam, as `[platformId, arrival, departure]` in KST. */
 function innerCircleTrain(trainNo: string, stops: readonly [string, string, string][]): ScheduledTrain {
   return { ...trainWithStops(trainNo, "up", stops), destination: "내선순환" };
 }
@@ -810,16 +780,12 @@ const innerCircleHistory = (trainNo: string, latest: Omit<TrainProgress, "ordina
   destination: "내선순환",
 });
 
-/** 2130 left Jamsil at 10:28:15, 435 s late, so it lends 2132 and 2134 a delay of 435 s. */
 const H2130 = innerCircleHistory("2130", { platformId: JAMSIL, state: "departed", at: at("10:28:15") });
 
 const innerCircleArrivals = (platformId: string, histories: Map<string, TrainHistory>, now: string): TrainArrival[] =>
   toStationArrivals(input({ platformId, direction: "up", trains: [T2130, T2132, T2134], histories, isTracked: true, now: at(now) })).arrivals;
 
 describe("toStationArrivals, for a train seen with a delay out of range", () => {
-  // 2026-10-18: 2132 arrived at Jamsil at 10:21:18 and left at 10:22:49, 222 s early; with its sighting dropped as a likely
-  // number mismatch it borrowed 2130's delay, stayed listed at Jamsil (10:32:15 at 10:30) and was served at Gangnam at
-  // 10:44:45 while it arrived there at 10:34:40.
   it("leaves out 2132 at 잠실 at 10:30, seen leaving it at 10:22:49, 191 s before its scheduled departure", () => {
     // Arrange
     const histories = historiesOf(H2130, innerCircleHistory("2132", { platformId: JAMSIL, state: "departed", at: at("10:22:49") }));
@@ -955,19 +921,16 @@ describe("toStationArrivals, from the timetable alone", () => {
 
 const BEFORE_HYEHWA = "S1-4-419";
 
-/** 4509, the first down train through Hyehwa on the 2026-10-18 weekday table: Hyehwa 05:35:00–05:35:30, from the station before. */
 const T4509 = trainWithStops("4509", "down", [
   [BEFORE_HYEHWA, null, "05:33:30"],
   [HYEHWA, "05:35:00", "05:35:30"],
 ]);
 
-/** 4511, the next down train: Hyehwa 05:49:00–05:49:30. */
 const T4511 = trainWithStops("4511", "down", [
   [BEFORE_HYEHWA, null, "05:47:30"],
   [HYEHWA, "05:49:00", "05:49:30"],
 ]);
 
-/** 4004, an up train through Hyehwa at 05:30, earlier than every down train. */
 const T4004 = trainWithStops("4004", "up", [
   ["S1-4-421", null, "05:28:30"],
   [HYEHWA, "05:30:00", "05:30:30"],

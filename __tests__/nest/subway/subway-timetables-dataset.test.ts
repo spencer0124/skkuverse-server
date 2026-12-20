@@ -1,19 +1,4 @@
-/**
- * The subway timetables' round trip between their one writer and the store,
- * over a real `mongod` (ADR 0013, D1, D3 and D6): what `npm run data` checks with the
- * catalog's `subway-timetables` entry and stores through
- * scripts/lib/datasets/parts.js is one header, whose manifest names one part
- * per table key, and one `dataset_parts` document per table, each read back
- * equal to the table pushed. SubwayTimetableRepository reads that header at
- * its revision and each table by its part id as the server's schema parses
- * it; a part the schema refuses, or a header or part not stored, reads as
- * `null`, so nothing is served from it.
- *
- * The writer is the tool's own catalog, checks and parts modules, not a copy
- * of their document shapes, so a change to how the tool stores a parted
- * dataset that the reader does not follow fails here. The repository comes
- * from a Nest testing module, as the app builds it.
- */
+/** ADR 0013 D1, D3, D6. */
 import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
@@ -22,7 +7,6 @@ import type { Timetable } from "../../../src/subway/timetable/subway-timetable.t
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
 const { checkParts } = require("../../../scripts/lib/datasets/checks");
 const parts = require("../../../scripts/lib/datasets/parts");
@@ -38,8 +22,6 @@ const SRC = path.join(__dirname, "../../../src");
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const AUTHOR = "alice@example.com";
 const DATASET = "subway-timetables";
-// EVIDENCE: storing all 18 tables (one upsert each) and reading them back through the part schema takes about 1 s
-// alone, the tool's and the repository's own work, and ran past Jest's 5 s default under an 8-worker run.
 const ROUND_TRIP_TIMEOUT_MS = 20_000;
 
 let mongod: TestMongod;
@@ -48,7 +30,6 @@ let content: MongoDb;
 let repository: SubwayTimetableRepository;
 let checkedTables: CheckedPart[];
 
-/** The fixture's tables as the push checks them: parsed, keyed and summarized by the catalog entry. */
 function checkFixture(): CheckedPart[] {
   const catalog = loadCatalog((relativePath: string) => require(path.join(SRC, relativePath)));
   const files = subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
@@ -57,8 +38,6 @@ function checkFixture(): CheckedPart[] {
   return checked.parts;
 }
 
-// EVIDENCE: checking the 18 tables took 230-330 ms of each test, and under an 8-worker run three of these tests
-// reached the 5 s timeout; so the checks run once and each test gets its own copy to change.
 function checkedFixture(): CheckedPart[] {
   return structuredClone(checkedTables);
 }

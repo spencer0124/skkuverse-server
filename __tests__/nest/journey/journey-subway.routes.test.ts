@@ -1,21 +1,4 @@
-/**
- * Integration over JourneyRoutesController (GET /journey/routes) and SubwayArrivalsController
- * (GET /subway/stations/:stationId/arrivals) through the production pipeline (buildTestApp), with revision 2 of
- * `journey-routes` (the 인자셔틀 options plus 4호선 → 금정 → 1호선 each way) and the trimmed `subway-timetables`
- * fixture of revision 1, no subway state stored, so every board serves its timetable trains: on a Tuesday morning the
- * subway option walks to 혜화, rides line 4 to 금정, transfers, rides line 1 to 성균관대 and walks to 정문, each ride
- * on the first train catchable a catch margin after the legs before it, and ending at its train's arrival; and each ride's board and alight calls equal the
- * calls the station boards serve for the same run at both platforms, read when each board lists that train (ADR 0022,
- * D1 and D2). With 혜화's line 4 platform tracked live, the first ride boards the late train by the very call
- * `/subway/stations/hyehwa/arrivals` serves for its run, at its expected arrival, carries its delay to 금정 as an
- * estimate, and lists the next two trains of the ride from the timetable as later calls (ADR 0022 PR (h)). The line 1
- * ride after the transfer lists the next two trains at 금정 from now as `upcoming`, before the one it boards (2026-10-26).
- * Each ride's `stops` are the stations its own train calls at between its two platforms: the 4호선 ride's through 사당
- * (tappable, a served station) and the 과천선, the 1호선 express's only 의왕 (2026-10-26).
- *
- * Every store is in memory, as in journey-routes.routes.test.ts; the pollers never start (ROLE=api), and each clock
- * instant boots its own app.
- */
+/** ADR 0022. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BuildingModule } from "../../../src/building/building.module";
@@ -91,7 +74,6 @@ import { storedStationCoordsRepository } from "../../helpers/subway/station-coor
 import { storedSubwayTimetableRepository } from "../../helpers/subway/timetables";
 import { storedSubwayTopologyRepository } from "../../helpers/subway/topology";
 
-// WHY: Tuesday 2026-10-20 07:40 KST, inside the trimmed fixture's weekday morning on both lines.
 const AT_07_40_KST = new Date("2026-10-19T22:40:00.000Z");
 const MINUTE_MS = 60_000;
 
@@ -162,7 +144,6 @@ async function subwayOption(server: import("http").Server, routeId: string, opti
   return route.options.find((option) => option.id === optionId)!;
 }
 
-/** The station board's call for `runId` at `platformId`, read a minute before `call`'s time there, without its train number. */
 async function stationBoardCall(stationId: string, platformId: string, call: Call): Promise<Call | undefined> {
   const at = new Date(Date.parse(call.scheduledDepartureAt ?? call.scheduledArrivalAt ?? "") - MINUTE_MS);
   const res = await request(await boot(at)).get(`/subway/stations/${stationId}/arrivals`);
@@ -252,7 +233,6 @@ describe("GET /journey/routes with the subway options", () => {
 });
 
 describe("GET /journey/routes with 혜화's line 4 platform tracked live", () => {
-  // WHY: train 4305 is due at 혜화 at 07:53:00 and leaves at 07:53:30; the tracker has it two minutes late, two stops out.
   const LATE_4305 = {
     ...{ trainNo: "4305", destination: "안산", express: false, arrivalAt: new Date("2026-10-20T07:55:00+09:00"), source: "live" as const, isFirstTrain: false },
     ...{ position: { stationId: "S1-4-418", state: "departed" as const }, isLastRun: false },

@@ -1,7 +1,3 @@
-/**
- * The countdown memory across ticks: each tick's rows count from the first publication of their countdown, as
- * the previous ticks saw it, spent or not; the estimate decides whether a train counts it.
- */
 import type { CountdownRow } from "../subway.types";
 import { SubwayCountdownService } from "./subway-countdown.service";
 

@@ -1,15 +1,4 @@
-/**
- * SubwayTopologyService, the door to the stored `subway-topology` dataset (ADR 0013, D6),
- * read over an in-memory store and a fixed clock. `current()` answers one revision with its registry: the code-held
- * network joined to the stored directions and neighbors, built once per revision, cached for DATASET_CACHE_TTL_MS so
- * a push is served within a minute and kept through a failed reload for DATASET_STALE_WINDOW_MS. An entry for a
- * platform the code does not serve is ignored, and a served platform the revision lacks is left out; each is logged
- * at error once per revision, as is a previous or next stop the registry has no name for, which the route serves as
- * null. With no good value, `current()` throws the 503 SubwayTopologyUnavailableError, and `findCurrent()`, for a
- * reader that serves without the topology, answers null; a fault in the code still throws.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
+/** ADR 0013 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeSubwayTopologyRepository } from "../../../__tests__/helpers/fakes/subway/subway-topology.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -31,7 +20,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeSubwayTopologyRepository();
   const topology = new SubwayTopologyService(asReal<SubwayTopologyRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);

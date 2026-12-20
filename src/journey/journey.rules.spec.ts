@@ -1,11 +1,4 @@
-/**
- * What the journey dataset decides whatever its places resolve to (ADR 0022, D4 and D5): a place ref read apart into
- * its kind and the catalog's id, a leg's two ends, every cited place with its role, the cited stops as bus-stops
- * references, and the push issues of ids used twice, legs that do not chain from the route's from to its to, a ride on
- * no line, a timetabled ride whose stops no sequence boards and alights in that order, a subway ride the stored
- * timetables refuse, asked of the catalog by line and platforms, and a TOPIS ride the stored registry refuses, asked
- * by route and stop ids; each a warning when its source is not stored.
- */
+/** ADR 0022 D4, D5. */
 import { journeyRoutesFixture } from "../../__tests__/helpers/journey/journey-routes";
 import revision2 from "../../__tests__/nest/journey/fixtures/journey-routes-revision-2.dataset.json";
 import revision3 from "../../__tests__/nest/journey/fixtures/journey-routes-revision-3.dataset.json";

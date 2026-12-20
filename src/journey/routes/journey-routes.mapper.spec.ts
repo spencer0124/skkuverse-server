@@ -1,13 +1,4 @@
-/**
- * How a planned route is served (ADR 0022, D5): a walk with its label, icon, minutes as seconds, distance and path (null
- * without one), a transfer between two platforms of one station, a ride with its line's name, icon and color, its
- * board, alight, later and upcoming calls as served calls, the stops it passes each as a place (null when unknown), its basis the weaker of its calls, its end the alight call's arrival
- * before its departure (ADR 0022, D5, amended 2026-10-25), its start the board call's board time (a late train's
- * expected arrival) and its duration between them; an
- * option not running with no legs and its next service at +09:00; each warning by its code and a message in the request
- * language naming the board place of the ride it warns of; options in the planner's order; a leg's places by
- * ref and platform. Places a running option cites are resolved before; one that is not throws.
- */
+/** ADR 0022 D5. */
 import type { Place } from "../../shared/place.wire";
 import type { StopCall } from "../../shared/call.types";
 import type { JourneyLine, JourneyRoute, RideLeg, TransferLeg, WalkLeg } from "../journey.document";

@@ -1,15 +1,4 @@
-/**
- * GET /subway/stations through the real controller, the station list service,
- * SubwayStationsService and SubwayStationCoordsService, with the stored
- * `subway-station-coords` revision 1 in FakeSubwayStationCoordsRepository,
- * FakeSubwayRepository and a fixed Clock. What it guards: one request lists
- * every served station in SUBWAY_STATIONS order, each with its slug, its title
- * and its lines' display data in the request language, its campus and its
- * camera point, as the wire publishes it; the body follows Accept-Language, so it is
- * `private, max-age=300` with `meta.lang`; the general rate-limit class counts it, once; and
- * coords the server lacks, for one station or for all because the dataset was
- * never read, are served as null in a 200, never a 503 (ADR 0013 D6).
- */
+/** ADR 0013 D6. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";

@@ -1,22 +1,3 @@
-/**
- * SubwayHistoryService listening to the real tracker (over FakeSubwayRepository,
- * the real timetable door on FakeCalendarService and the trimmed fixture of revision 1
- * of the timetables, the real estimate door), writing to FakeSubwayHistoryRepository, at
- * a scripted Clock, fed one upstream's observations per tick as the pollers
- * feed the tracker. What it guards: a record is written at the tick a train's served lead time first
- * falls to or below a horizon, with the prediction served then; a train first
- * seen 2 minutes out gets only its 1-minute record; an observed arrival
- * resolves the train's records at the station made before the tick that first
- * saw it, each with its own error, never the record made from it (F6), an
- * arrived row replacing an approaching row's resolution, and a horizon crossed
- * once the train is seen arrived gets no record; a record 30 minutes past its
- * predicted arrival with no arrival seen is marked unresolved at the next
- * minute's sweep; each source's first report of a train's state at a served
- * platform is one event, and an event at a stop the tracker only observes
- * (upstream, watched or next) is none;
- * and a failing history write leaves the served arrivals
- * written and the tick resolved, logged at most once every 10 minutes.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -357,7 +338,7 @@ describe("Train events recorded at served platforms only", () => {
     ]);
   });
 
-  it("writes no event at another station's platform of the same line, which 잠실's tick also carries", async () => {
+  it("writes no event at another station's platform of the same line, which 잠실's tick also carries and no report reads, so the writes are not multiplied", async () => {
     // Arrange
     const { history, tickAt } = setup();
 
@@ -376,7 +357,6 @@ describe("Recording never affects serving", () => {
     history.failWith = new Error("connection reset");
     const atUiwang = event("0493", "KR-1-P152", "arrived", "20:39:00", "서동탄");
     await tickAt("20:26:10", upstream("seoul-subway-api", [atUiwang]));
-    // WHY: 1949 first seen leaving Anyang changes Sungkyunkwan Univ.'s trains, so the second tick writes its document.
     const leftAnyang = event("1949", "KR-1-P147", "departed", "20:26:30", "천안");
 
     // Act

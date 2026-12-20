@@ -1,22 +1,4 @@
-/**
- * GET /internal/subway/accuracy over a real `mongod`, booting every module
- * `src/app.module.ts` imports from scheduling, holidays and subway with
- * ROLE=api, so no poller starts, and only `Clock` overridden. The known
- * records are written through the real SubwayHistoryRepository (its upsert,
- * its observed-arrival update and its unresolved sweep), so the errors the
- * report reads are the ones Mongo computed. What it guards: when
- * INTERNAL_AUTHORIZER (FakeInternalAuthorizer) refuses the call under
- * subway.accuracy, the answer is 401 with no data, before the range is read; a
- * malformed range is a 400; and the report groups the range's records by
- * station, direction, horizon and source, each with its count, nearest-rank
- * median error, median and p90 absolute error and unresolved count, leaving
- * out open records and other service dates, under `Cache-Control: no-store`.
- * A poller boot (ADR 0012: api creates nothing at boot) creates `subway_events`
- * as a time-series collection expiring after 180 days. On Mongo, an observed arrival resolves the records isResolvableBy
- * allows and no other: never one made at the tick that saw it (F6), an arrived
- * row replacing an approaching row's resolution, nothing predicted over 30
- * minutes before.
- */
+/** ADR 0012. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
@@ -96,7 +78,6 @@ function prediction(overrides: Partial<SubwayPredictionDoc> & Pick<SubwayPredict
   };
 }
 
-/** Writes `predicted`, then resolves it with the arrival `errorSec` seconds before it, as the tracker's history would. */
 async function resolved(repository: SubwayHistoryRepository, record: SubwayPredictionDoc, errorSec: number): Promise<void> {
   await repository.upsertPredictions([record]);
   const observedAt = new Date(record.predictedAt.getTime() - errorSec * 1000);

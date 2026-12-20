@@ -1,14 +1,3 @@
-/**
- * The accuracy history's decisions: a horizon is
- * recorded on the tick the served lead time first falls to or below it, never
- * for a train first seen inside it; an observed arrival is an arrived row at its
- * time or an approaching row 30 s on (the approach lead), never a
- * departure; the error is the predicted instant minus the observed one; and a
- * record is unresolved once its predicted arrival is 30 minutes past. A record
- * is written open, and only a row first seen at a later tick than the one that
- * made it resolves it, never the row it was predicted from (F6), within those
- * 30 minutes; an arrived row also replaces an approaching row's resolution.
- */
 import { isResolvableBy, toCrossedHorizons, toErrorSec, toObservedArrivalAt, toPredictionDoc, toUnresolvedCutoff } from "./subway-history.rules";
 import type { PredictionMade } from "./subway-history.types";
 

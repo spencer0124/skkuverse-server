@@ -1,20 +1,3 @@
-/**
- * SubwaySeoulService, the `seoul` provider, over scripted clients (the typed
- * fakes in __tests__/helpers/fakes/subway/) fed the captured 2026-10-09 and
- * 2026-10-16 payloads, and a fixed Clock. What it guards: an API tick makes
- * one position call per registered line and one arrival call per registered
- * station (the `1호선`, `4호선`, `성균관대` and `혜화` captures answer, the others no rows) and returns their events
- * and countdown rows merged, each arrival row read against the tick's time; a train-map
- * tick crawls the one page of every line once (the line 1 and line 4 captures
- * joined stand for it), reads lines 1 and 4 from it and stamps their events with the
- * Clock's time; each tick names its upstream as its source, so the tracker
- * keeps one upstream's countdown rows apart from the other's; and a failing
- * call is handed on beside what the tick's other calls answered, and only a
- * tick whose every call failed rejects (the poller then reports the failure,
- * subway-seoul.poller.spec.ts). The parsing and mapping
- * are the seoul-api and seoul-trainmap specs'; the daily ceilings are
- * subway-seoul.poller.spec.ts's.
- */
 import fs from "fs";
 import path from "path";
 import { FakeSubwaySeoulApiClient } from "../../../__tests__/helpers/fakes/subway/subway-seoul-api.client.fake";
@@ -37,7 +20,6 @@ const rows = <T>(name: string, list: string): T[] => JSON.parse(fs.readFileSync(
 const page = (name: string): string => fs.readFileSync(path.join(FIXTURES, name), "utf8");
 const NOW = new Date("2026-10-16T11:45:00Z");
 
-// WHY: the train map is one page for every line (line=0); the line 1 and line 4 captures joined stand for it.
 const ALL_LINES = "0";
 const BROKEN_LINE_4 = '<div class="4line_metro"><div class="T0421_Q_9_v2 tip" title="4050열차  동대문 도착 진접행"></div></div>';
 const LINE_NAMES = SUBWAY_LINES.map((line) => line.seoul.lineName);
@@ -386,7 +368,6 @@ describe("SubwaySeoulService reads the stored topology", () => {
   });
 });
 
-// WHY: each row below is a captured one with one field changed, as a renamed or a same-named station would write it.
 describe("SubwaySeoulService matches a served platform's rows by statnId", () => {
   const atSungkyunkwan = rows<SeoulPositionRow>("realtime-position-line1.json", "realtimePositionList").find((row) => row.statnId === "1001080153")!;
   const SADANG_ROWS = rows<SeoulArrivalRow>("realtime-arrival-sadang.json", "realtimeArrivalList");

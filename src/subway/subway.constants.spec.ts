@@ -1,17 +1,4 @@
-/**
- * The served lines, stations and platforms, held in code as identities and
- * their labels (ADR 0013, D2): the stations in served order with
- * their platforms, on lines 1, 4, 2, 3, 8, K1 and D1, which key the stored
- * arrival state, the timetables and the transit layout. The network passes the
- * schema the registry's identities passed (slugs, platform ids, colors,
- * one-character markers, Seoul ids), every station is filed under a campus or,
- * when a journey only boards or alights there (ADR 0022 D7), under none,
- * and every line's marker color reads as small text on the app's light row
- * background. Every platform carries the station id the Seoul real-time API
- * writes for it (`statnId`, which its rows are matched by) and its station
- * number (`frCode`), as the captured Seoul answers of
- * __tests__/nest/subway/fixtures/ write them.
- */
+/** ADR 0013 D2; ADR 0022 D7. */
 import fs from "fs";
 import path from "path";
 import { SUBWAY_LINES, SUBWAY_STATIONS } from "./subway.constants";
@@ -191,7 +178,6 @@ describe("SUBWAY_STATIONS Seoul station ids", () => {
     // Arrange
     const infoRows = fixture("seoul-station-info.json").row as StationInfoRow[];
     const lineNameOf = new Map(SUBWAY_LINES.map((line) => [line.code, line.seoul.lineName]));
-    // The station info writes a numbered line with a leading zero, the real-time API without.
     const frCodesAt = (lineName: string, seoulName: string) =>
       infoRows.filter((row) => row.STATION_NM === seoulName && row.LINE_NUM.replace(/^0/, "") === lineName).map((row) => row.FR_CODE);
 
@@ -222,7 +208,6 @@ describe("SUBWAY_LINES and SUBWAY_STATIONS", () => {
   });
 });
 
-// WHY: the light row background a marker sits on, and WCAG 2.x AA for text under 18.66 px bold.
 const LIGHT_ROW_BACKGROUND = "FFFFFF";
 const MIN_TEXT_CONTRAST = 4.5;
 

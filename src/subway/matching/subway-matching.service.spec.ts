@@ -1,12 +1,3 @@
-/**
- * SubwayMatchingService over a fixed Clock and FakeSubwayTrackingService, through the run matcher it registers
- * with the tracker, called with a synthetic platform schedule as a tick would: it matches the events of the
- * schedule's line, and only those, to runs, and remembers each line's matches across ticks in memory, so a
- * trainset keeps its run on the next tick while a new instance, as after a restart, starts with none; the
- * events no run takes are logged as `subway.matching.unmatched`, at most once every 10 minutes per line, with
- * how many lines were suppressed. The timetable is synthetic, hand-written in the shape
- * scripts/subway-timetable/convert.py writes for the Shinbundang line, on a shortened route.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -36,7 +27,6 @@ function run(runNo: string, direction: SubwayDirection, firstKst: string, destin
   return { trainNo: runNo, direction, destination, express: false, stops };
 }
 
-// Pangyo at 21:03 and 21:11 down, Migeum at 21:12 up.
 const TRAINS = [run("1031", "down", "21:01:00", "광교"), run("1033", "down", "21:09:00", "광교"), run("1032", "up", "21:12:00", "신사")];
 
 function schedule(line: string): PlatformSchedule {

@@ -1,8 +1,3 @@
-/**
- * How a published countdown is read over time. An upstream publishes a train's seconds to a station per segment
- * (its station before), and republishes the same seconds with each new row time while the train stays in that
- * segment, so a countdown counts from its first publication.
- */
 import type { CountdownRow } from "../subway.types";
 import { toFirstPublishedRows } from "./subway-countdown.rules";
 

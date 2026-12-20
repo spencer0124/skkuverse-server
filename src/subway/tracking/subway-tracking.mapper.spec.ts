@@ -1,12 +1,4 @@
-/**
- * toArrivalsDoc: a station's estimated arrivals per direction become its
- * `subway_arrivals` document, keyed by the station id, at the tick's time and
- * service day, each train keeping its absolute arrival instant, its source and
- * its position (or none) and whether it is its service day's first train, and
- * losing the direction its list already names; and, for the call (ADR 0022, D2),
- * whether it is the last run, its timetable arrival and departure at the
- * platform, and the upstream platforms its row passes, left out when none.
- */
+/** ADR 0022 D2. */
 import type { TrainArrival } from "../estimate/subway-estimate.types";
 import { toArrivalsDoc } from "./subway-tracking.mapper";
 import type { DocumentedArrival } from "./subway-tracking.types";

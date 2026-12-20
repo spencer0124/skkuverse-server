@@ -1,19 +1,4 @@
-/**
- * The `journey-routes` push checks of `npm run data` (scripts/lib/datasets/catalog.js; ADR 0013, D5; ADR 0022, D4),
- * against revision 1 of `bus-stops`, the stored subway station coords and the `buildings` collection as the tool hands
- * them to a check: revision 1 of the 인자셔틀 options passes and names its four stops as `bus-stops` references; a push
- * is refused for an unknown stop, a cited place without coords, an id outside `[a-z0-9-]{1,128}`, a reversed stop
- * pair, legs that do not chain, a ride on no line and a stop where only a building or stop area may stand; and a
- * `bus-stops` push that drops a cited stop is refused while the journey dataset names it. Against the stored
- * `subway-timetables` too, revision 2's 4호선 → 금정 → 1호선 options pass; a ride is refused for a platform of another
- * station, a platform on another line than the ride's, and platforms no train of a day type runs between in order; with
- * no stored timetables the train order is a warning, not a refusal. Against the stored registry and route lines with
- * 7800's, and the four 7800 stops `bus-stops` aliases, revision 3's 종로 08 and 7800 options pass, each pole cited by its
- * station id; a TOPIS ride is refused at a pole its route does not call at and when it alights before it boards; a
- * `bus-stops` push that drops the alias a cited 7800 pole needs is refused. Revision 4, its walks read from Naver and
- * its 7800 rides' minutes by time of day, passes; bands out of order are refused; 7800 at the 삼성1차아파트 and 삼성아파트
- * poles is refused until `bus-stops` aliases each by its station id, and passes once it does.
- */
+/** ADR 0013 D5; ADR 0022 D4. */
 import path from "path";
 import { storedJongroRouteDocuments } from "../../helpers/bus/bus-registry";
 import { storedJongroRoutePathDocuments } from "../../helpers/bus/bus-route-path";
@@ -26,7 +11,6 @@ const { checkContent, checkData } = require("../../../scripts/lib/datasets/check
 const SRC = path.join(__dirname, "../../../src");
 const srcLoader = (relativePath: string): unknown => require(path.join(SRC, relativePath));
 
-/** A dataset fixture's data, as the push imports it: a fresh copy without `_about`. */
 function datasetFixture(relativePath: string): any {
   const { _about: note, ...data } = structuredClone(require(relativePath)) as Record<string, unknown>;
   void note;
@@ -168,7 +152,6 @@ describe("loadCatalog journey-routes", () => {
     const proposal = (require("../bus/fixtures/bus-stops-7800-proposal.json") as { stops: Array<Record<string, unknown>> }).stops;
     const withPoles = () => ({ ...stored(), "bus-stops": { ...stored()["bus-stops"], stops: [...stored()["bus-stops"].stops, ...structuredClone(proposal)] } });
     const topis = () => ({ jongroRoutes: [...storedJongroRouteDocuments(), registryDoc7800()], jongroRoutePaths: storedJongroRoutePathDocuments(), buildings: BUILDINGS });
-    // 7800's 사당역 9번출구 pole (station 119000302, ARS 20253), a walk end on the way to the shuttle.
     const citingPole = (poleId = "119000302") => {
       const data = journeyRoutes();
       const [walkIn] = data.routes[0].options[0].legs;
@@ -224,7 +207,6 @@ describe("loadCatalog journey-routes", () => {
 
 describe("loadCatalog journey-routes with the subway options", () => {
   const revision2 = () => datasetFixture("./fixtures/journey-routes-revision-2.dataset.json");
-  // WHY: as the tool hands a parted dataset to a check: its manifest's parts, each with its data.
   const storedTables = (tables = subwayTimetablesFixture()) => ({ parts: tables.map((table) => ({ key: `${table.operator}-${table.line}-${table.dayType}`, data: table })) });
   const withTimetables = () => ({ ...stored(), "subway-timetables": storedTables() });
   const checkSubway = (data: unknown, storedData: Record<string, unknown> = withTimetables()) => issueLines(checkData(loadCatalog(srcLoader), "journey-routes", data, storedData, { buildings: BUILDINGS }));

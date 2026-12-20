@@ -1,16 +1,4 @@
-/**
- * toNetworkIssues, the checks over the identities the code holds
- * (ADR 0013, D2): SUBWAY_LINES and SUBWAY_STATIONS pass, and a network with a
- * repeated station, platform, line code or subwayId, a platform on an unlisted
- * line, a second platform of one line at a station, or a line no platform uses
- * gets one issue each, with its path.
- *
- * A line of SUBWAY_LINES by its code: its Seoul ids,
- * its numbering, its color and its marker (one character: a numbered line's
- * number, a named line's first syllable in Korean). A code the
- * registry does not list throws: the registry's boot check makes that
- * unreachable for a registered platform.
- */
+/** ADR 0013 D2. */
 import { SUBWAY_LINES, SUBWAY_STATIONS } from "./subway.constants";
 import { toNetworkIssues, toSubwayLine } from "./subway.rules";
 import type { NetworkStation, SubwayLine, SubwayNetwork } from "./subway.types";

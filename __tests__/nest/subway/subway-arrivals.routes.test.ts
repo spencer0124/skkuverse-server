@@ -1,32 +1,4 @@
-/**
- * GET /subway/stations/:stationId/arrivals through the real controller, the
- * arrivals service, the tracker and its run matcher, the timetable and
- * estimate doors and the trimmed fixture of revision 1 stored in FakeSubwayTimetableRepository, with FakeSubwayRepository, FakeCalendarRepository,
- * the stored topology's revision 1 in FakeSubwayTopologyRepository
- * and a scripted Clock. The tracker is fed one upstream's observations per
- * tick, as the pollers feed it. What it guards: a station is requested by its
- * slug, and the 200 body names it and holds one line entry per platform, with
- * the line's display data, the platform's KRIC id, its own generatedAt at +09:00 and one
- * entry per direction, each train ADR 0022's call, as the wire publishes it; any other id, a KRIC platform
- * id included, is a 404 `SUBWAY_STATION_NOT_FOUND`; a served response
- * is `private, max-age=5`; a state older than 2 minutes serves every train
- * on the `timetable` basis; a train whose departure was observed is not listed; a published
- * countdown is expected at its row time plus its seconds, on the `provider` basis; a train seen at the
- * nearest upstream station is one stop away; 강남 serves its 2호선 line entry
- * with the circle directions and a published countdown live; 잠실 and 도곡
- * serve two line entries in platform order, 잠실's captured 8호선 rows giving
- * no countdown beside its live 2호선 ones; a 수인분당 train seen arrived, whose
- * departure no source reports, is listed until 90 s past its estimated
- * departure; every one of the eight stations answers with its platforms in
- * order, 정자's 신분당 line named in Korean; each station carries its camera
- * point from the stored `subway-station-coords`, and a station the stored
- * coords lack still answers 200, its `coords` null, as the wire publishes it; a 신분당 trainset seen leaving 광교
- * is served at 광교중앙 as the run it is matched to; the station, direction
- * and neighbor station names follow the request language; each train says
- * whether it is the first its direction runs through the station on the
- * service day, 혜화's at 05:30 and none at 20:41; and `meta.serverNow` is the
- * clock at +09:00, as the wire publishes it.
- */
+/** ADR 0022. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { CalendarModule } from "../../../src/calendar/calendar.module";
@@ -101,7 +73,6 @@ function event(trainNo: string, platformId: string, state: TrainEvent["state"], 
   return { trainNo, platformId, state, stateChangedAt: at(kst), destination };
 }
 
-// WHY: the stations these tests read through it have one platform, so their one line entry holds every direction.
 const directionsOf = (body: { data: { lines: Array<{ directions: any[] }> } }) => body.data.lines[0]!.directions;
 
 function getAt(kst: string, url: string): request.Test {
@@ -119,7 +90,6 @@ describe("GET /subway/stations/:stationId/arrivals", () => {
 
     // Assert
     expect(res.status).toBe(200);
-    // WHY: serverNow is what app ADR 0022 D4 adds to meta, a deliberate change of this pin.
     expect(res.body.meta).toEqual({ lang: "ko", serverNow: "2026-10-16T20:41:02+09:00" });
     expect(res.body.data.station).toEqual({ id: "hyehwa", name: "혜화", coords: { lat: 37.582336, lng: 127.001844 } });
     expect(res.body.data.lines).toHaveLength(1);
@@ -385,7 +355,6 @@ describe("GET /subway/stations/:stationId/arrivals", () => {
     const res = await getAt("20:41:02", "/subway/stations/sungkyunkwan/arrivals").set("Accept-Language", acceptLanguage);
 
     // Assert
-    // WHY: serverNow is what app ADR 0022 D4 adds to meta, a deliberate change of this pin.
     expect(res.body.meta).toEqual({ lang, serverNow: "2026-10-16T20:41:02+09:00" });
     expect(res.body.data.station.name).toBe(stationName);
     expect(res.body.data.lines[0].line.name).toBe(lineName);

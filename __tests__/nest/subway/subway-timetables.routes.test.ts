@@ -1,25 +1,3 @@
-/**
- * The readers of the stored `subway-timetables` dataset, over main.ts's pipeline with every
- * repository and upstream client faked, the stored topology's revision 1, the
- * poller registry replaced by one that records each tick, and the trimmed
- * fixture of revision 1 stored in FakeSubwayTimetableRepository:
- *
- * - The app reads no table at boot.
- * - Live arrivals fresh: `GET /subway/stations/:id/arrivals` reads no table,
- *   and answers 200 even when the timetables cannot be read.
- * - Night request: a timetable-only answer reads its line's table once, and
- *   later requests are served from the held copy.
- * - Never read: an answer that needs a table answers 503
- *   SUBWAY_TIMETABLES_UNAVAILABLE with no Cache-Control.
- * - Timetable pushed without a deploy: a 4호선 weekday train moved by two
- *   minutes is served at its new time once the dataset TTL has passed.
- * - Poller tick without a table: the `subway-seoul` tick writes every other
- *   platform's arrivals, then rejects, so the poller registry reports it.
- *
- * Each test boots its own app over its own stores, so no dataset cache crosses
- * tests. A push lands within the TTL through Jest's fake system time, which
- * `createCachedLoader` reads; the clock reads it too.
- */
 import { Global, Module } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -61,10 +39,7 @@ import seeded from "./fixtures/subway-arrivals-seed.json";
 
 type Tick = () => Promise<unknown>;
 
-// WHY: 10:12 KST on Tuesday 2026-10-20, inside the service window, the instant the seeded state was generated for.
 const DAY = new Date("2026-10-20T01:12:46.000Z");
-// WHY: 02:00 KST on Tuesday 2026-10-20, the service day of Monday, with no train left: every platform is served
-// from its timetable alone, whatever state is stored.
 const NIGHT = new Date("2026-10-19T17:00:00.000Z");
 const CLOCK: Clock = { now: () => new Date(Date.now()) };
 const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;
@@ -86,7 +61,6 @@ function freshState(): FakeSubwayRepository {
   return repository;
 }
 
-/** The trimmed fixture's tables, revision 1's trains around the pinned instants. */
 const fixtureTables = (): Timetable[] => subwayTimetableFixtureFiles().map(({ table }) => table);
 
 function storesHolding(tables: readonly Timetable[], state = new FakeSubwayRepository()): Stores {
@@ -97,7 +71,6 @@ const apps: NestExpressApplication[] = [];
 
 async function boot(stores: Stores): Promise<NestExpressApplication> {
   const registry = { registerPoller: (fn: Tick, _intervalMs: number, name: string): void => void stores.ticks.set(name, fn) };
-  // Stands in for the @Global SchedulingModule, which provides the registry in main.ts; it records each tick by name.
   @Global()
   @Module({ providers: [{ provide: PollerRegistryService, useValue: registry }], exports: [PollerRegistryService] })
   class SchedulingStubModule {}

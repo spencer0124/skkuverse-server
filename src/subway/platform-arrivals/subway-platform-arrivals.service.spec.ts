@@ -1,13 +1,4 @@
-/**
- * SubwayPlatformArrivalsService over FakeSubwayRepository, the real tracker's
- * timetable-only document (on the real timetable door, FakeCalendarService and
- * the trimmed fixture of revision 1, stored in a fake) and a fixed Clock: the
- * arrivals document each platform is served from, in the order asked. A
- * platform's stored state at most 2 minutes old is served as the tracker
- * stored it, whatever SUBWAY says, since the switch stops only the poller
- * (ADR 0012, D5); an older or missing state serves that platform's timetable
- * alone at the request's time, and each platform is judged on its own.
- */
+/** ADR 0012 D5. */
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { FakeSubwayRepository } from "../../../__tests__/helpers/fakes/subway/subway.repository.fake";
 import { storedSubwayTimetableService } from "../../../__tests__/helpers/subway/timetables";

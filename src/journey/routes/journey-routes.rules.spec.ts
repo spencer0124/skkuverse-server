@@ -1,24 +1,4 @@
-/**
- * The journey planner (ADR 0022, D5 and D7; docs/archive/transit-route-planner-2026-10.md "The planner"): each ride boards the
- * first run the rider can catch after the legs before it, a catch margin ahead of their arrival at the stop, skipping
- * a vehicle with no seat left; the legs before the first ride are timed back from that boarding, so the option leaves
- * when it must, never before now; the wait is the boarding minus the arrival at the stop; up to two later catchable
- * listed calls are kept, a full vehicle skipped, and never a headway estimate (ADR 0022 PR (h)); the alight is the door's call for the same run, else the boarding plus the leg's ride minutes as an
- * estimate, those of the band of the day type (weekday, or weekend and public holiday) the board's KST time falls in, the flat ones outside every band; past a source's listed vehicles a headway boards half a headway after the rider is ready, as an estimate;
- * an option with no run left is not running, with the board's next service: not started when that falls later in the
- * same service day as now (03:00 to 03:00 KST), ended when in a later one or unknown, so between the last run and
- * 03:00 it is ended (ADR 0022 PR (h)); one whose door failed is
- * unavailable; when a later ride has no run left, the option is ended too, its next service the boarding of the first
- * ride that reaches that ride's next first run, never before the first ride's own next run; a ride ends at its alight call's arrival, before the run leaves that stop, so the next leg starts
- * there (ADR 0022, D5, amended 2026-10-25), and a run running late, past its scheduled departure, boards at its
- * expected arrival (toBoardTime); a connection between two rides warns `tightTransfer` when the rider has under 120 s
- * at the stop before the next ride, and `connectionAtRisk` when that is under the arrival's uncertainty (150 s for an
- * estimate, plus half the headway for a ride boarded on one) or 150 s before a named run's estimated board; a leg's basis is the weaker of its calls; options run by arrival, data
- * order breaking a tie, then the ones not running in data order; a ride's `upcoming` lists at most the next two listed
- * calls at its board stop from now, with no catch margin, a full vehicle skipped and never a headway estimate, and
- * their vehicles join the ride's, and its `stops` are those its door lists between the board and alight stops, null
- * when the door cannot list them (2026-10-26).
- */
+/** ADR 0022 D5, D7. */
 import type { StopCall } from "../../shared/call.types";
 import { toBoardTime } from "../../shared/call.util";
 import type { Departure, DepartureBoard } from "../../shared/departure.types";
@@ -295,7 +275,6 @@ describe("planOption", () => {
         { kind: "walk", from: "bus_stop:200000159", to: "skku_building:7", minutes: 15, distanceM: 1063, evidence: "TMAP" },
       ],
     };
-    // The 23:30 train from Hyehwa reaches Sadang at 23:58; the rider is at the 7800 pole, a margin ahead, at 00:01.
     const subway = (nextServiceAt: Date | null) => board([{ lineId: "4", board: call(at("23:30")), alight: call(at("23:58")), observedAt: null }], { nextServiceAt });
     const plan = (subwayNext: Date | null, busNext: Date | null) =>
       planOption(option, { now: at("23:20"), catchMarginSec: 60, lineById: new Map([["line4", line4], ["bus7800", bus7800]]), boards: new Map([[1, subway(subwayNext)], [3, board([], { nextServiceAt: busNext })]]) });
@@ -358,7 +337,6 @@ describe("planOption", () => {
   });
 
   describe("Warnings: a connection between two rides", () => {
-    // WHY: ride 1 leaves stop a at 14:10 and reaches b at 14:40; the walk reaches c at 14:42, where ride 3 boards.
     const TWO_RIDES: JourneyOption = {
       id: "two-rides",
       name: NAME,
