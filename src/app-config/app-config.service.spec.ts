@@ -1,15 +1,5 @@
-/**
- * AppConfigService.getConfig, the /app/config body, read over an in-memory `app-platform-gates` store and a
- * fixed clock. The platform gates (`ios`, `android`) come from the stored dataset (ADR 0013, D6), cached for
- * DATASET_CACHE_TTL_MS so a raised floor is served within a minute, and kept through a failed reload for
- * DATASET_STALE_WINDOW_MS; the origins come from src/infra/origins.ts. The body ends at `games`.
- *
- * The gates carry the force-update floor, so there is no default to serve: with no good value (nothing
- * stored, only an invalid revision, or a database that never answered) getConfig rejects as
- * AppConfigPlatformGatesUnavailableError, a 503, never a permissive gate; a failed read is logged at error.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
+// docs/decisions/0013-runtime-data-in-mongodb.md (D6)
+
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { appPlatformGatesFixture } from "../../__tests__/helpers/app-config/app-platform-gates";
 import { FakeAppConfigRepository } from "../../__tests__/helpers/fakes/app-config/app-config.repository.fake";
@@ -37,7 +27,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeAppConfigRepository();
   const appConfig = new AppConfigService(asReal<AppConfigRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);

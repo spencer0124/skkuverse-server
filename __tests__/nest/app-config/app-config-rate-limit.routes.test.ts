@@ -1,10 +1,5 @@
-/**
- * The binding of the general rate-limit class on /app. AppConfigModule binds GeneralRateLimitMiddleware, which asks
- * RATE_LIMIT_POLICY for the general class's handler, on /app, as the bus, map, ui, building and miniapps modules do on
- * theirs. What it guards: GET /app/config spends the general class once per request, no other class; and when the
- * class refuses, the client gets its 429 RATE_LIMIT before the controller answers. The limit itself, how it counts
- * and its headers are the policy's, tested beside each implementation (ADR 0023, D7).
- */
+// docs/decisions/0023-perimeter-ports.md (D7)
+
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { AppConfigModule } from "../../../src/app-config/app-config.module";

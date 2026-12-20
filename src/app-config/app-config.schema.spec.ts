@@ -1,15 +1,3 @@
-/**
- * appPlatformGatesDataset, the shape of the `app-platform-gates` dataset: one platform gate per platform,
- * `ios` and `android`, each a `minVersion`, an `updateUrl` and a `minOsVersion`. A push is refused on it and
- * the read parses with it, so a gate the app cannot compare is never served.
- *
- * The captured gates (the fixture) pass, and parse into the key order the route has always served
- * (`minVersion`, `updateUrl`, `minOsVersion`) whatever order they were stored in. A copy missing any field
- * fails at its path; `minVersion` is a three-part version, `updateUrl` an https URL, and `minOsVersion` an
- * iOS version (one to three dot-separated numbers) or an Android API level (digits), the shapes the wire
- * publishes. A key the dataset does not hold is refused. storedAppPlatformGates, the stored document as the
- * repository reads it, needs its revision and data.
- */
 import { appPlatformGatesFixture } from "../../__tests__/helpers/app-config/app-platform-gates";
 import { appPlatformGatesDataset, storedAppPlatformGates } from "./app-config.schema";
 

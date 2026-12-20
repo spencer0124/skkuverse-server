@@ -1,7 +1,3 @@
-/**
- * isOwnStoreListing, the one address a platform's gate may send users to: this app's own listing in that
- * platform's store, compared character for character. Each platform takes only its own store's address.
- */
 import { isOwnStoreListing } from "./app-config.rules";
 
 const IOS_LISTING = "https://apps.apple.com/app/id6446813434";
