@@ -5,7 +5,7 @@ paths:
 
 # Naming
 
-A name is how a reader, or an agent, finds code and understands it without a comment (ADR 0010, D4 and D10). Rules a test can check are tests; this file holds the rest.
+A name is how a reader, or an agent, finds code and understands it without a comment (ADR 0010, D4; ADR 0027). Rules a test can check are tests; this file holds the rest.
 
 ## Checked by tests (not restated here)
 
@@ -51,7 +51,7 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 - `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `RankedSearchResult`, `toServedActionValue`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
 - Abbreviations: `id`, `url`, `ms`, `db`, `api`, and an upstream's own field names (`spaceCd`, `buildNo`). Nothing else.
 - A one-letter name only inside a callback of three lines or fewer: `(b) => b.campus`. A `for (let i = …)` counter and an index signature's key are allowed too. Checked by `short-names.test.ts` in `src/`.
-- A comment that says *what* becomes a name. When a comment is allowed at all, and how long it may be, is ADR 0010 D10: only what the code cannot carry, opening with a tag (`WHY:`, `QUIRK(<system>):`, `CONTRACT(<repo>):`, `EVIDENCE:`, `SEE: docs/…`; `comment-tags`), at most three lines.
+- A comment that says *what* becomes a name. When a comment is allowed at all is ADR 0027: only the keep list in `CLAUDE.md`, with no tag, at most three lines.
 
 | The comment explained | It becomes |
 | --- | --- |
@@ -68,7 +68,7 @@ One concept, one name (ADR 0010, D1). Each feature module's glossary is the Glos
 
 | Term | Meaning | Not |
 | --- | --- | --- |
-| wire | A shape a deployable of this repository writes to another repository (a response body, a push payload); its zod schema is in `<base>.wire.ts`, its type the `z.input` of that schema | `contract` (the `CONTRACT(<repo>):` tag, the umbrella's contracts), `dto` |
+| wire | A shape a deployable of this repository writes to another repository (a response body, a push payload); its zod schema is in `<base>.wire.ts`, its type the `z.input` of that schema | `contract` (the umbrella's contracts), `dto` |
 | dataset | Runtime data the server serves, stored as one document of the content database's `datasets`, keyed by its name (`home-layout`) and written only by `npm run data` (ADR 0013); a parted dataset's document is its header, a manifest naming its parts; a committed `.config` file is not one | — |
 | part | One piece of a parted dataset: a `dataset_parts` document under `<dataset>/<key>@<sha256 prefix>`, whose data never changes once stored, named by every manifest that holds its content | `chunk`, `shard` |
 | revision | A dataset's version number: 1 when created, one more per push, rollback or copy; every revision is kept in `dataset_revisions` | `version` (a layout's wire format version) |

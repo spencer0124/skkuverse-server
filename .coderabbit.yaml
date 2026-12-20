@@ -12,14 +12,14 @@ reviews:
       instructions: >-
         The rules are in CLAUDE.md. Before proposing a fix, check it against the ESLint boundary blocks in
         eslint.config.js and the architecture tests in __tests__/architecture/: a fix one of them rejects is not a fix.
-        In src/, a comment says only what the code cannot, under a tag (QUIRK, CONTRACT, EVIDENCE, WHY or SEE; ADR 0010
-        D10 in docs/decisions/0010-server-architecture.md), so do not ask for a comment that restates the code. Comments
-        in tests follow .claude/rules/tests.md instead.
+        In src/, only the comments on the keep list in CLAUDE.md stay, with no tag (ADR 0027 in
+        docs/decisions/0027-adopt-pstack-comment-rule.md). Do not ask for a comment: ask for a name, a type or a test
+        instead. Comments in tests follow .claude/rules/tests.md.
     - path: "src/bus/**"
       instructions: >-
         Before reporting a TOPIS rejection that lacks `failure.kind`, read `toTopisFailure` in src/bus/bus.rules.ts,
         `UpstreamError` in src/infra/upstream.error.ts, `UpstreamFailure` in src/infra/types.ts, the TOPIS paragraphs
-        of docs/explanation/bus-architecture.md, and the client's own QUIRK and WHY comments and spec. `failure`
+        of docs/explanation/bus-architecture.md, and the client's own comments and spec. `failure`
         classifies a call that returned no usable TOPIS envelope: a timeout, the quota (code 22 anywhere in the
         answer, or a gateway limit), a refused key, any other failed status, or a body that is not the envelope
         (`shape`). Each client decides which header codes are data and how it treats an empty or malformed answer: "4"

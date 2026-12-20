@@ -120,6 +120,8 @@ The default is no comment: what a block does becomes a function name, what a val
 
 Amended 2026-12-20 ([ADR 0026](0026-keep-no-record-of-app-api-use.md), D4): `CONTRACT(skkuverse-app)` is no longer written; a value the app must match goes into the wire schema (ADR 0026, D2).
 
+Amended 2026-12-20 ([ADR 0027](0027-adopt-pstack-comment-rule.md)): superseded. A comment in `src/` stays only on pstack's keep list and carries no tag (ADR 0027, D1); every other comment's information moves to where a failure would show it, or is deleted (D2). `comment-tags` is removed; `comment-blocks`, `history-comments`, `route-comments`, `section-comments` and `shared-comments` stay (D3).
+
 Exceptions: specs (`.claude/rules/tests.md`); `eslint-disable` lines, `@ts-expect-error <reason>` and triple-slash directives; the vendored, hash-locked contract files.
 
 Why this strict: about a quarter of the non-blank lines in `src/` were comments on 2026-10-10 and nothing checked them. In building alone the pilot found a pointer to a file that no longer existed, a comment "mirrors `$ifNull`" above code whose sibling explains why it deliberately does not, and a claim that the reads project out `updatedAt`, which none did. An agent reads a comment as true; a name, a constant or a type is checked by the compiler. Section dividers are banned for the same reason: building's mapper held a sync half and a response half behind headings that had drifted.
@@ -182,6 +184,7 @@ Each feature module has one explanation, `docs/explanation/<module>-architecture
 - The sections follow arc42 §3 (a context table) and §12 (a glossary against synonyms) and the Bounded Context Canvas (purpose, language, business decisions as Invariants). Three fixed tables and 200 lines, the size an agent loads whole; field-by-field reference stays in the generated contracts (Diátaxis). One Mermaid `flowchart` with labelled one-way arrows, not Mermaid's experimental C4 syntax.
 - Invariants cite an ADR instead of restating it.
 - Amended 2026-12-20 ([ADR 0026](0026-keep-no-record-of-app-api-use.md), D4): a module doc no longer keeps the `Field | App use` table, so it has two fixed tables, the context table and the glossary.
+- Amended 2026-12-20 ([ADR 0027](0027-adopt-pstack-comment-rule.md), D3): the module class no longer carries a `SEE:` line, and `module-docs` no longer asks for one.
 - Reviewed, not checked: that Context says what the module owns and what it only mirrors, and that each glossary and field row is true.
 
 Rejected: Vale (a Go binary outside npm that cannot read `src/`; revisit past about twenty banned words); remark-lint with a frontmatter schema (four dependencies for six keys); lychee or markdown-link-check (`module-docs` checks local links); custom markdownlint rules (cannot see `src/`); the full arc42 template (mostly empty for one module); the glossary in `.claude/rules/naming.md` (loads on every `src/` edit and is checked against nothing); free-form docs (map's and notices' were 487 and 194 lines in two shapes).

@@ -119,6 +119,7 @@ Production configuration and data are kept outside this repository.
 | [0024-places-same-event-fold.md](decisions/0024-places-same-event-fold.md) | accepted |
 | [0025-building-detail-floor-labels-and-facilities.md](decisions/0025-building-detail-floor-labels-and-facilities.md) | accepted |
 | [0026-keep-no-record-of-app-api-use.md](decisions/0026-keep-no-record-of-app-api-use.md) | accepted |
+| [0027-adopt-pstack-comment-rule.md](decisions/0027-adopt-pstack-comment-rule.md) | accepted (supersedes 0010's D10) |
 
 ### plans (work queues)
 
