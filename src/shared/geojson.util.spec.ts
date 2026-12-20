@@ -1,15 +1,3 @@
-/**
- * isDrawableGeometry, the structural check a stored geometry passes before it
- * is served or parsed (building.schema.ts, the map overlay reads). What it
- * guards: only an object whose `type` is exactly Point, LineString or Polygon
- * passes; a position is an array of at least two finite numbers, so an
- * altitude rides along and a numeric string, NaN or Infinity does not; a line
- * needs two positions; a polygon needs at least one ring, and every ring,
- * holes included, needs four positions, the minimum that closes a triangle.
- * Anything else answers false instead of throwing.
- *
- * Every position is [lng, lat], GeoJSON order, around NSC.
- */
 import { isDrawableGeometry } from "./geojson.util";
 
 const A = [126.97, 37.29];

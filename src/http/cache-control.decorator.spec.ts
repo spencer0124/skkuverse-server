@@ -1,4 +1,3 @@
-/** @CacheControl sets its header on a successful response only, never on an error. */
 import { Controller, Get, type INestApplication, Query } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";

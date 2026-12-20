@@ -1,15 +1,3 @@
-/**
- * Ring winding and closure — the one guarantee Mongo does NOT give us.
- *
- * The 2dsphere index rejects an unclosed or self-intersecting ring at insert,
- * so closure is belt-and-braces here. Winding is not checked by Mongo at all:
- * a reversed exterior ring stores silently, and RFC 7946 §3.1.6 requires
- * exterior rings counter-clockwise and holes clockwise. Getting it wrong is
- * invisible on this side and, on the client, makes Naver "draw abnormally or
- * not receive events" — a polygon that is there but cannot be tapped.
- *
- * Every position below is [lng, lat], GeoJSON order, around NSC.
- */
 import {
   closeRing,
   toWirePolygon,
@@ -20,7 +8,6 @@ import {
 } from "./ring-winding.util";
 import type { LinearRing } from "./geojson.types";
 
-// Counter-clockwise in [lng, lat] — the RFC 7946 exterior direction.
 const CCW: LinearRing = [
   [126.97, 37.29],
   [126.972, 37.29],
@@ -133,7 +120,6 @@ describe("rewindPolygon", () => {
     ];
 
     // Act
-    // Deliberately the wrong way round on both rings.
     const [outer, inner] = rewindPolygon([CW, hole]);
 
     // Assert
@@ -158,9 +144,6 @@ describe("rewindPolygon", () => {
 describe("toWirePolygon", () => {
   it("returns the SAME object when the polygon is already conformant", () => {
     // Arrange
-    // Identity, not equality. A correctly authored polygon must still reach the
-    // response by reference, so the no-conversion property this schema is built
-    // on holds for every geometry that was authored right.
     const geometry = { type: "Polygon" as const, coordinates: [CCW] };
 
     // Act & Assert
@@ -177,17 +160,11 @@ describe("toWirePolygon", () => {
     // Assert
     expect(wire).not.toBe(geometry);
     expect(wire.coordinates[0]).toEqual(CCW);
-    // Mongo stores a reversed ring without complaint — its 2dsphere index
-    // checks closure and self-intersection, never orientation — so this is the
-    // only thing standing between an ops edit and a zone that draws but cannot
-    // be tapped.
     expect(signedArea(wire.coordinates[0]!)).toBeGreaterThan(0);
   });
 
   it("leaves the [lng, lat] inside every position alone", () => {
     // Act
-    // The whole no-swap argument rests on this: rewinding reorders ring
-    // ELEMENTS and never touches a position's contents.
     const wire = toWirePolygon({ type: "Polygon", coordinates: [CW] });
 
     // Assert

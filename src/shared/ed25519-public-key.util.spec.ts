@@ -1,7 +1,3 @@
-/**
- * An Ed25519 public key is weak when it is not 32 bytes, when its y is p or above (a non-canonical spelling), or
- * when it encodes a point of order 1, 2, 4 or 8 in any spelling: under such a key a forged signature can verify.
- */
 import { generateKeyPairSync } from "node:crypto";
 import { isWeakEd25519PublicKey } from "./ed25519-public-key.util";
 

@@ -1,12 +1,3 @@
-/**
- * The mini-app target grammar: `<miniAppId>[<root-relative path>]`.
- *
- * The cases that matter are the ones that would let the shell frame a page on a
- * host nobody registered. `//evil.com` and `/\evil.com` are both read by a URL
- * parser as a new authority, so a path that begins with either must be refused
- * here — the device checks the resolved origin again, but a map action never
- * reaches the device if it fails here, and that is the cheaper place to learn.
- */
 import { parseMiniAppTarget } from "./miniapp-target.util";
 
 describe("parseMiniAppTarget", () => {

@@ -1,7 +1,3 @@
-/**
- * A root-relative path names a page on the host that opens it and never another host; an absolute
- * https URL names a host. Both refuse whitespace anywhere, a trailing newline included.
- */
 import { isAbsoluteHttpsUrl, isRootRelativePath } from "./link-target.util";
 
 describe("isRootRelativePath", () => {
@@ -49,8 +45,6 @@ describe("isAbsoluteHttpsUrl", () => {
   });
 });
 
-// WHY: the WHATWG parser folds `\` into `/` and drops or percent-encodes a control character, so a
-// value carrying one opens a page other than the one it spells.
 describe("isRootRelativePath refuses a backslash or a control character anywhere", () => {
   it.each([
     ["NUL after the slash", "/\u0000x"],
@@ -107,8 +101,6 @@ describe("isAbsoluteHttpsUrl refuses a backslash, a control character or a URL t
   });
 });
 
-// WHY: a value an operator reads as one host can open another: userinfo puts the real host after `@`,
-// and an invisible format character survives the pattern while the parser drops it (`x­.test` is `x.test`).
 describe("isAbsoluteHttpsUrl refuses userinfo or a Unicode format character", () => {
   it.each([
     ["a user before our host", "https://skkuverse.com@evil.com/x"],

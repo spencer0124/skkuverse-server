@@ -1,4 +1,3 @@
-/** @Lang passes the language LangMiddleware set, and fails the request when it did not run. */
 import { Controller, Get, type INestApplication } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";

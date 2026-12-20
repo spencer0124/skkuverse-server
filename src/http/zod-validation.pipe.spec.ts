@@ -1,7 +1,3 @@
-/**
- * ZodValidationPipe returns the parsed value, or throws an AppError with the failing field's code and the
- * schema's message, the field declared first winning.
- */
 import { z } from "zod";
 import { AppError } from "./app.error";
 import { ZodValidationPipe } from "./zod-validation.pipe";

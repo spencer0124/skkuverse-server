@@ -1,17 +1,11 @@
-/**
- * projectOntoPolyline, a point's place along a polyline: the distance from the
- * first vertex to its foot on the nearest segment, and how far it lies from it.
- */
 import { projectOntoPolyline } from "./polyline.util";
 
-// A straight line south along 127.02°E, two segments of 0.01° of latitude: about 1,111.95 m each.
 const STEP_M = (6_371_000 * 0.01 * Math.PI) / 180;
 const LINE = [
   { lat: 37.5, lng: 127.02 },
   { lat: 37.49, lng: 127.02 },
   { lat: 37.48, lng: 127.02 },
 ];
-// One meter east at 37.49°N, in degrees of longitude.
 const EAST_M = 1 / (STEP_M * 100 * Math.cos((37.49 * Math.PI) / 180));
 
 describe("projectOntoPolyline", () => {

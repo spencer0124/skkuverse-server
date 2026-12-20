@@ -1,4 +1,3 @@
-/** isRecord accepts a non-null, non-array object and nothing else. */
 import { isRecord } from "./object.util";
 
 describe("isRecord", () => {

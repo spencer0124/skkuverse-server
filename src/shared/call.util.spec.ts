@@ -1,14 +1,3 @@
-/**
- * toCall serves a domain call as the wire call (ADR 0022, D2): each instant at
- * +09:00 to the second, nulls kept, every key of the wire present in the wire's
- * own order whatever order the producer built them in, and nothing a producer
- * carries beside the call (a run's departure) served. It replaces the bus
- * module's toArrival (src/bus/bus.mapper.spec.ts), which kept each producer's
- * key order. A rider boards a call at its time, or at its expected arrival when
- * that is later, since a run running late leaves no earlier than it arrives
- * (toBoardTime), and leaves a run at its arrival, expected first (toAlightTime,
- * ADR 0022 D5 amended).
- */
 import type { StopCall } from "./call.types";
 import { toAlightTime, toBoardTime, toCall, toCallTime, toTimetabledCall } from "./call.util";
 import { call as callWire } from "./call.wire";
@@ -33,7 +22,7 @@ const stopCall = (extra: Partial<StopCall> = {}): StopCall => ({
   ...extra,
 });
 
-describe("toCall", () => {
+describe("toCall (ADR 0022, D2 and D5)", () => {
   it("serves each instant at +09:00 to the second, KST's date past midnight where UTC's is the day before, and keeps nulls", () => {
     // Act
     const served = toCall(stopCall());

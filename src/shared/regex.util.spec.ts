@@ -1,7 +1,3 @@
-/**
- * escapeRegex makes user input match literally; captureGroups returns typed groups, null on no match,
- * and throws on a missing group or a stateful pattern.
- */
 import { captureGroups, escapeRegex } from "./regex.util";
 
 describe("escapeRegex", () => {

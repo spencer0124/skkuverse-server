@@ -1,9 +1,3 @@
-/**
- * EtagInterceptor sends a returned value's ETag, and answers a request whose
- * If-None-Match equals it exactly with a bare 304: no body, no ETag, no
- * Cache-Control, no X-Response-Time. A weak, listed or `*` match is left to
- * Express's own freshness check, which answers 304 with the success headers.
- */
 import { Controller, Get, type INestApplication, UseInterceptors } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -56,7 +50,7 @@ describe("EtagInterceptor", () => {
     expect(res.body.data).toEqual({ a: 1 });
   });
 
-  it("answers an exact If-None-Match with a bare 304", async () => {
+  it("answers an exact If-None-Match with a bare 304, leaving a weak or listed match to Express", async () => {
     // Act
     const res = await request(app.getHttpServer()).get("/t/tagged").set("If-None-Match", ETAG);
 

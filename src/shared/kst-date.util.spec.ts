@@ -1,11 +1,3 @@
-/**
- * toKstDate, the calendar date of an instant in Korea, which turns over at
- * 15:00 UTC; toKstInstant, an instant at +09:00 to the second, as every route
- * that serves an instant serves one (moved here from src/bus/bus.mapper.spec.ts);
- * toKstTimeOfDay, its KST wall-clock time as zero-padded `HH:mm`, which sorts
- * as it reads; isKstRestDay, whether its KST date is a Saturday, a Sunday or a
- * Korean public holiday.
- */
 import { isKstRestDay, toKstDate, toKstInstant, toKstTimeOfDay } from "./kst-date.util";
 
 describe("isKstRestDay", () => {

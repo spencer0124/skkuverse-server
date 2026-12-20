@@ -1,9 +1,3 @@
-/**
- * The attachment proxy's guarded request config (a security fix): the caller's domain allowlist holds on every
- * redirect hop, and the guarded agents and the redirect hook refuse loopback through axios and follow-redirects
- * against real loopback sockets.
- */
-
 import http from "http";
 import type { AddressInfo } from "net";
 import axios from "axios";
@@ -88,8 +82,6 @@ describe("axios integration (real loopback sockets)", () => {
 
   it("beforeRedirect aborts a redirect into a non-allowed target", async () => {
     // Act
-    // Plain agents here so the first hop reaches the loopback fixture; only the
-    // redirect hook is under test.
     const err = await axios
       .get(`http://127.0.0.1:${port}/redirect`, {
         maxRedirects: 5,

@@ -1,7 +1,3 @@
-/**
- * issuePaths names where a parse failed, each path once; parseEach keeps every item that parses, as
- * parsed, and names every item that does not by its key and issue paths, both in input order.
- */
 import { z } from "zod";
 import { issuePaths, parseEach } from "./zod-list.util";
 

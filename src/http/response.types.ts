@@ -15,6 +15,5 @@ export interface WithMeta<T, M extends SuccessMeta> {
 export interface WithEtag<T> {
   readonly data: T;
   readonly etag: string;
-  /** WHY: for a Cache-Control that depends on the value; a fixed one is the handler's @CacheControl. */
   readonly cacheControl?: string;
 }

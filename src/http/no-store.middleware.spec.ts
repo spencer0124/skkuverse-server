@@ -1,10 +1,3 @@
-/**
- * noStoreMiddleware, mounted by main.ts under CACHE=off. Handlers set
- * Cache-Control after middleware runs, so it must win however a route sets the
- * header — Express's res.set, a raw res.setHeader, or one Nest's @Header turns
- * into res.set. isSharedCacheable still reads what the handler declared, so the envelope is the
- * same with CACHE=off as in production.
- */
 import express from "express";
 import request from "supertest";
 import { LoopbackServers } from "../../__tests__/helpers/nest/loopback-servers";

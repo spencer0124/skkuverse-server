@@ -1,15 +1,3 @@
-/**
- * The calendar check every stored date shares: a date is a real day written
- * YYYY-MM-DD, so a push cannot store a day the calendar does not have, or one
- * the strict reads would not find.
- *
- * Day arithmetic on such dates: a day's number counts days from 1970-01-01, so
- * adding to it crosses a month, a year end and a leap day, and the number and
- * the date it converts back to are the same whatever the host's time zone. A
- * day's weekday is its index from Monday, 0, to Sunday, 6, and the days of a
- * range that fall on given weekdays are counted without walking the range, and
- * the last such day on or before a day is found the same way.
- */
 import { countWeekdays, isCalendarDate, toCalendarDate, toDayNumber, toLastWeekday, toWeekdayIndex } from "./calendar-date.util";
 
 describe("isCalendarDate", () => {

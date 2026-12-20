@@ -1,7 +1,3 @@
-/**
- * haversineM, the great-circle distance the stop catalog bounds walks with and
- * the directions clients check a route's stops against.
- */
 import { haversineM } from "./distance.util";
 
 describe("haversineM", () => {

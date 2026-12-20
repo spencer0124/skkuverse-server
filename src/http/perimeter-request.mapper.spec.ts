@@ -1,11 +1,7 @@
-/**
- * The request view a port decides on (ADR 0023, D1) carries the request line as received, so a decision over the
- * target sees the query the caller sent and not a path a router rewrote; headers are read by name.
- */
 import type { Request } from "express";
 import { toPerimeterRequest } from "./perimeter-request.mapper";
 
-describe("toPerimeterRequest", () => {
+describe("toPerimeterRequest (ADR 0023, D1)", () => {
   it("keeps the method, the original URL with its query, the IP and a header reader", () => {
     // Arrange
     const headers: Record<string, string> = { "x-internal-token": "t" };

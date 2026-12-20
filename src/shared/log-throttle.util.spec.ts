@@ -1,7 +1,3 @@
-/**
- * createLogThrottle lets one line per key through per interval and reports how
- * many it held back in between.
- */
 import { createLogThrottle } from "./log-throttle.util";
 
 describe("createLogThrottle", () => {

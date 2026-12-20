@@ -6,7 +6,6 @@ type JsonBodyOptions = NonNullable<Parameters<typeof json>[0]>;
 
 const PARAM_SEGMENT = /^:\w+$/;
 
-// WHY: exact path and case, unlike the router, so the bytes kept are those of the one route that verifies them.
 function toPathPattern(routePath: string): RegExp {
   const segments = routePath.split("/").map((segment) => (PARAM_SEGMENT.test(segment) ? "[^/?]+" : escapeRegex(segment)));
   return new RegExp(`^${segments.join("/")}(?:\\?|$)`);

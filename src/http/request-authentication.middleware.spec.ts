@@ -1,9 +1,3 @@
-/**
- * The binding of REQUEST_AUTHENTICATOR (ADR 0023, D1): a middleware, not a guard, so the principal is on the request
- * before a limiter keys on it. A rejected credential answers 401 AUTH_INVALID and never reaches the next handler, so
- * the limiter does not count it; a user or an anonymous caller goes on with its principal set. The access-line fields
- * an authentication carries are set on the request first, on every path, and never become part of the principal.
- */
 import type { Request, Response } from "express";
 import { FakeRequestAuthenticator } from "../../__tests__/helpers/fakes/perimeter/request-authenticator.fake";
 import { asReal } from "../../__tests__/helpers/fakes/public-of";
@@ -43,7 +37,7 @@ function middlewareOver(authenticator: FakeRequestAuthenticator): RequestAuthent
   return new RequestAuthenticationMiddleware(asReal<RequestAuthenticator>(authenticator));
 }
 
-describe("RequestAuthenticationMiddleware.use", () => {
+describe("RequestAuthenticationMiddleware.use (ADR 0023, D1)", () => {
   it("asks the authenticator with the request as received", async () => {
     // Arrange
     const authenticator = new FakeRequestAuthenticator();
@@ -83,7 +77,7 @@ describe("RequestAuthenticationMiddleware.use", () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it("answers a rejected credential 401 AUTH_INVALID with its response time, and does not go on", async () => {
+  it("answers a rejected credential 401 AUTH_INVALID with its response time, and does not go on, so a limiter does not count it", async () => {
     // Arrange
     const authenticator = new FakeRequestAuthenticator();
     authenticator.answer = () => ({ kind: "rejected" });

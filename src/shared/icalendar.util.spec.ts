@@ -1,8 +1,3 @@
-/**
- * The iCalendar (RFC 5545) text encoding: content lines joined and ended by CRLF, each longer than 75 octets folded
- * onto continuation lines that open with a space and never split a character; TEXT values escaped; an instant written
- * as a UTC DATE-TIME.
- */
 import { toEscapedText, toICalendarText, toUtcStamp } from "./icalendar.util";
 
 describe("toICalendarText", () => {

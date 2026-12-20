@@ -7,8 +7,6 @@ import { toPerimeterRequest } from "./perimeter-request.mapper";
 
 export const ACCESS_ROUTE_METADATA = "skkuverse:access-route";
 
-// SEE: docs/decisions/0023-perimeter-ports.md ("D1. Nine ports, one file") — a guard, so a refusal answers before any
-// pipe reads the query or the body, and after the middleware that set the principal, which rejects a bad token first.
 @Injectable()
 export class AccessRouteGuard implements CanActivate {
   constructor(

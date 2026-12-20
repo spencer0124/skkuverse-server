@@ -1,8 +1,3 @@
-/**
- * The local-development request filter (ADR 0023, D2): a local-dev server answers a request only when it came
- * straight from this machine, so one that passed a proxy or a tunnel (any forwarding header) or names a host other
- * than a loopback name (a rebinding DNS name) is refused before any route runs.
- */
 import type { NextFunction, Request, Response } from "express";
 import { LocalDevRequestMiddleware } from "./local-dev-request.middleware";
 
@@ -25,7 +20,7 @@ function run(headers: Record<string, string>): { status: number | undefined; bod
   return outcome;
 }
 
-describe("LocalDevRequestMiddleware.use", () => {
+describe("LocalDevRequestMiddleware.use (ADR 0023, D2)", () => {
   it.each(["localhost:3000", "localhost", "127.0.0.1:3000", "127.0.0.2", "[::1]:3000", "[::1]", "[0:0:0:0:0:0:0:1]:3000", "[::ffff:127.0.0.1]:3000"])("passes a request for %s", (host) => {
     // Act
     const outcome = run({ host });
@@ -67,12 +62,6 @@ describe("LocalDevRequestMiddleware.use", () => {
   });
 });
 
-/**
- * A page on another site can make the developer's browser send a simple request (a form POST) to a local-dev
- * server, whose internal routes take no credential there. Such a request carries the page's Origin, or at least
- * `Sec-Fetch-Site: cross-site`, so the filter refuses it; the simulator app, curl and a dev server on a loopback
- * origin keep working.
- */
 describe("LocalDevRequestMiddleware.use against cross-site requests", () => {
   const host = "127.0.0.1:3000";
 

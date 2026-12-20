@@ -32,13 +32,11 @@ function problemOf(actionType: LinkActionType, policy: LinkPolicy): LinkProblem 
   return actionType === "webview" && policy.webview === "own-origin" ? "not-webview-url" : "not-https-url";
 }
 
-// WHY: whitespace is refused before the policy, so no policy can accept a value a parser would trim.
 export function toLinkProblem(actionType: LinkActionType, actionValue: string, policy: LinkPolicy): LinkProblem | null {
   const isBlank = actionValue === "" || WHITESPACE_RE.test(actionValue);
   return isBlank || !isAllowedLinkTarget(actionType, actionValue, policy) ? problemOf(actionType, policy) : null;
 }
 
-// WHY: an absent action is not broken: an item may carry no link at all.
 export function isBrokenLinkAction(
   { actionType, actionValue }: LinkAction,
   registry: { isKnownMiniAppTarget(value: string): boolean },
@@ -48,7 +46,6 @@ export function isBrokenLinkAction(
   return toLinkProblem(actionType, actionValue, policy) !== null;
 }
 
-// WHY: a root-relative `webview` value is served absolute, so the app opens a complete URL.
 export function toServedActionValue(actionType: LinkActionType, actionValue: string): string {
   return actionType === "webview" ? toServedWebviewUrl(actionValue) : actionValue;
 }

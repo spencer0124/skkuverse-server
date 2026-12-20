@@ -5,10 +5,6 @@ import { createGuardedLookup } from "./guarded-lookup.util";
 import { OutboundBlockedError } from "./outbound-blocked.error";
 import { parseAllowedUrl, parseOutboundUrl } from "./outbound-url.util";
 
-// WHY: a user-supplied URL passes two checks on every hop: the URL policy (an IP literal is checked there, since Node
-// skips `lookup` for one) and the address policy, inside the socket's own DNS lookup, so DNS rebinding is covered.
-// The caller owns the domain allowlist, if any: no process-wide egress list lives here.
-
 export const MAX_REDIRECTS = 5;
 
 interface RedirectOptions {
@@ -21,7 +17,7 @@ interface RedirectOptions {
 
 type UrlCheck = (url: string) => URL | null;
 
-// QUIRK(axios): follow-redirects calls `beforeRedirect` per hop, so the URL policy holds on every hop.
+// axios: follow-redirects calls `beforeRedirect` per hop, so the URL policy holds on every hop.
 function assertRedirectPasses(options: RedirectOptions, check: UrlCheck): void {
   const port = options.port ? `:${options.port}` : "";
   const target = options.href ?? `${options.protocol ?? ""}//${options.hostname ?? ""}${port}${options.path ?? ""}`;
@@ -37,7 +33,7 @@ const agentOptions = { keepAlive: true, maxSockets: 32, lookup: guardedLookup };
 const httpAgent = new http.Agent(agentOptions);
 const httpsAgent = new https.Agent(agentOptions);
 
-// QUIRK(axios): `proxy: false`, or HTTP(S)_PROXY would move DNS resolution to the proxy and skip the address check.
+// axios: `proxy: false`, or HTTP(S)_PROXY would move DNS resolution to the proxy and skip the address check.
 function guardedConfig(check: UrlCheck): AxiosRequestConfig {
   return { httpAgent, httpsAgent, proxy: false, maxRedirects: MAX_REDIRECTS, beforeRedirect: (options) => assertRedirectPasses(options, check) };
 }

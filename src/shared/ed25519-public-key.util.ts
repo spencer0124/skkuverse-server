@@ -1,7 +1,7 @@
 const ED25519_PUBLIC_KEY_BYTES = 32;
 const ED25519_FIELD_PRIME = 2n ** 255n - 19n;
 
-// EVIDENCE: the canonical encodings of the 8 Ed25519 points of order 1, 2, 4 and 8 (libsodium's blocklist): a
+// The canonical encodings of the 8 Ed25519 points of order 1, 2, 4 and 8 (libsodium's blocklist): a
 // signature under one can verify for messages nobody signed.
 const SMALL_ORDER_POINTS = [
   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -22,7 +22,7 @@ function toEncodedY(raw: Buffer): bigint {
 
 const SMALL_ORDER_YS: ReadonlySet<bigint> = new Set(SMALL_ORDER_POINTS.map((point) => toEncodedY(Buffer.from(point, "base64url"))));
 
-// WHY: OpenSSL also verifies forgeries under non-canonical spellings of those points (a set sign bit, a y of p or
+// OpenSSL also verifies forgeries under non-canonical spellings of those points (a set sign bit, a y of p or
 // above), so the check is on y reduced to the field, not on the 8 canonical strings.
 export function isWeakEd25519PublicKey(raw: Buffer): boolean {
   if (raw.length !== ED25519_PUBLIC_KEY_BYTES) return true;

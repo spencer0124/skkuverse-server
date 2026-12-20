@@ -1,12 +1,3 @@
-/**
- * lookupKoreanPublicHoliday, a KST date's Korean public-holiday name or null:
- * only date-holidays' `public` type counts, the date resolves at noon KST, and
- * a date the library cannot take throws a RangeError before it is asked.
- *
- * The real KR calendar answers, through a stand-in that throws where the real
- * library would hang (an Invalid Date, a year outside 1900–2999): a broken
- * guard then fails these tests instead of blocking the run.
- */
 jest.mock("date-holidays", () => {
   const actual = jest.requireActual("date-holidays");
   const RealHolidays = actual.default ?? actual;
@@ -48,8 +39,6 @@ describe("lookupKoreanPublicHoliday", () => {
     expect(lookupKoreanPublicHoliday("2026-10-10")).toBeNull();
   });
 
-  // date-holidays has a KR substitute-holiday rule since 3.37.0 (checked 2026-10-16): the Monday after
-  // Independence Movement Day on a Sunday is a holiday of its own.
   it("names a substitute holiday (대체공휴일 2026-03-02)", () => {
     // Act & Assert
     expect(lookupKoreanPublicHoliday("2026-03-01")).toBe("3·1절");
@@ -68,14 +57,12 @@ describe("lookupKoreanPublicHoliday", () => {
     // Arrange
     const krHolidays = (Holidays as unknown as jest.Mock).mock.results[0]?.value as { isHoliday: (date: Date) => unknown };
     const isHoliday = jest.spyOn(krHolidays, "isHoliday");
-    // Dates no other test in this file asks for, so none is answered before the spy is in place.
     const dates = ["2026-12-25", "2026-12-24"];
 
     // Act
     const answers = dates.map((date) => [1, 2, 3].map(() => lookupKoreanPublicHoliday(date)));
 
     // Assert
-    // The call count is the behavior: each date-holidays call costs about 1.5 ms.
     expect(answers).toEqual([
       ["기독탄신일", "기독탄신일", "기독탄신일"],
       [null, null, null],

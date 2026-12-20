@@ -1,9 +1,3 @@
-/**
- * A web view link: a root-relative path is resolved onto the web view origin,
- * and anything that would open another host, or carries whitespace a pasted
- * value brings, is refused. A link served after its check is absolute, and
- * one the check would have refused throws rather than being served raw.
- */
 import { WEBVIEW_ORIGIN } from "./webview-origin.constants";
 import { toServedWebviewUrl, toWebviewUrl } from "./webview-url.util";
 
@@ -19,7 +13,6 @@ describe("toWebviewUrl", () => {
   });
 });
 
-// WHY: the origin would fold `\` into `/` and serve a page the value does not spell.
 describe("toWebviewUrl refuses a root-relative path with a backslash or a control character", () => {
   it.each(["/a\\b", "/eskara/entry\u0000", "/a\u0007b"])("refuses %j", (value) => {
     // Act & Assert
@@ -27,8 +20,6 @@ describe("toWebviewUrl refuses a root-relative path with a backslash or a contro
   });
 });
 
-// WHY: the parser folds `\`, drops a control character and keeps userinfo out of `origin`, so each of
-// these compares equal to our origin while the value served is not the URL it spells.
 describe("toWebviewUrl refuses an absolute URL on our origin that only the parser makes ours", () => {
   it.each([
     ["a backslash in the path", `${WEBVIEW_ORIGIN}/a\\b`],

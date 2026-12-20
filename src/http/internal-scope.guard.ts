@@ -7,8 +7,6 @@ import { toPerimeterRequest } from "./perimeter-request.mapper";
 
 export const INTERNAL_SCOPE_METADATA = "skkuverse:internal-scope";
 
-// SEE: docs/decisions/0023-perimeter-ports.md ("D1. Nine ports, one file") — a guard, so a refusal answers 401
-// before any pipe reads the query or the body.
 @Injectable()
 export class InternalScopeGuard implements CanActivate {
   constructor(

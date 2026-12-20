@@ -1,8 +1,3 @@
-/**
- * AccessRouteGuard.canActivate: it asks ACCESS_POLICY for the class the handler declares, with the request's
- * principal, and renders a refusal as the public 401 or 403. A handler taking the guard without a class, or a request
- * reaching it without a principal, is a wiring bug, so it throws instead of answering anyone.
- */
 import type { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request } from "express";

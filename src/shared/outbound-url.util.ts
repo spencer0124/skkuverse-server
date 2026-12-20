@@ -8,7 +8,7 @@ export function isAllowedHost(hostname: string, allowedDomains: readonly string[
   );
 }
 
-// WHY: Node skips the socket's DNS lookup for an IP literal, so the address check runs on the URL instead.
+// Node skips the socket's DNS lookup for an IP literal, so the address check runs on the URL instead.
 function isNonPublicLiteral(hostname: string): boolean {
   const literal = hostname.replace(/^\[(.*)\]$/, "$1");
   return net.isIP(literal) !== 0 && !isPublicAddress(literal);
@@ -22,7 +22,7 @@ export function parseOutboundUrl(raw: string): URL | null {
     return null;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-  // QUIRK(whatwg): URL normalises an explicit default port (":443" on https) to "".
+  // WHATWG URL normalises an explicit default port (":443" on https) to "".
   if (parsed.port !== "") return null;
   if (parsed.username !== "" || parsed.password !== "") return null;
   if (isNonPublicLiteral(parsed.hostname)) return null;

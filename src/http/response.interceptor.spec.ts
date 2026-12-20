@@ -1,10 +1,3 @@
-/**
- * ResponseInterceptor wraps a returned value in { meta: { lang, ...withMeta keys }, data } with
- * X-Response-Time, as sendSuccess() does for an @Res() handler, and leaves errors to the filter.
- * A response a shared cache may store (`public` or `s-maxage`) carries no `meta.lang`: Cloudflare
- * keys it without Accept-Language, so the lang would be another requester's (umbrella issue 63).
- * A returned StreamableFile is a file: it goes out as itself, with its own content type.
- */
 import { Controller, Get, type INestApplication, Req, Res, StreamableFile } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import type { Request, Response } from "express";

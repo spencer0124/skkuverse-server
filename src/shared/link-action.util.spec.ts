@@ -1,15 +1,8 @@
-/**
- * A link action is checked by its type's rule (a known mini-app target, an https URL, a web view URL, a
- * root-relative route), never with whitespace, and an absent action is not broken. A web view link is
- * served absolute, any other as written, and one its check would have refused throws rather than
- * being served raw.
- */
 import { WEBVIEW_ORIGIN } from "./webview-origin.constants";
 import type { LinkPolicy } from "./link-action.types";
 import { isBrokenLinkAction, toLinkProblem, toServedActionValue } from "./link-action.util";
 import { isRootRelativePath } from "./link-target.util";
 
-// WHY: the registry's own target grammar is pinned by its rules spec; here only its answer matters.
 const registry = { isKnownMiniAppTarget: (value: string): boolean => /^eskara-2026(\/|$)/.test(value) };
 
 describe("isBrokenLinkAction", () => {
