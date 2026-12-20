@@ -14,7 +14,6 @@ import type { MapLayerSetsRevision, RejectedLayerSet } from "./map-layer-set.typ
 @Injectable()
 export class MapLayerSetRepository {
   private readonly logThrottle = createLogThrottle(MAP_LAYER_SETS_LOG_INTERVAL_MS);
-  // WHY: every reload of one revision re-finds the same bad sets; each is logged once per revision this process reads.
   private loggedRevision: number | null = null;
 
   async findLayerSets(): Promise<MapLayerSetsRevision | null> {

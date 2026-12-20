@@ -11,7 +11,6 @@ export class MapTransitService {
     private readonly hsscRouteLine: BusHsscRouteLineService,
   ) {}
 
-  // WHY: with no HSSC line ever read the Jongno lines serve without it, cached briefly (ADR 0013, D6).
   async getTransitOverlays(): Promise<TransitOverlays> {
     const [{ routePaths, hasMissingRoutes }, hsscRouteLine] = await Promise.all([this.routePaths.listRoutePaths(), this.hsscRouteLine.findCurrent()]);
     const jongroOverlays = toTransitOverlays(routePaths);

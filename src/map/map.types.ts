@@ -15,13 +15,11 @@ export interface MapCamera extends CameraMotion {
   lng: number;
 }
 
-/** WHY: wall-clock "HH:MM", half-open `[start, end)`; `start > end` wraps past midnight. */
 export interface DailyWindow {
   start: string;
   end: string;
 }
 
-/** WHY: a tuple, so the schedule with no window that `always` already spells cannot be written in BASE_LAYERS. */
 export type LayerVisibility =
   | { kind: "always" }
   | { kind: "never" }

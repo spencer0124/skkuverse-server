@@ -1,4 +1,3 @@
-// WHY: the fields each route reads, and no more: the overlay read leaves out every sheet's `detail`.
 export const OVERLAY_PLACE_FIELDS = {
   _id: 1,
   campus: 1,

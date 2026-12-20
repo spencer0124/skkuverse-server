@@ -2,7 +2,6 @@ import { MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { GeneralRateLimitMiddleware } from "../http/general-rate-limit.middleware";
 import { MapRepository } from "./map.repository";
 
-// SEE: docs/explanation/map-architecture.md
 @Module({
   providers: [MapRepository],
   exports: [MapRepository],

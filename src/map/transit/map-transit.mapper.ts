@@ -4,7 +4,6 @@ import { t } from "../../infra/i18n";
 import type { MapOverlay } from "../map.wire";
 import { HSSC_ROUTE_ID, HSSC_ROUTE_NAME_KEY, ROUTE_LAYER_SUFFIX, ROUTE_NAME_PREFIX } from "./map-transit.constants";
 
-// WHY: the line is served as stored, unclosed: the map draws a stored geometry as it is (map-architecture invariants).
 function toRouteOverlay(routePath: RoutePath, order: number): MapOverlay {
   return {
     kind: "path",
@@ -28,7 +27,6 @@ export function toTransitOverlays(routePaths: readonly RoutePath[]): MapOverlay[
   return routePaths.map(toRouteOverlay);
 }
 
-// WHY: the loop is served as stored, closed, on its own layer, named as /bus/config names the line.
 export function toHsscRouteOverlay(path: Position[], order: number): MapOverlay {
   return {
     kind: "path",

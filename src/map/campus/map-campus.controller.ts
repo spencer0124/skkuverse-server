@@ -8,7 +8,6 @@ import { MapCampusService } from "./map-campus.service";
 export class MapCampusController {
   constructor(private readonly campus: MapCampusService) {}
 
-  // WHY: Cache-Control depends on the answer, which @CacheControl cannot express; `degraded` stays off the wire.
   @Get("campus")
   async campusOverlays(@Res({ passthrough: true }) res: Response): Promise<MapOverlays> {
     const { overlays, degraded } = await this.campus.getCampusOverlays();

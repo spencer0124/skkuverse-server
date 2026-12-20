@@ -15,7 +15,6 @@ export class MapCampusService {
 
   constructor(private readonly buildings: BuildingService) {}
 
-  // WHY: the two reads run together, and a shapes failure leaves the buildings: geometry is an enhancement.
   async getCampusOverlays(): Promise<CampusOverlays> {
     const [buildings, shapes] = await Promise.all([this.buildingOverlays(), this.shapeOverlays()]);
     return { overlays: [...buildings.overlays, ...shapes], degraded: buildings.degraded };
@@ -27,7 +26,6 @@ export class MapCampusService {
     return { overlays: toCampusBuildingOverlays(buildings), degraded: false };
   }
 
-  // WHY: the catch covers the projection too, so a throw inside it cannot take the buildings with it.
   private async shapeOverlays(): Promise<MapOverlay[]> {
     try {
       return this.toDrawableShapes(await this.buildings.listAllCampusShapes());

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { hexColor } from "../../shared/color.wire";
 import { linkActionType } from "../../shared/link-action.wire";
 
-// SEE: docs/reference/map-overlays-api.md ("8.9 Tabs"): absent `tabs` is the map tab, absent `opensIn` the tapped tab.
 const mapTab = z.enum(["map", "transit"]);
 const dailyWindow = z.object({ start: z.string(), end: z.string() });
 const layerVisibility = z.discriminatedUnion("kind", [

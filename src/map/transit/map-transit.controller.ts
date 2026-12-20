@@ -8,7 +8,6 @@ import { MapTransitService } from "./map-transit.service";
 export class MapTransitController {
   constructor(private readonly transit: MapTransitService) {}
 
-  // WHY: Cache-Control depends on the answer, which @CacheControl cannot express; `degraded` stays off the wire.
   @Get("transit")
   async transitOverlays(@Res({ passthrough: true }) res: Response): Promise<MapOverlays> {
     const { overlays, degraded } = await this.transit.getTransitOverlays();
