@@ -18,35 +18,10 @@ NestJS 12 + TypeScript (strict) API behind the skkuverse app for SKKU: shuttle a
 
 ## Layout
 
-| Path | What lives there |
-| --- | --- |
-| `src/main.ts` | Bootstrap: the HTTP pipeline via `bootstrapHttpApp` (`src/http/http-app.bootstrap.ts`), the `ROLE` branch, graceful shutdown |
-| `src/instrument.ts` | Sentry init; must stay the first import in `main.ts` |
-| `src/app.module.ts` | Root module; registers every module and sub-module, in route order |
-| `src/config/` | `ConfigModule`: throws at bootstrap on a missing required var (`validateEnv()` in `src/infra/required-env.ts`) |
-| `src/infra/` | Plain modules, not Nest: `config.ts` (every env read), `required-env.ts` (the required list), `db.ts` and `mongo.ts` (the Mongo client, typed collections, `ensureIndexesAtBoot`), `fcm.ts` (the FCM Cloud Function call), `clock.ts`, `cached-loader.ts`, `config-file.ts`, logging (`logger.ts`, `http-logging.ts`, `log-redact.ts`, `nest-logger.ts`), Sentry options, `i18n.ts`, `origins.ts` (the first-party web and mini-app origins), `response-time.ts` (`X-Response-Time`) |
-| `src/http/` | The HTTP pipeline: response envelope (`withMeta`, `@CacheControl`), `AppError`, `ZodValidationPipe`, lang middleware, and the perimeter bindings: the authentication and rate-limit middleware (`REQUEST_AUTHENTICATOR`, `RATE_LIMIT_POLICY`), CORS (`ORIGIN_TRUST`), `@InternalRoute(scope)` (`INTERNAL_AUTHORIZER`) |
-| `src/perimeter/` | ADR 0023: the ports every access decision sits behind (`perimeter.ports.ts`), the `PERIMETER_MODE` check, the registry that provides each mode's implementations, and the `local-dev/` ones. Feature code and `src/http/` import only the ports file |
-| `src/shared/` | Pure cross-feature helpers and wire pieces (`link-action.wire.ts`, GeoJSON, ring winding, `captureGroups`); imports no feature |
-| `src/scheduling/` | `PollerRegistryService`, which runs every background poller |
-| `src/health/` | `/health` and `/health/ready` |
-| `src/calendar/` | No route: `CalendarService`, the door every feature asks whether a date is a public holiday, a school rest day or in a semester, over `public_holidays` and `academic_calendars` (skkuverse-crawler writes both) and the `skku-rest-days` dataset (ADR 0021) |
-| `src/building/` | **The reference module**: copy its shape for a new module. Sub-modules `catalog/` (list, detail), `search/`, `cafeteria-list/` (the cafeterias other features list), `place/` (the place index, and `display/`, which names a stored place id); it writes nothing it serves: skkuverse-crawler writes `buildings`, `spaces` and `facilities`, parsed where they are read; the root holds the module file and what they share |
-| `src/meals/` | Read-only, for the cafeteria-menu screen: `catalog/` (`/meals/cafeterias`, building's `facilities` read through `BuildingCafeteriaListService`) and `menus/` (`/meals`, each listed cafeteria's menus for a day, which skkuverse-crawler writes) |
-| `src/bus/` | `realtime/` (`hssc/`, `jongro/`, `gbis/`, `group/`, `arrival/`, `hssc-eta/`), `live/` (`/bus/live`), `schedule/` (timetables; data via `npm run schedule`), `schedule-content/` and `schedule-ended/` (which services have ended), `shuttle-facts/` (the published shuttle facts, one `content_revisions` document per subject and revision), `eta/` (shuttle estimates: `live/`, `baseline/`, `smart/` and the sources they read), `departures/` (the journey planner's door), `config/`, `registry/` (Jongno stations, `jongro_routes`), `route-path/` (Jongno route lines from TOPIS `busRouteInfo`, `jongro_route_paths`), `route-attributes/`, `hssc-route-line/`, `stops/` (the stop catalog), `stop-index/`, `stop-list/` and `stop-arrivals/` (`/bus/stops`), `cache/` (`bus_cache`); the root holds the TOPIS route ids (`JONGRO_ROUTES`, `REGIONAL_ROUTES`) and what the flows share |
-| `src/subway/` | Arrivals at the served subway stations: `stations/`, `topology/`, `station-coords/` and `timetable/` (the doors to the network and the `subway-topology`, `subway-station-coords` and `subway-timetables` datasets; `timetable/departures/` is the journey planner's door), `seoul-api/` and `seoul-trainmap/` (the upstream clients), `seoul/` (the provider and its poller), `tracking/`, `matching/`, `estimate/`, `countdown/`, `state/` and `platform-arrivals/` (from upstream rows to `subway_arrivals`), `arrivals/` (`/subway/stations/:stationId/arrivals`), `station-list/` (`/subway/stations`), `history/` (`/internal/subway/accuracy`); the root holds the network (`SUBWAY_NETWORK`) and the `subway_arrivals` repository |
-| `src/journey/` | The route planner, `/journey/routes`: the root reads the `journey-routes` dataset (ADR 0022); `routes/` (the route), `departures/` (each bus and subway source's departures, through their doors), `places/` (each cited stop, building and station); it writes nothing |
-| `src/notices/` | `tabs/`, `list/` (by source and multi-source, search), `detail/`, `schedule/` (the crawler's `schedule`, parsed for the detail), `blocks/` (the crawler's `brief`, `audience` and `refs`, parsed for the detail), `calendar/` (a notice's schedule as an iCalendar file, for `schedule.ics`), `attachment/` (the proxy), `dispatch/` (FCM dispatch + `/internal/notices`), `link-previews/` (the crawler's `link_previews`, read for the `v2` detail), `v2/` (`/v2/notices`: `list/` and `detail/`, the next app version's wires, read through the services of `list/` and `detail/`, and `places/`, a week's schedule entries grouped by building for the map tab, from its own cached read); the root holds the module file, the crawler document type, the tab files' loader, the cursor and list-input parsing the two list flows share and the contract-pinned files |
-| `src/map/` | `/map/config` and `/map/overlays/*`, one sub-module per route (`config/`, `campus/`, `transit/` (the Jongno route lines), `event/`, `event-details/`); `layer-set/` holds the festival layer-set JSON files, their loader and the live-event service |
-| `src/miniapps/` | The registry at the root: the `miniapps` dataset (ADR 0013), read and snapshotted by `MiniappsService`, checked at push by its schema and rules; `catalog/` (`/miniapps`), `manifest/` (fetches and stores each mini app's manifest), `notifications/` (a mini app's signed push send and history), `sender/` (every perimeter decision about a push sender) |
-| `src/games/` | `/games` and `/games/:id`: the registry of hosted games, the `games` dataset (ADR 0013), which says only whether and where the app may open each one; one flow, so the controller sits at the root |
-| `src/ui/` | Server-driven UI under `/ui/home`, one sub-module per route: `home/` (the layout), `campus/` (the campus sheet), `transit-list/` (bus cards), `transit/` (the stored transit layout), `bus-group/` (the bus groups both transit flows show), `scroll/`; the root holds the shared banner carousel |
-| `src/app-config/` | `/app/config`: each platform's minimum version, minimum OS and update URL (the `app-platform-gates` dataset), the webview bridge allowlist and the first-party mini-app and game origins |
-| `contracts/produced/` | JSON Schema per `.wire` export, `index.json` (id → routes) and trimmed fixtures; `npm run contracts:export` (ADR 0010 D13) |
-| `contracts/consumed/` | JSON Schema a producer repository publishes and the umbrella vendors, hash-locked: the crawler's `notice-schedule.schema.json`, mirrored in zod by `src/notices/schedule/` under `__tests__/contracts/notice-schedule.test.ts` (ADR 0010 D13) |
-| `__tests__/nest/` | Route and infrastructure tests, one folder per `src/` module, on `buildTestApp` (`__tests__/helpers/nest/build-test-app.ts`). Unit tests sit next to their source as `src/**/*.spec.ts` |
-| `__tests__/architecture/` | The ADR 0010 and 0011 rules, their reasoned `exemptions/` and the per-file size caps |
-| `scripts/` | One-off data and maintenance scripts (CommonJS, outside `tsconfig`). Host configuration is not in this repository |
+Read the tree with `ls`. ESLint and the architecture tests check where code goes. No check states these two rules:
+
+- `src/instrument.ts` stays the first import in `src/main.ts`: the Sentry SDK instruments `http` and Express only as they load.
+- `scripts/` is CommonJS that `node` runs as written, outside `tsconfig`. Write a script in JavaScript: nothing compiles a `.ts` file there.
 
 ## Runtime topology
 
@@ -115,12 +90,3 @@ Sibling repositories:
 - `skkuverse-codepush` — OTA update server; independent of this one.
 
 Push: this server never talks to FCM directly. It calls a deployed Cloud Function (`FCM_FUNCTION_URL`), which reads device tokens from Firestore.
-
-## Docs
-
-- Notices: `docs/reference/notices-api.md`, `docs/explanation/notices-architecture.md`, ADRs in `docs/decisions/` (dispatch claim lease: 0003)
-- Map: `docs/explanation/map-architecture.md`, `docs/reference/map-overlays-api.md`, `docs/how-to/configure-map-overlays.md`, `docs/reference/event-places.md`
-- Mini apps and home: `docs/reference/miniapps-api.md`, `docs/how-to/register-a-miniapp.md`, `docs/how-to/configure-home.md`
-- Production config and data are kept outside this repository. CI and branch rules: `docs/cicd-and-branch-protection.md`
-- Bus: `docs/explanation/bus-architecture.md`, `docs/reference/bus-live-api.md`, `docs/reference/bus-stops-api.md`, `docs/how-to/change-a-shuttle-timetable.md`
-- Test conventions: `.claude/rules/tests.md` (loads when you touch `__tests__/` or a `src/**/*.spec.ts`)
