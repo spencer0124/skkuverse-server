@@ -9,7 +9,7 @@ const call = {
 const station = (stationIndex: number, arrivals = [call]) => ({ stationIndex, stopId: null, arsId: null, operation: "running" as const, arrivals });
 const group = (stations: LiveGroup["stations"]): LiveGroup => ({ groupId: "jongro07", stationsVersion: "v1", updatedAt: null, operation: "running", vehicles: [], stations });
 
-describe("withHeadsigns", () => {
+describe("ADR 0019 D16: withHeadsigns", () => {
   it("heads each call with its own station's direction label, by station index, not by the station's place in the list", () => {
     const directions = [null, { id: "a", label: "To A" }, { id: "b", label: "To B" }];
 

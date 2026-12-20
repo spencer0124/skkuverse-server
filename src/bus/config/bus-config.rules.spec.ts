@@ -24,7 +24,7 @@ function runsOf(ids: ReadonlyArray<string | null>): Array<[string | null, number
   return runs;
 }
 
-describe("toJongroDirections", () => {
+describe("ADR 0019 D16: toJongroDirections", () => {
   it("splits 종로07 after its turnaround 방송통신대앞 (index 12) into 이화사거리 and 성균관대운동장, as NAVER Map does", () => {
     const { directions, directionIds } = toJongroDirections(routeOf("jongro07").registryStations, pathStationsOf("jongro07"), "ko");
 
@@ -109,7 +109,7 @@ describe("toJongroDirections", () => {
   });
 });
 
-describe("toHsscDirections", () => {
+describe("ADR 0019 D16: toHsscDirections", () => {
   it("serves 하교 at positions 0 to 5 and 등교 at 6 to 10, the rotary passes included", () => {
     const { directions, directionIds } = toHsscDirections("ko");
 
@@ -142,7 +142,7 @@ describe("toHsscDirections", () => {
   });
 });
 
-describe("toStationDirection", () => {
+describe("ADR 0019 D16: toStationDirection", () => {
   const realtime = (directionIds: Array<string | null>, stationsVersion?: string) =>
     ({
       id: "jongro07",
@@ -181,7 +181,7 @@ describe("toStationDirection", () => {
   });
 });
 
-describe("toStationDirections", () => {
+describe("ADR 0019 D16: toStationDirections", () => {
   const realtime = (directionIds: Array<string | null>) =>
     ({
       id: "jongro07",
@@ -204,7 +204,7 @@ describe("toStationDirections", () => {
   });
 });
 
-describe("toLineStationDirections", () => {
+describe("ADR 0019 D16: toLineStationDirections", () => {
   it("names each station's direction by its index, null where it joins none", () => {
     const directions = [{ id: "toCampus", label: "등교", fromIndex: 0, toIndex: 0 }];
 
