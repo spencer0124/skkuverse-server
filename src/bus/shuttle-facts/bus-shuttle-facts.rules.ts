@@ -1,50 +1,91 @@
-import type { AcademicPeriodKind, AcademicPeriodName } from "../../calendar/calendar.types";
-import type { PeriodKey, PublishedRun } from "./bus-shuttle-facts.document";
-import type { PeriodClass, PeriodDate, PeriodDay, ServicePeriod } from "./bus-shuttle-facts.types";
+import type { AcademicPeriodName } from "../../calendar/calendar.types";
+import type { IdentifiedTermVersion, PublishedRun, StoredTermVersion } from "./bus-shuttle-facts.document";
+import type {
+  ContinuousDay,
+  FixedTermDay,
+  PeriodDate,
+  ServedTerm,
+  ServiceRecords,
+  ServiceTerm,
+  SubjectFacts,
+} from "./bus-shuttle-facts.types";
 
-type AcademicServicePeriod = ServicePeriod & { period: { type: "academic" } & AcademicPeriodName };
+export const toTermKey = ({ year, kind }: AcademicPeriodName): string => `${year}-${kind}`;
 
-// WHY: the order of an academic year's periods, and which are vacations, so a semester carries a semester's runs.
-const ACADEMIC_PERIOD_ORDER: Readonly<Record<AcademicPeriodKind, { rank: number; isVacation: boolean }>> = {
-  semester1: { rank: 0, isVacation: false },
-  summer: { rank: 1, isVacation: true },
-  semester2: { rank: 2, isVacation: false },
-  winter: { rank: 3, isVacation: true },
-};
-const PERIODS_PER_YEAR = Object.keys(ACADEMIC_PERIOD_ORDER).length;
+const isSameTerm = (first: AcademicPeriodName, second: AcademicPeriodName): boolean => first.year === second.year && first.kind === second.kind;
 
-const rankOf = ({ year, kind }: AcademicPeriodName): number => year * PERIODS_PER_YEAR + ACADEMIC_PERIOD_ORDER[kind].rank;
+const isRefused = ({ refusedTerms }: ServiceRecords, term: AcademicPeriodName): boolean => refusedTerms.some((refused) => isSameTerm(refused, term));
 
-const isVacation = (kind: AcademicPeriodKind): boolean => ACADEMIC_PERIOD_ORDER[kind].isVacation;
-const periodClassOf = ({ kind }: AcademicPeriodName): PeriodClass => (isVacation(kind) ? "vacation" : "semester");
-
-// SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the published periods")
-export function toPeriodDay(periods: readonly ServicePeriod[], on: PeriodDate): PeriodDay {
-  const periodClass = periodClassOf(on.academicPeriodName);
-  const covering = periods.find(({ period }) => isCovering(period, on));
-  if (covering) return { kind: "posted", runs: runsOn(covering, on.weekday), periodClass };
-  const previous = toPreviousOfKind(periods, on.academicPeriodName);
-  if (previous) return { kind: "previous", runs: runsOn(previous, on.weekday), periodClass };
-  return periods.some(({ period }) => isAhead(period, on)) ? { kind: "none" } : { kind: "ended" };
-}
-
-function isCovering(period: PeriodKey, on: PeriodDate): boolean {
-  if (period.type === "dated") return period.start <= on.date && on.date <= period.end;
-  return rankOf(period) === rankOf(on.academicPeriodName);
-}
-
-function isAhead(period: PeriodKey, on: PeriodDate): boolean {
-  return period.type === "dated" ? on.date < period.start : rankOf(on.academicPeriodName) < rankOf(period);
-}
-
-/** WHY: the most recent academic period before `name` of its own kind, semester or vacation (ADR 0015, D9). */
-function toPreviousOfKind(periods: readonly ServicePeriod[], name: AcademicPeriodName): AcademicServicePeriod | undefined {
-  return periods
-    .filter((p): p is AcademicServicePeriod => p.period.type === "academic" && isVacation(p.period.kind) === isVacation(name.kind))
-    .filter(({ period }) => rankOf(period) < rankOf(name))
-    .reduce<AcademicServicePeriod | undefined>((latest, p) => (latest && rankOf(latest.period) >= rankOf(p.period) ? latest : p), undefined);
-}
-
-function runsOn({ patterns }: ServicePeriod, weekday: number): PublishedRun[] {
+function runsOn({ patterns }: ServiceTerm, weekday: number): PublishedRun[] {
   return patterns.find(({ days }) => days.includes(weekday))?.runs ?? [];
+}
+
+// WHY: a posted term lists no run on the weekdays its patterns leave out, so those days are left out, never guessed.
+function toPostedDay(record: ServiceTerm, weekday: number): { kind: "posted"; runs: PublishedRun[] } | { kind: "hidden" } {
+  const runs = runsOn(record, weekday);
+  return runs.length === 0 ? { kind: "hidden" } : { kind: "posted", runs };
+}
+
+// SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the term records")
+export function toContinuousDay(records: ServiceRecords, usualWeekdays: readonly number[], on: PeriodDate): ContinuousDay {
+  const term = on.academicPeriodName;
+  if (isRefused(records, term)) return { kind: "refused" };
+  const record = records.terms.find((served) => isSameTerm(served.term, term));
+  if (record) return toPostedDay(record, on.weekday);
+  return usualWeekdays.includes(on.weekday) ? { kind: "notPosted", term } : { kind: "hidden" };
+}
+
+export function isTermNotPosted(records: ServiceRecords, term: AcademicPeriodName): boolean {
+  return !isRefused(records, term) && !records.terms.some((served) => isSameTerm(served.term, term));
+}
+
+// SEE: docs/decisions/0015-campus-shuttles.md ("D9. A day resolves from the term records")
+export function toFixedTermDay(records: ServiceRecords, on: PeriodDate): FixedTermDay {
+  const term = on.academicPeriodName;
+  if (isRefused(records, term)) return { kind: "refused" };
+  const covering = records.terms.find((served) => isSameTerm(served.term, term) && isWithinDates(served, on.date));
+  if (covering) return toPostedDay(covering, on.weekday);
+  const next = nextToStart(records.terms, on.date);
+  if (!next) return { kind: "ended" };
+  const runs = runsOn(next, on.weekday);
+  return runs.length === 0 ? { kind: "hidden" } : { kind: "upcoming", start: next.dates.start, runs };
+}
+
+function isWithinDates({ dates }: ServiceTerm, date: string): boolean {
+  return dates !== null && dates.start <= date && date <= dates.end;
+}
+
+type DatedServiceTerm = ServiceTerm & { dates: NonNullable<ServiceTerm["dates"]> };
+
+// WHY: dates are YYYY-MM-DD, so string order is date order.
+function nextToStart(terms: readonly ServiceTerm[], date: string): DatedServiceTerm | undefined {
+  return terms
+    .filter((served): served is DatedServiceTerm => served.dates !== null && date < served.dates.start)
+    .reduce<DatedServiceTerm | undefined>((nearest, served) => (nearest && nearest.dates.start <= served.dates.start ? nearest : served), undefined);
+}
+
+const isIdentified = (stored: StoredTermVersion): stored is IdentifiedTermVersion => stored.term !== null;
+
+// WHY: each term serves its newest readable version, so a refused newer one passes over to the last good one (umbrella
+// ADR 0015, D3). A term with none is refused for its own dates; versions that cannot say their term refuse the subject.
+// `versions` come newest first.
+export function toSubjectFacts(versions: readonly StoredTermVersion[]): SubjectFacts {
+  if (versions.length === 0) return { status: "unpublished" };
+  const identified = versions.filter(isIdentified);
+  if (identified.length < versions.length) return { status: "refused" };
+  const byTerm = new Map<string, { term: AcademicPeriodName; served: ServedTerm | null }>();
+  for (const { term, version, facts } of identified) {
+    const entry = byTerm.get(toTermKey(term)) ?? { term, served: null };
+    if (entry.served === null && facts !== null) entry.served = { term, version, facts };
+    byTerm.set(toTermKey(term), entry);
+  }
+  const terms = [...byTerm.values()].flatMap(({ served }) => (served ? [served] : []));
+  const refusedTerms = [...byTerm.values()].flatMap(({ term, served }) => (served ? [] : [term]));
+  return { status: "published", terms, refusedTerms };
+}
+
+/** WHY: names each served version, so a week cached from older versions is dropped when one changes. */
+export function toServedKey(facts: SubjectFacts): string {
+  if (facts.status !== "published") return facts.status;
+  return [...facts.terms.map(({ term, version }) => `${toTermKey(term)}:${version}`), ...facts.refusedTerms.map((term) => `${toTermKey(term)}:refused`)].join(",");
 }

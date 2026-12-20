@@ -1,13 +1,16 @@
 import { z } from "zod";
+import { linkAction } from "../../shared/link-action.wire";
 
 export const scheduleNotice = z.object({
   style: z.string(),
   text: z.string(),
   /** WHY: "service" for the service's own notice, "override" for one a date override carries. */
   source: z.string().optional(),
+  /** WHY: where a tap on the notice goes, on a service whose term the school has not posted: the page it posts on. */
+  link: linkAction.optional(),
 });
 
-/** WHY: a timetable entry as the timetable scripts store it or skkuverse-crawler publishes it, with its basis. */
+/** WHY: a timetable entry as the timetable scripts store it or skkuverse-crawler publishes it. */
 export const scheduleEntry = z.object({
   index: z.int().optional(),
   time: z.string().optional(),
@@ -16,14 +19,14 @@ export const scheduleEntry = z.object({
   notes: z.string().nullable().optional(),
   stopTimes: z.array(z.string().nullable()).optional(),
   eta: z.object({ source: z.string(), updatedAt: z.iso.datetime() }).optional(),
-  /** WHY: an open enum: "posted" when the school posted this period's timetable, "previous" when the run is carried
-   * from the previous period of its kind; read any other value as "posted". */
-  basis: z.string().optional(),
 });
 
 export const scheduleDay = z.object({
   date: z.string(),
   dayOfWeek: z.int(),
+  /** WHY: an open enum, the one state the app renders and never works out: "schedule" (runs), "noService" (a day off,
+   * `label` says why), "notPosted" (the school has not posted this term; the notice says so and links its page),
+   * "upcoming" (the service starts later; runs and a notice with the start date), "ended" (the service is over). */
   display: z.string(),
   label: z.string().nullable().optional(),
   notices: z.array(scheduleNotice),

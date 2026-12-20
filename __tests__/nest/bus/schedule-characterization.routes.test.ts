@@ -19,8 +19,8 @@
  * stored in the content database through the data tool's
  * scripts/lib/datasets/store.js (ADR 0013, D1).
  *
- * Each served entry states its basis since published shuttle facts (ADR 0015, D9): `"posted"` for every entry here,
- * since no shuttle facts are published, so an entry is served as stored with that field added (`served`).
+ * An entry is served as stored, with no `basis` (ADR 0015, D9): the field the wire carried for a while and dropped with
+ * the term records (`served`).
  */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Document } from "mongodb";
@@ -42,9 +42,9 @@ const NOW = new Date("2026-10-20T01:00:00Z");
 const CLOCK = { now: (): Date => new Date(NOW) };
 const SERVICE_NOTICE = { style: "ai", text: "도착 시간은 실시간 교통 상황을 반영해요", source: "service" };
 
-/** Entries as served: stored, each stating that the school posted it. */
+/** Entries as served: as stored. */
 function served(...times: string[]): Document[] {
-  return entries(...times).map((entry) => ({ ...entry, basis: "posted" }));
+  return entries(...times);
 }
 
 /** Entries in the shape scripts/data/*-schedule.json carries. */

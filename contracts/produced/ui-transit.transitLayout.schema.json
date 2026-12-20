@@ -79,6 +79,12 @@
                         "actionValue"
                       ]
                     },
+                    "mark": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "icon": {
                       "type": "object",
                       "properties": {
@@ -106,6 +112,7 @@
                     "title",
                     "subtitle",
                     "action",
+                    "mark",
                     "icon"
                   ]
                 },
@@ -364,6 +371,12 @@
                                   "actionValue"
                                 ]
                               },
+                              "mark": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "icon": {
                                 "type": "object",
                                 "properties": {
@@ -391,6 +404,7 @@
                               "title",
                               "subtitle",
                               "action",
+                              "mark",
                               "icon"
                             ]
                           },

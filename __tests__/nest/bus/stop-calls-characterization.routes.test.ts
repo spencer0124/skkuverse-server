@@ -27,10 +27,8 @@
  * (`.claude/rules/tests.md`). `bus_cache` is written at a fixed instant in 2099, so mongod's TTL monitor keeps it and
  * every served `updatedAt` and `checkedAt` is that instant.
  *
- * The smart view changed on purpose after the pins: each timetable entry states its basis (ADR 0015, D9), `"posted"`
- * for every entry here, since no shuttle facts are published. Each smart body is the pinned one with exactly that
- * field added (__tests__/helpers/bus/run-basis.ts), its ETag the md5 of that data, and with every `basis` removed it is
- * the pinned body; every other route answers its pin unchanged.
+ * The smart view answers its pinned bytes again: an entry states no `basis` (ADR 0015, D9), the field the wire carried
+ * for a while and dropped with the term records.
  */
 import fs from "fs";
 import path from "path";
@@ -51,7 +49,6 @@ import { asReal } from "../../helpers/fakes/public-of";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import proposal from "./fixtures/bus-stops-7800-proposal.json";
-import { withPostedBasis, withoutBasis } from "../../helpers/bus/run-basis";
 import pinned from "./fixtures/stop-calls-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
@@ -360,13 +357,12 @@ describe.each(INSTANT_NAMES)("at %s KST", (instant) => {
   it.each(PATHS_BY_INSTANT[instant].flatMap((routePath) => langsOf(instant, routePath).map((lang) => [routePath, lang] as const)))("GET %s in %s answers the pinned status, headers and bytes", async (routePath, lang) => {
     // Arrange
     const pinnedAnswer = pinOf(instant, routePath, lang);
-    const expected = withPostedBasis(pinnedAnswer);
+    const expected = pinnedAnswer;
 
     // Act
     const res = await request(app.getHttpServer()).get(routePath).set("Accept-Language", lang);
 
     // Assert
-    expect(withoutBasis(res.body)).toEqual(pinnedAnswer.body);
     expect(res.status).toBe(expected.status);
     expect(res.body).toEqual(expected.body);
     expect(res.text).toBe(JSON.stringify(expected.body));

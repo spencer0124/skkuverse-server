@@ -78,8 +78,7 @@ export class BusEtaSmartService {
     const resolved = await this.resolveSchedule(serviceId);
     const routeTypes = serviceConfigOf(serviceId)?.eta?.routeTypes;
     const inputs = routeTypes && resolved.status === "active" ? await this.estimateInputs(serviceId, routeTypes, { withLatest: false }) : null;
-    const hasEnded = resolved.status === "noData" && (await this.schedule.hasEnded(serviceId));
-    return withStatusMessage(inputs ? this.withEstimates(resolved, inputs) : resolved, lang, hasEnded);
+    return withStatusMessage(inputs ? this.withEstimates(resolved, inputs) : resolved, lang);
   }
 
   private withEstimates(result: SmartSchedule, inputs: EstimateInputs): SmartSchedule {

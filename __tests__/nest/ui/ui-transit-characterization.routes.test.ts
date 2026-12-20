@@ -26,14 +26,14 @@
  * - at the production capture (2026-10-19T14:05:27Z, source commit 5c0ee5a9)
  *   and at 10:00 KST on 2026-10-20, the commute card is open and fasttrack's
  *   week is past: each body and weak `ETag` equals what production served
- *   (fixtures/transit-production.capture.json);
+ *   (fixtures/transit-production.capture.json), but for the `mark: null` each
+ *   bus item states since ADR 0015, D9 (helpers/ui/transit-bus-marks.ts);
  * - one second before the commute card opens (11:54:59 KST on 2026-10-12),
  *   the commute card is hidden, and with it the group of commute-stop stations
  *   that is visible with it;
  * - in fasttrack's week (12:00 KST on 2026-03-03), the fasttrack card shows
  *   after the campus shuttle's, and the commute card is hidden.
  */
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -42,7 +42,8 @@ import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry
 import { Clock } from "../../../src/infra/clock";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
-import captured from "./fixtures/transit-production.capture.json";
+import { weakEtagOf, withBusItemMarks, withBusMarks } from "../../helpers/ui/transit-bus-marks";
+import pinned from "./fixtures/transit-production.capture.json";
 
 // scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
@@ -57,6 +58,8 @@ type RouteAttributesHelpers = typeof import("../../helpers/bus/route-attributes"
 
 type Lang = "ko" | "en" | "zh";
 const LANGS: Lang[] = ["ko", "en", "zh"];
+// The production capture, with the `mark` each bus item states since ADR 0015, D9; with every `mark` removed it is the capture.
+const captured = { ko: withBusItemMarks(pinned.ko), en: withBusItemMarks(pinned.en), zh: withBusItemMarks(pinned.zh) };
 
 interface ItemBody {
   kind: string;
@@ -94,6 +97,7 @@ function fasttrackItem(lang: Lang): ItemBody {
     groupId: "fasttrack",
     title: label,
     subtitle,
+    mark: null,
     icon: { type: "shuttle", color: "E65100", text: label },
     action: { actionType: "route", actionValue: "/bus/schedule?groupId=fasttrack" },
   } as ItemBody;
@@ -107,7 +111,7 @@ function fixtureLayout(): Record<string, unknown> {
 }
 
 function capturedBody(lang: Lang): TransitBody {
-  return structuredClone(captured[lang].body) as TransitBody;
+  return withBusMarks(structuredClone(pinned[lang].body)) as TransitBody;
 }
 
 const sectionOf = (body: TransitBody, id: string): SectionBody => body.data.sections.find((section) => section.id === id)!;
@@ -125,13 +129,6 @@ function bodyInFasttrackWeek(lang: Lang): TransitBody {
   const body = bodyBeforeCommuteOpens(lang);
   sectionOf(body, "campus").items.push(fasttrackItem(lang));
   return body;
-}
-
-// QUIRK(express): the default weak ETag, W/"<length hex>-<first 27 chars of the base64 SHA-1>" of the body bytes.
-function weakEtagOf(text: string): string {
-  const body = Buffer.from(text, "utf8");
-  const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
-  return `W/"${body.length.toString(16)}-${hash}"`;
 }
 
 let mongod: TestMongod;

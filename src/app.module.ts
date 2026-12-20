@@ -22,6 +22,7 @@ import { BusShuttleFactsModule } from "./bus/shuttle-facts/bus-shuttle-facts.mod
 import { BusScheduleContentModule } from "./bus/schedule-content/bus-schedule-content.module";
 import { BusScheduleModule } from "./bus/schedule/bus-schedule.module";
 import { BusScheduleEndedModule } from "./bus/schedule-ended/bus-schedule-ended.module";
+import { BusScheduleNotPostedModule } from "./bus/schedule-not-posted/bus-schedule-not-posted.module";
 import { BusEtaModule } from "./bus/eta/bus-eta.module";
 import { BusEtaLaneModule } from "./bus/eta/lane/bus-eta-lane.module";
 import { BusEtaProbeModule } from "./bus/eta/probe/bus-eta-probe.module";
@@ -132,6 +133,7 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     BusScheduleContentModule,
     BusScheduleModule,
     BusScheduleEndedModule,
+    BusScheduleNotPostedModule,
     BusEtaModule,
     BusEtaLaneModule,
     BusEtaProbeModule,

@@ -79,10 +79,8 @@ export function applyEstimates(result: SmartSchedule, inputs: EstimateInputs): S
   };
 }
 
-/** WHY: a status other than active carries its reason, in the request language; an ended service keeps noData, the
- * status installed apps know, with its own reason (ADR 0015, D9). */
-export function withStatusMessage(result: SmartSchedule, lang: SupportedLang, hasEnded: boolean): SmartSchedule {
+/** WHY: a status other than active carries its reason, in the request language. */
+export function withStatusMessage(result: SmartSchedule, lang: SupportedLang): SmartSchedule {
   if (result.status === "active") return { ...result };
-  const key = hasEnded && result.status === "noData" ? "schedule.ended" : `schedule.${result.status}`;
-  return { ...result, message: t(key, lang) };
+  return { ...result, message: t(`schedule.${result.status}`, lang) };
 }

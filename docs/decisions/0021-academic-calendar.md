@@ -53,7 +53,7 @@ A no-service day's label ranks three sources: the dataset's rest day, then the p
 
 - The deploy of this decision turns the crawl on in production at once: the stored 2026 year answers its semesters, its rest days the dataset does not name become no-service days on the shuttles that respect holidays (below a public holiday, D4), and its `contentHash` joins the schedule's week cache key.
 - A year production holds no document of (2027 until SKKU publishes it) is answered by the rule, and so is every year in development and `npm run verify:serve`, whose `skku_notices_dev` is empty; `academic_calendar.rule_fallback` is logged hourly per academic year asked for.
-- The academic period name has its first reader, the shuttle timetables, which choose a published period by it ([ADR 0015, D9](0015-campus-shuttles.md)); the HSSC service hours are the next.
+- The academic period name has its first reader, the shuttle timetables, which choose a term record by it ([ADR 0015, D9](0015-campus-shuttles.md)); the HSSC service hours are the next.
 - The crawler's `academic-calendar` watch check compares the dataset's rest days with this server's API; it can retire once the crawled rest days are served (crawler adr-013, "Revisit when").
 - **Open:** whether a rest day inside a semester should count as a semester day for service hours; the period answers the semester today.
 

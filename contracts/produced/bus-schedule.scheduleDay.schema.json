@@ -32,6 +32,27 @@
           },
           "source": {
             "type": "string"
+          },
+          "link": {
+            "type": "object",
+            "properties": {
+              "actionType": {
+                "type": "string",
+                "enum": [
+                  "miniapp",
+                  "external",
+                  "webview",
+                  "route"
+                ]
+              },
+              "actionValue": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "actionType",
+              "actionValue"
+            ]
           }
         },
         "required": [
@@ -92,9 +113,6 @@
               "source",
               "updatedAt"
             ]
-          },
-          "basis": {
-            "type": "string"
           }
         }
       }

@@ -1,11 +1,11 @@
 /**
  * BusScheduleEndedService over a real BusScheduleService on in-memory stores: which of the given services have ended
- * (ADR 0015, D9). A published service with no period covering the KST date and none ahead has; a service between
- * two periods has not, nor has one carried from an earlier period of its kind, one whose subject has not published,
- * or one the schedule does not know. A subject whose every revision is refused, or schedule content that cannot be
- * read, keeps its services out of the answer instead of failing it, and any other fault reaches the caller.
+ * (ADR 0015, D9). A fixed-term service whose term records state dates, none covering the KST date and none ahead, has;
+ * one between two records has not, nor has a continuous service, even while its term has no record, one whose subject
+ * has not published, or one the schedule does not know. A term no version of which reads, or schedule content that
+ * cannot be read, keeps its services out of the answer instead of failing it, and any other fault reaches the caller.
  */
-import { commuteShuttleRevision, shuttleRevision, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
+import { campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedScheduleContentRepository, storedScheduleContentService } from "../../../__tests__/helpers/bus/schedule-content";
 import { storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
 import { FakeBusScheduleRepository } from "../../../__tests__/helpers/fakes/bus/bus-schedule.repository.fake";
@@ -36,9 +36,9 @@ function scheduleAt(now: Date, revisions: Array<Record<string, any>>, calendar =
 const endedAt = (now: Date, revisions: Array<Record<string, any>> = []): BusScheduleEndedService => new BusScheduleEndedService(scheduleAt(now, revisions));
 
 describe("BusScheduleEndedService.listEndedServiceIds", () => {
-  it("lists a service with no period covering the date and none ahead", async () => {
+  it("lists a fixed-term service with no record covering the date and none ahead", async () => {
     // Arrange
-    const service = endedAt(AFTER_PILOT, [commuteShuttleRevision("jeongja")]);
+    const service = endedAt(AFTER_PILOT, commuteTermVersions("jeongja"));
 
     // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
@@ -47,9 +47,9 @@ describe("BusScheduleEndedService.listEndedServiceIds", () => {
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
-  it("leaves out a service while a period covers the date", async () => {
+  it("leaves out a fixed-term service while a record covers the date", async () => {
     // Arrange
-    const service = endedAt(IN_PILOT, [commuteShuttleRevision("jeongja")]);
+    const service = endedAt(IN_PILOT, commuteTermVersions("jeongja"));
 
     // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
@@ -58,9 +58,9 @@ describe("BusScheduleEndedService.listEndedServiceIds", () => {
     expect([...ended]).toEqual([]);
   });
 
-  it("leaves out a service between two periods, the next one ahead", async () => {
+  it("leaves out a fixed-term service between two records, the next one ahead", async () => {
     // Arrange
-    const service = endedAt(AFTER_PILOT, [commuteShuttleRevision("jeongja", { nextStartsOn: "2027-03-02" })]);
+    const service = endedAt(AFTER_PILOT, [...commuteTermVersions("jeongja", { nextStartsOn: "2027-03-02" })]);
 
     // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
@@ -69,9 +69,9 @@ describe("BusScheduleEndedService.listEndedServiceIds", () => {
     expect([...ended]).toEqual([]);
   });
 
-  it("lists a service once the KST date is past its last period, though the UTC date is not", async () => {
+  it("lists a fixed-term service once the KST date is past its last record, though the UTC date is not", async () => {
     // Arrange
-    const service = endedAt(PAST_MIDNIGHT_KST, [commuteShuttleRevision("jeongja")]);
+    const service = endedAt(PAST_MIDNIGHT_KST, commuteTermVersions("jeongja"));
 
     // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);
@@ -80,9 +80,9 @@ describe("BusScheduleEndedService.listEndedServiceIds", () => {
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
-  it("lists only the requested services that have ended: not one carried from an earlier period, not an unpublished or unknown one", async () => {
+  it("lists only the requested services that have ended: not a continuous one whose term has no record, nor an unpublished or unknown one", async () => {
     // Arrange
-    const service = endedAt(AFTER_PILOT, [shuttleRevision("shuttle.campus"), commuteShuttleRevision("jeongja")]);
+    const service = endedAt(AFTER_PILOT, [...campusTermVersions(), ...commuteTermVersions("jeongja")]);
 
     // Act
     const ended = await service.listEndedServiceIds(["campus-inja", "commute-jeongja", "commute-jamsil", "fasttrack-inja", "no-such-service"]);
@@ -102,11 +102,10 @@ describe("BusScheduleEndedService.listEndedServiceIds", () => {
     expect([...ended]).toEqual([]);
   });
 
-  it("keeps a service whose subject has every revision refused, and lists another that has ended", async () => {
+  it("keeps a service whose subject cannot say its term, and lists another that has ended", async () => {
     // Arrange
-    const refused = shuttleRevision("shuttle.campus");
-    refused.facts.periods[0].timetables[0].patterns[0].runs[0].time = "25:00";
-    const service = endedAt(AFTER_PILOT, [refused, commuteShuttleRevision("jeongja")]);
+    const unreadable = { ...shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }), version: "1" };
+    const service = endedAt(AFTER_PILOT, [unreadable, ...commuteTermVersions("jeongja")]);
 
     // Act
     const ended = await service.listEndedServiceIds(["campus-inja", "commute-jeongja"]);
@@ -115,11 +114,24 @@ describe("BusScheduleEndedService.listEndedServiceIds", () => {
     expect([...ended]).toEqual(["commute-jeongja"]);
   });
 
+  it("keeps a fixed-term service whose term's every version is refused, since its own timetable answers 503", async () => {
+    // Arrange
+    const [pilot] = commuteTermVersions("jeongja");
+    pilot!.facts.services[0].timetable[0].runs[0].time = "25:00";
+    const service = endedAt(IN_PILOT, [pilot!]);
+
+    // Act
+    const ended = await service.listEndedServiceIds(["commute-jeongja"]);
+
+    // Assert
+    expect([...ended]).toEqual([]);
+  });
+
   it("lists none while the schedule content is unavailable, rather than fail the caller's list", async () => {
     // Arrange
     const calendar = storedCalendarRepository();
     calendar.restDaysDataset = null;
-    const service = new BusScheduleEndedService(scheduleAt(AFTER_PILOT, [commuteShuttleRevision("jeongja")], calendar));
+    const service = new BusScheduleEndedService(scheduleAt(AFTER_PILOT, commuteTermVersions("jeongja"), calendar));
 
     // Act
     const ended = await service.listEndedServiceIds(["commute-jeongja"]);

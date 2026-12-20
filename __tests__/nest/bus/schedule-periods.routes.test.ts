@@ -1,17 +1,17 @@
 /**
- * The shuttle timetable routes over published shuttle facts (ADR 0015, D9; umbrella ADR 0015, D4), on the production
+ * The shuttle timetable routes over published term records (ADR 0015, D9; umbrella ADR 0015, D4), on the production
  * pipeline (buildTestApp) with every store faked in memory and the clock fixed at 10:00 KST on Monday 2026-12-21,
  * the first weekday of the 2026 winter vacation by the default rule (no crawled year is stored).
  *
- * A subject with no published revision serves its stored patterns as before, each run now stating `basis: "posted"`,
- * and an override entry stored without an index numbered by its position.
- * Once a subject publishes, its services' days resolve from its record: an override first, then a rest day, then the
- * period that covers the date, with each run posted; a date whose academic period the record does not hold is served
- * from the most recent earlier period of its kind, each run `basis: "previous"` with the source period in its
- * `notes`, and the day carries the notice that the school has not posted this period's timetable. A service past its
- * last period answers the smart view's noData with the ended message instead of the preparing one, and a subject
- * whose every revision is refused answers 503 rather than its stored patterns. Each service's notices are revision 1
- * of `bus-service-notices`.
+ * A subject with no term record serves its stored patterns as before, and an override entry stored without an index
+ * numbered by its position. Once a subject publishes, its services' days resolve from its records: an override first,
+ * then a rest day, then the record of the date's own term, never another term's. Each day states one `display`. A
+ * continuous service (the campus shuttles) whose term has no record is `notPosted` on its usual weekdays: no run, one
+ * notice that names the term and links the page the school posts on. A fixed-term service (the commute shuttles) is
+ * `upcoming` before its record's dates, with the runs and a notice with the start date, and `ended` after them, with
+ * no run; its smart view stays active, since the ended state is a day. A term no version of which reads answers 503
+ * for its own dates only, and a subject whose versions cannot say their term answers 503 throughout, never the stored
+ * patterns. Each service's notices are revision 1 of `bus-service-notices`.
  */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -33,7 +33,7 @@ import { SchedulingModule } from "../../../src/scheduling/scheduling.module";
 import { storedBusRoutePathRepository } from "../../helpers/bus/bus-route-path";
 import { storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
-import { shuttleRevision, storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
+import { campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBusEtaRepository } from "../../helpers/fakes/bus/bus-eta.repository.fake";
@@ -43,13 +43,19 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOW = new Date("2026-12-21T01:00:00Z");
 const LIVE_TRAFFIC = { style: "ai", text: "도착 시간은 실시간 교통 상황을 반영해요", source: "service" };
-const NOT_POSTED = { style: "info", text: "학교에서 아직 이번 방학 시간표를 공지하지 않았어요", source: "service" };
+const NOT_POSTED = {
+  style: "info",
+  text: "학교에서 아직 2026년 동계방학 시간표를 공지하지 않았어요",
+  source: "service",
+  link: { actionType: "external", actionValue: "https://www.skku.edu/skku/campus/support/welfare_12.do" },
+};
+const NOT_POSTED_DAY = (date: string, dayOfWeek: number) => ({ date, dayOfWeek, display: "notPosted", label: null, notices: [NOT_POSTED], schedule: [] });
 const STORED_ENTRY = { index: 1, time: "09:55", routeType: "regular", busCount: 1, notes: null, stopTimes: ["09:55", null] };
 
 let app: NestExpressApplication;
 let timetable: FakeBusScheduleRepository;
 
-async function bootApp(revisions: FakeBusShuttleFactsRepository): Promise<void> {
+async function bootApp(termVersions: FakeBusShuttleFactsRepository): Promise<void> {
   timetable = new FakeBusScheduleRepository();
   timetable.patterns = [{ serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4, 5], entries: [STORED_ENTRY] }];
   app = await buildTestApp({
@@ -57,7 +63,7 @@ async function bootApp(revisions: FakeBusShuttleFactsRepository): Promise<void> 
     overrides: [
       { provide: BusScheduleRepository, useValue: timetable },
       { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
-      { provide: BusShuttleFactsRepository, useValue: revisions },
+      { provide: BusShuttleFactsRepository, useValue: termVersions },
       { provide: BusEtaRepository, useValue: new FakeBusEtaRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
@@ -73,14 +79,14 @@ const WEEK_CACHE_CONTROL = "public, max-age=300";
 const SMART_CACHE_CONTROL = "private, max-age=60";
 const weekOf = (serviceId: string, from: string) => request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week?from=${from}`);
 const daysByDate = (days: Array<Record<string, any>>) => Object.fromEntries(days.map((day) => [day.date, day]));
-const entry = (index: number, time: string, routeType = "regular", busCount = 1) => ({ index, time, routeType, busCount, notes: null, stopTimes: [time, null], basis: "posted" });
+const entry = (index: number, time: string, routeType = "regular", busCount = 1) => ({ index, time, routeType, busCount, notes: null, stopTimes: [time, null] });
 
 afterEach(async () => {
   await app.close();
 });
 
-describe("GET /bus/schedule/data/:serviceId/week while the subject has no published revision", () => {
-  it("serves the stored pattern and an override as before, each run posted", async () => {
+describe("GET /bus/schedule/data/:serviceId/week while the subject has no term record", () => {
+  it("serves the stored pattern and an override as before", async () => {
     // Arrange
     await bootApp(storedShuttleFactsRepository());
     timetable.overrides = [{ serviceId: "campus-inja", date: "2026-12-22", type: "replace", label: "방학", notices: [], entries: [{ time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] }] }];
@@ -92,15 +98,15 @@ describe("GET /bus/schedule/data/:serviceId/week while the subject has no publis
     expect([res.status, res.headers["cache-control"]]).toEqual([200, WEEK_CACHE_CONTROL]);
     expectWire(scheduleWeek, res.body.data);
     const days = daysByDate(res.body.data.days);
-    expect(days["2026-12-21"]).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "schedule", label: null, notices: [LIVE_TRAFFIC], schedule: [{ ...STORED_ENTRY, basis: "posted" }] });
-    expect(days["2026-12-22"].schedule).toEqual([{ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" }]);
+    expect(days["2026-12-21"]).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "schedule", label: null, notices: [LIVE_TRAFFIC], schedule: [STORED_ENTRY] });
+    expect(days["2026-12-22"].schedule).toEqual([{ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] }]);
   });
 });
 
-describe("GET /bus/schedule/data/:serviceId/week over a published revision", () => {
-  it("serves the period that covers each date, each run posted, and never the stored pattern", async () => {
+describe("GET /bus/schedule/data/:serviceId/week over published term records", () => {
+  it("serves the record of each date's own term, and never the stored pattern", async () => {
     // Arrange
-    await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
+    await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
 
     // Act
     const res = await weekOf("campus-inja", "2026-12-14");
@@ -121,9 +127,9 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
     expect([days["2026-12-19"].display, days["2026-12-19"].schedule]).toEqual(["hidden", []]);
   });
 
-  it("serves last vacation's runs on a vacation the school has not posted, as previous, with the notice", async () => {
+  it("states a term the school has not posted as notPosted on each usual weekday, with its notice and link, and no earlier term's runs", async () => {
     // Arrange
-    await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
+    await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
 
     // Act
     const res = await weekOf("campus-inja", "2026-12-21");
@@ -132,21 +138,16 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
     expect([res.status, res.headers["cache-control"]]).toEqual([200, WEEK_CACHE_CONTROL]);
     expectWire(scheduleWeek, res.body.data);
     const days = daysByDate(res.body.data.days);
-    expect(days["2026-12-21"]).toEqual({
-      date: "2026-12-21",
-      dayOfWeek: 1,
-      display: "schedule",
-      label: null,
-      notices: [LIVE_TRAFFIC, NOT_POSTED],
-      schedule: [{ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: "지난 방학 시간표", stopTimes: ["10:00", null], basis: "previous" }],
-    });
+    expect(days["2026-12-21"]).toEqual(NOT_POSTED_DAY("2026-12-21", 1));
+    expect(days["2026-12-24"]).toEqual(NOT_POSTED_DAY("2026-12-24", 4));
     expect(days["2026-12-25"]).toEqual({ date: "2026-12-25", dayOfWeek: 5, display: "noService", label: "기독탄신일", notices: [], schedule: [] });
+    expect([days["2026-12-26"].display, days["2026-12-27"].display]).toEqual(["hidden", "hidden"]);
   });
 
-  it("lets an override win over the published period", async () => {
+  it("lets an override win over a term the school has not posted", async () => {
     // Arrange
-    await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
-    const notice = { style: "info", text: "지난 방학 시간표로 보여드려요" };
+    await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
+    const notice = { style: "info", text: "방학 특별 운행" };
     timetable.overrides = [{ serviceId: "campus-inja", date: "2026-12-22", type: "replace", label: "방학", notices: [notice], entries: [{ time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] }] }];
 
     // Act
@@ -160,18 +161,68 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
       display: "schedule",
       label: "방학",
       notices: [LIVE_TRAFFIC, { ...notice, source: "override" }],
-      schedule: [{ index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null], basis: "posted" }],
+      schedule: [entry(1, "10:00")],
     });
   });
 
-  it("answers 503 BUS_SCHEDULE_UNAVAILABLE when every revision of the subject is refused, never the stored pattern", async () => {
+  it("states a commute service's term before its dates as upcoming, with the runs and the start date, and after them as ended", async () => {
     // Arrange
-    const refused = shuttleRevision("shuttle.campus");
-    refused.facts.periods[0].timetables[0].patterns[0].runs[0].time = "25:00";
-    await bootApp(storedShuttleFactsRepository(refused));
+    await bootApp(storedShuttleFactsRepository(...commuteTermVersions("jeongja", { nextStartsOn: "2027-03-02" })));
 
     // Act
-    const res = await request(app.getHttpServer()).get("/bus/schedule/data/campus-inja/week?from=2026-12-21");
+    const upcoming = await weekOf("commute-jeongja", "2026-12-21");
+    const ended = await weekOf("commute-jeongja", "2026-12-14");
+
+    // Assert
+    expectWire(scheduleWeek, upcoming.body.data);
+    const monday = daysByDate(upcoming.body.data.days)["2026-12-21"];
+    expect(monday).toMatchObject({ display: "upcoming", label: null });
+    expect(monday.notices.at(-1)).toEqual({ style: "info", text: "3/2(화)부터 운행", source: "service" });
+    expect(monday.schedule[0]).toMatchObject({ index: 1, time: "07:45" });
+    const friday = daysByDate(ended.body.data.days)["2026-12-18"];
+    expect(friday).toMatchObject({ display: "schedule", label: null });
+    expect(daysByDate(ended.body.data.days)["2026-12-14"]).toMatchObject({ display: "schedule" });
+    expect(upcoming.body.data.days.some((day: Record<string, any>) => day.display === "ended")).toBe(false);
+  });
+
+  it("states a commute service after its last record as ended on every day, with the ended notice and no run", async () => {
+    // Arrange
+    await bootApp(storedShuttleFactsRepository(...commuteTermVersions("jeongja")));
+
+    // Act
+    const res = await weekOf("commute-jeongja", "2026-12-21");
+
+    // Assert
+    expectWire(scheduleWeek, res.body.data);
+    const days = daysByDate(res.body.data.days);
+    expect(days["2026-12-21"]).toEqual({ date: "2026-12-21", dayOfWeek: 1, display: "ended", label: null, notices: [{ style: "info", text: "운행이 종료되었습니다", source: "service" }], schedule: [] });
+    expect(days["2026-12-27"]).toMatchObject({ display: "ended", schedule: [] });
+  });
+
+  it("answers 503 BUS_SCHEDULE_UNAVAILABLE for the dates of a term no version of which reads, and serves a week of another term", async () => {
+    // Arrange
+    const [summer, semester2] = campusTermVersions();
+    semester2!.facts.services[0].timetable[0].runs[0].time = "25:00";
+    await bootApp(storedShuttleFactsRepository(summer!, semester2!));
+
+    // Act
+    const refused = await weekOf("campus-inja", "2026-12-14");
+    const served = await weekOf("campus-inja", "2026-12-21");
+
+    // Assert
+    expect(refused.status).toBe(503);
+    expect(refused.body).toEqual({ error: { code: "BUS_SCHEDULE_UNAVAILABLE", message: "The shuttle schedules are unavailable" } });
+    expect(served.status).toBe(200);
+    expect(daysByDate(served.body.data.days)["2026-12-21"].display).toBe("notPosted");
+  });
+
+  it("answers 503 BUS_SCHEDULE_UNAVAILABLE when a version of the subject cannot say its term, never the stored pattern", async () => {
+    // Arrange
+    const unreadable = { ...shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }), version: "1" };
+    await bootApp(storedShuttleFactsRepository(unreadable));
+
+    // Act
+    const res = await weekOf("campus-inja", "2026-12-21");
 
     // Assert
     expect(res.status).toBe(503);
@@ -179,10 +230,10 @@ describe("GET /bus/schedule/data/:serviceId/week over a published revision", () 
   });
 });
 
-describe("GET /bus/schedule/data/:serviceId/smart over a published revision", () => {
-  it("opens on today's previous runs", async () => {
+describe("GET /bus/schedule/data/:serviceId/smart over published term records", () => {
+  it("opens a continuous service's term the school has not posted on today, active, with the notPosted day", async () => {
     // Arrange
-    await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
+    await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
 
     // Act
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/campus-jain/smart");
@@ -191,45 +242,45 @@ describe("GET /bus/schedule/data/:serviceId/smart over a published revision", ()
     expect([res.status, res.headers["cache-control"]]).toEqual([200, SMART_CACHE_CONTROL]);
     expectWire(smartSchedule, res.body.data);
     expect(res.body.data).toMatchObject({ status: "active", selectedDate: "2026-12-21" });
-    expect(res.body.data.days[0]).toMatchObject({
-      notices: [LIVE_TRAFFIC, NOT_POSTED],
-      schedule: [{ index: 1, time: "13:30", notes: "지난 방학 시간표", basis: "previous" }],
-    });
+    expect(res.body.data).not.toHaveProperty("message");
+    expect(res.body.data.days[0]).toEqual(NOT_POSTED_DAY("2026-12-21", 1));
+    expect(res.body.data.days.every((day: Record<string, any>) => day.display !== "hidden")).toBe(true);
   });
 
-  it.each([
-    ["ko", "운행이 종료되었습니다"],
-    ["en", "This service has ended"],
-  ])("answers a service past its last period noData with the ended message in %s", async (lang, message) => {
+  it("opens a commute service past its last record on today, active, with the ended day and no message", async () => {
     // Arrange
-    await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.commute-jeongja")));
+    await bootApp(storedShuttleFactsRepository(...commuteTermVersions("jeongja")));
 
     // Act
-    const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart").set("Accept-Language", lang);
+    const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart");
 
     // Assert
     expect([res.status, res.headers["cache-control"]]).toEqual([200, SMART_CACHE_CONTROL]);
     expectWire(smartSchedule, res.body.data);
-    expect(res.body.data).toEqual({ serviceId: "commute-jeongja", status: "noData", from: null, selectedDate: null, days: [], message });
+    expect(res.body.data).toMatchObject({ serviceId: "commute-jeongja", status: "active", selectedDate: "2026-12-21" });
+    expect(res.body.data).not.toHaveProperty("message");
+    expect(res.body.data.days[0]).toMatchObject({ display: "ended", schedule: [], notices: [{ text: "운행이 종료되었습니다" }] });
   });
 
-  it("answers a service whose next period lies ahead with the preparing message", async () => {
+  it("opens a commute service whose next record lies ahead on today, active, with its runs and the start date", async () => {
     // Arrange
-    const ahead = shuttleRevision("shuttle.commute-jeongja");
-    ahead.facts.periods[0].period = { type: "dated", start: "2027-03-02", end: "2027-06-19" };
-    await bootApp(storedShuttleFactsRepository(ahead));
+    await bootApp(storedShuttleFactsRepository(...commuteTermVersions("jeongja", { nextStartsOn: "2027-03-02" })));
 
     // Act
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart");
 
     // Assert
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ status: "noData", message: "시간표 정보를 준비 중입니다" });
+    expectWire(smartSchedule, res.body.data);
+    expect(res.body.data).toMatchObject({ status: "active", selectedDate: "2026-12-21" });
+    expect(res.body.data.days[0].display).toBe("upcoming");
+    expect(res.body.data.days[0].schedule[0]).toMatchObject({ index: 1, time: "07:45" });
+    expect(res.body.data.days[0].notices.at(-1)).toEqual({ style: "info", text: "3/2(화)부터 운행", source: "service" });
   });
 
-  it("keeps the preparing message for a service that has not published", async () => {
+  it("keeps the preparing message for a service that has not published and has no stored timetable", async () => {
     // Arrange
-    await bootApp(storedShuttleFactsRepository(shuttleRevision("shuttle.campus")));
+    await bootApp(storedShuttleFactsRepository(...campusTermVersions()));
 
     // Act
     const res = await request(app.getHttpServer()).get("/bus/schedule/data/commute-jeongja/smart");

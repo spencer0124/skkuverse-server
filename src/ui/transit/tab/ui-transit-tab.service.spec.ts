@@ -22,8 +22,9 @@
  * replica that has never read it, while it cannot be read, serves the tab.
  *
  * A bus item also leaves the tab once every service its group's screen lists has ended (ADR 0015, D9), and the group
- * of stations visible with the commute card goes with it; one service not ended keeps both. Which groups are shown is
- * UiBusGroupService's, specified in its own spec.
+ * of stations visible with the commute card goes with it; one service not ended keeps both. A campus card whose term
+ * the school has not posted stays, its bus item marked, and no other item is. Which groups are shown, and which are
+ * marked, is UiBusGroupService's, specified in its own spec.
  *
  * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
  * system time; the mapper's clock stays the injected one.
@@ -32,8 +33,9 @@ jest.mock("../../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), er
 
 import fs from "fs";
 import path from "path";
+import { storedBusScheduleNotPostedService } from "../../../../__tests__/helpers/bus/bus-schedule-not-posted";
 import { storedBusScheduleEndedService } from "../../../../__tests__/helpers/bus/bus-schedule-ended";
-import { commuteShuttleRevision } from "../../../../__tests__/helpers/bus/shuttle-facts";
+import { campusTermVersions, commuteTermVersions } from "../../../../__tests__/helpers/bus/shuttle-facts";
 import { FakeBusConfigService } from "../../../../__tests__/helpers/fakes/bus/bus-config.service.fake";
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
 import { FakeUiTransitRepository } from "../../../../__tests__/helpers/fakes/ui/ui-transit.repository.fake";
@@ -71,8 +73,8 @@ const realGroupsByLang = new Map<string, BusGroup[]>();
 
 let busConfig: FakeBusConfigService;
 
-const busGroupsAt = (clock: Clock, ...revisions: Array<Record<string, any>>): UiBusGroupService =>
-  new UiBusGroupService(asReal<BusConfigService>(busConfig), storedBusScheduleEndedService(clock, ...revisions), clock);
+const busGroupsAt = (clock: Clock, ...termVersions: Array<Record<string, any>>): UiBusGroupService =>
+  new UiBusGroupService(asReal<BusConfigService>(busConfig), storedBusScheduleEndedService(clock, ...termVersions), storedBusScheduleNotPostedService(clock, ...termVersions), clock);
 let repository: FakeUiTransitRepository;
 
 beforeAll(async () => {
@@ -114,12 +116,12 @@ const COMMUTE_LINES = ["jeongja", "jamsil", "dogok", "gangnam-yangjae", "gwanggy
 // WHY: Monday 10:00 KST, after the commute pilot's last day (2026-12-18); the card is held open so only the services' end can drop it.
 const AFTER_COMMUTE_PILOT = "2026-12-21T01:00:00Z";
 
-/** The tab at `iso` over shuttle facts holding `revisions`, with the commute card open on every date. */
-function tabAtWith(iso: string, ...revisions: Array<Record<string, any>>): UiTransitTabService {
+/** The tab at `iso` over shuttle facts holding `termVersions`, with the commute card open on every date. */
+function tabAtWith(iso: string, ...termVersions: Array<Record<string, any>>): UiTransitTabService {
   withVisibility({ commute: { type: "always" } });
   const clock: Clock = { now: () => new Date(iso) };
   const layouts = new UiTransitService(asReal<UiTransitRepository>(repository), fixtureMiniappsService(), clock);
-  return new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), busGroupsAt(clock, ...revisions));
+  return new UiTransitTabService(layouts, asReal<BusConfigService>(busConfig), new SubwayStationsService(), busGroupsAt(clock, ...termVersions));
 }
 
 const allItemIds = async (service: UiTransitTabService): Promise<string[]> => (await service.getTransitLayout("ko")).sections.flatMap((section) => section.items.map((served) => served.id));
@@ -127,7 +129,7 @@ const allItemIds = async (service: UiTransitTabService): Promise<string[]> => (a
 describe("UiTransitTabService.getTransitLayout with ended shuttle services", () => {
   it("leaves out the commute card, and the stations visible with it, once every commute service has ended", async () => {
     // Arrange
-    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.map((line) => commuteShuttleRevision(line)));
+    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line)));
 
     // Act
     const ids = await allItemIds(service);
@@ -141,13 +143,42 @@ describe("UiTransitTabService.getTransitLayout with ended shuttle services", () 
 
   it("keeps the commute card, and the stations visible with it, while one of its services has not ended", async () => {
     // Arrange
-    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.slice(0, 4).map((line) => commuteShuttleRevision(line)));
+    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...COMMUTE_LINES.slice(0, 4).flatMap((line) => commuteTermVersions(line)));
 
     // Act
     const ids = await allItemIds(service);
 
     // Assert
     expect(ids).toEqual(expect.arrayContaining(["bus:commute", "group:commute-stations"]));
+  });
+});
+
+describe("UiTransitTabService.getTransitLayout with a term the school has not posted", () => {
+  const marksOf = async (service: UiTransitTabService): Promise<Record<string, string | null>> =>
+    Object.fromEntries(
+      (await service.getTransitLayout("ko")).sections.flatMap((section) => section.items.flatMap((item) => (item.kind === "bus" ? [[item.groupId, item.mark] as const] : []))),
+    );
+
+  it("keeps the campus card and marks it, and marks no other bus item, in the winter vacation with no campus record", async () => {
+    // Arrange
+    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...campusTermVersions(), ...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line, { nextStartsOn: "2027-03-02" })));
+
+    // Act
+    const marks = await marksOf(service);
+
+    // Assert
+    expect(marks).toEqual(expect.objectContaining({ campus: "시간표 공지 전", hssc: null, commute: null }));
+  });
+
+  it("marks no card while the term has a record", async () => {
+    // Arrange
+    const service = tabAtWith("2026-12-17T01:00:00Z", ...campusTermVersions());
+
+    // Act
+    const marks = await marksOf(service);
+
+    // Assert
+    expect(Object.values(marks).every((mark) => mark === null)).toBe(true);
   });
 });
 

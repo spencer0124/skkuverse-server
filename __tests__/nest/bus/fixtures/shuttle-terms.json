@@ -1,0 +1,846 @@
+{
+  "_about": "Synthetic: three term versions as skkuverse-crawler stores them in content_terms, built on 2026-12-20 by running the two revisions of the earlier fixture (content_revisions documents built on 2026-12-18 through the crawler's own models) through the crawler's CP18 migration plan (modules/content/migrate.py), whose output is the crawler's own TermVersion.to_doc(). shuttle.campus holds the 2026 summer vacation (2026년 하계방학) and the 2026 second semester (2026년 2학기) from scripts/data/campus-schedule.json; shuttle.commute-jeongja holds the pilot of scripts/data/commute-schedule.json as the 2026 second semester with its dates. The commute source's label is the real posting's title; the earlier fixture's synthetic label named no term. No production document was captured.",
+  "terms": [
+    {
+      "_id": "shuttle.campus:2026-summer:1",
+      "subject": "shuttle.campus",
+      "term": {
+        "year": 2026,
+        "kind": "summer"
+      },
+      "version": 1,
+      "contentHash": "sha256:fab5d106da41379829063d943086e703e931a8a108e8371826b27658605df519",
+      "facts": {
+        "title": "2026년 하계방학",
+        "dates": null,
+        "services": [
+          {
+            "id": "campus-inja",
+            "boarding": [
+              {
+                "routeType": null,
+                "place": "600주년기념관 앞"
+              }
+            ],
+            "fare": "무료",
+            "hours": [],
+            "notes": [],
+            "timetable": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "runs": [
+                  {
+                    "time": "10:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "campus-jain",
+            "boarding": [
+              {
+                "routeType": null,
+                "place": "N센터 맞은 편"
+              }
+            ],
+            "fare": "무료",
+            "hours": [],
+            "notes": [],
+            "timetable": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "runs": [
+                  {
+                    "time": "13:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "13:30",
+                      null
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "label": "인사캠 학생지원팀",
+            "phone": "02-760-1074"
+          },
+          {
+            "label": "자과캠 학생지원팀",
+            "phone": "031-290-5094"
+          }
+        ],
+        "notes": []
+      },
+      "source": {
+        "url": "https://www.skku.edu/skku/campus/support/welfare_11_1.do?mode=info&srId=51",
+        "srId": "51",
+        "fetchedAt": "2026-12-18T09:00:00Z"
+      },
+      "changeId": "shuttle.campus:dev-seed",
+      "origin": "propose",
+      "rollbackOf": null,
+      "publishedAt": "2026-12-18T09:00:00Z"
+    },
+    {
+      "_id": "shuttle.campus:2026-semester2:1",
+      "subject": "shuttle.campus",
+      "term": {
+        "year": 2026,
+        "kind": "semester2"
+      },
+      "version": 1,
+      "contentHash": "sha256:e358fff80edcd4111bb4181e3796b6082c4b767565e814f2c37c5c5f3a5dac3e",
+      "facts": {
+        "title": "2026년 2학기",
+        "dates": null,
+        "services": [
+          {
+            "id": "campus-inja",
+            "boarding": [
+              {
+                "routeType": null,
+                "place": "600주년기념관 앞"
+              }
+            ],
+            "fare": "무료",
+            "hours": [],
+            "notes": [],
+            "timetable": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "runs": [
+                  {
+                    "time": "07:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "07:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "13:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "13:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "15:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "15:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "16:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "16:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "18:15",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "18:15",
+                      null
+                    ]
+                  }
+                ]
+              },
+              {
+                "days": [
+                  5
+                ],
+                "runs": [
+                  {
+                    "time": "08:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "08:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "08:00",
+                    "routeType": "hakbu",
+                    "busCount": 2,
+                    "notes": null,
+                    "stopTimes": [
+                      "08:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "08:20",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "08:20",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:00",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:10",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:10",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:30",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:00",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:10",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:10",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:30",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "13:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "13:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "14:00",
+                    "routeType": "hakbu",
+                    "busCount": 2,
+                    "notes": null,
+                    "stopTimes": [
+                      "14:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "14:20",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "14:20",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "15:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "15:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "16:20",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "16:20",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "16:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "16:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "18:10",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "18:10",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "18:15",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "18:15",
+                      null
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "campus-jain",
+            "boarding": [
+              {
+                "routeType": null,
+                "place": "N센터 맞은 편"
+              }
+            ],
+            "fare": "무료",
+            "hours": [],
+            "notes": [],
+            "timetable": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "runs": [
+                  {
+                    "time": "07:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "07:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "13:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "13:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "15:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "15:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "16:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "16:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "18:15",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "18:15",
+                      null
+                    ]
+                  }
+                ]
+              },
+              {
+                "days": [
+                  5
+                ],
+                "runs": [
+                  {
+                    "time": "08:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "08:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "08:00",
+                    "routeType": "hakbu",
+                    "busCount": 2,
+                    "notes": null,
+                    "stopTimes": [
+                      "08:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "08:20",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "08:20",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:00",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:10",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:10",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "10:30",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "10:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:00",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:10",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:10",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "12:30",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "12:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "13:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "13:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "14:00",
+                    "routeType": "hakbu",
+                    "busCount": 2,
+                    "notes": null,
+                    "stopTimes": [
+                      "14:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "14:20",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "14:20",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "15:00",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "15:00",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "16:20",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "16:20",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "16:30",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "16:30",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "18:10",
+                    "routeType": "hakbu",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "18:10",
+                      null
+                    ]
+                  },
+                  {
+                    "time": "18:15",
+                    "routeType": "regular",
+                    "busCount": 1,
+                    "notes": null,
+                    "stopTimes": [
+                      "18:15",
+                      null
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "label": "인사캠 학생지원팀",
+            "phone": "02-760-1074"
+          },
+          {
+            "label": "자과캠 학생지원팀",
+            "phone": "031-290-5094"
+          }
+        ],
+        "notes": []
+      },
+      "source": {
+        "url": "https://www.skku.edu/skku/campus/support/welfare_11_1.do?mode=info&srId=52",
+        "srId": "52",
+        "fetchedAt": "2026-12-18T09:00:00Z"
+      },
+      "changeId": "shuttle.campus:dev-seed",
+      "origin": "propose",
+      "rollbackOf": null,
+      "publishedAt": "2026-12-18T09:00:00Z"
+    },
+    {
+      "_id": "shuttle.commute-jeongja:2026-semester2:1",
+      "subject": "shuttle.commute-jeongja",
+      "term": {
+        "year": 2026,
+        "kind": "semester2"
+      },
+      "version": 1,
+      "contentHash": "sha256:2fb5811212cb7e874f0db10ed778f0388cb352b983586caa2a05022f2ffb42e9",
+      "facts": {
+        "title": "2026년 2학기",
+        "dates": {
+          "start": "2026-10-19",
+          "end": "2026-12-18"
+        },
+        "services": [
+          {
+            "id": "commute-jeongja",
+            "boarding": [],
+            "fare": "무료",
+            "hours": [],
+            "notes": [],
+            "timetable": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "runs": [
+                  {
+                    "time": "07:45",
+                    "routeType": "up",
+                    "busCount": 1,
+                    "notes": "미금역 07:48",
+                    "stopTimes": [
+                      "07:45",
+                      "07:48",
+                      "08:25"
+                    ]
+                  },
+                  {
+                    "time": "09:20",
+                    "routeType": "up",
+                    "busCount": 1,
+                    "notes": "미금역 09:23",
+                    "stopTimes": [
+                      "09:20",
+                      "09:23",
+                      "10:05"
+                    ]
+                  },
+                  {
+                    "time": "11:00",
+                    "routeType": "up",
+                    "busCount": 1,
+                    "notes": "미금역 11:03",
+                    "stopTimes": [
+                      "11:00",
+                      "11:03",
+                      "11:45"
+                    ]
+                  },
+                  {
+                    "time": "16:30",
+                    "routeType": "down",
+                    "busCount": 1,
+                    "notes": "미금역 먼저 하차",
+                    "stopTimes": [
+                      "16:30",
+                      null,
+                      "17:15"
+                    ]
+                  },
+                  {
+                    "time": "18:30",
+                    "routeType": "down",
+                    "busCount": 1,
+                    "notes": "미금역 먼저 하차",
+                    "stopTimes": [
+                      "18:30",
+                      null,
+                      "19:15"
+                    ]
+                  },
+                  {
+                    "time": "20:30",
+                    "routeType": "down",
+                    "busCount": 1,
+                    "notes": "미금역 먼저 하차",
+                    "stopTimes": [
+                      "20:30",
+                      null,
+                      "21:15"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "label": "자과캠 학생지원팀",
+            "phone": "031-290-5094"
+          }
+        ],
+        "notes": []
+      },
+      "source": null,
+      "changeId": "shuttle.commute-jeongja:dev-seed",
+      "origin": "propose",
+      "rollbackOf": null,
+      "publishedAt": "2026-12-18T09:00:00Z"
+    }
+  ]
+}

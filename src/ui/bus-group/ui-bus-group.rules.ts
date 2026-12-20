@@ -39,3 +39,12 @@ export function withoutEndedBusGroups<T extends BusGroupScreen>(groups: readonly
     return serviceIds.length === 0 || serviceIds.some((serviceId) => !endedServiceIds.has(serviceId));
   });
 }
+
+// WHY: a card stands for its group, which shows a term the school has not posted once its screen lists services and
+// every one does; a realtime group lists none.
+export function toNotPostedBusGroupIds(groups: readonly (BusGroupScreen & Pick<BusGroup, "id">)[], notPostedServiceIds: ReadonlySet<string>): string[] {
+  return groups.filter((group) => {
+    const serviceIds = toBusGroupServiceIds([group]);
+    return serviceIds.length > 0 && serviceIds.every((serviceId) => notPostedServiceIds.has(serviceId));
+  }).map(({ id }) => id);
+}

@@ -17,14 +17,16 @@ A timetabled service's day comes from the first of these that applies (`src/bus/
 
 1. A `bus_overrides` document for that service and date: `noService` (no runs) or `replace` (its own runs).
 2. A public holiday, a SKKU rest day or a crawled academic-calendar rest day, only for a service with `respectsKoreanHolidays` ([calendar architecture](../explanation/calendar-architecture.md)).
-3. A `bus_schedules` pattern whose `days` and `effectiveFrom`..`effectiveUntil` cover the date. Once skkuverse-crawler publishes a revision of the service's subject, the published periods take this step's place and the stored patterns are never read again ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)).
-4. The service's `nonOperatingDayDisplay` from `SERVICE_CONFIG` (`src/bus/bus.constants.ts`): `hidden` (every service today) or `noService`.
+3. A `bus_schedules` pattern whose `days` and `effectiveFrom`..`effectiveUntil` cover the date. Once skkuverse-crawler publishes a term record of the service's subject, the term records take this step's place and the stored patterns are never read again ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)).
+4. Otherwise the day is `hidden`: a weekday the timetable has no pattern for is left out of the smart view and served `hidden` in the week.
+
+A service whose subject has published also states each day's `display` (`schedule`, `notPosted`, `upcoming`, `ended` or `noService`), which the app renders as it is; a continuous service declares `usualWeekdays` in `SERVICE_CONFIG` (`src/bus/bus.constants.ts`), which only decides on which weekdays a term with no record reads `notPosted`.
 
 Pick the step by what you need:
 
 | You need | Do | Deploy |
 | --- | --- | --- |
-| A new semester's or pilot's runs | [Change a published timetable](#change-a-published-timetable) once its subject has a revision, else [Change the timetable](#change-the-timetable) | No |
+| A new semester's or pilot's runs | [Change a published timetable](#change-a-published-timetable) once its subject has a term record, else [Change the timetable](#change-the-timetable) | No |
 | A day off that SKKU's calendar does not list | Add a SKKU rest day ([edit-runtime-data.md](edit-runtime-data.md#add-a-skku-rest-day)) | No |
 | A day off that carries a notice, or a day with its own runs | [Write an override](#write-an-override) | No |
 | A break of weeks | Suspend the service ([edit-runtime-data.md](edit-runtime-data.md#edit-a-shuttle-notice-or-suspension)) | No |
@@ -42,17 +44,17 @@ Public holidays need no step: the server reads them from the official calendar. 
 
 ### Change a published timetable
 
-A subject with a revision in `content_revisions` (`shuttle.campus` for 인자셔틀, `shuttle.commute-<line>` for 통학셔틀) is changed only through a new revision, which skkuverse-crawler writes. Editing `bus_schedules` or the committed timetable files changes nothing its services serve.
+A subject with a term record in `content_terms` (`shuttle.campus` for 인자셔틀, `shuttle.commute-<line>` for 통학셔틀) is changed only through a new version of that term, which skkuverse-crawler writes from the school's posting. Editing `bus_schedules` or the committed timetable files changes nothing its services serve. A term the school has not posted has no record, and a continuous service shows it as `notPosted` until the crawler writes one.
 
-1. Write the subject's whole facts, in the shape of `contracts/consumed/shuttle-revision.schema.json` (`facts` only), to a file as `{"facts": ..., "sources": [...]}`.
-2. Audit it against the live revision with skkuverse-crawler's `content propose --dry-run <subject> <file>`, then run it without `--dry-run`. The audit refuses a run whose `stopTimes` length differs from its sequence in `/bus/config`, so a sequence that changes length is pushed in `bus-stops` first ([Change a sequence's length](edit-bus-stops.md#change-a-sequences-length)).
-3. Undo with `content rollback <subject> <revision>`, which publishes an earlier revision's facts as a new revision.
+1. Write the term's whole facts, in the shape of `contracts/consumed/shuttle-revision.schema.json` (`facts` only), to a file as `{"facts": ..., "source": {...}}`.
+2. Audit it against the term's live version with skkuverse-crawler's `content propose --dry-run <subject> <term> <file>` (a term is named `2026-winter`), then run it without `--dry-run`. The audit refuses a run whose `stopTimes` length differs from its sequence in `/bus/config`, so a sequence that changes length is pushed in `bus-stops` first ([Change a sequence's length](edit-bus-stops.md#change-a-sequences-length)).
+3. Undo with `content rollback <subject> <term> <version>`, which publishes an earlier version's facts as the term's next version.
 
-An override still wins over a published period: check `bus_overrides` for the dates first.
+An override still wins over a term record: check `bus_overrides` for the dates first.
 
 ### Change the timetable
 
-For a service whose subject has no published revision yet. The committed timetable files are the only source of `bus_schedules`: `scripts/data/campus-schedule.json` (인자셔틀, the default) and `scripts/data/commute-schedule.json` (통학셔틀). Never write a pattern in `mongosh`: the database then disagrees with the repository and nothing reports it.
+For a service whose subject has no term record yet. The committed timetable files are the only source of `bus_schedules`: `scripts/data/campus-schedule.json` (인자셔틀, the default) and `scripts/data/commute-schedule.json` (통학셔틀). Never write a pattern in `mongosh`: the database then disagrees with the repository and nothing reports it.
 
 Each `npm run schedule` command in these steps names the file you edit with `--file <file>`. Without `--file`, the script reads `scripts/data/campus-schedule.json`, so a command without it never writes the 통학셔틀 timetable.
 
@@ -95,13 +97,13 @@ MongoDB refuses an override of any other shape (`scripts/lib/bus-overrides-valid
 
 A new service is code and data. Write each change test first ([ADR 0011](../decisions/0011-test-strategy.md), D9).
 
-1. Add the service id to `SERVICE_CONFIG` (`src/bus/bus.constants.ts`) with its `nonOperatingDayDisplay`. `respectsKoreanHolidays` and `eta` are opt-in: without them the service runs on holidays and gets no arrival estimates. Leave `eta` out of this change: every replica refuses a stored `bus-stops` that lacks a sequence an `eta` opt-in names, and the sequence is pushed only after the deploy (step 7).
+1. Add the service id to `SERVICE_CONFIG` (`src/bus/bus.constants.ts`) with its `operation` (`continuous`, with `usualWeekdays`, or `fixed-term`). `respectsKoreanHolidays` and `eta` are opt-in: without them the service runs on holidays and gets no arrival estimates. Leave `eta` out of this change: every replica refuses a stored `bus-stops` that lacks a sequence an `eta` opt-in names, and the sequence is pushed only after the deploy (step 7).
 2. Add the group, or the service to an existing group, in `toBusGroups` (`src/bus/config/bus-config.mapper.ts`), and a new group's id to `FIXED_GROUP_IDS`. The array order is the app's list order. Each route type the timetable uses needs a `routeBadges` entry. A group shown only for a while takes a `dateRange` visibility (`src/bus/config/bus-config.config.ts`).
 3. Add the label, service and badge strings to `src/infra/i18n.ts` (`busconfig.label.<groupId>`, `busconfig.service.<serviceId>`, `busconfig.badge.<routeType>`) in every supported language.
 4. If the service serves stops, add it to `STOP_SERVICE_IDS_BY_GROUP_ID`. A new service of the `campus` or `commute` group needs nothing more. Any other group that serves stops, a new one or `fasttrack`, also needs them read and served: add its id to `STOP_GROUP_IDS` (`src/bus/config/bus-config.constants.ts`), resolve its sequences in `BusConfigService.toGroups` (`src/bus/config/bus-config.service.ts`), and serve them from its builder in `toBusGroups` (`toFasttrackGroup` takes none today). `npm run typecheck` then asks for its `HAS_STOP_MAPS_BY_GROUP` entry.
 5. For a new group, push a `transit-layout` that places it, from the checkout you deploy, before the deploy ([configure-home.md](configure-home.md#transit-layout)). `toBusGroups` does not place a group in the stored layout, and the transit tab leaves out every group the layout does not place.
 6. Deploy, and wait until every replica runs the new code.
-7. If the service serves stops, push its sequences in `bus-stops` from a checkout at the deployed `main` ([edit-bus-stops.md](edit-bus-stops.md)). A replica refuses a whole revision that names a service its code does not know, so the push waits for the deploy.
+7. If the service serves stops, push its sequences in `bus-stops` from a checkout at the deployed `main` ([edit-bus-stops.md](edit-bus-stops.md)). A replica refuses a whole term version that names a service its code does not know, so the push waits for the deploy.
 8. For arrival estimates, add `eta`, and any travel strategy in `LANE_STRATEGIES`, in a second change. Run `npm run data -- check --prod` from its checkout, then deploy it.
 9. Write the new timetable file to `_dev` with the first load's `--create`, check the smart view of a local `npm run dev`, then write production:
 

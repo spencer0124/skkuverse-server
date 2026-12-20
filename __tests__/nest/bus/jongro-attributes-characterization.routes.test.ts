@@ -38,7 +38,12 @@
  * (__tests__/helpers/bus/station-stop-ids.ts) and their ETags the md5 of that
  * JSON, as `BusConfigService` computes every config ETag; with every `stopId`
  * removed each is the captured body. The capture is unchanged, and the
- * schedule groups and the ui routes still answer its bytes and ETags.
+ * schedule groups and `/ui/home/transitlist` still answer its bytes and ETags.
+ *
+ * `/ui/home/transit` changed on purpose too: each bus item states `mark: null`
+ * (ADR 0015, D9). Its body is the captured one with exactly that field added
+ * (__tests__/helpers/ui/transit-bus-marks.ts), its ETag the weak ETag of the
+ * new bytes, and with every `mark` removed it is the captured body.
  */
 import crypto from "crypto";
 import fs from "fs";
@@ -55,6 +60,7 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { md5EtagOf, withStationStopIds, withoutStationStopIds } from "../../helpers/bus/station-stop-ids";
 import { withLiveScreen, withoutLiveScreen } from "../../helpers/bus/live-screen";
 import { withLineDirections, withoutLineDirections } from "../../helpers/bus/line-directions";
+import { withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/jongro-attributes-production.capture.json";
 import pinnedLive from "./fixtures/jongro-live-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
@@ -290,12 +296,13 @@ describe("GET /ui/home/transit", () => {
     const res = await get("/ui/home/transit", lang);
 
     // Assert
-    expect(res.status).toBe(captured.transit[lang].status);
-    expect(res.body).toEqual(captured.transit[lang].body);
-    expect(res.text).toBe(JSON.stringify(captured.transit[lang].body));
+    const expected = withBusItemMarks(captured.transit[lang]);
+    expect(res.status).toBe(expected.status);
+    expect(res.body).toEqual(expected.body);
+    expect(res.text).toBe(JSON.stringify(expected.body));
     expect(res.headers["cache-control"]).toBe(CONFIG_CACHE_CONTROL);
     expect(res.headers.vary).toBe(VARY);
-    expect(res.headers.etag).toBe(captured.transit[lang].etag);
+    expect(res.headers.etag).toBe(expected.etag);
   });
 });
 

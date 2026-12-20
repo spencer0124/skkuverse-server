@@ -3,7 +3,7 @@ title: Campus Shuttle Timetables and Arrival Estimates
 type: adr
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-18
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -26,6 +26,7 @@ audience: internal
 - **A transit `link` item** targets only a webview, a mini app, an external URL or a route every build of the tab has. A native screen gets its own `kind`: a route a build lacks opens expo-router's unmatched-route screen.
 - **The 강남·양재 entries keep their `notes`** ("양재역 07:45", "양재역 먼저 하차") for builds that do not read `stopTimes`.
 - **Every served entry has an `index`**, which the app requires: an override entry stored without one is served with its position, counted from 1 (amended 2026-12-18).
+- **A day's `display` may take a new value** (amended 2026-12-20, owner decision): `notPosted`, `upcoming` and `ended` join `schedule`, `noService` and `hidden`, each day stating the one state the app renders and never works out (D9). No compatibility path is kept for an installed build that does not know them: it draws such a day as it draws any unknown `display`. The smart `status` set above and the other rules of this decision are unchanged.
 
 ### D2. A route is a service, a direction a route type, and a row one bus run
 
@@ -66,17 +67,23 @@ NAVER's storage terms are unconfirmed. If they restrict keeping a value, shorten
 - A bus-lane run's prediction is the fixed value of the same slot in a recent week, which already carries the lane and the slot's city traffic, costs no call and removes the 10–30 minute jump from predicted to live.
 - Deferred: a TMAP forced route plus a time-of-day profile from the stored spans, once about four weeks of spans exist.
 
-### D9. A day resolves from the published periods
+### D9. A day resolves from the term records
 
-Added 2026-12-18.
+Added 2026-12-18; rewritten 2026-12-20, when skkuverse-crawler began to publish one record per school posting and term.
 
-- **Source.** skkuverse-crawler publishes each shuttle subject's facts (`shuttle.campus`, `shuttle.commute-<line>`, `shuttle.hssc`) as revisions in `content_revisions` of `MONGO_DB_NAME_BUS_CAMPUS`, in the shape of the vendored `contracts/consumed/shuttle-revision.schema.json`: the highest revision is live, and none changes once inserted. A subject's timetable holds periods; an academic period is named by academic year and kind (`semester1`, `summer`, `semester2`, `winter`), as the school posts one timetable per such period, and a dated period by the dates its source states. `src/bus/shuttle-facts/` reads them through a zod mirror that `__tests__/contracts/shuttle-revision.test.ts` holds against the vendored schema.
-- **Until a subject publishes**, its services serve the stored `bus_schedules` patterns exactly as before. Once it publishes, they read only its periods: a stored pattern is never a fallback, because it would serve a timetable the school has replaced. A revision the mirror refuses is logged as an error (`bus.shuttle_revision.refused`) and passed over for the next older one, so every replica serves the same last good revision; with none good left, the service's timetable answers `503 BUS_SCHEDULE_UNAVAILABLE`. A read that fails keeps the last good read, as a dataset's does ([ADR 0013, D6](0013-runtime-data-in-mongodb.md)).
-- **Order.** A date override first, then a public holiday or school rest day, then the timetable of the period that covers the date: a dated period by its dates, an academic period by the calendar's name for the date ([ADR 0021](0021-academic-calendar.md)). An override still wins over a published period, so an override written while nothing was published keeps serving until it is deleted.
-- **A period not posted yet** is served from the most recent earlier academic period of its class, semester or vacation: three vacation postings in a row were identical, and the school posts on or after the switch, so last vacation's runs are very likely right, and showing no runs was rejected. Each such run states `basis: "previous"`, its `notes` name the period it comes from ("지난 방학 시간표"), and its day carries the notice that the school has not posted this period's timetable. Every other run states `basis: "posted"`, the stored patterns' and overrides' too. `basis` is an open enum, as D1 requires: an installed build drops it and still shows the notice. The texts are `schedule.*` in `src/infra/i18n.ts`, in Korean on the week, as its labels are, since one cached week serves every language.
-- **Ended.** A service with no period covering the date, none of the date's class before it and none ahead has ended: its days take the service's fallback display, and the smart view answers `noData` with the `schedule.ended` message instead of the preparing one. No `status` or day `display` is added (D1). The home bus cards and the stop list leave an ended service out too (amended 2026-12-18): a card once every service its screen lists has ended, a stop once every shuttle route that stopped there has. A service between two periods has not ended, and nothing is left out for a subject that has not published or whose content cannot be read.
-- A run the crawler itself publishes with `basis: "previous"` keeps it, and its day carries the notice too.
-- Rejected: a day field naming the academic period a day serves, because a dated period has no such name and an installed build would compose nothing from it; a new `display` value, which an installed build renders as an empty day with no notice.
+- **Source.** skkuverse-crawler publishes each shuttle subject's facts (`shuttle.campus`, `shuttle.commute-<line>`, `shuttle.hssc`) as term versions in `content_terms` of `MONGO_DB_NAME_BUS_CAMPUS`, in the shape of the vendored `contracts/consumed/shuttle-revision.schema.json`: one document per school posting and term, named by academic year and kind (`semester1`, `summer`, `semester2`, `winter`), with a `version` that rises with each change to it; the highest version of a term is live, and none changes once inserted. A record's `facts` hold the posting's `title`, the `dates` it states (null when it states none; the commute postings do), and each service's weekday patterns of runs. `src/bus/shuttle-facts/` reads them through a zod mirror that `__tests__/contracts/shuttle-revision.test.ts` holds against the vendored schema.
+- **Until a subject publishes**, its services serve the stored `bus_schedules` patterns exactly as before. Once it publishes, they read only its term records: a stored pattern is never a fallback, because it would serve a timetable the school has replaced. A version the mirror refuses is logged as an error (`bus.shuttle_revision.refused`) and passed over for the term's next older one, so every replica serves the same last good version; a term with none good left answers `503 BUS_SCHEDULE_UNAVAILABLE` for its own dates only, and a version that cannot say its term refuses the whole subject. A read that fails keeps the last good read, as a dataset's does ([ADR 0013, D6](0013-runtime-data-in-mongodb.md)).
+- **Operation.** Each service declares in `SERVICE_CONFIG` whether it runs `continuous`ly (the campus shuttles run every term) or for `fixed-term` dates (the commute shuttles run for the dates their posting states), and a continuous one the weekdays it usually runs. We declare it because the school's page never says it. The type makes a continuous service that has ended unrepresentable.
+- **Order.** A date override first, then a public holiday or school rest day, then the timetable of the date's own term, which the calendar names ([ADR 0021](0021-academic-calendar.md)). An override still wins over a term record, so an override written while nothing was published keeps serving until it is deleted.
+- **Each day states one `display`**, which the app renders and never works out:
+  - `schedule`: the term's runs, numbered from 1. A weekday the posted term's patterns leave out is `hidden`: the smart view drops it and the week view still serves it.
+  - `notPosted`: a continuous service whose term has no record, on the weekdays it usually runs (any other weekday is `hidden`). No run, one notice that names the term from the data ("학교에서 아직 2027년 1학기 시간표를 공지하지 않았어요") with a `link` to the page the school posts on. Nothing is served from another term: carrying the previous vacation's runs forward was dropped, as a timetable the school has not posted is not the school's.
+  - `upcoming`: a fixed-term service before its record's first date: that record's runs and a notice with the start ("10/19(월)부터 운행"), so the rider can read the timetable before it starts.
+  - `ended`: a fixed-term service after its last record's last date: no run, the `schedule.ended` notice, on every day. The smart view stays `active` and opens on it, since the ended state is a day.
+  - `noService`, with the rest day's `label`, as before.
+  A fixed-term service matches a record only inside its dates, and a continuous one by the date's term alone.
+- **Lists.** The home bus cards and the stop list leave an ended service out (amended 2026-12-18): a card once every service its screen lists has ended, a stop once every shuttle route that stopped there has. Only a fixed-term service ends. A continuous service whose term has no record keeps its card, and `/ui/home/transit` marks the bus item with `mark` ("시간표 공지 전"), once every service its screen lists is `notPosted` for today's term, on any weekday. A subject that has not published, or whose content cannot be read, leaves a service unmarked and unended.
+- Rejected: serving the most recent earlier term's runs for a term not posted yet, with a `basis` on each run and a "지난 방학 시간표" note, which showed runs the school had not posted; a day field naming the term it serves, since the notice already names it.
 
 ## Consequences
 
