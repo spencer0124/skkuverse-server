@@ -46,7 +46,8 @@
       "type": "string"
     },
     "placeId": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^(?:(?:skku_building|event|bus_stop|subway_station):)?[a-z0-9-]{1,128}$"
     }
   },
   "required": [

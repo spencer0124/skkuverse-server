@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { linkActionType } from "../shared/link-action.wire";
 
+export const pushPlaceKind = z.enum(["skku_building", "event", "bus_stop", "subway_station"]);
+
+// WHY: both anchors keep a path such as `../x` out.
+const PUSH_PLACE_ID_PATTERN = new RegExp(`^(?:(?:${pushPlaceKind.options.join("|")}):)?[a-z0-9-]{1,128}$`);
+
 /** WHY: the notice request shape of the app's push function (Firebase, maintained outside this repository). */
 export const noticePushPayload = z.object({
   type: z.literal("notice"),
@@ -35,7 +40,7 @@ export const miniAppPushPayload = z.object({
    * these two yet, so a device receives them only once the function names them.
    */
   chipId: z.string().optional(),
-  placeId: z.string().optional(),
+  placeId: z.string().regex(PUSH_PLACE_ID_PATTERN).optional(),
 });
 
 /** WHY: the Cloud Function relays the data fields to the device unchanged, so the server owns them. */

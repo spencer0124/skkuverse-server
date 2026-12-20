@@ -7,6 +7,7 @@
 const postToFcmFunction = jest.fn();
 jest.mock("../../infra/fcm", () => ({ postToFcmFunction: (...args: unknown[]) => postToFcmFunction(...args) }));
 
+import { miniAppPushPayload } from "../../infra/fcm.wire";
 import type { SentNotificationDoc } from "../miniapps.document";
 import { MiniappsNotificationsClient } from "./miniapps-notifications.client";
 
@@ -109,5 +110,30 @@ describe("MiniappsNotificationsClient.sendPush with a map target", () => {
     );
     expect(postToFcmFunction.mock.calls[1][0]).not.toHaveProperty("chipId");
     expect(postToFcmFunction.mock.calls[1][0]).not.toHaveProperty("placeId");
+  });
+
+  it.each(["skku_building:31", "event:eskara-2026-booth-a1", "bus_stop:hssc-600th", "subway_station:hyehwa", "eskara-2026-wristband-guest"])(
+    "sends the place id %j as the published push payload declares it",
+    async (placeId) => {
+      // Arrange
+      postToFcmFunction.mockResolvedValue({ sent: 1 });
+
+      // Act
+      await new MiniappsNotificationsClient().sendPush({ ...ROW, placeId });
+
+      // Assert
+      expect(miniAppPushPayload.safeParse(postToFcmFunction.mock.calls[0][0]).success).toBe(true);
+    },
+  );
+
+  it("builds a payload the published push payload refuses for a place kind outside pushPlaceKind", async () => {
+    // Arrange
+    postToFcmFunction.mockResolvedValue({ sent: 1 });
+
+    // Act
+    await new MiniappsNotificationsClient().sendPush({ ...ROW, placeId: "taxi_stand:12" });
+
+    // Assert
+    expect(miniAppPushPayload.safeParse(postToFcmFunction.mock.calls[0][0]).success).toBe(false);
   });
 });

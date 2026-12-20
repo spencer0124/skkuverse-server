@@ -196,6 +196,11 @@
     "export": "pushPayload",
     "routes": []
   },
+  "fcm.pushPlaceKind": {
+    "source": "src/infra/fcm.wire.ts",
+    "export": "pushPlaceKind",
+    "routes": []
+  },
   "games.gameEntry": {
     "source": "src/games/games.wire.ts",
     "export": "gameEntry",
