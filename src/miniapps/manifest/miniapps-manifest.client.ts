@@ -6,7 +6,6 @@ import { FETCH_TIMEOUT_MS, MANIFEST_PATH, MAX_MANIFEST_BYTES } from "./miniapps-
 
 @Injectable()
 export class MiniappsManifestClient {
-  // WHY: throws on anything untrustworthy, so the caller keeps its last good value instead of an empty one.
   async fetchShellFields(origin: string): Promise<Partial<ShellConfig>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -20,7 +19,7 @@ export class MiniappsManifestClient {
     }
   }
 
-  // WHY: a manual redirect answers with an opaque status-0 response, and a test double with the raw 3xx: both refused.
+  // A manual redirect answers with an opaque status-0 response.
   private assertReadable(res: Response, origin: string): void {
     if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
       throw new Error(`manifest redirected from ${origin}`);
@@ -32,7 +31,6 @@ export class MiniappsManifestClient {
     }
   }
 
-  // WHY: a Content-Length can lie or be absent (chunked), so the bytes actually read are bounded too.
   private async readBounded(res: Response): Promise<string> {
     const reader = res.body?.getReader();
     if (!reader) return res.text();

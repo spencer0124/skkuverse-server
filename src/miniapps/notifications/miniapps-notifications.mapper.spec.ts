@@ -1,8 +1,3 @@
-/**
- * The notification shapes. What it guards: the stored row byte for byte (key
- * order included), the log trace, the feed's language with its Korean
- * fallback, and the history's nulls for rows that lack a field.
- */
 import type { SentNotificationDoc } from "../miniapps.document";
 import { toFeedEntry, toHistoryEntry, toNotificationContent, toReplayedOutcome, toSendTrace, toSentNotification } from "./miniapps-notifications.mapper";
 
@@ -56,7 +51,6 @@ describe("toNotificationContent", () => {
   });
 });
 
-/** A push's map target (`chipId`, `placeId`) is stored after the action and compared on a repeat; a null one is no key. */
 describe("toSentNotification with a map target", () => {
   const CONTENT = { title_ko: "제목", body_ko: "본문", title_en: "Title", body_en: null, actionType: "route", actionValue: "/campus" } as const;
 

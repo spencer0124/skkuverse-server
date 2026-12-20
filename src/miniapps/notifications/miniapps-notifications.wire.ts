@@ -2,7 +2,7 @@ import { z } from "zod";
 import { linkActionType } from "../../shared/link-action.wire";
 import { DELIVERY_COUNTS, DELIVERY_OUTCOMES } from "../miniapps.constants";
 
-/** WHY: in the request's language, falling back to Korean: a push carries ko and en only. */
+/** In the request's language, falling back to Korean: a push carries ko and en only. */
 const miniAppFeedEntry = z.object({
   id: z.string(),
   title: z.string(),
@@ -18,7 +18,6 @@ const deliveryCounts = z.object(Object.fromEntries(DELIVERY_COUNTS.map((field) =
 
 const deliveryStatus = z.enum(DELIVERY_OUTCOMES);
 
-/** SEE: docs/reference/miniapps-api.md ("5.4 Signed calls") — what a sender reads back after a send. */
 export const sendOutcome = z.object({
   notificationId: z.string(),
   delivery: deliveryCounts.nullable(),
@@ -26,7 +25,7 @@ export const sendOutcome = z.object({
   error: z.string().optional(),
 });
 
-/** WHY: the sender's own history: the raw Korean pair, and the delivery and key the public feed hides. */
+/** The sender's own history: the raw Korean pair, and the delivery and key the public feed hides. */
 const miniAppNotificationHistoryEntry = z.object({
   id: z.string(),
   title_ko: z.string(),

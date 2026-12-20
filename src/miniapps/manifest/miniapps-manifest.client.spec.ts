@@ -1,14 +1,3 @@
-/**
- * MiniappsManifestClient: the fetch of a first-party mini app's own
- * `public/skkuverse.json`, over a stubbed global fetch, turned into the shell
- * fields it declares. What it guards: one GET of `<origin>/skkuverse.json`
- * that follows no redirect; the tolerant parse, which keeps the valid fields
- * and drops a bad value; and a rejection for anything untrustworthy, so the
- * poller keeps the last stored manifest: an unreachable origin, a non-2xx, a
- * redirect (raw or opaque), a body that is not JSON, a body over
- * MAX_MANIFEST_BYTES whether announced or read, and the FETCH_TIMEOUT_MS
- * abort.
- */
 import { FETCH_TIMEOUT_MS, MAX_MANIFEST_BYTES } from "./miniapps-manifest.constants";
 import { MiniappsManifestClient } from "./miniapps-manifest.client";
 
@@ -21,7 +10,6 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-/** A body served as a stream, so no automatic Content-Length header is set. */
 function streamResponse(text: string, status = 200): Response {
   const bytes = new TextEncoder().encode(text);
   const stream = new ReadableStream<Uint8Array>({

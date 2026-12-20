@@ -8,16 +8,11 @@ import type { RegistryIds, RegistryIssue, RegistrySite, StartUrls } from "./mini
 const PICTOGRAPHIC_RE = /\p{Extended_Pictographic}/u;
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-// WHY: graphemes, not code points: "🌶️" and "👩‍🍳" are several code points and one glyph on the tile.
 export function isSingleEmoji(value: string): boolean {
   const [first, ...rest] = graphemes.segment(value);
   return first !== undefined && rest.length === 0 && PICTOGRAPHIC_RE.test(first.segment);
 }
 
-/**
- * WHY: the web view routes by path, so a fragment or its bare root lands on the wrong page at HTTP 200.
- * Only our own origin is held to it: a third party's routing is its own, and a refusal here refuses the push.
- */
 export function isServableStartUrl(startUrl: string): boolean {
   return !isOnWebviewOrigin(startUrl) || toWebviewUrl(startUrl) !== null;
 }
@@ -26,8 +21,6 @@ const SIGNING_PUBLIC_KEY_RE = /^[A-Za-z0-9_-]{43}$/;
 const ED25519_PUBLIC_KEY_BYTES = 32;
 const KEY_ID_HEX_CHARS = 16;
 
-// SEE: docs/how-to/register-a-miniapp.md ("Register a signing key") — canonical only: the 4 unused bits of the
-// last character are 0, so one key has one spelling.
 export function isIssuedSigningKey({ keyId, publicKey }: { keyId: string; publicKey: string }): boolean {
   if (!SIGNING_PUBLIC_KEY_RE.test(publicKey)) return false;
   const raw = Buffer.from(publicKey, "base64url");
@@ -59,7 +52,7 @@ export function toMiniAppNotFound(id: string): AppError {
   return new AppError("MINIAPP_NOT_FOUND", `Unknown mini-app id: ${id}`, 404);
 }
 
-// WHY: DNS reads `a.skkuverse.com.` as `a.skkuverse.com`, so a trailing dot must not move a URL off its owner's origin.
+// DNS reads `a.skkuverse.com.` as `a.skkuverse.com`.
 function toDotlessUrl(url: string): URL | null {
   if (!URL.canParse(url)) return null;
   const parsed = new URL(url);
@@ -89,7 +82,6 @@ function startUrlIssues(id: string, startUrl: string, site: RegistrySite): Regis
   return [{ path: ["details", id, "startUrl"], message: `${origin} is on skkuverse.com but is neither the web view nor a first-party origin in src/infra/origins.ts` }];
 }
 
-// WHY: who owns a first-party origin is a trust decision held in code; a push may not move a shell to another mini app.
 export function toRegistryIssues({ details }: { details: StartUrls }, site: RegistrySite): RegistryIssue[] {
   return [
     ...Object.entries(site.owners).flatMap(([origin, owner]) => ownerIssues(details, origin, owner)),

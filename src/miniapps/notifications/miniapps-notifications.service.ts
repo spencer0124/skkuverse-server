@@ -30,10 +30,8 @@ interface SendAttempt {
   startedAt: Date;
 }
 
-// SEE: docs/explanation/miniapps-architecture.md — the feed entry is written, then delivered: one operation.
 @Injectable()
 export class MiniappsNotificationsService {
-  // WHY: one loader per mini app, holding the documents, so ko and en share one read.
   private readonly feedLoaders = new Map<string, CachedLoader<SentNotificationDoc[]>>();
 
   constructor(
@@ -49,11 +47,9 @@ export class MiniappsNotificationsService {
     const idempotencyKey = this.toIdempotencyKey(sender, idempotencyKeyValue);
     const checked = await this.checkSend(sender, draft);
     if ("problems" in checked) {
-      // WHY: the exception filter does not log an AppError, so a refused payload would leave only a bare 400.
       logger.warn({ event: "miniapps.notify.request_invalid", miniAppId, keyId, problems: checked.problems }, "Send refused: invalid payload");
       return checked;
     }
-    // WHY: read before the claim, so a sequential repeat is answered even where the unique index is not built yet.
     const doc = toSentNotification(checked.content, { id: randomUUID(), miniAppId, sentAt: startedAt, idempotencyKey });
     const trace = toSendTrace(doc, sender);
     const stored = await this.repository.findSentNotificationByIdempotencyKey(miniAppId, idempotencyKey);
@@ -79,7 +75,6 @@ export class MiniappsNotificationsService {
     return result;
   }
 
-  // WHY: the signature covers the key; without one, a replay within the timestamp window would send again.
   refuseUnkeyedSignedSend({ miniAppId, keyId }: PushSender): never {
     logger.warn({ event: "miniapps.notify.idempotency_key_invalid", miniAppId, keyId }, "Send refused: a signed send needs an Idempotency-Key");
     throw new AppError("INVALID_IDEMPOTENCY_KEY", SIGNED_SEND_NEEDS_IDEMPOTENCY_KEY_MESSAGE, 400);
@@ -90,7 +85,6 @@ export class MiniappsNotificationsService {
     return docs.map((doc) => toFeedEntry(doc, lang));
   }
 
-  // WHY: uncached: only the console reads it, and it must show a send's result once its record is written.
   async history(miniAppId: string): Promise<MiniAppNotificationHistoryEntry[]> {
     const docs = await this.repository.listSentNotifications(miniAppId, config.miniapps.feedLimit);
     return docs.map(toHistoryEntry);
@@ -108,7 +102,6 @@ export class MiniappsNotificationsService {
     return loader;
   }
 
-  // WHY: the map target is parsed beside the draft's checks, so the 400 lists its problem after theirs.
   private async checkSend(sender: PushSender, draft: NotificationDraft): Promise<{ problems: string[] } | { content: NotificationContent & PushMapTarget }> {
     const checked = await this.senders.checkDraft(sender, draft);
     const mapTarget = pushMapTarget.safeParse(draft);
@@ -125,7 +118,6 @@ export class MiniappsNotificationsService {
     throw new AppError("INVALID_IDEMPOTENCY_KEY", message, 400);
   }
 
-  // WHY: a key reused for another notification is refused: the first one's outcome would report a send that never happened.
   private replay(stored: SentNotificationDoc, requested: SentNotificationDoc, { keyId }: SendTrace): SendOutcome {
     const trace = { miniAppId: stored.miniAppId, keyId, notificationId: stored._id, idempotencyKey: stored.idempotencyKey };
     if (!isDeepStrictEqual(toNotificationContent(stored), toNotificationContent(requested))) {
@@ -140,7 +132,6 @@ export class MiniappsNotificationsService {
     return outcome;
   }
 
-  // WHY: a key another send claimed first is answered from that row: the claim, not the read before it, settles a race.
   private async replayClaimed(doc: SentNotificationDoc, idempotencyKey: string, trace: SendTrace): Promise<SendOutcome> {
     const stored = await this.repository.findSentNotificationByIdempotencyKey(doc.miniAppId, idempotencyKey);
     if (!stored) throw new Error(`Idempotency-Key ${idempotencyKey} of ${doc.miniAppId} is held by no stored row`);
@@ -156,13 +147,11 @@ export class MiniappsNotificationsService {
       throw err;
     }
     if (!claimed) return this.replayClaimed(doc, idempotencyKey, trace);
-    // WHY: after the insert, so a read racing it cannot pin the old feed; the other replicas converge within one TTL.
     this.feedLoaders.get(doc.miniAppId)?.clear();
     logger.info({ event: "miniapps.notify.feed_written", ...trace }, "Feed entry written; calling the Cloud Function");
     return this.deliver({ doc, trace, startedAt: this.clock.now() });
   }
 
-  // WHY: only the call is in the try: "not delivered" invites a retry, and a retry after a delivery pushes everyone twice.
   private async deliver(attempt: SendAttempt): Promise<SendOutcome> {
     let delivery: DeliveryCounts;
     try {
@@ -202,7 +191,6 @@ export class MiniappsNotificationsService {
     return { notificationId: doc._id, delivery: null, outcome, error: message };
   }
 
-  // WHY: a failed record after a delivery is logged, not reported as a failed send: that lie costs a duplicate broadcast.
   private async recordDelivered({ doc, trace, startedAt }: SendAttempt, delivery: DeliveryCounts): Promise<SendOutcome> {
     const durationMs = this.elapsedMs(startedAt);
     let recordFailed = false;

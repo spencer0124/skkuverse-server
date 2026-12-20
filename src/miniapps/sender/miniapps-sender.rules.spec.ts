@@ -1,11 +1,7 @@
-/**
- * The sender rules. What it guards: how the push routes answer MINIAPP_PUSH_AUTHORIZER, and the signed-call
- * refusals the binding applies whatever the implementation decided (ADR 0023, D6).
- */
+/** ADR 0023 D6. */
 import type { PushAuthorization, PushCall } from "../../perimeter/perimeter.ports";
 import { toPushRefusal } from "./miniapps-sender.rules";
 
-// SEE: docs/decisions/0023-perimeter-ports.md ("D6. Signed calls")
 describe("toPushRefusal", () => {
   const call = (method: string, headers: Record<string, string>, rawBody: Buffer | undefined): PushCall => ({
     senderId: "hssc",

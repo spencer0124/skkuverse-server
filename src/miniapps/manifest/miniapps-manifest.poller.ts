@@ -11,7 +11,6 @@ export class MiniappsManifestPoller implements OnModuleInit {
     private readonly manifests: MiniappsManifestService,
   ) {}
 
-  // WHY: one poller per origin, so one mini app's origin down marks only its own poller failing.
   onModuleInit(): void {
     for (const origin of FIRST_PARTY_MINIAPP_ORIGINS) {
       const name = `miniapp-manifest-${new URL(origin).hostname}`;

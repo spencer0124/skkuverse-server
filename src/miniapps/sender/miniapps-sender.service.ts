@@ -16,7 +16,6 @@ import type { PushSender } from "./miniapps-sender.types";
 
 const FIRST_PARTY_GAME_IDS: readonly string[] = Object.values(GAME_ID_BY_FIRST_PARTY_ORIGIN);
 
-// SEE: docs/explanation/miniapps-architecture.md — every perimeter decision about a push sender, for any push route.
 @Injectable()
 export class MiniappsSenderService {
   constructor(
@@ -26,8 +25,6 @@ export class MiniappsSenderService {
     private readonly contentPolicy: PushContentPolicy,
   ) {}
 
-  // WHY: the authorizer answers before an unknown slug's 404, so an unauthenticated caller learns no slug; no
-  // registry read, no send: a topic nobody is subscribed to.
   async authorize(received: Omit<PushCall, "credentials">): Promise<PushSender> {
     const { senderId } = received;
     const registry = await this.miniApps.current();

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { miniAppIndexEntry } from "../miniapps.wire";
 
-/** WHY: `version` is the registry schema's: bumped only on a breaking change, which no client gates on yet. */
+/** The registry schema's version, bumped only on a breaking change. */
 export const miniAppIndex = z.object({
   version: z.number(),
   miniApps: z.array(miniAppIndexEntry),

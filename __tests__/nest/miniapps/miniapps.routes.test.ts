@@ -1,18 +1,4 @@
-/**
- * GET /miniapps and GET /miniapps/:id through the production pipeline
- * (buildTestApp): the real catalog controller, service and registry door, over
- * the `miniapps` dataset fixture stored in the registry fake, no stored
- * manifests and the notification fakes.
- *
- * These endpoints are the SSOT the mobile client replaced its bundled registry
- * with, so the guards that matter are: the index is ordered, image logo URIs are
- * absolute under WEB_ORIGIN or MEDIA_ORIGIN (never a bare path — the client renders them
- * directly into <Image source={{uri}}>), every index id resolves to a detail,
- * and an unknown slug 404s rather than 200-ing with null. A replica that never
- * read the registry answers 503 MINIAPP_REGISTRY_UNAVAILABLE on every registry
- * route, uncached, and a pushed registry revision is served within a minute
- * (ADR 0013, D6).
- */
+/** ADR 0013 D6. */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { MEDIA_ORIGIN, WEB_ORIGIN } from "../../../src/infra/origins";
@@ -42,7 +28,6 @@ import { miniAppDetail } from "../../../src/miniapps/miniapps.wire";
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
 
-// WHY: one fixed instant, so nothing these routes answer depends on the day the suite runs.
 const CLOCK: Clock = { now: () => new Date("2026-10-14T03:00:00.000Z") };
 
 function bootCatalogApp(registry: FakeMiniappsRepository): Promise<NestExpressApplication> {
@@ -61,8 +46,6 @@ function bootCatalogApp(registry: FakeMiniappsRepository): Promise<NestExpressAp
 }
 
 beforeAll(async () => {
-  // No manifest is stored, as for a first-party mini app whose origin has never
-  // answered the poller: every mini app keeps its registry shell.
   app = await bootCatalogApp(FakeMiniappsRepository.seededWith(fixtureRegistry()));
   httpServer = app.getHttpServer();
 });
@@ -107,10 +90,8 @@ describe("GET /miniapps", () => {
     // Act & Assert
     const res = await request(httpServer).get("/miniapps");
     for (const entry of res.body.data.miniApps) {
-      // The single `logo` is gone; both slots are always present on the wire.
       expect(entry).not.toHaveProperty("logo");
       for (const logo of [entry.homeLogo, entry.shellLogo]) {
-        // The raw on-disk `path`/`url` must not leak — the client reads `uri` or `emoji`.
         expect(logo).not.toHaveProperty("path");
         expect(logo).not.toHaveProperty("url");
         if (logo.kind === "emoji") {
@@ -118,7 +99,6 @@ describe("GET /miniapps", () => {
           expect(logo).not.toHaveProperty("uri");
           continue;
         }
-        // Both on-disk image spellings leave as one wire shape.
         expect(logo.kind).toBe("remote");
         expect(
           logo.uri.startsWith(`${WEB_ORIGIN}/`) || logo.uri.startsWith(`${MEDIA_ORIGIN}/`),
@@ -170,7 +150,6 @@ describe("GET /miniapps", () => {
     for (const entry of res.body.data.miniApps) {
       if ("hidden" in entry) expect(typeof entry.hidden).toBe("boolean");
     }
-    // Hidden from the grid is not gone: the detail still answers.
     const detail = await request(httpServer).get("/miniapps/hssc");
     expect(detail.status).toBe(200);
   });
@@ -181,7 +160,6 @@ describe("GET /miniapps", () => {
     const mukja = res.body.data.miniApps.find((m: { id: string }) => m.id === "mukja");
 
     // Act & Assert
-    // Only homeLogo is authored for mukja; the shell takes the same emoji.
     expect(mukja.homeLogo).toEqual({ kind: "emoji", emoji: "😋" });
     expect(mukja.shellLogo).toEqual({ kind: "emoji", emoji: "😋" });
   });
@@ -216,7 +194,6 @@ describe("GET /miniapps/:id", () => {
       expect(res.body.data.startUrl).toMatch(/^https?:\/\//);
       expect(typeof res.body.data.verified).toBe("boolean");
       expect(Array.isArray(res.body.data.relatedLinks)).toBe(true);
-      // Always the complete merged config now — never sparse, never absent.
       const shell = res.body.data.shell;
       expect(Object.keys(shell).sort()).toEqual(["background", "bar", "header", "statusBar"]);
       expect(["top", "bottom", "none"]).toContain(shell.bar);
@@ -228,9 +205,6 @@ describe("GET /miniapps/:id", () => {
 
   it("serves DEFAULT_SHELL for a first-party app whose manifest has never loaded (mocked offline)", async () => {
     // Act & Assert
-    // A first-party detail carries no shell of its own (register-a-miniapp.md
-    // §2): its manifest is the one source. With the origin unreachable the page
-    // is too, so what the shell looks like around it no longer matters.
     for (const id of ["eskara-2026", "mukja", "playlist", "booth-box", "inja"]) {
       const res = await request(httpServer).get(`/miniapps/${id}`);
       expect(res.body.data.shell).toEqual({
@@ -259,15 +233,11 @@ describe("GET /miniapps/:id", () => {
     // Act & Assert
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("MINIAPP_NOT_FOUND");
-    // A slug that ships in a later deploy must not stay a cached 404.
     expect(res.headers["cache-control"] ?? "").not.toMatch(/public/);
   });
 
   it("404s on a path-traversal-shaped slug", async () => {
     // Arrange
-    // The id is only ever a key into the stored registry's details, never a
-    // path, so a traversal slug can only miss the Map — but assert it, because
-    // that guarantee lives in the snapshot's design and not in the route.
     const res = await request(httpServer).get("/miniapps/..%2F..%2Fpackage");
 
     // Act & Assert
@@ -325,7 +295,6 @@ describe("a registry push while the app runs", () => {
   let liveApp: NestExpressApplication;
   let registry: FakeMiniappsRepository;
 
-  /** The fixture with one more third-party mini app, `wave-run`, registered. */
   function withWaveRun(): ReturnType<typeof fixtureRegistry> {
     const pushed = fixtureRegistry();
     pushed.index.miniApps.push({ id: "wave-run", name: "Wave Run", order: 50, homeLogo: { kind: "emoji", emoji: "🌊" } });
@@ -334,7 +303,6 @@ describe("a registry push while the app runs", () => {
   }
 
   beforeEach(async () => {
-    // Only Date is faked: the registry cache reads Date.now(), and the HTTP stack keeps its real timers.
     jest.useFakeTimers({ now: T0, doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
     registry = FakeMiniappsRepository.seededWith(fixtureRegistry());
     liveApp = await bootCatalogApp(registry);

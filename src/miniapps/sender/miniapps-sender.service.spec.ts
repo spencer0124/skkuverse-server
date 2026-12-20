@@ -1,12 +1,4 @@
-/**
- * MiniappsSenderService.authorize, the push routes' sender binding (ADR 0023, D1 and D6), over the registry door on
- * an in-memory dataset and a scripted MINIAPP_PUSH_AUTHORIZER. What it guards: the authorizer is asked with the
- * sender in the path, the scope, the request, the raw body and the registry's credentials for that sender; its
- * refusal answers before an unknown sender's 404, so an unauthenticated caller learns no slug; a signed decision
- * over a body the route cannot vouch for is refused whatever the authorizer said; an allowed, registered sender is
- * answered with the registry snapshot it was checked against. checkDraft and takeQuota are pinned where a send
- * uses them, in src/miniapps/notifications/miniapps-notifications.service.spec.ts.
- */
+/** ADR 0023 D1, D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsRepository } from "../../../__tests__/helpers/fakes/miniapps/miniapps.repository.fake";

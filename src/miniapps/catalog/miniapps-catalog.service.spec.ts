@@ -1,10 +1,3 @@
-/**
- * MiniappsCatalogService over the real registry and the manifest service over
- * the stored-manifest fake. What it guards: the index serves the registry's
- * version and ordered list, an unknown id answers null without reading a
- * manifest, and a known id's detail takes its stored manifest's shell fields
- * over the registry's.
- */
 import { FakeMiniappsManifestClient } from "../../../__tests__/helpers/fakes/miniapps/miniapps-manifest.client.fake";
 import { FakeMiniappsManifestRepository } from "../../../__tests__/helpers/fakes/miniapps/miniapps-manifest.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";

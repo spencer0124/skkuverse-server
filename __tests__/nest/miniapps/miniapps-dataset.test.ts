@@ -1,24 +1,4 @@
-/**
- * The `miniapps` dataset's round trip between its one writer and its reader,
- * over a real `mongod` (ADR 0013, D2, D3, D5 and D6): what `npm run data` stores through
- * scripts/lib/datasets/store.js, MiniappsRepository reads back parsed as the
- * server parses it (an unset shell logo filled from the home logo), at the
- * stored revision.
- *
- * And the cross-references a push keeps, run through the tool itself
- * (scripts/data.js over the catalog loaded from `src/`) against the `_dev`
- * and production content databases of one `mongod`:
- *   - a `miniapps` push that drops a mini app the stored home layout names is
- *     refused, naming `home-layout`, the tile's path and the id;
- *   - a home layout that places a mini app only `_dev`'s registry holds is
- *     stored in `_dev` and refused in production, naming the tile's path and
- *     the id: each push is checked against its own database's registry.
- *
- * The writer is the tool's own store module, not a copy of its document shape,
- * so a change to how the tool stores a dataset that the reader does not follow
- * fails here. The repository comes from a Nest testing module, as the app
- * builds it.
- */
+/** ADR 0013 D2, D3, D5, D6. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,7 +7,6 @@ import { Test } from "@nestjs/testing";
 import type { MiniappsRepository } from "../../../src/miniapps/miniapps.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 const { run } = require("../../../scripts/data");
 
@@ -52,11 +31,9 @@ function fixtureLayout(): Layout {
   return layout;
 }
 
-/** The fixture layout with a `miniapp` tile `id` at the end of its grid, and that tile's id path. */
 function layoutWithTile(id: string): { layout: Layout; tilePath: string } {
   const layout = fixtureLayout();
   const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
-  // The game tile wave-run gives way: tile ids are one namespace.
   const tiles = layout.sections[grid]!.tiles!.filter((tile) => tile.id !== id);
   tiles.push({ kind: "miniapp", id });
   layout.sections[grid]!.tiles = tiles;
@@ -71,7 +48,6 @@ let registries: RegistryFixture;
 let schema: SchemaModule;
 let root: string;
 
-/** Runs the tool as `npm run data -- <argv>` would, against the test mongod. */
 async function data(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = [];
   const err: string[] = [];
@@ -90,7 +66,6 @@ async function data(argv: string[]): Promise<{ code: number; out: string; err: s
   return { code, out: out.join(""), err: err.join("") };
 }
 
-/** Pulls `dataset` from the target, edits its working file with `edit`, and pushes it back. */
 async function pullEditPush(dataset: string, edit: (data: never) => unknown, flags: string[] = []): Promise<{ code: number; out: string; err: string }> {
   await data(["pull", dataset, ...flags]);
   const file = path.join(root, ".data", flags.includes("--prod") ? "prod" : "dev", `${dataset}.json`);

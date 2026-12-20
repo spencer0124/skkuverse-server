@@ -1,12 +1,3 @@
-/**
- * MiniappsManifestRepository's driver call: a manifest is stored as one
- * document of `miniapp_manifests` in the miniapps database, keyed by its
- * origin, upserted with `$set` of its shell fields and when it was fetched, so
- * a poll replaces the last one and a first poll inserts it. The api reads the
- * stored shells of the origins it asks for in one bounded `find`, projected to
- * the shell. This pins the write and the read FakeMiniappsManifestRepository
- * follows.
- */
 const updateOne = jest.fn().mockResolvedValue({});
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));

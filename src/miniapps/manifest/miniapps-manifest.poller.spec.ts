@@ -1,12 +1,4 @@
-/**
- * MiniappsManifestPoller registers one poller per first-party origin of
- * src/infra/origins.ts, named `miniapp-manifest-<hostname>`, every four
- * minutes, so one mini app's origin down marks only its own poller failing
- * (ADR 0012, D1). A tick is that origin's refresh and rejects with
- * it. The registry is a `registerPoller` spy (ADR 0011 D2) and the service a
- * stub; whether a process runs its pollers (ROLE) is the registry's. A game
- * origin serves no mini-app manifest, so none of its hosts is polled.
- */
+/** ADR 0011 D2; ADR 0012 D1. */
 import { FIRST_PARTY_MINIAPP_ORIGINS, GAME_ID_BY_FIRST_PARTY_ORIGIN } from "../../infra/origins";
 import type { PollerRegistryService } from "../../scheduling/poller-registry.service";
 import { MiniappsManifestPoller } from "./miniapps-manifest.poller";

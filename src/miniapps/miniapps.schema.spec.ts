@@ -1,18 +1,3 @@
-/**
- * registryFile, the structure of the mini app registry. What it guards: the
- * fixture, revision 1 of the stored `miniapps` dataset, passes; a registry
- * missing either half fails; an index entry gets both logos, the absent one
- * taking the other's; a detail's shell keeps only the fields it sets; and a
- * key no level declares fails, at every object level.
- *
- * checkedRegistry, the `miniapps` dataset a push is checked against and a
- * read parses: every refusal the
- * old boot check made of the committed files is a refusal here at the path of
- * the value at fault, the cross-references between the index and the details
- * included, so `npm run data` can name it; a push lists zod's message with
- * that path, so no custom words are pinned. storedRegistry is the stored
- * document's revision and data.
- */
 import type { z } from "zod";
 import { fixtureRegistry } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { newSigningKey } from "../../__tests__/helpers/miniapps/signing-keys";
@@ -72,7 +57,6 @@ describe("registryFile", () => {
 
 type Raw = { index: { version: number; miniApps: Array<Record<string, unknown>> }; details: Record<string, Record<string, unknown>> };
 
-/** One registered mini app, `a`, with only what the schema requires. */
 function minimal(entry: Record<string, unknown> = {}, detail: Record<string, unknown> = {}): Raw {
   return {
     index: { version: 1, miniApps: [{ id: "a", name: "A", order: 1, homeLogo: { kind: "remote", path: "/miniapps/a.png" }, ...entry }] },
@@ -329,15 +313,12 @@ describe("storedRegistry", () => {
   });
 });
 
-// SEE: docs/how-to/register-a-miniapp.md — a sender's status, scopes and signing keys under one optional `sender`,
-// in the format of the key tool.
 describe("checkedRegistry sender credentials", () => {
   const key = newSigningKey();
   const SIGNING_KEY = { keyId: key.keyId, publicKey: key.publicKey };
   const SENDER = { status: "active", scopes: ["push.send", "push.history"], signingKeys: [SIGNING_KEY] };
   const withCredentials = (credentials: Record<string, unknown>) => minimal({}, { sender: { ...SENDER, ...credentials } });
   const otherKeyId = key.keyId.startsWith("0") ? `1${key.keyId.slice(1)}` : `0${key.keyId.slice(1)}`;
-  // WHY: the last of 43 characters carries 4 bits that the 32 bytes do not use; setting one decodes to the same key.
   const lastChar = key.publicKey.at(-1)!;
   const nonCanonical = `${key.publicKey.slice(0, 42)}${lastChar === "B" ? "C" : "B"}`;
 

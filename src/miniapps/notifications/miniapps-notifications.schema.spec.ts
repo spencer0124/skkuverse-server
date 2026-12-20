@@ -1,8 +1,3 @@
-/**
- * The send's Idempotency-Key header: a key is required, and is
- * 1-128 characters of A-Z, a-z, 0-9, `_` and `-`, refused with the message
- * the 400 shows at one below, at and one above each bound.
- */
 import { idempotencyKeyHeader, pushMapTarget } from "./miniapps-notifications.schema";
 
 const MESSAGE = "Idempotency-Key must be 1-128 characters of A-Z, a-z, 0-9, _ and -";
@@ -28,13 +23,6 @@ describe("idempotencyKeyHeader", () => {
   });
 });
 
-/**
- * A push's map target, the optional `chipId` and `placeId` keys a draft may carry. Absent or null is no key.
- * A chip id is 1-64 characters of a-z, 0-9, `_` and `-`, starting with a letter or digit; a place id is
- * `[<kind>:]<id>`, the grammar the push payload wire publishes, with the kinds `skku_building`, `event`,
- * `bus_stop` and `subway_station`, the id 1-128 characters of a-z, 0-9 and `-`. Anything else is refused with
- * the message the 400 shows, at one below, at and one above each bound.
- */
 describe("pushMapTarget", () => {
   const CHIP_MESSAGE = "chipId must be 1-64 characters of a-z, 0-9, _ and -, starting with a letter or digit";
   const PLACE_MESSAGE =

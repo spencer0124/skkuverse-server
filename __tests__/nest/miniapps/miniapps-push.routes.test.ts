@@ -1,26 +1,3 @@
-/**
- * The signed public push routes (roadmap 2A-3; docs/reference/miniapps-api.md, "5.4 Signed calls"):
- * POST /miniapps/:id/notifications sends, GET /miniapps/:id/notifications/history reads what the mini app sent.
- *
- * Through the production pipeline (buildTestApp), with MINIAPP_PUSH_AUTHORIZER, MINIAPP_PUSH_QUOTA and
- * PUSH_CONTENT_POLICY as scripted fakes: what these cases pin is what the route decides, never the policy. Which
- * signatures, timestamps and senders verify is pinned beside the overlay's implementation
- * (the overlay's authorizer spec), and when a quota refuses beside its own. What it guards:
- *  - the route asks the authorizer with the sender in the path, the scope, the request target as received and the
- *    raw bytes sent, and delivers an allowed send once;
- *  - a refusal answers 401 or 403 before an unknown id's 404, and nothing is written, sent or read;
- *  - a signed send whose body came with a Content-Encoding is 401, whatever the authorizer said;
- *  - a JSON Content-Type with malformed parameters still reaches the authorizer with the raw bytes;
- *  - a signed send without an Idempotency-Key is 400, nothing written or sent;
- *  - a spent quota is 429 with the quota's Retry-After and the public body, nothing written or sent;
- *  - the policy's problems answer 400 INVALID_PAYLOAD joined by "; ", nothing written or sent;
- *  - a Cloud Function call that rejects still answers 200, `delivery: null` with its error, on the row written;
- *  - a mini app the registry hides from the home grid is still a target the policy is told is known;
- *  - the history is answered uncached (`no-store`), and both routes answer their wire shapes;
- *  - on a replica that has never read the registry, both routes answer 503 MINIAPP_REGISTRY_UNAVAILABLE before the
- *    authorizer is asked, and nothing is written, sent or read.
- * The registry, the sent_notifications rows and the Cloud Function are fakes.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { brotliCompressSync, gzipSync, zstdCompressSync } from "node:zlib";
 import request from "supertest";
@@ -59,7 +36,6 @@ const client = new FakeMiniappsNotificationsClient();
 const authorizer = new FakeMiniAppPushAuthorizer();
 const quota = new FakeMiniAppPushQuota();
 const contentPolicy = new FakePushContentPolicy();
-/** The registry's answer in the scope the route handed PUSH_CONTENT_POLICY on its last call. */
 const isKnownToPolicy = (value: string): boolean | undefined => contentPolicy.calls.at(-1)?.scope.isKnownMiniAppTarget(value);
 
 let app: NestExpressApplication;
@@ -115,7 +91,6 @@ beforeEach(() => {
 
 function post(path: string, headers: Record<string, string> = {}, body: string | Buffer = BODY): request.Test {
   sendCount += 1;
-  // WHY: supertest would serialize a Buffer as JSON; the bytes go out as they are.
   return request(app.getHttpServer())
     .post(path)
     .set({ "Content-Type": "application/json", "Idempotency-Key": `send-${sendCount}`, ...headers })
@@ -171,7 +146,6 @@ describe("POST /miniapps/:id/notifications", () => {
     expect(sendPush).not.toHaveBeenCalled();
   });
 
-  // WHY: the JSON parser decodes br and zstd as well as gzip, so the route's own refusal must answer them too.
   it.each<[string, (bytes: string) => Buffer]>([
     ["br", (bytes) => brotliCompressSync(bytes)],
     ["zstd", (bytes) => zstdCompressSync(bytes)],
@@ -184,8 +158,6 @@ describe("POST /miniapps/:id/notifications", () => {
     expect(sendPush).not.toHaveBeenCalled();
   });
 
-  // WHY: the JSON parser reads a JSON media type whose parameters are malformed, so the signature is checked over
-  // the raw bytes as for a well-formed one, instead of the send being refused for a missing body.
   it.each(["application/json;", "application/json; charset=utf-8;", "application/json; foo"])(
     "asks the authorizer with the bytes sent when the Content-Type is %j, and delivers once",
     async (contentType) => {

@@ -1,21 +1,4 @@
-/**
- * MiniappsService, the mini app registry's door (ADR 0010 D1),
- * over an in-memory dataset store and a
- * fixed clock. current() is the frozen snapshot of the stored `miniapps`
- * dataset, read through the dataset read contract (ADR 0013 D6): a push is
- * served once DATASET_CACHE_TTL_MS has passed, an invalid revision after a
- * good one keeps the good one, and with no good registry ever read it answers
- * MINIAPP_REGISTRY_UNAVAILABLE (503). A stored registry whose first-party
- * owners disagree with src/infra/origins.ts still serves, and the mismatch is
- * logged at error once per revision. The grammar (targets, emoji, logos) is
- * code, so it answers with no read.
- *
- * findCurrent() answers the same snapshot, or null where current() answers
- * the 503, for a reader that serves without the registry.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time; the loader's clock stays the injected one.
- */
+/** ADR 0010 D1; ADR 0013 D6. */
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsRepository } from "../../__tests__/helpers/fakes/miniapps/miniapps.repository.fake";
@@ -32,7 +15,6 @@ const clock: Clock = { now: () => NOW };
 const mockedLogger = logger as unknown as Record<"info" | "warn" | "error", jest.Mock>;
 const callsOf = (event: string) => mockedLogger.error.mock.calls.filter(([fields]) => fields?.event === event).map(([fields]) => fields);
 
-/** The fixture with one more third-party mini app, `wave-run`, registered. */
 function withWaveRun(): ReturnType<typeof fixtureRegistry> {
   const registry = fixtureRegistry();
   registry.index.miniApps.push({ id: "wave-run", name: "Wave Run", order: 50, homeLogo: { kind: "emoji", emoji: "🌊" } });
@@ -40,7 +22,6 @@ function withWaveRun(): ReturnType<typeof fixtureRegistry> {
   return registry;
 }
 
-/** The fixture with `inja`, the owner of a first-party origin, removed. */
 function withoutInja(): ReturnType<typeof fixtureRegistry> {
   const registry = fixtureRegistry();
   registry.index.miniApps = registry.index.miniApps.filter((entry) => entry.id !== "inja");

@@ -1,9 +1,3 @@
-/**
- * MiniappsNotificationsClient over the FCM seam: the push payload it builds from
- * a stored row, byte for byte (the Cloud Function relays it to every device),
- * its counts back as numbers (a missing one as 0, as the history needs three),
- * and a failed call rejecting with the error the service classifies.
- */
 const postToFcmFunction = jest.fn();
 jest.mock("../../infra/fcm", () => ({ postToFcmFunction: (...args: unknown[]) => postToFcmFunction(...args) }));
 
@@ -93,7 +87,6 @@ describe("MiniappsNotificationsClient.sendPush", () => {
   });
 });
 
-/** The map target rides on the payload after the action, so a Cloud Function that forwards it can put it on the device. */
 describe("MiniappsNotificationsClient.sendPush with a map target", () => {
   it("sends chipId and placeId after the action, and neither for a row without them", async () => {
     // Arrange

@@ -1,15 +1,4 @@
-/**
- * The Idempotency-Key claim against a real `mongod` (ADR 0011, D6): the unique
- * partial index MiniappsNotificationsRepository ensures where pollers run is
- * what lets one of two concurrent sends with the same key claim it, so the
- * Cloud Function is called once. Guarded here: a second claim of a key within
- * one mini app loses, however many race; the same key under another mini app
- * and rows without a key are never refused; the lookup reads the claimed row,
- * through the unique index rather than the feed index.
- *
- * The repository comes from a Nest testing module booted as the poller, which
- * is the role that creates the index (ADR 0012, D3).
- */
+/** ADR 0011 D6; ADR 0012 D3. */
 import type { Collection } from "mongodb";
 import { Test, type TestingModule } from "@nestjs/testing";
 import type { SentNotificationDoc } from "../../../src/miniapps/miniapps.document";
@@ -43,7 +32,6 @@ function row(id: string, miniAppId: string, idempotencyKey?: string): SentNotifi
   };
 }
 
-// WHY: ensureIndexesAtBoot holds the boot for one turn only, so the index may still be building when init returns.
 async function waitForIndex(): Promise<void> {
   const deadline = Date.now() + INDEX_WAIT_MS;
   while (Date.now() < deadline) {
@@ -127,7 +115,6 @@ describe("MiniappsNotificationsRepository.claimSentNotification over the unique 
     expect(other).toBe(true);
   });
 
-  // WHY: rows stored before every send carried a key have none, and the index must keep accepting them.
   it("never refuses rows without a key", async () => {
     // Act
     await sentNotifications.insertOne(row("n1", "hssc"));
@@ -154,7 +141,6 @@ describe("MiniappsNotificationsRepository.findSentNotificationByIdempotencyKey o
 
   it("is served by the unique index", async () => {
     // Arrange
-    // The planner uses a partial index only for a filter it can prove lies inside the index's own filter.
     await repository.claimSentNotification(row("n1", "hssc", "retry-5"));
     await sentNotifications.insertOne(row("n2", "hssc"));
     const before = await uniqueIndexAccesses();

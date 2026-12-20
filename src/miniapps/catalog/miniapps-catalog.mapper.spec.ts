@@ -1,13 +1,3 @@
-/**
- * The manifest parse and the shell merge of a detail. parseManifest runs the
- * vectors of the `manifest` describe block in skkuverse-miniapp's
- * `test/protocol.test.ts` over the shell parse copied from
- * `packages/miniapp/src/protocol/manifest.ts` (parseShellFields in
- * src/miniapps/miniapps.mapper.ts, whose spec covers the parse field by field),
- * adapted to this file's narrower surface (no `parseShellPatch`/`shell.set`:
- * the server only ever reads a whole manifest, never a runtime patch). The
- * merge puts the defaults under the registry's fields, under the manifest's.
- */
 import type { MiniAppDetailRaw } from "../miniapps.schema";
 import type { ShellConfig } from "../miniapps.wire";
 import { DEFAULT_SHELL } from "./miniapps-catalog.constants";
@@ -53,10 +43,8 @@ describe("mergeShell", () => {
     const merged = mergeShell(mergeShell(DEFAULT_SHELL, registryFields), manifestFields);
 
     // Act & Assert
-    // manifest wins where both set a field...
     expect(merged.bar).toBe("none");
     expect(merged.background).toBe("#000000");
-    // ...and registry/default still supply what manifest and registry leave unset.
     expect(merged.header).toBe(DEFAULT_SHELL.header);
     expect(merged.statusBar).toBe(DEFAULT_SHELL.statusBar);
   });
@@ -98,7 +86,6 @@ describe("toDetailResponse", () => {
     expect(Object.keys(toDetailResponse(detail, {}))).toEqual(["version", "id", "startUrl", "verified", "relatedLinks", "shell"]);
   });
 
-  // WHY: a sender's status, scopes and keys are the push routes' business, never the app's.
   it("leaves the sender's status, scopes and signing keys out of the detail it serves", () => {
     // Arrange
     const sender: MiniAppDetailRaw = { ...detail, sender: { status: "active", scopes: ["push.send"], signingKeys: [{ keyId: "0123456789abcdef", publicKey: "k".repeat(43) }] } };

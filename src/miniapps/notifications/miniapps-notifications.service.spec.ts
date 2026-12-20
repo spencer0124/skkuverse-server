@@ -1,21 +1,4 @@
-/**
- * MiniappsNotificationsService — the feed write and the delivery are ONE
- * operation, and the interesting cases are the ones where that pairing is under
- * stress.
- *
- * skkuverse-app ADR 0002's Revisited section permits this feed only because it
- * is broadcast-only, and its added consequence is that the two writes have to
- * agree. So the load-bearing test here is not "a send works" — it is that a
- * FAILED delivery still leaves the feed entry, with `delivery: null` recording
- * what actually happened. Deleting it there would be the same drift in the other
- * direction: devices that did receive the push, with nothing to recover from.
- *
- * Runs over the repository and client fakes, and the sender service over the
- * PUSH_CONTENT_POLICY and MINIAPP_PUSH_QUOTA fakes; the spies on
- * them keep each call the behavior turns on visible (one insert, one send per
- * notification). Which drafts the production policy refuses is tested beside
- * that implementation (ADR 0023, D7).
- */
+/** ADR 0012 D3; ADR 0020; ADR 0023 D1, D7. */
 jest.mock("../../infra/logger", () => ({
   info: jest.fn(),
   warn: jest.fn(),
@@ -48,7 +31,6 @@ import logger from "../../infra/logger";
 
 const asMock = (spy: jest.SpyInstance): jest.Mock => spy as unknown as jest.Mock;
 
-// WHY: one quota both senders share, reset per test, so a test reads every take the service made.
 const quota = new FakeMiniAppPushQuota();
 const ESKARA: PushSender = { miniAppId: "eskara-2026", keyId: null, registry: fixtureRegistrySnapshot() };
 const HSSC: PushSender = { miniAppId: "hssc", keyId: null, registry: fixtureRegistrySnapshot() };
@@ -64,8 +46,6 @@ let recordDeliveryFailure: jest.Mock;
 let listSentNotifications: jest.Mock;
 let sendPush: jest.Mock;
 
-// Fresh per test: the feed is cached per instance, so a shared instance would
-// carry one test's rows into the next.
 let service: MiniappsNotificationsService;
 const validDraft = { title_ko: "우천 안내", body_ko: "공연이 30분 지연됩니다." };
 
@@ -132,7 +112,6 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
     expect(claimSentNotification).toHaveBeenCalledTimes(1);
     expect("delivery" in result ? result.delivery : undefined).toBeNull();
     expect("error" in result ? result.error : "").toContain("boom");
-    // The entry stays. Nothing deletes it, and no delivery is recorded over it.
     expect(recordDelivery).not.toHaveBeenCalled();
   });
 
@@ -145,8 +124,6 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
     expect(recordDeliveryFailure).not.toHaveBeenCalled();
   });
 
-  // The outcome decides whether an operator may retry. A wrong "not_sent"
-  // makes every subscriber get the announcement twice.
   describe("classifying a failed call — may the operator retry?", () => {
     const withStatus = (status: number) =>
       Object.assign(new Error(`sendNotification ${status}: x`), { status });
@@ -169,7 +146,6 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
       // Act & Assert
       expect("outcome" in result ? result.outcome : null).toBe(outcome);
       expect("delivery" in result ? result.delivery : undefined).toBeNull();
-      // Stored on the row, so the console's history says the same after a reload.
       const written = claimSentNotification.mock.calls[0][0];
       expect(recordDeliveryFailure).toHaveBeenCalledWith(written._id, {
         outcome,
@@ -191,8 +167,6 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
 
   it("reports DELIVERED when the multicast succeeded but recording it failed", async () => {
     // Arrange
-    // 4200 devices already have the banner. Calling this "delivery failed" is
-    // the lie that gets ops to resend, and everyone gets it twice.
     sendPush.mockResolvedValue({ sent: 4200, failed: 3, cleanedUp: 0 });
     recordDelivery.mockRejectedValue(new Error("replica set step-down"));
 
@@ -220,7 +194,6 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
   });
 });
 
-// SEE: docs/decisions/0020-miniapp-push-link-policy.md ("D5. A repeated send is answered from the stored row")
 describe("MiniappsNotificationsService.send — an Idempotency-Key repeat answers the stored outcome", () => {
   const abort = () => Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
 
@@ -307,7 +280,6 @@ describe("MiniappsNotificationsService.send — an Idempotency-Key repeat answer
 
   it("answers a sequential repeat from the stored row while the unique index is not built yet", async () => {
     // Arrange
-    // An api replica ships before the poller that builds the index (ADR 0012, D3).
     repository.keyIndexMissing = true;
     const first = await service.send(ESKARA, validDraft, "retry-8");
 
@@ -416,11 +388,6 @@ describe("MiniappsNotificationsService.send — an Idempotency-Key repeat answer
   });
 });
 
-/**
- * A push's map target: `chipId` and `placeId` keep the route and name the chip or place to open the map with.
- * They are stored on the row, handed to the Cloud Function, and part of what a repeat must match; a malformed
- * one is refused with the draft's other problems.
- */
 describe("send — the map target keys", () => {
   const targeted = { ...validDraft, actionType: "route", actionValue: "/campus", chipId: "day1", placeId: "bus_stop:hssc-600th" };
 
@@ -507,7 +474,6 @@ describe("send — PUSH_CONTENT_POLICY decides before anything is written", () =
   });
 });
 
-// SEE: docs/decisions/0023-perimeter-ports.md ("D1. Nine ports, one file"): taken once per send that reaches delivery.
 describe("send — MINIAPP_PUSH_QUOTA", () => {
   it("takes the sender's quota once per send that reaches delivery", async () => {
     // Act
@@ -690,8 +656,6 @@ describe("feed cache — reads every client makes must not scale Mongo ops", () 
 
   it("clears AFTER the insert, so a read racing the insert cannot pin the old feed", async () => {
     // Arrange
-    // A feed read that lands while the insert is in flight caches the pre-insert
-    // rows. Only a clear that runs after the insert throws that away.
     claimSentNotification.mockImplementation(async () => {
       await service.feed("eskara-2026", "ko");
       return true;
@@ -846,7 +810,6 @@ describe("MiniappsNotificationsService.send — a send signed by a key", () => {
   });
 });
 
-// WHY: each call to the push function leaves exactly one of two lines, so counting them counts the sends.
 describe("MiniappsNotificationsService.send — the record line of each call to the push function", () => {
   const SIGNED: PushSender = { ...ESKARA, keyId: "0123456789abcdef" };
   const linkedDraft = { title_ko: "가".repeat(LOG_TITLE_CHARS + 20), body_ko: validDraft.body_ko, actionType: "route", actionValue: "/campus" };
@@ -854,7 +817,6 @@ describe("MiniappsNotificationsService.send — the record line of each call to 
   const refusal = Object.assign(new Error("sendNotification 400: bad"), { status: 400 });
   const abort = () => Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
 
-  // WHY: `sent` is logged at info and `send_failed` at error; the two are the whole record of a call.
   const recordLines = (): Array<Record<string, unknown>> =>
     [...jest.mocked(logger.info).mock.calls, ...jest.mocked(logger.error).mock.calls]
       .map(([fields]) => fields as unknown as Record<string, unknown>)

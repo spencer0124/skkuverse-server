@@ -1,19 +1,4 @@
-/**
- * The registry's wire shapes. What it guards: both image spellings leave as one
- * absolute `uri` (a path under the web origin, a media URL as it is) and an
- * emoji passes through; an index entry carries only its named fields, with the
- * optional ones absent rather than undefined. And the tolerant shell parse
- * copied from `packages/miniapp/src/protocol/manifest.ts` in skkuverse-miniapp
- * (parseShellFields says why it is a copy): a bad value is dropped, a hex
- * background is upper-cased, and an unknown key never passes.
- *
- * toMiniAppRegistry, the frozen snapshot every reader takes of one registry
- * revision: the index in `order` with both
- * logos resolved under the web origin it is given, each detail by its id, and the
- * lookups every reader asks of it (isRegistered, detailOf, a sender's credentials and the
- * target grammar). It is pure and reads no config, so the data tool builds the same
- * snapshot.
- */
+/** ADR 0023. */
 import { fixtureRegistry } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { WEB_ORIGIN } from "../infra/origins";
 import { parseShellFields, resolveLogo, toIndexEntry, toMiniAppRegistry } from "./miniapps.mapper";
@@ -201,7 +186,6 @@ describe("toMiniAppRegistry", () => {
     expect(registry.detailOf("no-such-app")).toBeUndefined();
   });
 
-  // WHY: no registry entry carries a status, scopes or signing keys until 2A-3 adds them (docs/decisions/0023-perimeter-ports.md, "Changes during implementation").
   it("answers a sender with no status and no scopes as pending, with no scopes and no signing keys, and an unknown id with null", () => {
     // Act
     const registry = snapshot();

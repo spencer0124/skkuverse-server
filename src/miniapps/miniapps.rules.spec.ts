@@ -1,18 +1,4 @@
-/**
- * A mini-app target names a registered mini app (the grammar's own cases are
- * src/shared/miniapp-target.util.spec.ts). Also the two checks the registry
- * schema refines with: one emoji per logo,
- * counted in graphemes, and a startUrl on the web view that addresses a page.
- * And the one 404 both flows answer an unregistered id with, the 429 both push routes answer a spent quota with,
- * and a signing key's
- * format: a key the key tool issues, never a small-order point in any spelling, nor a y of p or above.
- *
- * toRegistryIssues, the push check of who may start where (ADR 0013, D2):
- * each first-party origin is the startUrl origin of exactly the
- * mini app src/infra/origins.ts names for it, and a startUrl on a skkuverse.com
- * host is a first-party origin or the web view; a third party's start page is
- * its own business.
- */
+/** ADR 0013 D2. */
 import { fixtureRegistry } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { MINIAPP_ID_BY_FIRST_PARTY_ORIGIN, WEB_ORIGIN } from "../infra/origins";
 import { WEBVIEW_ORIGIN } from "../shared/webview-origin.constants";
@@ -36,8 +22,6 @@ describe("isKnownMiniAppTarget", () => {
   });
 });
 
-// EVIDENCE: the 8 canonical encodings of the Ed25519 points of order 1, 2, 4 and 8 (libsodium's blocklist), each
-// checked to be on the curve with that order; a signature under one verifies for messages its holder never signed.
 const SMALL_ORDER_KEYS = [
   ["the identity", "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],
   ["the point of order 2", "7P_______________________________________38"],
@@ -49,8 +33,6 @@ const SMALL_ORDER_KEYS = [
   ["a fourth point of order 8", "JuiVj8KyJ7BFw_SJ8u-Y8NXfrAXTxjM5sTgCiG1T_IU"],
 ] as const;
 
-// EVIDENCE: OpenSSL 3.5 through node:crypto verifies a forged R = small-order point, S = 0 signature under each of
-// these non-canonical spellings of the same points (round-2 review of 2A-3, 64 random messages each).
 const NON_CANONICAL_SMALL_ORDER_KEYS = [
   ["the identity with its sign bit set", "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA"],
   ["y = p + 1, the identity again", "7v_______________________________________38"],
@@ -137,14 +119,12 @@ describe("toMiniAppNotFound", () => {
 describe("toRegistryIssues", () => {
   const SITE = { owners: MINIAPP_ID_BY_FIRST_PARTY_ORIGIN, webviewOrigin: WEBVIEW_ORIGIN };
 
-  /** The fixture with each named detail's startUrl replaced, parsed as a push parses it. */
   function withStartUrls(startUrls: Readonly<Record<string, string>>) {
     const raw = fixtureRegistry();
     for (const [id, startUrl] of Object.entries(startUrls)) raw.details[id] = { ...raw.details[id], startUrl };
     return checkedRegistry.parse(raw);
   }
 
-  /** A registry of mini apps keyed by id, each with only the startUrl the rule reads. */
   const startingAt = (startUrls: Readonly<Record<string, string>>) => ({
     details: Object.fromEntries(Object.entries(startUrls).map(([id, startUrl]) => [id, { startUrl }])),
   });
@@ -205,7 +185,6 @@ describe("toRegistryIssues", () => {
 
   it("refuses a second mini app on an owned origin written with a trailing dot, at its startUrl, naming the owner", () => {
     // Arrange
-    // WHY: DNS resolves `mukja.mini.skkuverse.com.` to the owner's host, so the dot must not hide whose origin it is.
     const registryFile = withStartUrls({ skkuw: "https://mukja.mini.skkuverse.com./x" });
 
     // Act

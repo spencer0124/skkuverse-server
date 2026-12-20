@@ -1,19 +1,4 @@
-/**
- * MiniappsManifestService over the manifest client and repository fakes and a
- * fixed clock. What it guards: a refresh stores the origin's fetched shell
- * fields with the time it ran; a failed fetch rejects, so the poller reports
- * it, and writes nothing, so the last good manifest stays; an empty shell is
- * stored as `{}`.
- *
- * The api's side (ADR 0012, D6): the shell
- * fields a detail merges are the stored ones of its startUrl's first-party
- * origin, read for all origins at once and cached a minute, so a manifest
- * change on an origin shows within the poll plus that minute. A third-party
- * startUrl reads nothing; a missing document, or no good read yet, merges as
- * no override (`{}`), the latter logged at most once per interval; a failed
- * reload keeps serving the last read. The cached loader reads `Date.now()`, so
- * the TTL is crossed with Jest's fake system time, which the clock follows.
- */
+/** ADR 0012 D6. */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeMiniappsManifestClient } from "../../../__tests__/helpers/fakes/miniapps/miniapps-manifest.client.fake";
@@ -95,7 +80,6 @@ describe("MiniappsManifestService.shellFieldsFor", () => {
   beforeEach(() => {
     warn.mockClear();
     jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
-    // The log throttle reads the injected clock, so here it follows the fake system time the cached loader reads.
     service = new MiniappsManifestService(asReal<MiniappsManifestClient>(client), asReal<MiniappsManifestRepository>(repository), {
       now: () => new Date(Date.now()),
     });

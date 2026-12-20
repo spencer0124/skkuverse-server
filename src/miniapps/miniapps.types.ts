@@ -16,12 +16,10 @@ export interface RegistryIds {
 export type StartUrls = Readonly<Record<string, { startUrl: string }>>;
 
 export interface RegistrySite {
-  /** WHY: first-party origin → the mini app src/infra/origins.ts names as its owner. */
   owners: Readonly<Record<string, string>>;
   webviewOrigin: string;
 }
 
-/** WHY: one registry revision, frozen, so every check and the response of one request agree. */
 export interface MiniAppRegistry {
   readonly revision: number;
   readonly version: number;

@@ -1,11 +1,3 @@
-/**
- * MiniappsNotificationsRepository's driver calls: the feed read's filter, bound,
- * sort and limit (which FakeMiniappsNotificationsRepository follows), the two
- * record writes as `$set` of one field on one row, the Idempotency-Key claim
- * and lookup, and the boot indexes that serve the read and guard the claim.
- * These pin the query objects; what the unique index refuses in a real mongod
- * is __tests__/nest/miniapps/miniapps-notifications-claim.test.ts.
- */
 const toArray = jest.fn().mockResolvedValue([]);
 const limit = jest.fn(() => ({ toArray }));
 const sort = jest.fn(() => ({ limit }));
@@ -139,7 +131,6 @@ describe("MiniappsNotificationsRepository.onModuleInit", () => {
 
 });
 
-// The unique index is what stops two concurrent sends with one key from both pushing, so a failed setup is retried and paged.
 describe("MiniappsNotificationsRepository.onModuleInit when the index setup fails", () => {
   beforeEach(() => {
     jest.useFakeTimers();
