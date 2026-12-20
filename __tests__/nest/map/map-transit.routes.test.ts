@@ -271,7 +271,7 @@ describe("GET /map/overlays/transit with the HSSC loop", () => {
     });
   });
 
-  // WHY: installed builds treat a layer with a chip group as festival content and would hide the Jongno toggles with it.
+  // WHY: a layer in a chip group is festival content, and a route line is not.
   it("keeps the HSSC layer out of every chip group, as the Jongno route layers are", async () => {
     // Act
     const res = await request(httpServer).get("/map/config").set("X-Forwarded-For", CLIENT_IP);

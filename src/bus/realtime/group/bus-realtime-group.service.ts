@@ -42,8 +42,8 @@ export class BusRealtimeGroupService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: installed bundles call this route until their devices update (ADR 0019, D11); the app sends its version and
-  // platform but no OTA bundle id, so an hourly line per group, version and platform counts them.
+  // WHY: deprecated and still served (ADR 0019, D11): an hourly line per group, X-App-Version and X-Platform counts
+  // its callers.
   recordDeprecatedCall(groupId: string, { appVersion, platform }: DeprecatedCaller): void {
     const ticket = this.deprecatedCallThrottle.take([groupId, appVersion, platform].join("|"));
     if (!ticket) return;

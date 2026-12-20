@@ -12,7 +12,6 @@ const miniAppFeedEntry = z.object({
   actionValue: z.string().optional(),
 });
 
-/** CONTRACT(skkuverse-app): parsed by skkuverse-app/packages/shared/src/miniapps/feed-parse.ts. */
 export const miniAppFeed = z.array(miniAppFeedEntry);
 
 const deliveryCounts = z.object(Object.fromEntries(DELIVERY_COUNTS.map((field) => [field, z.number()])) as Record<(typeof DELIVERY_COUNTS)[number], z.ZodNumber>);

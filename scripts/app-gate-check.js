@@ -14,7 +14,6 @@
  */
 const { iosGateProblems } = require("./lib/app-gate");
 
-// CONTRACT(skkuverse-app): ios.bundleIdentifier in skkuverse-app/apps/mobile/app.config.ts.
 const IOS_BUNDLE_ID = "com.example.skkumap";
 const APP_STORE_LOOKUP_URL = `https://itunes.apple.com/lookup?bundleId=${IOS_BUNDLE_ID}&country=kr`;
 const DEFAULT_CONFIG_URL = "https://api.skkuverse.com/app/config";

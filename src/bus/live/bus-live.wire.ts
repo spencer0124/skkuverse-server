@@ -16,7 +16,7 @@ const liveStation = z.object({
   arrivals: z.array(call).max(2),
 });
 
-/** WHY: the live route of one realtime group, which the app's line screen moves to by OTA (ADR 0019, D11). */
+/** WHY: the live route of one realtime group, which supersedes GET /bus/realtime/data/:groupId (ADR 0019, D11). */
 export const liveGroup = z.object({
   groupId: z.string(),
   /** WHY: a Jongno route's stations version, as /bus/config's; null for HSSC. */

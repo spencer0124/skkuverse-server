@@ -7,7 +7,6 @@ const miniAppLogo = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("emoji"), emoji: z.string() }),
 ]);
 
-/** CONTRACT(skkuverse-app): parsed tolerantly by skkuverse-app/packages/shared/src/miniapps/schema.ts. */
 export const miniAppIndexEntry = z.object({
   id: z.string(),
   name: z.string(),

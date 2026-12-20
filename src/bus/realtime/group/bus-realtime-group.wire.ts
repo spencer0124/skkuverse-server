@@ -10,7 +10,6 @@ const legacyBusFields = {
    */
   stationIndex: z.int(),
   carNumber: z.string(),
-  /** WHY: deprecated, still the seconds the bus has been at that stop, for installed builds that read it. */
   estimatedTime: z.number().meta({ deprecated: true, description: "Legacy: seconds at the last passed stop; tracked buses carry tracked.status" }),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
@@ -65,15 +64,13 @@ const stationEta = z.object({
   stationIndex: z.int(),
   /**
    * QUIRK(topis): TOPIS's own first-bus arrival text, in Korean, served as it comes.
-   * WHY: deprecated, kept while installed builds from before the arrivals OTA read it.
    */
-  eta: z.string().meta({ deprecated: true, description: "Legacy: read arrivals[].message; kept for installed builds from before the arrivals OTA" }),
+  eta: z.string().meta({ deprecated: true, description: "Legacy: read arrivals[].message" }),
   /** WHY: the first bus, then the second, each listed when TOPIS gave it a text. */
   arrivals: z.array(arrival),
 });
 
-/** CONTRACT(skkuverse-app): parsed by skkuverse-app/packages/shared/src/bus/parser.ts (parseRealtimeData), which reads
- * each station's stationIndex and eta. WHY: frozen and deprecated for GET /bus/live/:groupId (ADR 0019, D11). */
+/** WHY: frozen and deprecated for GET /bus/live/:groupId (ADR 0019, D11). */
 export const realtimeGroup = z
   .object({
     groupId: z.string(),

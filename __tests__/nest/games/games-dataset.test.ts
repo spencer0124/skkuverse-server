@@ -1,17 +1,17 @@
 /**
- * The `games` dataset's round trip between its one writer and its reader, over a real `mongod` (skkuverse-app
- * add-game-factory task 2.1, design D3; ADR 0013, D3 and D6): what `npm run data` stores through
+ * The `games` dataset's round trip between its one writer and its reader, over a real `mongod` (ADR 0013, D3
+ * and D6): what `npm run data` stores through
  * scripts/lib/datasets/store.js, GamesRepository reads back parsed as the server parses it, at the stored revision.
  * Revision 1 is created through the tool itself (scripts/data.js over the catalog loaded from `src/`) from the
  * empty fixture, and a push the schema refuses writes nothing, naming its path.
  *
- * And the checks a push keeps across datasets (task 2.2, designs D2 and D3), run through the tool against the `_dev`
+ * And the checks a push keeps across datasets, run through the tool against the `_dev`
  * content database of one `mongod`:
  *   - mini apps and games share one id namespace: a games push listing an id the stored mini-app registry holds
  *     is refused, and so is a miniapps push registering an id the stored games list, each naming the id;
  *   - an entry URL must be on the origin src/infra/origins.ts maps to the game's id;
- *   - a home layout's game tile names a game the stored games list, or one of the games installed builds ship
- *     bundled: a tile for neither is refused, naming the tile's path and the id, and a games push that drops a
+ *   - a home layout's game tile names a game the stored games list, or one of the bundled games
+ *     (BUNDLED_GAME_IDS): a tile for neither is refused, naming the tile's path and the id, and a games push that drops a
  *     listed game a stored layout still names is refused, naming home-layout.
  *
  * The writer is the tool's own store module, not a copy of its document shape, so a change to how the tool stores

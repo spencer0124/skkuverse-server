@@ -12,10 +12,6 @@ const bannerImage = z.object({
   actionValue: z.string().optional(),
 });
 
-/**
- * CONTRACT(skkuverse-app): skkuverse-app/apps/mobile/src/features/home/HomeBannerCarousel.tsx draws its
- * built-in banner where this item sits.
- */
 const defaultBanner = z.object({ type: z.literal("default") });
 
 export const bannerCarousel = z.object({

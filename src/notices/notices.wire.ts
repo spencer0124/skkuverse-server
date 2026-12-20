@@ -18,7 +18,7 @@ export const noticeScheduleItem = z.object({ ...scheduleEntry, parts: z.array(z.
 
 export type NoticeScheduleItem = z.input<typeof noticeScheduleItem>;
 
-// WHY: `place` stays the first of `places` for app versions that read a single place; both are absent when the entry has none.
+// WHY: `place` stays, the first of `places`; both are absent when the entry has none.
 const scheduleEntryV2 = { ...scheduleEntry, places: z.array(schedulePlace).min(1).optional() };
 
 /** CONTRACT(skkuverse-crawler): an item of the `schedule` in skkuverse-crawler/docs/notice-schedule/notice-schedule.schema.json as `noticeScheduleItem` serves it, with every stored place in `places`. */

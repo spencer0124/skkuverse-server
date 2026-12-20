@@ -14,7 +14,7 @@ const linkFields = { title: localizedText, icon: tileIconFile, actionType: linkA
 
 const tileFile = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("miniapp"), id: slug }),
-  // WHY: which games a build ships is the app's to know; a build without this one drops the tile.
+  // WHY: any slug: the reference check, not this shape, ties a tile to a listed or bundled game.
   z.strictObject({ kind: z.literal("game"), id: slug }),
   z.strictObject({ kind: z.literal("link"), id: slug, ...linkFields }),
 ]);

@@ -10,16 +10,15 @@ export const EVENT_STALE_WINDOW_MS = 10 * 60_000;
 const CAMPUS_OVERLAYS_ENDPOINT = "/map/overlays/campus";
 const TRANSIT_OVERLAYS_ENDPOINT = "/map/overlays/transit";
 
-// WHY: opt-in, so installed apps draw no line until a user turns one on; one green for every route, never its stored
-// card color, with a dark edge that stays legible over green parks. chipGroupId stays null on the transit tab too:
-// an installed build reads a grouped layer as festival content and hides its toggle.
+// WHY: opt-in, so no line shows until a user turns one on; one green for every route, never its stored card color,
+// with a dark edge that stays legible over green parks. chipGroupId stays null on the transit tab too: a layer in a
+// chip group is festival content.
 const ROUTE_LINE_LAYER = { defaultVisibleWhen: { kind: "never" }, userConfigurable: true, endpoint: TRANSIT_OVERLAYS_ENDPOINT, chipGroupId: null, style: { color: "4CAF50", width: 5, outlineWidth: 1.5, outlineColor: "1B5E20", minZoom: 12 }, tabs: ["transit"] } as const;
 
 const MAP_AND_TRANSIT_TABS = ["map", "transit"] as const;
 
 export const LOCATION_ACCURACIES = ["exact", "area"] as const;
 
-// CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/types/placeDetail.ts has a closed PlaceKind union.
 export const PLACE_KINDS = ["pub", "booth", "promo", "foodTruck", "goods", "facility", "stage", "etc"] as const;
 
 export const BASE_LAYERS = [

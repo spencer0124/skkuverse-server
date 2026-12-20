@@ -140,7 +140,6 @@ const config = {
   },
 
   firebase: {
-    // CONTRACT(skkuverse-app): skkuverse-app/.firebaserc names the one project whose ID tokens the app sends.
     projectId: "skkubus-95723",
   },
 

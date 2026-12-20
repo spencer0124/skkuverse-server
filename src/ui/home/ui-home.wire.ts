@@ -8,11 +8,10 @@ const tileIcon = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("emoji"), emoji: z.string() }),
 ]);
 
-/** CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/home/schema.ts drops a tile of an unknown kind. */
 const tile = z.discriminatedUnion("kind", [
   /** WHY: a registered mini app by id; its name and logo come from GET /miniapps. */
   z.object({ kind: z.literal("miniapp"), id: z.string() }),
-  /** WHY: a game bundled into the app, which names and draws it; a build without it drops the tile. */
+  /** WHY: a game by id alone: no name or icon is served for it. */
   z.object({ kind: z.literal("game"), id: z.string() }),
   z.object({
     kind: z.literal("link"),
@@ -40,10 +39,6 @@ const miniAppFeed = z.object({
   limit: z.int(),
 });
 
-/**
- * CONTRACT(skkuverse-app): skkuverse-app/packages/shared/src/home/schema.ts parses this tolerantly and skips a
- * section of an unknown type.
- */
 export const homeLayout = z.object({
   version: z.int(),
   sections: z.array(z.discriminatedUnion("type", [bannerCarousel, tileGrid, miniAppFeed])),
