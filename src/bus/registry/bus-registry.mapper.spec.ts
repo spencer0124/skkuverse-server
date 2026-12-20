@@ -1,15 +1,11 @@
 /**
- * The route the registry derives from a stored document and the route's
- * identity in code: served stations with their ends and the turnaround stop,
- * and the TOPIS id → first ord mapping that places a bus. The transfer lines
- * are stored attributes the config view joins (ADR 0013, D2). An arrival row's
- * first and last run become a stop's service hours by its ord.
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0019-bus-live-api.md
  */
 import { JONGRO_ROUTES } from "../bus.constants";
 import type { JongroRoute } from "../bus.types";
 import type { JongroRouteDocument } from "./bus-registry.document";
 import { toRegistryRoute, toRegistryStations, toStationServiceHours } from "./bus-registry.mapper";
-
 
 const committed: JongroRoute = JONGRO_ROUTES.find((route) => route.id === "jongro07")!;
 
@@ -45,9 +41,7 @@ describe("toRegistryRoute", () => {
     ]);
   });
 
-  // A bus whose last passed stop is the terminal has just left it, so the
-  // loop-closing repeat must not steal the mapping from ord 1.
-  it("maps a loop-closing repeat to its first ord, and lists every ord in topisIds", () => {
+  it("maps a loop-closing repeat to its first ord, since a bus whose last passed stop is the terminal has just left it, and lists every ord in topisIds", () => {
     // Act
     const { mapping, topisIds } = toRegistryRoute(committed, documentOf(["A", "B", "A"]));
 
@@ -74,7 +68,6 @@ describe("toRegistryRoute", () => {
     expect(mapping["constructor"]).toEqual({ sequence: 2, stationName: "stop constructor" });
   });
 
-  // WHY: stops away leave out the stations a bus passes without stopping (ADR 0019, D4), which TOPIS names `…(미정차)`.
   it("derives the ords of the stored stations a bus passes through, whatever ARS number they carry", () => {
     // Arrange
     const doc = documentOf(["A", "B", "C", "D", "E"]);

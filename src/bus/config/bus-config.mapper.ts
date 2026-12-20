@@ -40,7 +40,6 @@ export function mapStations(stations: ReadonlyArray<AnyStation>, directionIds: R
     stationNumber: ("stationNumber" in station && station.stationNumber) || null,
     directionId: directionIdAt(directionIds, index),
     ...{ isFirstStation: station.isFirstStation, isLastStation: station.isLastStation, isRotationStation: station.isRotationStation },
-    // WHY: an HSSC position with no stop passes through, a TOPIS station by its name; a Jongno virtual stop has no stop id.
     isPassThrough: "stationName" in station ? isTopisPassThrough(station.stationName) : station.stopId === null,
     isAlightOnly: "isAlightOnly" in station && station.isAlightOnly === true,
     transferLines: station.transferLines,
@@ -48,7 +47,6 @@ export function mapStations(stations: ReadonlyArray<AnyStation>, directionIds: R
   }));
 }
 
-// WHY: keyed by ARS number, so a stop's badges follow it when a sync moves it; own keys only.
 const withTransferLines = (station: JongroStation, { transferLinesByArsId: byArsId }: JongroRouteAttributes): AttributedJongroStation => {
   const lines = station.stationNumber !== null && Object.hasOwn(byArsId, station.stationNumber) ? (byArsId[station.stationNumber] ?? []) : [];
   return { ...station, transferLines: lines.map((transfer) => ({ line: transfer.line, color: transfer.color })) };
@@ -56,8 +54,6 @@ const withTransferLines = (station: JongroStation, { transferLinesByArsId: byArs
 
 const withStopId = (station: AttributedJongroStation, aliases: StopAliases): AttributedJongroStation => ({ ...station, stopId: toStationStopId({ arsId: station.stationNumber, topisId: station.topisId }, aliases, true) });
 
-// WHY: the field order is the ETag's input (md5 of the JSON), so it never changes for an unchanged group; the live
-// route's fields come last, after stationsVersion, for the same reason.
 function toJongroGroup({ route, attributes, directions }: AttributedJongroRoute, aliases: StopAliases, lang: SupportedLang) {
   return {
     id: route.id,
@@ -83,11 +79,9 @@ function toJongroGroup({ route, attributes, directions }: AttributedJongroRoute,
   };
 }
 
-// WHY: no key without live estimates, since the app shows a refresh button exactly when the key is there.
 const refreshOf = (serviceId: string): { refresh?: ServiceRefresh } =>
   serviceConfigOf(serviceId)?.eta ? { refresh: { targets: ["traffic"], intervalSec: ESTIMATES_MAX_AGE_S } } : {};
 
-// WHY: a service without stop sequences has no `stopSequences` key, so its entry serializes as in v1.
 function scheduleServices(serviceIds: readonly string[], lang: SupportedLang, sequences: ResolvedStops["sequences"]) {
   return serviceIds.map((serviceId) => ({
     serviceId,
@@ -118,8 +112,6 @@ function toHsscGroup(lang: SupportedLang, stations: BusGroupSources["hsscStation
   };
 }
 
-// WHY: the regular shuttle every weekday and the Friday hakbu runs as route types; its v1 fields are the v1 ones
-// unchanged, and it keeps the segmented selector, so there is no `serviceSelector` key.
 function toCampusGroup(lang: SupportedLang, { sequences, stops }: ResolvedStops, webviewOrigin: string) {
   return {
     id: "campus",
@@ -192,7 +184,6 @@ export function toBusGroupIds(routes: ReadonlyArray<Pick<JongroRoute, "id" | "is
   return [...FIXED_GROUP_IDS, ...routes.filter((route) => route.isListed).map((route) => route.id)];
 }
 
-/** WHY: the bus groups in the order the app lists them: hssc, campus, fasttrack, commute, then every listed Jongro route. */
 export function toBusGroups({ lang, stops, hsscStations, aliases, jongroRoutes, webviewOrigin }: BusGroupSources): BusGroup[] {
   return [
     toHsscGroup(lang, hsscStations, webviewOrigin),

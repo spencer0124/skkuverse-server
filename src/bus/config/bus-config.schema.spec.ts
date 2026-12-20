@@ -1,7 +1,3 @@
-/**
- * busGroupVisibility: always, or a KST date range whose `until` is not before
- * its `from`, with an optional HH:mm `fromTime`; anything else is refused.
- */
 import { busGroupVisibility } from "./bus-config.schema";
 
 describe("busGroupVisibility", () => {

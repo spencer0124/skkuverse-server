@@ -1,19 +1,6 @@
-/**
- * The TOPIS routes the code serves, held in code as their identities and the
- * facts code branches on (ADR 0013, D2): each route's id, explicit TOPIS code
- * and TOPIS route id, in the order the app lists the groups, with what its
- * source can supply on the live route (`capabilities`), whether /bus/config
- * lists it and how often it is polled. The id is what the registry's `_id`s
- * and the group ids are built from, and the code what the pollers and
- * `bus_cache` keys are named by, so each matches its pattern and appears once.
- * The three Jongro routes keep the capabilities and interval they had before
- * the list held them. The attributes are the `jongro-route-attributes`
- * dataset's; nothing here holds a TOPIS URL or key.
- */
+/** docs/decisions/0013-runtime-data-in-mongodb.md */
 import { JONGRO_ROUTES, REGIONAL_ROUTES, TOPIS_ROUTES } from "./bus.constants";
 
-// WHY: two-digit codes as Seoul names village buses, so `jongro_locations_07` has no `_007` twin. The ids are code
-// (ADR 0013, D2), so a spec checks them.
 const JONGRO_ROUTE_ID_PATTERN = /^jongro(0[1-9]|[1-9]\d+)$/;
 
 describe("JONGRO_ROUTES", () => {
@@ -107,7 +94,6 @@ describe("JONGRO_ROUTES", () => {
   });
 });
 
-// WHY: the owner's decisions of 2026-10-24 (docs/archive/7800-unified-arrivals-2026-10.md, Q2, Q4 and Q6).
 describe("REGIONAL_ROUTES", () => {
   it("holds 7800 by the GBIS route id TOPIS answers it by, as group gyeonggi7800, unlisted, polled every 30 s", () => {
     // Act & Assert

@@ -1,31 +1,7 @@
 /**
- * The bus module's shared rules: a parsed config is frozen deep so no request
- * can change it, a service id resolves only to SERVICE_CONFIG's own keys, and
- * a TOPIS pole's stop id is the local stop aliasing it, else its national
- * nine-digit station id (owner, 2026-10-25; it was `seoul-<arsId>` before,
- * now a legacy alias), and none for a virtual stop, which
- * the stop index and the realtime stations of `/bus/config` both serve. Ported
- * (old → new): `toTopisStopId` "prefixes the ARS number" of
- * src/bus/stop-index/bus-stop-index.rules.spec.ts is the first case below.
- * The TOPIS key's format check is src/infra/required-env.spec.ts's. The HSSC
- * line passes through the Hyehwa Rotary at positions 5 and 7, the stored line's
- * null stops and the positions the HSSC estimates skip. A TOPIS route passes
- * through each station named `…(미정차)`, whatever ARS number its row carries:
- * 19 of 7800's 80 in the 2026-10-24 capture, none of the Jongro routes'.
- * Where an HSSC station heads (the next position with a stop, round the loop)
- * and whether riders board or only get off there, which the stop page and the
- * stop list both serve: toTowards moved here unchanged from
- * src/bus/stop-arrivals/bus-stop-arrivals.rules.spec.ts.
- * Which stop area holds each stop (ADR 0022, D4), which the bus-stops checks
- * and the stop index both read: the first area listing a stop holds it, and a
- * member that resolves to no stop, or to one an area holds already, is left out.
- * What failed when a TOPIS call did, from what ws.bus.go.kr answered on
- * 2026-11-03 (topis-gateway-answers.json): data and no result are no failure,
- * the gateway's 401 JSON is a refused key with its message, Apache's 503 page
- * an outage; a spent quota is code 22 in any envelope, a 429, or the gateway's
- * words for a limit (how the gateway refuses one is unseen); a timeout and a
- * call with no answer are told apart, and only the gateway's JSON makes a 401
- * or 403 a refused key. Each failure's message opens with its kind.
+ * docs/decisions/0015-campus-shuttles.md
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 import arrivals7800 from "../../__tests__/nest/bus/fixtures/topis-7800-arrivals.json";
 import registryRoutes from "../../__tests__/nest/bus/fixtures/jongro-registry-routes.json";
@@ -61,7 +37,6 @@ describe("deepFreeze", () => {
     expect(Object.isFrozen(value.byId.get("a"))).toBe(true);
   });
 
-  // WHY: a frozen parent is not taken as already deep-frozen, or a Map inside keeps working mutators.
   it("locks a Map and freezes an object inside a parent frozen before deepFreeze saw it", () => {
     // Arrange
     const value = Object.freeze({ byId: new Map([["a", { name: "x" }]]), nested: { name: "y" } });
@@ -117,7 +92,6 @@ describe("serviceConfigOf for the commute services", () => {
   });
 });
 
-// WHY: the live route shows a pole's number on its sign and nothing for a virtual stop (ADR 0019, D5).
 describe("isHsscPassThrough", () => {
   it.each([
     [4, false],

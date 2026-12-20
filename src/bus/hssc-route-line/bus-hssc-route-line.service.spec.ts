@@ -1,11 +1,6 @@
 /**
- * BusHsscRouteLineService, the door to the stored `hssc-route-line` dataset (ADR 0013, D6), read over an in-memory
- * store and a fixed clock. `findCurrent()` answers the stored revision and its line, cached for DATASET_CACHE_TTL_MS
- * so a push is seen within a minute and kept through a failed reload for DATASET_STALE_WINDOW_MS. With no good line
- * ever read (missing, invalid, unreadable) it answers null, so the map serves the Jongno lines without the HSSC one;
- * the repository and the loader have logged the cause at error.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0018-hssc-arrival-estimates.md
  */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { hsscRouteLineFixture } from "../../../__tests__/helpers/bus/hssc-route-line";
@@ -25,7 +20,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeBusHsscRouteLineRepository();
   const routeLine = new BusHsscRouteLineService(asReal<BusHsscRouteLineRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);

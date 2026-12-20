@@ -1,13 +1,3 @@
-/**
- * BusRegistryRepository over a mocked Mongo seam (src/infra/db): inserting is
- * an upsert of `$setOnInsert` on the route id, so it inserts once and never
- * overwrites; the read is bounded, projects the stored fields and parses the
- * document; and replacing the stations is guarded by the stations version the
- * caller read, so a stale writer changes nothing. A route's last-known service
- * hours are read on their own, bounded, projected and parsed, empty when none
- * are stored, and set without touching the stations.
- */
-
 const mockUpdateOne = jest.fn();
 const mockFindOne = jest.fn();
 

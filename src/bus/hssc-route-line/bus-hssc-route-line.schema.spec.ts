@@ -1,10 +1,3 @@
-/**
- * hsscRouteLineDataset, the shape of the `hssc-route-line` dataset: the HSSC loop as `[lng, lat]` positions. A push
- * is refused on it and the read parses with it. Revision 1 (the fixture, measured 2026-10-23) passes as it is; a
- * copy without `path`, with a key the dataset does not hold, with too few points or with a position outside the
- * globe's ranges (a swapped `[lat, lng]` pair lands there) fails at its path. storedHsscRouteLine, the stored
- * document as the repository reads it, needs its revision and data.
- */
 import { hsscRouteLineFixture } from "../../../__tests__/helpers/bus/hssc-route-line";
 import { MIN_ROUTE_LINE_POINTS } from "./bus-hssc-route-line.constants";
 import { hsscRouteLineDataset, storedHsscRouteLine } from "./bus-hssc-route-line.schema";

@@ -1,33 +1,6 @@
 /**
- * The bus group mappers: a station as the app lists it (0-based index, the
- * English subtitle, null without one, never the stop number), the groups in the
- * order the app lists them, the Jongro routes in registry order, and the
- * refresh a schedule service offers when it serves live arrival estimates. A
- * Jongro group joins its route's stored attributes (ADR 0013, D2):
- * the card's theme color and icon type, the refresh interval, and each
- * station's transfer lines by its ARS number. The HSSC line is the stored
- * bus-stops revision 1's; ported (old → new): "lists an
- * HSSC station with its English subtitle" maps that line instead of
- * HSSC_STATIONS, with the same expected station.
- *
- * Each station carries its stop as its last field, `stopId`:
- * an HSSC position its stored stop, a Jongno station the stop its pole
- * resolves to (the local stop aliasing it, else its national station id), and a
- * station with none no key. The two HSSC stations pinned before stop ids
- * gained exactly their stop ids, on purpose, then `isPassThrough` (false at
- * both, after `isRotationStation`) when the field shipped, and then
- * `isAlightOnly` (false at both, after `isPassThrough`) when that one did; the
- * pass-through order pin moved one field for it.
- *
- * `isAlightOnly` is the stored HSSC position's flag (drop-off only), false where
- * the data leaves it out and on every Jongno station.
- *
- * A realtime screen serves its line's directions right after `stations`, the
- * HSSC line's fromCampus and toCampus in the request language and a Jongno route's as the
- * service joined them, and each station its `directionId` right after
- * `stationNumber`, so the pinned tails (`stopId` last, the live fields last) hold.
- * The station pins above gained the field on purpose when it shipped, and the
- * Jongro test routes carry the directions their stored lines give.
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0019-bus-live-api.md
  */
 import { storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { busStopsFixture } from "../../../__tests__/helpers/bus/bus-stops";
@@ -50,10 +23,8 @@ const ROUTE_IDS = ["jongro02", "jongro07", "jongro08"];
 const NO_ALIASES = { stopIdByArsId: new Map<string, string>(), stopIdByTopisId: new Map<string, string>() };
 const HSSC_DIRECTION_IDS = toHsscDirections("ko").directionIds;
 
-// WHY: the HSSC line of the stored bus-stops revision 1, which the HSSC group serves.
 const HSSC_LINE = (busStopsFixture() as unknown as BusStopsData).hssc.stations;
 
-// WHY: the Jongro routes as the registry derives them from the routes stored on 2026-10-17, with revision 1's attributes.
 let jongroRoutes: AttributedJongroRoute[] = [];
 
 beforeAll(async () => {
@@ -122,7 +93,6 @@ describe("mapStations", () => {
     });
   });
 
-  // WHY: the owner dropped the stop-number fallback (2026-10-18); the stop number stays in its own field.
   it("leaves a station without its own subtitle at null and keeps its stop number apart", () => {
     // Arrange
     const station = { ...jongroRoutes[0]!.route.stations[0]!, stationNumber: "01881", transferLines: [] };
@@ -217,7 +187,6 @@ describe("toBusGroups refresh", () => {
 });
 
 describe("toBusGroups for a Jongro route", () => {
-  // WHY: the live route's fields follow it (ADR 0019), a deliberate change of this pin.
   it("appends the route's stations version to its realtime screen, before the live route's fields", () => {
     // Act
     const groups = toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: NO_ALIASES, jongroRoutes, webviewOrigin: WEBVIEW_ORIGIN });
@@ -266,7 +235,6 @@ describe("toBusGroups for a Jongro route", () => {
     expect((group.screen as unknown as JongroScreen).stations[0]!.transferLines).toEqual([]);
   });
 
-  // Ported from BusRegistryService.routeOf's pins of the 2026-09 review, now joined here from the stored attributes.
   it("carries the transfer badges of the 2026-09 review on the stations they belong to", () => {
     // Arrange
     const screenOf = (id: string) => jongroGroupOf(jongroRoutes, id).screen as unknown as JongroScreen;
@@ -342,9 +310,7 @@ describe("toBusGroups stop ids on a Jongro route's stations", () => {
   });
 });
 
-// WHY: the app labels a pass-through row as non-stop instead of showing an arrival, and cannot tell one from `stopId` alone,
-// since a Jongno virtual stop has none either.
-describe("toBusGroups pass-through stations", () => {
+describe("toBusGroups pass-through stations, which the app cannot tell from a missing stopId alone", () => {
   type Station = Record<string, unknown> & { isPassThrough?: unknown; stationNumber: string | null };
   const stationsOf = (routes: AttributedJongroRoute[], id: string) =>
     (toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: NO_ALIASES, jongroRoutes: routes, webviewOrigin: WEBVIEW_ORIGIN })
@@ -381,8 +347,7 @@ describe("toBusGroups pass-through stations", () => {
   });
 });
 
-// WHY: riders cannot board at the HSSC's two drop-off-only stops, and only a name marker said so (owner, 2026-10-23).
-describe("toBusGroups drop-off-only stations", () => {
+describe("toBusGroups drop-off-only stations, which only a name marker used to say", () => {
   type Station = Record<string, unknown> & { isAlightOnly?: unknown };
   const stationsOf = (hsscStations: BusStopsData["hssc"]["stations"], id: string, routes = jongroRoutes) =>
     (toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations, aliases: NO_ALIASES, jongroRoutes: routes, webviewOrigin: WEBVIEW_ORIGIN })
@@ -423,7 +388,6 @@ describe("toBusGroups drop-off-only stations", () => {
   });
 });
 
-// WHY: NAVER Map shows a line's directions as tabs; the owner asked for the same per realtime line (2026-10-23).
 describe("toBusGroups directions", () => {
   type Station = Record<string, unknown> & { directionId?: unknown };
   type Screen = Record<string, unknown> & { stations: Station[]; directions?: unknown };
@@ -493,8 +457,6 @@ describe("toBusGroups directions", () => {
   });
 });
 
-// WHY: what a Jongro group's live screen states and whether it is listed are its route's own facts (ADR 0013, D2),
-// so a route the TOPIS list states differently is served differently, and the three Jongro routes as before.
 describe("toBusGroups per-route facts", () => {
   const groupsOf = (routes: AttributedJongroRoute[]) =>
     toBusGroups({ lang: "ko", stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: NO_ALIASES, jongroRoutes: routes, webviewOrigin: WEBVIEW_ORIGIN });
@@ -522,8 +484,6 @@ describe("toBusGroups per-route facts", () => {
   });
 });
 
-// WHY: TOPIS names a station a bus passes without stopping `…(미정차)` (7800, captured 2026-10-24); such a station is
-// pass-through even where its row carries an ARS number, and every stored Jongro station stays a stop.
 describe("mapStations on a TOPIS route with virtual stations", () => {
   const rows = arrivals7800.msgBody.itemList;
   const stations7800: AnyStation[] = rows.map((row, index) => ({

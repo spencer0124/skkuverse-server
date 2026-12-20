@@ -1,15 +1,4 @@
-/**
- * The HSSC line is named by its catalog stops in a language, as the stop page
- * and the stop list head its stations: toCatalogNamedLine moved here from
- * src/bus/stop-arrivals/bus-stop-arrivals.mapper.spec.ts, its line stations
- * reduced to the name and stop id it reads. A TOPIS route's code is stated in
- * JONGRO_ROUTES (src/bus/bus.constants.spec.ts), so no mapper reads it from
- * the id any more. A stop call is served by toCall, which moved to
- * src/shared/call.util.spec.ts with ADR 0022's call.
- * A failed TOPIS request as axios rejects it, read into what came back: an
- * error answer's status and body, or the reason no answer came, a timeout
- * told apart (axios's ECONNABORTED, or ETIMEDOUT when it clarifies timeouts).
- */
+/** docs/decisions/0022-journey-and-call-spec.md */
 import { AxiosError, type AxiosResponse } from "axios";
 import { toCatalogNamedLine, toTopisAnswer } from "./bus.mapper";
 

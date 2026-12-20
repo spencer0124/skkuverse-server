@@ -8,13 +8,11 @@ export interface FetchedRoutePath {
 
 export interface RoutePath extends FetchedRoutePath {
   routeId: string;
-  /** WHY: the route's number as Seoul names it (`07`), which the map labels it with. */
   code: string;
 }
 
 export interface RoutePaths {
   routePaths: RoutePath[];
-  /** WHY: a configured route has no stored line yet, so a client should not cache the answer long. */
   hasMissingRoutes: boolean;
 }
 

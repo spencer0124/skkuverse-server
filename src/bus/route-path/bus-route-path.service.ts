@@ -24,7 +24,6 @@ interface HeldChange {
 export class BusRoutePathService {
   private readonly heldVersions = new Set<string>();
   private readonly logThrottle = createLogThrottle(ROUTE_PATHS_LOG_INTERVAL_MS, () => this.clock.now().getTime());
-  // WHY: the loader caches no failure, so a cold outage would otherwise cost one read per stop page.
   private failedReadHeldUntilMs = 0;
   private readonly loader = createCachedLoader({
     name: "jongro_route_paths",
@@ -40,8 +39,6 @@ export class BusRoutePathService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: a missing line is left out rather than drawn from a committed copy, and the daily sync writes it (ADR 0012, D3);
-  // the map draws the listed routes only.
   async listRoutePaths(): Promise<RoutePaths> {
     const byId = new Map((await this.readStored()).map((doc) => [doc._id, doc]));
     const jongroRoutes = TOPIS_ROUTES.filter((route) => route.isListed);
@@ -59,7 +56,6 @@ export class BusRoutePathService {
     };
   }
 
-  // WHY: an unlisted route's line is drawn nowhere, but its stations carry the directions a stop page names.
   async findRoutePath(routeId: string): Promise<RoutePath | null> {
     const route = TOPIS_ROUTES.find((candidate) => candidate.id === routeId);
     const doc = (await this.readStored()).find((stored) => stored._id === routeId);

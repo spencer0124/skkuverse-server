@@ -2,21 +2,19 @@ import crypto from "crypto";
 import { MAX_CHANGED_SHARE_TO_APPLY, OBSERVATIONS_TO_APPLY, STATIONS_VERSION_LENGTH } from "./bus-registry.constants";
 import type { ArrivalRowStation, BootstrapDecision, BootstrapObservation, MovedStation, ObservedStation, RenamedStation, StationAt, StationDiff, SyncDecision, SyncObservation } from "./bus-registry.types";
 
-// WHY: a station's sequence is its index, so the order alone carries it and the hash leaves it out.
 export function toStationsVersion(stations: readonly ObservedStation[], turnaroundTopisId: string): string {
   const canonical = JSON.stringify([stations.map((s) => [s.topisId, s.arsId, s.stationName]), turnaroundTopisId]);
   return crypto.createHash("sha256").update(canonical).digest("hex").slice(0, STATIONS_VERSION_LENGTH);
 }
 
-// QUIRK(topis): the arrival list names every stop of the route on every tick, each row with its ord.
+// The arrival list names every stop of the route on every tick, each row with its ord.
 export function toObservedStations(rows: readonly ArrivalRowStation[]): ObservedStation[] {
   return [...rows]
     .sort((a, b) => Number(a.sequence) - Number(b.sequence))
     .map((row) => ({ topisId: row.stationId, arsId: row.stationNumber, stationName: row.stationName }));
 }
 
-// QUIRK(topis): each position row names the route's turnaround stop (`trnstnid`); no bus running names none, and a
-// row without one is no observation.
+// Each position row names the route's turnaround stop (`trnstnid`); no bus running names none, and a row without one is no observation.
 export function toAgreedTurnaroundTopisId(sightingTurnaroundIds: ReadonlyArray<string | undefined>): string | null {
   const [first] = sightingTurnaroundIds;
   const isAgreed = first !== undefined && first !== "" && sightingTurnaroundIds.every((id) => id === first);
@@ -27,8 +25,6 @@ export function toTurnaroundTopisId(sightingTurnaroundIds: ReadonlyArray<string 
   return toAgreedTurnaroundTopisId(sightingTurnaroundIds) ?? storedTopisId;
 }
 
-// WHY: a guessed turnaround stop would be stored as if known, so only a running bus that turns at one of the listed
-// stops bootstraps a route.
 export function toBootstrapDecision({ stations, turnaroundTopisId, pending }: BootstrapObservation): BootstrapDecision {
   if (turnaroundTopisId === null || !stations.some((station) => station.topisId === turnaroundTopisId)) return { kind: "skip" };
   const stationsVersion = toStationsVersion(stations, turnaroundTopisId);
@@ -46,8 +42,6 @@ function toCommonOrderLength(stored: readonly string[], observed: readonly strin
   return previous[observed.length] ?? 0;
 }
 
-// WHY: the stops of the longer list outside the two lists' longest common order, so one stop added mid-route counts
-// once, not for every stop after it; a rename changes no stop.
 export function toChangedShare(stored: readonly ObservedStation[], observed: readonly ObservedStation[]): number {
   const longer = Math.max(stored.length, observed.length);
   if (longer === 0) return 0;
@@ -59,7 +53,6 @@ interface KeyedStation extends StationAt {
   key: string;
 }
 
-// WHY: a stop listed twice (a loop's closing repeat) is told apart by how many times it came before.
 function toKeyedStations(stations: readonly ObservedStation[]): KeyedStation[] {
   const seen = new Map<string, number>();
   return stations.map((station, index) => {

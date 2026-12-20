@@ -1,16 +1,8 @@
 /**
- * BusRegistryService over an in-memory registry repository and a fixed clock
- * (ADR 0012, D3; ADR 0014, D4): a stored
- * route derives the stations, mapping and URLs production served from
- * the route file they replaced; a missing document fails a read with a 503 and an error
- * line, while the poller's read answers null; reads are cached for 30 s; the
- * poller's observations follow TOPIS's stop list: applied at the third
- * identical tick, held over 30%, an empty list ignored, every applied change
- * logged with its diff; and a route with no document is inserted from the
- * third identical observation with an agreed turnaround stop, never over a
- * document another writer stored first. Each stop's first and last run TOPIS
- * states is kept on the route, written only when it changes (once after a
- * restart), and kept through ticks that answer no rows (ADR 0022 PR (h)).
+ * docs/decisions/0012-runtime-roles.md
+ * docs/decisions/0014-jongro-realtime-from-topis.md
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 jest.mock("../../infra/logger", () => ({
   info: jest.fn(),
@@ -66,7 +58,6 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-// The pins of the committed route file before its stations moved here, read now from the stored registry.
 describe("BusRegistryService.routeOf over the routes stored on 2026-10-17", () => {
   beforeEach(() => {
     storeRoutes();
@@ -131,7 +122,6 @@ describe("BusRegistryService.routeOf for a route that stays missing", () => {
   it("logs it at most once per REGISTRY_TTL_MS, counting the lines it left out, while each read still answers the 503", async () => {
     // Arrange
     jest.useFakeTimers({ now: NOW });
-    // Built under the fake clock, which its log throttle reads.
     service = new BusRegistryService(asReal<BusRegistryRepository>(repository), clock);
     const reads = () => service.routeOf("gyeonggi7800").catch((err: unknown) => err);
 
@@ -381,8 +371,7 @@ describe("BusRegistryService.findRouteOf", () => {
   });
 });
 
-// WHY: a fresh database gets its routes from TOPIS through the poller, not a snapshot (ADR 0012, D3).
-describe("BusRegistryService.bootstrap", () => {
+describe("BusRegistryService.bootstrap, taking a fresh database's routes from TOPIS through the poller, not a snapshot", () => {
   const route07 = jongroRoutes.find((route) => route.id === "jongro07")!;
   const captured07 = () => capturedStationsOf("jongro07");
   const TURNAROUND_07 = "100900028";
@@ -512,8 +501,6 @@ describe("BusRegistryService.bootstrap", () => {
   });
 });
 
-// WHY: 7800 joins the TOPIS route list unlisted (docs/archive/7800-unified-arrivals-2026-10.md, Q2), so the config's read of
-// every route never reads it, while the live route and the stop index read it by id.
 describe("BusRegistryService over 7800's capture", () => {
   const sightingTurnarounds = () => sightings7800().map((sighting) => sighting.turnaroundStationId);
 

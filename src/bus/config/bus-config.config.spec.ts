@@ -1,9 +1,3 @@
-/**
- * A bus group's date-range visibility is parsed where bus-config.config.ts
- * writes it: `from` and `until` are YYYY-MM-DD dates and `fromTime` is HH:mm
- * from 00:00 to 23:59, and `until` is not before `from`, so a typo fails the
- * boot instead of making the card silently never show.
- */
 import { dateRange } from "./bus-config.config";
 
 describe("dateRange", () => {

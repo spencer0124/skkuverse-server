@@ -1,13 +1,4 @@
-/**
- * The route path rules: a line's length in
- * meters over its points, a version that changes with any point or station,
- * a station's direction included, and so differs from every version stored
- * before directions were (production's Jongno 07, 2026-10-18),
- * and the sync decision: unchanged content writes nothing, and a line of too
- * few points, no station, or a point count or length more than 30% off the
- * stored line is held, each at its threshold. With no stored line, only the
- * point and station checks hold a first line (ADR 0012, D3).
- */
+/** docs/decisions/0012-runtime-roles.md */
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import type { Position } from "../../shared/geojson.types";
 import type { RoutePathStation } from "./bus-route-path.document";
@@ -79,8 +70,6 @@ describe("toPathVersion with directions", () => {
     expect(new Set(versions).size).toBe(3);
   });
 
-  // EVIDENCE: jongro_route_paths in production held eb9ffab88fbdad95 for Jongno 07 on 2026-10-23, synced 2026-10-18 from
-  // the content of fixtures/jongro-route-paths.json without its directions; every document stored then has no direction.
   it("differs from the version production stored for the same line before directions, with or without them", () => {
     // Arrange
     const line = capturedRoutePathOf("jongro07");
@@ -138,9 +127,7 @@ describe("toPathSyncDecision", () => {
   });
 });
 
-// WHY: with no snapshot, a fresh database stores a route's first line from TOPIS on the absolute checks alone
-// (ADR 0012, D3).
-describe("toPathSyncDecision with no stored line", () => {
+describe("toPathSyncDecision with no stored line, which a fresh database stores on the absolute checks alone", () => {
   const decideFirst = (pointCount: number, stationCount = 22) => toPathSyncDecision(null, { pathVersion: "new", shape: { pointCount, lengthMeters: 1 }, stationCount });
 
   it.each([

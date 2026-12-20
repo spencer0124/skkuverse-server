@@ -9,7 +9,6 @@ export interface RouteAttributesIssue {
   message: string;
 }
 
-/** WHY: one revision of the stored attributes; `attributesOf` answers none for a route the revision lacks. */
 export interface RouteAttributesSnapshot {
   revision: number;
   attributesOf(routeId: string): JongroRouteAttributes | undefined;

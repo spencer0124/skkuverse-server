@@ -1,16 +1,6 @@
-/**
- * jongroRouteAttributesDataset, the shape of the `jongro-route-attributes`
- * dataset: each Jongro route's card, refresh
- * interval, seat count and transfer lines, keyed by route id. A push is refused
- * on it and the read parses with it. Revision 1 (the fixture) passes as it is;
- * each check the committed route file was refused on is refused at its
- * path, under `routes.<routeId>`. storedRouteAttributes, the stored document as
- * the repository reads it, needs its revision and data.
- */
 import { routeAttributesFixture as storedFixture } from "../../../__tests__/helpers/bus/route-attributes";
 import { jongroRouteAttributesDataset, storedRouteAttributes } from "./bus-route-attributes.schema";
 
-// The fixture as untyped JSON, so a test can break its shape.
 const fixture = (): Record<string, any> => storedFixture();
 
 function messagesOf(raw: unknown): string[] {
@@ -120,7 +110,6 @@ describe("storedRouteAttributes", () => {
   });
 });
 
-// Ported from bus.config.spec.ts's pins of the committed route file, now over revision 1.
 describe("revision 1 of jongro-route-attributes", () => {
   it("gives every route a seat count of 18", () => {
     // Act
@@ -130,9 +119,7 @@ describe("revision 1 of jongro-route-attributes", () => {
     expect(seatCounts).toEqual([18, 18, 18]);
   });
 
-  // A stop served by several routes (07/08 share ten) is one physical stop, so it must
-  // show the same subway badges everywhere; a badge edited on one route only would drift silently.
-  it("gives an ARS number the same transfer lines on every route", () => {
+  it("gives an ARS number the same transfer lines on every route, so a badge edited on one route cannot drift", () => {
     // Arrange
     const linesByArsId = new Map<string, string>();
     const mismatches: string[] = [];

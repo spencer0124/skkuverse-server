@@ -1,9 +1,3 @@
-/**
- * The push check a schema cannot hold: the stored attributes name exactly the
- * Jongro routes the checked-out code serves. A route the code serves without
- * attributes, and attributes for a route it does not serve, are each named at
- * `routes.<routeId>`.
- */
 import { routeAttributesFixture } from "../../../__tests__/helpers/bus/route-attributes";
 import { JONGRO_ROUTES } from "../bus.constants";
 import { toRouteAttributesIssues } from "./bus-route-attributes.rules";

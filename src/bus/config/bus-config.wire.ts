@@ -14,12 +14,12 @@ const station = z.object({
   name: z.string(),
   subtitle: z.string().nullable(),
   stationNumber: z.string().nullable(),
-  /** WHY: the id of the direction in `directions` this station lies on; null where none joins it, never guessed. */
+  /** The id of the direction in `directions` this station lies on; null where none joins it, never guessed. */
   directionId: z.string().nullable(),
   ...{ isFirstStation: z.boolean(), isLastStation: z.boolean(), isRotationStation: z.boolean() },
-  /** WHY: the bus passes here without stopping, so no arrival is ever served; a Jongno virtual stop also lacks a stopId. */
+  /** The bus passes here without stopping, so no arrival is ever served; a Jongno virtual stop also lacks a stopId. */
   isPassThrough: z.boolean(),
-  /** WHY: riders may only get off here, so a client shows the row as drop-off only; always false on a Jongno line. */
+  /** Riders may only get off here, so a client shows the row as drop-off only; always false on a Jongno line. */
   isAlightOnly: z.boolean(),
   transferLines: z.array(z.object({ line: z.string(), color: z.string() })),
   stopId: z.string().optional(),
@@ -42,16 +42,16 @@ const realtimeScreen = z.object({
   refreshInterval: z.number(),
   lastStationIndex: z.int(),
   stations: z.array(station),
-  /** WHY: the line's directions in line order, each over contiguous station indexes (bus-live-api.md, Directions). */
+  /** The line's directions in line order, each over contiguous station indexes. */
   directions: z.array(z.object({ id: z.string(), label: z.string(), fromIndex: z.int().min(0), toIndex: z.int().min(0) })),
   features: z.array(feature),
-  /** WHY: a Jongro route's stations version; the realtime response carries the same while this config is current. */
+  /** A Jongro route's stations version; the realtime response carries the same while this config is current. */
   stationsVersion: z.string().optional(),
-  /** WHY: the live route that supersedes dataEndpoint, which stays unchanged while its deprecated route is served (ADR 0019, D11). */
+  /** The live route that supersedes dataEndpoint, which stays unchanged while its deprecated route is served. */
   liveEndpoint: z.string(),
-  /** WHY: on a loop a trajectory's s may pass the last index; place a marker at s mod the station count (ADR 0019, D7). */
+  /** On a loop a trajectory's s may pass the last index; place a marker at s mod the station count. */
   isLoop: z.boolean(),
-  /** WHY: what the group's source can never supply; positionSource is an open enum, gps or stopEvents (ADR 0019, D2). */
+  /** What the group's source can never supply; positionSource is an open enum, gps or stopEvents. */
   capabilities: z.object({ positionSource: z.string(), occupancy: z.boolean(), plateNumber: z.boolean(), lastBus: z.boolean(), lowFloor: z.boolean() }),
 });
 

@@ -1,9 +1,8 @@
 /**
- * BusCacheRepository over a mocked Mongo seam (src/infra/db): the TTL index
- * it ensures at boot (warning, never failing, when it cannot), the upsert shape with the key as `_id`, and the 5 s in-memory layer
- * over the read (a memory hit, a cached null, a re-read after the TTL).
+ * docs/decisions/0012-runtime-roles.md
+ * docs/decisions/0018-hssc-arrival-estimates.md
+ * docs/decisions/0019-bus-live-api.md
  */
-
 const mockCreateIndex = jest.fn().mockResolvedValue("ttl_updatedAt");
 const mockUpdateOne = jest.fn().mockResolvedValue({ upsertedCount: 1 });
 const mockFindOne = jest.fn();
@@ -42,7 +41,6 @@ let busCache: BusCacheRepository;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // Fresh instance each test so the in-mem map starts empty.
   busCache = new BusCacheRepository(clock);
 });
 
@@ -208,11 +206,9 @@ describe("BusCacheRepository.findValue", () => {
       await busCache.findValue("hssc");
       expect(mockFindOne).toHaveBeenCalledTimes(1);
 
-      // Within TTL → memory
       await busCache.findValue("hssc");
       expect(mockFindOne).toHaveBeenCalledTimes(1);
 
-      // Advance past TTL → re-query
       now += 5001;
       jest.setSystemTime(now);
       await busCache.findValue("hssc");
@@ -223,9 +219,7 @@ describe("BusCacheRepository.findValue", () => {
   });
 });
 
-// WHY: a burst of realtime requests on a cold key must cost one bus_cache read per replica, CACHE=off included,
-// since that memory bounds reads rather than staleness.
-describe("BusCacheRepository.findValue under concurrent misses", () => {
+describe("BusCacheRepository.findValue under concurrent misses: one bus_cache read per replica, CACHE=off included", () => {
   const config = jest.requireMock("../../infra/config") as { cache: { enabled: boolean } };
 
   it("reads once for concurrent misses of one key", async () => {
@@ -297,7 +291,6 @@ describe("BusCacheRepository.findValue on a missing key", () => {
     await repository.findValue("hssc");
 
     // Act
-    // WHY: past the minute and past the 5 s memory of the 59_999 read, so the read reaches Mongo again.
     advanceTo(START_MS + 65_000);
     await repository.findValue("hssc");
 
@@ -338,8 +331,7 @@ describe("BusCacheRepository.findValue on a missing key", () => {
   });
 });
 
-// WHY: the live route tells "no bus" from "the poller stopped" by when the poller last wrote (ADR 0019, D6).
-describe("BusCacheRepository.findEntry", () => {
+describe("BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
   it("returns the value with the instant its poller wrote it", async () => {
     // Arrange
     const writtenAt = new Date("2026-10-20T00:59:50Z");

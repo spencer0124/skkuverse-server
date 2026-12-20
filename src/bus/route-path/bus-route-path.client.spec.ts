@@ -1,16 +1,3 @@
-/**
- * BusRoutePathClient over a mocked axios and the captured TOPIS busRouteInfo
- * answers of Jongno 07: the two URLs it sends (the
- * stored key as it is, never encoded twice), the line in `no` order as
- * [lng, lat] numbers and the stations with the turnaround flag and the
- * direction TOPIS names, which flips after the turnaround; and every
- * failure rejecting with no key in it: a refused key (HTTP 401), a header
- * code other than "0" ("4" included), an answer with no rows, a malformed row.
- * A failed call rejects with what failed, from what TOPIS answered on
- * 2026-11-03: the gateway's 401 as a refused key, Apache's 503 page as an
- * outage, a timeout as one, code 22 as a spent quota, and an answer that is no
- * route info list as its shape.
- */
 jest.mock("../../infra/config", () => ({ api: { seoulBusServiceKey: "k3y%2Bsecret%3D%3D" } }));
 jest.mock("axios", () => {
   const actual = jest.requireActual("axios");

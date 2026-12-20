@@ -1,15 +1,4 @@
-/**
- * The directions of a realtime line, as /bus/config serves them. A Jongno route's are TOPIS's: each registry
- * station takes the `direction` its stored route path station carries at the same sequence and TOPIS id, so the label
- * flips at the station after the turnaround, as NAVER Map's tabs do; a station that cannot be joined (no stored line,
- * a line stored before directions, another station at its sequence, a line too short) has none, never a neighbour's,
- * and labels that do not form one block each serve no direction at all. Each direction's id is the TOPIS id of the
- * terminal it heads to, the next direction's first station, the line's first for the last one. The HSSC line's two are
- * the owner's split (2026-10-23): fromCampus at positions 0 to 5, toCampus at 6 to 10. Labels follow the request language, the
- * Korean terminal name kept in every one. A station's direction, as a stop page names it, is the one its config station
- * lies on, with its label; none for a station with none, a schedule group, no group, or a group another stations
- * version placed than the caller's.
- */
+/** docs/decisions/0022-journey-and-call-spec.md */
 import { storedBusRegistryService } from "../../../__tests__/helpers/bus/bus-registry";
 import { capturedRoutePathOf } from "../../../__tests__/helpers/bus/bus-route-path";
 import { HSSC_POSITION_COUNT } from "../bus.constants";
@@ -223,7 +212,6 @@ describe("toStationDirection", () => {
   });
 });
 
-// WHY: a live answer heads every station's calls at once (ADR 0022, D2), so each station's direction comes by index.
 describe("toStationDirections", () => {
   const realtime = (directionIds: Array<string | null>) =>
     ({

@@ -1,10 +1,3 @@
-/**
- * jongroRouteDocument, the parse of a stored registry document: the shape the
- * bootstrap writes passes, and a copy missing any field fails, so a hand-edited
- * document that lost one is refused where it is read. jongroRouteServiceHours,
- * the parse of a route's last-known service hours: absent passes, and a stop's
- * hours missing any field fail.
- */
 import { jongroRouteDocument, jongroRouteServiceHours } from "./bus-registry.schema";
 
 const stored = {

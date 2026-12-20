@@ -1,15 +1,4 @@
-/**
- * BusHsscRouteLineRepository: the read of the stored `hssc-route-line` dataset, which `npm run data` writes and the
- * server only parses (ADR 0013, D6).
- *
- * The query object is pinned here, since FakeBusHsscRouteLineRepository copies it: one document by `_id`, projecting
- * only the revision and the data, bounded by `maxTimeMS`, on the content database's `datasets`. A missing document
- * and one that fails the schema both read as `null`, each logged at error at most once a minute (an invalid one once
- * a minute per revision): the map then serves the Jongno lines without the HSSC line. A failed read rejects as
- * BusHsscRouteLineReadError.
- *
- * src/infra/db.ts (whose client src/infra/mongo.ts opens collections on) and src/infra/logger.ts are mocked.
- */
+/** docs/decisions/0013-runtime-data-in-mongodb.md */
 const findOne = jest.fn();
 const openedCollections: Array<{ dbName: string; name: string }> = [];
 

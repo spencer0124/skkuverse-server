@@ -1,18 +1,4 @@
-/**
- * BusRoutePathService over an in-memory repository, a scripted TOPIS client
- * and a fixed clock (ADR 0012, D3): the read answers every stored route in the configured order, cached,
- * leaves a missing route out with an error line and a flag, serves the last
- * good lines through a failed read inside the stale window, and fails with a
- * 503 when a read fails with nothing cached, holding that failure for
- * ROUTE_PATHS_RETRY_MS and logging both at most once a minute, since the
- * no-store stop page reads the lines per request; the daily sync writes a route's
- * first line on the absolute checks alone, writes nothing for unchanged
- * content, holds a suspicious change with a warning, and writes a plausible
- * one, guarded by the version it read. No boot writes a line. A line stored
- * before stations carried their direction (production's, 2026-10-18) is
- * rewritten by the first sync after the deploy, which runs when the poller
- * starts, with the same points and stations gaining their directions.
- */
+/** docs/decisions/0012-runtime-roles.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { FakeBusRoutePathClient } from "../../../__tests__/helpers/fakes/bus/bus-route-path.client.fake";
@@ -157,9 +143,7 @@ describe("BusRoutePathService.listRoutePaths", () => {
   });
 });
 
-// WHY: the stop page is no-store and reads the lines per request, so an outage or a missing line must cost neither a
-// MongoDB read nor an error line per page.
-describe("BusRoutePathService.listRoutePaths read per request", () => {
+describe("BusRoutePathService.listRoutePaths read per request, costing no MongoDB read or error line per page during an outage", () => {
   let nowMs: number;
   let perRequest: BusRoutePathService;
 
@@ -333,9 +317,7 @@ describe("BusRoutePathService.sync", () => {
   });
 });
 
-// WHY: a fresh database gets its lines from the daily sync, not a snapshot (ADR 0012, D3).
 describe("BusRoutePathService.sync of a line stored before directions", () => {
-  // EVIDENCE: production's Jongno 07 document on 2026-10-23: this content without directions, under eb9ffab88fbdad95.
   const storedBeforeDirections = () => {
     const doc = storedJongroRoutePathDocuments(NOW).find((each) => each._id === "jongro07")!;
     return { ...doc, stations: doc.stations.map(({ direction: _direction, ...rest }) => rest), pathVersion: "eb9ffab88fbdad95" };
@@ -402,8 +384,6 @@ describe("BusRoutePathService.sync on an empty store", () => {
   });
 });
 
-// WHY: 7800 is unlisted (docs/archive/7800-unified-arrivals-2026-10.md, Q2): its line is synced like a Jongno one but drawn
-// nowhere, so the map's read leaves it out and only a read by id answers it.
 describe("BusRoutePathService over 7800's capture", () => {
   it("inserts 7800's line at its first sync: 80 stations, 사당역 for seq 1-39 and 호매실동차고지 after, the turnaround at seq 39", async () => {
     // Arrange

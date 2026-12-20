@@ -34,10 +34,7 @@ export class BusRegistryService {
   private readonly pendingByRouteId = new Map<string, PendingObservation>();
   private readonly heldVersions = new Set<string>();
   private readonly hoursLoaders = new Map<string, CachedLoader<StationServiceHours[]>>();
-  // WHY: the hours this poller last wrote per route, so an unchanged tick writes nothing.
   private readonly writtenHoursByRouteId = new Map<string, string>();
-  // WHY: the loader caches no miss, so a route that stays missing is read, and would be logged, on every request; one
-  // line per route each REGISTRY_TTL_MS, as often as a stored route is read again.
   private readonly missingThrottle = createLogThrottle(REGISTRY_TTL_MS);
 
   constructor(
@@ -45,7 +42,6 @@ export class BusRegistryService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: the routes /bus/config lists; an unlisted route is read by id only, so its missing document never fails the config.
   listRoutes(): Promise<RegistryRoute[]> {
     return Promise.all(TOPIS_ROUTES.filter((route) => route.isListed).map((route) => this.routeOf(route.id)));
   }
@@ -65,7 +61,6 @@ export class BusRegistryService {
     }
   }
 
-  // WHY: the poller's read, where a missing route is the cue to bootstrap it, not a fault.
   async findRouteOf(routeId: string): Promise<RegistryRoute | null> {
     try {
       return await this.loaderOf(routeId).get();
@@ -75,8 +70,6 @@ export class BusRegistryService {
     }
   }
 
-  // WHY: a route with no document is inserted from TOPIS by the one poller, never over a stored one (ADR 0012, D3);
-  // until one is stored the observation rejects, so the poller's tick reports the missing route.
   async bootstrap(route: JongroRoute, arrivals: readonly ArrivalRowStation[], sightingTurnaroundIds: ReadonlyArray<string | undefined>): Promise<void> {
     const stations = toObservedStations(arrivals);
     const turnaroundTopisId = toAgreedTurnaroundTopisId(sightingTurnaroundIds);
@@ -86,7 +79,6 @@ export class BusRegistryService {
     throw new BusRegistryBootstrappingError(route.id, this.pendingByRouteId.get(route.id)?.count ?? 0);
   }
 
-  // WHY: the poller's arrival list and position rows, compared each tick with the stored stations (ADR 0014, D4).
   async observe(route: RegistryRoute, arrivals: readonly ArrivalRowStation[], sightingTurnaroundIds: ReadonlyArray<string | undefined>): Promise<void> {
     const stations = toObservedStations(arrivals);
     if (stations.length === 0) return;
@@ -104,8 +96,6 @@ export class BusRegistryService {
     else await this.apply(route, observation);
   }
 
-  // WHY: TOPIS answers no rows overnight, so an empty tick keeps the stored hours, which name the next first run then;
-  // a change is written once, since TOPIS dates the hours by its service day.
   async observeServiceHours(route: RegistryRoute, arrivals: readonly ArrivalRowHours[]): Promise<void> {
     const hours = toStationServiceHours(arrivals);
     const key = JSON.stringify(hours);

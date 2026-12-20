@@ -1,13 +1,3 @@
-/**
- * The TOPIS busRouteInfo answers of Jongno 07: the
- * captured answers and each captured point and station pass with numbers
- * parsed from strings, a row missing any field fails at that field, a
- * non-decimal coordinate or a fractional `no` fails, and the answer envelope
- * reads the header and a null list (TOPIS's "4"). A station row also keeps its
- * `direction`, the terminal TOPIS says the bus heads to there, which flips at the
- * station after the turnaround; a row without one, or a blank one, says nothing
- * (null), and one that is not text fails the row.
- */
 import fs from "fs";
 import path from "path";
 import { topisRouteInfoAnswer, topisRoutePoint, topisRouteStation, topisRouteStationRow } from "./bus-route-path.schema";

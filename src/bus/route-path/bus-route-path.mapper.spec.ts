@@ -1,10 +1,3 @@
-/**
- * The route path mappers: TOPIS points and
- * stations into a line in `no` order as [lng, lat] and stations in `seq`
- * order with their turnaround flag and direction (null where TOPIS sent
- * none); the stored document with its
- * version; and the read shape the map draws, by route id and code.
- */
 import type { RoutePathStation } from "./bus-route-path.document";
 import { toFetchedRoutePath, toRoutePath, toRoutePathDocument } from "./bus-route-path.mapper";
 import { toPathVersion } from "./bus-route-path.rules";

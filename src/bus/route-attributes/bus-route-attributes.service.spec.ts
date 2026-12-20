@@ -1,14 +1,4 @@
-/**
- * BusRouteAttributesService, the door to the stored `jongro-route-attributes` dataset
- * (ADR 0013, D6), read over an in-memory store and a fixed clock. `current()` answers one revision with each code
- * route's attributes, cached for DATASET_CACHE_TTL_MS so a push is seen within a minute and kept through a failed
- * reload for DATASET_STALE_WINDOW_MS. A route the code serves that the revision lacks, and a stored route the code
- * does not serve, are each logged once per revision. With no good value, `current()` throws the 503
- * BusRouteAttributesUnavailableError the routes that serve the attributes answer with; `findCurrent()` answers null
- * instead, for the readers that serve the other groups without them.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
+/** docs/decisions/0013-runtime-data-in-mongodb.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { routeAttributesFixture } from "../../../__tests__/helpers/bus/route-attributes";
 import { FakeBusRouteAttributesRepository } from "../../../__tests__/helpers/fakes/bus/bus-route-attributes.repository.fake";
@@ -28,7 +18,6 @@ function setup() {
   const clock: Clock = { now: () => now };
   const repository = new FakeBusRouteAttributesRepository();
   const attributes = new BusRouteAttributesService(asReal<BusRouteAttributesRepository>(repository), clock);
-  // The clock and Date.now() move together: the dataset loader reads the one, the cached loader the other.
   const advanceTo = (msAfterNow: number): void => {
     now = new Date(NOW.getTime() + msAfterNow);
     jest.setSystemTime(now);
@@ -219,9 +208,7 @@ describe("BusRouteAttributesService.attributesOf", () => {
   });
 });
 
-// WHY: the readers that serve something without the Jongro routes (the bus config, the ui transit routes) take the
-// never-read answer as none instead of a 503.
-describe("BusRouteAttributesService.findCurrent", () => {
+describe("BusRouteAttributesService.findCurrent, which readers serving without the Jongro routes take as none rather than a 503", () => {
   it("answers the stored revision as current() does", async () => {
     // Arrange
     const { repository, attributes } = setup();

@@ -1,13 +1,6 @@
 /**
- * The registry's sync rules (ADR 0014, D4): the stations
- * version is a stable hash of the ordered stations and the turnaround stop;
- * an observation is the arrival list ordered by ord; the turnaround stop
- * follows the position list only when its rows agree; the changed share and
- * the diff of two lists; and the decision to wait, apply at the third
- * identical tick, or hold a change to more than 30% of the stops. A
- * route with no document is bootstrapped (ADR 0012, D3): only a
- * non-empty list with a turnaround stop every position row agrees on counts,
- * by its stations version, and the third identical tick inserts it.
+ * docs/decisions/0012-runtime-roles.md
+ * docs/decisions/0014-jongro-realtime-from-topis.md
  */
 import type { ObservedStation, PendingObservation } from "./bus-registry.types";
 import {
@@ -125,8 +118,7 @@ describe("toBootstrapDecision", () => {
     expect(toBootstrapDecision({ stations, turnaroundTopisId, pending: pendingOf(version, 2) })).toEqual({ kind: "skip" });
   });
 
-  // WHY: a turnaround stop the list does not hold would be stored as if known, the same as a guessed one.
-  it("counts nothing when the agreed turnaround stop is none of the stops, and keeps no count", () => {
+  it("counts nothing when the agreed turnaround stop is none of the stops, which would store a guess as known, and keeps no count", () => {
     // Act & Assert
     expect(toBootstrapDecision({ stations: TEN, turnaroundTopisId: "11", pending: pendingOf(toStationsVersion(TEN, "11"), 2) })).toEqual({ kind: "skip" });
   });

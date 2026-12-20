@@ -1,9 +1,3 @@
-/**
- * BusRoutePathPoller registers one daily poller per Jongro route, named
- * `jongro-path-<code>`, so one dead route does not mark the others down; a
- * tick is that route's sync and rejects with it. A regional route (7800) is
- * synced the same way with REGIONAL_BUS on, and not registered with it off.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import config from "../../infra/config";

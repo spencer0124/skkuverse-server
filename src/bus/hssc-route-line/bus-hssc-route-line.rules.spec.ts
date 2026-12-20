@@ -1,18 +1,11 @@
-/**
- * toRouteLineIssues, the checks a schema cannot hold that `npm run data` refuses an `hssc-route-line` push on: the
- * line is a loop, so its last point repeats its first, and no segment is longer than MAX_ROUTE_LINE_SEGMENT_M, which
- * catches a stray point. Revision 1 has no issue.
- */
 import { hsscRouteLineFixture } from "../../../__tests__/helpers/bus/hssc-route-line";
 import type { Position } from "../../shared/geojson.types";
 import { MAX_ROUTE_LINE_SEGMENT_M } from "./bus-hssc-route-line.constants";
 import { toRouteLineIssues } from "./bus-hssc-route-line.rules";
 
-// 1e-5 deg of latitude is about 1.1119 m; a segment due north of `from` this many meters long.
 const METERS_PER_DEGREE_LAT = 111_195;
 const north = (from: Position, meters: number): Position => [from[0], from[1] + meters / METERS_PER_DEGREE_LAT];
 
-/** A closed square-ish loop whose first segment is `firstSegmentM` long and every other one short. */
 function loopWithFirstSegment(firstSegmentM: number): { path: Position[] } {
   const start: Position = [126.99, 37.58];
   const top = north(start, firstSegmentM);

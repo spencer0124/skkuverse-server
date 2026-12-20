@@ -1,31 +1,7 @@
 /**
- * BusConfigService: the bus groups in order, per-language ETags (md5 hex),
- * unknown → null, and the rule that groups using no v2 field serialize
- * exactly as before. The fixture was captured from
- * `getGroupById` / `computeGroupEtag` on the code as it stood before v2
- * (2026-10-08). If it ever has to be re-captured, the change that does so is
- * changing what the route serves — say so in the commit. The `campus`
- * group left it when it gained v2 fields; campus-shuttle.test.ts checks its v1
- * fields against fixtures/bus-config-campus-v1.json instead.
- *
- * Each realtime station carries its `stopId`,
- * on purpose: the HSSC and Jongro groups pinned before stop ids
- * (fixtures/bus-config-before-registry.json) are served with exactly their
- * stations' stop ids appended (__tests__/helpers/bus/station-stop-ids.ts) and
- * the matching md5 ETag, and with every `stopId` removed they are the pinned
- * JSON. The Jongro groups read `bus-stops` for their stop ids, so they answer
- * its 503 while it was never read.
- *
- * Each realtime screen also serves its directions and each station its
- * `directionId`, on purpose (__tests__/helpers/bus/line-directions.ts inserts
- * them into those pins): a Jongno route's joined from its stored route line,
- * none while the lines cannot be read or for a route with no line, the HSSC
- * line's from code, reading no line; a synced direction changes the realtime
- * ETags and no schedule group's.
- *
- * `service` reads the frozen copy of the stops fixture
- * (frozenBusStopsFixture), so the commute group stays the captured bytes when
- * the commute's stops change.
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0014-jongro-realtime-from-topis.md
+ * docs/decisions/0019-bus-live-api.md
  */
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
@@ -117,8 +93,6 @@ describe("BusConfigService.getBusGroups", () => {
     }
   });
 
-  // WHY: a realtime group names its live route beside the deprecated dataEndpoint, and says what its source can
-  // never supply (ADR 0019, D2, D7, D11).
   it("realtime groups name their live route, whether they loop and what their source can supply, keeping dataEndpoint", async () => {
     // Act
     const screens = new Map((await service.getBusGroups("ko")).filter((g) => g.screenType === "realtime").map((g) => [g.id, g.screen]));
@@ -162,8 +136,6 @@ describe("BusConfigService.getBusGroups", () => {
   });
 
   it("campus has no hero card: the ETA it showed is retired", async () => {
-    // A non-null heroCard makes the app request GET /bus/campus/eta, which no
-    // longer exists. null is the shape the app renders as "no card".
     // Arrange
     const campus: any = (await service.getBusGroups("ko"))
       .find((g: any) => g.id === "campus");
@@ -307,8 +279,6 @@ describe("Retired fields", () => {
   });
 });
 
-// WHY: the stations come from the registry (ADR 0014, D4): each Jongro group carries its route's
-// stations version, appended last, and every other group keeps its JSON and ETag byte for byte.
 describe("BusConfigService and the registry", () => {
   const BEFORE: Record<string, { json: string; etag: string }> = JSON.parse(
     fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/bus/fixtures/bus-config-before-registry.json"), "utf8"),
@@ -323,7 +293,6 @@ describe("BusConfigService and the registry", () => {
     expect(await service.computeGroupEtag(id, lang)).toBe(BEFORE[key]!.etag);
   });
 
-  // WHY: the live route's fields are what add their screens last (ADR 0019), a deliberate change of this pin.
   it.each(["hssc:ko", "hssc:en"])("serves %s as before, with only its stations' stop ids and its screen's live fields appended", async (key) => {
     // Arrange
     const [id, lang] = key.split(":") as [string, SupportedLang];
@@ -349,7 +318,6 @@ describe("BusConfigService and the registry", () => {
     const group = (await service.getGroupById(id, lang)) as { screen: Record<string, unknown> };
 
     // Assert
-    // WHY: the live route's fields follow stationsVersion (ADR 0019), a deliberate change of this pin.
     const { stationsVersion, ...screen } = withoutLiveScreen(group).screen;
     expect(stationsVersion).toBe(registryRepository.routes.get(routeId)!.stationsVersion);
     expect(Object.keys(group.screen).slice(-4)).toEqual(["stationsVersion", "liveEndpoint", "isLoop", "capabilities"]);
@@ -401,8 +369,6 @@ describe("BusConfigService and the registry", () => {
   });
 });
 
-// WHY: each Jongro route's card, refresh interval and transfer lines are stored attributes, joined here
-// (ADR 0013, D2), so the ETag is keyed by their revision too.
 describe("BusConfigService and the stored route attributes", () => {
   it("leaves out a route the stored attributes lack, and serves the others", async () => {
     // Arrange
@@ -417,8 +383,7 @@ describe("BusConfigService and the stored route attributes", () => {
     expect(groups.map((g) => g.id)).toEqual(["hssc", "campus", "fasttrack", "commute", "jongro02", "jongro07"]);
   });
 
-  // WHY: attributes never read cost the Jongro groups only, not the shuttle ones.
-  it("serves the config without the Jongro groups when no attributes were read, reading no registry", async () => {
+  it("serves the config without the Jongro groups when no attributes were read, reading no registry, and keeps the shuttle groups", async () => {
     // Arrange
     const [hsscEtag, hssc] = [await service.computeGroupEtag("hssc", "ko"), await service.getGroupById("hssc", "ko")];
     attributesRepository.stored = null;
@@ -446,8 +411,7 @@ describe("BusConfigService and the stored route attributes", () => {
     await expect(fresh.computeGroupEtag(id, "ko")).rejects.toMatchObject({ code: "JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE", httpStatus: 503 });
   });
 
-  // WHY: the group answers what its realtime route answers, not a 404.
-  it("refuses the group of a route the stored attributes lack with JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE, and an unknown id with none", async () => {
+  it("refuses the group of a route the stored attributes lack with JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE rather than a 404, and an unknown id with none", async () => {
     // Arrange
     const lacking = routeAttributesFixture();
     delete lacking.routes.jongro08;
@@ -485,7 +449,6 @@ describe("BusConfigService and the stored route attributes", () => {
     expect(await reread.computeEtag("ko")).toBe(etag);
   });
 
-  // Ported from BusRegistryService.routeOf, where the warning sat while the transfer lines were committed.
   it("warns once per revision about a stored transfer line whose ARS number no stored station has", async () => {
     // Arrange
     const doc = registryRepository.routes.get("jongro02")!;
@@ -505,8 +468,6 @@ describe("BusConfigService and the stored route attributes", () => {
   });
 });
 
-// WHY: the owner hid the commute stops' map cards (owner, 2026-10-18); the campus group serves catalog stops
-// the commute group shares, nsc-n-center and nsc-opposite, and keeps theirs.
 describe("BusConfigService stop maps per group", () => {
   const WITH_MAPS: Record<string, { json: string; etag: string }> = JSON.parse(
     fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/bus/fixtures/bus-config-commute-stop-maps.json"), "utf8"),
@@ -563,8 +524,6 @@ describe("BusConfigService stop maps per group", () => {
   });
 });
 
-// WHY: a realtime station names its stop, so the Jongro groups read bus-stops for
-// their aliases and answer its 503 while it was never read.
 describe("BusConfigService stop ids on realtime stations", () => {
   type Station = { index: number; stationNumber: string | null; stopId?: string };
   const stationsOf = (group: unknown) => (group as { screen: { stations: Station[] } }).screen.stations;
@@ -724,7 +683,6 @@ describe("BusConfigService directions", () => {
   });
 });
 
-// WHY: the stop page names each live entry's direction through this door (ADR 0019, D16), the index's stations version in hand.
 describe("BusConfigService.findStationDirection", () => {
   const versionOf = (routeId: string) => registryRepository.routes.get(routeId)!.stationsVersion;
 
@@ -768,9 +726,6 @@ describe("BusConfigService.findStationDirection", () => {
   });
 });
 
-// WHY: 7800 is polled and served on /bus/live but listed on no card (docs/archive/7800-unified-arrivals-2026-10.md, Q2), and
-// has no stored attributes; the config reads neither its registry nor its line, while a stop page still names the
-// direction its station lies on, read from its stored stations and line rather than from a group.
 describe("BusConfigService with 7800 unlisted", () => {
   const version7800 = registryDoc7800().stationsVersion;
   const store7800 = () => {
