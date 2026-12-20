@@ -20,7 +20,6 @@ import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
 
-/** The relative specifiers a file names, in any form `importsOf` reads, with whether each binding is a type. */
 function relativeImports(file: string, source: string): Array<{ spec: string; typeOnly: boolean }> {
   return importsOf(parseSource(file, source))
     .filter((i) => i.specifier.startsWith("."))
@@ -29,10 +28,6 @@ function relativeImports(file: string, source: string): Array<{ spec: string; ty
 
 const feature = (file: string) => file.split("/")[1]!;
 
-/**
- * `<importer> → <target>` for each import inside a feature that breaks the child → parent direction.
- * A spec is checked only when `scopes` (the module scopes) hold it.
- */
 export function subModuleViolations(file: string, source: string, scopes: readonly string[] = []): string[] {
   const isUncheckedSpec = file.endsWith(".spec.ts") && !scopes.some((scope) => inScope(file, scope));
   if (isUncheckedSpec || isSharedLayer(feature(file))) return [];

@@ -10,7 +10,6 @@ import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { readSource } from "../helpers/architecture/tree";
 import { aaaInOrder, aaaMarkers, bodyAsserts, parseTestFile, testFiles } from "../helpers/architecture/tests";
 
-/** `<file>: <callee>` for each focused, skipped or todo test or suite. */
 export function focusSkipViolations(file: string, text: string): string[] {
   const { calls } = parseTestFile(file, text);
   return numberedKeys(
@@ -19,7 +18,6 @@ export function focusSkipViolations(file: string, text: string): string[] {
   );
 }
 
-/** `<file>: <title>` for each test whose body asserts nothing. */
 export function assertionViolations(file: string, text: string): string[] {
   const { calls } = parseTestFile(file, text);
   return numberedKeys(
@@ -28,7 +26,6 @@ export function assertionViolations(file: string, text: string): string[] {
   );
 }
 
-/** The file, once, when any test body in it lacks its markers or has them out of order. */
 export function aaaViolations(file: string, text: string): string[] {
   const { calls, source } = parseTestFile(file, text);
   const broken = calls.some((c) => c.body && !aaaInOrder(aaaMarkers(file, text, c.body, source)));

@@ -16,7 +16,6 @@ const SPEC_ROLES = new Set([...ALLOWED_ROLES, "repository"]);
 
 const roleOf = (target: string): string => path.posix.basename(target).split(".").at(-1) ?? "";
 
-/** `<importer> → <target>` for each import of a `v2` file that reaches another flow past its door. */
 export function noticesV2ImportViolations(file: string, source: string): string[] {
   const out = importsOf(parseSource(file, source)).flatMap(({ specifier }) => {
     const target = resolveRelative(file, specifier);

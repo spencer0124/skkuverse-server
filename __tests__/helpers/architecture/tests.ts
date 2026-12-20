@@ -1,10 +1,3 @@
-/**
- * Reads test files the way Jest runs them, for the rules that guard the tests
- * themselves (ADR 0011, D8): which calls are tests or suites,
- * which are focused, skipped or todo, what each test body asserts, and its
- * Arrange / Act / Assert markers. The TypeScript parser finds the calls, so a
- * name inside a string or a comment is never mistaken for one.
- */
 import ts from "typescript";
 import { commentsOf } from "./comments";
 import { filesUnder } from "./tree";
@@ -17,25 +10,20 @@ const SKIPPED_ALIASES = new Set(["xit", "xtest", "xdescribe"]);
 
 export interface TestCall {
   kind: "test" | "suite";
-  /** As written: `it`, `it.only`, `it.each`, `xdescribe`, … */
   callee: string;
   focused: boolean;
   skipped: boolean;
-  /** The title when it is a plain string, else null (a template or an expression). */
   title: string | null;
   line: number;
-  /** The test body, or null for `it.todo` and a suite. */
   body: ts.ArrowFunction | ts.FunctionExpression | null;
 }
 
 export interface ParsedTestFile {
   calls: TestCall[];
-  /** `expect(…)` calls in the whole file, helpers included. */
   expectCalls: number;
   source: ts.SourceFile;
 }
 
-/** Every test file Jest collects: `__tests__/**\/*.test.ts` outside helpers and fixtures, and `src/**\/*.spec.ts`. */
 export function testFiles(): string[] {
   const underTests = filesUnder("__tests__").filter(
     (f) =>
@@ -45,7 +33,6 @@ export function testFiles(): string[] {
   return [...underTests, ...specs].sort();
 }
 
-/** The identifiers of a callee, outermost last: `it.only.each` → ["it", "only", "each"]. */
 function calleeParts(expression: ts.Expression): string[] | null {
   if (ts.isIdentifier(expression)) return [expression.text];
   if (ts.isPropertyAccessExpression(expression)) {
@@ -60,7 +47,6 @@ function isFunction(node: ts.Node | undefined): node is ts.ArrowFunction | ts.Fu
 }
 
 function toTestCall(call: ts.CallExpression, source: ts.SourceFile): TestCall | null {
-  // `it.each(table)("title", fn)`: the callee is itself a call to `<name>.each`.
   const eachCall = ts.isCallExpression(call.expression) ? call.expression : null;
   const parts = calleeParts(eachCall ? eachCall.expression : call.expression);
   if (!parts) return null;
@@ -99,10 +85,6 @@ export function parseTestFile(file: string, text: string): ParsedTestFile {
   return { calls, expectCalls, source };
 }
 
-/**
- * A body asserts when it calls `expect…` or `assert…`, directly or through a
- * helper named so (`expectAllowlisted`), or awaits `expect(…).rejects`.
- */
 export function bodyAsserts(body: ts.Node): boolean {
   let found = false;
   const visit = (node: ts.Node): void => {
@@ -119,7 +101,6 @@ export function bodyAsserts(body: ts.Node): boolean {
 
 const MARKER = /^\/\/ (Arrange|Act|Assert|Act & Assert)$/;
 
-/** The step markers inside a body, in order. */
 export function aaaMarkers(file: string, text: string, body: ts.Node, source: ts.SourceFile): string[] {
   const first = source.getLineAndCharacterOfPosition(body.getStart(source)).line + 1;
   const last = source.getLineAndCharacterOfPosition(body.getEnd()).line + 1;
@@ -129,10 +110,6 @@ export function aaaMarkers(file: string, text: string, body: ts.Node, source: ts
     .filter((m): m is string => !!m);
 }
 
-/**
- * Arrange? then Act? then Assert, or Act & Assert, each once (tests.md). Act may
- * be absent when it ran in a shared setup or there is none, as for a constant.
- */
 export function aaaInOrder(markers: readonly string[]): boolean {
   return /^(Arrange,)?((Act,)?Assert|Act & Assert)$/.test(markers.join(","));
 }

@@ -23,7 +23,6 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const RULE = "service-specs";
 
-/** Each `.service.ts` in a scope without its sibling spec, sorted. */
 export function servicesWithoutSpecs(files: readonly string[], scopes: readonly string[]): string[] {
   const present = new Set(files);
   return files
@@ -44,7 +43,6 @@ const isDecision = (n: ts.Node): n is ts.Node =>
   ts.isIterationStatement(n, false) ||
   (ts.isBinaryExpression(n) && BRANCH_OPERATORS.has(n.operatorToken.kind));
 
-/** `<file>: <Class.method> <problem>` for each method of a service's classes that does more than delegate. */
 export function delegationProblems(file: string, source: string): string[] {
   return parseSource(file, source)
     .statements.filter(ts.isClassDeclaration)

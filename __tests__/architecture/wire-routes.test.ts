@@ -196,7 +196,6 @@ describe("routes", () => {
     const unwired = files.flatMap((f) => unwiredRoutes(f, readSource(f)));
 
     // Assert
-    // An empty route list would pass the rule vacuously.
     expect(checked.length).toBeGreaterThan(20);
     expect(unwired).toEqual([]);
   });
@@ -210,7 +209,6 @@ describe("routes", () => {
     const unpublished = unpublishedWireRefs(schemas, routes);
 
     // Assert
-    // No wire reference at all would pass the check vacuously.
     expect(routes.flatMap((r) => r.refs).length).toBeGreaterThan(5);
     expect(unpublished).toEqual([]);
   });

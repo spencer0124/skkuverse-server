@@ -11,7 +11,6 @@ import { isGeneratedSource, readSource, sourceFiles } from "../helpers/architect
 
 export const MAX_COMMENT_LINES = 3;
 
-/** `<file>: <first line of the comment>` for each comment over the limit, `#n` on a repeat. */
 export function longCommentViolations(file: string, source: string): string[] {
   if (isGeneratedSource(file)) return [];
   const long = commentBlocks(commentsOf(file, source)).filter((b) => b.text.length > MAX_COMMENT_LINES);
@@ -94,7 +93,6 @@ describe("comment block rule applies as specified", () => {
 
 describe("comment blocks", () => {
   it("hold at most three lines; a longer rationale lives in docs/", () => {
-    // A hash-locked vendored file is not edited here (ADR 0027, D3), so its comments are not checked either.
     const vendored = vendoredSources();
     expectAllowlisted(
       "comment-blocks",

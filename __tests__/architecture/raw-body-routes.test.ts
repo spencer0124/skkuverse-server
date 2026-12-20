@@ -13,7 +13,6 @@ import { readSource, sourceFiles } from "../helpers/architecture/tree";
 const readsRawBody = (handler: ts.MethodDeclaration): boolean =>
   collect(handler, (n): n is ts.PropertyAccessExpression => ts.isPropertyAccessExpression(n) && n.name.text === "rawBody").length > 0;
 
-/** `<METHOD> /<path>` of each handler in `source` that reads `rawBody`. */
 export function rawBodyHandlers(file: string, source: string): string[] {
   return routeHandlersIn(file, source)
     .filter(({ handler }) => readsRawBody(handler))

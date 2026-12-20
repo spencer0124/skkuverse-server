@@ -21,7 +21,6 @@ export interface Counts {
   expects: number;
 }
 
-/** The module a test file counts toward. */
 export function moduleOf(file: string): string {
   const owned = file.match(/^src\/([^/]+)\//) ?? file.match(/^__tests__\/nest\/([^/]+)\//);
   if (owned) return owned[1]!;
@@ -40,7 +39,6 @@ export function countTests(files: ReadonlyArray<readonly [string, string]>): Rec
   return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-/** `<module>: <what> <actual> < floor <floor>` for each count below its floor. */
 export function floorViolations(actual: Record<string, Counts>, floors: Record<string, Counts>): string[] {
   return Object.entries(floors).flatMap(([module, floor]) => {
     const now = actual[module] ?? { tests: 0, expects: 0 };
@@ -50,7 +48,6 @@ export function floorViolations(actual: Record<string, Counts>, floors: Record<s
   });
 }
 
-/** Why the floors may not be rewritten in the checkout at `root`, or undefined when they may. */
 export function floorsWriteRefusal(root: string): string | undefined {
   if (!fs.existsSync(path.join(root, "src/private"))) return undefined;
   return "[architecture:test-floors] Refusing to rewrite the floors while src/private/ holds the perimeter overlay: remove it first.";
@@ -79,8 +76,6 @@ describe("test floor rules apply as specified", () => {
     expect(counts).toEqual({ x: { tests: 3, expects: 3 } });
   });
 
-  // WHY: the floors file is public, so it is never rewritten from a tree that holds the private perimeter
-  // overlay, whose specs it would count.
   it("refuses to rewrite the floors while src/private/ holds an overlay", () => {
     // Arrange
     const withOverlay = fs.mkdtempSync(path.join(os.tmpdir(), "test-floors-"));

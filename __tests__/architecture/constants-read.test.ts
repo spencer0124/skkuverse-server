@@ -16,17 +16,12 @@ import { expectExempted } from "../helpers/architecture/exemptions";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";
 import { readSource, sourceFiles } from "../helpers/architecture/tree";
 
-/** The value names a source exports, in place or through `export { … }`; re-exports aside. */
 export function exportedValues(file: string, source: string): string[] {
   return exportsOf(parseSource(file, source))
     .bindings.filter((b) => !b.isType && b.kind !== "reexport" && b.kind !== "namespace")
     .map((b) => b.exported);
 }
 
-/**
- * `<module path without .ts>` → the value names each source imports from it: by name, or read as
- * `<namespace>.<name>` through `import * as`.
- */
 export function importedValues(file: string, source: string): Map<string, Set<string>> {
   const sf = parseSource(file, source);
   const out = new Map<string, Set<string>>();
@@ -48,7 +43,6 @@ export function importedValues(file: string, source: string): Map<string, Set<st
   return out;
 }
 
-/** `<file>: <name>` for each export of a constants file in the scopes that no other non-spec source imports. */
 export function unreadConstants(sources: ReadonlyMap<string, string>, scopes: readonly string[]): string[] {
   const imports = [...sources].map(([file, source]) => [file, importedValues(file, source)] as const);
   return [...sources]

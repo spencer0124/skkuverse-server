@@ -56,13 +56,11 @@ function setting(rule: RatchetRule, name = "size-ratchets"): { limit: number; op
   return typeof value === "number" ? { limit: value, options: {} } : { limit: value.max, options: value };
 }
 
-/** The size ESLint reports in a message: "(42)" or "complexity of 42". */
 export function reportedSize(message: string): number | undefined {
   const match = /\((\d+)\)|complexity of (\d+)/.exec(message);
   return match ? Number(match[1] ?? match[2]) : undefined;
 }
 
-/** Each rule at its minimum, keeping the block's other options, so ESLint reports every size. */
 function atMinimum(rules: readonly RatchetRule[], name: string): Linter.RulesRecord {
   return Object.fromEntries(
     rules.map((rule) => {
@@ -101,7 +99,6 @@ function worstSizes(
   return worst;
 }
 
-/** A file's lines as `max-lines` counts them with `options`. */
 function countedLines(file: string, linter: Linter, options: Record<string, unknown>): number {
   const rules: Linter.RulesRecord = {
     "max-lines": ["error", { ...options, max: 1 }],
@@ -115,7 +112,6 @@ function countedLines(file: string, linter: Linter, options: Record<string, unkn
   return size ?? 1;
 }
 
-/** `<folder>/**\/*<tail>` or a single file, as eslint.config.js derives them from the module scopes. */
 function matchesGlob(glob: string, file: string): boolean {
   if (!glob.includes("*")) return file === glob;
   const match = /^(src\/(?:[\w-]+\/)+)\*\*\/\*((?:\.[a-z]+)?\.ts)$/.exec(glob);
@@ -123,7 +119,6 @@ function matchesGlob(glob: string, file: string): boolean {
   return file.startsWith(match[1]!) && file.endsWith(match[2]!);
 }
 
-/** `<file>: <problem>` for each size-cap exemption whose file, role cap or ESLint block does not hold it. */
 export function sizeCapProblems(
   exemptions: ReadonlyMap<string, SizeCapExemption>,
   files: ReadonlySet<string>,

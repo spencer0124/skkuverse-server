@@ -26,20 +26,16 @@ import { parseTestFile } from "../helpers/architecture/tests";
 import { filesUnder, readSource } from "../helpers/architecture/tree";
 import { contractIndex, sourceRoutes, wireModules, wireSchemas } from "../helpers/contracts/artifacts";
 
-/** `<repo path of the .wire.ts>#<export>`, as a test imports it and the index names it. */
 type SchemaKey = string;
 
-/** A route and a schema it serves, `<METHOD> <path> <schema key>`. */
 type Pair = string;
 
 const pairOf = (route: string, schema: SchemaKey): Pair => `${route} ${schema}`;
 
-/** Each route of the index paired with each schema that serves it. */
 function requiredPairs(index: Readonly<Record<string, { source: string; export: string; routes: string[] }>>): Pair[] {
   return Object.values(index).flatMap((entry) => entry.routes.map((route) => pairOf(route, `${entry.source}#${entry.export}`)));
 }
 
-/** Matches a URL the route serves: its static segments as written, one segment per `:param`, an optional query. */
 function routePattern(routePath: string): RegExp {
   const segments = routePath
     .split("/")
@@ -50,7 +46,6 @@ function routePattern(routePath: string): RegExp {
 
 const PLACEHOLDER = "\u0001";
 
-/** The URL literals in a test body: strings and templates opening with `/`, each substitution one placeholder segment. */
 function urlLiterals(body: ts.Node): string[] {
   const urls: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -64,7 +59,6 @@ function urlLiterals(body: ts.Node): string[] {
   return urls.filter((url) => url.startsWith("/"));
 }
 
-/** Local name → wire file, for each value a file imports from a `.wire` module; a namespace import maps to its file. */
 function wireImports(source: ts.SourceFile): { named: Map<string, SchemaKey>; namespaces: Map<string, string> } {
   const named = new Map<string, SchemaKey>();
   const namespaces = new Map<string, string>();
@@ -76,7 +70,6 @@ function wireImports(source: ts.SourceFile): { named: Map<string, SchemaKey>; na
   return { named, namespaces };
 }
 
-/** The wire schemas the first argument of each `expectWire(…)` in a body names, wrapped (`z.array(x)`) or not. */
 function assertedSchemas(body: ts.Node, imports: ReturnType<typeof wireImports>): SchemaKey[] {
   const keys: SchemaKey[] = [];
   const visitArg = (node: ts.Node): void => {
@@ -98,14 +91,12 @@ function assertedSchemas(body: ts.Node, imports: ReturnType<typeof wireImports>)
 
 const staticSegments = (routePath: string) => routePath.split("/").filter((s) => s && !s.startsWith(":")).length;
 
-/** The route paths a URL reaches: of those whose pattern matches it, the ones with the most static segments, as Nest's order puts `notices/source/:id` before `notices/:id/:no`. */
 function reachedPaths(url: string, routePaths: readonly string[]): string[] {
   const matching = routePaths.filter((p) => routePattern(p).test(url));
   const most = Math.max(...matching.map(staticSegments));
   return matching.filter((p) => staticSegments(p) === most);
 }
 
-/** The pairs one test file covers: a body that requests the route's URL and checks the schema. */
 function coveredPairs(file: string, text: string, required: readonly Pair[]): Pair[] {
   const source = parseSource(file, text);
   const imports = wireImports(source);
@@ -125,7 +116,6 @@ function coveredPairs(file: string, text: string, required: readonly Pair[]): Pa
   return [...covered];
 }
 
-/** The required pairs no test file covers. */
 function uncoveredPairs(required: readonly Pair[], tests: ReadonlyArray<{ file: string; text: string }>): Pair[] {
   const covered = new Set(tests.flatMap((t) => coveredPairs(t.file, t.text, required)));
   return required.filter((pair) => !covered.has(pair));
@@ -196,7 +186,6 @@ describe("routes that declare a wire schema", () => {
     const uncovered = uncoveredPairs(required, tests);
 
     // Assert
-    // An empty pair list would pass the rule vacuously.
     expect(required.length).toBeGreaterThan(30);
     expect(uncovered).toEqual([]);
   });

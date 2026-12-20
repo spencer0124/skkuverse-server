@@ -35,7 +35,6 @@ const isFunctionLike = (n: ts.Node): n is FunctionLike =>
 const decoratorName = (d: ts.Decorator): string | undefined =>
   ts.isCallExpression(d.expression) && ts.isIdentifier(d.expression.expression) ? d.expression.expression.text : undefined;
 
-/** The string-valued `const` bindings under src/, by name: what a cache policy identifier can resolve to. */
 export function constBindings(sources: ReadonlyMap<string, string>): Map<string, ts.Expression[]> {
   const out = new Map<string, ts.Expression[]>();
   for (const [file, source] of sources) {
@@ -48,7 +47,6 @@ export function constBindings(sources: ReadonlyMap<string, string>): Map<string,
   return out;
 }
 
-/** The values an expression may hold, `${}` standing for a substitution; `undefined` when one cannot be known. */
 function valuesOf(expression: ts.Expression, consts: ReadonlyMap<string, ts.Expression[]>, seen = new Set<string>()): string[] | undefined {
   const e = skipOuter(expression);
   if (ts.isStringLiteralLike(e)) return [e.text];
@@ -65,7 +63,6 @@ function valuesOf(expression: ts.Expression, consts: ReadonlyMap<string, ts.Expr
 export const isSharedCacheable = (value: string): boolean =>
   value.split(",").some((d) => ["public", "s-maxage"].includes(d.trim().split("=")[0]!.toLowerCase()));
 
-/** The cache policy expressions a function declares: its `@CacheControl`, the headers it sets, its `withEtag` policy. */
 function policiesOf(fn: FunctionLike): ts.Expression[] {
   const decorated = ts.isMethodDeclaration(fn)
     ? (ts.getDecorators(fn) ?? []).filter((d) => decoratorName(d) === "CacheControl").flatMap((d) => (d.expression as ts.CallExpression).arguments.slice(0, 1))
@@ -86,7 +83,6 @@ const readsLanguage = (fn: FunctionLike): boolean =>
       (ts.canHaveDecorators(p) && (ts.getDecorators(p) ?? []).some((d) => LANGUAGE_PARAMS.has(decoratorName(d) ?? ""))),
   );
 
-/** `<file>:<line> <value>` for each shared-cacheable (or unknowable) cache policy that code reading the language declares. */
 export function publicLanguagePolicies(sources: ReadonlyMap<string, string>): string[] {
   const consts = constBindings(sources);
   return [...sources].flatMap(([file, source]) => {

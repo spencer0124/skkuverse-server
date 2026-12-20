@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import { signedHeaders, stringToSign } from "../../helpers/miniapps/signing-keys";
 import { publishedSigningVector } from "../../helpers/miniapps/signing-vector";
 
-// RFC 8032 section 7.1, TEST 1, the public key.
 const RFC_8032_TEST_1_PUBLIC_KEY = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
 
 const vector = publishedSigningVector();

@@ -30,15 +30,12 @@ import { parseDoc } from "../helpers/architecture/module-docs";
 import { expectAllowlisted, ROOT } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
-/** `src/...` sources listed in copy-build-assets.js, with their destinations. */
 export function listedAssets(script: string): Map<string, string> {
-  // A commented-out entry is not copied.
   const code = script.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   const pairs = [...code.matchAll(/\[\s*"(src\/[^"]+)",\s*"([^"]+)",?\s*\]/g)];
   return new Map(pairs.map((m) => [m[1]!, m[2]!]));
 }
 
-/** JSON files named by `path.join(__dirname, "<literal>", ...)` with literal arguments only. */
 export function literalJsonReads(file: string, source: string): string[] {
   const dir = path.posix.dirname(file);
   return [...source.matchAll(/\bjoin\(\s*__dirname\s*((?:,\s*"[^"]+"\s*)+)\)/g)]
@@ -49,18 +46,12 @@ export function literalJsonReads(file: string, source: string): string[] {
 
 const CITE = /src\/[\w./{},*<>@-]*/g;
 
-/** Expands one `{a,b}` group per pass; `src/x/{a,b}.json` → two paths. */
 function expandBraces(p: string): string[] {
   const m = p.match(/\{([^{}]*)\}/);
   if (!m) return [p];
   return m[1]!.split(",").flatMap((alt) => expandBraces(p.replace(m[0], alt)));
 }
 
-/**
- * The `src/...` paths a line cites. A path counts when it starts the token or
- * follows `../` (a relative link); `apps/mobile/src/...` or a URL is another
- * repo. Globs and `<placeholders>` are not paths.
- */
 export function citedPaths(line: string): string[] {
   const out: string[] = [];
   for (const m of line.matchAll(CITE)) {
@@ -73,7 +64,6 @@ export function citedPaths(line: string): string[] {
   return out;
 }
 
-/** The `docs/...md` paths a comment cites, anchors dropped. */
 export function citedDocs(comment: string): string[] {
   return [...comment.matchAll(/(?:^|[^\w/.-])(docs\/[\w./-]+\.md)/g)].map((m) => m[1]!);
 }
@@ -81,14 +71,12 @@ export function citedDocs(comment: string): string[] {
 export interface CitedSection {
   doc: string;
   section: string;
-  /** `#anchor`: matched against the GitHub slug of each heading. */
   isAnchor: boolean;
 }
 
 const SECTION_CITE =
   /(?:^|[^\w/.-])(docs\/[\w./-]+\.md)(?:#([\w-]+)|\s?\(\s*"?([^")]+?)"?\s*\)|,\s*"([^"]+)"|\s?§\s?(\d+(?:\.\d+)*))/g;
 
-/** The doc sections a text cites, in the forms the docblock lists; a JSON-escaped quote reads as a quote. */
 export function citedSections(text: string): CitedSection[] {
   return [...text.replace(/\\"/g, '"').matchAll(SECTION_CITE)].map((m) => ({
     doc: m[1]!,
@@ -105,7 +93,6 @@ const slugOf = (heading: string): string =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .replace(/\s/g, "-");
 
-/** Whether `headings` (their text, without the `#`s) hold the cited section. */
 export function hasSection(headings: readonly string[], { section, isAnchor }: Pick<CitedSection, "section" | "isAnchor">): boolean {
   if (isAnchor) return headings.some((h) => slugOf(h) === section);
   const wanted = section.toLowerCase();
@@ -113,7 +100,6 @@ export function hasSection(headings: readonly string[], { section, isAnchor }: P
   return headings.some((h) => h.trim().toLowerCase() === wanted || opensWithId(h.trim()));
 }
 
-/** `<file>: <doc> (<section>)` for each cited section the doc lacks; a missing doc is the other test's. */
 function missingSections(file: string, texts: readonly string[]): string[] {
   return texts.flatMap(citedSections).flatMap((cite) => {
     if (!fs.existsSync(path.join(ROOT, cite.doc))) return [];

@@ -58,7 +58,6 @@ const CLIENT_VERBS: Readonly<Record<string, Contract>> = { fetch: anything, post
 
 const PREDICATE = /^(?:is|has|can|needs|should)[A-Z]/;
 
-/** The declared return type with `Promise<…>` removed, or undefined when there is none. */
 function returnType(node: ts.SignatureDeclarationBase, sf: ts.SourceFile): string | undefined {
   if (!node.type) return undefined;
   const text = node.type.getText(sf).trim();
@@ -72,7 +71,6 @@ function roleOf(file: string): string | undefined {
   return /\.(repository|client|rules|mapper)\.ts$/.exec(file)?.[1];
 }
 
-/** Functions a file exports, by declaration or by an `export { … }` list. */
 function exportedFunctions(sf: ts.SourceFile): ts.FunctionDeclaration[] {
   const listed = new Set<string>();
   for (const s of sf.statements) {
@@ -94,7 +92,6 @@ function verbViolation(name: string, type: string | undefined, verbs: Readonly<R
   return !contract || type === undefined || !contract(type);
 }
 
-/** `<file>: <name>` for each method or function whose name and declared return type disagree. */
 export function methodVerbViolations(file: string, source: string): string[] {
   const role = roleOf(file);
   if (!role || file.endsWith(".spec.ts")) return [];
@@ -131,7 +128,6 @@ export function methodVerbViolations(file: string, source: string): string[] {
 
 const ASSERT_NAME = /^assert[A-Z]/;
 
-/** `<file>: <name>` for each top-level `assert…` function that returns something other than void or `asserts`. */
 export function assertVerbViolations(file: string, source: string): string[] {
   if (file.endsWith(".spec.ts")) return [];
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
@@ -153,7 +149,6 @@ export function assertVerbViolations(file: string, source: string): string[] {
     .map(([name]) => `${file}: ${name}`);
 }
 
-/** Names of the types referenced in a type node, type parameters excluded. */
 function typeNames(node: ts.TypeNode, typeParams: ReadonlySet<string>): string[] {
   const names: string[] = [];
   const visit = (n: ts.Node): void => {
@@ -168,10 +163,6 @@ function typeNames(node: ts.TypeNode, typeParams: ReadonlySet<string>): string[]
 
 const typeParamsOf = (node: ts.SignatureDeclarationBase) => new Set((node.typeParameters ?? []).map((p) => p.name.text));
 
-/**
- * The types exported `.mapper` functions return, minus `notData`: the types a
- * repository must not return.
- */
 export function mapperOutputTypes(
   sources: ReadonlyArray<{ file: string; source: string }>,
   notData: ReadonlySet<string>,
@@ -188,7 +179,6 @@ export function mapperOutputTypes(
   return names;
 }
 
-/** Types any layer may hold: every type a `.document` file declares, and every brand. */
 export function dataTypeNames(sources: ReadonlyArray<{ file: string; source: string }>): Set<string> {
   const names = new Set<string>();
   for (const { file, source } of sources) {
@@ -203,7 +193,6 @@ export function dataTypeNames(sources: ReadonlyArray<{ file: string; source: str
   return names;
 }
 
-/** `<file>: <method>` for each public repository method whose return type names a mapper output. */
 export function repositoryReturnViolations(file: string, source: string, mapperOutputs: ReadonlySet<string>): string[] {
   if (!file.endsWith(".repository.ts")) return [];
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);

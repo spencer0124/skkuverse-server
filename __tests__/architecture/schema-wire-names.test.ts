@@ -19,14 +19,12 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const RULE = "schema-wire-names";
 
-/** The identifiers a source exports: in place, through `export { … }`, destructured or re-exported, types included. */
 export function exportedNames(file: string, source: string): string[] {
   return exportsOf(parseSource(file, source)).bindings.map((b) => b.exported);
 }
 
 const moduleOf = (file: string): string | undefined => /^src\/([^/]+)\//.exec(file)?.[1];
 
-/** `<module>: <name> (<schema file>, <wire file>)` per name a module's `.schema` and `.wire` files both export, sorted. */
 export function schemaWireNameViolations(files: readonly string[], read: (file: string) => string): string[] {
   const byRole = (role: string) =>
     files.filter((f) => f.startsWith("src/") && !f.endsWith(".spec.ts") && parse(f).parts.at(-1) === role);

@@ -32,8 +32,6 @@ describe("send-test-push.js arguments", () => {
 });
 
 describe("send-test-push.js without the Firebase project or the sender", () => {
-  // The repository is public, so neither value has a default in the script: each comes from the caller,
-  // and a run without one stops before anything is sent.
   it.each([
     ["--project", ["--token", "t", "--impersonate", "sender@project.example"]],
     ["--impersonate", ["--token", "t", "--project", "project-example"]],

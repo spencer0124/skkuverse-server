@@ -16,14 +16,12 @@ import { readSource, sourceFiles } from "../helpers/architecture/tree";
 
 const config: Linter.Config[] = require("../../eslint.config.js");
 
-/** The repo files an entry names: its leading path, or the controller files that declare its route. */
 export function entryFiles(entry: string, routeFiles: ReadonlyMap<string, readonly string[]>): string[] {
   const leading = /^((?:src|__tests__)\/[^\s:→]*)/.exec(entry)?.[1];
   if (leading !== undefined) return [leading];
   return [...(routeFiles.get(entry) ?? [])];
 }
 
-/** `<list>: <entry>` for each entry that points into a scope. */
 export function scopedEntries(
   lists: ReadonlyMap<string, readonly string[]>,
   scopes: readonly string[],
@@ -36,7 +34,6 @@ export function scopedEntries(
   );
 }
 
-/** `METHOD path` → the controller files that declare it. */
 export function routeFilesOf(files: readonly string[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const file of files.filter((f) => f.endsWith(".controller.ts"))) {
@@ -53,19 +50,13 @@ const RATCHET_DIR = path.join(ROOT, "__tests__/architecture/ratchets");
 const jsonNames = (dir: string): string[] =>
   fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length)) : [];
 
-/**
- * Every ratchet list: the allowlists, each ratchet not registered with its decision, and each
- * boundary block's ignored violators.
- */
 export function ratchetLists(): Map<string, string[]> {
   const lists = new Map<string, string[]>();
   for (const rule of jsonNames(ALLOWLIST_DIR)) lists.set(`allowlists/${rule}.json`, readAllowlist(rule));
-  // A ratchet holds debt under src/ only while it waits on its registered decision (lists.ts).
   for (const rule of jsonNames(RATCHET_DIR).filter((r) => RATCHET_DECISIONS[r] === undefined)) {
     lists.set(`ratchets/${rule}.json`, readAllowlist(rule, RATCHET_DIR));
   }
   for (const block of config.filter((c) => c.name?.startsWith("boundaries/"))) {
-    // The files import-boundaries.test.ts treats as violators: globs and the two Mongo owners are not.
     const violators = (block.ignores ?? []).filter(
       (p) => !/[*{}]/.test(p) && p !== "src/infra/db.ts" && p !== "src/infra/mongo.ts",
     );

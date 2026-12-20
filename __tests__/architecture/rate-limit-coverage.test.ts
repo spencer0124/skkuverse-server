@@ -22,18 +22,13 @@ import { join, pathArg, routesIn, type Route } from "../helpers/architecture/rou
 import { readSource, sourceFiles } from "../helpers/architecture/tree";
 
 export interface LimiterBinding {
-  /** The limiter middleware class this binding applies. */
   limiter: string;
-  /** A controller class name, or undefined for a path binding. */
   controller?: string;
   path?: string;
-  /** Upper-case HTTP method, or "ALL". */
   method: string;
-  /** A `{ path, method }` binding matches its path only, not the paths below it. */
   exact?: boolean;
 }
 
-/** `consumer.apply(...).forRoutes(...)` chains whose middleware includes a limiter. */
 export function limiterBindings(file: string, source: string): LimiterBinding[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
   const out: LimiterBinding[] = [];
@@ -97,7 +92,6 @@ const covers = (b: LimiterBinding, r: Route) =>
     : (b.method === "ALL" || b.method === r.method) &&
       (r.path === b.path || (!b.exact && r.path.startsWith(`${b.path}/`)));
 
-/** `<METHOD> <path>: <Limiter>` for each route one limiter covers through more than one binding. */
 export function doublyCovered(routes: readonly Route[], bindings: readonly LimiterBinding[]): string[] {
   return routes.flatMap((r) => {
     const counts = new Map<string, number>();

@@ -1,10 +1,3 @@
-/**
- * Phrases that narrate history (ADR 0027, D3): what code or a doc used to be,
- * what it was ported from, what it always did. Shared by the history-comments
- * rule over src/ comments and the module-docs rule over module docs.
- */
-
-/** "used to" counts only with a subject: "x is used to build" is not history. */
 export const HISTORY_PHRASES: ReadonlyArray<readonly [string, RegExp]> = [
   ["used to", /(?<![.:;!?]\s|^|\b(?:is|are|be|been|being|was|were|get|gets|got|getting)\s)\bused to\b/i],
   ["legacy", /\blegacy\b/i],

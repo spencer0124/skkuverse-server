@@ -32,7 +32,6 @@ const CALL_ASSERTIONS = new Set(["toHaveBeenCalledWith", "toHaveBeenNthCalledWit
 
 const isFunctionNode = (n: ts.Node | undefined): boolean => !!n && (ts.isArrowFunction(n) || ts.isFunctionExpression(n));
 
-/** Whether `node` holds a Mongo read call (an Array `find(fn)` is not one). */
 function holdsRead(node: ts.Node): boolean {
   let found = false;
   const visit = (n: ts.Node): void => {
@@ -46,7 +45,6 @@ function holdsRead(node: ts.Node): boolean {
   return found;
 }
 
-/** `this.<name>(…)` and `this.<name>.get()` calls in `node`: the members it reaches. */
 function thisMembersCalled(node: ts.Node): Set<string> {
   const names = new Set<string>();
   const visit = (n: ts.Node): void => {
@@ -63,7 +61,6 @@ function thisMembersCalled(node: ts.Node): Set<string> {
   return names;
 }
 
-/** The public methods of a repository source's classes that read, directly or through a member they call. */
 export function readingMethods(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const out: string[] = [];
@@ -103,7 +100,6 @@ function callsNamed(body: ts.Node, name: string): boolean {
 
 const identifiersIn = (node: ts.Node): string[] => collect(node, ts.isIdentifier).map((i) => i.text);
 
-/** The left side's root name of an assignment: `findFor[name] = …` → `findFor`. */
 function rootName(e: ts.Expression): string | undefined {
   let n = skipOuter(e);
   for (;;) {
@@ -113,11 +109,6 @@ function rootName(e: ts.Expression): string | undefined {
   }
 }
 
-/**
- * The names a spec's Mongo stub is made of: the identifiers in the factory of its `jest.mock` of `infra/db` or
- * `infra/mongo` and the names it imports from them, and, transitively, those in the top-level declarations of,
- * assignments to and `mock…(…)` implementations of each of them.
- */
 export function mongoStubNames(specFile: string, spec: string): Set<string> {
   const sf = parseSource(specFile, spec);
   const names = new Set<string>();
@@ -154,7 +145,6 @@ export function mongoStubNames(specFile: string, spec: string): Set<string> {
   return names;
 }
 
-/** `expect.anything()` / `expect.any(…)`: an argument that pins nothing. */
 const isWildcard = (e: ts.Expression): boolean => {
   const n = skipOuter(e);
   return ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === "expect" && /^any(?:thing)?$/.test(n.expression.name.text);
@@ -162,11 +152,6 @@ const isWildcard = (e: ts.Expression): boolean => {
 
 const isExpectCall = (n: ts.Node): n is ts.CallExpression => ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === "expect";
 
-/**
- * Whether `body` asserts on the calls of the Mongo stub: an `expect(<stub>…)` whose subject reads `.mock.calls` or is
- * matched with `toHaveBeenCalledWith` (or Nth/Last), its root one of `stubNames`, with at least one argument that is
- * not `expect.anything()`/`expect.any(…)`.
- */
 function assertsOnStubCalls(body: ts.Node, stubNames: ReadonlySet<string>): boolean {
   return collect(body, ts.isCallExpression).some((matcher) => {
     if (!ts.isPropertyAccessExpression(matcher.expression)) return false;
@@ -183,7 +168,6 @@ function assertsOnStubCalls(body: ts.Node, stubNames: ReadonlySet<string>): bool
   });
 }
 
-/** The methods no test of the spec both calls and pins with an assertion on a stub's calls. */
 export function unpinnedMethods(methods: readonly string[], specFile: string, spec: string | undefined): string[] {
   if (spec === undefined) return [...methods];
   const stubNames = mongoStubNames(specFile, spec);
@@ -193,7 +177,6 @@ export function unpinnedMethods(methods: readonly string[], specFile: string, sp
   return methods.filter((name) => !bodies.some((body) => callsNamed(body, name)));
 }
 
-/** `<file>: <method>` for each reading method of a repository in `scopes` its spec does not pin. */
 export function repositoryPinViolations(files: readonly string[], scopes: readonly string[], read: (f: string) => string): string[] {
   const present = new Set(files);
   return files

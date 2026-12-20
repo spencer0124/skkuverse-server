@@ -409,8 +409,6 @@ describe("npm run data (ADR 0013, D3 and D4)", () => {
 
   it("never prints the host of a MONGO_URL it cannot reach", async () => {
     // Arrange
-    // The driver names the host it failed to reach (`connect ECONNREFUSED <host>:<port>`, or
-    // `querySrv ENOTFOUND <cluster host>` on Atlas).
     const closed = `127.0.0.1:${await freeLoopbackPort()}`;
     const env = { MONGO_URL: `mongodb://${USER}:${SENTINEL}@${closed}/?authSource=admin`, MONGO_CONTENT_DB_NAME: BASE };
 

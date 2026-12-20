@@ -20,7 +20,6 @@ interface ModuleDecl {
   controllers: string[];
 }
 
-/** The class name an `imports` entry refers to: `XModule` or `XModule.forRoot(…)`. */
 function importedName(e: ts.Expression): string | undefined {
   if (ts.isIdentifier(e)) return e.text;
   if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && ts.isIdentifier(e.expression.expression)) {
@@ -29,7 +28,6 @@ function importedName(e: ts.Expression): string | undefined {
   return undefined;
 }
 
-/** `@Module({ imports, controllers })` classes by name. */
 export function moduleDecls(sources: ReadonlyArray<{ file: string; source: string }>): Map<string, ModuleDecl> {
   const out = new Map<string, ModuleDecl>();
   for (const { file, source } of sources) {
@@ -55,7 +53,6 @@ export function moduleDecls(sources: ReadonlyArray<{ file: string; source: strin
   return out;
 }
 
-/** Routes in the order Nest registers them, starting from `root`. */
 export function registrationOrder(root: string, modules: ReadonlyMap<string, ModuleDecl>, routes: readonly Route[]): Route[] {
   const order: string[] = [];
   const seen = new Set<string>();
@@ -70,7 +67,6 @@ export function registrationOrder(root: string, modules: ReadonlyMap<string, Mod
   return order.flatMap((m) => modules.get(m)!.controllers.flatMap((c) => routes.filter((r) => r.controller === c)));
 }
 
-/** Whether `pattern` (with `:param` and `*rest` segments) matches the path of `route`. */
 function matches(pattern: string, path: string): boolean {
   const p = pattern.split("/").filter(Boolean);
   const s = path.split("/").filter(Boolean);
@@ -81,7 +77,6 @@ function matches(pattern: string, path: string): boolean {
   return p.length === s.length;
 }
 
-/** `<METHOD> <path> after <earlier path>` for each route an earlier one catches. */
 export function shadowedRoutes(ordered: readonly Route[]): string[] {
   const out: string[] = [];
   ordered.forEach((later, j) => {

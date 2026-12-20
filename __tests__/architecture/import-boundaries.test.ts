@@ -15,7 +15,6 @@ const tseslint = require("@typescript-eslint/eslint-plugin");
 const config: Linter.Config[] = require("../../eslint.config.js");
 
 const blocks = config.filter((c) => c.name?.startsWith("boundaries/"));
-// Every plugin a block may name: a block's rules are linted here without the rest of the config.
 const plugins = Object.assign({ "@typescript-eslint": tseslint }, ...config.map((c) => c.plugins ?? {}));
 
 function lint(rules: Linter.Config["rules"], file: string, source: string): Linter.LintMessage[] {
@@ -160,7 +159,6 @@ describe("import boundary blocks apply as specified", () => {
     expect(okCounts).toEqual([0, 0, 0, 0, 0]);
   });
 
-  // WHY: an implementation leaves for the overlay (ADR 0023, D4), so it may take only what the overlay build has.
   it("perimeter implementations import only the ports file, the listed shared modules, their own folder and packages", () => {
     // Arrange
     const rules = block("boundaries/perimeter-implementations").rules!;
@@ -191,7 +189,6 @@ describe("import boundary blocks apply as specified", () => {
     expect(block("boundaries/perimeter-implementations").files).toEqual(["src/perimeter/local-dev/**/*.ts"]);
   });
 
-  // WHY: the overlay compiles at src/private/, one level shallower than src/perimeter/local-dev/ (ADR 0023, D4).
   it("the overlay at src/private/ imports only the ports file, the listed shared modules, its own folder and packages", () => {
     // Arrange
     const rules = block("boundaries/perimeter-overlay").rules!;
@@ -364,11 +361,6 @@ describe("a boundary block's ignores", () => {
   });
 });
 
-/**
- * The perimeter boundary (ADR 0023, D8): feature code and src/http/ reach a perimeter decision through the ports
- * file alone, only src/perimeter/ reaches an implementation set, and nothing imports the overlay's private build
- * output by name.
- */
 describe("boundaries/perimeter, boundaries/http and the feature boundaries", () => {
   it.each([
     ["a feature, the ports", "src/notices/attachment/notices-attachment.service.ts", "../../perimeter/perimeter.ports", "boundaries/feature/notices/depth-2"],

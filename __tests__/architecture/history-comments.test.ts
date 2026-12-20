@@ -8,7 +8,6 @@ import { HISTORY_PHRASES } from "../helpers/architecture/history";
 import { expectAllowlisted } from "../helpers/architecture/ratchet";
 import { isGeneratedSource, readSource, sourceFiles } from "../helpers/architecture/tree";
 
-/** `<file>: <phrase>` for each comment that uses one, `#n` on a repeat. */
 export function historyCommentViolations(file: string, source: string): string[] {
   if (isGeneratedSource(file)) return [];
   const phrases = commentBlocks(commentsOf(file, source)).flatMap((block) => {

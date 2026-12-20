@@ -43,14 +43,11 @@ interface ExportedFunction {
   returnType: ts.TypeNode | undefined;
 }
 
-/** A node that is, or carries, code: a function, an arrow, a method or a class. */
 const isCode = (n: ts.Node): boolean =>
   isFunctionExpression(n) || ts.isMethodDeclaration(n) || ts.isClassExpression(n) || ts.isClassDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isGetAccessor(n) || ts.isSetAccessor(n);
 
-/** Whether a node holds code anywhere inside it: `{ of(doc) {…} }`, `Object.freeze(() => 1)`, `memoize((x) => …)`. */
 const holdsCode = (node: ts.Node): boolean => collect(node, (n): n is ts.Node => isCode(n)).length > 0;
 
-/** The function an exported binding is: a declaration, or a variable bound to a (wrapped) function, alone or as a call's argument. */
 function asFunction(b: ExportedBinding): ExportedFunction | undefined {
   if (b.kind === "function" && b.declaration && ts.isFunctionDeclaration(b.declaration)) return { name: b.exported, returnType: b.declaration.type };
   const value = b.initializer;
@@ -63,10 +60,6 @@ function asFunction(b: ExportedBinding): ExportedFunction | undefined {
   return undefined;
 }
 
-/**
- * The functions a source exports, directly or through `export { … }`, each once (an overloaded function by
- * its implementation's name). Parentheses, `as` and `satisfies` around a function are seen through.
- */
 export function exportedFunctions(file: string, source: string): ExportedFunction[] {
   return exportsOf(parseSource(file, source)).bindings.flatMap((b) => {
     const fn = b.isType ? undefined : asFunction(b);
@@ -79,7 +72,6 @@ const isBooleanType = (type: ts.TypeNode | undefined): boolean =>
 
 const isPredicate = (fn: ExportedFunction): boolean => PREDICATE_NAME.test(fn.name) || isBooleanType(fn.returnType);
 
-/** `<file>: function <name>` for each export of a `.constants` source that is or holds code, or is named as a predicate. */
 function constantsViolations(file: string, bindings: readonly ExportedBinding[]): string[] {
   return bindings
     .filter((b) => !b.isType)
@@ -91,7 +83,6 @@ function constantsViolations(file: string, bindings: readonly ExportedBinding[])
     .map((b) => `${file}: function ${b.exported}`);
 }
 
-/** The predicates a `.schema` source exports: functions by name or return type, re-exports by name, and an object's predicate members. */
 function schemaPredicates(file: string, bindings: readonly ExportedBinding[]): string[] {
   return bindings.flatMap((b) => {
     if (b.isType) return [];
@@ -111,7 +102,6 @@ function schemaPredicates(file: string, bindings: readonly ExportedBinding[]): s
   });
 }
 
-/** `<file>: <problem>` for a `.rules`, `.constants` or `.schema` source that holds what its role does not. */
 export function roleContentViolations(file: string, source: string): string[] {
   if (!file.startsWith("src/") || file.endsWith(".spec.ts")) return [];
   const role = parse(file).parts.at(-1);
@@ -124,11 +114,6 @@ export function roleContentViolations(file: string, source: string): string[] {
 
 const CLASS_ROLES_WITHOUT_FUNCTIONS = new Set(["service", "controller", "repository", "client", "poller"]);
 
-/**
- * `<file>: top-level function <name>` for each top-level declaration of a class-role source that is or holds code
- * (a function, an arrow, an object of methods, a call wrapping a function), and `<file>: second class <name>` for
- * each class beside the exported one.
- */
 export function classRoleFunctionViolations(file: string, source: string): string[] {
   if (!file.startsWith("src/") || file.endsWith(".spec.ts")) return [];
   if (!CLASS_ROLES_WITHOUT_FUNCTIONS.has(parse(file).parts.at(-1) ?? "")) return [];

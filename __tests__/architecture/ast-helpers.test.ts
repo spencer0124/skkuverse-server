@@ -268,7 +268,6 @@ describe("exportedNamesDeep", () => {
   });
 });
 
-/** `<file>: <what>` for each copy of a shared helper outside ast.ts. */
 export function helperCopies(file: string, source: string): string[] {
   if (file === HELPER) return [];
   const copies: Array<[string, RegExp]> = [

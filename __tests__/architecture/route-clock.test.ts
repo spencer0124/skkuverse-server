@@ -33,7 +33,6 @@ const property = (o: ts.ObjectLiteralExpression, key: string): ts.Expression | u
   return p !== undefined && ts.isPropertyAssignment(p) ? p.initializer : undefined;
 };
 
-/** What a provider entry names: `X`, or the `provide`, `useClass`, `useExisting` and `inject` of `{ provide: X, … }`. */
 function providerNames(e: ts.Expression): string[] {
   const x = skipOuter(e);
   if (ts.isIdentifier(x)) return [x.text];
@@ -49,7 +48,6 @@ function providerNames(e: ts.Expression): string[] {
 const providerList = (e: ts.Expression | undefined): string[] =>
   e !== undefined && ts.isArrayLiteralExpression(skipOuter(e)) ? (skipOuter(e) as ts.ArrayLiteralExpression).elements.flatMap(providerNames) : [];
 
-/** The Nest modules of `sources` that reach `Clock`, by class name. */
 export function clockDependentModules(sources: ReadonlyMap<string, string>): Set<string> {
   const injectsClock = new Set<string>();
   const modules = new Map<string, { imports: string[]; providers: string[] }>();
@@ -78,7 +76,6 @@ export function clockDependentModules(sources: ReadonlyMap<string, string>): Set
   return new Set([...modules.keys()].filter(reaches));
 }
 
-/** The expressions a file assigns to `name`: `const name = …` and `name = …`. */
 function assignedTo(sf: ts.SourceFile, name: string): ts.Expression[] {
   const declared = collect(sf, ts.isVariableDeclaration).flatMap((d) =>
     ts.isIdentifier(d.name) && d.name.text === name && d.initializer !== undefined ? [d.initializer] : [],
@@ -91,12 +88,10 @@ function assignedTo(sf: ts.SourceFile, name: string): ts.Expression[] {
 
 interface ListItems {
   items: ts.Expression[];
-  /** Module names an `appModulesUnder(…)` call stands for. */
   modules: string[];
   unresolved: string[];
 }
 
-/** The entries of a list expression, through casts, spreads, same-file variables and `appModulesUnder(…)`. */
 function listItems(sf: ts.SourceFile, expression: ts.Expression, appModuleSource: () => string, seen: ReadonlySet<string> = new Set()): ListItems {
   const e = skipOuter(expression);
   const out: ListItems = { items: [], modules: [], unresolved: [] };
@@ -123,7 +118,6 @@ function listItems(sf: ts.SourceFile, expression: ts.Expression, appModuleSource
 
 const isClockIdentifier = (e: ts.Expression | undefined): boolean => e !== undefined && ts.isIdentifier(skipOuter(e)) && (skipOuter(e) as ts.Identifier).text === "Clock";
 
-/** `{ provide: Clock, … }`, written in place or bound to a same-file variable. */
 function isClockOverride(sf: ts.SourceFile, e: ts.Expression): boolean {
   const x = skipOuter(e);
   if (ts.isObjectLiteralExpression(x)) return isClockIdentifier(property(x, "provide"));
@@ -132,10 +126,6 @@ function isClockOverride(sf: ts.SourceFile, e: ts.Expression): boolean {
 
 const readAppModule = (): string => readSource(APP_MODULE_FILE);
 
-/**
- * `<file>:<line>` for each app a test builds from a Clock-dependent module without overriding Clock, and
- * `<file>:<line> cannot resolve <what>` for a boot whose options or imports the rule cannot read.
- */
 export function unpinnedClockApps(file: string, source: string, clockModules: ReadonlySet<string>, appModuleSource: () => string = readAppModule): string[] {
   const sf = parseSource(file, source);
   return collect(sf, ts.isCallExpression).flatMap((call) => {

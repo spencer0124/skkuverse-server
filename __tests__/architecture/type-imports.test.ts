@@ -27,13 +27,11 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 const RULE = "type-imports";
 const TYPE_SOURCE_ROLES = new Set(["types", "document", "schema", "wire", "service", "module"]);
 
-/** The feature a repo path (a file, or a module path without `.ts`) belongs to; undefined for a shared layer. */
 const featureOf = (target: string): string | undefined => {
   const top = /^src\/([^/.]+)(?:\/|$)/.exec(target)?.[1];
   return top === undefined || isSharedLayer(top) ? undefined : top;
 };
 
-/** `<file> → <target>: <names>` for each type-only binding taken from another feature's non-type file. */
 export function typeImportViolations(file: string, source: string): string[] {
   const own = featureOf(file);
   if (own === undefined || !file.endsWith(".ts")) return [];

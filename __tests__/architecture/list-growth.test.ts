@@ -50,7 +50,6 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const DECISIONS = new Set(["ADR 0010 D9", "ADR 0010 D2"]);
 
-/** The rule files a list's reader may be: the architecture tests, their helpers and eslint.config.js. */
 const ruleSources = (): Map<string, string> =>
   new Map(
     [...filesUnder("__tests__/architecture"), ...filesUnder("__tests__/helpers/architecture"), "eslint.config.js"]

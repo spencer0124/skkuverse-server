@@ -18,7 +18,6 @@ const FAKE_PATH = /^__tests__\/helpers\/fakes\/([a-z0-9-]+)\/([a-z0-9]+(?:-[a-z0
 const PORT_FAKE_PATH = /^__tests__\/helpers\/fakes\/perimeter\/([a-z0-9]+(?:-[a-z0-9]+)*)\.fake\.ts$/;
 const PORTS_FILE = "src/perimeter/perimeter.ports.ts";
 
-/** The src/ files a fake may follow, and their text. */
 export interface SrcTree {
   files: readonly string[];
   read(file: string): string;
@@ -58,7 +57,6 @@ function implementsPublicOf(fake: ts.ClassDeclaration, real: string): boolean {
     });
 }
 
-/** A perimeter port's fake: `perimeter/<port>.fake.ts` follows the class `<Port>` of the ports file. */
 function portFakeViolations(file: string, source: string, src: SrcTree, port: string): string[] {
   const className = pascal(port);
   if (!src.files.includes(PORTS_FILE) || !exportedClass(PORTS_FILE, src.read(PORTS_FILE), className)) {
@@ -69,7 +67,6 @@ function portFakeViolations(file: string, source: string, src: SrcTree, port: st
   return implementsPublicOf(fake, className) ? [] : [`${file}: Fake${className} does not implement PublicOf<${className}>`];
 }
 
-/** `<fake file>: <reason>` for the first way the fake breaks the rule, or nothing. */
 export function fakeShapeViolations(file: string, source: string, src: SrcTree): string[] {
   if (file === PUBLIC_OF) return [];
   const port = file.match(PORT_FAKE_PATH)?.[1];
@@ -191,7 +188,6 @@ describe("fake shape rule applies as specified", () => {
   });
 });
 
-// WHY: a perimeter port is a class of the ports file, not a role file, so its fake is named by the port alone.
 describe("fake shape rule applies to perimeter port fakes", () => {
   const PORTS = "src/perimeter/perimeter.ports.ts";
   const PORTS_SOURCE = "export abstract class OriginTrust {}\nexport abstract class OutboundPolicy {}";

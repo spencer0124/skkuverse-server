@@ -67,7 +67,6 @@ function block(name: string): Linter.Config {
   return found;
 }
 
-/** The messages a block's rules report on `source`, linted as `file` under that block alone. */
 function lint(name: string, file: string, source: string): Linter.LintMessage[] {
   const { plugins, rules } = block(name);
   return new Linter({ configType: "flat" }).verify(
@@ -508,7 +507,6 @@ describe("firebase/no-credential", () => {
     expect(counts).toEqual(sources.map(() => 1));
   });
 
-  // WHY: the local-development authenticator verifies on a Firebase app of its own (ADR 0023, D2), named by a literal.
   it("passes a named app's init with a project id alone, and the auth of that app", () => {
     // Arrange
     const sources = [
@@ -604,7 +602,6 @@ describe("firebase/no-credential", () => {
   });
 });
 
-/** Each block's name, files and ignores, from eslint.config.js loaded afresh while `src/` holds a `private/` or not. */
 function blockGlobsWithPrivateFolder(present: boolean): unknown[] {
   const src = path.join(ROOT, "src");
   const realReaddir = fs.readdirSync;
@@ -625,11 +622,7 @@ function blockGlobsWithPrivateFolder(present: boolean): unknown[] {
   }
 }
 
-// WHY: the overlay is copied to src/private/ only by a build or the composed gate (ADR 0023, D4). The architecture
-// tests never see it (git ls-files), so the config must not take it for a module either: the clock rule would
-// refuse its Date.now(), and specs/fixed-clock would name a __tests__/nest/private/ that no scope owns.
 describe("boundaries/perimeter-overlay", () => {
-  // The whole config, so a later block that drops a rule for these files shows too.
   const ruleIdsFor = (source: string): (string | null)[] =>
     new Linter({ configType: "flat", cwd: ROOT }).verify(source, config, path.join(ROOT, "src/private/x.ts")).map((m) => m.ruleId);
 
@@ -703,9 +696,6 @@ describe("boundaries/perimeter-overlay", () => {
   });
 });
 
-// WHY: src/private/ is no module scope, so specs/fixed-clock does not reach the overlay's specs on its own. They may
-// import a feature module, so a policy case that drives a public feature route end to end sits beside the policy
-// it asserts; the overlay's sources keep the feature ban (boundaries/perimeter-overlay).
 describe("specs/perimeter-overlay", () => {
   const ruleIdsAt = (file: string, source: string): (string | null)[] =>
     new Linter({ configType: "flat", cwd: ROOT }).verify(source, config, path.join(ROOT, file)).map((m) => m.ruleId);
@@ -738,8 +728,6 @@ describe("specs/perimeter-overlay", () => {
   });
 });
 
-// WHY: a limiter, a token verification or a constant-time comparison is a perimeter decision (ADR 0023, D8), made
-// only behind a port, so it leaves for the overlay with the rest.
 describe("perimeter/calls", () => {
   const file = "src/http/x.middleware.ts";
 
@@ -781,11 +769,6 @@ describe("perimeter/calls", () => {
   });
 });
 
-/**
- * boundaries/module-loads has one exception in src/ (ADR 0023, D4): the perimeter overlay's entry is loaded by
- * path, so no static import names it. The exception is one `require` of `OVERLAY_ENTRY`, a path built from the
- * loader's own folder, behind the one inline disable of the rule; a second load by path fails here.
- */
 describe("the one require in src/", () => {
   const LOADER = "src/perimeter/perimeter-overlay.rules.ts";
 

@@ -20,7 +20,6 @@ const COMMITTED_SHEET = path.join(__dirname, "../../scripts/data/eskara-2026-pla
 
 let workDir: string;
 
-/** Runs the importer with no MONGO_URL, from a folder with no `.env` for dotenv to load. */
 function runImport(args: string[], nodeEnv: string): { status: number | null; stderr: string } {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("MONGO_")));
   const child = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: workDir, encoding: "utf8", env: { ...env, NODE_ENV: nodeEnv }, timeout: 30_000 });

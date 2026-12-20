@@ -44,7 +44,6 @@ const QUIRK_CELL = /^`[a-z][a-z0-9-]*`(?:,\s*`[a-z][a-z0-9-]*`)*$/;
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)];
 
-/** The brand names a source declares: `X` of each `Brand<…, "X">`. */
 export function brandNames(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const names: string[] = [];
@@ -66,7 +65,6 @@ function objectProperty(object: ts.ObjectLiteralExpression | undefined, name: st
   return found && ts.isPropertyAssignment(found) && ts.isObjectLiteralExpression(found.initializer) ? found.initializer : undefined;
 }
 
-/** The values of `config.<module>.collections`; `process.env.X || "name"` gives its default. A value that is neither throws. */
 export function configCollections(source: string, module: string): string[] {
   const sf = ts.createSourceFile(CONFIG_FILE, source, ts.ScriptTarget.Latest, true);
   const config = sf.statements
@@ -123,7 +121,6 @@ export interface GlossaryInput {
   config: readonly Linter.Config[];
 }
 
-/** `<module>: <gap>` for each malformed Quirk tag cell, and each brand, collection, route or Not name the doc and the code disagree on. */
 export function glossaryViolations(input: GlossaryInput): string[] {
   const { module } = input;
   const doc = parseDoc(input.doc ?? "");
@@ -157,7 +154,6 @@ export function glossaryViolations(input: GlossaryInput): string[] {
 
 const TERM_WITH_NAME = /^(.+?)\s*\(`([A-Za-z_$][\w$]*)`\)$/;
 
-/** The lower-case words of a term or a code name: `layer set`, `ScrollCards` → scroll, cards; `skkuId` → skku, id. */
 export function wordsOf(text: string): string[] {
   return text
     .replace(/`/g, "")
@@ -168,7 +164,6 @@ export function wordsOf(text: string): string[] {
     .map((word) => word.toLowerCase());
 }
 
-/** A Term cell `term (`Name`)` whose name lacks a word of its term, as `term (Name)`; other cells pass. */
 export function termNameMismatch(cell: string): string | null {
   const match = TERM_WITH_NAME.exec(cell.trim());
   if (!match) return null;
@@ -178,7 +173,6 @@ export function termNameMismatch(cell: string): string | null {
   return isSaid ? null : `${term.trim()} (${name})`;
 }
 
-/** A `### <module>` heading in naming.md is a module glossary left behind. */
 export function namingGlossaryViolations(naming: string, modules: readonly string[]): string[] {
   return parseDoc(naming)
     .headings.filter((h) => h.level === 3 && modules.includes(h.text.replace(/`/g, "").trim().toLowerCase()))

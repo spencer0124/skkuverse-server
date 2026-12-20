@@ -49,24 +49,18 @@ const isJestCall = (call: ts.CallExpression, names: ReadonlySet<string>): boolea
   call.expression.expression.text === "jest" &&
   names.has(call.expression.name.text);
 
-/** The class a `new` builds, by its name: `new MapRepository()` or `new db.MapRepository()`. */
 const constructedName = (node: ts.NewExpression): string | undefined => {
   const callee = skipOuter(node.expression);
   if (ts.isIdentifier(callee)) return callee.text;
   return ts.isPropertyAccessExpression(callee) ? callee.name.text : undefined;
 };
 
-/** `axios`, or `axios.default`, through any name the axios import is bound to. */
 const isAxios = (node: ts.Expression, axiosNames: ReadonlySet<string>): boolean => {
   const e = skipOuter(node);
   if (ts.isIdentifier(e)) return axiosNames.has(e.text);
   return ts.isPropertyAccessExpression(e) && e.name.text === "default" && ts.isIdentifier(e.expression) && axiosNames.has(e.expression.text);
 };
 
-/**
- * `<file>: jest.mock(<seam>)`, `<file>: jest.spyOn(<Class>.prototype)`, `<file>: jest.spyOn(axios)` and
- * `<file>: new <Class>` for each double, or real repository or client, a non-boundary spec holds.
- */
 export function specMockViolations(file: string, source: string): string[] {
   if (BOUNDARY_SPEC.test(file) || SEAM_OWNERS.has(file)) return [];
   const sf = parseSource(file, source);

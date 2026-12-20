@@ -17,7 +17,6 @@ const isInternalRoute = (handler: ts.MethodDeclaration): boolean =>
 
 const isDeclaredScope = (scope: ts.Expression | undefined): boolean => scope !== undefined && ts.isStringLiteral(scope) && SCOPES.has(scope.text);
 
-/** `<file>: <METHOD> /<path>` for each internal handler without `@InternalRoute(<declared scope>)`. */
 export function unscopedInternalHandlers(file: string, source: string): string[] {
   return routeHandlersIn(file, source)
     .filter(({ path }) => path === "internal" || path.startsWith("internal/"))

@@ -37,7 +37,6 @@ const without = (record: Json, key: string): Json => Object.fromEntries(Object.e
 const BOOKKEEPING = ["_id", "contentHash", "source", "changeId", "origin", "rollbackOf", "publishedAt"];
 const read = ({ subject, term, version, facts }: Json): Json => ({ subject, term, version, facts });
 
-/** The campus second semester with `edit` applied to a copy. */
 const campusWith = (edit: (doc: Json) => void): Json => {
   const doc = copy(CAMPUS);
   edit(doc);

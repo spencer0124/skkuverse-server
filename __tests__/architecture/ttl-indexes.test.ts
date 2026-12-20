@@ -14,7 +14,6 @@ const TTL_REPOSITORIES: Readonly<Record<string, readonly string[]>> = {
   "src/subway/history/subway-history.repository.ts": ["subway_events", "subway_predictions"],
 };
 
-/** The files whose text names `expireAfterSeconds` and are not in `allowed`. */
 export function unlistedTtlFiles(files: ReadonlyArray<readonly [string, string]>, allowed: readonly string[]): string[] {
   return files.filter(([file, text]) => text.includes("expireAfterSeconds") && !allowed.includes(file)).map(([file]) => file);
 }

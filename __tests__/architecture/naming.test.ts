@@ -45,9 +45,7 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const inInfra = (dir: string) => dir === "src/infra" || dir.startsWith("src/infra/");
 const inShared = (dir: string) => dir === "src/shared" || dir.startsWith("src/shared/");
-// WHY: a perimeter implementation is named by the port it implements (docs/decisions/0023-perimeter-ports.md).
 const inPerimeterImplementations = (dir: string) => dir === "src/perimeter/local-dev";
-// WHY: the role exists for one file, the perimeter port declarations (docs/decisions/0023-perimeter-ports.md).
 const PORTS_FILE = "src/perimeter/perimeter.ports.ts";
 
 export function suffixViolation(file: string): boolean {
@@ -78,7 +76,6 @@ function exportedClasses(source: string): string[] {
     .map((b) => b.local ?? b.exported);
 }
 
-/** `<file>: <class>` for each exported class whose name does not match its file. */
 export function classNameViolations(file: string, source: string): string[] {
   if (EXEMPT.has(file) || file.endsWith(".spec.ts")) return [];
   const { parts } = parse(file);
@@ -93,7 +90,6 @@ export function classNameViolations(file: string, source: string): string[] {
     .map((name) => `${file}: ${name}`);
 }
 
-/** Exported interfaces and type aliases, and the names in a type-only `export { … }`, re-exports included. */
 function exportedTypes(source: string): string[] {
   return exportsOf(parseSource("x.ts", source))
     .bindings.filter((b) => b.isType)
@@ -102,7 +98,6 @@ function exportedTypes(source: string): string[] {
 
 const TYPE_ROLES = new Set(["types", "document", "schema", "wire", "ports"]);
 
-/** `<file>: <type>` for each type a role file other than `.types`, `.document`, `.schema` or `.wire` exports. */
 export function exportedTypeViolations(file: string, source: string): string[] {
   if (EXEMPT.has(file) || file.endsWith(".spec.ts")) return [];
   const { parts } = parse(file);
@@ -110,7 +105,6 @@ export function exportedTypeViolations(file: string, source: string): string[] {
   return exportedTypes(source).map((name) => `${file}: ${name}`);
 }
 
-/** Value names a file exports: classes, functions, variables, enums, and the non-type names of `export { … }`. */
 function exportedValues(source: string): string[] {
   return exportsOf(parseSource("x.ts", source))
     .bindings.filter((b) => !b.isType)
@@ -119,7 +113,6 @@ function exportedValues(source: string): string[] {
 
 const NAMED_EXPORT_ROLES = new Set([...CLASS_ROLES, "decorator", "bootstrap"]);
 
-/** `<file>` when a class-role, decorator or bootstrap file exports values but none named after the file. */
 export function mainExportViolations(file: string, source: string): string[] {
   if (EXEMPT.has(file) || file.endsWith(".spec.ts")) return [];
   const { parts } = parse(file);
@@ -131,7 +124,6 @@ export function mainExportViolations(file: string, source: string): string[] {
   return [file];
 }
 
-/** `<file>: <name>` for each runtime statement in a `.types` or `.document` file. */
 export function typeFileViolations(file: string, source: string): string[] {
   const { parts } = parse(file);
   if (parts.length !== 2 || !["types", "document"].includes(parts[1]!)) return [];
@@ -156,7 +148,6 @@ export function typeFileViolations(file: string, source: string): string[] {
   });
 }
 
-/** Each type alias declared as `Brand<…>` in the given `.types` sources, mapped to the folder that declares it. */
 export function declaredBrands(sources: ReadonlyArray<{ file: string; source: string }>): Map<string, string> {
   const folders = new Map<string, string>();
   for (const { file, source } of sources) {
@@ -175,7 +166,6 @@ export function declaredBrands(sources: ReadonlyArray<{ file: string; source: st
   return folders;
 }
 
-/** The first brand a type names, alone or inside a union, an array, an object or a type argument. */
 function brandIn(type: ts.Node, brands: ReadonlyMap<string, string>): string | undefined {
   if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && brands.has(type.typeName.text)) {
     return type.typeName.text;
@@ -183,7 +173,6 @@ function brandIn(type: ts.Node, brands: ReadonlyMap<string, string>): string | u
   return ts.forEachChild(type, (child) => brandIn(child, brands));
 }
 
-/** The name of the top-level `function` declaration that holds `node`, if one does. */
 function enclosingFunctionName(node: ts.Node): string | undefined {
   let top = node;
   while (!ts.isSourceFile(top.parent)) top = top.parent;
@@ -199,10 +188,6 @@ const calleeName = (call: ts.CallExpression): string | undefined =>
 
 const isRulesSource = (file: string) => !file.endsWith(".spec.ts") && parse(file).parts[1] === "rules";
 
-/**
- * `<file>: as <Brand>`, `is <Brand>`, `z.custom<Brand>` or `.brand<` for each place a non-spec source
- * mints a brand outside its minter (`to<Brand>` may cast, `is<Brand>` may narrow), `#n` on repeats.
- */
 export function brandCastViolations(file: string, source: string, brands: ReadonlyMap<string, string>): string[] {
   if (file.endsWith(".spec.ts")) return [];
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
@@ -227,10 +212,6 @@ export function brandCastViolations(file: string, source: string, brands: Readon
   return numberedKeys(file, labels);
 }
 
-/**
- * `<Brand>: 0 minters`, or `<Brand>: <n> minters (<file>#<function>, …)`, unless the `.rules` file of
- * the folder that declares the brand holds exactly one top-level function `is<Brand>` or `to<Brand>`.
- */
 export function brandMinterViolations(
   brands: ReadonlyMap<string, string>,
   rulesSources: ReadonlyArray<{ file: string; source: string }>,
@@ -287,7 +268,6 @@ describe("naming rules apply as specified", () => {
     expect(suffixViolation(file)).toBe(true);
   });
 
-  // WHY: a perimeter implementation is named by the port it implements, as an infra file is by its resource.
   it.each([
     ["src/perimeter/local-dev/request-authenticator.ts", false],
     ["src/perimeter/local-dev/perimeter-classes.spec.ts", false],
@@ -563,7 +543,6 @@ describe("src/ file and class names", () => {
     const brands = declaredBrands(sourcesEndingIn(".types.ts"));
 
     // Assert
-    // A rename of Brand would empty the map and pass both brand rules vacuously.
     expect(brands.size).toBeGreaterThan(0);
     expectAllowlisted(
       "brand-casts",

@@ -1,17 +1,3 @@
-/**
- * A reasoned exemption: `__tests__/architecture/exemptions/<rule>.json`, an
- * object from a file to why the rule does not apply to it. An allowlist
- * (ratchet.ts) records debt and only shrinks, and no module scope carries
- * one (scope-entries.test.ts). An exemption is a decision that holds under
- * a strict rule, so it lives apart from the allowlists and every entry
- * states its reason, which review reads.
- *
- * The harness fails on a violation that is not exempt, on an exempt file that
- * no longer violates (delete the entry), on a key written twice (JSON.parse
- * would keep the last one silently), and on a reason that is not one: see
- * `reasonProblem`. `size-caps.json` maps a file to `{ max, reason }` instead
- * (`readSizeCapExemptions`).
- */
 import fs from "fs";
 import path from "path";
 import ts from "typescript";
@@ -21,18 +7,14 @@ export const EXEMPTIONS_DIR = path.join(ROOT, "__tests__/architecture/exemptions
 export const DECISIONS_DIR = path.join(ROOT, "docs/decisions");
 export const MIN_REASON_LENGTH = 40;
 export const MIN_REASON_WORDS = 6;
-/** No one word may fill more of a reason than this share of its words: `x x x x x x` is no reason. */
 export const MAX_WORD_SHARE = 0.25;
 
-/** `ADR 0010 D9`, `ADR 0010, D1`: a decision a reason cites. */
 export const DECISION_CITATION = /\bADR (\d{4}),? (D\d+)\b/g;
 
-/** Something a reader can open: a backticked name, a file, a `src/` or `docs/` path, or a decision. */
 const EVIDENCE = /`[^`]+`|\b[\w.-]+\.(?:ts|js|json|md)\b|\bsrc\/|\bdocs\/|\bADR \d{4},? D\d+\b/;
 
 const words = (text: string): string[] => text.toLowerCase().match(/[a-z]{3,}/g) ?? [];
 
-/** The `### D<n>.` headings of `docs/decisions/<number>-*.md`, as `ADR <number> D<n>`. */
 export function decisionHeadings(dir: string = DECISIONS_DIR): Set<string> {
   const out = new Set<string>();
   if (!fs.existsSync(dir)) return out;
@@ -44,11 +26,9 @@ export function decisionHeadings(dir: string = DECISIONS_DIR): Set<string> {
   return out;
 }
 
-/** The decisions a reason cites, as `ADR <number> D<n>`. */
 export const citedDecisions = (reason: string): string[] =>
   [...reason.matchAll(DECISION_CITATION)].map((m) => `ADR ${m[1]} ${m[2]}`);
 
-/** Why a reason is not one, or undefined: too short, filler, no evidence named, or a decision that does not exist. */
 export function reasonProblem(reason: unknown, decisions: ReadonlySet<string>): string | undefined {
   if (typeof reason !== "string") return "is not a string";
   const text = reason.trim();
@@ -66,7 +46,6 @@ export function reasonProblem(reason: unknown, decisions: ReadonlySet<string>): 
   return undefined;
 }
 
-/** The object a JSON exemption file holds, its keys in order; throws on a key written twice, unsorted keys or a non-object. */
 export function readJsonObject(file: string): Array<[string, unknown]> {
   const where = path.relative(ROOT, file);
   const text = fs.readFileSync(file, "utf8");
@@ -80,7 +59,6 @@ export function readJsonObject(file: string): Array<[string, unknown]> {
   return keys.map((k) => [k, parsed[k]]);
 }
 
-/** A missing file is no exemption. Keys must be sorted and written once; each value must be a reason (`reasonProblem`), each its own. */
 export function readExemptions(
   rule: string,
   dir: string = EXEMPTIONS_DIR,
@@ -109,7 +87,6 @@ export interface SizeCapExemption {
 
 export const SIZE_CAPS = "size-caps";
 
-/** `exemptions/size-caps.json`: a file → the `max-lines` it may reach and why, its reasons read as readExemptions reads them. */
 export function readSizeCapExemptions(
   dir: string = EXEMPTIONS_DIR,
   decisions: ReadonlySet<string> = decisionHeadings(),
@@ -131,7 +108,6 @@ export function readSizeCapExemptions(
   return out;
 }
 
-/** Throws unless `violations` (paths) are exactly the rule's exempt paths. */
 export function expectExempted(rule: string, violations: readonly string[], dir: string = EXEMPTIONS_DIR): void {
   const exempt = readExemptions(rule, dir);
   const found = new Set(violations);

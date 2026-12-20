@@ -23,7 +23,6 @@ function headingOf(rest: string): string {
   return rest.replace(TRAILING_RULE, "").trim();
 }
 
-/** Dividers on `//` lines, as [line, heading]. */
 function lineDividers(source: string): Array<[number, string]> {
   return source.split("\n").flatMap((line, i): Array<[number, string]> => {
     const match = DIVIDER.exec(line);
@@ -31,7 +30,6 @@ function lineDividers(source: string): Array<[number, string]> {
   });
 }
 
-/** Dividers inside multi-line block comments, as [line, heading]. */
 function blockDividers(file: string, source: string): Array<[number, string]> {
   return commentsOf(file, source)
     .filter((c) => c.kind === "block" && c.endLine > c.line)
@@ -45,7 +43,6 @@ function blockDividers(file: string, source: string): Array<[number, string]> {
     );
 }
 
-/** `<file>: <heading>` for each divider, `#n` on a repeated heading. */
 export function sectionCommentViolations(file: string, source: string): string[] {
   if (isGeneratedSource(file)) return [];
   const dividers = [...lineDividers(source), ...blockDividers(file, source)].sort((a, b) => a[0] - b[0]);

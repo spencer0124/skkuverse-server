@@ -1,9 +1,3 @@
-/**
- * Routes as Nest declares them: `@Controller(prefix)` on a class and
- * `@Get(path)` (or another HTTP method decorator) on its methods, read from the
- * source. Shared by the rate-limit coverage, route-order, scope-entries and
- * wire-routes rules.
- */
 import ts from "typescript";
 
 const HTTP_METHODS = new Set(["Get", "Post", "Put", "Delete", "Patch", "All", "Options", "Head"]);
@@ -33,7 +27,6 @@ function decoratorCall(d: ts.Decorator): { name: string; args: readonly ts.Expre
   return undefined;
 }
 
-/** A string literal, or a `{ path: "..." }` object; `undefined` means "not statically known". */
 export function pathArg(arg: ts.Expression | undefined): string | undefined {
   if (arg === undefined) return "";
   if (ts.isStringLiteralLike(arg)) return arg.text;
@@ -48,7 +41,6 @@ export function pathArg(arg: ts.Expression | undefined): string | undefined {
   return undefined;
 }
 
-/** Routes declared in one file, each with its handler method. A path that is not a literal throws: the rule cannot check it. */
 export function routeHandlersIn(file: string, source: string): RouteHandler[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
   const routes: RouteHandler[] = [];
@@ -78,7 +70,6 @@ export function routeHandlersIn(file: string, source: string): RouteHandler[] {
   return routes;
 }
 
-/** Routes declared in one file. A path that is not a literal throws: the rule cannot check it. */
 export function routesIn(file: string, source: string): Route[] {
   return routeHandlersIn(file, source).map(({ controller, method, path }) => ({ controller, method, path }));
 }

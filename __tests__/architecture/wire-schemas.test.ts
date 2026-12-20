@@ -36,7 +36,6 @@ const INSTANT_KEY = /[a-z0-9]At$/;
 type WireExports = Record<string, unknown>;
 type Json = unknown;
 
-/** `<file>: .<method>` or `<file>: z.<call>` for each banned call, `#n` on repeats. */
 export function bannedCallViolations(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
   const labels: string[] = [];
@@ -62,7 +61,6 @@ const isZodInput = (type: ts.TypeNode) =>
   type.typeName.left.text === "z" &&
   type.typeName.right.text === "input";
 
-/** `type <name>` for each exported type that is not a `z.input<…>` alias exported in place. */
 function exportedTypesNotZodInput(file: string, source: string): string[] {
   return exportsOf(parseSource(file, source))
     .bindings.filter((b) => b.isType)
@@ -75,7 +73,6 @@ function exportedTypesNotZodInput(file: string, source: string): string[] {
 
 const isZodSchema = (value: unknown): value is z.ZodType => value instanceof z.ZodType;
 
-/** `<file>: <name> is not a zod schema` and `<file>: type <name> is not a z.input alias`. */
 export function exportViolations(file: string, source: string, exported: WireExports): string[] {
   const values = Object.keys(exported)
     .filter((name) => name !== "__esModule" && !isZodSchema(exported[name]))
@@ -98,7 +95,6 @@ function exportJson(schema: z.ZodType, io: "input" | "output"): { json: Json } |
   }
 }
 
-/** `<file>#<name>: <mode> mode throws (<message>)` for each schema export that does not export. */
 export function exportFailures(file: string, exported: WireExports): string[] {
   return schemasOf(exported).flatMap(([name, schema]) =>
     (["input", "output"] as const).flatMap((io) => {
@@ -108,7 +104,6 @@ export function exportFailures(file: string, exported: WireExports): string[] {
   );
 }
 
-/** Every object node of a JSON value, with its JSON pointer. */
 function objectNodes(json: Json, pointer = "#"): Array<[string, Record<string, Json>]> {
   if (Array.isArray(json)) return json.flatMap((item, i) => objectNodes(item, `${pointer}/${i}`));
   if (typeof json !== "object" || json === null) return [];
@@ -119,7 +114,6 @@ function objectNodes(json: Json, pointer = "#"): Array<[string, Record<string, J
   ];
 }
 
-/** The input-mode JSON Schema of each schema export that exports; `exportFailures` reports the rest. */
 function inputJsonOf(exported: WireExports): Array<[string, Json]> {
   return schemasOf(exported).flatMap(([name, schema]) => {
     const result = exportJson(schema, "input");
@@ -127,7 +121,6 @@ function inputJsonOf(exported: WireExports): Array<[string, Json]> {
   });
 }
 
-/** `<file>#<name>: additionalProperties false at <pointer>` for each closed object in the input-mode export. */
 export function closedObjectViolations(file: string, exported: WireExports): string[] {
   return inputJsonOf(exported).flatMap(([name, json]) =>
     objectNodes(json)
@@ -147,7 +140,6 @@ function isDateTime(node: Json): boolean {
   return schema.type === "string" && schema.format === "date-time";
 }
 
-/** An object schema, nullable or not: a structured date, which the timestamp rule leaves alone. */
 function isObjectNode(node: Json): boolean {
   if (typeof node !== "object" || node === null) return false;
   const schema = node as Record<string, Json>;
@@ -159,7 +151,6 @@ function isObjectNode(node: Json): boolean {
   return schema.type === "object";
 }
 
-/** `<file>#<name>: <pointer> is not z.iso.datetime()` for each `<event>At` property that is not a date-time string. */
 export function timestampViolations(file: string, exported: WireExports): string[] {
   return inputJsonOf(exported).flatMap(([name, json]) =>
     objectNodes(json).flatMap(([pointer, node]) => {
@@ -172,7 +163,6 @@ export function timestampViolations(file: string, exported: WireExports): string
   );
 }
 
-/** Runs a synthetic wire source as CommonJS, with zod as its only import. */
 function loadSource(source: string): WireExports {
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

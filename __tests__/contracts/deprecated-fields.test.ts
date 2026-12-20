@@ -44,7 +44,6 @@ describe("realtimeGroup stationEtas[].eta", () => {
   });
 });
 
-// WHY: the whole realtime route is frozen for GET /bus/live/:groupId (ADR 0019, D11).
 describe("realtimeGroup", () => {
   it("is deprecated, pointing at the live route, in the draft-07 export and the committed artifact", () => {
     // Act

@@ -23,10 +23,6 @@ import { readSource, sourceFiles } from "../helpers/architecture/tree";
 
 const CLASS_ROLE = /\.(?:service|repository|client)\.ts$/;
 
-/**
- * The lib's mapped types a reader names a class through. Without a lib, `Pick<Class, "m">` (or `Omit`, `Partial`,
- * `Readonly`, `Required`) resolves to nothing, so a call through it would reach no declaration.
- */
 const LIB_STUB = [
   "type Pick<T, K extends keyof T> = { [P in K]: T[P] };",
   "type Exclude<T, U> = T extends U ? never : T;",
@@ -36,7 +32,6 @@ const LIB_STUB = [
   "type Required<T> = { [P in keyof T]-?: T[P] };",
 ].join("\n");
 
-/** A type-checked program over in-memory sources: relative imports resolve among them, packages stay unresolved. */
 function programOf(sources: ReadonlyMap<string, string>): ts.Program {
   const options: ts.CompilerOptions = { noLib: true, types: [], experimentalDecorators: true, module: ts.ModuleKind.CommonJS, moduleResolution: ts.ModuleResolutionKind.Node10 };
   const files = new Map([...sources].map(([file, source]) => [path.posix.join("/", file), source]));
@@ -63,11 +58,9 @@ const repoPath = (sf: ts.SourceFile): string => sf.fileName.replace(/^\//, "");
 
 type Member = ts.MethodDeclaration | ts.GetAccessorDeclaration;
 
-/** A method or a getter, both reached as `<expression>.<name>`. */
 const isMethodOrGetter = (m: ts.ClassElement): m is Member =>
   (ts.isMethodDeclaration(m) || ts.isGetAccessor(m)) && ts.isIdentifier(m.name);
 
-/** `Class.method` for each public method of the classes a source declares. */
 export function publicMethods(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   return sf.statements.filter(ts.isClassDeclaration).flatMap((cls) =>
@@ -78,11 +71,6 @@ export function publicMethods(file: string, source: string): string[] {
   );
 }
 
-/**
- * `<file>: Class.method` for each public method no other non-spec source reaches. A reach is a property access the
- * type checker resolves to that method (`this.service.list()`, `this.service.load` by reference), so another class's
- * method of the same name does not count.
- */
 export function uncalledMethods(sources: ReadonlyMap<string, string>, scopes: readonly string[]): string[] {
   const program = programOf(sources);
   const checker = program.getTypeChecker();

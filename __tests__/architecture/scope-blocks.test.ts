@@ -34,27 +34,22 @@ const config: Linter.Config[] = require("../../eslint.config.js");
 const PURE_TAILS = [".rules.ts", ".mapper.ts", ".query.ts"];
 const MONGO_OWNERS = ["src/infra/db.ts", "src/infra/mongo.ts"];
 const FEATURE_DEPTHS = 5;
-// The boundary blocks over one shared layer, each by the folder it holds to.
 const LAYER_BY_BLOCK: Readonly<Record<string, string>> = {
   "boundaries/shared": "shared",
   "boundaries/infra": "infra",
   "boundaries/http": "http",
   "boundaries/perimeter-layer": "perimeter",
 };
-// The boundary blocks over named folders, each by the folders it holds to: the perimeter's implementation sets,
-// and the folder a build copies the private overlay to, which is no module scope (ADR 0023, D4).
 const FOLDERS_BY_BLOCK: Readonly<Record<string, readonly string[]>> = {
   "boundaries/perimeter-implementations": ["perimeter/local-dev"],
   "boundaries/perimeter-overlay": ["private"],
 };
 const ROLE_GLOB = /^(?:src\/)?\*\*\/\*\.(?:([a-z]+)|\{([a-z,]+)\})\.ts$/;
 
-/** `src/<m>/**\/*<tail>` per scope folder, and each root file that ends in `<tail>`. */
 export function scopeGlobs(scopes: readonly string[], tail: string): string[] {
   return scopes.flatMap((scope) => (scope.endsWith("/") ? [`${scope}**/*${tail}`] : scope.endsWith(tail) ? [scope] : []));
 }
 
-/** The specs of each scope, and a top-level module's `__tests__/nest/<m>/` tests. */
 function scopeSpecGlobs(scopes: readonly string[]): string[] {
   return scopes.flatMap((scope) => {
     if (!scope.endsWith("/")) return [scope.replace(/\.ts$/, ".spec.ts")];
@@ -62,7 +57,6 @@ function scopeSpecGlobs(scopes: readonly string[]): string[] {
   });
 }
 
-/** The globs a block must list, or undefined for a block this rule does not read. */
 export function requiredGlobs(name: string, scopes: readonly string[]): string[] | undefined {
   const role = /^size\/([a-z]+)$/.exec(name)?.[1];
   if (role !== undefined) return scopeGlobs(scopes, `.${role}.ts`);
@@ -74,11 +68,9 @@ export function requiredGlobs(name: string, scopes: readonly string[]): string[]
   if (layer !== undefined) return [`src/${layer}/**/*.ts`];
   const folders = FOLDERS_BY_BLOCK[name];
   if (folders !== undefined) return folders.map((folder) => `src/${folder}/**/*.ts`);
-  // The migrated/syntax blocks split the scopes between a pair (with and without the clock ban); the pair is read below.
   return name.startsWith("boundaries/") || name.startsWith("migrated/") ? [] : undefined;
 }
 
-/** `<block>: <problem>` for each scope block whose files miss a scope or whose ignores free a file they should not. */
 export function scopeBlockProblems(blocks: readonly Linter.Config[], scopes: readonly string[], vendored: ReadonlySet<string>): string[] {
   const named = blocks.filter((b): b is Linter.Config & { name: string } => typeof b.name === "string");
   const filesOf = (b: Linter.Config): string[] => (b.files ?? []).map(String);
@@ -118,7 +110,6 @@ export function scopeBlockProblems(blocks: readonly Linter.Config[], scopes: rea
   return problems;
 }
 
-/** Files under a feature deeper than the feature boundary blocks reach. */
 export function tooDeep(srcFiles: readonly string[]): string[] {
   return srcFiles.filter((f) => f.endsWith(".ts") && f.split("/").length - 2 > FEATURE_DEPTHS && !SHARED_LAYERS.includes(f.split("/")[1] ?? ""));
 }
@@ -167,7 +158,6 @@ describe("scope block rule applies as specified", () => {
     expect(problems.length).toBeGreaterThan(0);
   });
 
-  // WHY: src/http/ reaches the perimeter through its ports alone (ADR 0023, D8), a layer rule like src/infra/'s.
   it("reads a boundary over src/http/ as it reads the ones over src/shared/ and src/infra/", () => {
     // Arrange
     const whole = [...covering(), block("boundaries/http", ["src/http/**/*.ts"])];
@@ -179,7 +169,6 @@ describe("scope block rule applies as specified", () => {
     expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
   });
 
-  // WHY: src/perimeter/ imports no feature (ADR 0023, D8), a layer rule like src/shared/'s.
   it("reads a boundary over src/perimeter/ as it reads the ones over src/shared/ and src/infra/", () => {
     // Arrange
     const whole = [...covering(), block("boundaries/perimeter-layer", ["src/perimeter/**/*.ts"])];
@@ -191,7 +180,6 @@ describe("scope block rule applies as specified", () => {
     expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
   });
 
-  // WHY: the LocalDev set fits the overlay's deps (ADR 0023, D4), so the rule holds its folder whole.
   it("reads the boundary over the perimeter's LocalDev folder as a boundary over it, whole", () => {
     // Arrange
     const localDev = ["src/perimeter/local-dev/**/*.ts"];

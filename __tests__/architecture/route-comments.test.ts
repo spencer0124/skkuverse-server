@@ -9,7 +9,6 @@ import { readSource, sourceFiles } from "../helpers/architecture/tree";
 
 const ROUTE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/\S*)/;
 
-/** `<file>: <METHOD> <path>` for each comment line that opens with a route, `#n` on a repeat. */
 export function routeCommentViolations(file: string, source: string): string[] {
   const routes = commentsOf(file, source).flatMap((comment) =>
     commentLines(comment).flatMap((line) => {

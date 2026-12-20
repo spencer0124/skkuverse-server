@@ -18,7 +18,6 @@ export function isFixture(file: string): boolean {
   return FIXTURE.test(file);
 }
 
-/** `<file>: <reason>` when the fixture does not state its origin, or nothing. */
 export function provenanceViolations(file: string, text: string): string[] {
   let json: unknown;
   try {

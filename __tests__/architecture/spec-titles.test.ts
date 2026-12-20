@@ -46,10 +46,6 @@ function memberNames(cls: ts.ClassDeclaration): Set<string> {
   );
 }
 
-/**
- * What a source file exports by name (an `export *` of a file among `files` followed through `read`),
- * and the members of each exported class.
- */
 export function exportsOfSource(
   file: string,
   source: string,
@@ -65,7 +61,6 @@ export function exportsOfSource(
   return { names, membersByClass };
 }
 
-/** The titles of the top-level `describe("…")` calls whose title is a string literal. */
 export function topLevelDescribeTitles(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   return sf.statements.flatMap((s) => {
@@ -76,7 +71,6 @@ export function topLevelDescribeTitles(file: string, source: string): string[] {
   });
 }
 
-/** Whether a title names nothing code-shaped, or opens with a name the sibling exports. */
 export function isTitleOfExport(title: string, exported: Exports): boolean {
   const leading = LEADING_NAME.exec(title)?.[0] ?? "";
   if (!ONE_IDENTIFIER.test(title.trim()) && !CODE_SHAPED.some((shape) => shape.test(leading))) return true;
@@ -88,7 +82,6 @@ export function isTitleOfExport(title: string, exported: Exports): boolean {
 
 const isCodeShapedName = (name: string): boolean => ONE_IDENTIFIER.test(name) && CODE_SHAPED.some((shape) => shape.test(name));
 
-/** The single expression a function returns: an arrow's body, or a block of one `return`. */
 function forwardedExpression(fn: ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration): ts.Expression | undefined {
   const body = fn.body;
   if (body === undefined) return undefined;
@@ -99,10 +92,6 @@ function forwardedExpression(fn: ts.ArrowFunction | ts.FunctionExpression | ts.F
   return ts.isExpressionStatement(only) ? skipOuter(only.expression) : undefined;
 }
 
-/**
- * The spec's own top-level functions with a code-shaped name its sibling does not export, whose whole body is one
- * call to a sibling export (`const getChips = (lang) => toMapChips(…, lang)`): a wrapper a title can hide behind.
- */
 export function forwardingWrappers(spec: string, source: string, exported: Exports): string[] {
   const sf = parseSource(spec, source);
   const candidates: Array<[string, ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration]> = [];
@@ -126,10 +115,6 @@ export function forwardingWrappers(spec: string, source: string, exported: Expor
     .map(([name]) => name);
 }
 
-/**
- * `<spec>: <title>` for each top-level describe that names something its sibling does not export, and
- * `<spec>: wrapper <name>` for each forwarding wrapper the spec defines, sorted.
- */
 export function specTitleViolations(files: readonly string[], read: (file: string) => string): string[] {
   const present = new Set(files);
   return files

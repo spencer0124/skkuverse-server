@@ -11,7 +11,6 @@ import { filesUnder, isNonSpecSource, readSource, sourceFiles } from "../helpers
 
 const ROLE_SUFFIXES = [...CLASS_ROLES].map((r) => r[0]!.toUpperCase() + r.slice(1));
 
-/** Top-level `src/<name>/` folders that hold `<name>.module.ts`, the shared layers left out. */
 export function featuresOf(files: readonly string[]): string[] {
   const names = files.flatMap((f) => /^src\/([^/]+)\/\1\.module\.ts$/.exec(f)?.[1] ?? []);
   return names.filter((n) => !isSharedLayer(n)).sort();
@@ -21,7 +20,6 @@ function inSharedLayer(file: string): boolean {
   return SHARED_LAYERS.some((layer) => file.startsWith(`src/${layer}/`));
 }
 
-/** A PascalCase class whose name opens with the feature's words and ends in a class role. */
 function namesFeatureClass(identifier: string, feature: string): boolean {
   const words = feature.replace(/-/g, "");
   const rest = identifier.slice(words.length);
@@ -32,11 +30,9 @@ function namesFeatureClass(identifier: string, feature: string): boolean {
   );
 }
 
-/** The feature references in one comment's text, in order. */
 function featureReferences(text: string, features: readonly string[]): string[] {
   const found: Array<[number, string]> = [];
   for (const feature of features) {
-    // Feature folder names are kebab-case, so they need no escaping.
     for (const m of text.matchAll(new RegExp(String.raw`(?<![\w-])(?:src\/)?${feature}\/`, "g"))) {
       found.push([m.index, m[0]]);
     }
@@ -50,7 +46,6 @@ function featureReferences(text: string, features: readonly string[]): string[] 
   return found.sort((a, b) => a[0] - b[0]).map(([, ref]) => ref);
 }
 
-/** `<file>: <reference>` per feature a shared-layer comment names, `#n` on a repeat. */
 export function sharedCommentViolations(file: string, source: string, features: readonly string[]): string[] {
   if (!isNonSpecSource(file) || !inSharedLayer(file)) return [];
   const refs = commentBlocks(commentsOf(file, source)).flatMap((b) => featureReferences(b.text.join(" "), features));

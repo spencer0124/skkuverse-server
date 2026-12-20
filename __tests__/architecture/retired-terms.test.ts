@@ -14,7 +14,6 @@ const RETIRED: ReadonlyArray<readonly [string, RegExp]> = [
   ["migrated-scopes", /\bmigrated-scopes\b/],
 ];
 
-/** `<file>:<line>: <term>` for each retired term a file's text names. */
 export function retiredTerms(file: string, text: string): string[] {
   return text.split("\n").flatMap((line, i) => RETIRED.filter(([, pattern]) => pattern.test(line)).map(([term]) => `${file}:${i + 1}: ${term}`));
 }

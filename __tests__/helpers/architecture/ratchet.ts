@@ -1,13 +1,3 @@
-/**
- * The ratchet behind every architecture rule (docs/decisions/0010-server-architecture.md).
- *
- * A rule returns its violations as strings. The harness compares them with the
- * rule's allowlist, `__tests__/architecture/allowlists/<rule>.json`: a sorted
- * JSON array of the violations that existed when the rule was introduced. It
- * fails on a violation that is not listed (new code must follow the rule) and
- * on a listed entry that no longer violates (delete it, so the list only
- * shrinks). The failure message prints the regenerated list.
- */
 import fs from "fs";
 import path from "path";
 
@@ -15,9 +5,7 @@ export const ROOT = path.join(__dirname, "../../..");
 export const ALLOWLIST_DIR = path.join(ROOT, "__tests__/architecture/allowlists");
 
 export interface RatchetResult {
-  /** Violations missing from the allowlist. */
   added: string[];
-  /** Allowlisted entries that no longer violate. */
   fixed: string[];
 }
 
@@ -33,7 +21,6 @@ export function compareWithAllowlist(
   };
 }
 
-/** A missing file is an empty allowlist. An unsorted or duplicated one is an error. */
 export function readAllowlist(rule: string, dir: string = ALLOWLIST_DIR): string[] {
   const file = path.join(dir, `${rule}.json`);
   if (!fs.existsSync(file)) return [];
@@ -78,7 +65,6 @@ export function ratchetMessage(
   return lines.join("\n");
 }
 
-/** Throws unless `violations` equals the rule's allowlist exactly. */
 export function expectAllowlisted(
   rule: string,
   violations: readonly string[],

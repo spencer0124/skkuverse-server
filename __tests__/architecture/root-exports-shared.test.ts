@@ -36,7 +36,6 @@ import { readSource, sourceFiles } from "../helpers/architecture/tree";
 const SHARED_ROLES = /^(src(?:\/[\w-]+)+)\/([\w-]+)\.(?:rules|mapper|schema|types|constants)\.ts$/;
 const BRAND = /^export type (\w+) = Brand</m;
 
-/** `<resolved module>` → the names a source imports from it, value or type; a namespace import by the members it reads. */
 function importsByModule(file: string, source: string): Map<string, Set<string>> {
   const sf = parseSource(file, source);
   const out = new Map<string, Set<string>>();
@@ -61,14 +60,12 @@ function importsByModule(file: string, source: string): Map<string, Set<string>>
 
 const CATALOG = "scripts/lib/datasets/catalog.js";
 
-/** The path a `load("<path>")` call names, or `undefined` for any other expression. */
 function loadedPath(expression: ts.Expression | undefined): string | undefined {
   if (!expression || !ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression) || expression.expression.text !== "load") return undefined;
   const [first] = expression.arguments;
   return first && ts.isStringLiteral(first) ? first.text : undefined;
 }
 
-/** `src/<path>` → the names the catalog destructures from each `load("<path>")`, by their exported name. */
 function catalogLoadsByModule(file: string, source: string): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   const visit = (n: ts.Node): void => {
@@ -87,10 +84,6 @@ function catalogLoadsByModule(file: string, source: string): Map<string, Set<str
   return out;
 }
 
-/**
- * The exported names a source's own code reads, resolved by symbol: a parameter or local that shadows an
- * export's name is not a use of the export.
- */
 export function namesUsedInFile(file: string, source: string): Set<string> {
   const sf = parseSource(file, source);
   const host: ts.CompilerHost = {
@@ -125,12 +118,10 @@ export function namesUsedInFile(file: string, source: string): Set<string> {
   return used;
 }
 
-/** A module folder's base, as its role files are named: `src/bus/eta` → `bus-eta`. */
 function baseOf(dir: string): string {
   return dir.split("/").slice(1).join("-");
 }
 
-/** The names a root `.types` or `.constants` file of the module at `dir` declares. */
 function rootTypeAndConstantNames(dir: string, sources: ReadonlyMap<string, string>): Set<string> {
   const base = baseOf(dir);
   return new Set(
@@ -142,7 +133,6 @@ function rootTypeAndConstantNames(dir: string, sources: ReadonlyMap<string, stri
   );
 }
 
-/** The identifiers a type node names: `Campus` in `value is Campus`, `BASE_LAYERS` in `(typeof BASE_LAYERS)[number]`. */
 function typeNodeNames(node: ts.Node): string[] {
   const names: string[] = [];
   const visit = (n: ts.Node): void => {
@@ -154,10 +144,6 @@ function typeNodeNames(node: ts.Node): string[] {
   return names;
 }
 
-/**
- * A root declaration's own guard or derived type, which stays beside it: an `is<T>` type guard whose `T` the root's
- * `.types` or `.constants` declares, or a type alias built from those declarations.
- */
 function isGuardOrDerivedType(b: ExportedBinding, rootNames: ReadonlySet<string>): boolean {
   const d = b.declaration;
   if (d === undefined) return false;
@@ -167,7 +153,6 @@ function isGuardOrDerivedType(b: ExportedBinding, rootNames: ReadonlySet<string>
   return type !== undefined && ts.isTypePredicateNode(type) && type.type !== undefined && typeNodeNames(type.type).some((n) => rootNames.has(n));
 }
 
-/** Where a file sits relative to the module at `dir`: `root`, the sub-module's folder name, or `other`. */
 function placeOf(file: string, dir: string): string {
   const prefix = `${dir}/`;
   if (!file.startsWith(prefix)) return "other";
@@ -175,7 +160,6 @@ function placeOf(file: string, dir: string): string {
   return rest.includes("/") ? rest.slice(0, rest.indexOf("/")) : "root";
 }
 
-/** The module folders, at any depth, that hold a sub-module: every folder above a source's own. */
 function rootsWithSubModules(files: Iterable<string>): Set<string> {
   return new Set(
     [...files].flatMap((f) => {
@@ -185,7 +169,6 @@ function rootsWithSubModules(files: Iterable<string>): Set<string> {
   );
 }
 
-/** `<file>: <name>` for each root export of a module or sub-module with sub-modules that fewer than two flows share. */
 export function unsharedRootExports(sources: ReadonlyMap<string, string>): string[] {
   const imports = [...sources].map(([file, source]) => [file, file === CATALOG ? catalogLoadsByModule(file, source) : importsByModule(file, source)] as const);
   const roots = rootsWithSubModules(sources.keys());

@@ -43,7 +43,6 @@ const withRun = (patch: Json): Json => ({ ...scheduleOf(ITEM), run: { ...RUN, ..
 const without = (record: Json, key: string): Json => Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 const withoutBookkeeping = (schedule: Json): Json => without(without(schedule, "key"), "groupId");
 const PART = { id: "1b2c3d4e", title: "Part 1", status: "scheduled", start: { date: "2026-11-10", time: "14:00" }, end: { date: "2026-11-10", time: "15:00" }, evidence: [] };
-/** The node of the vendored schema at a path of keys. */
 const schemaAt = (...keys: string[]): Json => keys.reduce<Json>((node, key) => node[key] as Json, VENDORED);
 const enumAt = (...keys: string[]): string[] => schemaAt("$defs", ...keys).enum as string[];
 

@@ -1,11 +1,3 @@
-/**
- * Module docs as the module-docs and glossary-coverage rules read them
- * (ADR 0010, D14): which top-level src/
- * folders are feature modules, where each one's doc lives, and a doc parsed
- * line by line into its frontmatter, fenced blocks, HTML comments, headings,
- * sections and tables, so a check reads a cell or a section, never a raw
- * pattern over the whole file.
- */
 import fs from "fs";
 import path from "path";
 import { isSharedLayer } from "./ast";
@@ -17,22 +9,18 @@ export const MODULE_TEMPLATE = "docs/_module-template.md";
 export const SECTIONS = ["Context", "Glossary", "Structure", "Invariants", "Open questions", "Related"];
 export const CONTEXT_HEADER = "System | Quirk tag | Gives | Enters at";
 export const GLOSSARY_HEADER = "Term | Means | Derived from | Not";
-/** Still allowed in Structure, and required of no doc: the app's use of the API is not recorded here (ADR 0026, D4). */
 export const FIELD_HEADER = "Field | App use";
-/** Written in a cell that has nothing to name. */
 export const NONE_CELL = "—";
 
 export const docPathOf = (module: string): string => `docs/explanation/${module}-architecture.md`;
 export const rulesPathOf = (module: string): string => `.claude/rules/${module}.md`;
 export const moduleFileOf = (module: string): string => `src/${module}/${module}.module.ts`;
 
-/** `app-config` → `App Config Architecture`. */
 export function titleOf(module: string): string {
   const words = module.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1));
   return `${words.join(" ")} Architecture`;
 }
 
-/** Top-level src/ folders that hold `<m>/<m>.module.ts` and are not a shared role, sorted. */
 export function featureModules(files: readonly string[] = filesUnder("src")): string[] {
   const present = new Set(files);
   const tops = new Set(files.map((f) => f.split("/")).filter((p) => p.length > 2).map((p) => p[1]!));
@@ -48,11 +36,9 @@ export function readIfExists(rel: string): string | undefined {
 export type LineKind = "frontmatter" | "fence" | "comment" | "prose";
 
 export interface DocLine {
-  /** 1-based. */
   n: number;
   text: string;
   kind: LineKind;
-  /** The H2 the line sits under, if any. */
   section: string | undefined;
 }
 
@@ -63,7 +49,6 @@ export interface Heading {
 }
 
 export interface Table {
-  /** The header cells joined by ` | `: `Term | Means | Derived from | Not`. */
   header: string;
   columns: string[];
   rows: string[][];
@@ -72,7 +57,6 @@ export interface Table {
 }
 
 export interface Fence {
-  /** The first word of the info string: `mermaid`, `ts`, or empty. */
   info: string;
   line: number;
   section: string | undefined;
@@ -80,13 +64,11 @@ export interface Fence {
 }
 
 export interface ParsedDoc {
-  /** Key → value, or → items for a key followed by a `- item` list; undefined when the file has none. */
   frontmatter: Map<string, string | string[]> | undefined;
   lines: DocLine[];
   headings: Heading[];
   tables: Table[];
   fences: Fence[];
-  /** Lines as `wc -l` counts them, frontmatter included. */
   lineCount: number;
 }
 
@@ -193,7 +175,6 @@ export function parseDoc(text: string): ParsedDoc {
   return { frontmatter, lines, headings, tables, fences, lineCount: text === "" ? 0 : raw.length };
 }
 
-/** The cells of one column of a table, by header name; empty when the table has no such column. */
 export function columnCells(table: Table, column: string): string[] {
   const index = table.columns.indexOf(column);
   return index < 0 ? [] : table.rows.map((row) => row[index] ?? "");
@@ -202,25 +183,20 @@ export function columnCells(table: Table, column: string): string[] {
 const CODE_SPAN = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
 const LINK = /!?\[([^\]]*)\]\(([^)]*)\)/g;
 
-/** The contents of a line's code spans. */
 export function codeSpans(text: string): string[] {
   return [...text.matchAll(CODE_SPAN)].map((m) => m[2]!.trim());
 }
 
 export const withoutCodeSpans = (text: string): string => text.replace(CODE_SPAN, " ");
 
-/** Removes each whole `[text](target)` link. */
 export const withoutLinks = (text: string): string => text.replace(LINK, " ");
 
-/** Keeps each link's text and drops its target. */
 export const linkTexts = (text: string): string => text.replace(LINK, "$1");
 
-/** The targets of a line's links, title and angle brackets dropped. */
 export function linkTargets(text: string): string[] {
   return [...withoutCodeSpans(text).matchAll(LINK)].map((m) => m[2]!.trim().replace(/^<(.*)>$/, "$1").split(/\s+/)[0]!);
 }
 
-/** The text of every `mermaid` block, joined. */
 export function mermaidText(doc: ParsedDoc): string {
   return doc.fences
     .filter((f) => f.info === "mermaid")
@@ -230,12 +206,10 @@ export function mermaidText(doc: ParsedDoc): string {
 
 const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** `<METHOD> <path>` in a diagram, not as the start of a longer path: `GET /health` is not in `GET /health/ready`. */
 export function namesRoute(diagram: string, route: string): boolean {
   return new RegExp(`(?<![\\w/])${escapeRegex(route)}(?![\\w/:.-])`).test(diagram);
 }
 
-/** A collection name on word boundaries: `buildings` is not in `buildings_raw`. */
 export function namesWord(diagram: string, word: string): boolean {
   return new RegExp(`\\b${escapeRegex(word)}\\b`).test(diagram);
 }

@@ -53,7 +53,6 @@ const TABLE_HOMES = new Map([
 export interface DocOptions {
   file: string;
   title: string;
-  /** The template keeps `<Module> Architecture` and `YYYY-MM-DD`. */
   template: boolean;
   exists: (rel: string) => boolean;
 }
@@ -159,7 +158,6 @@ function historyViolations(doc: ParsedDoc): string[] {
   });
 }
 
-/** Links resolve from where module docs live: the template's copies sit there too. */
 function linkViolations(doc: ParsedDoc, exists: (rel: string) => boolean): string[] {
   const dir = path.posix.dirname(docPathOf("<module>"));
   return doc.lines
@@ -175,7 +173,6 @@ function linkViolations(doc: ParsedDoc, exists: (rel: string) => boolean): strin
     );
 }
 
-/** `<file>: <problem>` for each way a module doc, or the template, breaks the format. */
 export function docViolations(text: string, opts: DocOptions): string[] {
   const doc = parseDoc(text);
   const problems = [
@@ -192,7 +189,6 @@ export function docViolations(text: string, opts: DocOptions): string[] {
   return problems.map((p) => `${opts.file}: ${p}`);
 }
 
-/** The docs the `### explanation` table of docs/README.md links, relative to docs/. */
 export function indexedDocs(readme: string): string[] {
   const doc = parseDoc(readme);
   const heading = doc.headings.find((h) => h.level === 3 && /^explanation\b/.test(h.text));
@@ -226,7 +222,6 @@ export interface ModuleDocInput {
   exists: (rel: string) => boolean;
 }
 
-/** Everything that keeps one module's doc from conforming: the doc, its index entry, its rules file. */
 export function moduleDocViolations(input: ModuleDocInput): string[] {
   const { module } = input;
   const file = docPathOf(module);
@@ -241,7 +236,6 @@ export function moduleDocViolations(input: ModuleDocInput): string[] {
   return out;
 }
 
-/** The MD043 override's filter must be the template plus one doc per feature module, relative to docs/. */
 export function overrideFilterViolations(jsonc: string, modules: readonly string[]): string[] {
   const parsed = ts.parseConfigFileTextToJson(MD_CONFIG, jsonc) as { config?: { overrides?: Array<{ filter?: unknown }> } };
   const filter = parsed.config?.overrides?.[0]?.filter;
@@ -325,7 +319,6 @@ const EXISTS = (rel: string) => rel === "docs/decisions/0010-server-architecture
 const OPTIONS: DocOptions = { file: DOC_FILE, title: "Bus Architecture", template: false, exists: EXISTS };
 const INPUT: ModuleDocInput = { module: "bus", doc: DOC, readme: README, rules: RULES, exists: EXISTS };
 
-/** `text` with `from` replaced; throws when `from` is absent, so a stale fixture never passes silently. */
 function swap(text: string, from: string, to: string): string {
   if (!text.includes(from)) throw new Error(`fixture lacks ${JSON.stringify(from)}`);
   return text.replace(from, to);

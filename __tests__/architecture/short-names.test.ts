@@ -28,7 +28,6 @@ function declaredName(node: ts.Node): string | undefined {
   return isDeclaration && node.name && ts.isIdentifier(node.name) ? node.name.text : undefined;
 }
 
-/** The parameter list a declaration sits in, through any destructuring. */
 function enclosingParameter(node: ts.Node): ts.ParameterDeclaration | undefined {
   for (let n: ts.Node = node; ; n = n.parent) {
     if (ts.isParameter(n)) return n;
@@ -49,7 +48,6 @@ function isShortCallbackParameter(node: ts.Node, sf: ts.SourceFile): boolean {
 const isLoopCounter = (node: ts.Node): boolean =>
   ts.isVariableDeclaration(node) && ts.isVariableDeclarationList(node.parent) && ts.isForStatement(node.parent.parent);
 
-/** `<file>: <name> (line <n>)` for each one-letter name outside the places the docblock allows. */
 export function shortNameViolations(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const out: string[] = [];

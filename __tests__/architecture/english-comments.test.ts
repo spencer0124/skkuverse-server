@@ -25,7 +25,6 @@ import { filesUnder, readSource } from "../helpers/architecture/tree";
 const RULE = "english-comments";
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
 
-/** The files whose Korean is the product: `.conventions.json` `productCopy`. */
 export function productCopyFiles(conventions: string): Set<string> {
   const parsed = JSON.parse(conventions) as { productCopy?: unknown };
   if (!Array.isArray(parsed.productCopy) || !parsed.productCopy.every((f): f is string => typeof f === "string")) {
@@ -37,17 +36,14 @@ export function productCopyFiles(conventions: string): Set<string> {
 export const MIN_ENGLISH_WORDS = 3;
 const ENGLISH_WORD = /\b[A-Za-z]{2,}\b/g;
 
-/** A comment line without its backticked code spans: a quoted upstream input is data, like a string. */
 const withoutCodeSpans = (line: string): string => line.replace(/`[^`\n]*`/g, "");
 
-/** A block whose Hangul sits in code spans with too little English prose around them to be a quote. */
 const isUnquotedKorean = (text: readonly string[]): boolean => {
   if (!text.some((line) => HANGUL.test(line))) return false;
   const prose = text.map(withoutCodeSpans).join(" ");
   return (prose.match(ENGLISH_WORD) ?? []).length < MIN_ENGLISH_WORDS;
 };
 
-/** `<file>: <first line>` per comment block that holds Hangul outside a code span or in spans alone, `#n` on a repeat. */
 export function hangulCommentViolations(file: string, source: string, productCopy: ReadonlySet<string>): string[] {
   if (!file.startsWith("src/") || !file.endsWith(".ts") || productCopy.has(file)) return [];
   const labels = commentBlocks(commentsOf(file, source))

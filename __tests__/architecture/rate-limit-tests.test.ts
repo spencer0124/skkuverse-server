@@ -36,7 +36,6 @@ function enclosingClass(node: ts.Node): string | undefined {
   return undefined;
 }
 
-/** Each middleware class of a source and the classes it asks the policy for, as string literals. */
 export function handlerBindings(file: string, source: string): Array<{ middleware: string; limitClass: string }> {
   return calls(parseSource(file, source)).flatMap((call) => {
     const [arg] = call.arguments;
@@ -46,19 +45,16 @@ export function handlerBindings(file: string, source: string): Array<{ middlewar
   });
 }
 
-/** The identifiers a source hands `consumer.apply(...)`. */
 export function appliedMiddlewares(file: string, source: string): string[] {
   return calls(parseSource(file, source))
     .filter((call) => isMethodCall(call, "apply"))
     .flatMap((call) => call.arguments.flatMap((arg) => (ts.isIdentifier(arg) ? [arg.text] : [])));
 }
 
-/** The classes no applied middleware asks the policy for. */
 export function unboundClasses(classes: readonly string[], bindings: ReadonlyArray<{ middleware: string; limitClass: string }>, applied: readonly string[]): string[] {
   return classes.filter((limitClass) => !bindings.some((b) => b.limitClass === limitClass && applied.includes(b.middleware)));
 }
 
-/** Whether a contract source has an `it.each(RATE_LIMIT_CLASSES)` case whose body expects a 429. */
 export function drivesEveryClassTo429(file: string, source: string): boolean {
   return calls(parseSource(file, source)).some((call) => {
     const each = call.expression;

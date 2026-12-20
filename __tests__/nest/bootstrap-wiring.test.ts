@@ -29,7 +29,6 @@ import { buildTestApp } from "../helpers/nest/build-test-app";
 class PingController {
   @Get()
   ping(@Req() req: express.Request): { lang: unknown } {
-    // Read req.lang to prove LangMiddleware ran before the handler.
     return { lang: (req as { lang?: unknown }).lang };
   }
 }
@@ -37,7 +36,6 @@ class PingController {
 @Module({ controllers: [PingController] })
 class MiniModule {}
 
-/** A module middleware that answers before the handler, as the auth and rate-limit middleware do. */
 @Injectable()
 class EarlyAnswerMiddleware implements NestMiddleware {
   use(req: express.Request, res: express.Response): void {
@@ -84,21 +82,6 @@ describe("bootstrapHttpApp pipeline with a module middleware that answers early"
   });
 });
 
-/**
- * CORS (skkuverse#17).
- *
- * apps/webview fetches the mini-app notification feed cross-origin. Before this
- * existed the API sent no Access-Control-Allow-Origin and answered OPTIONS with
- * 404, so the page could not read a single byte — and the failure was invisible
- * server-side, because the request either never arrived or arrived and answered
- * fine while the browser discarded it.
- *
- * These pin the binding: an origin ORIGIN_TRUST trusts is granted, which
- * methods, that credentials stay off, and the headers a refused or absent origin
- * gets. Which origins production trusts is ORIGIN_TRUST's (ADR 0023, D5), tested
- * beside its implementations in src/perimeter/; here the port is FakeOriginTrust,
- * trusting the webview origin alone.
- */
 describe("CORS policy", () => {
   let app: NestExpressApplication;
   const originTrust = new FakeOriginTrust();
@@ -129,7 +112,6 @@ describe("CORS policy", () => {
     expect(res.headers["access-control-allow-origin"]).toBe(WEBVIEW_ORIGIN);
   });
 
-  // WHY: without Access-Control-Max-Age a browser repeats the preflight before every cross-origin GET.
   it("lets a browser cache the preflight for a day", async () => {
     // Act
     const res = await request(app.getHttpServer())
@@ -173,8 +155,6 @@ describe("CORS policy", () => {
     expect(res.headers["access-control-expose-headers"]).toContain("ETag");
   });
 
-  // WHY: a cross-origin client revalidates with the ETag, so a 304 must expose it too. The cors
-  // setup is the only thing that sets the expose header, and this pins that it covers the 304.
   it("still exposes ETag on a 304 revalidation, from the cors setup alone", async () => {
     // Arrange
     const first = await request(app.getHttpServer())
@@ -194,7 +174,6 @@ describe("CORS policy", () => {
     expect(res.headers["access-control-expose-headers"]).toContain("ETag");
   });
 
-  // WHY: a cache in front keys a response on Origin only when Vary says so, for refused and absent origins too.
   it("varies on Origin for a trusted, a refused and an absent origin, and grants only the trusted one", async () => {
     // Act
     const trusted = await request(app.getHttpServer()).get("/ping").set("Origin", WEBVIEW_ORIGIN);
@@ -240,9 +219,6 @@ describe("CORS policy", () => {
   });
 });
 
-/**
- * A port that throws refuses the origin, as an untrusted one is refused, and the failure is logged (ADR 0023, D5).
- */
 describe("CORS policy when ORIGIN_TRUST throws", () => {
   let app: NestExpressApplication;
   const failing = new FakeOriginTrust();
@@ -278,10 +254,6 @@ describe("CORS policy when ORIGIN_TRUST throws", () => {
   });
 });
 
-/**
- * Every step bootstrapHttpApp mounts (PR 218 F1): the response diff after a deploy compares bodies
- * only, so a deleted helmet, logging, body-limit, trust-proxy or no-store line would otherwise ship green.
- */
 @Controller("pipeline")
 class PipelineController {
   @Get()
@@ -291,7 +263,6 @@ class PipelineController {
 
   @Post()
   echo(@Req() req: express.Request): { bodyLength: number } {
-    // WHY: the length of the parsed body proves express.json ran; an unparsed body is undefined.
     return { bodyLength: JSON.stringify(req.body ?? null).length };
   }
 }
@@ -301,7 +272,6 @@ class PipelineModule {}
 
 type StackLayer = { name: string };
 
-/** The names of the Express middleware layers, in mount order. */
 function layerNames(app: NestExpressApplication): string[] {
   const instance = app.getHttpAdapter().getInstance() as { router: { stack: StackLayer[] } };
   return instance.router.stack.map((layer) => layer.name);
@@ -424,7 +394,7 @@ describe("bootstrapHttpApp pipeline", () => {
   });
 
   function postCompressed(encoding: string, bytes: Buffer): request.Test {
-    // WHY: supertest would serialize a Buffer as JSON; the bytes go out as they are.
+    // supertest would serialize a Buffer as JSON; the bytes go out as they are.
     return request(app.getHttpServer())
       .post("/pipeline")
       .set({ "Content-Type": "application/json", "Content-Encoding": encoding })
@@ -432,8 +402,6 @@ describe("bootstrapHttpApp pipeline", () => {
       .send(bytes);
   }
 
-  // EVIDENCE: body-parser 2.3.0 leaves the decoder piped with no error listener when it refuses the charset, so this
-  // request crashed the process (GHSA-27r3-jxmh-p828, fixed in 2.4.0); express 5.3 accepts body-parser ^2.3.0.
   it("answers a compressed body with an unknown utf- charset with 415 HTTP_ERROR, and keeps serving", async () => {
     // Arrange
     const refused = postCompressed("gzip", Buffer.from("not compressed")).set("Content-Type", "application/json; charset=utf-99");
@@ -468,7 +436,6 @@ describe("bootstrapHttpApp pipeline", () => {
     expect([malformed.status, malformed.body.error?.code]).toEqual([400, "HTTP_ERROR"]);
   });
 
-  // WHY: express.json is the only body parser; Nest's own, an extended urlencoded one among them, stay off.
   it("leaves a form body unparsed, so the handler sees no body", async () => {
     // Act
     const res = await request(app.getHttpServer())
@@ -500,16 +467,11 @@ describe("bootstrapHttpApp pipeline", () => {
   });
 });
 
-/**
- * A local-dev server refuses, before helmet or any route, a request that came through a proxy or a tunnel or names
- * a host other than loopback (ADR 0023, D2); the other perimeter modes mount no such filter.
- */
 describe("bootstrapHttpApp pipeline with PERIMETER_MODE=local-dev", () => {
   let app: NestExpressApplication;
   let mode: jest.ReplaceProperty<typeof config.perimeter.mode>;
 
   beforeAll(async () => {
-    // WHY: bootstrapHttpApp reads config.perimeter.mode when it builds the app, as main.ts does.
     mode = jest.replaceProperty(config.perimeter, "mode", "local-dev");
     const originTrust = new FakeOriginTrust();
     originTrust.trusted.add("http://localhost:5173");
@@ -542,8 +504,6 @@ describe("bootstrapHttpApp pipeline with PERIMETER_MODE=local-dev", () => {
     expect(rebound.status).toBe(403);
   });
 
-  // WHY: a page on any website can make the developer's browser send a simple POST to 127.0.0.1, and internal
-  // routes take no credential in local-dev.
   it("refuses a cross-site simple POST and keeps a loopback origin's", async () => {
     // Act
     const crossSite = await request(app.getHttpServer())
@@ -566,7 +526,6 @@ describe("bootstrapHttpApp pipeline with CACHE=off", () => {
   let cacheEnabled: jest.ReplaceProperty<boolean>;
 
   beforeAll(async () => {
-    // WHY: bootstrapHttpApp reads config.cache.enabled when it builds the app, as main.ts does.
     cacheEnabled = jest.replaceProperty(config.cache, "enabled", false);
     app = await buildTestApp({ imports: [PipelineModule] });
   });

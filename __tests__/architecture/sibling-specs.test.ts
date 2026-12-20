@@ -29,7 +29,6 @@ function needsSpec(file: string): boolean {
   return parts.length > 1 && SPEC_ROLES.has(parts.at(-1)!);
 }
 
-/** Each role file under src/ without its sibling spec, sorted. */
 export function missingSpecs(files: readonly string[]): string[] {
   const present = new Set(files);
   return files

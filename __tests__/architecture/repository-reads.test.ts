@@ -86,7 +86,6 @@ function hasMaxTimeMs(arg: ts.Expression | undefined): boolean {
   );
 }
 
-/** `.find(...).sort(...).maxTimeMS(n)`: walk up the cursor chain. */
 function chainedMaxTimeMs(call: ts.CallExpression): boolean {
   let node: ts.Node = call;
   while (ts.isPropertyAccessExpression(node.parent) && ts.isCallExpression(node.parent.parent)) {
@@ -120,10 +119,6 @@ function insideLoader(node: ts.Node): boolean {
   return false;
 }
 
-/**
- * Violations as `<file>: <enclosing method> <read>` (`#2`, `#3` for repeats), so
- * an allowlist entry survives edits that move lines.
- */
 export function unboundedReads(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.ES2022, true);
   const loaderNames = new Set<string>();
@@ -131,7 +126,6 @@ export function unboundedReads(file: string, source: string): string[] {
 
   const visit = (node: ts.Node): void => {
     if (isLoaderCall(node)) {
-      // Only what `load` runs: its callees (`this.loadAll()`), or the function it names.
       const options = node.arguments[0];
       const load =
         options && ts.isObjectLiteralExpression(options)
@@ -186,7 +180,6 @@ function schemaImports(sf: ts.SourceFile): Set<string> {
   return new Set(importsOf(sf).filter((i) => !i.isType && i.specifier.endsWith(".schema")).map((i) => i.local));
 }
 
-/** The node an initializer or argument stands for: the top-level `const` an identifier names, else itself. */
 function resolveLocalConst(e: ts.Expression, sf: ts.SourceFile): ts.Expression {
   const n = skipOuter(e);
   if (!ts.isIdentifier(n)) return n;
@@ -207,7 +200,6 @@ const readIfPresent: ModuleReader = (file) => {
   }
 };
 
-/** The initializer of the `const` an identifier imports from a `.query` file, when that file exports one. */
 function resolveQueryConst(n: ts.Identifier, sf: ts.SourceFile, readModule: ModuleReader): ts.Expression | undefined {
   const imported = importsOf(sf).find((i) => i.local === n.text && i.specifier.endsWith(".query"));
   if (imported === undefined) return undefined;
@@ -218,7 +210,6 @@ function resolveQueryConst(n: ts.Identifier, sf: ts.SourceFile, readModule: Modu
   return ts.isIdentifier(resolved) ? undefined : resolved;
 }
 
-/** An inclusion projection of at least one field: `projection: { a: 1 }`, a top-level `const` holding one, or one a `.query` exports. */
 function hasProjection(arg: ts.Expression | undefined, sf: ts.SourceFile, readModule: ModuleReader): boolean {
   if (arg === undefined || !ts.isObjectLiteralExpression(skipOuter(arg))) return false;
   const options = skipOuter(arg) as ts.ObjectLiteralExpression;
@@ -235,7 +226,6 @@ function hasProjection(arg: ts.Expression | undefined, sf: ts.SourceFile, readMo
   });
 }
 
-/** `Collection<T>` accessors of a class: the accessor's name → `T`. */
 function collectionAccessors(cls: ts.ClassDeclaration, sf: ts.SourceFile): Map<string, string> {
   const out = new Map<string, string>();
   for (const m of cls.members) {
@@ -248,7 +238,6 @@ function collectionAccessors(cls: ts.ClassDeclaration, sf: ts.SourceFile): Map<s
   return out;
 }
 
-/** The document type a receiver is: `this.<accessor>()`, or a local `const` assigned from one in `member`. */
 function receiverType(receiver: ts.Expression, accessors: ReadonlyMap<string, string>, member: ts.Node): string | undefined {
   const r = skipOuter(receiver);
   if (ts.isCallExpression(r) && ts.isPropertyAccessExpression(r.expression) && r.expression.expression.kind === ts.SyntaxKind.ThisKeyword) {
@@ -267,7 +256,6 @@ interface CollectionCall {
   type: string;
 }
 
-/** Every driver call on a `Collection<T>` of a repository source's classes, with the member it sits in. */
 function collectionCalls(sf: ts.SourceFile): Array<{ cls: ts.ClassDeclaration; calls: CollectionCall[] }> {
   return sf.statements.filter(ts.isClassDeclaration).map((cls) => {
     const accessors = collectionAccessors(cls, sf);
@@ -289,13 +277,11 @@ const INSERTS: ReadonlySet<string> = new Set(["insertOne", "insertMany"]);
 const isUpsertFlag = (n: ts.Node): boolean =>
   ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && n.name.text === "upsert" && n.initializer.kind === ts.SyntaxKind.TrueKeyword;
 
-/** An insert, or a write whose arguments, or the locals they name, hold `upsert: true`. */
 function createsDocuments(c: CollectionCall): boolean {
   if (INSERTS.has(c.method)) return true;
   return MONGO_WRITES.has(c.method) && c.call.arguments.some((a) => derivesFrom(a, isUpsertFlag, c.memberNode));
 }
 
-/** The document types a repository source reads, and those it creates a document of. */
 export function collectionUse(file: string, source: string): { reads: Set<string>; creates: Set<string> } {
   const reads = new Set<string>();
   const creates = new Set<string>();
@@ -308,7 +294,6 @@ export function collectionUse(file: string, source: string): { reads: Set<string
   return { reads, creates };
 }
 
-/** The document types a repository reads and no `src/` repository creates a document of: written outside src/. */
 export function externallyWrittenTypes(repositories: ReadonlyMap<string, string>): Set<string> {
   const reads = new Set<string>();
   const creates = new Set<string>();
@@ -320,7 +305,6 @@ export function externallyWrittenTypes(repositories: ReadonlyMap<string, string>
   return new Set([...reads].filter((t) => !creates.has(t)));
 }
 
-/** `<file>: <member> mongoCollection outside a Collection<T> accessor` for each collection a repository opens any other way. */
 export function collectionAccessorViolations(file: string, source: string): string[] {
   const sf = parseSource(file, source);
   return collect(sf, ts.isCallExpression)
@@ -342,10 +326,6 @@ export function collectionAccessorViolations(file: string, source: string): stri
     });
 }
 
-/**
- * Whether `arg` comes from what `isSource` accepts: it holds it, or it names a local assigned from such an
- * expression, or a callback parameter of a call on one (`docs.map((d) => schema.parse(d))`).
- */
 function derivesFrom(arg: ts.Expression, isSource: (n: ts.Node) => boolean, member: ts.Node, depth = 0): boolean {
   if (depth > 8) return false;
   if (isSource(arg) || collect(arg, (x): x is ts.Node => isSource(x)).length > 0) return true;
@@ -362,7 +342,6 @@ function derivesFrom(arg: ts.Expression, isSource: (n: ts.Node) => boolean, memb
   );
 }
 
-/** The parse calls in a node: `parseEach(x, schema, …)` → x, `schema.parse(x)` → x. */
 function parsedArguments(node: ts.Node, schemas: ReadonlySet<string>): ts.Expression[] {
   return collect(node, ts.isCallExpression).flatMap((n) => {
     const callee = n.expression;
@@ -373,7 +352,6 @@ function parsedArguments(node: ts.Node, schemas: ReadonlySet<string>): ts.Expres
   });
 }
 
-/** `<file>: <member> <read> of <Type>: no projection` / `: no .schema parse`, for each read of an externally written type. */
 export function externalReadViolations(
   file: string,
   source: string,
