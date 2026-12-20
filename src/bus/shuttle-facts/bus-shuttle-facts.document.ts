@@ -22,7 +22,7 @@ export interface TermService {
   id: string;
   boarding: Array<{ routeType: string | null; place: string }>;
   fare: string | null;
-  hours: Array<{ label: string; text: string }>;
+  hours: Array<string | { label: string; text: string }>;
   notes: string[];
   timetable: DayPattern[];
 }

@@ -23,7 +23,7 @@ const service = z.object({
   id: z.string(),
   boarding: z.array(z.object({ routeType: z.string().nullable(), place: z.string() })),
   fare: z.string().nullable(),
-  hours: z.array(z.object({ label: z.string(), text: z.string() })),
+  hours: z.array(z.union([z.string(), z.object({ label: z.string(), text: z.string() })])),
   notes: z.array(z.string()),
   timetable,
 });
