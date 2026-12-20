@@ -1,10 +1,3 @@
-/**
- * The mirror of a term version as the read parses it (`storedTermVersion`): the term versions the route tests serve pass
- * whole, a copy missing each key of its shape fails, and each check the vendored schema cannot state refuses at its
- * path: a weekday in two patterns of one timetable, a service listed twice in one term, dates that end before they
- * start, and a day no calendar has. The identity of a version is readable when its facts are not.
- * __tests__/contracts/shuttle-revision.test.ts holds the mirror against the vendored schema.
- */
 import { shuttleTermVersion } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { COMMUTE_PILOT_TERM } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-facts.schema";
@@ -13,7 +6,6 @@ const read = ({ subject, term, version, facts }: Record<string, any>) => ({ subj
 const campus = (version = 1) => shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }, version);
 const commute = () => shuttleTermVersion("shuttle.commute-jeongja", COMMUTE_PILOT_TERM);
 
-/** Each issue `storedTermVersion` finds in `doc`, as its dotted path. */
 function issuesOf(doc: unknown): string[] {
   const parsed = storedTermVersion.safeParse(doc);
   return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));

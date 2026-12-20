@@ -16,8 +16,6 @@ import { storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-fact
 export class BusShuttleFactsRepository {
   private readonly refusedThrottle = createLogThrottle(REFUSED_VERSION_ISSUE_INTERVAL_MS);
 
-  // WHY: every version of the subject, newest first, in one read: a subject has tens of terms and a school edit appends
-  // a version, so the service picks each term's newest readable one; the crawler, their only writer, keeps no index.
   async listTermVersions(subject: string): Promise<StoredTermVersion[]> {
     const docs = await this.versions()
       .find({ subject }, { projection: { _id: 0, subject: 1, term: 1, version: 1, facts: 1 }, sort: { version: -1 }, maxTimeMS: HOT_READ_MAX_TIME_MS })
@@ -37,8 +35,6 @@ export class BusShuttleFactsRepository {
     return stored;
   }
 
-  // WHY: riders see an older version with no error, so a refusal is a Sentry Issue as well as a log line (ADR 0010 D2).
-  // The log event keeps the name it had for revisions, which the alert rules outside this repository read.
   private raiseRefused(subject: string, { term, version }: StoredTermVersion, error: z.ZodError): void {
     const ticket = this.refusedThrottle.take(`${subject}:${term ? `${term.year}-${term.kind}` : "?"}:${String(version)}`);
     if (!ticket) return;

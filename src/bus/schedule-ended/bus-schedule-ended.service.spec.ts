@@ -1,10 +1,4 @@
-/**
- * BusScheduleEndedService over a real BusScheduleService on in-memory stores: which of the given services have ended
- * (ADR 0015, D9). A fixed-term service whose term records state dates, none covering the KST date and none ahead, has;
- * one between two records has not, nor has a continuous service, even while its term has no record, one whose subject
- * has not published, or one the schedule does not know. A term no version of which reads, or schedule content that
- * cannot be read, keeps its services out of the answer instead of failing it, and any other fault reaches the caller.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import { campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedScheduleContentRepository, storedScheduleContentService } from "../../../__tests__/helpers/bus/schedule-content";
 import { storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
@@ -15,9 +9,7 @@ import type { BusScheduleRepository } from "../schedule/bus-schedule.repository"
 import { BusScheduleService } from "../schedule/bus-schedule.service";
 import { BusScheduleEndedService } from "./bus-schedule-ended.service";
 
-// Monday 10:00 KST, the first weekday of the 2026 winter vacation: the commute pilot's last day was Friday 2026-12-18.
 const AFTER_PILOT = new Date("2026-12-21T01:00:00.000Z");
-// 00:30 KST on 2026-12-19, still the 18th in UTC.
 const PAST_MIDNIGHT_KST = new Date("2026-12-18T15:30:00.000Z");
 const IN_PILOT = new Date("2026-12-18T03:00:00.000Z");
 const COMMUTE_IDS = ["commute-jeongja", "commute-jamsil"];

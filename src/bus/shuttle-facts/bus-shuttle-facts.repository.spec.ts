@@ -1,10 +1,3 @@
-/**
- * BusShuttleFactsRepository's driver call: the read of every version of a subject's term records
- * (which FakeBusShuttleFactsRepository follows), projected, sorted newest first and bounded; the parse through the
- * mirror of the vendored schema; a refused version, answered by its term and number with no facts and raised as a log
- * line and a Sentry Issue once an hour; a document whose term or number cannot be read, answered with neither; and a
- * failed read, wrapped so the service can tell it from a fault.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 const mongoCollection = jest.fn(() => ({ find }));
@@ -28,7 +21,6 @@ const PROJECTION = { _id: 0, subject: 1, term: 1, version: 1, facts: 1 };
 const SEMESTER2 = { year: 2026, kind: "semester2" } as const;
 const refusals = () => mockLogger.error.mock.calls.filter(([fields]) => fields?.event === "bus.shuttle_revision.refused").map(([fields]) => fields);
 
-/** The campus second semester as the read projects it. */
 function projected(version = 1): Record<string, any> {
   const { subject, term, facts } = shuttleTermVersion("shuttle.campus", SEMESTER2, version);
   return { subject, term, version, facts };

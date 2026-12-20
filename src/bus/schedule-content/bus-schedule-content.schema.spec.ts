@@ -1,24 +1,15 @@
-/**
- * The shape of the bus schedule content dataset.
- * `busServiceNoticesDataset`: each service's notices and suspension, as a
- * push checks them: a notice style the app draws and a non-empty text, and a
- * suspension of two calendar dates in order, each refusal at its path.
- * `storedServiceNotices`: the stored envelope the read parses.
- */
 import fs from "fs";
 import path from "path";
 import { busServiceNoticesDataset, storedServiceNotices } from "./bus-schedule-content.schema";
 
 const NOTICES_FIXTURE = path.join(__dirname, "../../../__tests__/nest/bus/fixtures/bus-service-notices.dataset.json");
 
-/** Revision 1 of bus-service-notices, without its provenance note. */
 function fixtureNotices(): { services: Record<string, any> } {
   const dataset = JSON.parse(fs.readFileSync(NOTICES_FIXTURE, "utf8")) as Record<string, any>;
   delete dataset._about;
   return dataset as { services: Record<string, any> };
 }
 
-/** Each issue `busServiceNoticesDataset` finds in `data`, as its dotted path and message. */
 function noticeIssuesOf(data: unknown): string[] {
   const parsed = busServiceNoticesDataset.safeParse(data);
   return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));

@@ -1,9 +1,3 @@
-/**
- * BusScheduleRepository's driver calls: the pattern and override reads' filters,
- * projections and bound (which FakeBusScheduleRepository follows), the parse
- * that leaves out and logs a document not shaped as the timetable scripts write
- * it, and the boot indexes the scripts' upserts key on.
- */
 const toArray = jest.fn();
 const find = jest.fn(() => ({ toArray }));
 const createIndex = jest.fn().mockResolvedValue("ok");
@@ -107,9 +101,7 @@ describe("BusScheduleRepository.onModuleInit", () => {
   });
 });
 
-// WHY: a dropped override serves the pattern on a day the operator closed or replaced, so a person must see
-// it as an Issue, not only as a log line.
-describe("BusScheduleRepository.listOverrides with a document it drops", () => {
+describe("BusScheduleRepository.listOverrides with a document it drops, raised as an Issue because a dropped override fails open", () => {
   const BROKEN = { ...OVERRIDE, date: "2026-10-22", type: "replace", entries: undefined };
 
   afterEach(() => {

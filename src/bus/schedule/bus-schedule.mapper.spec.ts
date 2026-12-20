@@ -1,10 +1,4 @@
-/**
- * The state and runs a date's timetable gives its day (ADR 0015, D9). A stored pattern's entries are served as stored.
- * A posted day's runs are numbered from 1 and carry no notice. A term the school has not posted gives a `notPosted` day
- * with no run: one notice that names the term and links the page the school posts on. A service not yet started gives
- * an `upcoming` day: its runs and a notice with the date it starts, weekday included. An ended service gives an `ended`
- * day with no run. A posted term's weekday with no run is no timetable, so the day is left out.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import type { PublishedRun } from "../shuttle-facts/bus-shuttle-facts.document";
 import type { BusScheduleDoc } from "./bus-schedule.document";
 import { toPublishedTimetableDay, toStoredTimetableDay } from "./bus-schedule.mapper";

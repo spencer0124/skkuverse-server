@@ -14,7 +14,6 @@ import type { ScheduleContent, ServedTimetables, ServiceNoticesRevision } from "
 
 @Injectable()
 export class BusScheduleContentService {
-  // WHY: a reload every TTL re-finds the same stale ids; each is logged once per revision this process loads.
   private loggedNoticesRevision: number | null = null;
   private readonly serviceNotices: DatasetLoader<ServiceNoticesRevision>;
 
@@ -51,8 +50,6 @@ export class BusScheduleContentService {
     };
   }
 
-  // WHY: a refused subject, or a term with no readable version, never falls back to stored patterns or another term,
-  // which the school's newer posting replaced; its dates answer 503.
   private servedTimetablesOf(facts: ShuttleFactsSnapshot, serviceId: string): ServedTimetables {
     const timetables = facts.timetablesOf(serviceId);
     if (timetables.status === "refused") throw new BusScheduleContentUnavailableError();
@@ -66,8 +63,6 @@ export class BusScheduleContentService {
     return day as Exclude<Day, { kind: "refused" }>;
   }
 
-  // WHY: the calendar answers 503 while it holds no school rest days, and the shuttle facts while no read succeeded;
-  // riders keep the schedule's own 503 for either.
   private async asScheduleUnavailable<T>(read: Promise<T>): Promise<T> {
     try {
       return await read;
@@ -77,7 +72,6 @@ export class BusScheduleContentService {
     }
   }
 
-  // WHY: a service the code no longer defines (a revision older than the deploy) is ignored, so it serves nothing.
   private async loadServiceNotices(): Promise<ServiceNoticesRevision | null> {
     const stored = await this.repository.findServiceNotices();
     if (stored === null) return null;

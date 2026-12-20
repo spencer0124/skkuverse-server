@@ -1,19 +1,4 @@
-/**
- * BusScheduleContentRepository: the read of the stored bus schedule content
- * dataset, which `npm run data` writes and the server only parses (ADR 0013,
- * D6).
- *
- * The query object is pinned here, since FakeBusScheduleContentRepository
- * copies it: one document by `_id`, projecting only the revision and the data,
- * bounded by `maxTimeMS`, on the content database's `datasets`. A missing
- * document and one that fails the schema both read as `null`, each logged at
- * error so a person looks, at most once a minute (an invalid one once a minute
- * per revision): the service then serves its last good content or a 503. A
- * failed read rejects as BusScheduleContentReadError.
- *
- * src/infra/db.ts (whose client src/infra/mongo.ts opens collections on) and
- * src/infra/logger.ts are mocked.
- */
+/** docs/decisions/0013-runtime-data-in-mongodb.md */
 import fs from "fs";
 import path from "path";
 
@@ -40,11 +25,9 @@ import { HOT_READ_MAX_TIME_MS } from "../../infra/db";
 import { logText } from "../../../__tests__/helpers/log-text";
 import { BusScheduleContentRepository } from "./bus-schedule-content.repository";
 
-// A copy of revision 1 of the bus-service-notices dataset as stored on 2026-10-19.
 const NOTICES_FIXTURE = path.join(__dirname, "../../../__tests__/nest/bus/fixtures/bus-service-notices.dataset.json");
 const NOTICES = JSON.parse(fs.readFileSync(NOTICES_FIXTURE, "utf8")) as Record<string, unknown>;
 delete NOTICES._about;
-
 
 const NOW = new Date("2026-10-19T03:00:00.000Z");
 const LOG_INTERVAL_MS = 60_000;

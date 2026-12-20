@@ -1,17 +1,3 @@
-/**
- * The timetable rules: the non-operating-day label (the school rest day
- * first, then the public holiday, null on an ordinary day), the week-start
- * parameter, which pattern a date resolves to, the suspension window, and a
- * day the smart view shows inside it, an override day's entries, numbered by
- * position when stored without an index, as the app requires one, and the
- * state each day takes: an override, then a rest day, then the timetable's
- * own state (the service's notices come with its runs and the service's start
- * date, never with a term the school has not posted or an end), then hidden;
- * and which states the smart view may open on. Which dates are public holidays and
- * school rest days, and the RangeError on a date the holiday lookup cannot
- * take, are CalendarService's (src/calendar/calendar.service.spec.ts).
- */
-
 import moment from "moment-timezone";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
 import { isSelectable, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
@@ -79,7 +65,6 @@ describe("toSuspendWindow", () => {
   });
 });
 
-
 describe("toSuspendedDay", () => {
   const SUSPEND = { from: "2026-12-15", until: "2026-12-16" };
   const scheduled = (date: string, dayOfWeek: number): ScheduleDay => ({
@@ -117,7 +102,6 @@ describe("toSuspendedDay", () => {
 });
 
 describe("isWeekStartInRange", () => {
-  // WHY: 2026-03-09T16:30Z is already 2026-03-10 in KST, so a UTC reading would move every bound a day.
   const NOW = new Date("2026-03-09T16:30:00Z");
 
   it.each([

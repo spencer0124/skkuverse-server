@@ -1,11 +1,4 @@
-/**
- * Which state a service's day takes from its term records (ADR 0015, D9): a date matches the record of its own term
- * (the calendar names it). A `continuous` service with no record for the term is `notPosted` on the weekdays it usually
- * runs, and a posted term lists no run on a weekday its pattern leaves out. A `fixed-term` service matches only inside
- * its record's dates: `upcoming` before them, with that record's runs, `ended` after them. A term with no readable
- * version answers `refused`. No timetable is ever served from another term. A subject serves each term's newest
- * readable version, refuses a term with none, and is refused whole when a version cannot say its term.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import type { AcademicPeriodName } from "../../calendar/calendar.types";
 import type { PublishedRun, StoredTermVersion, TermFacts } from "./bus-shuttle-facts.document";
 import { isTermNotPosted, toContinuousDay, toFixedTermDay, toServedKey, toSubjectFacts } from "./bus-shuttle-facts.rules";

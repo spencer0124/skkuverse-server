@@ -1,24 +1,4 @@
-/**
- * BusScheduleContentService over an in-memory dataset store, a CalendarService
- * over an in-memory calendar store, and a fixed clock (ADR 0013, D6): the
- * editorial content each shuttle timetable folds in, read from the stored
- * `bus-service-notices` dataset, cached for DATASET_CACHE_TTL_MS so a push
- * serves within a minute, kept through a failed or invalid reload, and
- * unavailable (503) when no good value was ever read; and the calendar's day
- * for each date, whose school rest days come from the `skku-rest-days`
- * dataset the calendar reads the same way. `current()` answers one snapshot:
- * each service's notices and suspension, the calendar's day, and the revision
- * key, folding the notices revision, the calendar's revision key and the
- * shuttle facts' revision key, that a cache derived from it is keyed by. Each
- * service's published timetables come from the shuttle facts; a refused subject's
- * service, a day of a term no version of which reads, and shuttle facts never read, answer the schedule's own 503. While the calendar has no school rest
- * days it answers the schedule's own 503. A service the dataset leaves out has
- * neither notices nor a suspension; a stored id the code does not define is
- * ignored and logged once per revision.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake
- * system time.
- */
+/** docs/decisions/0013-runtime-data-in-mongodb.md */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import fs from "fs";
@@ -43,7 +23,6 @@ const callsOf = (level: "warn" | "error", event: string) =>
 const LIVE_TRAFFIC = { style: "ai", text: "도착 시간은 실시간 교통 상황을 반영해요" };
 const PILOT = { style: "info", text: "시범 운행 · 무료 · 킹고M QR 탑승" };
 
-/** Revision 1 of bus-service-notices, without its provenance note. */
 function fixtureNotices(): { services: Record<string, any> } {
   const dataset = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../__tests__/nest/bus/fixtures/bus-service-notices.dataset.json"), "utf8")) as Record<string, any>;
   delete dataset._about;

@@ -1,8 +1,3 @@
-/**
- * The timetable document schemas: a document as the scripts write it passes, a
- * copy missing any required field fails, and entries and notices pass through
- * as the same objects.
- */
 import { busOverrideDoc, busScheduleDoc, weekQuery } from "./bus-schedule.schema";
 
 const PATTERN = { serviceId: "campus-inja", patternId: "weekday", days: [1, 2], entries: [{ time: "08:00" }] };
@@ -45,9 +40,7 @@ describe("busOverrideDoc", () => {
   });
 });
 
-// WHY: only a replace override serves entries; a noService one written without them must still close the day,
-// and a type that is neither must not be read as a closure.
-describe("busOverrideDoc by type", () => {
+describe("busOverrideDoc by type: only replace serves entries, and noService closes the day without them", () => {
   const NO_SERVICE = { serviceId: "campus-inja", date: "2026-10-01", type: "noService", label: "축제", notices: [] };
 
   it("accepts a noService override without entries", () => {

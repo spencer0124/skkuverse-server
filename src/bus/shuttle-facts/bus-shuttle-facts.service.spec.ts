@@ -1,15 +1,3 @@
-/**
- * BusShuttleFactsService over an in-memory term version store and a fixed clock: the published shuttle facts each
- * timetable reads (umbrella ADR 0015, D1 and D3). Each term serves its newest version the mirror reads; a newer one it
- * refuses is passed over, so the term's last good version keeps serving, and a term with no readable version answers
- * `refused` for its own dates alone. A subject with no version is unpublished, and so is a service no subject
- * publishes. A published service resolves a date over the terms of its subject that list it, by its operation: a
- * `continuous` service answers `notPosted` for a term with no record, and a `fixed-term` one `upcoming` or `ended`
- * around its dates. The read is cached for DATASET_CACHE_TTL_MS, kept through a failed reload, and unavailable (503)
- * when no read ever succeeded; `revisionKey` names each subject's served versions.
- *
- * The cached loader reads `Date.now()`, so the TTL is crossed with Jest's fake system time.
- */
 jest.mock("../../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 
 import { asTermVersion, campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository } from "../../../__tests__/helpers/bus/shuttle-facts";
@@ -33,7 +21,6 @@ const SEMESTER2 = { year: 2026, kind: "semester2" } as const;
 const SUMMER = { year: 2026, kind: "summer" } as const;
 const WINTER = { year: 2026, kind: "winter" } as const;
 
-/** The campus second semester with the first campus-inja run of its Monday-to-Thursday pattern moved to `time`. */
 function campusSemester2(version: number, time: string): Record<string, any> {
   const doc = shuttleTermVersion("shuttle.campus", SEMESTER2, version);
   doc.facts.services[0].timetable[0].runs[0].time = time;
@@ -43,7 +30,6 @@ function campusSemester2(version: number, time: string): Record<string, any> {
 const WINTER_MONDAY: PeriodDate = { date: "2026-12-21", weekday: 1, academicPeriodName: WINTER };
 const SEMESTER_THURSDAY: PeriodDate = { date: "2026-12-17", weekday: 4, academicPeriodName: SEMESTER2 };
 
-/** The time of the first campus-inja run of the second semester's Thursday, or the status or day kind that says why none. */
 function thursdayTime(timetables: ServiceTimetables): string | undefined {
   if (timetables.status !== "published") return timetables.status;
   const day = timetables.dayOn(SEMESTER_THURSDAY);

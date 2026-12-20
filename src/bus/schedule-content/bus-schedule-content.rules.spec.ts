@@ -1,7 +1,3 @@
-/**
- * The identities a `bus-service-notices` push names: each stored service id,
- * which must be a service the code defines (`busServices`).
- */
 import { serviceNoticesReferences } from "./bus-schedule-content.rules";
 
 describe("serviceNoticesReferences", () => {

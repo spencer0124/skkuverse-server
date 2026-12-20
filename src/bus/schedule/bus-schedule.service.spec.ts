@@ -1,15 +1,4 @@
-/**
- * BusScheduleService over an in-memory timetable store: how a week resolves
- * (an override, then a rest day or holiday, then the pattern in effect, then
- * the fallback display), the week cache and its TTL, and the smart view's
- * opening day, suspension and noData. The non-operating-day label is stubbed
- * per test. Each service's notices and suspension come from an in-memory
- * content store holding revision 1 of `bus-service-notices`, and each date's
- * day from a CalendarService over an in-memory calendar store holding revision
- * 1 of `skku-rest-days`; a test that needs other content stores it as the next
- * revision before its first read.
- */
-
+/** docs/decisions/0015-campus-shuttles.md */
 jest.mock("../../infra/logger", () => ({
   warn: jest.fn(),
   info: jest.fn(),
@@ -40,7 +29,6 @@ import { BusScheduleService } from "./bus-schedule.service";
 const logger = require("../../infra/logger");
 const { toNonOperatingDayLabel: getNonOperatingDayLabel } = require("./bus-schedule.rules");
 
-// WHY: reads the (fake-timer) Date, as the tests that freeze the time expect.
 const clock: Clock = { now: () => new Date() };
 
 let repository: FakeBusScheduleRepository;
@@ -125,7 +113,6 @@ describe("BusScheduleService.resolveWeek", () => {
 
   it("override type replace → display schedule with override entries and merged notices", async () => {
     // Arrange
-    // The service notice is set here, so the merge does not depend on the content stored today.
     content.storeServiceNotices(serviceNoticesWithNotices("campus-inja", [{ style: "info", text: "서비스 공지" }]));
     repository.patterns = [
       { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4], entries: [{ index: 1, time: "08:00", routeType: "regular", busCount: 1, notes: null }] },
@@ -623,7 +610,7 @@ describe("BusScheduleService.resolveSmartSchedule across a range start", () => {
   it("opens on the first day of a range that starts next week", async () => {
     // Arrange
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-10-14T03:00:00.000Z")); // Wed 12:00 KST
+    jest.setSystemTime(new Date("2026-10-14T03:00:00.000Z"));
     repository.patterns = [pilot];
 
     // Act
@@ -631,14 +618,13 @@ describe("BusScheduleService.resolveSmartSchedule across a range start", () => {
 
     // Assert
     expect(result).toMatchObject({ status: "active", from: "2026-10-19", selectedDate: "2026-10-19" });
-    // No field or status a pre-range client does not already handle.
     expect(Object.keys(result!).sort()).toEqual(["days", "from", "selectedDate", "serviceId", "status"]);
   });
 
   it("reports noData when the range starts two weeks out", async () => {
     // Arrange
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-10-05T03:00:00.000Z")); // Mon 12:00 KST
+    jest.setSystemTime(new Date("2026-10-05T03:00:00.000Z"));
     repository.patterns = [pilot];
 
     // Act
@@ -715,7 +701,7 @@ describe("BusScheduleService.resolveSmartSchedule", () => {
   it("announced closure (noService override with notices) on today → selectedDate is today", async () => {
     // Arrange
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-03-12T03:00:00.000Z")); // Thu
+    jest.setSystemTime(new Date("2026-03-12T03:00:00.000Z"));
     repository.patterns = [
       { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4, 5], entries: [{ index: 1, time: "08:00", routeType: "regular", busCount: 1, notes: null }] },
     ];
@@ -740,7 +726,7 @@ describe("BusScheduleService.resolveSmartSchedule", () => {
   it("announced closure later in the week does not beat an earlier schedule day", async () => {
     // Arrange
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-03-11T03:00:00.000Z")); // Wed
+    jest.setSystemTime(new Date("2026-03-11T03:00:00.000Z"));
     repository.patterns = [
       { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4, 5], entries: [{ index: 1, time: "08:00", routeType: "regular", busCount: 1, notes: null }] },
     ];
@@ -947,7 +933,6 @@ describe("BusScheduleService.resolveSmartSchedule", () => {
   it("suspend boundary: day before from → not suspended", async () => {
     // Arrange
     jest.useFakeTimers();
-    // Thursday 12:00 KST, so the opening day is today, the day before a Friday `from`.
     jest.setSystemTime(new Date("2026-06-18T03:00:00.000Z"));
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { ...SUSPENSION, from: "2026-06-19" }));
     repository.patterns = [
@@ -977,7 +962,7 @@ describe("BusScheduleService.resolveSmartSchedule before a stored suspension", (
   it("answers suspended on the Saturday before a suspension that starts on Monday", async () => {
     // Arrange
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-12-19T03:00:00.000Z")); // Sat 12:00 KST
+    jest.setSystemTime(new Date("2026-12-19T03:00:00.000Z"));
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-12-21", until: "2027-02-28" }));
     repository.patterns = [weekdays];
 
@@ -991,7 +976,6 @@ describe("BusScheduleService.resolveSmartSchedule before a stored suspension", (
   it("shows the days inside a suspension that starts later this week as no service, by the KST date", async () => {
     // Arrange
     jest.useFakeTimers();
-    // 01:30 KST on Tuesday 12-15; still Monday 12-14 in UTC.
     jest.setSystemTime(new Date("2026-12-14T16:30:00.000Z"));
     const notices = serviceNoticesWithNotices("campus-inja", [{ style: "info", text: "서비스 공지" }]);
     notices.services["campus-inja"] = { ...notices.services["campus-inja"]!, suspend: { from: "2026-12-16", until: "2026-12-17" } };
@@ -1085,7 +1069,6 @@ describe("BusScheduleService over the stored schedule content", () => {
 
   it("drops the weeks cached under an older revision once a new one is read", async () => {
     // Arrange
-    // The cache is private; its keys are what shows that no week of the older revision is kept.
     const cachedWeeks = () => [...(service as unknown as { weeks: Map<string, unknown> }).weeks.keys()];
     await service.resolveWeek("campus-inja", "2026-03-09");
     await service.resolveWeek("campus-jain", "2026-03-16");
@@ -1161,8 +1144,6 @@ describe("BusScheduleService over the stored schedule content", () => {
 });
 
 describe("자과캠 통학셔틀 resolution (built from scripts/data/commute-schedule.json)", () => {
-  // The committed file, built the way the tool writes it, served from the
-  // mocked collection: what prod resolves after `npm run schedule --create`.
   const fs = require("fs");
   const path = require("path");
   const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
@@ -1191,7 +1172,7 @@ describe("자과캠 통학셔틀 resolution (built from scripts/data/commute-sch
   it("opens the smart view on the first day while the card is up before the pilot", async () => {
     // Arrange
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2026-10-12T02:55:00.000Z")); // Mon 11:55 KST, the card's first minute
+    jest.setSystemTime(new Date("2026-10-12T02:55:00.000Z"));
 
     // Act & Assert
     try {
@@ -1264,8 +1245,7 @@ describe("자과캠 통학셔틀 resolution (built from scripts/data/commute-sch
   });
 });
 
-// WHY: a stop page lists the next three runs, so after Friday's last run it reads the week after the shown one.
-describe("BusScheduleService.resolveFollowingWeek", () => {
+describe("BusScheduleService.resolveFollowingWeek, for a stop page that lists the next three runs past Friday's last", () => {
   const weekdays: BusScheduleDoc = {
     serviceId: "campus-inja",
     patternId: "weekday",
@@ -1278,7 +1258,6 @@ describe("BusScheduleService.resolveFollowingWeek", () => {
   it("answers the week after the given Monday as the smart view shows a week: hidden days dropped, suspended and no-service days empty", async () => {
     // Arrange
     jest.useFakeTimers();
-    // 20:00 KST on Friday 12-18, after the week's last run.
     jest.setSystemTime(new Date("2026-12-18T11:00:00.000Z"));
     content.storeServiceNotices(serviceNoticesWithSuspension("campus-inja", { from: "2026-12-22", until: "2026-12-23" }));
     repository.patterns = [weekdays];

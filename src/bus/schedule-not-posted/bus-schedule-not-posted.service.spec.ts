@@ -1,11 +1,4 @@
-/**
- * BusScheduleNotPostedService over a real BusScheduleService on in-memory stores: which of the given services show
- * today's term as not posted (ADR 0015, D9), for the home card's mark. A continuous service whose term has no record
- * does, on any weekday, a weekend included; one whose term has a record does not, nor does a fixed-term service,
- * one whose subject has not published, or one the schedule does not know. A term no version of which reads, or
- * schedule content that cannot be read, keeps a service out of the answer instead of failing it, and any other fault
- * reaches the caller.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import { campusTermVersions, commuteTermVersions, shuttleTermVersion, storedShuttleFactsRepository, storedShuttleFactsService } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { storedScheduleContentRepository, storedScheduleContentService } from "../../../__tests__/helpers/bus/schedule-content";
 import { storedCalendarRepository, storedCalendarService } from "../../../__tests__/helpers/calendar/rest-days";
@@ -16,11 +9,9 @@ import type { BusScheduleRepository } from "../schedule/bus-schedule.repository"
 import { BusScheduleService } from "../schedule/bus-schedule.service";
 import { BusScheduleNotPostedService } from "./bus-schedule-not-posted.service";
 
-// Monday 10:00 KST, the first weekday of the 2026 winter vacation, whose campus timetable the fixtures do not hold.
 const WINTER_MONDAY = new Date("2026-12-21T01:00:00.000Z");
 const WINTER_SUNDAY = new Date("2026-12-27T01:00:00.000Z");
 const SEMESTER_THURSDAY = new Date("2026-12-17T01:00:00.000Z");
-// 00:30 KST on 2026-12-19, still the 18th in UTC: the first day of the winter vacation.
 const PAST_MIDNIGHT_KST = new Date("2026-12-18T15:30:00.000Z");
 const CAMPUS_IDS = ["campus-inja", "campus-jain"];
 
