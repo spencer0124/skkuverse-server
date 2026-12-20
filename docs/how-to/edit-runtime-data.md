@@ -272,6 +272,32 @@ npm run data -- push app-platform-gates --create --file /tmp/app-platform-gates.
 
 The push prints the gates it will store. Before you type `y`, check that each platform's `minVersion`, `updateUrl` and `minOsVersion` are the values the `curl` printed from production.
 
+### List a hosted game
+
+`games` lists the games the app may open, `{ "games": [ … ] }`. Each game is
+served from its own origin, `https://<id>.game.skkuverse.com`, and the map
+from origin to id is code, never data (`GAME_ID_BY_FIRST_PARTY_ORIGIN` in
+`src/infra/origins.ts`). Listing a game is a deploy, then a push:
+
+1. Add the game's origin and id to `GAME_ID_BY_FIRST_PARTY_ORIGIN` and to the
+   spelled-out map in `src/infra/origins.spec.ts`, and deploy.
+2. Pull, add the entry, and push to `_dev`, then to production:
+
+   ```bash
+   npm run data -- pull games
+   # add { "id": "<id>", "entryUrl": "https://<id>.game.skkuverse.com/", "enabled": true, "minHostProtocol": 1 }
+   npm run data -- push games --note "list <id>"
+   npm run data -- push games --prod --note "list <id>"
+   ```
+
+3. Place a home layout `game` tile only after the push: a tile for an id that
+   is neither listed nor in `BUNDLED_GAME_IDS` (`src/ui/home/ui-home.constants.ts`)
+   is refused ([configure-home.md](configure-home.md)).
+
+To hide a game, set its `enabled` to `false`; the index still lists it. The
+first revision of the dataset is created once, from `{ "games": [] }`, with
+`npm run data -- push games --create --file <file>`.
+
 ### Check before a deploy
 
 The server reads datasets the code may no longer accept. A deploy restarts every replica with an empty cache, so a stored home layout the new schema rejects answers 503 on `/ui/home` until a valid push, and a removed mini app loses every tile that names it. Before merging a change that tightens a dataset's schema or rules, or removes an identity a dataset references (a mini app from the registry, a bus group, a served subway station), run from that change's checkout:
