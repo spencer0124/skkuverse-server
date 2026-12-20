@@ -31,7 +31,6 @@ export class UiTransitTabService {
       stationById: new Map(servedStations.map((station) => [station.id, station])),
     };
     const sections = layout.sections.map((section) => toTransitSection(section, context));
-    // WHY: an emptied section is dropped, so the app never draws a header over nothing.
     return { version: layout.version, sections: sections.filter((section) => section.items.length > 0) };
   }
 }

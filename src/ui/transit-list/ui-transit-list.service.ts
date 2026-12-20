@@ -18,8 +18,6 @@ export class UiTransitListService {
     private readonly clock: Clock,
   ) {}
 
-  // WHY: builds that predate GET /ui/home/transit still call this; an hourly line counts them until it is deleted.
-  // SEE: docs/explanation/ui-architecture.md ("Open questions")
   async listBusGroupCards(lang: SupportedLang): Promise<TransitList> {
     const ticket = this.legacyCallThrottle.take("transitlist");
     if (ticket) {

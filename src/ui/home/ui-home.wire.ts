@@ -2,16 +2,16 @@ import { z } from "zod";
 import { linkActionType } from "../../shared/link-action.wire";
 import { bannerCarousel } from "../ui.wire";
 
-/** WHY: an image at an absolute URL, or an emoji the app renders in Tossface. */
+/** an image at an absolute URL, or an emoji. */
 const tileIcon = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("remote"), uri: z.string() }),
   z.object({ kind: z.literal("emoji"), emoji: z.string() }),
 ]);
 
 const tile = z.discriminatedUnion("kind", [
-  /** WHY: a registered mini app by id; its name and logo come from GET /miniapps. */
+  /** a registered mini app by id; its name and logo come from GET /miniapps. */
   z.object({ kind: z.literal("miniapp"), id: z.string() }),
-  /** WHY: a game by id alone: no name or icon is served for it. */
+  /** a game by id alone: no name or icon is served for it. */
   z.object({ kind: z.literal("game"), id: z.string() }),
   z.object({
     kind: z.literal("link"),
@@ -30,7 +30,7 @@ const tileGrid = z.object({
   tiles: z.array(tile),
 });
 
-/** WHY: where a mini app's broadcast feed card sits; the app fetches the entries itself. */
+/** where a mini app's broadcast feed card sits. */
 const miniAppFeed = z.object({
   type: z.literal("miniapp_feed"),
   id: z.string(),

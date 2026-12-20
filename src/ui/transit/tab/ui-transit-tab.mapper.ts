@@ -29,7 +29,6 @@ function toBusTransitItem(group: BusGroup, { lang, notPostedGroupIds }: TransitS
     id: toTransitItemId({ kind: "bus", groupId: group.id }),
     groupId: group.id,
     title: group.label,
-    // WHY: `||`, not `??`: a blank subtitle is served as null too, as the bus list serves it.
     subtitle: group.card.subtitle || null,
     mark: notPostedGroupIds.has(group.id) ? t("buslist.mark.timetableNotPosted", lang) : null,
     icon: { type: group.card.iconType, color: group.card.themeColor, text: group.card.busTypeText },
@@ -66,7 +65,6 @@ function toLinkTransitItem(link: LinkItemRaw, lang: SupportedLang): TransitChild
   };
 }
 
-// WHY: the per-request check left out the referents the server does not serve; a group missing here is one outside its visibility.
 function toTransitChildren(item: TransitChildRaw, context: TransitSectionContext): TransitChild[] {
   if (item.kind === "link") return [toLinkTransitItem(item, context.lang)];
   if (item.kind === "bus") {

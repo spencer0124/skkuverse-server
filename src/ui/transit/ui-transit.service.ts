@@ -11,10 +11,8 @@ import { isUnplacedIssue, toTransitLayoutIssues, transitLayoutReferences, withou
 import type { TransitLayoutRaw } from "./ui-transit.schema";
 import type { ServedTransitIds, TransitLayoutIssue, TransitLayoutRevision } from "./ui-transit.types";
 
-// SEE: docs/explanation/ui-architecture.md ("Structure"): the stored transit layout's door for the transit flows.
 @Injectable()
 export class UiTransitService {
-  // WHY: every request re-finds the same issues; each is logged once per pair of revisions this process reads.
   private loggedKey: string | null = null;
   private readonly loader: DatasetLoader<TransitLayoutRevision>;
 
@@ -34,7 +32,6 @@ export class UiTransitService {
     });
   }
 
-  // SEE: docs/explanation/ui-architecture.md ("Invariants"): the registry is read only when a link names a mini app.
   async getStoredLayout(served: ServedTransitIds): Promise<TransitLayoutRaw> {
     const { revision, layout } = await this.loader.get();
     const isNamingMiniApp = transitLayoutReferences(layout, this.miniApps).some((reference) => reference.dataset === "miniapps");

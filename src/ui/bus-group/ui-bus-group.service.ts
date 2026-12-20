@@ -16,14 +16,12 @@ export class UiBusGroupService {
     private readonly clock: Clock,
   ) {}
 
-  // SEE: docs/explanation/ui-architecture.md ("Invariants"): the groups both transit flows show, in the bus config's order.
   async listShownBusGroups(lang: SupportedLang): Promise<BusGroup[]> {
     const now = this.clock.now();
     const visibleGroups = (await this.busConfig.getBusGroups(lang)).filter((group) => isBusGroupVisible(group.visibility, now));
     return withoutEndedBusGroups(visibleGroups, await this.ended.listEndedServiceIds(toBusGroupServiceIds(visibleGroups)));
   }
 
-  // WHY: of the groups a flow shows, those whose every service shows a term the school has not posted; the card stays, marked.
   async listNotPostedBusGroupIds(groups: readonly BusGroup[]): Promise<string[]> {
     return toNotPostedBusGroupIds(groups, await this.notPosted.listNotPostedServiceIds(toBusGroupServiceIds(groups)));
   }

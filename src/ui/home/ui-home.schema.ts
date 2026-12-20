@@ -14,7 +14,6 @@ const linkFields = { title: localizedText, icon: tileIconFile, actionType: linkA
 
 const tileFile = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("miniapp"), id: slug }),
-  // WHY: any slug: the reference check, not this shape, ties a tile to a listed or bundled game.
   z.strictObject({ kind: z.literal("game"), id: slug }),
   z.strictObject({ kind: z.literal("link"), id: slug, ...linkFields }),
 ]);
@@ -44,7 +43,6 @@ const section = z.discriminatedUnion("type", [homeCarousel, tileGridFile, miniAp
 export const homeLayoutFile = z
   .strictObject({ version: z.literal(HOME_LAYOUT_VERSION), sections: z.array(section) })
   .superRefine((layout, ctx) => {
-    // WHY: section and banner ids share one namespace, and tile ids another: each is an analytics item id.
     const repeatedId = findRepeatedId(layout.sections.flatMap(sectionIds));
     const repeatedTile = findRepeatedId(layout.sections.flatMap(tileIds));
     if (repeatedId) ctx.addIssue({ code: "custom", path: repeatedId.path, message: `duplicate id "${repeatedId.id}"` });

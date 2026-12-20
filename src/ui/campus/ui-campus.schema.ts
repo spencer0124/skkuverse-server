@@ -3,7 +3,6 @@ import { findRepeatedId } from "../ui.rules";
 import { bannerImageFile, carouselFields } from "../ui.schema";
 import type { StoredCampusBanners } from "./ui-campus.document";
 
-// WHY: images only: the campus sheet has no built-in banner for a `default` item to stand for.
 export const campusBannersFile = z
   .strictObject({ ...carouselFields, items: z.array(bannerImageFile).min(1) })
   .superRefine((carousel, ctx) => {
