@@ -6,7 +6,8 @@
       "type": "object",
       "properties": {
         "minVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
         },
         "updateUrl": {
           "type": [
@@ -15,7 +16,8 @@
           ]
         },
         "minOsVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+){0,2}$"
         }
       },
       "required": [
@@ -27,7 +29,8 @@
       "type": "object",
       "properties": {
         "minVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
         },
         "updateUrl": {
           "type": [
@@ -36,7 +39,8 @@
           ]
         },
         "minOsVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^\\d+$"
         }
       },
       "required": [
