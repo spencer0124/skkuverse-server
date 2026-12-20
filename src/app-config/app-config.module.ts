@@ -5,7 +5,6 @@ import { AppConfigController } from "./app-config.controller";
 import { AppConfigRepository } from "./app-config.repository";
 import { AppConfigService } from "./app-config.service";
 
-// SEE: docs/explanation/app-config-architecture.md
 @Module({
   controllers: [AppConfigController],
   providers: [AppConfigService, AppConfigRepository, Clock],
