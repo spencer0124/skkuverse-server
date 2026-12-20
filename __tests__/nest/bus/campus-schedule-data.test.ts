@@ -1,18 +1,3 @@
-/**
- * The committed campus shuttle timetable — scripts/data/campus-schedule.json
- * and the reader that turns it into bus_schedules documents.
- *
- * These tests deliberately do NOT snapshot the departure times. A test
- * asserting `entries[3].time === "10:00"` is a change-detector: it gets edited
- * in the same commit as the data it claims to verify, so it can never fail for
- * a reason anyone cares about. What is pinned here is the SHAPE the data must
- * always have, and one real cross-file contract (routeType ↔ routeBadges) that
- * nothing else checks.
- *
- * The database is not this file's job. `npm run schedule -- --check --prod`
- * answers "is prod the file"; jest answers "is the file well-formed".
- */
-
 import fs from "fs";
 import path from "path";
 import { BusConfigService } from "../../../src/bus/config/bus-config.service";
@@ -25,15 +10,12 @@ import type { SupportedLang } from "../../../src/infra/types";
 
 let busConfig: BusConfigService;
 const groupsByLang = new Map<SupportedLang, BusGroup[]>();
-// WHY: the stations come from the registry, holding the routes stored on 2026-10-17; the groups are read once.
 beforeAll(async () => {
   busConfig = new BusConfigService(storedBusStopsService(), storedBusRegistryService(), storedRouteAttributesService(), storedBusRoutePathService());
   for (const lang of ["ko", "en", "zh"] as const) groupsByLang.set(lang, await busConfig.getBusGroups(lang));
 });
 const getBusGroups = (lang: SupportedLang = "ko"): BusGroup[] => groupsByLang.get(lang)!;
 
-// scripts/ is excluded from tsconfig (plain CommonJS operator tooling), so this
-// is a require rather than an import.
 const {
   buildDocuments,
   diffRange,
@@ -46,7 +28,6 @@ const {
 const REAL_FILE = path.join(__dirname, "../../../scripts/data/campus-schedule.json");
 const realTimetable = JSON.parse(fs.readFileSync(REAL_FILE, "utf8"));
 
-/** A minimal valid file; each test bends one thing about it. */
 function makeFile(entries: unknown[], extra: Record<string, unknown> = {}) {
   return {
     semester: "2026-2",
@@ -104,10 +85,6 @@ describe("the committed timetable", () => {
   });
 
   it("only uses routeTypes the app has a badge for", () => {
-    // Imported, not hardcoded: routeType is the join key between this data and
-    // the client's badge list. A routeType with no matching badge renders as a
-    // blank chip on a live screen and no server test would ever see it, because
-    // BusScheduleDoc.entries is unknown[] and no server code reads routeType.
     // Arrange
     const campus = getBusGroups("ko").find((g) => g.id === "campus");
 
@@ -143,8 +120,6 @@ describe("the committed timetable", () => {
 });
 
 describe("every committed timetable file", () => {
-  // The tool is plain CommonJS and cannot import service-config.ts or the
-  // badges, so the cross-file contract is checked here, for each file.
   const DATA_DIR = path.join(__dirname, "../../../scripts/data");
   const files = fs.readdirSync(DATA_DIR).filter((f) => f.endsWith("-schedule.json"));
   const serviceConfig = require("../../../src/bus/bus.constants").SERVICE_CONFIG;
@@ -186,7 +161,6 @@ describe("every committed timetable file", () => {
       }
     });
 
-    // The tool is CommonJS and cannot see the stop catalog, so this is where the two files meet.
     it("gives every route type a stop sequence, and every sequence route type a badge", () => {
       // Act & Assert
       for (const doc of docs) {
@@ -223,9 +197,6 @@ describe("every committed timetable file", () => {
 
 describe("parseTimetableFile rejects", () => {
   it("a hand-written index, by name", () => {
-    // The whole reason buildDocuments derives index from position: a
-    // hand-maintained 1..19 grows a duplicate the first time somebody inserts
-    // a bus in the middle. Ignoring the key would hide that; rejecting says it.
 
     // Act & Assert
     expect(() => parseTimetableFile(makeFile([{ ...OK_ENTRY, index: 1 }]))).toThrow(/must not carry "index"/);
@@ -300,8 +271,6 @@ describe("parseTimetableFile rejects", () => {
   });
 
   it("two patterns of one service claiming the same weekday", () => {
-    // Both share the file's range, so both would apply on that weekday. At
-    // runtime the engine only logs a pattern_conflict and serves one of them.
     // Arrange
     const file = makeFile([OK_ENTRY]);
     file.patterns.push({ ...file.patterns[0]!, patternId: "other" });
@@ -442,8 +411,6 @@ describe("findOverlaps", () => {
   });
 });
 
-// Both writers of a sequence and its timetable refuse a run whose stop times do not
-// follow the sequence, `npm run data -- push bus-stops` and `npm run schedule`, through this one function.
 describe("stopTimesMismatches", () => {
   const sequences = (busStopsFixture() as { sequences: Record<string, Record<string, unknown[]>> }).sequences;
   const docsOf = (file: string) => buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8"))));
@@ -494,11 +461,7 @@ describe("stopTimesMismatches", () => {
   });
 });
 
-// A pattern that serves no date from today on takes no part in the stop-time
-// check, so a new semester's pattern with a new sequence length is not deadlocked by the old one, which `npm run
-// schedule` never deletes. "Today" is the KST date, the one ScheduleService resolves a day by.
 describe("splitExpired", () => {
-  // 01:30 KST on 2026-10-20, still 2026-10-19 in UTC.
   const NOW = new Date("2026-10-19T16:30:00Z");
   const pattern = (effectiveUntil?: string) => ({ serviceId: "commute-gangnam-yangjae", patternId: "pilot", effectiveFrom: "2026-08-31", ...(effectiveUntil ? { effectiveUntil } : {}), entries: [] });
 

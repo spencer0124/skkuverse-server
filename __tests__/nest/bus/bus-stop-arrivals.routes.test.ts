@@ -1,19 +1,6 @@
 /**
- * Integration over BusStopArrivalsController (GET /bus/stops/:stopId/arrivals)
- * through the production pipeline (buildTestApp): the stop block,
- * 404 BUS_STOP_NOT_FOUND, the configuration order, a live entry equal to the live route's station entry (ADR 0019,
- * D12), a Jongno route left out, the HSSC buses' estimates, the next three shuttle runs at a stop as scheduled
- * arrivals (14:10 KST, and 01:30 KST when the UTC date is the day before), continued into the following week after
- * Friday's last run, a suspended service, a live entry's `action` (alight at an HSSC position the data flags drop-off
- * only, board elsewhere) and its `towards` named as the next stop's own page names it, its `direction` (the 방면 its
- * /bus/config station lies on: 종로07's and 종로08's TOPIS terminals at a shared pole, the HSSC line's 하교), the
- * 503 with the stops never read, no-store, and no outbound request. Every `stopId` a
- * realtime station of `/bus/config` serves opens a page that lists that group at the station's first index, an
- * aliased pole's included.
- *
- * Every store is in memory: bus_cache, the registry and route lines production stored (helpers/bus/), revision 1
- * of `bus-stops`, `jongro-route-attributes` and the schedule content, a timetable and estimates seeded per test.
- * The pollers never start (ROLE=api) and the clock is fixed, so each test boots its own app.
+ * docs/decisions/0019-bus-live-api.md
+ * docs/decisions/0022-journey-and-call-spec.md
  */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
@@ -78,15 +65,11 @@ import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 import { takeBlockedConnections } from "../../helpers/network-guard";
 
-// WHY: Tuesday 2026-10-20 14:10 KST, the "Boarding stop" test's instant.
 const AT_14_10_KST = new Date("2026-10-20T05:10:00.000Z");
-// WHY: 20:00 KST on Friday 2026-10-23, after the week's last run (review F2).
 const AT_FRIDAY_20_00_KST = new Date("2026-10-23T11:00:00.000Z");
-// WHY: 01:30 KST on Tuesday the 20th, when the UTC date is still Monday the 19th.
 const AT_01_30_KST = new Date("2026-10-19T16:30:00.000Z");
 
 const run = (index: number, time: string, routeType = "regular") => ({ index, time, routeType, busCount: 1, notes: null, stopTimes: [time, null] });
-// WHY: the 인자셔틀 every weekday at 14:00-15:30 and 17:00, and its 학부대학 run on Fridays at 13:00.
 const CAMPUS_INJA_PATTERNS = [
   { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4, 5], entries: [run(1, "14:00"), run(2, "14:30"), run(3, "15:00"), run(4, "15:30"), run(5, "17:00")] },
   { serviceId: "campus-inja", patternId: "friday-hakbu", days: [5], entries: [run(1, "13:00", "hakbu")] },
@@ -176,14 +159,12 @@ afterEach(async () => {
   app = undefined;
 });
 
-/** `bus-stops` revision 1 with `stopId` aliasing `arsIds`. */
 function aliased(stopId: string, arsIds: string[]): unknown {
   const data = busStopsFixture() as { stops: Array<{ id: string; arsIds?: string[] }> };
   data.stops.find((stop) => stop.id === stopId)!.arsIds = arsIds;
   return data;
 }
 
-/** A live estimate of a campus-inja regular run on 2026-10-20, fetched five minutes before 14:10 KST. */
 function liveEstimate(time: string, offsetsSec: number[]): ShuttleEtaDoc {
   return {
     _id: `campus-inja|regular|2026-10-20|${time}|live`,
@@ -204,7 +185,6 @@ type Route = { groupId: string; kind: string; [key: string]: unknown };
 const routesOf = (body: { data: { routes: Route[] } }) => body.data.routes;
 
 type RunArrival = Record<string, string | null> & { runDepartureAt: string; basis: string };
-/** Each run of a timetable entry as its departure, its time at this stop (whichever instant it carries) and its basis. */
 const runsOf = (entry: Route | undefined) =>
   (entry!.arrivals as RunArrival[]).map((arrival) => [
     arrival.runDepartureAt,
@@ -214,7 +194,6 @@ const runsOf = (entry: Route | undefined) =>
 const kst = (date: string, time: string) => `${date}T${time}:00+09:00`;
 const withoutLang = ({ lang: _lang, ...meta }: { lang?: string }) => meta;
 
-// An HSSC bus as the poller caches it: the feed's row with its event at a KST time on the 20th, and its linear sequence.
 function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
   const [hour, minute, second] = kstTime.split(":").map(Number) as [number, number, number];
   const clock = `${hour < 12 ? "오전" : "오후"} ${hour % 12 || 12}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}`;
@@ -232,7 +211,6 @@ describe("GET /bus/stops/:stopId/arrivals: the stop block", () => {
     // Assert
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
-    // WHY: serverNow is what ADR 0019 adds to meta, a deliberate change of this pin.
     expect(res.body.meta).toEqual({ lang: "ko", serverNow: "2026-10-20T14:10:00+09:00" });
     expect(res.body.data.stop).toEqual({ id: "100900075", name: "혜화역1번출구", coords: { lat: 37.5834729904, lng: 127.0017632862 }, arsIds: ["01592"], stopAreaId: null });
     expect(routesOf(res.body).map((route) => [route.groupId, route.kind, route.stationIndex, route.towards])).toEqual([
@@ -410,7 +388,6 @@ describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
       vehicles: live.body.data.vehicles.filter((vehicle: { id: string }) => vehicle.id !== "100000203"),
       arrivals: liveStation.arrivals,
     });
-    // WHY: the second bus idles at the origin, so its arrival waits to depart, as the realtime view's waiting rewrite reads it.
     expect(entry.arrivals).toMatchObject([
       { status: "enRoute", expectedArrivalAt: "2026-10-20T14:13:50+09:00", vehicleId: "100000201", basis: "provider" },
       { status: "waitingToDepart", expectedArrivalAt: null, vehicleId: "100000202" },
@@ -486,7 +463,6 @@ describe("GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
     // Assert
     const [entry] = routesOf(res.body);
     expect(entry).toMatchObject({ kind: "live", groupId: "hssc", label: "인사캠 셔틀버스", stationIndex: 6, towards: "성균관대입구사거리", stationsVersion: null, operation: "running" });
-    // WHY: 32150 left 혜화동우체국 30 s ago, past its 24 s of travel, so it reaches the rotary now, 12 s there, then 81 s.
     expect(entry!.arrivals).toMatchObject([
       { status: "enRoute", stopsAway: 1, vehicleId: "32150", basis: "estimate", expectedArrivalAt: "2026-10-20T14:11:33+09:00" },
       { status: "enRoute", stopsAway: 4, vehicleId: "32149", basis: "estimate" },
@@ -523,9 +499,7 @@ describe("GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
   });
 });
 
-// WHY: riders cannot board at the 하교 direction's drop-off-only stops, which only a name marker told apart (owner, 2026-10-23).
 describe("GET /bus/stops/:stopId/arrivals: drop-off-only HSSC stops", () => {
-  /** `bus-stops` revision 1 with 올림픽기념국민생활관 and 혜화동우체국 (indexes 3 and 4) flagged drop-off only. */
   function withAlightOnlyStops(): Stores {
     const data = busStopsFixture() as { hssc: { stations: Array<Record<string, unknown>> } };
     data.hssc.stations[3]!.isAlightOnly = true;
@@ -748,7 +722,6 @@ describe("GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () 
   type Station = { index: number; stopId?: string };
   const REALTIME_GROUP_IDS = ["hssc", "jongro02", "jongro07", "jongro08"];
 
-  /** Each realtime station's stop id with its group and the first index of the group that names it. */
   async function linkedStops(server: import("http").Server): Promise<Array<{ groupId: string; stopId: string; stationIndex: number }>> {
     const groups = await Promise.all(REALTIME_GROUP_IDS.map(async (groupId) => ({ groupId, res: await request(server).get(`/bus/config/${groupId}`) })));
     return groups.flatMap(({ groupId, res }) => {
@@ -794,7 +767,6 @@ describe("GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () 
   });
 });
 
-// WHY: a stop page stands alone (ADR 0019, D5), so it names the 방면 of each line it lists, as NAVER Map does.
 describe("GET /bus/stops/:stopId/arrivals: directions", () => {
   it("names each live entry's direction as its /bus/config station does, in the request language", async () => {
     // Arrange
@@ -814,10 +786,7 @@ describe("GET /bus/stops/:stopId/arrivals: directions", () => {
   });
 });
 
-// WHY: the boards serve ADR 0022's call: a run's identity and flags on the call, the last-run flag only there, and
-// the timetable time kept beside an estimate (D2, D3).
 describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the call (ADR 0022)", () => {
-  // WHY: 13:50 KST on Tuesday the 20th, before the day's first regular run at 14:00.
   const AT_13_50_KST = new Date("2026-10-20T04:50:00.000Z");
 
   it("a timetabled run with an estimate keeps its timetable time in the scheduled pair beside the estimate in the expected pair", async () => {
@@ -950,8 +919,6 @@ describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the c
   });
 });
 
-// WHY: the owner's decision of 2026-10-25: a pole's stop id is its national nine-digit station id, and `seoul-<arsId>`
-// a legacy alias that never retires, which answers the canonical stop's page (ADR 0019, D5).
 describe("GET /bus/stops/:stopId/arrivals: national station ids and legacy ids", () => {
   it("Station id: 200 with the pole's page, and its legacy id answers the same page under the station id", async () => {
     // Arrange

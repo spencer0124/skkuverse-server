@@ -1,18 +1,4 @@
-/**
- * The shuttle timetable routes over published term records (ADR 0015, D9; umbrella ADR 0015, D4), on the production
- * pipeline (buildTestApp) with every store faked in memory and the clock fixed at 10:00 KST on Monday 2026-12-21,
- * the first weekday of the 2026 winter vacation by the default rule (no crawled year is stored).
- *
- * A subject with no term record serves its stored patterns as before, and an override entry stored without an index
- * numbered by its position. Once a subject publishes, its services' days resolve from its records: an override first,
- * then a rest day, then the record of the date's own term, never another term's. Each day states one `display`. A
- * continuous service (the campus shuttles) whose term has no record is `notPosted` on its usual weekdays: no run, one
- * notice that names the term and links the page the school posts on. A fixed-term service (the commute shuttles) is
- * `upcoming` before its record's dates, with the runs and a notice with the start date, and `ended` after them, with
- * no run; its smart view stays active, since the ended state is a day. A term no version of which reads answers 503
- * for its own dates only, and a subject whose versions cannot say their term answers 503 throughout, never the stored
- * patterns. Each service's notices are revision 1 of `bus-service-notices`.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusModule } from "../../../src/bus/bus.module";
@@ -75,7 +61,6 @@ async function bootApp(termVersions: FakeBusShuttleFactsRepository): Promise<voi
 }
 
 const WEEK_CACHE_CONTROL = "public, max-age=300";
-// WHY: both shuttle kinds carry estimates, so their smart views keep the estimates' shorter max-age.
 const SMART_CACHE_CONTROL = "private, max-age=60";
 const weekOf = (serviceId: string, from: string) => request(app.getHttpServer()).get(`/bus/schedule/data/${serviceId}/week?from=${from}`);
 const daysByDate = (days: Array<Record<string, any>>) => Object.fromEntries(days.map((day) => [day.date, day]));

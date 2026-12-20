@@ -1,10 +1,3 @@
-/**
- * The 인자셔틀 group on schedule v2: its stops
- * (the school's 관리팀 answer of 2026-10-08 and the school's shuttle page, which
- * give the regular and the 학부대학 runs the same spots), one route per
- * direction for both route types, the notes, and the rule that a client
- * reading only v1 fields sees the same group as before v2.
- */
 import fs from "fs";
 import path from "path";
 import { BusConfigService } from "../../../src/bus/config/bus-config.service";
@@ -20,14 +13,12 @@ import type { SupportedLang } from "../../../src/infra/types";
 
 let busConfig: BusConfigService;
 const groupsByLang = new Map<SupportedLang, BusGroup[]>();
-// WHY: the stations come from the registry, holding the routes stored on 2026-10-17; the groups are read once.
 beforeAll(async () => {
   busConfig = new BusConfigService(storedBusStopsService(), storedBusRegistryService(), storedRouteAttributesService(), storedBusRoutePathService());
   for (const lang of ["ko", "en", "zh"] as const) groupsByLang.set(lang, await busConfig.getBusGroups(lang));
 });
 const getBusGroups = (lang: SupportedLang = "ko"): BusGroup[] => groupsByLang.get(lang)!;
 
-// Captured from getGroupById before the campus group gained its v2 fields.
 const V1: Record<string, { json: string }> = JSON.parse(
   fs.readFileSync(path.join(__dirname, "fixtures/bus-config-campus-v1.json"), "utf8"),
 );
@@ -55,7 +46,6 @@ const sequences = (serviceId: string, lang: SupportedLang = "ko") =>
 const stopById = (id: string, lang: SupportedLang = "ko") => campus(lang).screen.stops!.find((s) => s.id === id)!;
 const brief = (seq: SeqStop[]) => seq.map((st) => `${st.action}:${st.stopId}:${st.timing}`);
 
-/** The 관리팀's points, 2026-10-08. */
 const SCHOOL: Record<string, LatLng> = {
   "hssc-bus-lot": { lat: 37.587367, lng: 126.993643 },
   "hssc-600th": { lat: 37.587258, lng: 126.993904 },

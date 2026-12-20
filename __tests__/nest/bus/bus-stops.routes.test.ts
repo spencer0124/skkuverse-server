@@ -1,21 +1,3 @@
-/**
- * The routes that serve the stored `bus-stops` dataset, over main.ts's
- * pipeline with every repository faked and the clock fixed at 12:00 KST on
- * 2026-10-20:
- *
- * - Never read: `/bus/config`, its `hssc`, `campus` and `commute` groups,
- *   `/ui/home/transit` and `/ui/home/transitlist` answer 503
- *   BUS_STOPS_UNAVAILABLE with no Cache-Control, while `fasttrack` and the
- *   realtime routes serve. The Jongro groups' stations name their stops, so
- *   `/bus/config/jongro02`, `jongro07` and `jongro08` answer that 503 too.
- * - A push that replaces a commute stop's photo reaches `/bus/config` and
- *   `/bus/config/commute`, ETag included, once the dataset TTL has passed, and
- *   leaves `/bus/config/hssc`'s ETag as it was.
- *
- * Each test boots its own app over its own stores, so no dataset cache crosses
- * tests. A push lands within the TTL through Jest's fake system time, which
- * `createCachedLoader` reads; the clock reads it too.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusCacheModule } from "../../../src/bus/cache/bus-cache.module";
@@ -54,7 +36,6 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const transitLayoutFixture = require("../ui/fixtures/transit-layout.dataset.json") as Record<string, unknown>;
 
-// WHY: 12:00 KST on 2026-10-20, so the commute card is open and the answer does not depend on the day the suite runs.
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const CLOCK: Clock = { now: () => new Date(Date.now()) };
 const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;

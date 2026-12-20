@@ -1,26 +1,4 @@
-/**
- * The routes that serve a Jongro route's stored attributes (ADR 0013, D2), over main.ts's pipeline with every repository and
- * the TOPIS client faked and the clock fixed at 12:00 KST on 2026-10-20:
- *
- * - `/bus/config` and `/bus/config/:groupId` take each Jongro card's theme color
- *   and icon type, its refresh interval and each station's transfer lines from
- *   the stored `jongro-route-attributes`, and a push reaches them, ETag
- *   included, once the dataset TTL has passed; a push that changes no body
- *   keeps the ETag.
- * - The Jongro realtime groups compute crowding from the stored seat count.
- * - A route the code serves with no stored attributes is left out of the
- *   config and the transit routes, and its group and realtime routes answer
- *   503 (review F2).
- * - Attributes never read: `/bus/config`, every other group and the ui
- *   transit routes answer 200 without the Jongro groups (review F1); the Jongro
- *   group and realtime routes answer 503 JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE
- *   with no Cache-Control, and `/bus/realtime/data/hssc` serves as before.
- * - The Jongro poller ticks with no attributes stored, reading none.
- *
- * Each test boots its own app over its own stores, so no dataset cache crosses
- * tests. A push lands within the TTL through Jest's fake system time, which
- * `createCachedLoader` reads; the clock reads it too.
- */
+/** docs/decisions/0013-runtime-data-in-mongodb.md */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusCacheModule } from "../../../src/bus/cache/bus-cache.module";
@@ -68,7 +46,6 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const transitLayoutFixture = require("../ui/fixtures/transit-layout.dataset.json") as Record<string, unknown>;
 
-// WHY: 12:00 KST on 2026-10-20, so the commute card is open and the answer does not depend on the day the suite runs.
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const CLOCK: Clock = { now: () => new Date(Date.now()) };
 const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;
@@ -314,7 +291,6 @@ describe("a route the code serves with no stored attributes", () => {
     expect(res.body.data.groups.map((g: Group) => g.id)).toEqual(["hssc", "campus", "fasttrack", "commute", "jongro02", "jongro07"]);
   });
 
-  // WHY: review F2: the group route answers what the realtime route answers, so the app sees one outage, not a 404.
   it("Group of a route without attributes: answers /bus/config/jongro08 with 503 JONGRO_ROUTE_ATTRIBUTES_UNAVAILABLE, and an unknown group with 404", async () => {
     // Arrange
     const app = await boot(storesHolding(withoutJongro08()));
@@ -383,7 +359,6 @@ describe("attributes never read", () => {
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
-  // WHY: review F1: a replica that never read the attributes loses the Jongro groups only, not the shuttle and subway ones.
   it("Fresh replica: answers /bus/config with 200, an ETag and the groups other than Jongro", async () => {
     // Arrange
     const app = await boot(storesHolding(null));

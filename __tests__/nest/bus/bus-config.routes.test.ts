@@ -1,15 +1,3 @@
-/**
- * Integration over BusConfigController (ETag/304 through EtagInterceptor) on
- * the production pipeline (buildTestApp); the Jongro stations come from the
- * registry, whose repository is an in-memory fake holding the routes stored on 2026-10-17. Asserts group shape, 404
- * GROUP_NOT_FOUND, 304, per-language ETag difference, and the hssc (11 stations,
- * lastStationIndex 10, refreshInterval 10) / jongro07 (22 stations,
- * refreshInterval 25) screen contents, and each realtime station's `stopId`, last, in the group and the all-groups body.
- * Each realtime screen serves its directions (방면) and each station its `directionId`: 종로07's two from the stored route
- * lines (an in-memory fake holding the lines stored on 2026-10-18, with the directions TOPIS named on 2026-10-23), split
- * after its turnaround, and the HSSC line's 하교 and 등교, in the request language.
- */
-
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusConfigModule } from "../../../src/bus/config/bus-config.module";
@@ -228,8 +216,6 @@ describe("GET /bus/config/:groupId", () => {
   });
 });
 
-// WHY: a group id is a lookup key, so a name Object.prototype already has must miss like any other
-// unknown id.
 describe("GET /bus/config/:groupId with an Object.prototype name", () => {
   it.each(["toString", "__proto__", "constructor", "hasOwnProperty"])("%s → 404 GROUP_NOT_FOUND", async (groupId) => {
     // Act
@@ -272,8 +258,6 @@ describe("GET /bus/config/:groupId refresh", () => {
   });
 });
 
-// WHY: the Jongro stations come from the registry: each Jongro group names its
-// stations version, a stored change reaches a revalidating client as a 200, and a missing route is a 503.
 describe("GET /bus/config and the registry", () => {
   async function withCacheOff(run: () => Promise<void>): Promise<void> {
     const previous = appConfig.cache.enabled;
@@ -329,8 +313,6 @@ describe("GET /bus/config and the registry", () => {
     });
   });
 
-  // WHY: a client that sees a new stationsVersion on /bus/live refetches its group with Cache-Control: no-cache, which its
-  // HTTP cache sends as a revalidation (If-None-Match): a 304 while nothing changed, the new stations once something did.
   it("revalidates a group: 304 while its stations are unchanged, 200 with the new version and ETag once they change", async () => {
     // Arrange
     const doc = registryRepository.routes.get("jongro07")!;
@@ -385,7 +367,6 @@ describe("GET /bus/config and the registry", () => {
   });
 });
 
-// WHY: the app draws a stop's map card exactly when `map` is there (owner, 2026-10-18).
 describe("GET /bus/config stop maps", () => {
   type Stop = { id: string; map?: unknown };
 
@@ -454,7 +435,6 @@ describe("GET /bus/config realtime station stop ids", () => {
   });
 });
 
-// WHY: the app labels a pass-through row as non-stop instead of showing an arrival, which is never served there.
 describe("GET /bus/config realtime station pass-through", () => {
   type Station = { isPassThrough?: unknown };
   type Group = { id: string; screen: { stations: Station[] } };
@@ -516,7 +496,6 @@ describe("GET /bus/config/hssc for a bus-stops revision without HSSC subtitles",
   });
 });
 
-// WHY: riders cannot board at the 하교 direction's drop-off-only stops, so the app must not show those rows as boardable.
 describe("GET /bus/config realtime station drop-off only", () => {
   type Station = { isAlightOnly?: unknown };
   type Group = { id: string; screen: { stations: Station[] } };
@@ -573,7 +552,6 @@ describe("GET /bus/config realtime station drop-off only", () => {
   });
 });
 
-// WHY: NAVER Map shows a line's 방면 as tabs, and the owner asked for the same per realtime line (2026-10-23).
 describe("GET /bus/config/:groupId directions", () => {
   type Screen = { directions: Array<{ id: string; label: string; fromIndex: number; toIndex: number }>; stations: Array<{ directionId: string | null }> };
 
@@ -607,8 +585,6 @@ describe("GET /bus/config/:groupId directions", () => {
   });
 });
 
-// WHY: the owner's decision of 2026-10-25: a pole's stop id is its national nine-digit station id, and a pole a local stop
-// aliases, by its station id or its ARS number, is that stop, the id the stop page serves it under.
 describe("GET /bus/config realtime station stop ids by national station id", () => {
   type Station = { stationNumber: string | null; stopId?: string };
   let aliasedApp: NestExpressApplication;

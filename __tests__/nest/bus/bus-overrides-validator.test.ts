@@ -1,16 +1,7 @@
-/**
- * The bus_overrides write-time validator (scripts/lib/bus-overrides-validator.js)
- * against the read-time schema (busOverrideDoc): over the same documents, a real
- * mongod with the validator applied accepts exactly what the server parses, and
- * so does the check the seed scripts run before writing. A field added to one
- * and not the others fails here, so the two ends cannot drift apart.
- */
-
 import { MongoClient, type Collection } from "mongodb";
 import { busOverrideDoc } from "../../../src/bus/schedule/bus-schedule.schema";
 import { MONGOD_START_TIMEOUT_MS, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS excluded from tsconfig, so these are requires.
 const { BUS_OVERRIDES_VALIDATOR, overrideViolations, assertValidOverrides } = require("../../../scripts/lib/bus-overrides-validator");
 
 const REPLACE = {
@@ -32,7 +23,6 @@ function without(doc: Doc, field: string): Doc {
   return Object.fromEntries(Object.entries(doc).filter(([key]) => key !== field));
 }
 
-/** Every base document with each field missing, and with each field set to each value. */
 function variants(): Array<[string, Doc]> {
   const cases: Array<[string, Doc]> = [];
   for (const [name, base] of [["replace", REPLACE], ["noService", NO_SERVICE]] as const) {

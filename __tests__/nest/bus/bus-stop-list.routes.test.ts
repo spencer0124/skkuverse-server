@@ -1,15 +1,3 @@
-/**
- * Integration over BusStopListController (GET /bus/stops) through the production pipeline (buildTestApp): every
- * stop once with its names in every language, coordinates or null, aliases, campus and served routes without
- * arrivals; one public body for every language with no `meta.lang`, five minutes, an ETag answered 304; a minute
- * and the route's poles left out while a registry route is unread; the 503 with the stops never read; every stop id
- * `/bus/config` serves listed, an aliased pole's under its local stop; each live route heading and boarding as the
- * stop page's entry does in every language, alight at a drop-off-only HSSC station; and no request but the stores'.
- *
- * Every store is in memory: the registry and route lines production stored (helpers/bus/), revision 1 of
- * `bus-stops` and `jongro-route-attributes`; the stop page's comparison boots its modules too, over empty caches,
- * timetables and estimates. The pollers never start (ROLE=api) and the clock is fixed.
- */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { BusModule } from "../../../src/bus/bus.module";
@@ -101,7 +89,6 @@ async function boot(stores: Stores): Promise<import("http").Server> {
   return app.getHttpServer();
 }
 
-/** The app with the stop page mounted too, over empty caches, timetables and estimates, to compare with its entries. */
 async function bootWithStopPage(stores: Stores): Promise<import("http").Server> {
   app = await buildTestApp({
     imports: [
@@ -161,7 +148,6 @@ type Listed = { id: string; [key: string]: unknown };
 const stopsOf = (body: { data: { stops: Listed[] } }) => body.data.stops;
 const stopIn = (body: { data: { stops: Listed[] } }, stopId: string) => stopsOf(body).find((stop) => stop.id === stopId);
 
-/** Every `stopId` anywhere in a body: realtime stations' and sequence stops'. */
 function stopIdsIn(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(stopIdsIn);
   if (value === null || typeof value !== "object") return [];

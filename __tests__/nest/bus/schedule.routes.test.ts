@@ -1,21 +1,3 @@
-/**
- * Integration over the week (BusScheduleController) and smart
- * (BusEtaSmartController) routes on the production pipeline (buildTestApp),
- * with the timetable and estimate stores faked in memory and the clock fixed.
- *
- * Asserts the wire format: envelope shape, 200/404 status + error codes, ETag
- * format regexes ("week-…"/"smart-…"), 304 on If-None-Match, Cache-Control
- * max-age=300 (60 with arrival estimates; smart is private, being in the
- * request's language), i18n message presence/absence per
- * status + en translations, and X-Response-Time present on 200 but ABSENT on
- * 304. The last block applies stored arrival estimates from the faked
- * estimate store. Public holidays come
- * from the faked calendar store, empty unless a test stores a year, so a day
- * is answered by the rule-based lookup as before the calendar existed. Each
- * service's notices and suspension come from the faked content store, holding
- * revision 1 of `bus-service-notices` unless a test stores another.
- */
-
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -68,7 +50,6 @@ interface TestApp {
   content: FakeBusScheduleContentRepository;
 }
 
-// WHY: the clock reads the (possibly fake-timer) Date, so a test fixes or advances the time with jest.
 async function bootApp(content = storedScheduleContentRepository(), holidays = storedCalendarRepository()): Promise<TestApp> {
   const timetable = new FakeBusScheduleRepository();
   const estimates = new FakeBusEtaRepository();
@@ -374,7 +355,6 @@ describe("GET …/smart with arrival estimates", () => {
   let estimates: FakeBusEtaRepository;
   const FETCHED = new Date("2026-10-12T00:20:00.000Z");
 
-  // A Monday of the 인자셔틀: one regular run at 10:00, stored with null drop-offs.
   const monday = (serviceId: string) =>
     pattern(serviceId, [1], [
       { index: 1, time: "07:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["07:00", null] },
@@ -400,7 +380,7 @@ describe("GET …/smart with arrival estimates", () => {
 
   beforeEach(async () => {
     await app.close();
-    jest.setSystemTime(new Date("2026-10-12T00:30:00.000Z")); // Mon 09:30 KST
+    jest.setSystemTime(new Date("2026-10-12T00:30:00.000Z"));
     ({ app: etaApp, timetable: etaTimetable, estimates } = await bootApp());
     app = etaApp;
     etaTimetable.patterns = [monday("campus-inja"), monday("commute-jeongja")];
@@ -424,7 +404,6 @@ describe("GET …/smart with arrival estimates", () => {
     // Arrange
     store(estimate("live"));
     const first = await request(server).get("/bus/schedule/data/campus-inja/smart");
-    // A later live value, read once the 30 s cache and its 10-minute stale window have passed.
     store({ ...estimate("live", [0, 3360]), fetchedAt: new Date("2026-10-12T00:38:00.000Z") });
     jest.setSystemTime(new Date("2026-10-12T00:41:00.000Z"));
 
@@ -500,7 +479,6 @@ describe("GET …/smart with arrival estimates", () => {
     const res = await request(server).get("/bus/schedule/data/campus-inja/smart");
 
     // Assert
-    // The entry a live value without the model gives ("Live entry: … (live)").
     expect(res.body.data.days[0].schedule[1]).toEqual(expect.objectContaining({ stopTimes: ["10:00", "10:51"], eta: { source: "live", updatedAt: "2026-10-12T00:20:00.000Z" } }));
     expect(Object.keys(res.body.data.days[0].schedule[1]).sort()).toEqual(Object.keys(res.body.data.days[0].schedule[0]).concat("eta").sort());
     expect(JSON.stringify(res.body)).not.toMatch(/travel|model|corridor|spanCount|coverage/);
@@ -522,7 +500,6 @@ describe("GET …/smart with arrival estimates", () => {
   });
 
   it("ignores an estimate whose offsets no longer fit the sequence", async () => {
-    // Fetched while the sequence had three stops.
     // Arrange
     store(estimate("live", [0, 3060, 3180]));
 
@@ -534,8 +511,6 @@ describe("GET …/smart with arrival estimates", () => {
   });
 });
 
-// WHY: a service id is a lookup key, so a name Object.prototype already has must miss like any other
-// unknown id.
 describe("GET /bus/schedule/data/:serviceId with an Object.prototype name", () => {
   const PROTOTYPE_NAMES = ["toString", "__proto__", "constructor", "hasOwnProperty"];
 
@@ -558,8 +533,6 @@ describe("GET /bus/schedule/data/:serviceId with an Object.prototype name", () =
   });
 });
 
-// WHY: each distinct Monday gets its own cached week and two Atlas reads, so `from` is bounded to a year
-// either side of today (KST); the clock reads 2026-03-10.
 describe("GET /bus/schedule/data/:serviceId/week with a far from", () => {
   it.each(["2025-03-10", "2027-03-10", "2026-03-09"])("from=%s → 200", async (from) => {
     // Act
@@ -587,13 +560,10 @@ describe("GET /bus/schedule/data/:serviceId/week with a far from", () => {
   });
 });
 
-// QUIRK(date-holidays): isHoliday never returns for an Invalid Date (an impossible day, or a year-10000 day
-// of a 9999-12-27 week), so a `from` that reached the week build would block the event loop.
+// date-holidays' isHoliday never returns for an Invalid Date (an impossible day, or a year-10000 day of a 9999-12-27 week), so a `from` that reached the week build would block the event loop.
 describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the holiday lookup", () => {
   const HANG_BUDGET_MS = 2_000;
 
-  // WHY: a hang is synchronous, so no jest timeout could end it; a stubbed week build turns a `from` that gets
-  // past the check into a fast failure of the not-called assertion instead of a stuck run.
   beforeEach(() => {
     resolveWeek.mockResolvedValue(null);
   });
@@ -613,7 +583,6 @@ describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the
   );
 });
 
-// scripts/ is plain CommonJS outside tsconfig, so the reader `npm run schedule` writes with is required.
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
   buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8")))),
@@ -671,7 +640,6 @@ describe("GET /bus/schedule/data/:serviceId/week and /smart bodies", () => {
   });
 });
 
-// The calendar's 2026 rows as data.go.kr getRestDeInfo listed them, the rows skkuverse-crawler stores in public_holidays.
 const CALENDAR_2026 = [
   { date: "2026-03-01", name: "삼일절" },
   { date: "2026-03-02", name: "대체공휴일(삼일절)" },
@@ -699,8 +667,6 @@ describe("GET /bus/schedule/data/:serviceId/smart and /week while the academic c
 });
 
 describe("GET /bus/schedule/data/:serviceId/week on a rest day of the crawled academic calendar", () => {
-  // The crawler's own 2026 document (__tests__/nest/calendar/fixtures/academic-calendars.json): 건학기념일 on
-  // 09-25 and 공부자탄강일 on 09-28; 2026-09-25 is also 추석 on the official calendar.
   const crawled2026 = (JSON.parse(fs.readFileSync(path.join(__dirname, "../calendar/fixtures/academic-calendars.json"), "utf8")) as Record<string, Record<string, unknown>>)["2026"]!;
 
   it("labels a crawled rest day with the public holiday on its date, and with its own title on any other", async () => {

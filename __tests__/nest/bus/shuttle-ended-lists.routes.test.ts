@@ -1,15 +1,4 @@
-/**
- * The home bus cards (GET /ui/home/transit, and /ui/home/transitlist for builds that still call it) and the stop list
- * (GET /bus/stops) over published term records (ADR 0015, D9), on the production pipeline (buildTestApp) with every
- * store in memory and the clock fixed at 12:00 KST on 2026-12-18, a day the commute card is still open.
- *
- * Nothing published: every card and every stop is listed, as before. Once a commute service's last record is past,
- * its routes leave the stop list and a stop only it served goes too, while the card stays so long as another of its
- * five services has not ended. When all five have, the commute card and the stations visible with it leave the tab,
- * and the transit list counts one card fewer. A record ahead of the date keeps all of it: a service between two
- * records has not ended. A campus service whose term has no record never ends: its card stays, and the tab's bus
- * item carries the mark that the school has not posted the timetable, while the transit list carries none.
- */
+/** docs/decisions/0015-campus-shuttles.md */
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";

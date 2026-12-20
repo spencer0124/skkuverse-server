@@ -1,15 +1,3 @@
-/**
- * `npm run schedule` (scripts/set-campus-schedule.js) refuses a timetable
- * whose stop times do not follow the stop sequences stored in the bus-stops
- * dataset of the environment it writes, before writing anything. Run in this process over a real `mongod`:
- *
- *   - it reads `bus-stops` from the content database of its target, `_dev`
- *     without --prod and production with it, never the other;
- *   - a mismatch names the service, the route type and the entry time, and
- *     nothing is written;
- *   - a file with stop times is refused while the target stores no bus-stops;
- *   - --dry-run and --check run the same check.
- */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,7 +6,6 @@ import type { Db, MongoClient } from "mongodb";
 import { busStopsFixture } from "../../helpers/bus/bus-stops";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const { run } = require("../../../scripts/set-campus-schedule");
 const store = require("../../../scripts/lib/datasets/store");
 
@@ -45,7 +32,6 @@ let root: string;
 const contentDb = (prod: boolean): Db => client.db(prod ? CONTENT : `${CONTENT}_dev`);
 const schedules = (prod: boolean) => client.db(prod ? BUS_CAMPUS : `${BUS_CAMPUS}_dev`).collection("bus_schedules");
 
-/** Runs the tool as `npm run schedule -- <argv>` would, against the test mongod. */
 async function schedule(argv: string[]): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
@@ -60,7 +46,6 @@ async function schedule(argv: string[]): Promise<Ran> {
 
 const commuteTimetable = () => JSON.parse(fs.readFileSync(COMMUTE_FILE, "utf8"));
 
-/** Writes `raw` as a timetable file and returns its path. */
 function timetableFile(raw: unknown): string {
   const file = path.join(root, "commute-schedule.json");
   fs.writeFileSync(file, JSON.stringify(raw));
@@ -70,7 +55,6 @@ function timetableFile(raw: unknown): string {
 const gangnamEntries = (raw: { patterns: Array<{ serviceIds: string[]; entries: Array<{ routeType: string; stopTimes: Array<string | null> }> }> }, routeType: string) =>
   raw.patterns.filter((p) => p.serviceIds.includes("commute-gangnam-yangjae")).flatMap((p) => p.entries.filter((e) => e.routeType === routeType));
 
-/** Revision 1 of bus-stops with a fourth stop on the 강남·양재 하교 run. */
 function withFourthDownStop(): Record<string, any> {
   const data = busStopsFixture() as Record<string, any>;
   data.sequences["commute-gangnam-yangjae"].down.push({ stopId: "jamsil-exit5", action: "alight", timing: "estimated" });
@@ -195,8 +179,6 @@ describe("npm run schedule against the stored bus-stops sequences", () => {
   });
 });
 
-// A pattern that serves no date from today on (2026-10-22 in KST at NOW) is left out of the
-// check and named as skipped, as `npm run data -- push bus-stops` leaves it out; one ending today is still checked.
 describe("npm run schedule with a pattern no longer served", () => {
   it.each([
     ["2026-10-21", 0],

@@ -1,15 +1,3 @@
-/**
- * The 자과캠 통학셔틀 group: labels that fit
- * old clients, a card visible only during the pilot (Asia/Seoul), and the
- * committed timetable.
- *
- * Unlike the 인자셔틀 data test, the departure times ARE pinned here: they are
- * the school's notice with its 2026-10-07 corrections, confirmed by the
- * 2026-10-08 draft, so a change to them is a timetable change. The 정자 등교
- * stop at 미금역 and the 잠실 하교 stops at 복정역, 가락시장역 and 송파역 were
- * added on 2026-11-09. The 정자 하교 stop at 미금역 and the observed times of
- * the 18:30 정자 and 18:00 잠실 하교 runs are the school's 2026-11-10 answer.
- */
 import fs from "fs";
 import path from "path";
 import { BusConfigService } from "../../../src/bus/config/bus-config.service";
@@ -69,14 +57,12 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 let busConfig: BusConfigService;
 const groupsByLang = new Map<SupportedLang, BusGroup[]>();
-// WHY: the stations come from the registry, holding the routes stored on 2026-10-17; the groups are read once.
 beforeAll(async () => {
   busConfig = new BusConfigService(storedBusStopsService(), storedBusRegistryService(), storedRouteAttributesService(), storedBusRoutePathService());
   for (const lang of ["ko", "en", "zh"] as const) groupsByLang.set(lang, await busConfig.getBusGroups(lang));
 });
 const getBusGroups = (lang: SupportedLang = "ko"): BusGroup[] => groupsByLang.get(lang)!;
 
-// The transit list as the ui module serves it; each test fakes the system time this clock reads.
 const clock: Clock = { now: () => new Date() };
 const getBusList = (lang: SupportedLang) => new UiTransitListService(new UiBusGroupService(busConfig, storedBusScheduleEndedService(clock), storedBusScheduleNotPostedService(clock), clock), clock).listBusGroupCards(lang);
 
@@ -92,7 +78,6 @@ type Doc = {
 };
 const commuteDocs: Doc[] = buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(COMMUTE_FILE, "utf8"))));
 
-/** "up 07:40→07:45→08:45": the time at each stop of the run, "?" where unknown. */
 function runs(serviceId: string): string[] {
   return commuteDocs
     .find((d) => d.serviceId === serviceId)!
@@ -209,24 +194,24 @@ describe("commute card visibility", () => {
 
   it("is absent the minute before it opens, 2026-10-12 11:55 KST", async () => {
     // Act & Assert
-    expect(await listedAt("2026-10-11T15:00:00.000Z")).toBe(false); // 2026-10-12 00:00 KST
-    expect(await listedAt("2026-10-12T02:54:00.000Z")).toBe(false); // 2026-10-12 11:54 KST
+    expect(await listedAt("2026-10-11T15:00:00.000Z")).toBe(false);
+    expect(await listedAt("2026-10-12T02:54:00.000Z")).toBe(false);
   });
 
   it("is present from 2026-10-12 11:55 KST, a week before the first run", async () => {
     // Act & Assert
-    expect(await listedAt("2026-10-12T02:55:00.000Z")).toBe(true); // 2026-10-12 11:55 KST
+    expect(await listedAt("2026-10-12T02:55:00.000Z")).toBe(true);
   });
 
   it("stays present into the first run, Monday 2026-10-19", async () => {
     // Act & Assert
-    expect(await listedAt("2026-10-18T15:00:00.000Z")).toBe(true); // 2026-10-19 00:00 KST
+    expect(await listedAt("2026-10-18T15:00:00.000Z")).toBe(true);
   });
 
   it("is present until the end of the last day", async () => {
     // Act & Assert
-    expect(await listedAt("2026-12-18T14:59:00.000Z")).toBe(true); // 2026-12-18 23:59 KST
-    expect(await listedAt("2026-12-18T15:00:00.000Z")).toBe(false); // 2026-12-19 00:00 KST
+    expect(await listedAt("2026-12-18T14:59:00.000Z")).toBe(true);
+    expect(await listedAt("2026-12-18T15:00:00.000Z")).toBe(false);
   });
 });
 
@@ -241,8 +226,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
     services(lang).find((s) => s.serviceId === serviceId)!.stopSequences;
   const stops = (lang: "ko" | "en" | "zh" = "ko") => commute(lang).screen.stops as Array<Record<string, any>>;
   const stopById = (id: string, lang: "ko" | "en" | "zh" = "ko") => stops(lang).find((s) => s.id === id)!;
-  // WHY: the commute group serves no stop map (owner, 2026-10-18); the catalog keeps each guide, read here as
-  // a group that serves maps would draw it.
   const catalogStops = storedBusStopsService();
   let snapshot: Awaited<ReturnType<typeof catalogStops.current>>;
   beforeAll(async () => {
@@ -334,7 +317,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
       for (const st of s.stopSequences.down!.filter((x) => x.action === "alight")) {
         const stop = stopById(st.stopId!);
         expect(stop).not.toHaveProperty("photoUrl");
-        // A via stop is named after its station and stores no guide, so it serves no map. Its spot varies, and its detail says so.
         if (VIA_STOP_IDS.includes(stop.id)) {
           expect(guideMapOf(stop.id)).toBeUndefined();
           expect(stop.detail).toBe(VIA_STOP_DETAIL);
@@ -345,7 +327,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
         if (exit) {
           expect(guideMapOf(stop.id).markers).toHaveLength(1);
           expect(guideMapOf(stop.id).markers[0]).toMatchObject({ kind: "subwayExit", number: Number(exit[1]) });
-          // "앞": the stop stands at its exit, not a walk away from it.
           expect(haversineM(stop.coords, guideMapOf(stop.id).markers[0].coords)).toBeLessThan(20);
         } else {
           expect(guideMapOf(stop.id).markers).toEqual([]);
@@ -422,7 +403,6 @@ describe("commute stop sequences (spec scenarios, from the committed catalog)", 
       expect(notes(serviceId!, "up")).toEqual([`${station}역 탑승`, "자과캠 하차"]);
       expect(notes(serviceId!, "down")).toEqual(["자과캠 탑승", `${station}역 하차`]);
     }
-    // The eight-character limit is checked for every timetable file in campus-schedule-data.test.ts.
   });
 
   it("labels translate with the request language", async () => {
@@ -447,13 +427,6 @@ describe("commute arrival estimates", () => {
   });
 });
 
-/**
- * The subway station each commute stop is at, over HTTP: the commute group, the
- * transit tab and the arrivals route booted together on a fixed clock inside
- * the pilot (2026-10-20 12:00 KST), so the transit tab lists the commute
- * stations. A tagged stop's station must answer arrivals and carry the transit
- * row's title byte for byte, in every language.
- */
 describe("commute stops and their subway stations (GET /bus/config/commute)", () => {
   const PILOT_NOON: Clock = { now: () => new Date("2026-10-20T03:00:00.000Z") };
   const STATION_STOPS = [
@@ -477,7 +450,6 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
   let app: NestExpressApplication;
   let httpServer: import("http").Server;
 
-  /** The transit tab's layout as stored: revision 1 of the `transit-layout` dataset (fixtures/transit-layout.dataset.json of ui). */
   function storedTransitLayout(): FakeUiTransitRepository {
     const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../ui/fixtures/transit-layout.dataset.json"), "utf8")) as Record<string, unknown>;
     delete layout._about;
@@ -554,7 +526,6 @@ describe("commute stops and their subway stations (GET /bus/config/commute)", ()
     const stops = await commuteStops("ko");
 
     // Assert
-    // WHY: stops are served in order of first reference, so the pairs compare sorted.
     expect(stops.filter((s) => s.subwayStation).map((s) => [s.id, s.subwayStation!.id]).sort()).toEqual([...STATION_STOPS].sort());
     expect(stops.filter((s) => !s.subwayStation).map((s) => s.id).sort()).toEqual(["bokjeong", "garak-market", "migeum", "migeum-exit8", "nsc-n-center", "nsc-opposite", "songpa"]);
   });

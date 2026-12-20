@@ -1,26 +1,6 @@
 /**
- * Characterization of the shuttle timetable route over a real `mongod`
- * (ADR 0011, D6): what
- * GET /bus/schedule/data/:serviceId/week answers for timetable patterns
- * (`bus_schedules`) and per-date overrides (`bus_overrides`) seeded the way
- * `npm run schedule` writes them, through the production pipeline with only
- * `Clock` overridden.
- *
- * A regression pin: a failure is a regression to report, and an expected value
- * changes only with the behavior it pins (`.claude/rules/tests.md`). The app
- * boots every bus module `src/app.module.ts` imports, so a module split needs no
- * edit here.
- *
- * `/week` takes its week from `?from=` and refuses one more than a year from
- * today, so `Clock` stands at 10:00 KST on Tuesday 2026-10-20. Each test boots
- * its own app: ScheduleService keeps a resolved week in memory for an hour,
- * which one test pins on purpose. Each service's notices and SKKU's rest days
- * are revision 1 of the `bus-service-notices` and `skku-rest-days` datasets,
- * stored in the content database through the data tool's
- * scripts/lib/datasets/store.js (ADR 0013, D1).
- *
- * An entry is served as stored, with no `basis` (ADR 0015, D9): the field the wire carried for a while and dropped with
- * the term records (`served`).
+ * docs/decisions/0013-runtime-data-in-mongodb.md
+ * docs/decisions/0015-campus-shuttles.md
  */
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Document } from "mongodb";
@@ -29,7 +9,6 @@ import { Clock } from "../../../src/infra/clock";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 
-// scripts/ is plain CommonJS outside tsconfig, so require rather than import.
 const store = require("../../../scripts/lib/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
@@ -42,12 +21,10 @@ const NOW = new Date("2026-10-20T01:00:00Z");
 const CLOCK = { now: (): Date => new Date(NOW) };
 const SERVICE_NOTICE = { style: "ai", text: "도착 시간은 실시간 교통 상황을 반영해요", source: "service" };
 
-/** Entries as served: as stored. */
 function served(...times: string[]): Document[] {
   return entries(...times);
 }
 
-/** Entries in the shape scripts/data/*-schedule.json carries. */
 function entries(...times: string[]): Document[] {
   return times.map((time, i) => ({
     index: i + 1,
