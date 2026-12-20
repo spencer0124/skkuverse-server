@@ -169,8 +169,8 @@ describe("request logging", () => {
 });
 
 describe("access line route", () => {
-  // Alerting groups 5xx by route; the raw URL would split /items/1 and /items/2
-  // into separate series and leak ids into a label-like field.
+  // The access line names the matched route template, so /items/1 and /items/2
+  // share one route and no id reaches that field.
   const servers = new LoopbackServers();
   afterEach(() => servers.closeAll());
 

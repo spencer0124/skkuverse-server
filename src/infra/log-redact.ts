@@ -1,6 +1,6 @@
 /**
- * EVIDENCE: pino-http's default serializer logs every header: a prod sample of 2,000 access lines held
- * 707 Firebase tokens and 7 X-Internal-Tokens. A header, query value or error field is logged only if named here.
+ * QUIRK(pino-http): its default serializer logs every header, so a header, query value or error field is
+ * logged only if named here.
  */
 import { stdSerializers } from "pino";
 import type { IncomingMessage } from "http";
