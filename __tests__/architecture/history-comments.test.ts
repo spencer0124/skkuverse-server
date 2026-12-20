@@ -1,5 +1,5 @@
 /**
- * No comment in src/ narrates the code's history (ADR 0010, D10): what it used
+ * No comment in src/ narrates the code's history (ADR 0027, D3): what it used
  * to be, what it was ported from, what it always did. Git holds the history; a
  * comment states the constraint that holds now. Specs are not checked.
  */

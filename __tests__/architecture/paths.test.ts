@@ -11,7 +11,7 @@
  *     no longer exists sends a reader, or an agent, to code that is gone.
  *     docs/archive/ is exempt: it is a snapshot of how things were. The other
  *     way round, a comment in src/ that cites a `docs/...md` path points a
- *     reader at a rationale (ADR 0010, D10), so that file must exist. A
+ *     reader at a rationale (ADR 0027, D1), so that file must exist. A
  *     pointer may name a section as well: `docs/x.md (Section)`,
  *     `docs/x.md ("Section")`, `docs/x.md, "Section"`, `docs/x.md §2` or
  *     `docs/x.md#anchor`. The doc must have that heading: its exact text, or,

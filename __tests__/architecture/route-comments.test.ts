@@ -1,5 +1,5 @@
 /**
- * A controller does not restate its routes in comments (ADR 0010, D10): the
+ * A controller does not restate its routes in comments (ADR 0027, D3): the
  * `@Controller` path and the method decorator already say `GET /building/list`,
  * and a copy in a comment is the one that goes stale.
  */

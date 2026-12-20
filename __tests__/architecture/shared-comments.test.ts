@@ -1,6 +1,6 @@
 /**
- * A comment in a shared layer names no feature (ADR 0010, D10); specs and __tests__/ are not checked.
- * WHY: a feature counts as a path segment (`building/`), a file (`building.module.ts`) or a class
+ * A comment in a shared layer names no feature (ADR 0027, D3); specs and __tests__/ are not checked.
+ * A feature counts as a path segment (`building/`), a file (`building.module.ts`) or a class
  * (`BuildingSyncPoller`), never as a bare word, so "building number" or `map` stays allowed.
  */
 import { CLASS_ROLES } from "../helpers/architecture/names";

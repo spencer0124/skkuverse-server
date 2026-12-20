@@ -568,7 +568,7 @@ function scopeSpecGlobs() {
   });
 }
 
-// Hash-locked vendored sources (.contracts.lock.json) are not edited here (ADR 0010, D10), so the scoped
+// Hash-locked vendored sources (.contracts.lock.json) are not edited here (ADR 0027, D3), so the scoped
 // function and TypeScript rules leave them alone; their producer repository owns their shape.
 const VENDORED_SOURCES = Object.values(require("./.contracts.lock.json").contracts)
   .map((contract) => contract.path)
@@ -697,7 +697,7 @@ module.exports = [
   {
     // Size ratchets (ADR 0010, D9): each limit is today's worst file or
     // function, so nothing grows past it. Lower one when its worst shrinks;
-    // never raise one. max-lines counts comment lines (D10). Errors, not warnings.
+    // never raise one. max-lines counts comment lines (D9). Errors, not warnings.
     name: "size-ratchets",
     files: ["src/**/*.ts"],
     ignores: ["src/**/*.spec.ts"],
