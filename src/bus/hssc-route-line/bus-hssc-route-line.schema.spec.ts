@@ -1,6 +1,7 @@
 import { hsscRouteLineFixture } from "../../../__tests__/helpers/bus/hssc-route-line";
 import { MIN_ROUTE_LINE_POINTS } from "./bus-hssc-route-line.constants";
 import { hsscRouteLineDataset, storedHsscRouteLine } from "./bus-hssc-route-line.schema";
+import { escapeRegex } from "../../shared/regex.util";
 
 function messagesOf(raw: unknown): string[] {
   const result = hsscRouteLineDataset.safeParse(raw);
@@ -40,7 +41,7 @@ describe("hsscRouteLineDataset", () => {
     const line = hsscRouteLineFixture();
     line.path[3] = position as [number, number];
 
-    expect(messagesOf(line)).toEqual([expect.stringMatching(new RegExp(`^${at.replace(/\./g, "\\.")}: `))]);
+    expect(messagesOf(line)).toEqual([expect.stringMatching(new RegExp(`^${escapeRegex(at)}: `))]);
   });
 
   it("fails a position of three numbers", () => {

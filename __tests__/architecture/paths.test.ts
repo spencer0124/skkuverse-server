@@ -28,6 +28,7 @@ import path from "path";
 import { commentLines, commentsOf } from "../helpers/architecture/comments";
 import { parseDoc } from "../helpers/architecture/module-docs";
 import { expectAllowlisted, ROOT } from "../helpers/architecture/ratchet";
+import { escapeRegex } from "../../src/shared/regex.util";
 import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
 export function listedAssets(script: string): Map<string, string> {
@@ -96,7 +97,7 @@ const slugOf = (heading: string): string =>
 export function hasSection(headings: readonly string[], { section, isAnchor }: Pick<CitedSection, "section" | "isAnchor">): boolean {
   if (isAnchor) return headings.some((h) => slugOf(h) === section);
   const wanted = section.toLowerCase();
-  const opensWithId = (h: string): boolean => NUMBERED_ID.test(section) && new RegExp(`^${section.replace(/\./g, "\\.")}(?:\\.|\\s)(?!\\d)`, "i").test(h);
+  const opensWithId = (h: string): boolean => NUMBERED_ID.test(section) && new RegExp(`^${escapeRegex(section)}(?:\\.|\\s)(?!\\d)`, "i").test(h);
   return headings.some((h) => h.trim().toLowerCase() === wanted || opensWithId(h.trim()));
 }
 

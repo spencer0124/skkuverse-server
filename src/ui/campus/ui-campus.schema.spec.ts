@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { campusBannersFile, storedCampusBanners } from "./ui-campus.schema";
+import { escapeRegex } from "../../shared/regex.util";
 
 const FIXTURE = path.join(__dirname, "../../../__tests__/nest/ui/fixtures/campus-banners.dataset.json");
 
@@ -63,7 +64,7 @@ describe("campusBannersFile, on carousels a push refuses", () => {
     const issues = issuesOf(raw);
 
     expect(issues.length).toBeGreaterThan(0);
-    expect(issues[0]).toMatch(new RegExp(`^${at.replace(/\./g, "\\.")}: `));
+    expect(issues[0]).toMatch(new RegExp(`^${escapeRegex(at)}: `));
   });
 
   it.each<[string, Record<string, unknown>, string]>([

@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
 import type { MiniappsRepository } from "../../../src/miniapps/miniapps.repository";
+import { escapeRegex } from "../../../src/shared/regex.util";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
 const store = require("../../../scripts/lib/datasets/store");
@@ -164,7 +165,7 @@ describe("ADR 0013 D2, ADR 0013 D5: a home layout pushed to two databases whose 
     expect(toDevelopment.code).toBe(0);
     expect((await store.readDataset(dev, "home-layout")).revision).toBe(2);
     expect(toProduction.code).toBe(1);
-    expect(toProduction.err).toMatch(new RegExp(`home-layout  ${tilePath.replace(/\./g, "\\.")}  .*wave-run`));
+    expect(toProduction.err).toMatch(new RegExp(`home-layout  ${escapeRegex(tilePath)}  .*wave-run`));
     expect((await store.readDataset(prod, "home-layout")).revision).toBe(1);
   });
 });

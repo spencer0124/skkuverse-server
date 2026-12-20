@@ -1,5 +1,6 @@
 import { emptyGames, listedGames } from "../../__tests__/helpers/games/games-fixture";
 import { gamesFile, storedGames } from "./games.schema";
+import { escapeRegex } from "../shared/regex.util";
 
 const listed = (): Record<string, any> => listedGames();
 
@@ -53,7 +54,7 @@ describe("gamesFile", () => {
     ["a minimum host protocol of 0", { minHostProtocol: 0 }, "games.0.minHostProtocol"],
     ["a fractional minimum host protocol", { minHostProtocol: 1.5 }, "games.0.minHostProtocol"],
   ])("fails %s, naming its path", (_case, patch, at) => {
-    expect(messagesOf(withAppleGame(patch))).toEqual([expect.stringMatching(new RegExp(`^${at.replace(/\./g, "\\.")}: `))]);
+    expect(messagesOf(withAppleGame(patch))).toEqual([expect.stringMatching(new RegExp(`^${escapeRegex(at)}: `))]);
   });
 
   it.each([
