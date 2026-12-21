@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -9,7 +8,7 @@ import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry
 import type { JongroRoutePathDocument } from "../../../src/bus/route-path/bus-route-path.document";
 import { Clock } from "../../../src/infra/clock";
 import type { LatLng } from "../../../src/shared/lat-lng.types";
-import { hsscBusDoc, jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc, noArrivalBus } from "../../helpers/bus/bus-cache-docs";
+import { hsscBusDoc, jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc, noArrivalBus, UPDATED_AT_OUTLIVING_TTL } from "../../helpers/bus/bus-cache-docs";
 import { FakeBusEtaForecastClient } from "../../helpers/fakes/bus/bus-eta-forecast.client.fake";
 import { FakeBusEtaProbeClient } from "../../helpers/fakes/bus/bus-eta-probe.client.fake";
 import { FakeBusEtaTravelClient } from "../../helpers/fakes/bus/bus-eta-travel.client.fake";
@@ -18,7 +17,7 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { md5EtagOf, withStationStopIds, withoutStationStopIds } from "../../helpers/bus/station-stop-ids";
 import { withLiveScreen, withoutLiveScreen } from "../../helpers/bus/live-screen";
 import { withLineDirections, withoutLineDirections } from "../../helpers/bus/line-directions";
-import { withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
+import { weakEtagOf, withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/bus-stops-production.capture.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
@@ -50,7 +49,6 @@ const REALTIME_IDS = ["hssc", ...ROUTE_IDS] as const;
 
 const CAPTURED_AT = new Date(captured.capturedAt);
 const STORED_BY = { by: "characterization@example.com", now: CAPTURED_AT };
-const CACHE_UPDATED_AT = new Date(Date.now() + 365 * 24 * 60 * 60_000);
 const VARY = "Accept-Language, Origin";
 
 interface Captured {
@@ -75,12 +73,6 @@ interface CapturedDay {
 
 interface GroupBody {
   id: string;
-}
-
-function weakEtagOf(text: string): string {
-  const body = Buffer.from(text, "utf8");
-  const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
-  return `W/"${body.length.toString(16)}-${hash}"`;
 }
 
 const originEtagOf = (etag: string | null | undefined): string | null | undefined => etag?.replace(/^W\//, "");
@@ -198,12 +190,12 @@ beforeAll(async () => {
   const { storedJongroRoutePathDocuments } = require("../../helpers/bus/bus-route-path") as BusRoutePathHelpers;
   await busDb.collection<JongroRoutePathDocument>(config.mongo.collections.jongroRoutePaths).insertMany(storedJongroRoutePathDocuments());
   const cacheDocs = [
-    { _id: "hssc", data: SEEDED_HSSC, _updatedAt: CACHE_UPDATED_AT },
+    { _id: "hssc", data: SEEDED_HSSC, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
     ...ROUTE_IDS.flatMap((routeId) => {
       const code = routeId.slice("jongro".length);
       return [
-        { _id: `jongro_stations_${code}`, data: SEEDED_JONGRO[routeId].arrivals, _updatedAt: CACHE_UPDATED_AT },
-        { _id: `jongro_locations_${code}`, data: SEEDED_JONGRO[routeId].positions, _updatedAt: CACHE_UPDATED_AT },
+        { _id: `jongro_stations_${code}`, data: SEEDED_JONGRO[routeId].arrivals, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+        { _id: `jongro_locations_${code}`, data: SEEDED_JONGRO[routeId].positions, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
       ];
     }),
   ];

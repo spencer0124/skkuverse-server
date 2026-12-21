@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -7,13 +6,13 @@ import type { BusCacheDocument } from "../../../src/bus/cache/bus-cache.document
 import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry.document";
 import { Clock } from "../../../src/infra/clock";
 import { toKstInstant } from "../../../src/shared/kst-date.util";
-import { jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc, noArrivalBus } from "../../helpers/bus/bus-cache-docs";
+import { jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc, noArrivalBus, UPDATED_AT_OUTLIVING_TTL } from "../../helpers/bus/bus-cache-docs";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { md5EtagOf, withStationStopIds, withoutStationStopIds } from "../../helpers/bus/station-stop-ids";
 import { withLiveScreen, withoutLiveScreen } from "../../helpers/bus/live-screen";
 import { withLineDirections, withoutLineDirections } from "../../helpers/bus/line-directions";
-import { withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
+import { weakEtagOf, withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/jongro-attributes-production.capture.json";
 import pinnedLive from "./fixtures/jongro-live-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
@@ -36,7 +35,6 @@ type RouteId = (typeof ROUTE_IDS)[number];
 
 const NOW = new Date(captured.capturedAt);
 const CLOCK: Clock = { now: () => new Date(NOW) };
-const CACHE_UPDATED_AT = new Date(Date.now() + 365 * 24 * 60 * 60_000);
 const CONFIG_CACHE_CONTROL = "private, max-age=300";
 const VARY = "Accept-Language, Origin";
 
@@ -109,12 +107,6 @@ const SEEDED_CACHE: Record<RouteId, { arrivals: unknown[]; positions: unknown[] 
   },
 };
 
-function weakEtagOf(text: string): string {
-  const body = Buffer.from(text, "utf8");
-  const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
-  return `W/"${body.length.toString(16)}-${hash}"`;
-}
-
 function fixtureTransitLayout(): Record<string, unknown> {
   const file = path.join(__dirname, "../ui/fixtures/transit-layout.dataset.json");
   const layout = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
@@ -137,8 +129,8 @@ beforeAll(async () => {
   const cacheDocs = ROUTE_IDS.flatMap((routeId) => {
     const code = routeId.slice("jongro".length);
     return [
-      { _id: `jongro_stations_${code}`, data: SEEDED_CACHE[routeId].arrivals, _updatedAt: CACHE_UPDATED_AT },
-      { _id: `jongro_locations_${code}`, data: SEEDED_CACHE[routeId].positions, _updatedAt: CACHE_UPDATED_AT },
+      { _id: `jongro_stations_${code}`, data: SEEDED_CACHE[routeId].arrivals, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+      { _id: `jongro_locations_${code}`, data: SEEDED_CACHE[routeId].positions, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
     ];
   });
   await busDb.collection<BusCacheDocument>(config.mongo.collections.busCache).insertMany(cacheDocs as unknown as BusCacheDocument[]);
@@ -576,7 +568,7 @@ describe("ADR 0019 D11: GET /bus/realtime/data/:groupId for the Jongro routes", 
 });
 
 function pinnedBody(pinned: unknown): unknown {
-  return JSON.parse(JSON.stringify(pinned).replaceAll('"<cacheWrittenAt>"', JSON.stringify(toKstInstant(CACHE_UPDATED_AT.getTime()))));
+  return JSON.parse(JSON.stringify(pinned).replaceAll('"<cacheWrittenAt>"', JSON.stringify(toKstInstant(UPDATED_AT_OUTLIVING_TTL.getTime()))));
 }
 
 describe("GET /bus/live/:groupId for the Jongro routes", () => {

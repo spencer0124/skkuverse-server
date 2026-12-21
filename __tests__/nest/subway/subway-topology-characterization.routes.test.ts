@@ -1,10 +1,10 @@
-import crypto from "crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import type { StoredTrainArrival, SubwayArrivalsDoc } from "../../../src/subway/subway.document";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
+import { weakEtagOf } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/subway-arrivals-production.capture.json";
 import night from "./fixtures/subway-arrivals-night.golden.json";
 import seeded from "./fixtures/subway-arrivals-seed.json";
@@ -93,12 +93,6 @@ function expectedBody(stationId: StationId, lang: Lang) {
       }),
     },
   };
-}
-
-function weakEtagOf(text: string): string {
-  const body = Buffer.from(text, "utf8");
-  const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
-  return `W/"${body.length.toString(16)}-${hash}"`;
 }
 
 type SeededTrain = Omit<StoredTrainArrival, "arrivalAt"> & { arrivalAt: string };
