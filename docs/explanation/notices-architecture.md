@@ -114,6 +114,7 @@ flowchart LR
 - The cursor, the limit and the search text of a list request are parsed in `v2/list/` (`decodeCursor`, and the limit, cursor and search text of its schema), and `list/` mints the cursor (`encodeCursor`), so a page's cursor is read back by the one flow that serves it.
 - The tab files are parsed at import by `noticesConfig`, and a bad file stops the boot with `notices.tabconfig.invalid`.
 - An attachment request reaches only what `OUTBOUND_POLICY` allows for `notice-attachment`, on every hop ([ADR 0023](../decisions/0023-perimeter-ports.md)), and a type not known safe inline is served inside the sandbox CSP.
+- `NoticesAttachmentController` counts an attachment's bytes itself and does not pass `MAX_ATTACHMENT_BYTES` to axios as `maxContentLength`, though the pinned axios enforces it on a stream. With that option axios hands back a generator-backed stream whose `destroy()` never reaches the HTTP response before the first read or while the upstream is silent, so a stalled transfer's `pipeline` never settles, and a discarded body (an oversize declared length, a `text/html` retry, a non-2xx answer) keeps its socket in the shared agent until the upstream closes it.
 - A route that declares an access class with `@AccessRoute` asks `ACCESS_POLICY` after authentication and before any pipe, and a refusal answers `401 UNAUTHORIZED` or `403 FORBIDDEN` before the handler runs ([ADR 0023](../decisions/0023-perimeter-ports.md)); each handler's `@AccessRoute` names its class.
 
 ## Open questions
