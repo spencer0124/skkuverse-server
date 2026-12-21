@@ -195,7 +195,6 @@ jobs:
             }
           claude_args: |
             --setting-sources user
-            --permission-mode dontAsk
             --allowedTools "Bash(git log *),Bash(git show *),Bash(git diff *),Bash(git grep *),Bash(git status *),Bash(git ls-files *),Bash(git rev-parse *),Bash(git merge-base *)"
             --json-schema '{"type":"object","properties":{"answer":{"type":"string","description":"The reply, in GitHub Markdown."}},"required":["answer"],"additionalProperties":false}'
 

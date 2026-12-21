@@ -504,8 +504,8 @@ describe("claude.yml", () => {
     expect(steps[install]).toMatch(/^ {10}bwrap .*--unshare-user .* -- unshare --user --map-root-user true$/m);
   });
 
-  it("starts Claude in dontAsk mode from the command line", () => {
-    expect(answer).toMatch(/^ {12}--permission-mode dontAsk$/m);
+  it("starts Claude in dontAsk mode from its settings, with no --permission-mode flag to override them", () => {
+    expect(answer).not.toMatch(/--permission-mode/);
   });
 
   it("keeps its secret in the `claude` environment", () => {
