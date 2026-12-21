@@ -58,11 +58,12 @@ describe("ADR 0011 D5: network guard: hosts outside loopback", () => {
   });
 
   it("keeps a refusal the code under test swallowed until the test takes it", () => {
+    const ignoreRefusal = (): void => undefined;
     const swallowingPrefetch = (): void => {
       try {
         net.connect(443, EXTERNAL_HOST);
       } catch {
-        // A fire-and-forget prefetch logs and moves on.
+        ignoreRefusal();
       }
     };
 
