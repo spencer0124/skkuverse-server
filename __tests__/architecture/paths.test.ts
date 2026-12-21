@@ -61,7 +61,7 @@ export function citedSections(text: string): CitedSection[] {
   }));
 }
 
-const NUMBERED_ID = /^[A-Za-z]?\d+(?:\.\d+)*$/;
+const NUMBERED_ID = /^\d+(?:\.\d+)*$/;
 
 const slugOf = (heading: string): string =>
   heading
@@ -165,12 +165,11 @@ describe("section citations apply as specified", () => {
     expect(citedSections("// SEE: docs/decisions/0006-x.md: why the tiers. And apps/docs/x.md (Y).")).toEqual([]);
   });
 
-  const HEADINGS = ["Map Architecture", "Structure", "D1. Layers: Controller → Service", "2. `places` — one place", "5. Authoring", "5.1 The old keys", "6.2 The window — and the kill switch"];
+  const HEADINGS = ["Map Architecture", "Structure", "2. `places` — one place", "5. Authoring", "5.1 The old keys", "6.2 The window — and the kill switch"];
 
   it.each([
     ["the exact text, ignoring case", "structure"],
     ["a heading with code spans", "2. `places` — one place"],
-    ["a numbered id that opens a heading", "D1"],
     ["a section number", "2"],
     ["a subsection number", "6.2"],
     ["a section number whose subsections exist too", "5"],
