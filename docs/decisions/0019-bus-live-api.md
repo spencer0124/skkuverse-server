@@ -258,7 +258,8 @@
   - null: 종로·HSSC 전부, GBIS가 이름 대지 않은 7800 버스, 신선한 답 없는 7800 버스
   - null은 만석 아님, 만석은 `0`
   - poller가 노선당 `bus_seats` 문서 하나에 쓰고 api가 읽음, ADR 0012
-    - `bus_cache` TTL index는 쓰기 1분 뒤 key 삭제, `POLL_INTERVAL_MS` tick보다 짧음
+    - `bus_cache` key는 쓰기 60초 뒤부터 읽기에서 없는 값, `POLL_INTERVAL_MS` tick보다 짧음
+      - 삭제는 TTL index가 뒤따름, 읽기는 삭제를 기다리지 않음
   - 7800은 `/bus/config`에 없음, `capabilities.seats` 미제공
   - 클라이언트는 `seatsLeft`가 숫자일 때만 좌석 표시
   - 추가 key, 모든 key 존재 규칙(D2) 유지
