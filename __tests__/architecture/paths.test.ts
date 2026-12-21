@@ -96,6 +96,10 @@ function docFiles(): string[] {
   ].filter((f) => f.endsWith(".md"));
 }
 
+function existsAsFileOrModule(cited: string): boolean {
+  return fs.existsSync(path.join(ROOT, cited)) || fs.existsSync(path.join(ROOT, `${cited}.ts`));
+}
+
 describe("path rules apply as specified", () => {
   it("reads the asset list", () => {
     const script = `const assets = [
@@ -224,7 +228,7 @@ describe("docs", () => {
       readSource(doc)
         .split("\n")
         .flatMap(citedPaths)
-        .filter((p) => !fs.existsSync(path.join(ROOT, p)) && !fs.existsSync(path.join(ROOT, `${p}.ts`)))
+        .filter((p) => !existsAsFileOrModule(p))
         .map((p) => `${doc}: ${p}`),
     );
     expectAllowlisted("docs-paths", stale);
@@ -256,7 +260,7 @@ describe("scripts", () => {
       readSource(file)
         .split("\n")
         .flatMap(citedPaths)
-        .filter((p) => !fs.existsSync(path.join(ROOT, p)) && !fs.existsSync(path.join(ROOT, `${p}.ts`)))
+        .filter((p) => !existsAsFileOrModule(p))
         .map((p) => `${file}: ${p}`),
     );
 
