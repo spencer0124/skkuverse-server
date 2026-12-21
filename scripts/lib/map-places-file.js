@@ -1,7 +1,7 @@
 const ACTION_TYPES = ["content", "route", "webview", "external", "miniapp"];
 const STYLES = ["primary", "secondary"];
 
-const { asGeometry } = require("./geojson-geometry");
+const { asAuthoredGeometry } = require("./geojson-geometry");
 
 const RETIRED_PLACE_KEYS = {
   days: "a place is one document now — write one entry in `hours` per day",
@@ -543,7 +543,7 @@ function asPlace(raw, i, ctx, errors) {
       `${where2} has both lat/lng and geometry — a place has one position`,
     );
   } else if (hasGeometry) {
-    location = asGeometry(raw.geometry, `${where2}.geometry`, own);
+    location = asAuthoredGeometry(raw.geometry, `${where2}.geometry`, own);
   } else {
     const lat = raw.lat;
     const lng = raw.lng;

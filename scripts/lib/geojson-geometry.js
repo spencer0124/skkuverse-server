@@ -39,7 +39,7 @@ function checkRing(ring, where, errors) {
   }
 }
 
-function asGeometry(value, where, errors) {
+function asAuthoredGeometry(value, where, errors) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     errors.push(`${where} must be a GeoJSON geometry object`);
     return null;
@@ -80,4 +80,4 @@ function asGeometry(value, where, errors) {
   return { type, coordinates };
 }
 
-module.exports = { asGeometry, SUPPORTED };
+module.exports = { asAuthoredGeometry, SUPPORTED };
