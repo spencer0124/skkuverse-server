@@ -14,8 +14,6 @@ export const SEGMENTS_BY_SEQ: readonly HsscSegment[] = [
   { dwellSeconds: 12, travelSeconds: 81 },
 ];
 
-export const TURNAROUND_SEQ = 5;
-
 export const MAX_OVERDUE_SECONDS = 120;
 
 // seq 10 reports its departure as LEFT_LAST, every other stop as LEFT.

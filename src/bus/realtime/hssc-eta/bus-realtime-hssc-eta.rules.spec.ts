@@ -1,4 +1,5 @@
-import { isConfirmedDeparture, isDepartureEvent, isHsscStop, isLayingOver, toHsscEta, toLapTimes, toSeq, toStationIndex, toStopEtas, toStopsAway } from "./bus-realtime-hssc-eta.rules";
+import { toSeq } from "../../bus.rules";
+import { isConfirmedDeparture, isDepartureEvent, isHsscStop, isLayingOver, toHsscEta, toLapTimes, toStationIndex, toStopEtas, toStopsAway } from "./bus-realtime-hssc-eta.rules";
 import type { HsscBusAnchor, HsscEta } from "./bus-realtime-hssc-eta.types";
 
 const NOW = new Date("2026-10-20T01:00:00Z");

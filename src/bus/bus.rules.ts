@@ -1,6 +1,6 @@
 import type { UpstreamFailure } from "../infra/types";
 import { isRecord } from "../shared/object.util";
-import { ARS_ID_PATTERN, SERVICE_CONFIG } from "./bus.constants";
+import { ARS_ID_PATTERN, HSSC_POSITION_COUNT, SERVICE_CONFIG, TURNAROUND_SEQ } from "./bus.constants";
 import type { ServiceConfigEntry, StopAliases, StopAreaMembership, TopisAnswer } from "./bus.types";
 
 const AUTH_STATUSES: ReadonlySet<number> = new Set([401, 403]);
@@ -39,10 +39,14 @@ export function serviceConfigOf(serviceId: string): ServiceConfigEntry | undefin
   return Object.hasOwn(SERVICE_CONFIG, serviceId) ? SERVICE_CONFIG[serviceId] : undefined;
 }
 
-const HSSC_PASS_THROUGH_STATION_INDEXES: readonly number[] = [5, 7];
+const ROTARY_PASS_SEQS: readonly number[] = [10, 1];
+
+export function toSeq(stationIndex: number): number {
+  return (stationIndex + TURNAROUND_SEQ) % HSSC_POSITION_COUNT;
+}
 
 export function isHsscPassThrough(stationIndex: number): boolean {
-  return HSSC_PASS_THROUGH_STATION_INDEXES.includes(stationIndex);
+  return ROTARY_PASS_SEQS.includes(toSeq(stationIndex));
 }
 
 // A station a bus passes without stopping is named `…(미정차)` on every row; its ARS number is 0 on most, but five digits on some.

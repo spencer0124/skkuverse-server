@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
+import { toSeq } from "../../bus.rules";
 import type { HsscStopEvent } from "../hssc/bus-realtime-hssc.types";
 import { toHsscAnchor } from "./bus-realtime-hssc-eta.mapper";
-import { isLayingOver, toLapTimes, toSeq, toStationIndex, toStopEtas } from "./bus-realtime-hssc-eta.rules";
+import { isLayingOver, toLapTimes, toStationIndex, toStopEtas } from "./bus-realtime-hssc-eta.rules";
 import type { HsscBusAnchor, HsscEta, HsscStationTime } from "./bus-realtime-hssc-eta.types";
 
 @Injectable()

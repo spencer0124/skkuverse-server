@@ -26,6 +26,8 @@ export const STOP_SERVICE_IDS_BY_GROUP_ID = {
 
 export const HSSC_POSITION_COUNT = 11;
 
+export const TURNAROUND_SEQ = 5;
+
 export const ESTIMATES_MAX_AGE_S = 60;
 
 const commuteService = (): ServiceConfigEntry => ({
