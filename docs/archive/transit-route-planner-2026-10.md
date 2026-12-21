@@ -358,7 +358,7 @@ ADR 0022 D4 makes every boarded or alighted station a served one, so the PoC's s
 | 금정, line 1 | `KR-1-P149` | Korail xlsx | Yes, within 병점..안양 (`LINE1_STATIONS`), not a served platform |
 | 종로5가, line 1 | to be filled by (b) | Seoul Metro's underground section | No: north of 안양 |
 
-What (b) touches, per [subway-architecture.md](../explanation/subway-architecture.md) ("Structure"): the `SUBWAY_STATIONS` entries; the `subway-topology`, `subway-station-coords` and `transit-layout` data in the documented order; `convert.py`'s stretches with each new platform's upstream and watched platforms, and a rerun whose tables are pushed; the specs that pin a platform's line, source and route; and the Seoul API call arithmetic under `config.subway.apiDailyCap`, recorded in [subway-api.md](../reference/subway-api.md).
+What (b) touches, per [subway-architecture.md](../explanation/subway-architecture.md) ("Structure"): the `SUBWAY_STATIONS` entries; the `subway-topology`, `subway-station-coords` and `transit-layout` data in the documented order; `convert.py`'s stretches with each new platform's upstream and watched platforms, and a rerun whose tables are pushed; the specs that pin a platform's line, source and route; and the Seoul API call arithmetic under `config.subway.apiDailyCap`, recorded in [subway-architecture.md](../explanation/subway-architecture.md).
 
 Two things (b) settles before it pushes:
 
