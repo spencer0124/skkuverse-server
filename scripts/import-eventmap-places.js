@@ -25,7 +25,8 @@ const fs = require("fs");
 const { MongoClient } = require("mongodb");
 
 const { parsePlacesFile } = require("./lib/map-places-file");
-const { ensureActivation, readMiniAppIds, resolveContentDbName, resolveDbName, upsertPlaces } = require("./lib/eventmap-db");
+const { ensureActivation, readMiniAppIds, resolveContentDbName, resolveDbName } = require("./lib/eventmap-db");
+const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
 const DEFAULT_LAYER_SET_ID = "eskara-2026";
 
@@ -142,7 +143,7 @@ async function main() {
     }
 
     const now = new Date();
-    const summary = await upsertPlaces(places, docs, now);
+    const summary = await upsertChangedDocs(places, docs, now);
     console.log(
       `\nplaces     ${summary.inserted} inserted, ${summary.updated} updated, ` +
         `${summary.unchanged} unchanged`,

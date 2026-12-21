@@ -1,5 +1,4 @@
 const { readDataset } = require("./datasets/store");
-const { upsertDocs } = require("./upsert-docs");
 
 function resolveDbName() {
   const base = process.env.MONGO_EVENTMAP_DB_NAME;
@@ -29,26 +28,6 @@ async function readMiniAppIds(db) {
     throw new Error(`no miniapps dataset in ${db.databaseName}: push it with \`npm run data -- push miniapps\` first`);
   }
   return stored.data.index.miniApps.map((entry) => entry.id);
-}
-
-const COMPARED_FIELDS = [
-  "layerSetId",
-  "campus",
-  "category",
-  "location",
-  "title",
-  "subtitle",
-  "hours",
-  "fields",
-  "actions",
-  "order",
-  "facets",
-  "orderByOption",
-  "detail",
-];
-
-async function upsertPlaces(collection, docs, now) {
-  return upsertDocs(collection, docs, now, COMPARED_FIELDS);
 }
 
 async function ensureActivation(collection, layerSetId, now) {
@@ -81,5 +60,4 @@ module.exports = {
   readMiniAppIds,
   resolveContentDbName,
   resolveDbName,
-  upsertPlaces,
 };

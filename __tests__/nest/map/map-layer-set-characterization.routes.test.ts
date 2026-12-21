@@ -10,7 +10,8 @@ import festival from "./fixtures/map-festival.expected.json";
 
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
-const { enableActivation, ensureActivation, upsertPlaces } = require("../../../scripts/lib/eventmap-db");
+const { enableActivation, ensureActivation } = require("../../../scripts/lib/eventmap-db");
+const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type Config = typeof import("../../../src/infra/config");
@@ -76,7 +77,7 @@ beforeAll(async () => {
   const placesFile = fs.readFileSync(path.join(__dirname, "../../../scripts/data/eskara-2026-places.json"), "utf8");
   const { docs, errors } = await parseSheet(placesFile, { layerSetId: "eskara-2026", contentDb: content });
   expect(errors).toEqual([]);
-  await upsertPlaces(eventmap.collection("places"), docs, IMPORTED_AT);
+  await upsertChangedDocs(eventmap.collection("places"), docs, IMPORTED_AT);
   await ensureActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT);
   await enableActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT, ESKARA_WINDOW.from, ESKARA_WINDOW.until);
   await enableActivation(eventmap.collection("activations"), "spring-2027", IMPORTED_AT, SPRING_WINDOW.from, SPRING_WINDOW.until);

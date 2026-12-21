@@ -15,19 +15,9 @@ const path = require("path");
 const { MongoClient } = require("mongodb");
 
 const { parseCampusShapesFile } = require("./lib/campus-shapes-file");
-const { upsertDocs } = require("./lib/upsert-docs");
+const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
 const DEFAULT_FILE = path.join(__dirname, "data", "campus-shapes.json");
-
-const COMPARED_FIELDS = [
-  "campus",
-  "layerId",
-  "geometry",
-  "title",
-  "subtitle",
-  "skkuId",
-  "order",
-];
 
 function resolveDbName() {
   const base = process.env.MONGO_BUILDING_DB_NAME;
@@ -97,7 +87,7 @@ async function main() {
       return;
     }
 
-    const summary = await upsertDocs(shapes, docs, new Date(), COMPARED_FIELDS);
+    const summary = await upsertChangedDocs(shapes, docs, new Date());
     console.log(
       `\nshapes    ${summary.inserted} inserted, ${summary.updated} updated, ` +
         `${summary.unchanged} unchanged`,
