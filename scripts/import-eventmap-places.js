@@ -25,7 +25,8 @@ const fs = require("fs");
 const { MongoClient } = require("mongodb");
 
 const { parsePlacesFile } = require("./lib/map-places-file");
-const { ensureActivation, readMiniAppIds, resolveContentDbName, resolveDbName } = require("./lib/eventmap-db");
+const { resolveDbName } = require("./lib/db-name");
+const { ensureActivation, readMiniAppIds } = require("./lib/eventmap-db");
 const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
 const DEFAULT_LAYER_SET_ID = "eskara-2026";
@@ -102,8 +103,8 @@ async function main() {
     console.error("MONGO_URL not set in .env");
     process.exit(1);
   }
-  const dbName = resolveDbName();
-  const contentDbName = resolveContentDbName();
+  const dbName = resolveDbName("MONGO_EVENTMAP_DB_NAME", process.env.NODE_ENV);
+  const contentDbName = resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV);
 
   const client = new MongoClient(mongoUrl);
   await client.connect();

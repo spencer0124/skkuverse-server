@@ -17,6 +17,7 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { MongoClient } = require("mongodb");
 const { assertValidOverrides } = require("./lib/bus-overrides-validator");
 const { stopTimesMismatches } = require("./lib/campus-schedule-file");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 
 const FROM = "2026-12-21";
 const TO = "2027-02-26";
@@ -44,14 +45,6 @@ function parseArgs(argv) {
     }
   }
   return args;
-}
-
-function resolveDbName(variable, isProd) {
-  const base = process.env[variable];
-  if (!base) {
-    throw new Error(`${variable} not set in .env`);
-  }
-  return isProd ? base : `${base}_dev`;
 }
 
 function weekdaysBetween(from, to) {
@@ -144,9 +137,9 @@ function refuse(lines) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const names = {
-    bus: resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", args.prod),
-    notices: resolveDbName("MONGO_NOTICES_DB_NAME", args.prod),
-    content: resolveDbName("MONGO_CONTENT_DB_NAME", args.prod),
+    bus: resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", nodeEnvOf(args.prod)),
+    notices: resolveDbName("MONGO_NOTICES_DB_NAME", nodeEnvOf(args.prod)),
+    content: resolveDbName("MONGO_CONTENT_DB_NAME", nodeEnvOf(args.prod)),
   };
   if (!process.env.MONGO_URL) {
     throw new Error("MONGO_URL not set in .env");

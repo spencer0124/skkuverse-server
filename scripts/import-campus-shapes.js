@@ -15,18 +15,10 @@ const path = require("path");
 const { MongoClient } = require("mongodb");
 
 const { parseCampusShapesFile } = require("./lib/campus-shapes-file");
+const { resolveDbName } = require("./lib/db-name");
 const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
 const DEFAULT_FILE = path.join(__dirname, "data", "campus-shapes.json");
-
-function resolveDbName() {
-  const base = process.env.MONGO_BUILDING_DB_NAME;
-  if (!base) throw new Error("MONGO_BUILDING_DB_NAME not set in .env");
-  const env = process.env.NODE_ENV;
-  if (env === "production") return base;
-  if (env === "test") return `${base}_test`;
-  return `${base}_dev`;
-}
 
 function takeValue(argv, i, flag) {
   const value = argv[i];
@@ -56,7 +48,7 @@ async function main() {
     console.error("MONGO_URL not set in .env");
     process.exit(1);
   }
-  const dbName = resolveDbName();
+  const dbName = resolveDbName("MONGO_BUILDING_DB_NAME", process.env.NODE_ENV);
 
   const text = fs.readFileSync(args.file, "utf8");
   const { docs, errors } = parseCampusShapesFile(text);

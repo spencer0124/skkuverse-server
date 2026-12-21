@@ -23,7 +23,7 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { MongoClient } = require("mongodb");
 
-const { resolveDbName } = require("./lib/eventmap-db");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 
 const DEFAULT_LAYER_SET_ID = "eskara-2026";
 const DEFAULT_MINUTES = 15;
@@ -117,8 +117,7 @@ async function main() {
     process.exit(1);
   }
 
-  process.env.NODE_ENV = args.prod ? "production" : "development";
-  const dbName = resolveDbName();
+  const dbName = resolveDbName("MONGO_EVENTMAP_DB_NAME", nodeEnvOf(args.prod));
 
   const client = new MongoClient(mongoUrl);
   await client.connect();

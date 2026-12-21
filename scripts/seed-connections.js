@@ -2,6 +2,7 @@
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 const { CONNECTIONS, toConnectionDoc } = require("./lib/connections-seed");
+const { resolveDbName } = require("./lib/db-name");
 
 const MONGO_URL = process.env.MONGO_URL;
 if (!MONGO_URL) {
@@ -9,13 +10,7 @@ if (!MONGO_URL) {
   process.exit(1);
 }
 
-const BASE_DB_NAME = process.env.MONGO_BUILDING_DB_NAME;
-if (!BASE_DB_NAME) {
-  console.error("MONGO_BUILDING_DB_NAME not set in .env");
-  process.exit(1);
-}
-const NODE_ENV = process.env.NODE_ENV || "development";
-const DB_NAME = NODE_ENV === "production" ? BASE_DB_NAME : `${BASE_DB_NAME}_dev`;
+const DB_NAME = resolveDbName("MONGO_BUILDING_DB_NAME", process.env.NODE_ENV);
 
 
 async function main() {

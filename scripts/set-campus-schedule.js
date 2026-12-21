@@ -26,6 +26,7 @@ const {
   splitExpired,
   stopTimesMismatches,
 } = require("./lib/campus-schedule-file");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 
 const DEFAULT_FILE = path.join(__dirname, "data", "campus-schedule.json");
 const COLLECTION = "bus_schedules";
@@ -55,14 +56,6 @@ function parseArgs(argv) {
     }
   }
   return args;
-}
-
-function resolveDbName(env, variable, isProd) {
-  const base = env[variable];
-  if (!base) {
-    throw new Error(`${variable} not set in .env`);
-  }
-  return isProd ? base : `${base}_dev`;
 }
 
 async function stopTimesRefusal(client, contentDbName, target, { log, now }) {
@@ -175,8 +168,8 @@ async function run(argv, deps = {}) {
 }
 
 async function apply(args, env, { out, err, now }) {
-  const dbName = resolveDbName(env, "MONGO_DB_NAME_BUS_CAMPUS", args.prod);
-  const contentDbName = resolveDbName(env, "MONGO_CONTENT_DB_NAME", args.prod);
+  const dbName = resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", nodeEnvOf(args.prod), env);
+  const contentDbName = resolveDbName("MONGO_CONTENT_DB_NAME", nodeEnvOf(args.prod), env);
 
   const raw = JSON.parse(fs.readFileSync(args.file, "utf8"));
   const timetable = parseTimetableFile(raw);

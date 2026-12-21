@@ -16,6 +16,7 @@ const path = require("node:path");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { MongoClient } = require("mongodb");
 const { assertValidOverrides } = require("./lib/bus-overrides-validator");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 
 const DATES = ["2026-10-01", "2026-10-02"];
 const SERVICE_IDS = ["campus-inja", "campus-jain"];
@@ -39,14 +40,6 @@ function parseArgs(argv) {
   return args;
 }
 
-function resolveDbName(isProd) {
-  const base = process.env.MONGO_DB_NAME_BUS_CAMPUS;
-  if (!base) {
-    throw new Error("MONGO_DB_NAME_BUS_CAMPUS not set in .env");
-  }
-  return isProd ? base : `${base}_dev`;
-}
-
 function buildDocuments() {
   const docs = [];
   for (const date of DATES) {
@@ -66,7 +59,7 @@ function buildDocuments() {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const dbName = resolveDbName(args.prod);
+  const dbName = resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", nodeEnvOf(args.prod));
   const docs = buildDocuments();
   assertValidOverrides(docs);
 

@@ -5,7 +5,7 @@ import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMon
 
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
-const { resolveContentDbName } = require("../../../scripts/lib/eventmap-db");
+const { resolveDbName } = require("../../../scripts/lib/db-name");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -102,7 +102,7 @@ describe("parseSheet", () => {
   });
 });
 
-describe("resolveContentDbName", () => {
+describe("resolveDbName", () => {
   it.each([
     ["production", "skku_content"],
     ["test", "skku_content_test"],
@@ -113,7 +113,7 @@ describe("resolveContentDbName", () => {
       process.env.NODE_ENV = nodeEnv;
       process.env.MONGO_CONTENT_DB_NAME = "skku_content";
 
-      const dbName = resolveContentDbName();
+      const dbName = resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV);
 
       expect(dbName).toBe(expected);
     } finally {
@@ -127,7 +127,7 @@ describe("resolveContentDbName", () => {
     try {
       delete process.env.MONGO_CONTENT_DB_NAME;
 
-      expect(() => resolveContentDbName()).toThrow(/MONGO_CONTENT_DB_NAME/);
+      expect(() => resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV)).toThrow(/MONGO_CONTENT_DB_NAME/);
     } finally {
       restoreEnv("MONGO_CONTENT_DB_NAME", saved);
     }

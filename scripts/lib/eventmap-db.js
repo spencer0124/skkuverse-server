@@ -1,27 +1,5 @@
 const { readDataset } = require("./datasets/store");
 
-function resolveDbName() {
-  const base = process.env.MONGO_EVENTMAP_DB_NAME;
-  if (!base) {
-    throw new Error("MONGO_EVENTMAP_DB_NAME not set in .env");
-  }
-  const nodeEnv = process.env.NODE_ENV || "development";
-  if (nodeEnv === "production") return base;
-  if (nodeEnv === "test") return `${base}_test`;
-  return `${base}_dev`;
-}
-
-function resolveContentDbName() {
-  const base = process.env.MONGO_CONTENT_DB_NAME;
-  if (!base) {
-    throw new Error("MONGO_CONTENT_DB_NAME not set in .env");
-  }
-  const nodeEnv = process.env.NODE_ENV || "development";
-  if (nodeEnv === "production") return base;
-  if (nodeEnv === "test") return `${base}_test`;
-  return `${base}_dev`;
-}
-
 async function readMiniAppIds(db) {
   const stored = await readDataset(db, "miniapps");
   if (!stored) {
@@ -58,6 +36,4 @@ module.exports = {
   enableActivation,
   ensureActivation,
   readMiniAppIds,
-  resolveContentDbName,
-  resolveDbName,
 };

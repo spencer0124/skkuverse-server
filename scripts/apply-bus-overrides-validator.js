@@ -23,6 +23,7 @@ const { isDeepStrictEqual } = require("node:util");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { MongoClient } = require("mongodb");
 const { BUS_OVERRIDES_VALIDATOR } = require("./lib/bus-overrides-validator");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 
 const COLLECTION = "bus_overrides";
 const VALIDATION = { validationLevel: "strict", validationAction: "error" };
@@ -37,12 +38,6 @@ function parseArgs(argv) {
   return args;
 }
 
-function resolveDbName(isProd) {
-  const base = process.env.MONGO_DB_NAME_BUS_CAMPUS;
-  if (!base) throw new Error("MONGO_DB_NAME_BUS_CAMPUS not set in .env");
-  return isProd ? base : `${base}_dev`;
-}
-
 async function collectionOptions(db) {
   const [info] = await db.listCollections({ name: COLLECTION }).toArray();
   if (!info) throw new Error(`${db.databaseName}.${COLLECTION} does not exist`);
@@ -52,7 +47,7 @@ async function collectionOptions(db) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!process.env.MONGO_URL) throw new Error("MONGO_URL not set in .env");
-  const dbName = resolveDbName(args.prod);
+  const dbName = resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", nodeEnvOf(args.prod));
   console.log(`database   ${dbName}${args.prod ? "   <- PRODUCTION" : "   (dev — pass --prod for production)"}`);
 
   const client = new MongoClient(process.env.MONGO_URL);
