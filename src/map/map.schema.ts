@@ -1,40 +1,40 @@
 import { z } from "zod";
 import { hasAnyText } from "../infra/i18n";
 import type { I18n } from "../infra/types";
+import { campus } from "../shared/campus.wire";
 import type { OverlayGeometry } from "../shared/geojson.types";
 import { isDrawableGeometry } from "../shared/geojson.util";
-import type { Campus } from "../building/building.types";
 import type { LiveActivation, OverlayPlaceDoc, PlaceAction, SheetPlaceDoc } from "./map.document";
 
-// eslint-disable-next-line src-syntax/schema-casts -- the one named unchecked field; reader open per ADR 0010 D13
-const unchecked = <T>(): z.ZodType<T> => z.unknown().optional() as z.ZodType<T>;
 const isPresent = (value: unknown): boolean => value !== null && value !== undefined;
+
+const storedI18n = z.looseObject({ ko: z.string(), en: z.string().optional(), zh: z.string().optional() });
 
 const renderable = {
   title: z.custom<I18n>((title) => hasAnyText(title as I18n | null)),
   location: z.custom<OverlayGeometry>(isDrawableGeometry),
-  hours: z.array(z.looseObject({ startAt: z.date(), endAt: z.date().nullable(), label: unchecked<I18n | null | undefined>() })),
+  hours: z.array(z.looseObject({ startAt: z.date(), endAt: z.date().nullable(), label: storedI18n.nullish() })),
 };
 
 const drawnField = z.looseObject({ label: z.custom<I18n>(isPresent), value: z.custom<I18n>(isPresent) });
 
 export const overlayPlaceDoc = z.looseObject({
   ...renderable,
-  _id: unchecked<string>(),
-  campus: unchecked<Campus>(),
-  category: unchecked<string>(),
-  subtitle: unchecked<I18n | null | undefined>(),
+  _id: z.string(),
+  campus,
+  category: z.string(),
+  subtitle: storedI18n.nullish(),
   fields: z.array(drawnField),
   actions: z.array(z.custom<PlaceAction>(isPresent)),
-  order: unchecked<number>(),
-  facets: unchecked<Record<string, string[]> | undefined>(),
-  orderByOption: unchecked<Record<string, number> | undefined>(),
+  order: z.number(),
+  facets: z.record(z.string(), z.array(z.string())).optional(),
+  orderByOption: z.record(z.string(), z.number()).optional(),
 }) satisfies z.ZodType<OverlayPlaceDoc>;
 
 export const sheetPlaceDoc = z.looseObject({
   ...renderable,
-  _id: unchecked<string>(),
-  category: unchecked<string>(),
+  _id: z.string(),
+  category: z.string(),
   fields: z.array(z.unknown()),
   actions: z.array(z.unknown()),
   detail: z.unknown().optional(),

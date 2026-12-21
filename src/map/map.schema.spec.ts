@@ -106,6 +106,11 @@ const UNRENDERABLE: Array<[string, Row]> = [
   ["fields that are not a list", { ...STORED, fields: null }],
   ["no actions", { ...STORED, actions: undefined }],
   ["actions that are not a list", { ...STORED, actions: "none" }],
+  ["a window label that is not text", { ...STORED, hours: [{ startAt: new Date("2026-10-01T09:00:00Z"), endAt: null, label: "늦게까지" }] }],
+  ["no id", { ...STORED, _id: undefined }],
+  ["an id that is not text", { ...STORED, _id: 7 }],
+  ["no category", { ...STORED, category: undefined }],
+  ["a category that is not text", { ...STORED, category: 7 }],
 ];
 
 describe("overlayPlaceDoc and sheetPlaceDoc", () => {
@@ -114,7 +119,7 @@ describe("overlayPlaceDoc and sheetPlaceDoc", () => {
     expect(sheetPlaceDoc.safeParse(doc).success).toBe(false);
   });
 
-  it("keep a renderable place as stored: a window's label, the geometry and the fields they do not check", () => {
+  it("keep a renderable place as stored: the geometry, the detail and the keys the schema does not name", () => {
     const overlay = overlayPlaceDoc.parse(STORED);
     const sheet = sheetPlaceDoc.parse(STORED);
 
@@ -124,13 +129,35 @@ describe("overlayPlaceDoc and sheetPlaceDoc", () => {
   });
 
   it.each([
-    ["no subtitle, order, facets or orderByOption", { ...STORED, subtitle: undefined, order: undefined, facets: undefined, orderByOption: undefined }],
-    ["a malformed facets value", { ...STORED, facets: "council" }],
+    ["no subtitle, facets or orderByOption", { ...STORED, subtitle: undefined, facets: undefined, orderByOption: undefined }],
+    ["a null subtitle and a window label", { ...STORED, subtitle: null, hours: [{ startAt: new Date("2026-10-01T09:00:00Z"), endAt: null, label: null }] }],
     ["a button that is not an object", { ...STORED, actions: [7] }],
     ["a field whose label and value are not text", { ...STORED, fields: [{ label: "운영", value: 7 }] }],
     ["an empty window list, meaning always open", { ...STORED, hours: [] }],
   ])("accept a renderable place with %s, as before", (_case, doc) => {
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(true);
+    expect(sheetPlaceDoc.safeParse(doc).success).toBe(true);
+  });
+});
+
+const OVERLAY_ONLY_UNREADABLE: Array<[string, Row]> = [
+  ["no campus", { ...STORED, campus: undefined }],
+  ["a campus that is not served", { ...STORED, campus: "seoul" }],
+  ["no order", { ...STORED, order: undefined }],
+  ["an order that is not a number", { ...STORED, order: "1" }],
+  ["an order that is not a finite number", { ...STORED, order: Number.NaN }],
+  ["a subtitle that is not text", { ...STORED, subtitle: "우끼끼" }],
+  ["a subtitle without a Korean text", { ...STORED, subtitle: { en: "Uggigi" } }],
+  ["facets that are not a record", { ...STORED, facets: "council" }],
+  ["a facet whose options are not a list", { ...STORED, facets: { org: "council" } }],
+  ["a facet option that is not text", { ...STORED, facets: { org: [1] } }],
+  ["orderByOption that is not a record", { ...STORED, orderByOption: "day1" }],
+  ["an orderByOption value that is not a number", { ...STORED, orderByOption: { day1: "2" } }],
+];
+
+describe("overlayPlaceDoc refuses a field its mapper serves unchecked", () => {
+  it.each(OVERLAY_ONLY_UNREADABLE)("refuses %s, which the sheet read still accepts: it serves none of them", (_case, doc) => {
+    expect(overlayPlaceDoc.safeParse(doc).success).toBe(false);
     expect(sheetPlaceDoc.safeParse(doc).success).toBe(true);
   });
 });
