@@ -3,10 +3,10 @@ import fs from "fs";
 import path from "path";
 import { ROOT } from "./ratchet";
 
-const listed = new Map<string, readonly string[]>();
+const suiteGitListingCacheByDir = new Map<string, readonly string[]>();
 
 export function filesUnder(dir: string): string[] {
-  let cached = listed.get(dir);
+  let cached = suiteGitListingCacheByDir.get(dir);
   if (cached === undefined) {
     const out = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", dir], {
       cwd: ROOT,
@@ -15,7 +15,7 @@ export function filesUnder(dir: string): string[] {
     cached = [...new Set(out.split("\0").filter(Boolean))]
       .filter((rel) => fs.existsSync(path.join(ROOT, rel)))
       .sort();
-    listed.set(dir, cached);
+    suiteGitListingCacheByDir.set(dir, cached);
   }
   return [...cached];
 }
