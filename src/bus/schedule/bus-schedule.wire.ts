@@ -33,12 +33,14 @@ export const scheduleDay = z.object({
   schedule: z.array(scheduleEntry),
 });
 
-export const scheduleWeek = z.object({
-  serviceId: z.string(),
-  requestedFrom: z.string().nullable(),
-  from: z.string(),
-  days: z.array(scheduleDay),
-});
+export const scheduleWeek = z
+  .object({
+    serviceId: z.string(),
+    requestedFrom: z.string().nullable(),
+    from: z.string(),
+    days: z.array(scheduleDay),
+  })
+  .meta({ deprecated: true, description: "Deprecated: read GET /bus/schedule/data/:serviceId/smart (bus-schedule.smartSchedule)" });
 
 export const smartSchedule = z.object({
   serviceId: z.string(),

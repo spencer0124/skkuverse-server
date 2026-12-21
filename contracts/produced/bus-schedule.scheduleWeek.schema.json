@@ -154,5 +154,7 @@
     "requestedFrom",
     "from",
     "days"
-  ]
+  ],
+  "deprecated": true,
+  "description": "Deprecated: read GET /bus/schedule/data/:serviceId/smart (bus-schedule.smartSchedule)"
 }
