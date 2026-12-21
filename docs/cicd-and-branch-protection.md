@@ -49,7 +49,7 @@ The contract check and the conventions check run tools vendored under `.github/c
 | knip | `npm run knip` |
 | `ci / dependency-review` | The job summary names each dependency the pull request adds or changes and the advisory that failed it |
 
-The `workflows` job runs [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh/) over this repository, `.github/dependabot.yml` included. It downloads each release archive at a pinned version and checks its sha256 before it unpacks the archive. zizmor runs online with the job's read-only token, so it also checks that each pinned commit belongs to its action's repository and matches its version comment. A finding fails the job. A deliberate pattern is suppressed in place with `# zizmor: ignore[<rule>]` on the line the finding names, under a `WHY:` comment that gives the reason. To bump a linter, change its version and its checksums together in `.github/checks/versions.env`.
+The `workflows` job runs [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh/) over this repository, `.github/dependabot.yml` included. It downloads each release archive at a pinned version and checks its sha256 before it unpacks the archive. zizmor runs online with the job's read-only token, so it also checks that each pinned commit belongs to its action's repository and matches its version comment. A finding fails the job. A deliberate pattern is suppressed in place with `# zizmor: ignore[<rule>]` on the line the finding names. To bump a linter, change its version and its checksums together in `.github/checks/versions.env`.
 
 A pull request from a fork waits for a maintainer to approve its workflow runs.
 
