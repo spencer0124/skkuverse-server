@@ -21,7 +21,8 @@ import { storedRouteAttributesRepository } from "../../helpers/bus/route-attribu
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOW = new Date("2026-10-20T01:00:00Z");
-const busCache = new FakeBusCacheRepository();
+const CLOCK: Clock = { now: () => NOW };
+const busCache = new FakeBusCacheRepository(CLOCK);
 const registryRepository = storedBusRegistryRepository();
 
 let app: NestExpressApplication;
@@ -34,7 +35,7 @@ beforeAll(async () => {
       { provide: BusCacheRepository, useValue: busCache },
       { provide: BusRegistryRepository, useValue: registryRepository },
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
-      { provide: Clock, useValue: { now: () => NOW } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });
@@ -266,7 +267,7 @@ describe("GET /bus/realtime/data/:groupId and the registry", () => {
   });
 });
 
-describe("ADR 0019 D11: GET /bus/realtime/data/:groupId deprecation", () => {
+describe("GET /bus/realtime/data/:groupId deprecation", () => {
   it("answers Deprecation (RFC 9745) and a Link to its successor, its body unchanged", async () => {
     const res = await request(httpServer).get("/bus/realtime/data/jongro07").set("X-App-Version", "3.6.2").set("X-Platform", "ios");
 

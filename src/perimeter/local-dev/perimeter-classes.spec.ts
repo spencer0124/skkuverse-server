@@ -17,7 +17,7 @@ import { OutboundBlockedError } from "../../shared/outbound-blocked.error";
 import { ACCESS_CLASSES, INTERNAL_SCOPES, PORT_LABELS, PORT_NAMES, RATE_LIMIT_CLASSES, type Principal } from "../perimeter.ports";
 import { LOCAL_DEV_CLASSES } from "./perimeter-classes";
 
-describe("ADR 0023 D2: LOCAL_DEV_CLASSES", () => {
+describe("LOCAL_DEV_CLASSES", () => {
   describeRequestAuthenticatorContract((deps) => new LOCAL_DEV_CLASSES.requestAuthenticator(deps));
   describeRateLimitPolicyContract((deps) => new LOCAL_DEV_CLASSES.rateLimitPolicy(deps));
   describeAccessPolicyContract((deps) => new LOCAL_DEV_CLASSES.accessPolicy(deps));

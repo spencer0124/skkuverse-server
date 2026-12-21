@@ -1,4 +1,4 @@
-import type { MapLayerStyle } from "../map.types";
+import type { MapLayerStyle, PolygonLayerStyle } from "../map.types";
 import type { MapChipSpec } from "./map-layer-set.types";
 
 export const MAP_LAYER_SETS_DATASET = "map-layer-sets";
@@ -32,4 +32,4 @@ export const EVENT_OVERLAYS_ENDPOINT = "/map/overlays/event";
 
 export const EVENT_LAYER_STYLE = { width: 22, height: 30, captionTextSize: 9 } as const satisfies MapLayerStyle;
 
-export const EVENT_SHAPE_STYLE = { fillOpacity: 0.18, outlineWidth: 0 } as const satisfies MapLayerStyle;
+export const EVENT_SHAPE_STYLE = { fillOpacity: 0.18, outlineWidth: 0 } as const satisfies PolygonLayerStyle;

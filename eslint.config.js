@@ -91,11 +91,11 @@ const QUERY_IMPORT_PATTERN = {
   message: "Only a repository runs a query: import the *.query.ts from the module's repository.",
 };
 
-const OVERLAY_FOLDER = "private";
+const COPIED_IN_OVERLAY_FOLDER = "private";
 
 const MODULE_SCOPES = require("fs")
   .readdirSync(require("path").join(__dirname, "src"), { withFileTypes: true })
-  .filter((d) => !(d.isDirectory() && d.name === OVERLAY_FOLDER))
+  .filter((d) => !(d.isDirectory() && d.name === COPIED_IN_OVERLAY_FOLDER))
   .flatMap((d) => (d.isDirectory() ? [`src/${d.name}/`] : d.name.endsWith(".ts") ? [`src/${d.name}`] : []))
   .sort();
 
@@ -173,6 +173,7 @@ const SRC_SYNTAX_PLUGIN = {
     "module-loads": CORE_RESTRICTED_SYNTAX,
     "firebase-calls": CORE_RESTRICTED_SYNTAX,
     "import-paths": CORE_RULES.get("no-restricted-imports"),
+    "test-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-implementation-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-calls": CORE_RESTRICTED_SYNTAX,
@@ -202,7 +203,8 @@ const ADD_ISSUE_SYNTAX = [
   },
 ];
 
-const OBJECT_REFINES = [0, 1, 2].map((between) => {
+const MAX_REFINES_BETWEEN_OBJECT_AND_REFINE = 2;
+const OBJECT_REFINES = [...Array(MAX_REFINES_BETWEEN_OBJECT_AND_REFINE + 1).keys()].map((between) => {
   const hop = "callee.object.";
   const steps = Array.from({ length: between }, (_, i) => `[${hop.repeat(i + 1)}callee.property.name=/^(?:refine|superRefine)$/]`);
   const object = `[${hop.repeat(between + 1)}callee.property.name=/^(?:object|strictObject|looseObject|extend)$/]`;
@@ -301,9 +303,11 @@ const SPEC_CLOCK_SYNTAX = [
 const SHARED_DIRS = ["config", "http", "infra", "perimeter", "scheduling", "shared"];
 const FEATURES = require("fs")
   .readdirSync(require("path").join(__dirname, "src"), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !SHARED_DIRS.includes(d.name) && d.name !== OVERLAY_FOLDER)
+  .filter((d) => d.isDirectory() && !SHARED_DIRS.includes(d.name) && d.name !== COPIED_IN_OVERLAY_FOLDER)
   .map((d) => d.name)
   .sort();
+
+const TESTS_BESIDE_SRC = "\\.\\./__tests__";
 
 const FEATURE_IMPORT = `^(?:\\.\\./)+(?:${FEATURES.join("|")})/`;
 
@@ -372,7 +376,7 @@ function featureBoundaryBlocks() {
   return FEATURES.flatMap((feature) =>
     [1, 2, 3, 4, 5].map((depth) => {
       const up = "\\.\\./".repeat(depth);
-      const stay = [...SHARED_DIRS, feature, "\\.\\./__tests__"].join("|");
+      const stay = [...SHARED_DIRS, feature, TESTS_BESIDE_SRC].join("|");
       return {
         name: `boundaries/feature/${feature}/depth-${depth}`,
         files: [`src/${feature}/${"*/".repeat(depth - 1)}*.ts`],
@@ -418,7 +422,7 @@ function sizeCapExemptionBlocks() {
 function roleSizeBlocks() {
   return Object.entries(ROLE_MAX_LINES).map(([role, max]) => ({
     name: `size/${role}`,
-    files: [...scopeGlobs(`.${role}.ts`), `src/${OVERLAY_FOLDER}/**/*.${role}.ts`],
+    files: [...scopeGlobs(`.${role}.ts`), `src/${COPIED_IN_OVERLAY_FOLDER}/**/*.${role}.ts`],
     rules: { "max-lines": ["error", { max, skipBlankLines: true, skipComments: false }] },
   }));
 }
@@ -764,7 +768,7 @@ module.exports = [
   },
   {
     name: "boundaries/perimeter-overlay",
-    files: [`src/${OVERLAY_FOLDER}/**/*.ts`],
+    files: [`src/${COPIED_IN_OVERLAY_FOLDER}/**/*.ts`],
     ignores: ["src/**/*.spec.ts"],
     plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
     rules: {
@@ -789,7 +793,7 @@ module.exports = [
   },
   {
     name: "specs/perimeter-overlay",
-    files: [`src/${OVERLAY_FOLDER}/**/*.spec.ts`],
+    files: [`src/${COPIED_IN_OVERLAY_FOLDER}/**/*.spec.ts`],
     plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
     rules: {
       "src-syntax/spec-clock": ["error", ...SPEC_CLOCK_SYNTAX],
@@ -910,6 +914,25 @@ module.exports = [
             {
               regex: "(?:^|/)[^./][^/]*/\\.\\.(?:/|$)",
               message: "Write the import path without a `..` after a folder name: the boundaries read the path as written.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "boundaries/test-imports",
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.spec.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/test-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?:\\.\\./)+__tests__(?:/|$)",
+              message: "Only a spec imports from __tests__: runtime code never depends on the test tree.",
             },
           ],
         },

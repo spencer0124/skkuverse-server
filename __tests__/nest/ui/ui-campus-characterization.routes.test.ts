@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -6,6 +5,7 @@ import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
+import { weakEtagOf } from "../../helpers/ui/transit-bus-marks";
 
 const store = require("../../../scripts/lib/datasets/store");
 
@@ -64,12 +64,6 @@ function openSheetBody(lang: Lang): unknown {
   };
 }
 
-function weakEtagOf(text: string): string {
-  const body = Buffer.from(text, "utf8");
-  const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
-  return `W/"${body.length.toString(16)}-${hash}"`;
-}
-
 let mongod: TestMongod;
 let db: Db;
 let capturedApp: NestExpressApplication;
@@ -110,7 +104,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("ADR 0011 D6: GET /ui/home/campus at the production capture, every banner closed", () => {
+describe("GET /ui/home/campus at the production capture, every banner closed", () => {
   it.each<Lang>(["ko", "en", "zh"])("answers in %s the bytes and ETag production served, cacheable by the client alone", async (lang) => {
     const res = await request(capturedApp.getHttpServer()).get("/ui/home/campus").set("Accept-Language", lang);
 
@@ -122,7 +116,7 @@ describe("ADR 0011 D6: GET /ui/home/campus at the production capture, every bann
   });
 });
 
-describe("ADR 0011 D6: GET /ui/home/campus on 2026-10-01, every banner open", () => {
+describe("GET /ui/home/campus on 2026-10-01, every banner open", () => {
   it("reads 28 banners, each with a Korean-only alt, closing at the end of 2026-10-02 KST", () => {
     const banners = fixtureBanners();
 

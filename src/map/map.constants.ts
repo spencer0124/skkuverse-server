@@ -1,4 +1,4 @@
-import type { LayerSpec } from "./map.types";
+import type { LayerSpec, PolygonLayerStyle } from "./map.types";
 
 export const EVENT_CACHE_TTL_MS = 5_000;
 
@@ -10,6 +10,8 @@ const TRANSIT_OVERLAYS_ENDPOINT = "/map/overlays/transit";
 const ROUTE_LINE_LAYER = { defaultVisibleWhen: { kind: "never" }, userConfigurable: true, endpoint: TRANSIT_OVERLAYS_ENDPOINT, chipGroupId: null, style: { color: "4CAF50", width: 5, outlineWidth: 1.5, outlineColor: "1B5E20", minZoom: 12 }, tabs: ["transit"] } as const;
 
 const MAP_AND_TRANSIT_TABS = ["map", "transit"] as const;
+
+const CAMPUS_SHAPE_STYLE = { fillOpacity: 0.12, outlineWidth: 1.5, minZoom: 16 } as const satisfies PolygonLayerStyle;
 
 export const LOCATION_ACCURACIES = ["exact", "area"] as const;
 
@@ -45,7 +47,7 @@ export const BASE_LAYERS = [
     userConfigurable: false,
     endpoint: CAMPUS_OVERLAYS_ENDPOINT,
     chipGroupId: null,
-    style: { fillOpacity: 0.12, outlineWidth: 1.5, minZoom: 16 },
+    style: CAMPUS_SHAPE_STYLE,
     tabs: MAP_AND_TRANSIT_TABS,
   },
   { id: "jongro02_route", label: { ko: "종로02 노선", en: "Jongno 02 Route", zh: "钟路02路线" }, ...ROUTE_LINE_LAYER },

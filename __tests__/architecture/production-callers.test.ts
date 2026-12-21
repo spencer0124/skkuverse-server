@@ -85,7 +85,7 @@ export function uncalledMethods(sources: ReadonlyMap<string, string>, scopes: re
     });
 }
 
-describe("ADR 0010 D4: production caller rule applies as specified", () => {
+describe("production caller rule applies as specified", () => {
   const SERVICE = `
 @Injectable()
 export class XService {
@@ -135,7 +135,7 @@ export class XService {
   });
 });
 
-describe("ADR 0010 D4: production caller rule reads lib types and accessors", () => {
+describe("production caller rule reads lib types and accessors", () => {
   const X_SERVICE = 'export class XService { isX(value: string): boolean { return value !== ""; } orphan(): void {} }';
 
   it.each([
@@ -164,7 +164,7 @@ describe("ADR 0010 D4: production caller rule reads lib types and accessors", ()
   });
 });
 
-describe("ADR 0010 D4: production caller rule resolves the receiver", () => {
+describe("production caller rule resolves the receiver", () => {
   it("does not count another class's method of the same name", () => {
     const sources = new Map([
       ["src/x/x.repository.ts", "export class XRepository { get(): number { return 1; } clear(): void {} }"],
@@ -181,7 +181,7 @@ describe("ADR 0010 D4: production caller rule resolves the receiver", () => {
   });
 });
 
-describe("ADR 0010 D4: services, repositories and clients in the module scopes", () => {
+describe("services, repositories and clients in the module scopes", () => {
   it("expose only methods that production code calls", () => {
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 

@@ -1,7 +1,7 @@
 import type { Request } from "express";
 import { toPerimeterRequest } from "./perimeter-request.mapper";
 
-describe("ADR 0023 D1: toPerimeterRequest", () => {
+describe("toPerimeterRequest", () => {
   it("keeps the method, the original URL with its query, the IP and a header reader", () => {
     const headers: Record<string, string> = { "x-internal-token": "t" };
     const req = { method: "POST", originalUrl: "/internal/notices/dispatch-pending?cycle=1", url: "/dispatch-pending", ip: "198.51.100.7", get: (name: string) => headers[name.toLowerCase()] };

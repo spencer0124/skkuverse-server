@@ -121,7 +121,7 @@ describe("CalendarService.publicHolidayName on a date the lookup cannot take", (
   });
 });
 
-describe("ADR 0013 D6: CalendarService.current dayOf", () => {
+describe("CalendarService.current dayOf", () => {
   it("answers a date's public holiday and school rest day", async () => {
     const { service } = setup(storedCalendarRepository().store(2026, [...CALENDAR_2026, { date: "2026-09-28", name: "임시공휴일" }]));
 
@@ -225,7 +225,7 @@ describe("CalendarService.current", () => {
 });
 
 describe("CalendarService.current revisionKey", () => {
-  it("ADR 0013 D6: changes with the rest days' revision once the TTL has passed", async () => {
+  it("changes with the rest days' revision once the TTL has passed", async () => {
     jest.useFakeTimers({ now: NOW });
     const repository = storedCalendarRepository();
     const { service } = setup(repository);

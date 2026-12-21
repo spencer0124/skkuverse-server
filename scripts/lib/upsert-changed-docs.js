@@ -2,7 +2,13 @@
 
 const { isDeepStrictEqual } = require("util");
 
-async function upsertDocs(collection, docs, now, comparedFields) {
+const NOT_COMPARED = new Set(["_id", "updatedAt"]);
+
+function differsFromStored(stored, doc) {
+  return Object.keys(doc).some((field) => !NOT_COMPARED.has(field) && !isDeepStrictEqual(stored[field], doc[field]));
+}
+
+async function upsertChangedDocs(collection, docs, now) {
   if (docs.length === 0) return { inserted: 0, updated: 0, unchanged: 0 };
 
   const existing = new Map(
@@ -12,9 +18,8 @@ async function upsertDocs(collection, docs, now, comparedFields) {
   );
 
   const changed = docs.filter((doc) => {
-    const prior = existing.get(doc._id);
-    if (!prior) return true;
-    return !comparedFields.every((field) => isDeepStrictEqual(prior[field], doc[field]));
+    const stored = existing.get(doc._id);
+    return !stored || differsFromStored(stored, doc);
   });
   if (changed.length === 0) {
     return { inserted: 0, updated: 0, unchanged: docs.length };
@@ -39,4 +44,4 @@ async function upsertDocs(collection, docs, now, comparedFields) {
   };
 }
 
-module.exports = { upsertDocs };
+module.exports = { upsertChangedDocs };

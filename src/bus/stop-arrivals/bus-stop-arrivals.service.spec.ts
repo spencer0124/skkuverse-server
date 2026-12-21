@@ -76,7 +76,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0019 D12: BusStopArrivalsService.findStopArrivals", () => {
+describe("BusStopArrivalsService.findStopArrivals", () => {
   it("answers null for a stop the index does not hold", async () => {
     const { service } = setup();
 
@@ -264,7 +264,7 @@ describe("ADR 0019 D12: BusStopArrivalsService.findStopArrivals", () => {
   });
 });
 
-describe("ADR 0019 D16: BusStopArrivalsService live entry directions", () => {
+describe("BusStopArrivalsService live entry directions", () => {
   it("names each Jongno entry's direction as the live door answers it for the index's stations version", async () => {
     const { service, live } = setup();
     live.groups.set("jongro07", liveGroup("jongro07"));

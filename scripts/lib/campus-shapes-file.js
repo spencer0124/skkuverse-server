@@ -1,6 +1,6 @@
 "use strict";
 
-const { asGeometry } = require("./geojson-geometry");
+const { asAuthoredGeometry } = require("./geojson-geometry");
 
 const CAMPUSES = ["hssc", "nsc"];
 
@@ -54,7 +54,7 @@ function asShape(raw, i, errors) {
     own.push(`${where2}.skkuId must be a positive safe integer, the building id campusMap.do assigns`);
   }
 
-  const geometry = asGeometry(raw.geometry, `${where2}.geometry`, own);
+  const geometry = asAuthoredGeometry(raw.geometry, `${where2}.geometry`, own);
   const title = asI18n(raw.title, `${where2}.title`, own);
   const subtitle =
     raw.subtitle === undefined || raw.subtitle === null

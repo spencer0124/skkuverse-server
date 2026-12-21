@@ -282,7 +282,7 @@ async function bootMapApp(map: FakeMapRepository, layerSets: FakeMapLayerSetRepo
 const BASE_LAYER_IDS = ["building_numbers", "building_labels", "campus_geometry", "jongro02_route", "jongro08_route", "jongro07_route", "hssc_route"];
 const BASE_CHIP_IDS = ["building_map", "building_code", "lost_found", "inquiry"];
 
-describe("ADR 0013 D6: the map routes with a festival live and no layer set ever read", () => {
+describe("the map routes with a festival live and no layer set ever read", () => {
   let missingApp: NestExpressApplication;
 
   beforeAll(async () => {
@@ -316,7 +316,7 @@ describe("ADR 0013 D6: the map routes with a festival live and no layer set ever
   });
 });
 
-describe("ADR 0013 D6: a festival pushed and opened while the app runs", () => {
+describe("a festival pushed and opened while the app runs", () => {
   const T0 = new Date("2026-10-14T03:00:00.000Z");
   const SPRING_PLACE = { ...BOOTH, _id: "spring-2027-booth-01", layerSetId: "spring-2027", title: { ko: "봄 부스" } } as MapPlaceDoc;
   let liveApp: NestExpressApplication;

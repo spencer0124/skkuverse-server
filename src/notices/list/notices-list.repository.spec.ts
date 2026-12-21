@@ -96,7 +96,7 @@ describe("NoticesListRepository.listScannedRows", () => {
         isDeleted: { $ne: true },
         $and: [{ date: { $gte: START } }, { $or: [{ date: { $lt: "2026-04-01" } }, { date: "2026-04-01", _id: { $lt: new ObjectId(cursor.i) } }] }],
       },
-      { projection: { _id: 1, dupOf: 1, date: 1, crawledAt: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS, batchSize: 30 },
+      { projection: { _id: 1, dupOf: 1, date: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS, batchSize: 30 },
     ]);
     expect(sort).toHaveBeenCalledWith({ date: -1, _id: -1 });
     expect(hint).toHaveBeenCalledWith({ sourceId: 1, date: -1, _id: -1 });

@@ -67,9 +67,13 @@ export function isIdlingAtOrigin(
   previous: JongroVehicleObservation | undefined,
   current: Pick<JongroBusSighting, "sectOrd" | "sectDist" | "isAtStop" | "lastStTm">,
 ): boolean {
-  if (current.sectOrd !== ORIGIN_SECT_ORD || current.lastStTm !== 0) return false;
+  if (!isAtOrigin(current)) return false;
   if (!previous) return !current.isAtStop;
   return previous.sectOrd === current.sectOrd && toMovedMeters(previous, current) < MAX_STATIONARY_MOVE_METERS;
+}
+
+function isAtOrigin({ sectOrd, lastStTm: secondsToTerminal }: Pick<JongroBusSighting, "sectOrd" | "lastStTm">): boolean {
+  return sectOrd === ORIGIN_SECT_ORD && secondsToTerminal === 0;
 }
 
 export function toAtStopSince(

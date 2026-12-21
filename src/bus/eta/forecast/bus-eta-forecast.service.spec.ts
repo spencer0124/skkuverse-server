@@ -56,7 +56,7 @@ function setup(stored: ShuttleEtaDoc[] = []) {
   return { forecast, tmap, repository };
 }
 
-describe("ADR 0015 D6: BusEtaForecastService.fetchOffsets", () => {
+describe("BusEtaForecastService.fetchOffsets", () => {
   it("asks TMAP for the run's forecast with the configured app key", async () => {
     const { forecast, tmap } = setup();
     const departAt = kstInstant("2026-10-27", "13:30");
@@ -68,7 +68,7 @@ describe("ADR 0015 D6: BusEtaForecastService.fetchOffsets", () => {
   });
 });
 
-describe("ADR 0015 D8: BusEtaForecastService.reusableFixedByRun", () => {
+describe("BusEtaForecastService.reusableFixedByRun", () => {
   it("gives a Tuesday 13:30 bus-lane run the latest fixed Tuesday 13:30 value, by its prediction's id", async () => {
     const thisTuesday = liveFixed("2026-10-13", "13:30", { offsetsSec: [0, 4320] });
     const weekBefore = liveFixed("2026-10-06", "13:30", { offsetsSec: [0, 5040], expiresAt: new Date(NOW.getTime() + HOUR_MS) });

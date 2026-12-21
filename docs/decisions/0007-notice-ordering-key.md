@@ -20,3 +20,11 @@
   - hint한 index는 배포된 어느 버전도 hint하지 않을 때만 삭제
   - 없는 index에 `hint()`는 `BadValue`, 모든 목록 요청 500
 - 근거: 2026-04-26, hint로 여러 source 읽기의 `keysExamined` 904 → 465
+
+### D3. cursor는 `d`와 `i`만 발급, `c`는 읽지 않고 버림
+
+- 결정: 목록 cursor의 필드는 `d`(날짜)와 `i`(`_id`)
+  - `decodeCursor`는 `c`가 든 이전 cursor를 받고 `c`를 검증 없이 버림
+  - 앱 메모리에 남은 이전 cursor는 계속 동작
+- 근거: 2026-09-13 이후 배포된 모든 release가 `c` 없는 cursor를 디코드
+- 감수: 깨진 `c`가 든 cursor도 400 없이 통과, `c`는 어디서도 읽지 않음

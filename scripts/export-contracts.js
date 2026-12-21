@@ -9,7 +9,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
-const EXPORT_TEST = "__tests__/contracts/wire-export.test.ts";
+const WIRE_EXPORT_JEST_FILE = "__tests__/contracts/wire-export.test.ts";
 
 function parseArgs(argv) {
   const args = { check: false };
@@ -22,8 +22,8 @@ function parseArgs(argv) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!fs.existsSync(path.join(ROOT, EXPORT_TEST))) {
-    throw new Error(`${EXPORT_TEST} is missing; it computes and compares the artifacts`);
+  if (!fs.existsSync(path.join(ROOT, WIRE_EXPORT_JEST_FILE))) {
+    throw new Error(`${WIRE_EXPORT_JEST_FILE} is missing; it computes and compares the artifacts`);
   }
 
   const env = { ...process.env };
@@ -34,7 +34,7 @@ function main() {
 
   const result = spawnSync(
     process.execPath,
-    [require.resolve("jest/bin/jest"), "--coverage=false", "--runTestsByPath", EXPORT_TEST],
+    [require.resolve("jest/bin/jest"), "--coverage=false", "--runTestsByPath", WIRE_EXPORT_JEST_FILE],
     { cwd: ROOT, env, stdio: "inherit" },
   );
   if (result.error) throw result.error;

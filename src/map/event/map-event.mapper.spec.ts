@@ -101,7 +101,6 @@ const EQUIVALENCE: Array<[string, unknown, boolean, boolean]> = [
   ["no hours", { ...STORED, hours: undefined }, false, false],
   ["a window without a start", { ...STORED, hours: [{ endAt: null }] }, false, false],
   ["an invalid Date", { ...STORED, hours: [{ startAt: new Date("x"), endAt: null }] }, false, false],
-  ["a window label that is not text", { ...STORED, hours: [{ startAt: new Date(0), endAt: null, label: "late" }] }, true, true],
   ["no fields", { ...STORED, fields: undefined }, false, false],
   ["fields that are not a list", { ...STORED, fields: null }, false, false],
   ["a field that is null", { ...STORED, fields: [null] }, true, false],
@@ -115,10 +114,14 @@ const EQUIVALENCE: Array<[string, unknown, boolean, boolean]> = [
   ["a button that is not an object", { ...STORED, actions: [7] }, true, true],
   ["a button with nothing in it", { ...STORED, actions: [{}] }, true, true],
   ["a valid button", { ...STORED, actions: [BUTTON] }, true, true],
-  ["an object id, an unknown campus and category, no order", { ...STORED, _id: { $oid: "x" }, campus: "mars", category: 5, order: undefined }, true, true],
-  ["a subtitle that is not text", { ...STORED, subtitle: "x" }, true, true],
   ["a document that is not an object", "place", false, false],
   ["a null document", null, false, false],
+];
+
+const TIGHTENED: Array<[string, unknown]> = [
+  ["a window label that is not text", { ...STORED, hours: [{ startAt: new Date(0), endAt: null, label: "late" }] }],
+  ["an object id, an unknown campus and category, no order", { ...STORED, _id: { $oid: "x" }, campus: "mars", category: 5, order: undefined }],
+  ["a subtitle that is not text", { ...STORED, subtitle: "x" }],
 ];
 
 describe("the overlay read against toEventOverlay", () => {
@@ -133,5 +136,13 @@ describe("the overlay read against toEventOverlay", () => {
 
   it.each(EQUIVALENCE.filter(([, , , now]) => now))("%s: accepted, and drawn without a throw", (_case, doc) => {
     expect(() => toEventOverlay(overlayPlaceDoc.parse(doc), context())).not.toThrow();
+  });
+});
+
+describe("the overlay read refuses a place its stored shape contradicts", () => {
+  it.each(TIGHTENED)("%s: accepted before, refused now, though drawing it does not throw", (_case, doc) => {
+    expect(BASELINE_PLACE.safeParse(doc).success).toBe(true);
+    expect(overlayPlaceDoc.safeParse(doc).success).toBe(false);
+    expect(() => toEventOverlay(doc as OverlayPlaceDoc, context())).not.toThrow();
   });
 });

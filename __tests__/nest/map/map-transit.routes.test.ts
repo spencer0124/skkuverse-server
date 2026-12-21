@@ -54,7 +54,7 @@ async function bootWith(routePaths: FakeBusRoutePathRepository, hsscRouteLine = 
   });
 }
 
-describe("ADR 0012 D3: GET /map/overlays/transit from the stored lines", () => {
+describe("GET /map/overlays/transit from the stored lines", () => {
   let app: NestExpressApplication;
   let httpServer: import("http").Server;
   const routePaths = storedBusRoutePathRepository();
@@ -140,7 +140,7 @@ describe("ADR 0012 D3: GET /map/overlays/transit from the stored lines", () => {
   });
 });
 
-describe("ADR 0012 D3: GET /map/overlays/transit when the store cannot be read", () => {
+describe("GET /map/overlays/transit when the store cannot be read", () => {
   let app: NestExpressApplication;
   let httpServer: import("http").Server;
   const routePaths = new FakeBusRoutePathRepository();
@@ -163,7 +163,7 @@ describe("ADR 0012 D3: GET /map/overlays/transit when the store cannot be read",
   });
 });
 
-describe("ADR 0012 D3: GET /map/overlays/transit with a route not stored", () => {
+describe("GET /map/overlays/transit with a route not stored", () => {
   let app: NestExpressApplication;
   let httpServer: import("http").Server;
   const routePaths = storedBusRoutePathRepository();
@@ -188,7 +188,7 @@ describe("ADR 0012 D3: GET /map/overlays/transit with a route not stored", () =>
   });
 });
 
-describe("ADR 0013 D6: GET /map/overlays/transit with the HSSC loop", () => {
+describe("GET /map/overlays/transit with the HSSC loop", () => {
   let app: NestExpressApplication;
   let httpServer: import("http").Server;
 
@@ -244,7 +244,7 @@ describe("ADR 0013 D6: GET /map/overlays/transit with the HSSC loop", () => {
   });
 });
 
-describe("ADR 0013 D6: GET /map/overlays/transit with no HSSC loop ever read", () => {
+describe("GET /map/overlays/transit with no HSSC loop ever read", () => {
   let withLine: NestExpressApplication;
   let withoutLine: NestExpressApplication;
 
@@ -270,7 +270,7 @@ describe("ADR 0013 D6: GET /map/overlays/transit with no HSSC loop ever read", (
   });
 });
 
-describe("ADR 0013 D6: GET /map/overlays/transit when the HSSC loop cannot be read", () => {
+describe("GET /map/overlays/transit when the HSSC loop cannot be read", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

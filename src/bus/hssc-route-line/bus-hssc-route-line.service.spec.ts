@@ -32,7 +32,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6, ADR 0018 D9: BusHsscRouteLineService.findCurrent", () => {
+describe("BusHsscRouteLineService.findCurrent", () => {
   it("answers the stored revision and its line as stored", async () => {
     const { repository, routeLine } = setup();
     repository.storeRouteLine(hsscRouteLineFixture());

@@ -97,7 +97,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("ADR 0013 D3, ADR 0013 D4: npm run data", () => {
+describe("npm run data", () => {
   it("creates a dataset in the _dev database only, without --prod", async () => {
     const file = path.join(root, "home-layout.json");
     fs.writeFileSync(file, JSON.stringify(homeLayout));

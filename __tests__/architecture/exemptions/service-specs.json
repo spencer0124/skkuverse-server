@@ -1,5 +1,5 @@
 {
-  "src/building/building.service.ts": "pure delegation: building's door for other features (ADR 0010, D1), forwarding each call to BuildingRepository unchanged; building.repository.spec.ts pins the reads",
-  "src/bus/cache/bus-cache.service.ts": "pure delegation: the bus_cache door its sibling flows read and write through (ADR 0010 D1), each method forwarding to `BusCacheRepository` unchanged, whose spec pins the read, the upsert and the 5 s memory",
+  "src/building/building.service.ts": "pure delegation: building's door for other features, forwarding each call to BuildingRepository unchanged; building.repository.spec.ts pins the reads",
+  "src/bus/cache/bus-cache.service.ts": "pure delegation: the bus_cache door its sibling flows read and write through, each method forwarding to `BusCacheRepository` unchanged, whose spec pins the read, the upsert and the 5 s memory",
   "src/ui/scroll/ui-scroll.service.ts": "pure delegation: hands the language and the web view origin to toScrollCards, which ui-scroll.mapper.spec.ts covers"
 }

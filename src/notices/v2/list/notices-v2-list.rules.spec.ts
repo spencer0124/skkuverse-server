@@ -1,11 +1,10 @@
 import { AppError } from "../../../http/app.error";
 import { NoticesCursorError } from "../../notices.error";
-import type { CursorPayload } from "../../notices.types";
 import { decodeCursor, toListTitle, toSearchQuery, toSourceIds } from "./notices-v2-list.rules";
 
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
-const mint = (payload: CursorPayload): string => Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+const mint = (payload: Record<string, string>): string => Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 
 const stored = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({ text: "장학생 선발 안내", version: "listTitle-1", ...extra });
 
@@ -35,39 +34,33 @@ describe("toListTitle", () => {
   });
 });
 
-describe("ADR 0007 D1: decodeCursor — cross-release compatibility", () => {
-  it("accepts a legacy {d, c, i} cursor and preserves c", () => {
-    const legacy = mint({ d: "2026-04-01", c: ISO, i: OID });
+describe("decodeCursor — cross-release compatibility", () => {
+  it("accepts a {d, c, i} cursor an earlier release minted, and drops c", () => {
+    const earlier = mint({ d: "2026-04-01", c: ISO, i: OID });
 
-    expect(decodeCursor(legacy)).toEqual({ d: "2026-04-01", c: ISO, i: OID });
+    expect(decodeCursor(earlier)).toEqual({ d: "2026-04-01", i: OID });
   });
 
-  it("accepts a {d, i} cursor with no c at all", () => {
-    const slim = Buffer.from(
-      JSON.stringify({ d: "2026-04-01", i: OID }),
-      "utf8",
-    ).toString("base64url");
+  it("accepts a {d, i} cursor", () => {
+    const slim = mint({ d: "2026-04-01", i: OID });
 
     expect(decodeCursor(slim)).toEqual({ d: "2026-04-01", i: OID });
   });
 
-  it("still rejects a malformed c — absent is fine, garbage is not", () => {
-    const bad = Buffer.from(
-      JSON.stringify({ d: "2026-04-01", c: "not-a-date", i: OID }),
-      "utf8",
-    ).toString("base64url");
+  it("reads no c, so a c that is no date changes nothing", () => {
+    const garbled = mint({ d: "2026-04-01", c: "not-a-date", i: OID });
 
-    expect(() => decodeCursor(bad)).toThrow(NoticesCursorError);
+    expect(decodeCursor(garbled)).toEqual({ d: "2026-04-01", i: OID });
   });
 });
 
-describe("ADR 0007 D1: decodeCursor — every stored date shape", () => {
+describe("decodeCursor — every stored date shape", () => {
   it.each(["2026-08-05", "2026-07-21 11:15", "2026-03-09 00:00"])("round-trips a cursor minted on %s", (day) => {
-    const minted = mint({ d: day, c: ISO, i: OID });
+    const minted = mint({ d: day, i: OID });
 
     const decoded = decodeCursor(minted);
 
-    expect(decoded).toEqual({ d: day, c: ISO, i: OID });
+    expect(decoded).toEqual({ d: day, i: OID });
   });
 
   it.each(["", "2026-07", "2026-07 11:15", "2026-07-21T11:15", "2026-07-21 11:15:00", "2026-07-21 1:15", "2026-7-21", "2026-07-21 "])(

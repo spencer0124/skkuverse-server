@@ -326,6 +326,15 @@ class CommuteViaCoverage(unittest.TestCase):
 
         self.assertEqual(uncovered, [])
 
+    def test_every_line_has_exactly_the_keys_of_its_source_type(self):
+        shapes = {"korail": convert.KorailLine, "seoul": convert.SeoulLine, "shinbundang": convert.ShinbundangLine}
+
+        for line in convert.LINES:
+            shape = shapes[line["source"]]
+            with self.subTest(line=line["line"]):
+                self.assertEqual(shape.__required_keys__ - line.keys(), set())
+                self.assertEqual(line.keys() - shape.__required_keys__ - shape.__optional_keys__, set())
+
 
 class SavedSeoulRows(unittest.TestCase):
     ROW = {"LINE_NUM": "04호선", "STATION_CD": "1458", "STATION_NM": "금정", "TRAIN_NO": "K4302", "ARRIVETIME": "05:18:00", "LEFTTIME": "05:18:30", "SUBWAYENAME": "불암산", "EXPRESS_YN": "G", "WEEK_TAG": "1", "INOUT_TAG": "1"}

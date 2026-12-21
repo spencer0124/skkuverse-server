@@ -43,7 +43,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: AppConfigService.getConfig", () => {
+describe("AppConfigService.getConfig", () => {
   it("serves the stored platform gates beside the origins, ending the body at games", async () => {
     const { repository, appConfig } = setup();
     repository.storePlatformGates(appPlatformGatesFixture());

@@ -1,12 +1,15 @@
 import { ObjectId } from "mongodb";
 import { noticesConfig } from "../notices.config";
 import type { CategoryConfig, SourceConfig } from "../notices.types";
+import { MAX_TOPICS_PER_PUSH } from "./notices-dispatch.constants";
 import {
+  toTopics,
   groupByClusterKey,
   selectRepresentative,
   toClaimWindow,
   toCoverageStart,
   toCoveredTopicsByCluster,
+  toFixedCategoryId,
   toPushedFields,
   toPushPlan,
   toPushText,
@@ -162,6 +165,41 @@ describe("toCoverageStart", () => {
   });
 });
 
+describe("the push topic limit", () => {
+  it("is 30, Firestore's array-contains-any limit", () => {
+    expect(MAX_TOPICS_PER_PUSH).toBe(30);
+  });
+});
+
+describe("toTopics", () => {
+  it("names a fixed tab's source as category:<tab>", () => {
+    expect(toTopics({ sourceId: "skku-notice02" }, noticesConfig.categories)).toEqual(["category:academic"]);
+  });
+
+  it("names a picker tab's source as <tab>:<source>", () => {
+    expect(toTopics({ sourceId: "lib-hssc" }, noticesConfig.categories)).toEqual(["library:lib-hssc"]);
+  });
+
+  it("returns no topic for a source no tab lists, a missing source or no document", () => {
+    const topics = [{ sourceId: "skku-main" }, {}, null, undefined].map((notice) => toTopics(notice, noticesConfig.categories));
+
+    expect(topics).toEqual([[], [], [], []]);
+  });
+});
+
+describe("toFixedCategoryId", () => {
+  it.each([
+    ["no topic: none", [], undefined],
+    ["one fixed tab: its id", ["category:recruitment"], "recruitment"],
+    ["one fixed tab among picker topics: its id", ["dept:biz-undergrad", "category:scholarship", "general:skku-notice08"], "scholarship"],
+    ["two fixed tabs: none", ["category:academic", "category:event"], undefined],
+    ["picker topics only: none", ["library:lib-hssc", "general:skku-notice03"], undefined],
+    ["a fixed-looking topic no tab defines: none", ["category:dept"], undefined],
+  ] as const)("%s", (_case, topics, expected) => {
+    expect(toFixedCategoryId(topics, noticesConfig.categories)).toBe(expected);
+  });
+});
+
 describe("toCoveredTopicsByCluster", () => {
   const id = (n: number) => new ObjectId(n.toString(16).padStart(24, "0"));
   const SINCE = new Date("2026-10-12T00:00:00Z");
@@ -176,7 +214,7 @@ describe("toCoveredTopicsByCluster", () => {
       { _id: id(4), sourceId: "skku-notice04", dupOf: id(8), pushedAt: SINCE },
     ];
 
-    const covered = toCoveredTopicsByCluster(copies, SINCE);
+    const covered = toCoveredTopicsByCluster(copies, SINCE, noticesConfig.categories);
 
     expect([...covered]).toEqual([[id(1).toHexString(), ["category:academic", "category:scholarship"]]]);
   });
@@ -189,7 +227,7 @@ describe("toCoveredTopicsByCluster", () => {
       { _id: id(4), sourceId: "skku-main", dupOf: id(1), pushedAt: NEW },
     ];
 
-    const covered = toCoveredTopicsByCluster(copies, SINCE);
+    const covered = toCoveredTopicsByCluster(copies, SINCE, noticesConfig.categories);
 
     expect([...covered]).toEqual([
       [id(1).toHexString(), ["category:academic", "category:scholarship"]],
@@ -198,8 +236,8 @@ describe("toCoveredTopicsByCluster", () => {
   });
 
   it("keys a copy the crawler has not linked by its own id, and covers nothing for no copy", () => {
-    expect([...toCoveredTopicsByCluster([{ _id: id(5), sourceId: "skku-notice07", pushedAt: NEW }], SINCE)]).toEqual([[id(5).toHexString(), ["category:event"]]]);
-    expect(toCoveredTopicsByCluster([], SINCE).size).toBe(0);
+    expect([...toCoveredTopicsByCluster([{ _id: id(5), sourceId: "skku-notice07", pushedAt: NEW }], SINCE, noticesConfig.categories)]).toEqual([[id(5).toHexString(), ["category:event"]]]);
+    expect(toCoveredTopicsByCluster([], SINCE, noticesConfig.categories).size).toBe(0);
   });
 });
 

@@ -36,7 +36,7 @@ function boardingAt(ref: string, platformId?: string): JourneyRoutesData {
   return data;
 }
 
-describe("ADR 0022 D4: toPlaceIssues", () => {
+describe("toPlaceIssues", () => {
   it("finds nothing in revision 1", () => {
     expect(messages(fixture())).toEqual([]);
   });

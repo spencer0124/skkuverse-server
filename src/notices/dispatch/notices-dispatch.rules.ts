@@ -3,8 +3,7 @@ import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
 import type { CategoryConfig } from "../notices.types";
-import { buildTopics } from "../notices.topics";
-import { DEPARTMENT_CATEGORY_ID, PUSH_TITLE_MARK, REPOST_PUSH_AFTER_DAYS } from "./notices-dispatch.constants";
+import { DEPARTMENT_CATEGORY_ID, MAX_TOPICS_PER_PUSH, PUSH_TITLE_MARK, REPOST_PUSH_AFTER_DAYS } from "./notices-dispatch.constants";
 import type { ClaimWindow, DispatchPolicy, PushedCopy, PushedFields, PushPlan, PushTabs, PushText, ReleasedFields, SkippedFields, SkipReason } from "./notices-dispatch.types";
 
 const MAX_PUSH_ERROR_LENGTH = 500;
@@ -39,6 +38,20 @@ export function selectRepresentative<T extends Pick<NoticeDoc, "sourceId">>(memb
 const hasSource = (category: CategoryConfig, sourceId: string): boolean =>
   category.tabMode === "fixed" ? category.sourceId === sourceId : category.sourceIds.includes(sourceId);
 
+const toTopic = (category: CategoryConfig, sourceId: string): string => (category.tabMode === "fixed" ? `category:${category.id}` : `${category.id}:${sourceId}`);
+
+export function toTopics(notice: Partial<Pick<NoticeDoc, "sourceId">> | null | undefined, categories: readonly CategoryConfig[]): string[] {
+  const sourceId = notice?.sourceId;
+  if (!sourceId) return [];
+  const topics = categories.filter((category) => hasSource(category, sourceId)).map((category) => toTopic(category, sourceId));
+  return [...new Set(topics)].slice(0, MAX_TOPICS_PER_PUSH);
+}
+
+export function toFixedCategoryId(topics: readonly string[], categories: readonly CategoryConfig[]): string | undefined {
+  const reached = categories.filter((category) => category.tabMode === "fixed" && topics.includes(toTopic(category, category.sourceId)));
+  return reached.length === 1 ? reached[0]?.id : undefined;
+}
+
 function toPushName(sourceId: string, { categories, sourceById }: PushTabs): string {
   const source = sourceById.get(sourceId);
   if (source === undefined) throw new Error(`push title: unknown source ${sourceId}`);
@@ -63,11 +76,11 @@ export function toCoverageStart(now: Date): Date {
   return new Date(now.getTime() - REPOST_PUSH_AFTER_DAYS * 86_400_000);
 }
 
-export function toCoveredTopicsByCluster(copies: readonly PushedCopy[], since: Date): Map<string, string[]> {
+export function toCoveredTopicsByCluster(copies: readonly PushedCopy[], since: Date, categories: readonly CategoryConfig[]): Map<string, string[]> {
   const clusters = new Map<string, { topics: Set<string>; latest: number }>();
   for (const copy of copies) {
     const cluster = clusters.get(clusterKeyOf(copy)) ?? { topics: new Set<string>(), latest: 0 };
-    for (const topic of buildTopics(copy)) cluster.topics.add(topic);
+    for (const topic of toTopics(copy, categories)) cluster.topics.add(topic);
     cluster.latest = Math.max(cluster.latest, copy.pushedAt?.getTime() ?? 0);
     clusters.set(clusterKeyOf(copy), cluster);
   }

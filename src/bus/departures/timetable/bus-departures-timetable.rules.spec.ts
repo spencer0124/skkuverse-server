@@ -30,7 +30,7 @@ const HEADSIGN = "인사캠 → 자과캠";
 const AT_14_10_KST = kst("2026-10-20", "14:10");
 const query = (from: Date, hours = 3) => ({ lineId: "campus-inja", boardStopId: "hssc-bus-lot", alightStopId: "nsc-n-center", from, until: new Date(from.getTime() + hours * 3_600_000), lang: "ko" as const });
 
-describe("ADR 0022 D5: toLegStops", () => {
+describe("toLegStops", () => {
   it("places the board stop and the alight stop after it for every route type that calls at both", () => {
     expect([...LEG]).toEqual([
       ["regular", { board: { index: 0, action: "board" }, alight: { index: 1, action: "alight" } }],
@@ -48,7 +48,7 @@ describe("ADR 0022 D5: toLegStops", () => {
   });
 });
 
-describe("ADR 0022 D5: toLegStopIds", () => {
+describe("toLegStopIds", () => {
   const between = (...stopIds: string[]) => ({ up: [stop("gangnam-exit5", "board"), ...stopIds.map((stopId) => stop(stopId, "board")), stop("nsc-n-center", "alight")] });
 
   it.each([
@@ -76,7 +76,7 @@ describe("ADR 0022 D5: toLegStopIds", () => {
   });
 });
 
-describe("ADR 0022 D2, ADR 0022 D7: toTimetableBoard", () => {
+describe("toTimetableBoard", () => {
   it("joins each run's board and alight calls by run, from the current minute, by board time", () => {
     const runs = [run("2026-10-20", "14:30", "regular", estimated(kst("2026-10-20", "15:42"))), run("2026-10-20", "14:00"), run("2026-10-20", "14:10", "hakbu")];
 

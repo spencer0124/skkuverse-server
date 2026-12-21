@@ -25,7 +25,10 @@ const fs = require("fs");
 const { MongoClient } = require("mongodb");
 
 const { parsePlacesFile } = require("./lib/map-places-file");
-const { ensureActivation, readMiniAppIds, resolveContentDbName, resolveDbName, upsertPlaces } = require("./lib/eventmap-db");
+const { resolveDbName } = require("./lib/db-name");
+const { distLoader } = require("./lib/dist-loader");
+const { ensureActivation, readMiniAppIds } = require("./lib/eventmap-db");
+const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
 const DEFAULT_LAYER_SET_ID = "eskara-2026";
 
@@ -83,9 +86,9 @@ function windowHistogram(docs) {
     .join("  ");
 }
 
-async function parseSheet(text, { layerSetId, contentDb }) {
+async function parseSheet(text, { layerSetId, contentDb, load }) {
   const miniAppIds = await readMiniAppIds(contentDb);
-  return parsePlacesFile(text, { layerSetId, miniAppIds });
+  return parsePlacesFile(text, { layerSetId, miniAppIds, load });
 }
 
 async function main() {
@@ -101,13 +104,14 @@ async function main() {
     console.error("MONGO_URL not set in .env");
     process.exit(1);
   }
-  const dbName = resolveDbName();
-  const contentDbName = resolveContentDbName();
+  const dbName = resolveDbName("MONGO_EVENTMAP_DB_NAME", process.env.NODE_ENV);
+  const contentDbName = resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV);
 
+  const load = distLoader();
   const client = new MongoClient(mongoUrl);
   await client.connect();
   try {
-    const { docs, errors } = await parseSheet(text, { layerSetId: args.layerSetId, contentDb: client.db(contentDbName) });
+    const { docs, errors } = await parseSheet(text, { layerSetId: args.layerSetId, contentDb: client.db(contentDbName), load });
 
     console.log(`file       ${args.file}`);
     console.log(`layerSetId ${args.layerSetId}`);
@@ -142,7 +146,7 @@ async function main() {
     }
 
     const now = new Date();
-    const summary = await upsertPlaces(places, docs, now);
+    const summary = await upsertChangedDocs(places, docs, now);
     console.log(
       `\nplaces     ${summary.inserted} inserted, ${summary.updated} updated, ` +
         `${summary.unchanged} unchanged`,

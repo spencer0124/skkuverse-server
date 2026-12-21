@@ -102,7 +102,7 @@ describe("BusEtaService over the stored stops", () => {
     jest.useRealTimers();
   });
 
-  it("ADR 0012 D6: Stop coordinates corrected: sequences() follows a push of nsc-n-center's coordinates once the TTL has passed, and not before", async () => {
+  it("Stop coordinates corrected: sequences() follows a push of nsc-n-center's coordinates once the TTL has passed, and not before", async () => {
     const stopsRepository = storedBusStopsRepository();
     const eta = new BusEtaService(asReal<BusEtaRepository>(new FakeBusEtaRepository()), {} as BusScheduleService, storedBusStopsService(stopsRepository, clock));
     await eta.sequences();
@@ -191,7 +191,7 @@ describe("BusEtaService.listFixedFitting", () => {
   });
 });
 
-describe("ADR 0012 D6: BusEtaService runs over the stored timetable", () => {
+describe("BusEtaService runs over the stored timetable", () => {
   afterEach(() => {
     jest.useRealTimers();
   });

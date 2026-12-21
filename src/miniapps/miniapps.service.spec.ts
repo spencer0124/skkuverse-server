@@ -41,7 +41,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: MiniappsService.current", () => {
+describe("MiniappsService.current", () => {
   it("serves the stored registry as a snapshot of its revision", async () => {
     repository.storeRegistry(fixtureRegistry());
 
@@ -130,7 +130,7 @@ describe("ADR 0013 D6: MiniappsService.current", () => {
   });
 });
 
-describe("ADR 0013 D6: MiniappsService.findCurrent", () => {
+describe("MiniappsService.findCurrent", () => {
   it("answers the snapshot current() serves", async () => {
     repository.storeRegistry(fixtureRegistry());
 
@@ -157,7 +157,7 @@ describe("ADR 0013 D6: MiniappsService.findCurrent", () => {
   });
 });
 
-describe("ADR 0010 D1: MiniappsService grammar", () => {
+describe("MiniappsService grammar", () => {
   it("parses targets, counts emoji and resolves logos with no read", () => {
     const target = service.parseTarget("eskara-2026/eskara/wristband");
     const isEmoji = service.isSingleEmoji("👩‍🍳");

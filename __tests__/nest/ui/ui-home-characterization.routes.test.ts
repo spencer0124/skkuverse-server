@@ -115,7 +115,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("ADR 0011 D6: GET /ui/home over revision 1 of the stored layout", () => {
+describe("GET /ui/home over revision 1 of the stored layout", () => {
   it.each<Lang>(["ko", "en", "zh"])("answers in %s the bytes production served, cacheable by the client alone", async (lang) => {
     const res = await request(app.getHttpServer()).get("/ui/home").set("Accept-Language", lang);
 

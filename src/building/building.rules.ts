@@ -1,6 +1,6 @@
-import { CAMPUSES, FACILITY_KINDS, SKKU_CAMPUS_CODE } from "./building.constants";
+import { CAMPUSES, FACILITY_KINDS, BUILD_NO_PREFIX_BY_CAMPUS } from "./building.constants";
 import type { FacilityDoc } from "./building.document";
-import type { BilingualText, BuildNo, Campus, DisplayNo, FacilityKind, FacilityKindLabel, SkkuId, SpaceCd, WithBuildNo } from "./building.types";
+import type { BilingualText, BuildNo, Campus, ConspaceCd, DisplayNo, FacilityKind, FacilityKindLabel, SkkuId, SpaceCd, WithBuildNo } from "./building.types";
 
 export function hasBuildNo<T extends { buildNo: BuildNo | null }>(building: T): building is WithBuildNo<T> {
   return !!building.buildNo;
@@ -8,7 +8,7 @@ export function hasBuildNo<T extends { buildNo: BuildNo | null }>(building: T): 
 
 export function toDisplayNo(buildNo: BuildNo | null, campus: Campus): DisplayNo | null {
   if (!buildNo) return null;
-  if (buildNo.startsWith(SKKU_CAMPUS_CODE[campus])) {
+  if (buildNo.startsWith(BUILD_NO_PREFIX_BY_CAMPUS[campus])) {
     return (buildNo.slice(1).replace(/^0+/, "") || "0") as DisplayNo;
   }
   return buildNo as string as DisplayNo;
@@ -24,6 +24,10 @@ export function isBuildNo(buildNo: string): buildNo is BuildNo {
 
 export function isSpaceCd(spaceCd: string): spaceCd is SpaceCd {
   return spaceCd !== "";
+}
+
+export function isConspaceCd(conspaceCd: string): conspaceCd is ConspaceCd {
+  return conspaceCd !== "";
 }
 
 export function isCampus(value: unknown): value is Campus {

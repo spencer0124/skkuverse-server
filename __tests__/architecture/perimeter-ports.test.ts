@@ -57,7 +57,7 @@ const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLo
 const pascal = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
 const exists = (file: string): boolean => fs.existsSync(path.join(ROOT, file));
 
-describe("ADR 0023 D2, ADR 0023 D7: perimeter ports", () => {
+describe("perimeter ports", () => {
   it.each(PORT_NAMES)("give %s a fake named after the port", (name) => {
     const fake = FAKES[name][`Fake${pascal(name)}`];
 

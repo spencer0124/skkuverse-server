@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
+import { parseShellFields } from "@skkuverse/miniapp/protocol";
 import { createCachedLoader } from "../../infra/cached-loader";
 import { Clock } from "../../infra/clock";
 import { createLogThrottle } from "../../shared/log-throttle.util";
 import logger from "../../infra/logger";
 import { FIRST_PARTY_MINIAPP_ORIGINS } from "../../infra/origins";
-import { parseShellFields } from "../miniapps.mapper";
 import type { ShellConfig } from "../miniapps.wire";
 import { MiniappsManifestClient } from "./miniapps-manifest.client";
 import { MANIFEST_CACHE_TTL_MS, MANIFEST_STALE_WINDOW_MS, READ_FAILED_LOG_INTERVAL_MS } from "./miniapps-manifest.constants";

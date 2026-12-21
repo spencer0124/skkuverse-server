@@ -67,7 +67,7 @@ beforeEach(() => {
   Object.assign(search, new FakeBuildingSearchRepository());
 });
 
-describe("ADR 0011 D2, ADR 0011 D3: GET /building/list", () => {
+describe("GET /building/list", () => {
   it("lists both campuses with Korean campus labels by default", async () => {
     buildings.buildings = [LAW, ENGINEERING];
 
@@ -108,7 +108,7 @@ describe("ADR 0011 D2, ADR 0011 D3: GET /building/list", () => {
   });
 });
 
-describe("ADR 0011 D2, ADR 0011 D3: GET /building/search", () => {
+describe("GET /building/search", () => {
   it.each([
     ["no q", "/building/search"],
     ["a whitespace-only q", "/building/search?q=%20%20%20"],
@@ -211,7 +211,7 @@ describe("ADR 0011 D2, ADR 0011 D3: GET /building/search", () => {
   });
 });
 
-describe("ADR 0011 D2, ADR 0011 D3: GET /building/:skkuId", () => {
+describe("GET /building/:skkuId", () => {
   it.each(["abc", "0"])("rejects skkuId %j with 400 INVALID_ID before any read", async (skkuId) => {
     const res = await request(httpServer).get(`/building/${skkuId}`);
 
@@ -286,7 +286,7 @@ describe("ADR 0011 D2, ADR 0011 D3: GET /building/:skkuId", () => {
   });
 });
 
-describe("ADR 0011 D2, ADR 0011 D3: GET /building/:skkuId at the safe-integer limit", () => {
+describe("GET /building/:skkuId at the safe-integer limit", () => {
   it.each([
     ["an id too long for a double", "9".repeat(400)],
     ["2^53 + 1, which parseInt rounds to 2^53", "9007199254740993"],
@@ -306,7 +306,7 @@ describe("ADR 0011 D2, ADR 0011 D3: GET /building/:skkuId at the safe-integer li
   });
 });
 
-describe("ADR 0011 D2, ADR 0011 D3: Cache-Control on /building/*", () => {
+describe("Cache-Control on /building/*", () => {
   it.each(["/building/list", "/building/list?campus=hssc", "/building/1", "/building/search?q=law"])(
     "lets the client alone cache %s for five minutes, since it is in the request's language",
     async (path) => {
@@ -338,7 +338,7 @@ describe("ADR 0011 D2, ADR 0011 D3: Cache-Control on /building/*", () => {
   });
 });
 
-describe("ADR 0011 D2, ADR 0011 D3: /building bodies against their wire schemas", () => {
+describe("/building bodies against their wire schemas", () => {
   const STORED: BuildingDoc = {
     ...building(1, "100", "hssc", "법학관", "Law"),
     displayNo: null,

@@ -1,6 +1,6 @@
 import type { BuildingDoc } from "../../building/building.document";
 import type { ListedCafeteria } from "../../building/cafeteria-list/building-cafeteria-list.document";
-import type { BuildNo, DisplayNo, SkkuId, SpaceCd } from "../../building/building.types";
+import type { BuildNo, ConspaceCd, DisplayNo, SkkuId, SpaceCd } from "../../building/building.types";
 import { toCafeteriaList } from "./meals-catalog.mapper";
 
 const ANNIVERSARY_HALL = {
@@ -19,7 +19,7 @@ const LAW_SCHOOL = {
 } as BuildingDoc;
 
 const FACULTY: ListedCafeteria = {
-  _id: "10201030",
+  _id: "10201030" as ConspaceCd,
   campus: "hssc",
   name: { ko: "패컬티식당", en: "Faculty Dining Hall" },
   buildNo: "101" as BuildNo,
@@ -50,7 +50,7 @@ describe("toCafeteriaList", () => {
   it("fills an empty English name and floor from Korean, leaving the inputs as they were", () => {
     const beopgoeul: ListedCafeteria = {
       ...FACULTY,
-      _id: "10201034",
+      _id: "10201034" as ConspaceCd,
       name: { ko: "법고을식당", en: "" },
       buildNo: "102" as BuildNo,
       floor: { ko: "지하2층", en: "" },
@@ -67,7 +67,7 @@ describe("toCafeteriaList", () => {
 
   it("keeps a missing floor, room and location null, and a building no stored one matches null", () => {
     const gusijae: ListedCafeteria = {
-      _id: "20201040",
+      _id: "20201040" as ConspaceCd,
       campus: "nsc",
       name: { ko: "구시재식당", en: "Faculty Cafeteria(Gusijae)" },
       buildNo: "204" as BuildNo,
@@ -90,7 +90,7 @@ describe("toCafeteriaList", () => {
   });
 
   it("keeps the order it is given", () => {
-    const eunhaenggol: ListedCafeteria = { ...FACULTY, _id: "10201031", name: { ko: "은행골식당", en: "Eunhaenggol" } };
+    const eunhaenggol: ListedCafeteria = { ...FACULTY, _id: "10201031" as ConspaceCd, name: { ko: "은행골식당", en: "Eunhaenggol" } };
 
     const list = toCafeteriaList([eunhaenggol, FACULTY], [ANNIVERSARY_HALL]);
 

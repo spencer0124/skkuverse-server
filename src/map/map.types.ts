@@ -27,9 +27,22 @@ export type LayerVisibility =
 
 export type MapTab = "map" | "transit";
 
-export type MapLayerStyle = Partial<
-  Record<"outlineWidth" | "fillOpacity" | "minZoom" | "maxZoom" | "width" | "height" | "size" | "captionTextSize" | "zIndex", number>
-> & { color?: string; outlineColor?: string };
+interface LayerStyleBase
+  extends Partial<Record<"outlineWidth" | "minZoom" | "maxZoom" | "width" | "height" | "size" | "captionTextSize" | "zIndex", number>> {
+  color?: string;
+  outlineColor?: string;
+}
+
+export interface PolygonLayerStyle extends LayerStyleBase {
+  fillOpacity: number;
+  outlineWidth: number;
+}
+
+interface UnfilledLayerStyle extends LayerStyleBase {
+  fillOpacity?: never;
+}
+
+export type MapLayerStyle = PolygonLayerStyle | UnfilledLayerStyle;
 
 export interface LayerSpec {
   id: string;

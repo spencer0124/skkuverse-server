@@ -734,18 +734,19 @@ describe("MapEventService.getEventOverlays — list facets", () => {
     expect(logText(mockLogger.warn.mock.calls.at(-1))).toMatch(/facets\.day is derived from hours/);
   });
 
-  it("carries orderByOption through, dropping keys that name no option and non-numbers", async () => {
-    const o = await facetsFor({ orderByOption: { day1: 3, day2: 11, day3: 1, org: 2, council: "x" } });
+  it("carries orderByOption through, dropping keys that name no option", async () => {
+    const o = await facetsFor({ orderByOption: { day1: 3, day2: 11, day3: 1, org: 2 } });
 
     expect(o.orderByOption).toEqual({ day1: 3, day2: 11 });
     expect(logText(mockLogger.warn.mock.calls.at(-1))).toMatch(/orderByOption\.day3/);
   });
 
-  it("does not choke on a malformed facets value typed straight into Mongo", async () => {
-    const o = await facetsFor({ facets: { org: "council" }, orderByOption: [1, 2] });
+  it("leaves out a place whose facets or orderByOption are malformed, and serves the rest", async () => {
+    arrange([place({ _id: "eskara-2026-booth-02" }), place({ _id: "bad-facets", facets: { org: "council" } }), place({ _id: "bad-order", orderByOption: [1, 2] })]);
 
-    expect(o.facets.org).toEqual([]);
-    expect(o.orderByOption).toEqual({});
+    const { overlays } = await getEventOverlays();
+
+    expect(overlays.map((overlay) => overlay.id)).toEqual(["eskara-2026-booth-02"]);
   });
 });
 

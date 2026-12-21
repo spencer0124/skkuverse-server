@@ -28,7 +28,7 @@ function scheduleAt(now: Date, versions: Array<Record<string, any>>, calendar = 
 const notPostedAt = (now: Date, versions: Array<Record<string, any>> = campusTermVersions()): BusScheduleNotPostedService =>
   new BusScheduleNotPostedService(scheduleAt(now, versions));
 
-describe("ADR 0015 D9: BusScheduleNotPostedService.listNotPostedServiceIds", () => {
+describe("BusScheduleNotPostedService.listNotPostedServiceIds", () => {
   it.each([
     ["a weekday", WINTER_MONDAY],
     ["a Sunday", WINTER_SUNDAY],

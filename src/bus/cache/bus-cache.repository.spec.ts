@@ -94,7 +94,7 @@ describe("BusCacheRepository.upsert", () => {
   });
 });
 
-describe("ADR 0012 D6: BusCacheRepository.findValue", () => {
+describe("BusCacheRepository.findValue", () => {
   it("returns doc.data when document exists", async () => {
     const cached = [{ seq: 1 }];
     mockFindOne.mockResolvedValueOnce({
@@ -278,7 +278,7 @@ describe("BusCacheRepository.findValue on a missing key", () => {
   });
 });
 
-describe("ADR 0019 D6: BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
+describe("BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
   it("returns the value with the instant its poller wrote it", async () => {
     const writtenAt = new Date("2026-10-20T00:59:50Z");
     mockFindOne.mockResolvedValueOnce({ _id: "hssc", data: [hsscBusDoc()], _updatedAt: writtenAt });
@@ -302,5 +302,31 @@ describe("ADR 0019 D6: BusCacheRepository.findEntry, whose write time tells no b
 
     expect([entry, value]).toEqual([{ value: [], updatedAt: NOW }, []]);
     expect(mockFindOne).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("BusCacheRepository.findEntry on a key past the ttl_updatedAt expiry that mongod's sweep has not removed yet", () => {
+  const missingWarnings = () => mockLogger.warn.mock.calls.filter(([fields]) => fields.event === "bus.cache.missing");
+
+  it.each([
+    ["59 s", 59_000],
+    ["60 s", 60_000],
+  ])("returns a key written %s before the clock", async (_age, ageMs) => {
+    const writtenAt = new Date(NOW.getTime() - ageMs);
+    mockFindOne.mockResolvedValueOnce({ _id: "hssc", data: [hsscBusDoc()], _updatedAt: writtenAt });
+
+    const entry = await busCache.findEntry("hssc");
+
+    expect(entry).toEqual({ value: [hsscBusDoc()], updatedAt: writtenAt });
+    expect(missingWarnings()).toEqual([]);
+  });
+
+  it("reads a key written 60.001 s before the clock as missing, and warns bus.cache.missing", async () => {
+    mockFindOne.mockResolvedValueOnce({ _id: "hssc", data: [hsscBusDoc()], _updatedAt: new Date(NOW.getTime() - 60_001) });
+
+    const entry = await busCache.findEntry("hssc");
+
+    expect(entry).toBeNull();
+    expect(missingWarnings()).toEqual([[{ event: "bus.cache.missing", key: "hssc", suppressed: 0 }, expect.any(String)]]);
   });
 });

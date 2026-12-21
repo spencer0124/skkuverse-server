@@ -5,21 +5,19 @@ const moment = require("moment-timezone");
 const fs = require("fs");
 const path = require("path");
 
+const { distLoader } = require("./lib/dist-loader");
+
 const SKKU_CAMPUS_MAP =
   "https://www.skku.edu/skku/about/campusInfo/campusMap.do";
 
-const SEOUL_BUS_BASE = "http://ws.bus.go.kr/api/rest";
+const load = distLoader();
+const { JONGRO_ROUTES } = load("bus/bus.constants");
+const { toJongroArrivalsUrl, toJongroPositionsUrl } = load("bus/realtime/jongro/bus-realtime-jongro.mapper");
+
 const SEOUL_BUS_KEY = process.env.SEOUL_BUS_SERVICE_KEY;
-const BUS_CONSTANTS = path.join(__dirname, "..", "dist", "src", "bus", "bus.constants.js");
-if (!fs.existsSync(BUS_CONSTANTS)) throw new Error(`${BUS_CONSTANTS} is missing: run \`npm run build\` first.`);
-const { JONGRO_ROUTES: jongroRoutes } = require(BUS_CONSTANTS);
-const buildListUrl = (busRouteId) =>
-  `${SEOUL_BUS_BASE}/arrive/getArrInfoByRouteAll?serviceKey=${SEOUL_BUS_KEY}&busRouteId=${busRouteId}&resultType=json`;
-const buildLocUrl = (busRouteId) =>
-  `${SEOUL_BUS_BASE}/buspos/getBusPosByRtid?serviceKey=${SEOUL_BUS_KEY}&busRouteId=${busRouteId}&resultType=json`;
-const jongroApis = jongroRoutes.flatMap((r) => [
-  { name: `${r.id}_list`, url: buildListUrl(r.busRouteId) },
-  { name: `${r.id}_loc`, url: buildLocUrl(r.busRouteId) },
+const jongroApis = JONGRO_ROUTES.flatMap((r) => [
+  { name: `${r.id}_list`, url: toJongroArrivalsUrl(r.busRouteId, SEOUL_BUS_KEY) },
+  { name: `${r.id}_loc`, url: toJongroPositionsUrl(r.busRouteId, SEOUL_BUS_KEY) },
 ]);
 
 const APIs = [

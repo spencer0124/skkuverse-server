@@ -42,13 +42,13 @@ let service: BusRealtimeHsscService;
 
 beforeEach(() => {
   client = new FakeBusRealtimeHsscClient();
-  busCache = new FakeBusCacheRepository();
+  busCache = new FakeBusCacheRepository(clock);
   feedLog = new FakeBusRealtimeHsscRepository();
   const cache = new BusCacheService(asReal<BusCacheRepository>(busCache));
   service = new BusRealtimeHsscService(asReal<BusRealtimeHsscClient>(client), cache, asReal<BusRealtimeHsscRepository>(feedLog), clock);
 });
 
-describe("ADR 0012 D1: BusRealtimeHsscService.listBuses", () => {
+describe("BusRealtimeHsscService.listBuses", () => {
   it("initially returns empty array", async () => {
     expect(await service.listBuses()).toEqual([]);
   });
@@ -60,7 +60,7 @@ describe("ADR 0012 D1: BusRealtimeHsscService.listBuses", () => {
   });
 });
 
-describe("ADR 0019 D6: BusRealtimeHsscService.findStopEvents", () => {
+describe("BusRealtimeHsscService.findStopEvents", () => {
   it("answers each cached bus as its latest stop event, with the write instant", async () => {
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "0" }), hsscBusDoc({ seq: "x" })]);
     busCache.writtenAt = new Date("2026-10-20T00:59:55Z");
@@ -76,7 +76,7 @@ describe("ADR 0019 D6: BusRealtimeHsscService.findStopEvents", () => {
   });
 });
 
-describe("ADR 0012 D1: BusRealtimeHsscService.listBuses after its own tick, because every role reads bus_cache only", () => {
+describe("BusRealtimeHsscService.listBuses after its own tick, because every role reads bus_cache only", () => {
   it("serves no bus once the bus_cache entry is gone, though a tick filled the process's memory", async () => {
     client.buses = [createApiItem("혜화동로터리", "6", koreanNow())];
     await service.refresh();
@@ -145,7 +145,7 @@ describe("BusRealtimeHsscService.refresh", () => {
     });
   });
 
-  describe("ADR 0019 D8: time filtering", () => {
+  describe("time filtering", () => {
     it("keeps items within 10min for non-농구장 stations", async () => {
       client.buses = [createApiItem("혜화동로터리", "6", koreanNow(5))];
 
@@ -256,7 +256,7 @@ describe("BusRealtimeHsscService.refresh", () => {
   });
 });
 
-describe("ADR 0018 D8: BusRealtimeHsscService.refresh with a row that goes back in the lap, which the deprecated route reads as the feed's row and the live route as the held one", () => {
+describe("BusRealtimeHsscService.refresh with a row that goes back in the lap, which the deprecated route reads as the feed's row and the live route as the held one", () => {
   const atRotary = (seq: string, inout: string, get_date: string) => ({ line_no: "32149", inout, stop_no: `2842${seq}`, seq, stop_name: "혜화동로터리", get_date });
 
   it("stores the feed's row for the deprecated route and holds the previous anchor row for the live route", async () => {

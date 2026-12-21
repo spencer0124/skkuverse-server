@@ -65,7 +65,7 @@ describe("toShuttleServiceIds", () => {
   });
 });
 
-describe("ADR 0015 D9: withoutEndedServices", () => {
+describe("withoutEndedServices", () => {
   const stops = [stopWith("both", shuttle("commute-jeongja"), shuttle("commute-jamsil")), stopWith("jeongja-only", shuttle("commute-jeongja")), stopWith("mixed", shuttle("commute-jeongja"), live), stopWith("live-only", live)];
 
   it.each<[string, string[], Array<[string, number]>]>([

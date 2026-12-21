@@ -1,6 +1,6 @@
-import { HSSC_POSITION_COUNT } from "../../bus.constants";
-import { isHsscPassThrough } from "../../bus.rules";
-import { DEPARTURE_INOUTS, MAX_OVERDUE_SECONDS, SEGMENTS_BY_SEQ, TURNAROUND_SEQ } from "./bus-realtime-hssc-eta.constants";
+import { HSSC_POSITION_COUNT, TURNAROUND_SEQ } from "../../bus.constants";
+import { isHsscPassThrough, toSeq } from "../../bus.rules";
+import { DEPARTURE_INOUTS, MAX_OVERDUE_SECONDS, SEGMENTS_BY_SEQ } from "./bus-realtime-hssc-eta.constants";
 import type { HsscBusAnchor, HsscEta, HsscLapTime, HsscSegment } from "./bus-realtime-hssc-eta.types";
 
 const SECOND_MS = 1000;
@@ -19,10 +19,6 @@ export function isHsscStop(seq: number): boolean {
 
 export function toStationIndex(seq: number): number {
   return (seq - TURNAROUND_SEQ + HSSC_POSITION_COUNT) % HSSC_POSITION_COUNT;
-}
-
-export function toSeq(stationIndex: number): number {
-  return (stationIndex + TURNAROUND_SEQ) % HSSC_POSITION_COUNT;
 }
 
 function segmentOf(seq: number): HsscSegment {

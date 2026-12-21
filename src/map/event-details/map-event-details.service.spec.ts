@@ -16,6 +16,7 @@ import { MapEventDetailsService } from "./map-event-details.service";
 import { logText } from "../../../__tests__/helpers/log-text";
 import { FakeMapRepository } from "../../../__tests__/helpers/fakes/map/map.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
+import { srcLoader } from "../../../__tests__/helpers/src-loader";
 
 const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
 const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
@@ -308,6 +309,7 @@ describe("the committed sheet, importer to wire", () => {
     const { docs, errors } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
       layerSetId: "eskara-2026",
       miniAppIds: fixtureMiniAppIds(),
+      load: srcLoader,
     });
     expect(errors).toEqual([]);
     mockFindActiveActivation.mockResolvedValue({

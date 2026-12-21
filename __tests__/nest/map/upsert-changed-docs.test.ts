@@ -2,8 +2,9 @@ import fs from "fs";
 import path from "path";
 import { BSON } from "mongodb";
 import { fixtureMiniAppIds } from "../../helpers/miniapps/registry-fixture";
+import { srcLoader } from "../../helpers/src-loader";
 
-const { upsertPlaces } = require("../../../scripts/lib/eventmap-db");
+const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");
 const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
 
 const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
@@ -21,14 +22,15 @@ function asStored<T>(doc: T): T {
 const { docs } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
   layerSetId: "eskara-2026",
   miniAppIds: fixtureMiniAppIds(),
+  load: srcLoader,
 });
 const truck = docs.find((d: { detail: unknown }) => d.detail !== null);
 
-describe("upsertPlaces", () => {
+describe("upsertChangedDocs", () => {
   it("writes nothing when the sheet re-imports unchanged", async () => {
     const { collection, bulkWrite } = collectionOf(docs.map(asStored));
 
-    const result = await upsertPlaces(collection, docs, new Date());
+    const result = await upsertChangedDocs(collection, docs, new Date());
 
     expect(result).toEqual({ inserted: 0, updated: 0, unchanged: docs.length });
     expect(bulkWrite).not.toHaveBeenCalled();
@@ -41,7 +43,7 @@ describe("upsertPlaces", () => {
     };
     const { collection, bulkWrite } = collectionOf([asStored(truck)]);
 
-    await upsertPlaces(collection, [edited], new Date());
+    await upsertChangedDocs(collection, [edited], new Date());
 
     expect(bulkWrite).toHaveBeenCalledTimes(1);
     const [ops] = bulkWrite.mock.calls[0]!;
@@ -56,7 +58,35 @@ describe("upsertPlaces", () => {
     delete before.detail;
     const { collection, bulkWrite } = collectionOf([asStored(before)]);
 
-    await upsertPlaces(collection, [plain], new Date());
+    await upsertChangedDocs(collection, [plain], new Date());
+
+    expect(bulkWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes a document whose only change is a field no list of compared fields names", async () => {
+    const stored = { _id: "a", title: "same", note: "before" };
+    const { collection, bulkWrite } = collectionOf([stored]);
+
+    await upsertChangedDocs(collection, [{ ...stored, note: "after" }], new Date());
+
+    expect(bulkWrite).toHaveBeenCalledTimes(1);
+    expect(bulkWrite.mock.calls[0]![0][0].updateOne.update.$set).toMatchObject({ note: "after" });
+  });
+
+  it("ignores updatedAt, which every parse stamps afresh", async () => {
+    const stored = { _id: "a", title: "same", updatedAt: new Date("2026-12-01T00:00:00Z") };
+    const { collection, bulkWrite } = collectionOf([stored]);
+
+    const result = await upsertChangedDocs(collection, [{ ...stored, updatedAt: new Date("2026-12-20T00:00:00Z") }], new Date());
+
+    expect(result).toEqual({ inserted: 0, updated: 0, unchanged: 1 });
+    expect(bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it("writes a document that is not stored yet", async () => {
+    const { collection, bulkWrite } = collectionOf([]);
+
+    await upsertChangedDocs(collection, [{ _id: "new", title: "t" }], new Date());
 
     expect(bulkWrite).toHaveBeenCalledTimes(1);
   });

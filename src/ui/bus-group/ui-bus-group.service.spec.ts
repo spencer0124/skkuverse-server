@@ -52,7 +52,7 @@ async function shownGroupIds(now: Date, groups: BusGroup[], ...termVersions: Arr
   return (await serviceOver(now, groups, termVersions).listShownBusGroups("ko")).map((group) => group.id);
 }
 
-describe("ADR 0015 D9: UiBusGroupService.listShownBusGroups", () => {
+describe("UiBusGroupService.listShownBusGroups", () => {
   it("leaves out a group once every service it lists has ended, and keeps a realtime group, in the config's order", async () => {
     const ids = await shownGroupIds(AFTER_PILOT, [COMMUTE, realtimeGroup("hssc")], ...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line)));
 
@@ -94,7 +94,7 @@ describe("ADR 0015 D9: UiBusGroupService.listShownBusGroups", () => {
   });
 });
 
-describe("ADR 0015 D9: UiBusGroupService.listNotPostedBusGroupIds", () => {
+describe("UiBusGroupService.listNotPostedBusGroupIds", () => {
   const CAMPUS = scheduleGroup("campus", ["campus-inja", "campus-jain"]);
   const IN_SEMESTER = new Date("2026-12-17T01:00:00.000Z");
 

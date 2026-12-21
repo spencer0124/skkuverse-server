@@ -48,7 +48,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0012 D6: BusRoutePathService.listRoutePaths", () => {
+describe("BusRoutePathService.listRoutePaths", () => {
   it("answers every stored route in the configured order, with its code, from one cached read", async () => {
     storeLines();
     const edited = shifted(seedOf("jongro07"));
@@ -92,7 +92,7 @@ describe("ADR 0012 D6: BusRoutePathService.listRoutePaths", () => {
     await expect(service.listRoutePaths()).rejects.toMatchObject({ code: "JONGRO_ROUTE_PATHS_UNAVAILABLE", httpStatus: 503 });
   });
 
-  it("ADR 0012 D6: serves a line another process wrote once the TTL has passed, not the expired one", async () => {
+  it("serves a line another process wrote once the TTL has passed, not the expired one", async () => {
     jest.useFakeTimers({ now: NOW });
     storeLines();
     await service.listRoutePaths();
@@ -302,7 +302,7 @@ describe("BusRoutePathService.sync of a line stored before directions", () => {
   });
 });
 
-describe("ADR 0012 D3: BusRoutePathService.sync on an empty store", () => {
+describe("BusRoutePathService.sync on an empty store", () => {
   it("writes the first line, and the read then serves it", async () => {
     client.answers.set("100900004", seedOf("jongro07"));
     await service.listRoutePaths();

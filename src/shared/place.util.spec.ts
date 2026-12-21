@@ -1,7 +1,7 @@
 import { isRootRelativePath } from "./link-target.util";
 import { toPlaceAction } from "./place.util";
 
-describe("ADR 0022 D4: toPlaceAction", () => {
+describe("toPlaceAction", () => {
   it.each([
     ["bus_stop", "100000123", "/map?place=bus_stop:100000123"],
     ["bus_stop", "hssc-bus-lot", "/map?place=bus_stop:hssc-bus-lot"],

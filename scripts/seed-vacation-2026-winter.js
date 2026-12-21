@@ -2,7 +2,7 @@
 /**
  * Interim winter-vacation runs for the campus shuttles, 2026-12-21 to 2027-02-26.
  *
- * Usage:
+ * Usage (run `npm run build` first: the academic-year rule is the server's, read from dist/):
  *   node scripts/seed-vacation-2026-winter.js --dry-run   # print, write nothing
  *   node scripts/seed-vacation-2026-winter.js             # write to the _dev databases
  *   node scripts/seed-vacation-2026-winter.js --prod      # write to the production databases
@@ -17,6 +17,8 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const { MongoClient } = require("mongodb");
 const { assertValidOverrides } = require("./lib/bus-overrides-validator");
 const { stopTimesMismatches } = require("./lib/campus-schedule-file");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
+const { distLoader } = require("./lib/dist-loader");
 
 const FROM = "2026-12-21";
 const TO = "2027-02-26";
@@ -30,7 +32,8 @@ const NOTICE = {
   style: "info",
   text: "학교가 이번 방학 시간표를 아직 올리지 않아 지난 방학 시간표로 보여드려요",
 };
-const ACADEMIC_YEAR_FIRST_DAY = "03-01";
+
+const { toAcademicYear } = distLoader()("calendar/calendar.rules");
 
 function parseArgs(argv) {
   const args = { prod: false, dryRun: false };
@@ -46,14 +49,6 @@ function parseArgs(argv) {
   return args;
 }
 
-function resolveDbName(variable, isProd) {
-  const base = process.env[variable];
-  if (!base) {
-    throw new Error(`${variable} not set in .env`);
-  }
-  return isProd ? base : `${base}_dev`;
-}
-
 function weekdaysBetween(from, to) {
   const dates = [];
   const last = new Date(`${to}T00:00:00Z`);
@@ -66,11 +61,6 @@ function weekdaysBetween(from, to) {
   return dates;
 }
 
-function academicYearOf(date) {
-  const year = Number(date.slice(0, 4));
-  return date.slice(5) >= ACADEMIC_YEAR_FIRST_DAY ? year : year - 1;
-}
-
 async function readClosedDays(client, names, dates) {
   const years = [...new Set(dates.map((date) => Number(date.slice(0, 4))))];
   const holidayYears = await client.db(names.bus).collection("public_holidays").find({ _id: { $in: years } }).toArray();
@@ -79,7 +69,7 @@ async function readClosedDays(client, names, dates) {
     throw new Error(`${names.bus}.public_holidays has no document for ${missingYears.join(", ")}; the server would answer those years from rules, so this run stops`);
   }
 
-  const academicYears = [...new Set(dates.map(academicYearOf))];
+  const academicYears = [...new Set(dates.map(toAcademicYear))];
   const academicDocs = await client.db(names.notices).collection("academic_calendars").find({ year: { $in: academicYears } }).toArray();
   console.log(`calendars  public_holidays ${years.join(", ")}; academic_calendars ${academicDocs.map((doc) => doc.year).join(", ") || "none stored"}`);
 
@@ -96,7 +86,7 @@ async function readClosedDays(client, names, dates) {
     if (holiday) reasons.push(`${holiday.name} (public_holidays)`);
     const datasetLabel = restDays.data[date] ?? restDays.data[date.slice(5)];
     if (datasetLabel !== undefined) reasons.push(`${datasetLabel} (skku-rest-days)`);
-    const crawledRow = academicDocs.find((doc) => doc.year === academicYearOf(date))?.restDays.find((row) => row.date === date);
+    const crawledRow = academicDocs.find((doc) => doc.year === toAcademicYear(date))?.restDays.find((row) => row.date === date);
     if (crawledRow) reasons.push(`${crawledRow.title} (academic_calendars)`);
     if (reasons.length > 0) closed.set(date, reasons.join("; "));
   }
@@ -144,9 +134,9 @@ function refuse(lines) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const names = {
-    bus: resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", args.prod),
-    notices: resolveDbName("MONGO_NOTICES_DB_NAME", args.prod),
-    content: resolveDbName("MONGO_CONTENT_DB_NAME", args.prod),
+    bus: resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", nodeEnvOf(args.prod)),
+    notices: resolveDbName("MONGO_NOTICES_DB_NAME", nodeEnvOf(args.prod)),
+    content: resolveDbName("MONGO_CONTENT_DB_NAME", nodeEnvOf(args.prod)),
   };
   if (!process.env.MONGO_URL) {
     throw new Error("MONGO_URL not set in .env");

@@ -10,7 +10,7 @@ import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry
 import type { JongroRoutePathDocument } from "../../../src/bus/route-path/bus-route-path.document";
 import type { ShuttleEtaDoc } from "../../../src/bus/eta/bus-eta.document";
 import { Clock } from "../../../src/infra/clock";
-import { hsscBusDoc, jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc } from "../../helpers/bus/bus-cache-docs";
+import { hsscBusDoc, jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc, UPDATED_AT_OUTLIVING_TTL } from "../../helpers/bus/bus-cache-docs";
 import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusRealtimeJongroClient } from "../../helpers/fakes/bus/bus-realtime-jongro.client.fake";
 import { asReal } from "../../helpers/fakes/public-of";
@@ -69,7 +69,6 @@ const PATHS_BY_INSTANT: Record<InstantName, string[]> = {
 const SHUTTLE_STOP_PATHS: readonly string[] = SHUTTLE_STOP_IDS.map((stopId) => `/bus/stops/${stopId}/arrivals`);
 const langsOf = (instant: InstantName, routePath: string): Lang[] => (SHUTTLE_STOP_PATHS.includes(routePath) && instant !== "friday 08:30" ? ["ko"] : LANGS);
 
-const CACHE_UPDATED_AT = new Date("2099-01-01T00:00:00.000Z");
 const ESTIMATES_EXPIRE_AT = new Date("2099-01-01T00:00:00.000Z");
 const STORED_BY = { by: "characterization@example.com", now: new Date(INSTANTS["friday 08:30"]) };
 
@@ -103,21 +102,39 @@ function estimateDoc({ kind, serviceId, routeType, date, time, offsetsSec, fetch
   };
 }
 
-const ESTIMATES: ShuttleEtaDoc[] = [
-  estimateDoc({ kind: "live", frozen: true, serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 4200], fetchedAtKst: "2026-10-23T08:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3930], fetchedAtKst: "2026-10-23T08:22:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3900], fetchedAtKst: "2026-10-23T08:05:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 1500], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3720], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "hakbu", date: "2026-10-23", time: "10:10", offsetsSec: [0, 3650], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "down", date: "2026-10-22", time: "23:30", offsetsSec: [0, 4920], fetchedAtKst: "2026-10-22T04:00:00" }),
-  estimateDoc({ kind: "live", frozen: true, serviceId: "commute-gangnam-yangjae", routeType: "up", date: "2026-10-23", time: "07:40", offsetsSec: [0, 120, 3900], fetchedAtKst: "2026-10-23T07:40:00" }),
-  estimateDoc({ kind: "live", serviceId: "commute-gwanggyo", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2400], fetchedAtKst: "2026-10-22T16:31:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "commute-jeongja", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2700], fetchedAtKst: "2026-10-22T04:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "up", date: "2026-10-23", time: "07:30", offsetsSec: [0, 3300], fetchedAtKst: "2026-10-22T04:00:00" }),
-];
+const ESTIMATES_BY_SCENARIO: Record<string, ShuttleEtaDoc[]> = {
+  "a fixed value, which wins over everything": [
+    estimateDoc({ kind: "live", frozen: true, serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 4200], fetchedAtKst: "2026-10-23T08:00:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "a fresh live value beside a prediction, 3,930 s rounding up to 66 minutes": [
+    estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3930], fetchedAtKst: "2026-10-23T08:22:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "a live value too old to serve at 08:30 but newer than the served prediction, which only the listing time reads": [
+    estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3900], fetchedAtKst: "2026-10-23T08:05:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 1500], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "a prediction alone, on campus-jain": [
+    estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3720], fetchedAtKst: "2026-10-22T20:00:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "hakbu", date: "2026-10-23", time: "10:10", offsetsSec: [0, 3650], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "arriving past midnight: 23:30 plus 82 minutes is 00:52 on the next day": [
+    estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "down", date: "2026-10-22", time: "23:30", offsetsSec: [0, 4920], fetchedAtKst: "2026-10-22T04:00:00" }),
+  ],
+  "early at yangjae-exit2 (scheduled 07:45), so the bus waits there and every later stop moves by the wait": [
+    estimateDoc({ kind: "live", frozen: true, serviceId: "commute-gangnam-yangjae", routeType: "up", date: "2026-10-23", time: "07:40", offsetsSec: [0, 120, 3900], fetchedAtKst: "2026-10-23T07:40:00" }),
+  ],
+  "a live value alone": [
+    estimateDoc({ kind: "live", serviceId: "commute-gwanggyo", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2400], fetchedAtKst: "2026-10-22T16:31:00" }),
+  ],
+  "a prediction alone, on the commute": [
+    estimateDoc({ kind: "baseline", serviceId: "commute-jeongja", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2700], fetchedAtKst: "2026-10-22T04:00:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "up", date: "2026-10-23", time: "07:30", offsetsSec: [0, 3300], fetchedAtKst: "2026-10-22T04:00:00" }),
+  ],
+};
+
+const ESTIMATES: ShuttleEtaDoc[] = Object.values(ESTIMATES_BY_SCENARIO).flat();
 
 function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
   const [hour, minute, second] = kstTime.split(":").map(Number) as [number, number, number];
@@ -219,9 +236,9 @@ async function tick7800(): Promise<Array<{ _id: string; data: unknown }>> {
   client.sightings = sightings7800();
   const registry = storedBusRegistryRepository();
   registry.routes.set(ROUTE_7800.id, registryDoc7800());
-  const written = new FakeBusCacheRepository();
-  const cache = new BusCacheService(asReal<BusCacheRepository>(written));
   const clock = { now: () => new Date(INSTANTS["saturday 17:51:10"]) };
+  const written = new FakeBusCacheRepository(clock);
+  const cache = new BusCacheService(asReal<BusCacheRepository>(written));
   await new BusRealtimeJongroService(asReal<BusRealtimeJongroClient>(client), cache, storedBusRegistryService(registry), clock).refresh(ROUTE_7800);
   return [...written.values].map(([key, data]) => ({ _id: key, data }));
 }
@@ -243,12 +260,12 @@ beforeAll(async () => {
   await busDb.collection<JongroRouteDocument>(config.mongo.collections.jongroRoutes).insertMany([...storedJongroRouteDocuments(), registryDoc7800()]);
   await busDb.collection<JongroRoutePathDocument>(config.mongo.collections.jongroRoutePaths).insertMany([...storedJongroRoutePathDocuments(), routePathDoc7800()]);
   const cacheDocs = [
-    { _id: "hssc", data: SEEDED_HSSC, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_stations_02", data: SEEDED_JONGRO.jongro02.arrivals, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_locations_02", data: SEEDED_JONGRO.jongro02.positions, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_stations_07", data: SEEDED_JONGRO.jongro07.arrivals, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_locations_07", data: SEEDED_JONGRO.jongro07.positions, _updatedAt: CACHE_UPDATED_AT },
-    ...(await tick7800()).map((written) => ({ ...written, _updatedAt: CACHE_UPDATED_AT })),
+    { _id: "hssc", data: SEEDED_HSSC, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_stations_02", data: SEEDED_JONGRO.jongro02.arrivals, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_locations_02", data: SEEDED_JONGRO.jongro02.positions, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_stations_07", data: SEEDED_JONGRO.jongro07.arrivals, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_locations_07", data: SEEDED_JONGRO.jongro07.positions, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    ...(await tick7800()).map((written) => ({ ...written, _updatedAt: UPDATED_AT_OUTLIVING_TTL })),
   ];
   await busDb.collection<BusCacheDocument>(config.mongo.collections.busCache).insertMany(cacheDocs as unknown as BusCacheDocument[]);
   const { frozenBusStopsFixture } = require("../../helpers/bus/bus-stops") as BusStopsHelpers;
@@ -295,7 +312,7 @@ function pinOf(instant: InstantName, routePath: string, lang: Lang): Pin {
   return { ...ko, etag: own.etag, body: { ...ko.body, meta: { ...ko.body.meta, lang } } };
 }
 
-describe.each(INSTANT_NAMES)("ADR 0011 D6, ADR 0015 D9: at %s KST", (instant) => {
+describe.each(INSTANT_NAMES)("at %s KST", (instant) => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

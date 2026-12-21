@@ -17,9 +17,6 @@ for (const [src, dest] of assets) {
   process.stdout.write(`  copied ${src} → ${dest}\n`);
 }
 
-fs.rmSync("dist/__tests__", { recursive: true, force: true });
-process.stdout.write("  stripped dist/__tests__\n");
-
 const specs = fs
   .readdirSync("dist", { recursive: true, encoding: "utf8" })
   .filter((f) => /\.spec\.js$/.test(f));

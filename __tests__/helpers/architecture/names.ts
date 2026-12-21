@@ -46,7 +46,6 @@ export const EXEMPT = new Set([
   "src/instrument.ts",
   "src/app.module.ts",
   "src/types.d.ts",
-  "src/notices/notices.topics.ts",
 ]);
 
 export interface ParsedName {

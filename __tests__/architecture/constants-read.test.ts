@@ -43,7 +43,7 @@ export function unreadConstants(sources: ReadonlyMap<string, string>, scopes: re
     });
 }
 
-describe("ADR 0010 D4: constants-read rule applies as specified", () => {
+describe("constants-read rule applies as specified", () => {
   const sources = new Map([
     ["src/x/x.constants.ts", "export const READ = 1;\nexport const OWN = 2;\nconst LOCAL = 3;\nexport const TYPED = 4;\nexport { LOCAL };\nexport const ALIASED = 5;\nconst USES = OWN;"],
     ["src/x/y/x-y.mapper.ts", 'import { READ, ALIASED as A } from "../x.constants";\nimport type { TYPED } from "../x.constants";'],
@@ -69,7 +69,7 @@ describe("ADR 0010 D4: constants-read rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D4: constants in the module scopes", () => {
+describe("constants in the module scopes", () => {
   it("are exported only when other production code reads them", () => {
     const sources = new Map(sourceFiles().map((f) => [f, readSource(f)]));
 

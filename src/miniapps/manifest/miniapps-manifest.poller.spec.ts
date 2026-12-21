@@ -12,7 +12,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0011 D2, ADR 0012 D1: MiniappsManifestPoller.onModuleInit", () => {
+describe("MiniappsManifestPoller.onModuleInit", () => {
   it("registers one four-minute poller per first-party origin, named after its host", () => {
     new MiniappsManifestPoller(registry, manifests).onModuleInit();
 

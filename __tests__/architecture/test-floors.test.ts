@@ -45,7 +45,7 @@ export function floorsWriteRefusal(root: string): string | undefined {
   return "[architecture:test-floors] Refusing to rewrite the floors while src/private/ holds the perimeter overlay: remove it first.";
 }
 
-describe("ADR 0011 D8: test floor rules apply as specified", () => {
+describe("test floor rules apply as specified", () => {
   it.each([
     ["src/building/sync/building-sync.client.spec.ts", "building"],
     ["__tests__/nest/building/building.routes.test.ts", "building"],
@@ -91,7 +91,7 @@ describe("ADR 0011 D8: test floor rules apply as specified", () => {
   });
 });
 
-describe("ADR 0011 D8: test floors", () => {
+describe("test floors", () => {
   it("hold in every module", () => {
     const actual = countTests(testFiles().map((f) => [f, readSource(f)] as const));
     if (process.env.TEST_FLOORS_WRITE === "1") {

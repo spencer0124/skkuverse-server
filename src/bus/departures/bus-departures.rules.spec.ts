@@ -2,7 +2,7 @@ import { toStopsBetween } from "./bus-departures.rules";
 
 const STOPS = ["a", "b", "c", "d", "e"];
 
-describe("ADR 0022 D5: toStopsBetween", () => {
+describe("toStopsBetween", () => {
   it.each([
     ["the stops strictly between, in travel order", 0, 4, ["b", "c", "d"]],
     ["none when the alight stop follows the board stop", 1, 2, []],

@@ -1,5 +1,6 @@
 import { BusEtaDirectionsError } from "../bus-eta.error";
 import { orderAndTotalIssue, stopDistanceIssue } from "../bus-eta.rules";
+import type { Position } from "../../../shared/geojson.types";
 import type { LatLng } from "../../../shared/lat-lng.types";
 import type { CorridorEnds } from "../lane/bus-eta-lane.types";
 import type { CorridorRoute, NaverDirectionsGuide, NaverDirectionsResponse, RoutePoint, RouteTimes } from "./bus-eta-travel.types";
@@ -25,7 +26,7 @@ function toGuideMarks(guide: readonly NaverDirectionsGuide[]) {
   return marks;
 }
 
-function checkPointsOnPath(path: ReadonlyArray<[number, number]>, pointIndexes: readonly number[], points: readonly RoutePoint[]): void {
+function checkPointsOnPath(path: readonly Position[], pointIndexes: readonly number[], points: readonly RoutePoint[]): void {
   points.forEach(({ at, kind }, index) => {
     const point = path[pointIndexes[index] ?? path.length];
     if (!point) throw implausible(`${kind} ${index} points past the end of the path (index ${pointIndexes[index]})`);

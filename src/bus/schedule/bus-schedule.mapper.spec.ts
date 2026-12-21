@@ -6,7 +6,7 @@ const run = (time: string, overrides: Partial<PublishedRun> = {}): PublishedRun 
 const entry = (index: number, time: string, overrides: Record<string, unknown> = {}) => ({ index, time, routeType: "regular", busCount: 1, notes: null, stopTimes: [time, null], ...overrides });
 const POSTING_LINK = { actionType: "external", actionValue: "https://www.skku.edu/skku/campus/support/welfare_12.do" };
 
-describe("ADR 0015 D9: toStoredTimetableDay", () => {
+describe("toStoredTimetableDay", () => {
   it("serves a stored pattern's entries as stored", () => {
     const stored = { index: 1, time: "10:00", routeType: "regular", busCount: 1, notes: null, stopTimes: ["10:00", null] };
     const pattern: BusScheduleDoc = { serviceId: "campus-inja", patternId: "weekday", days: [1], entries: [stored] };
@@ -19,7 +19,7 @@ describe("ADR 0015 D9: toStoredTimetableDay", () => {
   });
 });
 
-describe("ADR 0015 D9: toPublishedTimetableDay", () => {
+describe("toPublishedTimetableDay", () => {
   it("numbers a posted day's runs, with no notice", () => {
     const day = toPublishedTimetableDay({ kind: "posted", runs: [run("07:00"), run("10:00", { notes: "양재역 07:45" })] });
 

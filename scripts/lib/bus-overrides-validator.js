@@ -1,3 +1,5 @@
+const Ajv = require("ajv");
+
 const OBJECT_ITEMS = { bsonType: "array", items: { bsonType: "object" } };
 
 const BUS_OVERRIDES_SCHEMA = {
@@ -29,29 +31,22 @@ function bsonTypeOf(value) {
   return typeof value;
 }
 
-function violationsOf(value, schema, at) {
-  const problems = [];
-  if (schema.bsonType) {
-    const allowed = [].concat(schema.bsonType);
-    if (!allowed.includes(bsonTypeOf(value))) return [`${at}: must be ${allowed.join(" or ")}`];
-  }
-  if (schema.enum && !schema.enum.includes(value)) problems.push(`${at}: must be one of ${schema.enum.join(", ")}`);
-  for (const field of schema.required ?? []) {
-    if (!Object.hasOwn(value, field)) problems.push(`${at}${field}: required`);
-  }
-  for (const [field, fieldSchema] of Object.entries(schema.properties ?? {})) {
-    if (Object.hasOwn(value, field)) problems.push(...violationsOf(value[field], fieldSchema, `${at}${field}`));
-  }
-  if (schema.items) value.forEach((item, index) => problems.push(...violationsOf(item, schema.items, `${at}[${index}]`)));
-  if (schema.anyOf) {
-    const branches = schema.anyOf.map((branch) => violationsOf(value, branch, at));
-    if (branches.every((branch) => branch.length > 0)) problems.push(...branches[0]);
-  }
-  return problems;
-}
+const ajv = new Ajv({ allErrors: true, strictTypes: false });
+ajv.addKeyword({
+  keyword: "bsonType",
+  schemaType: ["string", "array"],
+  errors: true,
+  validate: function hasBsonType(schema, value) {
+    const allowed = [].concat(schema);
+    hasBsonType.errors = allowed.includes(bsonTypeOf(value)) ? [] : [{ keyword: "bsonType", message: `must be ${allowed.join(" or ")}`, params: {} }];
+    return hasBsonType.errors.length === 0;
+  },
+});
+const matchesOverrideSchema = ajv.compile(BUS_OVERRIDES_SCHEMA);
 
 function overrideViolations(doc) {
-  return violationsOf(doc, BUS_OVERRIDES_SCHEMA, "").map((problem) => problem.replace(/^: /, ""));
+  matchesOverrideSchema(doc);
+  return (matchesOverrideSchema.errors ?? []).map(({ instancePath, message }) => `${instancePath || "document"}: ${message}`);
 }
 
 function keyOf(doc, index) {

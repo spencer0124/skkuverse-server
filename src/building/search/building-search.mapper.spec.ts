@@ -154,7 +154,7 @@ function facilitySearch(facilities: FacilityDoc[], keyword = "공용") {
   return { keyword, buildings: ranked([]), spaces: ranked([]), facilities };
 }
 
-describe("ADR 0025 D3: toBuildingSearch facility hits", () => {
+describe("toBuildingSearch facility hits", () => {
   it("lists none, and counts none, when the search names no facilities", () => {
     const { data, meta } = toBuildingSearch({ keyword: "x", buildings: ranked([]), spaces: ranked([]) }, ALL_BUILDINGS, "ko");
 

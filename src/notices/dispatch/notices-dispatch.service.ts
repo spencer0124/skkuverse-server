@@ -2,13 +2,14 @@ import { Injectable } from "@nestjs/common";
 import { Clock } from "../../infra/clock";
 import config from "../../infra/config";
 import logger from "../../infra/logger";
+import { noticesConfig } from "../notices.config";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
-import { buildTopics, TOPIC_CAP } from "../notices.topics";
 import { NoticesDispatchClient } from "./notices-dispatch.client";
 import { NoticesDispatchRepository } from "./notices-dispatch.repository";
-import { DUPLICATE_PUSH } from "./notices-dispatch.constants";
+import { DUPLICATE_PUSH, MAX_TOPICS_PER_PUSH } from "./notices-dispatch.constants";
 import {
+  toTopics,
   groupByClusterKey,
   selectRepresentative,
   toClaimWindow,
@@ -75,7 +76,7 @@ export class NoticesDispatchService {
     if (union.length === 0) return this.skip(members, "no-topic");
     const plan = toPushPlan(union, coveredTopics);
     if (plan.topics.length === 0) return this.skip(members, "duplicate", coveredTopics);
-    const representative = selectRepresentative(members, (m) => buildTopics(m).length > 0);
+    const representative = selectRepresentative(members, (m) => toTopics(m, noticesConfig.categories).length > 0);
     if (members.length > 1) {
       logger.info(
         {
@@ -96,7 +97,7 @@ export class NoticesDispatchService {
     if (claimed.length === 0) return new Map();
     const clusterIds = [...new Map(claimed.map((notice) => [clusterKeyOf(notice), notice.dupOf ?? notice._id])).values()];
     const copies = await this.repository.listPushedCopies(clusterIds, claimed.map((notice) => notice._id));
-    return toCoveredTopicsByCluster(copies, toCoverageStart(this.clock.now()));
+    return toCoveredTopicsByCluster(copies, toCoverageStart(this.clock.now()), noticesConfig.categories);
   }
 
   private async claimBatch(policy: DispatchPolicy): Promise<NoticeDoc[]> {
@@ -124,19 +125,19 @@ export class NoticesDispatchService {
   }
 
   private unionTopics(members: NoticeDoc[]): string[] {
-    const topics = Array.from(new Set(members.flatMap((m) => buildTopics(m))));
-    if (topics.length <= TOPIC_CAP) return topics;
+    const topics = Array.from(new Set(members.flatMap((m) => toTopics(m, noticesConfig.categories))));
+    if (topics.length <= MAX_TOPICS_PER_PUSH) return topics;
     logger.warn(
       {
         event: "notices.dispatch.topics_truncated",
         topicCount: topics.length,
-        cap: TOPIC_CAP,
+        cap: MAX_TOPICS_PER_PUSH,
         memberCount: members.length,
         sourceIds: members.map((m) => m.sourceId),
       },
       "Push topic union exceeds cap — truncating",
     );
-    return topics.slice(0, TOPIC_CAP);
+    return topics.slice(0, MAX_TOPICS_PER_PUSH);
   }
 
   private async skip(members: NoticeDoc[], reason: SkipReason, coveredTopics: readonly string[] = []): Promise<DispatchOutcome> {

@@ -66,7 +66,7 @@ function setup({ group = liveGroup(), hasArrivals = true, hasRows = true, servic
   const { path, stations } = routePathDoc7800();
   if (hasRoutePath) routePaths.routePaths = { routePaths: [{ routeId: "gyeonggi7800", code: "7800", path, stations }], hasMissingRoutes: false };
   const index = new BusStopIndexService(storedBusStopsService(storedBusStopsRepository(data), CLOCK), registryService, asReal<BusRoutePathService>(routePaths), CLOCK);
-  const cache = new FakeBusCacheRepository();
+  const cache = new FakeBusCacheRepository(CLOCK);
   if (hasArrivals) {
     const row = jongroArrivalDoc({ stationId: "119000302", sequence: "41", term: 10, firstTm: "2026-10-25T05:52:00+09:00", lastTm: "2026-10-25T23:50:00+09:00" });
     cache.values.set("jongro_stations_7800", hasRows ? [jongroArrivalDoc({ stationId: "119000302", sequence: "40", term: 4 }), row] : []);
@@ -78,7 +78,7 @@ function setup({ group = liveGroup(), hasArrivals = true, hasRows = true, servic
   return { service: new BusDeparturesTopisService(asReal<BusLiveGroupService>(live), jongro, index, asReal<BusRoutePathService>(routePaths)), live, index };
 }
 
-describe("ADR 0022 D6, ADR 0022 D7: BusDeparturesTopisService.listDepartures", () => {
+describe("BusDeparturesTopisService.listDepartures", () => {
   it("rides 7800 from the 사당 pole to the 성균관대 pole on the live route's calls, then at half the board row's headway", async () => {
     const { service, live } = setup();
 
@@ -137,7 +137,7 @@ describe("ADR 0022 D6, ADR 0022 D7: BusDeparturesTopisService.listDepartures", (
     await expect(service.listDepartures(query())).rejects.toThrow("no stored arrivals for gyeonggi7800");
   });
 
-  describe("ADR 0022 D5: Stops: the stations a ride passes between its board and alight poles, in travel order", () => {
+  describe("Stops: the stations a ride passes between its board and alight poles, in travel order", () => {
     it("lists 7800's stops from 사당 to 성균관대, leaving out the stations it passes without stopping (미정차)", async () => {
       const { service } = setup();
 

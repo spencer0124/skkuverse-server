@@ -38,7 +38,7 @@ const refusalOf = (pending: Promise<unknown>): Promise<[number, string] | "allow
     (err: AppError) => [err.httpStatus, err.code],
   );
 
-describe("ADR 0023 D1, ADR 0023 D6: MiniappsSenderService.authorize", () => {
+describe("MiniappsSenderService.authorize", () => {
   it("answers an allowed, registered sender with the registry snapshot it was checked against", async () => {
     const sender = await senders.authorize({ senderId: "hssc", scope: "push.send", request: SEND, rawBody: BODY });
 

@@ -5,7 +5,7 @@ export const SHARED_LAYERS: readonly string[] = ["config", "http", "infra", "per
 
 export const isSharedLayer = (folder: string): boolean => SHARED_LAYERS.includes(folder);
 
-export const OVERLAY_FOLDER = "private";
+export const COPIED_IN_OVERLAY_FOLDER = "private";
 
 export const NEST_LIFECYCLE: ReadonlySet<string> = new Set([
   "onModuleInit",

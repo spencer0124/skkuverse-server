@@ -74,13 +74,6 @@ describe("MiniappsManifestClient.fetchShellFields", () => {
     await expect(client.fetchShellFields(ORIGIN)).rejects.toThrow("manifest redirected from https://mukja.mini.skkuverse.com");
   });
 
-  it("rejects the opaque status-0 response a manual redirect answers with", async () => {
-    const opaque = { ok: false, status: 0, type: "opaqueredirect", headers: { get: () => null }, body: null };
-    global.fetch = jest.fn().mockResolvedValue(opaque) as unknown as typeof fetch;
-
-    await expect(client.fetchShellFields(ORIGIN)).rejects.toThrow("manifest redirected from https://mukja.mini.skkuverse.com");
-  });
-
   it("rejects unparsable JSON", async () => {
     global.fetch = jest.fn().mockResolvedValue(new Response("not json", { status: 200 })) as unknown as typeof fetch;
 

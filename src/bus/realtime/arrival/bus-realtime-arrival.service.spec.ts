@@ -59,7 +59,7 @@ describe("BusRealtimeArrivalService.toTimedArrivals", () => {
   });
 });
 
-describe("ADR 0013 D2, ADR 0013 D6: BusRealtimeArrivalService.seatCountOf", () => {
+describe("BusRealtimeArrivalService.seatCountOf", () => {
   it("Crowding follows the stored seat count: answers jongro07's stored 18", async () => {
     await expect(arrivalService().seatCountOf("jongro07")).resolves.toBe(18);
   });

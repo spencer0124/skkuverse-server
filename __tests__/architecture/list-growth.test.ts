@@ -1,18 +1,9 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { EXEMPTIONS_DIR, readExemptions, readSizeCapExemptions, reasonProblem } from "../helpers/architecture/exemptions";
 import {
-  EXEMPTIONS_DIR,
-  citedDecisions,
-  decisionHeadings,
-  readExemptions,
-  readSizeCapExemptions,
-  reasonProblem,
-} from "../helpers/architecture/exemptions";
-import {
-  EXEMPTION_DECISIONS,
   LIST_DIRS,
-  RATCHET_DECISIONS,
   baseCommit,
   growthViolations,
   listChanges,
@@ -25,8 +16,6 @@ import {
 } from "../helpers/architecture/lists";
 import { ROOT } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource } from "../helpers/architecture/tree";
-
-const DECISIONS = new Set(["ADR 0010 D9", "ADR 0010 D2"]);
 
 const ruleSources = (): Map<string, string> =>
   new Map(
@@ -43,27 +32,15 @@ describe("exemption reasons", () => {
     ["one word repeated", "x x x x x x x x x x x x x x x x x x x x x x x x"],
     ["eleven words that name nothing", "one two three four five six seven eight nine ten eleven"],
     ["filler that names nothing to open", "this service is exempt because it is simple enough and has no logic worth testing"],
-    ["a decision that does not exist", "kept apart for now as ADR 0010 D99 asks, see the open item in its text"],
     ["not a string", true],
   ])("refuses %s", (_case, reason) => {
-    expect(reasonProblem(reason, DECISIONS)).toBeDefined();
+    expect(reasonProblem(reason)).toBeDefined();
   });
 
   it.each([
     ["a file it names", REASON],
-    ["a decision it cites", "onModuleInit wraps it so a failure warns and continues (ADR 0010 D2), so the spec calls it"],
-    ["a decision with a comma", "building's door for other features (ADR 0010, D9), forwarding each call unchanged to the repo"],
   ])("accepts a reason that names %s", (_case, reason) => {
-    expect(reasonProblem(reason, DECISIONS)).toBeUndefined();
-  });
-
-  it("reads the decisions docs/decisions/ declares", () => {
-    const headings = decisionHeadings();
-
-    expect(headings.has("ADR 0010 D9")).toBe(true);
-    expect(headings.has("ADR 0011 D1")).toBe(true);
-    expect(headings.has("ADR 0010 D99")).toBe(false);
-    expect(citedDecisions("as ADR 0010 D9 and ADR 0011, D2 say")).toEqual(["ADR 0010 D9", "ADR 0011 D2"]);
+    expect(reasonProblem(reason)).toBeUndefined();
   });
 
   describe("an exemption file", () => {
@@ -81,27 +58,27 @@ describe("exemption reasons", () => {
     it("refuses a key written twice, which JSON.parse would merge", () => {
       write("rule", `{ "src/a.ts": ${JSON.stringify(REASON)}, "src/a.ts": ${JSON.stringify(`${REASON} again`)} }`);
 
-      expect(() => readExemptions("rule", dir, DECISIONS)).toThrow(/src\/a\.ts twice/);
+      expect(() => readExemptions("rule", dir)).toThrow(/src\/a\.ts twice/);
     });
 
     it("refuses one reason pasted on two entries", () => {
       write("rule", JSON.stringify({ "src/a.ts": REASON, "src/b.ts": REASON }));
 
-      expect(() => readExemptions("rule", dir, DECISIONS)).toThrow(/repeats the reason/);
+      expect(() => readExemptions("rule", dir)).toThrow(/repeats the reason/);
     });
 
     it("reads a size cap as { max, reason } and refuses any other shape", () => {
-      write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: `no domain seam yet (ADR 0010 D9); ${REASON}` } }));
+      write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: `no domain seam yet; ${REASON}` } }));
 
-      const caps = readSizeCapExemptions(dir, DECISIONS);
+      const caps = readSizeCapExemptions(dir);
 
       expect(caps.get("src/a.rules.ts")?.max).toBe(120);
       write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: "120", reason: REASON } }));
-      expect(() => readSizeCapExemptions(dir, DECISIONS)).toThrow(/must be \{ "max"/);
+      expect(() => readSizeCapExemptions(dir)).toThrow(/must be \{ "max"/);
       write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: REASON, extra: 1 } }));
-      expect(() => readSizeCapExemptions(dir, DECISIONS)).toThrow(/must be \{ "max"/);
+      expect(() => readSizeCapExemptions(dir)).toThrow(/must be \{ "max"/);
       write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: "short" } }));
-      expect(() => readSizeCapExemptions(dir, DECISIONS)).toThrow(/reason/);
+      expect(() => readSizeCapExemptions(dir)).toThrow(/reason/);
     });
   });
 });
@@ -112,9 +89,9 @@ describe("list growth rule applies as specified", () => {
   const exemption = "__tests__/architecture/exemptions/size-caps.json";
   const otherExemption = "__tests__/architecture/exemptions/service-specs.json";
   const reader = "__tests__/helpers/architecture/rule-reader.ts";
-  const gate: ListGate = { decisions: DECISIONS, cited: citedDecisions, readers: () => [reader] };
+  const gate: ListGate = { readers: () => [reader] };
   const commit = (hash: string, debt: string[], changed: string[], lists: ListCommit["lists"]): ListCommit => ({ hash, debt, changed, lists });
-  const cap = (max: number): string => JSON.stringify({ "src/a.rules.ts": { max, reason: `no domain seam (ADR 0010 D9); ${REASON}` } });
+  const cap = (max: number): string => JSON.stringify({ "src/a.rules.ts": { max, reason: `no domain seam; ${REASON}` } });
 
   it("passes a list that shrank, stayed or kept its entries", () => {
     const changes = [
@@ -206,19 +183,11 @@ describe("list growth rule applies as specified", () => {
     expect(growthViolations([change], [recorded], gate)).toEqual([]);
   });
 
-  it("passes a new exemption whose reason cites a decision its file allows, and refuses any other", () => {
-    const after = JSON.stringify({
-      cited: `no domain seam yet (ADR 0010 D9); ${REASON}`,
-      missing: `as ADR 0010 D99 asks; ${REASON}`,
-      uncited: REASON,
-      wrongDecision: `the repository layer says so (ADR 0010 D2); ${REASON}`,
-    });
+  it("passes a new exemption entry, whose reason the exemption reader checks", () => {
+    const added = { file: otherExemption, before: "{}", after: JSON.stringify({ a: REASON }) };
+    const newFile = { file: "__tests__/architecture/exemptions/rule.json", before: undefined, after: JSON.stringify({ a: REASON }) };
 
-    const violations = growthViolations([{ file: exemption, before: "{}", after: JSON.stringify(JSON.parse(after)) }], [], gate);
-    const unregistered = growthViolations([{ file: "__tests__/architecture/exemptions/rule.json", before: "{}", after: JSON.stringify({ a: REASON }) }], [], gate);
-
-    expect(violations.map((v) => v.split(" (")[0])).toEqual([`${exemption}: missing`, `${exemption}: uncited`, `${exemption}: wrongDecision`]);
-    expect(unregistered).toEqual([expect.stringContaining("register rule in EXEMPTION_DECISIONS")]);
+    expect(growthViolations([added, newFile], [], gate)).toEqual([]);
   });
 
   it("finds the rule files that read a list by its name or its path", () => {
@@ -254,38 +223,23 @@ describe("allowlists, ratchets and exemptions", () => {
     const problem = base === undefined ? missingBaseProblem() : undefined;
     if (problem !== undefined) throw new Error(problem);
     const sources = ruleSources();
-    const gate: ListGate = { decisions: decisionHeadings(), cited: citedDecisions, readers: (file) => listReaders(file, sources) };
+    const gate: ListGate = { readers: (file) => listReaders(file, sources) };
 
     const violations = base === undefined ? [] : growthViolations(listChanges(base), listCommits(base), gate);
 
     expect(violations).toEqual([]);
   });
 
-  it("are each read by a rule, and each ratchet and exemption file names decisions that exist", () => {
+  it("are each read by a rule", () => {
     const sources = ruleSources();
-    const headings = decisionHeadings();
-    const exemptionFiles = filesUnder("__tests__/architecture/exemptions").filter((f) => f.endsWith(".json")).map((f) => path.basename(f, ".json"));
 
     const stray = LIST_DIRS.flatMap((dir) =>
       filesUnder(`__tests__/architecture/${dir}`)
         .filter((f) => f.endsWith(".json"))
-        .flatMap((f) => {
-          const name = path.basename(f, ".json");
-          if (dir === "ratchets") {
-            const decision = RATCHET_DECISIONS[name];
-            return decision !== undefined && headings.has(decision) ? [] : [`${f}: not in RATCHET_DECISIONS with a decision that exists`];
-          }
-          if (dir === "exemptions") {
-            const decisions = EXEMPTION_DECISIONS[name] ?? [];
-            if (decisions.length === 0 || !decisions.every((d) => headings.has(d))) return [`${f}: not in EXEMPTION_DECISIONS with decisions that exist`];
-          }
-          return listReaders(f, sources).length > 0 ? [] : [`${f}: no architecture test reads it`];
-        }),
+        .flatMap((f) => (listReaders(f, sources).length > 0 ? [] : [`${f}: no architecture test reads it`])),
     );
-    const unlisted = Object.keys(EXEMPTION_DECISIONS).filter((name) => !exemptionFiles.includes(name));
 
     expect(stray).toEqual([]);
-    expect(unlisted).toEqual([]);
   });
 
   it("never share one reason between two exemptions", () => {

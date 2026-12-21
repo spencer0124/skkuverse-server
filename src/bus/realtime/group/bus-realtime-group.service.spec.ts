@@ -45,7 +45,7 @@ let service: BusRealtimeGroupService;
 const versionOf = (routeId: string) => registryRepository.routes.get(routeId)!.stationsVersion;
 
 beforeEach(async () => {
-  busCache = new FakeBusCacheRepository();
+  busCache = new FakeBusCacheRepository(clock);
   registryRepository = storedBusRegistryRepository();
   const registry = new BusRegistryService(asReal<BusRegistryRepository>(registryRepository), clock);
   const cache = new BusCacheService(asReal<BusCacheRepository>(busCache));
@@ -198,7 +198,7 @@ describe("BusRealtimeGroupService.getGroup", () => {
   });
 });
 
-describe("ADR 0019 D11: BusRealtimeGroupService.getGroup frozen groups, served by an explicit list so a TOPIS route added later is live-only", () => {
+describe("BusRealtimeGroupService.getGroup frozen groups, served by an explicit list so a TOPIS route added later is live-only", () => {
   it.each(["hssc", "jongro02", "jongro07", "jongro08"])("serves %s", async (groupId) => {
     const group = await service.getGroup(groupId);
 
@@ -210,7 +210,7 @@ describe("ADR 0019 D11: BusRealtimeGroupService.getGroup frozen groups, served b
   });
 });
 
-describe("ADR 0012 D3: BusRealtimeGroupService.getGroup and the registry, whose stations version places a bus, so no stored route means a 503", () => {
+describe("BusRealtimeGroupService.getGroup and the registry, whose stations version places a bus, so no stored route means a 503", () => {
   it("places arrivals by the stored stations and serves their version", async () => {
     const doc = registryRepository.routes.get("jongro07")!;
     doc.stations = [{ topisId: "NEW", arsId: "09999", stationName: "새 정류장", sequence: 1 }, ...doc.stations.map((s) => ({ ...s, sequence: s.sequence + 1 }))];
@@ -244,7 +244,7 @@ describe("ADR 0012 D3: BusRealtimeGroupService.getGroup and the registry, whose 
   });
 });
 
-describe("ADR 0012 D1: BusRealtimeGroupService.getGroup tracked buses, each joined from its cached position and its vehicle's arrival rows at serve time", () => {
+describe("BusRealtimeGroupService.getGroup tracked buses, each joined from its cached position and its vehicle's arrival rows at serve time", () => {
   const trackedOf = async (groupId: string) => (await service.getGroup(groupId)).data.buses.map((bus) => ("tracked" in bus ? bus.tracked : bus.kind));
 
   it("serves a running bus with its countdown re-based to its observation (종로02 vehicle 100000058, epoch 1792231942)", async () => {
@@ -347,7 +347,7 @@ describe("ADR 0012 D1: BusRealtimeGroupService.getGroup tracked buses, each join
     ]);
   });
 
-  it("ADR 0014 D3: serves a bus standing still at its origin and named on no row as waiting (종로02 vehicle 100000018, epoch 1792231942)", async () => {
+  it("serves a bus standing still at its origin and named on no row as waiting (종로02 vehicle 100000018, epoch 1792231942)", async () => {
     busCache.values.set("jongro_locations_02", [
       jongroPositionDoc({ sequence: "1", stationId: "100900204", carNumber: "5512", vehicleId: "100000018", sectDist: 0.043, fullSectDist: 0.259, observedAt: "2026-10-17T19:11:58+09:00", isStationary: true }),
     ]);
@@ -390,7 +390,7 @@ describe("ADR 0012 D1: BusRealtimeGroupService.getGroup tracked buses, each join
   });
 });
 
-describe("ADR 0014 D3: BusRealtimeGroupService.getGroup waiting arrivals and lagging positions, as when a bus waits at its origin while its own arrivals read arriving at stop 1", () => {
+describe("BusRealtimeGroupService.getGroup waiting arrivals and lagging positions, as when a bus waits at its origin while its own arrivals read arriving at stop 1", () => {
   it("serves a waiting vehicle's arrivals as waiting and leaves other vehicles' (종로02 vehicle 100000018, epoch 1792232472)", async () => {
     busCache.values.set("jongro_locations_02", [
       jongroPositionDoc({
@@ -494,7 +494,7 @@ describe("ADR 0014 D3: BusRealtimeGroupService.getGroup waiting arrivals and lag
   });
 });
 
-describe("ADR 0014 D9: BusRealtimeGroupService.getGroup trajectories", () => {
+describe("BusRealtimeGroupService.getGroup trajectories", () => {
   const madeAt = "2026-10-18 18:07:53.0";
   const bus88 = { vehId: "100000088", plainNo: "서울75사5501", sectOrd: 9, rerideDiv: 2, rerideNum: 6 };
   const bus58 = { vehId: "100000058", plainNo: "서울75사2008", sectOrd: 19, rerideDiv: 2, rerideNum: 3 };
@@ -567,7 +567,7 @@ describe("BusRealtimeGroupService.getGroup trajectory index space", () => {
   });
 });
 
-describe("ADR 0019 D6: BusRealtimeGroupService.findJongroReading, the live route's reads and joins with when each key was written", () => {
+describe("BusRealtimeGroupService.findJongroReading, the live route's reads and joins with when each key was written", () => {
   it("answers the route, each position with its tracking, each placed row read slot by slot, and the write instants", async () => {
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", vehicleId: "100000103" })]);
     busCache.values.set("jongro_stations_07", [
@@ -607,7 +607,7 @@ describe("ADR 0019 D6: BusRealtimeGroupService.findJongroReading, the live route
   });
 });
 
-describe("ADR 0019 D11: BusRealtimeGroupService.recordDeprecatedCall, an hourly line per group counting app version and platform", () => {
+describe("BusRealtimeGroupService.recordDeprecatedCall, an hourly line per group counting app version and platform", () => {
   const calls = () => jest.mocked(logger.warn).mock.calls.filter(([fields]) => (fields as { event?: string }).event === "bus.realtime.deprecated_route_called");
 
   it("logs a call once an hour per group, app version and platform, counting the calls it skipped", () => {
@@ -638,11 +638,11 @@ describe("BusRealtimeGroupService.findJongroReading for 7800, which is on no car
     expect(reading?.rows.flatMap((row) => row.slots).filter((slot) => slot.arrival.crowding !== null || slot.arrival.passengerCount !== null)).toEqual([]);
   });
 
-  it("ADR 0012 D3: answers the registry's 503 for 7800 before its poller stored it", async () => {
+  it("answers the registry's 503 for 7800 before its poller stored it", async () => {
     await expect(service.findJongroReading("gyeonggi7800")).rejects.toMatchObject({ code: "JONGRO_REGISTRY_UNAVAILABLE" });
   });
 
-  it("ADR 0019 D11: serves no 7800 on the frozen realtime route", async () => {
+  it("serves no 7800 on the frozen realtime route", async () => {
     registryRepository.routes.set("gyeonggi7800", registryDoc7800());
 
     await expect(service.getGroup("gyeonggi7800")).rejects.toMatchObject({ code: "GROUP_NOT_FOUND", httpStatus: 404 });

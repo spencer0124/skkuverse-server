@@ -18,7 +18,7 @@ import { BusScheduleRepository } from "./bus-schedule.repository";
 import { firstSelectableDate, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
 import type { BusOverrideDoc } from "./bus-schedule.document";
 import type { TimetableDay, WeekRequest, WeekSources } from "./bus-schedule.types";
-import type { ScheduleDay, ScheduleWeek, SmartSchedule } from "./bus-schedule.wire";
+import type { ScheduleDay, ScheduleNotice, ScheduleWeek, SmartSchedule } from "./bus-schedule.wire";
 
 const DATE_FORMAT = "YYYY-MM-DD";
 const HOUR_MS = 60 * 60_000;
@@ -170,7 +170,7 @@ export class BusScheduleService {
       timetables.status === "unpublished" ? this.repository.listPatterns(serviceId) : [],
     ]);
     const overrideByDate = new Map(overrides.map((o) => [o.date, o]));
-    const serviceNotices = content.noticesOf(serviceId).map((n) => ({ ...n, source: "service" }));
+    const serviceNotices = content.noticesOf(serviceId).map((n): ScheduleNotice => ({ ...n, source: "service" }));
     const sources: WeekSources = { serviceId, serviceConfig, content, timetables, patterns, serviceNotices };
     const days: ScheduleDay[] = [];
     for (let i = 0; i < 7; i++) {

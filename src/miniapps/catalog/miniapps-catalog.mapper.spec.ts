@@ -1,7 +1,6 @@
+import { DEFAULT_SHELL } from "@skkuverse/miniapp/protocol";
 import type { MiniAppDetailRaw } from "../miniapps.schema";
-import type { ShellConfig } from "../miniapps.wire";
-import { DEFAULT_SHELL } from "./miniapps-catalog.constants";
-import { mergeShell, parseManifest, toDetailResponse } from "./miniapps-catalog.mapper";
+import { parseManifest, toDetailResponse } from "./miniapps-catalog.mapper";
 
 describe("parseManifest", () => {
   it("fills every field from DEFAULT_SHELL when there is nothing to read", () => {
@@ -17,36 +16,6 @@ describe("parseManifest", () => {
         shell: { bar: "top", header: "sideways", statusBar: "light", background: "#0a0b0c", x: 1 },
       }),
     ).toEqual({ shell: { ...DEFAULT_SHELL, bar: "top", statusBar: "light", background: "#0A0B0C" } });
-  });
-});
-
-describe("mergeShell", () => {
-  it("replaces only the fields `over` sets", () => {
-    const base: ShellConfig = DEFAULT_SHELL;
-
-    expect(mergeShell(base, { bar: "top" })).toEqual({ ...DEFAULT_SHELL, bar: "top" });
-  });
-
-  it("with {} returns the base unchanged", () => {
-    expect(mergeShell(DEFAULT_SHELL, {})).toEqual(DEFAULT_SHELL);
-  });
-
-  it("composes: default < registry < manifest, three-tier precedence", () => {
-    const registryFields = { bar: "top" as const };
-    const manifestFields = { bar: "none" as const, background: "#000000" };
-    const merged = mergeShell(mergeShell(DEFAULT_SHELL, registryFields), manifestFields);
-
-    expect(merged.bar).toBe("none");
-    expect(merged.background).toBe("#000000");
-    expect(merged.header).toBe(DEFAULT_SHELL.header);
-    expect(merged.statusBar).toBe(DEFAULT_SHELL.statusBar);
-  });
-
-  it("registry wins over default when manifest sets nothing", () => {
-    const registryFields = { bar: "top" as const };
-    const merged = mergeShell(mergeShell(DEFAULT_SHELL, registryFields), {});
-
-    expect(merged).toEqual({ ...DEFAULT_SHELL, bar: "top" });
   });
 });
 
@@ -67,6 +36,12 @@ describe("toDetailResponse", () => {
     const response = toDetailResponse({ ...detail, shell: { bar: "top", background: "#0a0b0c" } }, { bar: "none" });
 
     expect(response.shell).toEqual({ ...DEFAULT_SHELL, bar: "none", background: "#0A0B0C" });
+  });
+
+  it("serves the registry's fields over the default when the manifest sets nothing", () => {
+    const response = toDetailResponse({ ...detail, shell: { bar: "top" } }, {});
+
+    expect(response.shell).toEqual({ ...DEFAULT_SHELL, bar: "top" });
   });
 
   it("keeps the registry detail's key order, with shell last when the registry sets none", () => {

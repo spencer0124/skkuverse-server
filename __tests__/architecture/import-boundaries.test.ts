@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { Linter } from "eslint";
-import { isSharedLayer, OVERLAY_FOLDER } from "../helpers/architecture/ast";
+import { isSharedLayer, COPIED_IN_OVERLAY_FOLDER } from "../helpers/architecture/ast";
 import { ROOT } from "../helpers/architecture/ratchet";
 
 const tsparser = require("@typescript-eslint/parser");
@@ -110,13 +110,22 @@ describe("import boundary blocks apply as specified", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps every file that is not a spec out of __tests__", () => {
+    const rules = block("boundaries/test-imports").rules!;
+
+    expect(lint(rules, "src/building/x.service.ts", 'import { b } from "../../__tests__/helpers/nest/build-building-app";')).toHaveLength(1);
+    expect(lint(rules, "src/bus/a/b/c/x.ts", 'import { f } from "../../../../../__tests__/helpers/fakes/x";')).toHaveLength(1);
+    expect(lint(rules, "src/building/x.service.ts", 'import { b } from "../building.types";')).toEqual([]);
+    expect(block("boundaries/test-imports").ignores).toEqual(["src/**/*.spec.ts"]);
+  });
+
   it("covers every top-level folder of src/ that is not shared code", () => {
     const featureBlocks = new Set(
       blocks.map((b) => b.name!.match(/^boundaries\/feature\/([^/]+)\//)?.[1]).filter(Boolean),
     );
     const topLevel = fs
       .readdirSync(path.join(ROOT, "src"), { withFileTypes: true })
-      .filter((d) => d.isDirectory() && !isSharedLayer(d.name) && d.name !== OVERLAY_FOLDER)
+      .filter((d) => d.isDirectory() && !isSharedLayer(d.name) && d.name !== COPIED_IN_OVERLAY_FOLDER)
       .map((d) => d.name);
     expect([...featureBlocks].sort()).toEqual(topLevel.sort());
   });

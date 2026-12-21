@@ -1,4 +1,4 @@
-describe("ADR 0011 D5: the test time zone", () => {
+describe("the test time zone", () => {
   it("puts the epoch at offset zero", () => {
     const offsetMinutes = new Date(0).getTimezoneOffset();
 

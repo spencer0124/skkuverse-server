@@ -1,12 +1,7 @@
 import type { ObjectId } from "mongodb";
-import type { OverlayGeometry } from "../shared/geojson.types";
+import type { GeoJsonPoint, OverlayGeometry } from "../shared/geojson.types";
 import type { BUILDING_TYPES } from "./building.constants";
-import type { BilingualText, BuildNo, Campus, DisplayNo, SkkuId, SpaceCd } from "./building.types";
-
-export interface GeoPoint {
-  type: "Point";
-  coordinates: [number, number];
-}
+import type { BilingualText, BuildNo, Campus, ConspaceCd, DisplayNo, SkkuId, SpaceCd } from "./building.types";
 
 export interface BuildingImage {
   url: string | null;
@@ -56,7 +51,7 @@ export interface BuildingDoc {
   campus: Campus;
   name: BilingualText;
   description: BilingualText;
-  location: GeoPoint;
+  location: GeoJsonPoint;
   image: BuildingImage;
   attachments?: BuildingAttachment[];
   accessibility: {
@@ -86,7 +81,7 @@ export interface SpaceDoc {
 }
 
 export interface CafeteriaDoc {
-  _id: string;
+  _id: ConspaceCd;
   kind: "cafeteria";
   campus: Campus;
   name: BilingualText;
@@ -95,7 +90,7 @@ export interface CafeteriaDoc {
   floor: BilingualText | null;
   floorCode: string | null;
   spaceCd: SpaceCd | null;
-  location: GeoPoint | null;
+  location: GeoJsonPoint | null;
   syncedAt: Date;
 }
 

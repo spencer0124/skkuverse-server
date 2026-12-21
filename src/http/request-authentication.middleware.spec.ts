@@ -37,7 +37,7 @@ function middlewareOver(authenticator: FakeRequestAuthenticator): RequestAuthent
   return new RequestAuthenticationMiddleware(asReal<RequestAuthenticator>(authenticator));
 }
 
-describe("ADR 0023 D1: RequestAuthenticationMiddleware.use", () => {
+describe("RequestAuthenticationMiddleware.use", () => {
   it("asks the authenticator with the request as received", async () => {
     const authenticator = new FakeRequestAuthenticator();
 

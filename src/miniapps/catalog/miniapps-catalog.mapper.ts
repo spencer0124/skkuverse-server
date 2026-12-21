@@ -1,13 +1,8 @@
+import { DEFAULT_SHELL, mergeShell, parseShellFields } from "@skkuverse/miniapp/protocol";
 import { isRecord } from "../../shared/object.util";
-import { parseShellFields } from "../miniapps.mapper";
 import type { MiniAppDetailRaw } from "../miniapps.schema";
 import type { MiniAppDetail, ShellConfig } from "../miniapps.wire";
-import { DEFAULT_SHELL } from "./miniapps-catalog.constants";
 import type { Manifest } from "./miniapps-catalog.types";
-
-export function mergeShell(base: ShellConfig, over: Partial<ShellConfig>): ShellConfig {
-  return { ...base, ...over };
-}
 
 export function parseManifest(value: unknown): Manifest {
   const shell = isRecord(value) ? parseShellFields(value.shell) : {};

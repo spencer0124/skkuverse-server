@@ -41,7 +41,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0013 D6: BusScheduleContentRepository.findServiceNotices", () => {
+describe("BusScheduleContentRepository.findServiceNotices", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "bus-service-notices", revision: 4, data: NOTICES });
 

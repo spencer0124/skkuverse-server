@@ -128,7 +128,7 @@ describe("toVehicleBuses", () => {
   });
 });
 
-describe("ADR 0014 D3: toTrackedStatus", () => {
+describe("toTrackedStatus", () => {
   const at = (extra: Parameters<typeof jongroPositionDoc>[0]) => jongroPositionDoc({ stationId: "100900202", sequence: "5", isAtStop: false, isStationary: false, ...extra });
 
   it.each([
@@ -314,7 +314,7 @@ describe("toTrackedStatus with a lagging position", () => {
   });
 });
 
-describe("ADR 0014 D3: toWaitingArrival", () => {
+describe("toWaitingArrival", () => {
   const arrival = { stopsAway: 0, isLastBus: false, carNumber: "5512", crowding: "relaxed" as const, passengerCount: 1 };
 
   it.each([
@@ -325,7 +325,7 @@ describe("ADR 0014 D3: toWaitingArrival", () => {
   });
 });
 
-describe("ADR 0014 D3: toWaitingVehicleIds", () => {
+describe("toWaitingVehicleIds", () => {
   it("collects the vehicles of tracked buses whose status is waiting", () => {
     const common = { stationIndex: 0, carNumber: "5512", estimatedTime: 0 };
     const tracked = { observedAt: "2026-10-17T19:21:01+09:00", crowding: null, isLastBus: false };
@@ -339,7 +339,7 @@ describe("ADR 0014 D3: toWaitingVehicleIds", () => {
   });
 });
 
-describe("ADR 0014 D9: toTrajectory", () => {
+describe("toTrajectory", () => {
   const ROUTE08 = { stationCount: 31 };
   const at = (hhmmss: string) => Date.parse(`2026-10-18T${hhmmss}+09:00`);
   const named = (vehId: string, madeAt: string, ...rows: Array<[staOrd: number, traTime: number]>) =>
@@ -484,7 +484,7 @@ describe("toNamedBuses", () => {
   });
 });
 
-describe("ADR 0014 D9: toTrajectory without a travel time, which the app's own 4 m/s reaches the next stop at", () => {
+describe("toTrajectory without a travel time, which the app's own 4 m/s reaches the next stop at", () => {
   const at = (hhmmss: string) => Date.parse(`2026-10-18T${hhmmss}+09:00`);
   const named = (vehId: string, madeAt: string, ...rows: Array<[staOrd: number, traTime: number]>) =>
     rows.map(([staOrd, traTime]) => ({ bus: jongroArrivalBus({ vehId, staOrd, traTime }), madeAt: `2026-10-18 ${madeAt}.0` }));

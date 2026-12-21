@@ -54,7 +54,7 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0015 D9: BusScheduleService.resolveWeek", () => {
+describe("BusScheduleService.resolveWeek", () => {
   it("weekday pattern (days:[1,2,3,4]) resolves Mon-Thu to schedule", async () => {
     repository.patterns = [
       {
@@ -357,7 +357,7 @@ describe("ADR 0015 D9: BusScheduleService.resolveWeek", () => {
   });
 });
 
-describe("ADR 0012 D6: BusScheduleService week cache freshness", () => {
+describe("BusScheduleService week cache freshness", () => {
   const WEEKDAY = { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4] };
   const at = (time: string) => [{ index: 1, time, routeType: "regular", busCount: 1, notes: null }];
   const mondayTimes = async (): Promise<Array<string | undefined> | undefined> =>
@@ -409,7 +409,7 @@ describe("ADR 0012 D6: BusScheduleService week cache freshness", () => {
   });
 });
 
-describe("ADR 0015 D1: pattern effective ranges", () => {
+describe("pattern effective ranges", () => {
   const entry = (time: string) => ({ index: 1, time, routeType: "regular", busCount: 1, notes: null });
   const pilot = {
     serviceId: "campus-inja",
@@ -974,7 +974,7 @@ describe("BusScheduleService over the stored schedule content", () => {
   });
 });
 
-describe("ADR 0015 D3: 자과캠 통학셔틀 resolution (built from scripts/data/commute-schedule.json)", () => {
+describe("자과캠 통학셔틀 resolution (built from scripts/data/commute-schedule.json)", () => {
   const fs = require("fs");
   const path = require("path");
   const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");

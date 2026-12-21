@@ -21,7 +21,7 @@ export function missingSpecs(files: readonly string[]): string[] {
     .sort();
 }
 
-describe("ADR 0011 D1: sibling spec rule applies as specified", () => {
+describe("sibling spec rule applies as specified", () => {
   it.each([...SPEC_ROLES])("fails a .%s file without its spec", (role) => {
     const file = `src/x/x.${role}.ts`;
 
@@ -81,7 +81,7 @@ describe("ADR 0011 D1: sibling spec rule applies as specified", () => {
   });
 });
 
-describe("ADR 0011 D1: src/ role files", () => {
+describe("src/ role files", () => {
   it("have a sibling spec", () => {
     expectAllowlisted(RULE, missingSpecs(filesUnder("src")));
   });

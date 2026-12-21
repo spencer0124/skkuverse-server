@@ -40,7 +40,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: UiTransitService.getStoredLayout", () => {
+describe("UiTransitService.getStoredLayout", () => {
   it("serves the stored layout whole when it names only what is served", async () => {
     repository.storeTransitLayout(layoutOf(...PLACED, LINK));
 
@@ -134,7 +134,7 @@ describe("ADR 0013 D6: UiTransitService.getStoredLayout", () => {
   });
 });
 
-describe("ADR 0013 D6: UiTransitService.getStoredLayout against the registry revision each request reads", () => {
+describe("UiTransitService.getStoredLayout against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
   const WAVE_LINK = { ...LINK, id: "wave", actionValue: "wave-run" };
 

@@ -141,7 +141,7 @@ afterAll(async () => {
 const transitAt = (clock: ClockName, lang: Lang) =>
   request(apps.get(clock)!.getHttpServer()).get("/ui/home/transit").set("Accept-Language", lang);
 
-describe("ADR 0011 D6, ADR 0013 D2, ADR 0015 D9: GET /ui/home/transit with the commute card open", () => {
+describe("GET /ui/home/transit with the commute card open", () => {
   it.each(LANGS.flatMap((lang) => (["capturedAt", "commuteRunMorning"] as const).map((clock) => [lang, clock] as const)))(
     "answers in %s at %s the bytes and ETag production served, cacheable by the client alone",
     async (lang, clock) => {
@@ -157,7 +157,7 @@ describe("ADR 0011 D6, ADR 0013 D2, ADR 0015 D9: GET /ui/home/transit with the c
   );
 });
 
-describe("ADR 0011 D6, ADR 0013 D2, ADR 0015 D9: GET /ui/home/transit before the commute card opens", () => {
+describe("GET /ui/home/transit before the commute card opens", () => {
   it.each(LANGS)("answers in %s without the commute card or the stations visible with it", async (lang) => {
     const res = await transitAt("beforeCommuteOpens", lang);
 
@@ -170,7 +170,7 @@ describe("ADR 0011 D6, ADR 0013 D2, ADR 0015 D9: GET /ui/home/transit before the
   });
 });
 
-describe("ADR 0011 D6, ADR 0013 D2, ADR 0015 D9: GET /ui/home/transit in fasttrack's week", () => {
+describe("GET /ui/home/transit in fasttrack's week", () => {
   it.each(LANGS)("answers in %s with the fasttrack card after the campus shuttle's", async (lang) => {
     const res = await transitAt("fasttrackWeek", lang);
 

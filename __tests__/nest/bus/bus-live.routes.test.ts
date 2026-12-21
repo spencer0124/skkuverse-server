@@ -34,7 +34,8 @@ import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.reposi
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOW = new Date("2026-10-20T01:00:00Z");
-const busCache = new FakeBusCacheRepository();
+const CLOCK: Clock = { now: () => NOW };
+const busCache = new FakeBusCacheRepository(CLOCK);
 
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
@@ -66,7 +67,7 @@ beforeAll(async () => {
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
-      { provide: Clock, useValue: { now: () => NOW } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });
@@ -96,7 +97,7 @@ function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
   });
 }
 
-describe("ADR 0012 D1, ADR 0019 D2: GET /bus/live/:groupId for a Jongno route", () => {
+describe("GET /bus/live/:groupId for a Jongno route", () => {
   it("serves its tracked buses and each station's arrivals in the live shape", async () => {
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", observedAt: "2026-10-20T09:59:30+09:00" })]);
     busCache.values.set("jongro_stations_07", [
@@ -136,7 +137,7 @@ describe("ADR 0012 D1, ADR 0019 D2: GET /bus/live/:groupId for a Jongno route", 
   });
 });
 
-describe("GET /bus/live/:groupId counts Jongno stops away as ADR 0019 D4 does", () => {
+describe("GET /bus/live/:groupId counts Jongno stops away", () => {
   it("serves the station a bus heads to as 1 stop away and arriving on TOPIS's 곧 도착, the one after its [2번째 전] as 3", async () => {
     busCache.values.set("jongro_locations_07", [
       jongroPositionDoc({ sequence: "2", stationId: "100900221", vehicleId: "100000114", plainNo: "서울70사5538", sectDist: 0.06, fullSectDist: 0.289, observedAt: "2026-10-20T09:59:35+09:00" }),
@@ -160,7 +161,7 @@ describe("GET /bus/live/:groupId counts Jongno stops away as ADR 0019 D4 does", 
 });
 
 describe("GET /bus/live/:groupId for the HSSC line", () => {
-  it("ADR 0019 D4: serves a running bus's estimates at every stop, the rotary passes left out", async () => {
+  it("serves a running bus's estimates at every stop, the rotary passes left out", async () => {
     busCache.values.set("hssc", [hsscBus("32149", 0, "LEFT", "09:59:50")]);
 
     const res = await request(httpServer).get("/bus/live/hssc");
@@ -178,7 +179,7 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
     expect(res.body.data.stations.find((station: { stationIndex: number }) => station.stationIndex === 6).arrivals).toMatchObject([{ status: "waitingToDepart", stopsAway: 9 }]);
   });
 
-  it("ADR 0019 D9, ADR 0019 D14: serves a bus laying over at 농구장 first there, waiting to depart, with no trajectory", async () => {
+  it("serves a bus laying over at 농구장 first there, waiting to depart, with no trajectory", async () => {
     busCache.values.set("hssc", [hsscBus("32150", 5, "ENTERED", "09:52:00"), hsscBus("32149", 4, "LEFT", "09:59:50")]);
 
     const res = await request(httpServer).get("/bus/live/hssc");
@@ -195,7 +196,7 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
     expect(res.body.data.vehicles.find((vehicle: { id: string }) => vehicle.id === "32150")).toMatchObject({ position: { stationIndex: 0, status: "waitingToDepart", nextStationAt: null }, trajectory: null });
   });
 
-  it("ADR 0019 D7: wraps a bus's trajectory past the last station back to 농구장", async () => {
+  it("wraps a bus's trajectory past the last station back to 농구장", async () => {
     busCache.values.set("hssc", [hsscBus("32149", 3, "LEFT", "09:59:50")]);
 
     const res = await request(httpServer).get("/bus/live/hssc");
@@ -206,7 +207,7 @@ describe("GET /bus/live/:groupId for the HSSC line", () => {
     expect(vehicle.trajectory.at(-1)).toEqual({ at: "2026-10-20T10:01:50+09:00", s: 11 });
   });
 
-  it("ADR 0019 D8: serves no data when no bus is fresh", async () => {
+  it("serves no data when no bus is fresh", async () => {
     const res = await request(httpServer).get("/bus/live/hssc");
 
     expect(res.status).toBe(200);
@@ -227,7 +228,7 @@ describe("GET /bus/live/:groupId for a group with no live route", () => {
   });
 });
 
-describe("ADR 0019 D13: GET /bus/live/:groupId low floor", () => {
+describe("GET /bus/live/:groupId low floor", () => {
   const seedJongro07 = (positionBusType?: "lowFloor", arrivalBusType?: "general") => {
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6", ...(positionBusType && { busType: positionBusType }) })]);
     const untracked = jongroArrivalBus({ staOrd: 1, sectOrd: 0, traTime: 180, vehId: "100000200", plainNo: "서울70사5536", arrmsg: "3분후[1번째 전]", ...(arrivalBusType && { busType: arrivalBusType }) });

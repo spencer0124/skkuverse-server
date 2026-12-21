@@ -79,7 +79,7 @@ beforeEach(() => {
 
 const PROXY = "/notices/proxy/attachment";
 
-describe("ADR 0023 D7: url policy", () => {
+describe("url policy", () => {
   it.each(REFUSED_URLS)("403 without any outbound request for %s", async (url) => {
     const res = await request(httpServer).get(PROXY).query({ url });
 
@@ -110,7 +110,7 @@ describe("ADR 0023 D7: url policy", () => {
   });
 });
 
-describe("ADR 0023 D7: referer policy", () => {
+describe("referer policy", () => {
   it.each(REFUSED_REFERERS)("400 without any outbound request for referer %s", async (referer) => {
     const res = await request(httpServer)
       .get(PROXY)
@@ -122,7 +122,7 @@ describe("ADR 0023 D7: referer policy", () => {
   });
 });
 
-describe("ADR 0023 D7: allowed request", () => {
+describe("allowed request", () => {
   it("primes the session from the referer, then streams the file, both through the policy's request config", async () => {
     mockedGet
       .mockResolvedValueOnce({

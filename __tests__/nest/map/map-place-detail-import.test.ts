@@ -2,17 +2,12 @@ import fs from "fs";
 import path from "path";
 import { MEDIA_ORIGIN } from "../../../src/infra/origins";
 import { isMediaUrl } from "../../../src/infra/media-url";
-import { PLACE_BLOCK_TYPES, PLACE_DETAIL_ACTION_TYPES } from "../../../src/map/event-details/map-event-details.constants";
-import { PLACE_KINDS } from "../../../src/map/map.constants";
-import { isAbsoluteHttpsUrl } from "../../../src/shared/link-target.util";
-import { isInstagramPostUrl, isInstagramProfileUrl } from "../../../src/map/event-details/map-event-details.rules";
-import { parseMiniAppTarget } from "../../../src/shared/miniapp-target.util";
 import { presentationFor } from "../../../src/map/map.rules";
 import { fixtureLayerSet } from "../../helpers/map/layer-sets-fixture";
 import { fixtureMiniAppIds } from "../../helpers/miniapps/registry-fixture";
+import { srcLoader } from "../../helpers/src-loader";
 
-const reader = require("../../../scripts/lib/map-places-file");
-const { parsePlacesFile } = reader;
+const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
 
 const LAYER_SET_ID = "eskara-2026";
 const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
@@ -34,7 +29,7 @@ function withDetail(detail: unknown) {
       },
     ],
   };
-  return parsePlacesFile(JSON.stringify(doc), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
+  return parsePlacesFile(JSON.stringify(doc), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
 }
 
 function fullDetail(): Record<string, unknown> {
@@ -219,114 +214,11 @@ describe("parsePlacesFile — detail", () => {
   });
 });
 
-describe("the importer's copies agree with the server", () => {
-  it("holds the same constants", () => {
-    expect(reader.MEDIA_ORIGIN).toBe(MEDIA_ORIGIN);
-    expect(reader.PLACE_KINDS).toEqual([...PLACE_KINDS]);
-    expect(reader.BLOCK_TYPES).toEqual([...PLACE_BLOCK_TYPES]);
-    expect(reader.DETAIL_ACTION_TYPES).toEqual([...PLACE_DETAIL_ACTION_TYPES]);
-  });
-
-  const URLS = [
-    PHOTO,
-    `${MEDIA_ORIGIN}:443/a.jpg`,
-    "https://MEDIA.SKKUVERSE.COM/a.jpg",
-    `${MEDIA_ORIGIN}/a.jpg#x`,
-    `${MEDIA_ORIGIN}/`,
-    `${MEDIA_ORIGIN}`,
-    `${MEDIA_ORIGIN}.evil.com/a.jpg`,
-    "https://u:p@media.skkuverse.com/a.jpg",
-    "http://media.skkuverse.com/a.jpg",
-    `${PHOTO} `,
-    "https://www.instagram.com/example_club",
-    "https://instagram.com/example_club/",
-    "https://www.instagram.com/p/ABC123",
-    "https://www.instagram.com/reel/ABC123/",
-    "https://www.instagram.com/explore",
-    "https://www.instagram.com/p",
-    "https://www.instagram.com/a/b/c",
-    "http://www.instagram.com/example_club",
-    "https://instagram.com.evil.com/example_club",
-    "https://eskara.miniapp.skkuverse.com/eskara/entry",
-    "/relative",
-    "",
-  ];
-
-  it.each([
-    ["isMediaUrl", reader.isMediaUrl, isMediaUrl],
-    ["isAbsoluteHttpsUrl", reader.isAbsoluteHttpsUrl, isAbsoluteHttpsUrl],
-    ["isInstagramProfileUrl", reader.isInstagramProfileUrl, isInstagramProfileUrl],
-    ["isInstagramPostUrl", reader.isInstagramPostUrl, isInstagramPostUrl],
-  ])("%s gives the same verdict on every URL", (_name, copy, source) => {
-    for (const url of URLS) {
-      expect([url, copy(url)]).toEqual([url, (source as (v: unknown) => boolean)(url)]);
-    }
-  });
-
-  it("parseMiniAppTarget gives the same parse on every value", () => {
-    const TARGETS = [
-      ...URLS,
-      "eskara-2026",
-      "eskara-2026/",
-      "eskara-2026/eskara/wristband",
-      "eskara-2026/eskara/lineup?day=2#top",
-      "eskara-2026//evil.com",
-      "eskara-2026/\\evil.com",
-      "eskara-2026/a b",
-      "eskara-2026/x\n",
-      "Eskara-2026/x",
-      "eskara_2026/x",
-      "/eskara-2026/x",
-      "eskara-2026?x=1",
-    ];
-
-    for (const value of TARGETS) {
-      expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
-    }
-  });
-
-  it("gives the same verdict on a backslash, a control character or an authority that does not parse", () => {
-    const VALUES = [
-      "https://\\",
-      "https://\\evil.com",
-      "https://x.test/a\\b",
-      "https://x.test/a\u0007b",
-      "https://x.test/\u0000",
-      "https://?x",
-      "https://x.test:99999/a",
-      "eskara-2026/\u0000x",
-      "eskara-2026/a\\b",
-      "eskara-2026/a\u007f",
-    ];
-
-    for (const value of VALUES) {
-      expect([value, reader.isAbsoluteHttpsUrl(value)]).toEqual([value, isAbsoluteHttpsUrl(value)]);
-      expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
-    }
-  });
-
-  it("gives the same verdict on userinfo or a Unicode format character", () => {
-    const VALUES = [
-      "https://skkuverse.com@evil.com/x",
-      "https://u:p@x.test/a",
-      "https://x­.test/",
-      "https://x.test/a​b",
-      "https://x.test/‮txt.exe",
-      "eskara-2026/a‍b",
-      "eskara-2026/campus­",
-    ];
-
-    for (const value of VALUES) {
-      expect([value, reader.isAbsoluteHttpsUrl(value)]).toEqual([value, isAbsoluteHttpsUrl(value)]);
-      expect([value, reader.parseMiniAppTarget(value)]).toEqual([value, parseMiniAppTarget(value)]);
-    }
-  });
-});
-
 describe("the committed sheet's food trucks", () => {
   const { docs } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
     layerSetId: LAYER_SET_ID,
     miniAppIds: fixtureMiniAppIds(),
+    load: srcLoader,
   });
   const trucks = docs.filter((d: { _id: string }) => d._id.startsWith(`${LAYER_SET_ID}-truck-`));
   const detailed = docs.filter((d: { detail: unknown }) => d.detail !== null);

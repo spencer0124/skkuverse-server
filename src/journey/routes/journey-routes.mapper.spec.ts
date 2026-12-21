@@ -50,7 +50,7 @@ const RUNNING: PlannedOption = {
 };
 const ENDED: PlannedOption = { status: "notRunning", reason: "ended", nextServiceAt: new Date("2026-10-21T08:00:00+09:00") };
 
-describe("ADR 0022 D5: toServedRoute", () => {
+describe("toServedRoute", () => {
   it("serves a walk and a ride with server-made labels, the ride's basis the weaker of its calls", () => {
     const served = toServedRoute(ROUTE, { planned: [RUNNING, ENDED], order: [0, 1] }, { places: PLACES, lang: "en" });
 
@@ -147,7 +147,7 @@ describe("ADR 0022 D5: toServedRoute", () => {
   });
 });
 
-describe("ADR 0022 D5: toLegPlaces", () => {
+describe("toLegPlaces", () => {
   it("is a walk's ends, a transfer's station at both platforms and a ride's stops", () => {
     expect([WALK, TRANSFER, RIDE].map(toLegPlaces)).toEqual([
       [{ ref: "skku_building:1", platformId: null }, { ref: "bus_stop:hssc-bus-lot", platformId: null }],

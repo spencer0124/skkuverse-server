@@ -46,7 +46,7 @@ function buildApp(logger: pino.Logger, authenticator: FakeRequestAuthenticator) 
   return app;
 }
 
-describe("ADR 0023 D1: access line fields from an authentication", () => {
+describe("access line fields from an authentication", () => {
   const servers = new LoopbackServers();
   afterEach(() => servers.closeAll());
 

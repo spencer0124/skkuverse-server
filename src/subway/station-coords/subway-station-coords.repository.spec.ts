@@ -35,7 +35,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0013 D6: SubwayStationCoordsRepository.findCoords", () => {
+describe("SubwayStationCoordsRepository.findCoords", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "subway-station-coords", revision: 2, data: stationCoordsFixture() });
 

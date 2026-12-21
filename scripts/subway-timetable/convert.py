@@ -60,6 +60,8 @@ import urllib.request
 import zipfile
 import zlib
 import xml.etree.ElementTree as ET
+from collections.abc import Callable, Sequence
+from typing import Literal, NotRequired, TypedDict
 
 KORAIL_REVISION = "2026-08-28"
 KORAIL_WEEKDAY_URL = "https://www.korail.com/file/cubedata/COMMON/jfile/202608/28/202608281a045c6bb40560.xlsx"
@@ -142,7 +144,43 @@ KORAIL_TERMINI = frozenset((
 # S1-1-150 서울역), which the train map and the Seoul API write as 청량리 and 서울.
 KORAIL_ABBREVIATIONS = {"1지청": "청량리", "지하서": "서울"}
 
-LINE1 = {
+class _LineBase(TypedDict):
+    line: str
+    operator: str
+    stations: tuple[tuple[str, str], ...]
+    up_order: Literal["listed", "reversed"]
+    served: tuple[str, ...]
+    two_direction_destinations: NotRequired[tuple[str, ...]]
+
+
+class KorailLine(_LineBase):
+    source: Literal["korail"]
+    termini: frozenset[str]
+    abbreviations: dict[str, str]
+    is_express: Callable[[str], bool]
+    express_rule: str
+    express_stops_at: NotRequired[frozenset[str]]
+    revision: str
+    urls: dict[str, str]
+    sheet_prefixes: NotRequired[tuple[str, ...]]
+    sheets: NotRequired[dict[str, tuple[str, ...]]]
+
+
+class SeoulLine(_LineBase):
+    source: Literal["seoul"]
+    circle_destination: NotRequired[str]
+    circle_labels: NotRequired[dict[str, str]]
+    branch_trains: NotRequired[tuple[tuple[int, int], ...]]
+
+
+class ShinbundangLine(_LineBase):
+    source: Literal["shinbundang"]
+
+
+Line = KorailLine | SeoulLine | ShinbundangLine
+
+
+LINE1: KorailLine = {
     "line": "1",
     "operator": "KR",
     "source": "korail",
@@ -158,7 +196,7 @@ LINE1 = {
     "urls": {"weekday": KORAIL_WEEKDAY_URL, "holiday": KORAIL_HOLIDAY_URL},
     "sheet_prefixes": KORAIL_SHEET_PREFIXES,
 }
-LINE4 = {
+LINE4: SeoulLine = {
     "line": "4",
     "operator": "S1",
     "source": "seoul",
@@ -168,7 +206,7 @@ LINE4 = {
     "two_direction_destinations": ("금정", "사당"),
 }
 
-LINE2 = {
+LINE2: SeoulLine = {
     "line": "2",
     "operator": "S1",
     "source": "seoul",
@@ -183,7 +221,7 @@ LINE2 = {
     "branch_trains": ((1500, 1799), (5500, 5799)),
     "two_direction_destinations": ("삼성",),
 }
-LINE3 = {
+LINE3: SeoulLine = {
     "line": "3",
     "operator": "S1",
     "source": "seoul",
@@ -193,7 +231,7 @@ LINE3 = {
 }
 # North of 천호 and at 남위례 (opened after the numbering) the KRIC code and the STATION_CD differ: KRIC writes
 # 장자호수공원 GU-8-2808 (구리도시공사) and 암사역사공원 S1-8-2809, the STATION_CDs are 2809 and 2810.
-LINE8 = {
+LINE8: SeoulLine = {
     "line": "8",
     "operator": "S1",
     "source": "seoul",
@@ -208,7 +246,7 @@ LINE8 = {
     "up_order": "reversed",
     "served": ("S1-8-2815", "S1-8-2817", "S1-8-2818", "S1-8-2821"),
 }
-LINEK1 = {
+LINEK1: KorailLine = {
     "line": "K1",
     "operator": "KR",
     "source": "korail",
@@ -258,7 +296,7 @@ LINEK1 = {
 }
 # KRIC code (2026-05-11 list) and the page title of the operator's per-station PDF, which is the KRIC name without its
 # parenthesized suffix, in line order.
-LINED1 = {
+LINED1: ShinbundangLine = {
     "line": "D1",
     "operator": "DX",
     "source": "shinbundang",
@@ -284,14 +322,14 @@ LINED1 = {
     "served": ("DX-D1-4307", "DX-D1-4308", "DX-D1-4312", "DX-D1-D13", "DX-D1-4318"),
     "two_direction_destinations": ("정자",),
 }
-LINES = (LINE1, LINEK1, LINE2, LINE3, LINE4, LINE8, LINED1)
-SEOUL_LINES = (LINE2, LINE3, LINE4, LINE8)
+LINES: tuple[Line, ...] = (LINE1, LINEK1, LINE2, LINE3, LINE4, LINE8, LINED1)
+SEOUL_LINES: tuple[SeoulLine, ...] = (LINE2, LINE3, LINE4, LINE8)
 
-def station_codes(line):
+def station_codes(line: Line):
     return [code for code, _ in line["stations"]]
 
 
-def travel_order(line, direction):
+def travel_order(line: Line, direction):
     codes = station_codes(line)
     forward = (direction == "up") == (line["up_order"] == "listed")
     return codes if forward else codes[::-1]
@@ -361,7 +399,7 @@ def sort_trains(trains):
     return sorted(trains, key=lambda t: (t["trainNo"], t["direction"], stop_time(t["stops"][0])))
 
 
-def check_one_direction(trains, label, line):
+def check_one_direction(trains, label, line: Line):
     by_direction = {d: {t["destination"] for t in trains if t["direction"] == d} for d in ("up", "down")}
     both = sorted(by_direction["up"] & by_direction["down"] - set(line.get("two_direction_destinations", ())))
     if both:
@@ -422,7 +460,7 @@ def read_workbook(data):
     return sheets
 
 
-def korail_code(name, where, line=LINE1):
+def korail_code(name, where, line: KorailLine = LINE1):
     names = {short: code for code, short in line["stations"]}
     if name in names:
         return names[name]
@@ -472,7 +510,7 @@ def sheet_direction(sheet):
     return {"상": "up", "하": "down"}.get(sheet.rsplit("_", 1)[-1])
 
 
-def korail_direction(station_rows, sheet, line=LINE1):
+def korail_direction(station_rows, sheet, line: KorailLine = LINE1):
     codes = [code for _, _, code in station_rows if code is not None]
     if not any(code in line["served"] for code in codes):
         raise ConvertError("%s: no row of a served station (%s)" % (sheet, ", ".join(line["served"])))
@@ -494,7 +532,7 @@ def korail_direction(station_rows, sheet, line=LINE1):
     return direction
 
 
-def korail_train(rows, sheet, column, station_rows, direction, line=LINE1):
+def korail_train(rows, sheet, column, station_rows, direction, line: KorailLine = LINE1):
     where = "%s column %d" % (sheet, column + 1)
     raw_no = rows[4][column]
     try:
@@ -544,7 +582,7 @@ def korail_train(rows, sheet, column, station_rows, direction, line=LINE1):
     return {"trainNo": train_no, "direction": direction, "destination": destination.strip(), "express": express, "stops": stops}
 
 
-def korail_destination(name, where, line=LINE1):
+def korail_destination(name, where, line: KorailLine = LINE1):
     abbreviations = line["abbreviations"]
     if name in abbreviations:
         return abbreviations[name]
@@ -553,18 +591,18 @@ def korail_destination(name, where, line=LINE1):
     raise ConvertError("%s: destination %r is neither in the line's termini nor in its abbreviations; check it against the KRIC code list and the train map" % (where, name))
 
 
-def with_upstream_destinations(trains, label, line=LINE1):
+def with_upstream_destinations(trains, label, line: KorailLine = LINE1):
     return [dict(train, destination=korail_destination(train["destination"], "%s train %s" % (label, train["trainNo"]), line)) for train in trains]
 
 
-def korail_sheet_selected(line, sheet, day_type):
+def korail_sheet_selected(line: KorailLine, sheet, day_type):
     """1호선 reads every sheet of a day type's file whose name starts with a prefix; 수인분당 names its sheets per day type."""
     if "sheets" in line:
         return sheet in line["sheets"][day_type]
     return sheet.startswith(line["sheet_prefixes"])
 
 
-def korail_trains(sheets, line=LINE1, day_type=None):
+def korail_trains(sheets, line: KorailLine = LINE1, day_type=None):
     trains = []
     for sheet, rows in sheets.items():
         if not korail_sheet_selected(line, sheet, day_type):
@@ -589,7 +627,7 @@ def korail_trains(sheets, line=LINE1, day_type=None):
     return trains
 
 
-def seoul_trips(rows_by_station, direction, line=LINE4):
+def seoul_trips(rows_by_station, direction, line: SeoulLine = LINE4):
     order = travel_order(line, direction)
     candidates = []
     for code, rows in rows_by_station:
@@ -737,7 +775,7 @@ def clock_text(seconds):
     return "00:00:00" if seconds is None else "%02d:%02d:%02d" % (seconds // 3600, seconds % 3600 // 60, seconds % 60)
 
 
-def pulled_rows(table, line):
+def pulled_rows(table, line: SeoulLine):
     station_cd = dict(line["stations"])
     inout = dict(SEOUL_INOUT)
     circle_labels = set(line.get("circle_labels", {}).values())
@@ -752,7 +790,7 @@ def pulled_rows(table, line):
     return rows
 
 
-def seoul_trains(fetch, week, line=LINE4):
+def seoul_trains(fetch, week, line: SeoulLine = LINE4):
     trains = []
     for direction, inout in SEOUL_INOUT:
         rows_by_station = [(code, with_arrival_fixes(fetch(station_cd, week, inout), station_cd, week, inout)) for code, station_cd in line["stations"]]
@@ -1108,7 +1146,7 @@ def shinbundang_page(runs, where):
     return {"title": titles[0][: -len("열차시각표")], "plan": meta["plan"].group(1), "from": meta["from"].group(1), "days": meta["days"].group(1), "columns": columns}
 
 
-def shinbundang_chain(pages, direction, line=LINED1):
+def shinbundang_chain(pages, direction, line: ShinbundangLine = LINED1):
     column = SHINBUNDANG_COLUMNS[direction]
     order = travel_order(line, direction)
     pages_by_code = dict(zip(station_codes(line), pages))
@@ -1170,14 +1208,14 @@ def shinbundang_chain(pages, direction, line=LINED1):
     return chained
 
 
-def shinbundang_pages(data, day_type, line=LINED1):
+def shinbundang_pages(data, day_type, line: ShinbundangLine = LINED1):
     objects = pdf_objects(data)
     name = SHINBUNDANG_FILES[day_type][0]
     pages = [shinbundang_page(pdf_text_runs(objects, page), "%s page %d" % (name, index + 1)) for index, page in enumerate(pdf_pages(objects))]
     return check_shinbundang_pages(pages, day_type, line)
 
 
-def check_shinbundang_pages(pages, day_type, line=LINED1):
+def check_shinbundang_pages(pages, day_type, line: ShinbundangLine = LINED1):
     name, days = SHINBUNDANG_FILES[day_type]
     titles = [page["title"] for page in pages]
     expected = [title for _, title in line["stations"]]
@@ -1189,7 +1227,7 @@ def check_shinbundang_pages(pages, day_type, line=LINED1):
     return pages
 
 
-def shinbundang_trains(pages, line=LINED1):
+def shinbundang_trains(pages, line: ShinbundangLine = LINED1):
     trains = []
     for direction in ("up", "down"):
         order = travel_order(line, direction)
@@ -1256,7 +1294,7 @@ def part_key(document):
     return "%s-%s-%s" % (document["operator"], document["line"], document["dayType"])
 
 
-def write(out_dir, line, document):
+def write(out_dir, line: Line, document):
     name = "%s.json" % part_key(document)
     path = os.path.join(out_dir, name)
     if document["source"]["kind"] == "seoul-station-timetable":
@@ -1283,7 +1321,7 @@ def read_local_or_download(local, url):
     return download(url)
 
 
-def build_korail_line(out_dir, line, day_type, data):
+def build_korail_line(out_dir, line: KorailLine, day_type, data):
     label = "korail %s %s" % (line["line"], day_type)
     trains = with_upstream_destinations(korail_trains(read_workbook(data), line, day_type), label, line)
     check_unique(trains, label, allow_split=False)
@@ -1316,7 +1354,7 @@ def build_shinbundang(out_dir, local):
         write(out_dir, LINED1, document)
 
 
-def read_pulled(out_dir, line, day_type):
+def read_pulled(out_dir, line: SeoulLine, day_type):
     path = os.path.join(out_dir, "%s-%s-%s.json" % (line["operator"], line["line"], day_type))
     try:
         with open(path, encoding="utf-8") as handle:
@@ -1325,7 +1363,7 @@ def read_pulled(out_dir, line, day_type):
         raise ConvertError("--seoul-keep-pulled needs the pulled %s" % path) from None
 
 
-def build_seoul(out_dir, today, lines=SEOUL_LINES, rows_dir=None, keep_pulled=False):
+def build_seoul(out_dir, today, lines: Sequence[SeoulLine] = SEOUL_LINES, rows_dir=None, keep_pulled=False):
     key = os.environ.get("SEOUL_OPENAPI_GENERAL_KEY")
     if not key and not (rows_dir or keep_pulled):
         raise ConvertError("SEOUL_OPENAPI_GENERAL_KEY is not set; set it in the environment")

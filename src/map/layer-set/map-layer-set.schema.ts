@@ -22,7 +22,7 @@ function defaulted<T extends z.ZodType, const F>(
   return schema.nullish().transform((v): z.output<T> | F => v ?? fallback);
 }
 
-function addIssue(ctx: z.RefinementCtx, found: ConfigIssue | null): void {
+function addConfigIssue(ctx: z.RefinementCtx, found: ConfigIssue | null): void {
   if (found) ctx.addIssue({ code: "custom", path: [...found[0]], message: found[1] });
 }
 
@@ -33,8 +33,8 @@ export const i18nTextFile = z
 export const mapCamera = z
   .object({ lat: z.number(), lng: z.number(), zoom: z.number(), tilt: z.number(), bearing: z.number(), durationMs: z.number() })
   .superRefine(({ lat, lng }, ctx) => {
-    if (Math.abs(lat) > 90) addIssue(ctx, [["lat"], `${lat} is outside ±90 — lat and lng may be swapped`]);
-    if (Math.abs(lng) > 180) addIssue(ctx, [["lng"], `${lng} is outside ±180`]);
+    if (Math.abs(lat) > 90) addConfigIssue(ctx, [["lat"], `${lat} is outside ±90 — lat and lng may be swapped`]);
+    if (Math.abs(lng) > 180) addConfigIssue(ctx, [["lng"], `${lng} is outside ±180`]);
   });
 
 const ALWAYS = 'a layer that is on all day is {"kind":"always"}';
@@ -60,13 +60,13 @@ const layer = z.object({
 
 const sort = z
   .object({ key: z.enum(["order", "title"]), scopeFacetId: text.nullable().optional() })
-  .superRefine((raw, ctx) => addIssue(ctx, listSortIssue(raw)))
+  .superRefine((raw, ctx) => addConfigIssue(ctx, listSortIssue(raw)))
   .transform(({ key, scopeFacetId = null }) => (key === "title" ? { key, scopeFacetId: null } : { key, scopeFacetId }));
 const list = z.object({ facetIds: z.array(text), sort });
 const chip = z
   .object({ layerIds: z.array(text).min(1, "must not be empty"), id: text, emoji: text, label: absentWhenNull(i18nTextFile) })
   .extend({ camera: absentWhenNull(mapCamera), list: absentWhenNull(list) })
-  .superRefine((raw, ctx) => addIssue(ctx, chipLabelIssue(raw.layerIds.length, raw.label !== undefined)));
+  .superRefine((raw, ctx) => addConfigIssue(ctx, chipLabelIssue(raw.layerIds.length, raw.label !== undefined)));
 
 export function toOptionWindow(from: unknown, until: unknown): { from: Date; until: Date } | null {
   return typeof from === "string" && typeof until === "string" ? { from: new Date(from), until: new Date(until) } : null;
@@ -76,7 +76,7 @@ const option = z.object({ id: text, label: i18nTextFile, from: z.unknown().optio
 const facet = z
   .object({ source: z.enum(["hours", "tag"]), options: z.array(option).min(1, "must not be empty"), id: text, label: i18nTextFile })
   .extend({ select: z.enum(["required", "optional"]) })
-  .superRefine((raw, ctx) => optionIssues(raw.source, raw.options).forEach((found) => addIssue(ctx, found)))
+  .superRefine((raw, ctx) => optionIssues(raw.source, raw.options).forEach((found) => addConfigIssue(ctx, found)))
   .transform(({ options, ...head }) => ({ ...head, options: options.map(({ from, until, ...o }) => ({ ...o, window: toOptionWindow(from, until) })) }));
 
 const presentation = z.object({
@@ -99,9 +99,9 @@ export type ItemPresentation = z.output<typeof presentation>;
 
 export const checkedLayerSet = layerSetFile.superRefine((set, ctx) => {
   const reference = crossReferenceIssue(set);
-  if (reference !== null) return addIssue(ctx, [[], reference]);
+  if (reference !== null) return addConfigIssue(ctx, [[], reference]);
   const chipErrors = validateChipSpecs([...BASE_CHIPS, ...eventChipSpecs(set)], [...BASE_LAYERS, ...eventLayerSpecs(set)]);
-  chipErrors.forEach((error) => addIssue(ctx, [["chips"], error]));
+  chipErrors.forEach((error) => addConfigIssue(ctx, [["chips"], error]));
 });
 
 function repeatIssue(ids: ReadonlyArray<unknown>, index: number): ConfigIssue | null {
@@ -113,7 +113,7 @@ export const layerSetsDataset = z.object({ layerSets: z.array(checkedLayerSet) }
   const ids = layerSets.map((set) => set.layerSetId);
   ids.forEach((_, index) => {
     const found = repeatIssue(ids, index);
-    if (found) addIssue(ctx, [["layerSets", index, ...found[0]], found[1]]);
+    if (found) addConfigIssue(ctx, [["layerSets", index, ...found[0]], found[1]]);
   });
 });
 

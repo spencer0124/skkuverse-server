@@ -19,7 +19,7 @@ describe("classifyDeliveryFailure", () => {
   });
 });
 
-describe("ADR 0023 D7: toQuotaRefusal", () => {
+describe("toQuotaRefusal", () => {
   it("answers 429 with the public rate-limit code and message", () => {
     const refusal = toQuotaRefusal();
 

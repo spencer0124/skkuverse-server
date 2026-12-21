@@ -4,7 +4,7 @@ import { linkAction } from "../../shared/link-action.wire";
 export const scheduleNotice = z.object({
   style: z.string(),
   text: z.string(),
-  source: z.string().optional(),
+  source: z.enum(["service", "override"]).optional(),
   /** Where a tap on the notice goes, on a service whose term the school has not posted: the page it posts on. */
   link: linkAction.optional(),
 });
@@ -33,12 +33,14 @@ export const scheduleDay = z.object({
   schedule: z.array(scheduleEntry),
 });
 
-export const scheduleWeek = z.object({
-  serviceId: z.string(),
-  requestedFrom: z.string().nullable(),
-  from: z.string(),
-  days: z.array(scheduleDay),
-});
+export const scheduleWeek = z
+  .object({
+    serviceId: z.string(),
+    requestedFrom: z.string().nullable(),
+    from: z.string(),
+    days: z.array(scheduleDay),
+  })
+  .meta({ deprecated: true, description: "Deprecated: read GET /bus/schedule/data/:serviceId/smart (bus-schedule.smartSchedule)" });
 
 export const smartSchedule = z.object({
   serviceId: z.string(),

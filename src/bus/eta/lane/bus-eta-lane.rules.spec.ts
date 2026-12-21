@@ -60,7 +60,7 @@ function withBoundaries(boundaries: LaneConfig["corridor"]["boundaries"]): LaneC
   return { ...base, corridor: { ...base.corridor, boundaries } };
 }
 
-describe("ADR 0013 D2: strategyOf", () => {
+describe("strategyOf", () => {
   it("returns a configured bus-lane sequence's strategy with its direction", () => {
     const strategy = strategyOf(STRATEGIES, { serviceId: "campus-jain", routeType: "regular" });
 
@@ -98,7 +98,7 @@ describe("ADR 0013 D2: strategyOf", () => {
   });
 });
 
-describe("ADR 0013 D2: assertLaneStrategies", () => {
+describe("assertLaneStrategies", () => {
   const thrown = (run: () => void): string => {
     try {
       run();
@@ -150,7 +150,7 @@ describe("ADR 0013 D2: assertLaneStrategies", () => {
   });
 });
 
-describe("ADR 0013 D5: strategyIssues", () => {
+describe("strategyIssues", () => {
   const estimated = [
     { serviceId: "campus-inja", routeType: "regular" },
     { serviceId: "campus-inja", routeType: "hakbu" },
@@ -178,7 +178,7 @@ describe("ADR 0013 D5: strategyIssues", () => {
   });
 });
 
-describe("ADR 0013 D5: corridorIssues", () => {
+describe("corridorIssues", () => {
   it("passes a consistent config", () => {
     expect(corridorIssues(config())).toEqual([]);
   });

@@ -5,7 +5,7 @@ import {
   MINIAPP_ID_BY_FIRST_PARTY_ORIGIN,
 } from "./origins";
 
-describe("ADR 0013 D2, ADR 0023 D5: MINIAPP_ID_BY_FIRST_PARTY_ORIGIN", () => {
+describe("MINIAPP_ID_BY_FIRST_PARTY_ORIGIN", () => {
   it("maps each first-party origin to the mini app that owns it", () => {
     expect(MINIAPP_ID_BY_FIRST_PARTY_ORIGIN).toEqual({
       "https://eskara.miniapp.skkuverse.com": "eskara-2026",

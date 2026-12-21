@@ -65,7 +65,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: createDatasetLoader", () => {
+describe("createDatasetLoader", () => {
   it("serves a value for one TTL and reloads it after", async () => {
     const loader = createDatasetLoader(datasetOptions);
     stored.value = "revision 1";

@@ -34,7 +34,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: GamesService.index", () => {
+describe("GamesService.index", () => {
   it("serves every stored entry in the dataset's order, disabled ones too", async () => {
     const { repository, games } = setup();
     repository.storeGames(listedGames());
@@ -90,7 +90,7 @@ describe("ADR 0013 D6: GamesService.index", () => {
   });
 });
 
-describe("ADR 0013 D6: GamesService.detail", () => {
+describe("GamesService.detail", () => {
   it("serves a listed entry, a disabled one too", async () => {
     const { repository, games } = setup();
     repository.storeGames(listedGames());

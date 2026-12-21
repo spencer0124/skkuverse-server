@@ -71,7 +71,7 @@ It is a predicate, not a validator that throws, because its callers fail differe
 
 ### Media is one host
 
-Authored content is typed by hand, so without an allowlist any pasted URL (a signed Notion link that expires in an hour, a hotlinked vendor page) would reach every device and fail there silently. `MEDIA_ORIGIN` is the one host an image may name. It never joins `BRIDGE_ORIGINS` or the CORS grant: nothing on it is a page or reads this API. Keys are content-hashed and served `immutable`, so a replaced photo is a new key and a new URL. `isMediaUrl` parses rather than prefix-matches, for the same near-miss hosts as above, and checks userinfo on its own because `origin` ignores it. The importer holds a CommonJS copy in `scripts/lib/map-places-file.js`, and a parity test in `__tests__/nest/map/map-place-detail-import.test.ts` pins both to the same verdicts.
+Authored content is typed by hand, so without an allowlist any pasted URL (a signed Notion link that expires in an hour, a hotlinked vendor page) would reach every device and fail there silently. `MEDIA_ORIGIN` is the one host an image may name. It never joins `BRIDGE_ORIGINS` or the CORS grant: nothing on it is a page or reads this API. Keys are content-hashed and served `immutable`, so a replaced photo is a new key and a new URL. `isMediaUrl` parses rather than prefix-matches, for the same near-miss hosts as above, and checks userinfo on its own because `origin` ignores it. The importer (`scripts/lib/map-places-file.js`) calls this function from the build, never a copy.
 
 ## Related
 

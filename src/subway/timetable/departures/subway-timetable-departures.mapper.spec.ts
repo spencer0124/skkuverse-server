@@ -13,7 +13,7 @@ const rowOf = (direction: "up" | "down", platformIds: readonly string[], express
 const placeOf = (platformId: string): Place | null =>
   platformId === "KR-1-P999" ? null : { kind: "subway_station", id: platformId.toLowerCase(), name: platformId, coords: { lat: 37.3, lng: 126.9 }, platformId, action: null };
 
-describe("ADR 0022 D5: toRideStops", () => {
+describe("toRideStops", () => {
   it.each([
     ["Local: every platform its row calls at between the two", rowOf("down", [GEUMJEONG, GUNPO, DANGJEONG, UIWANG, SKKU]), [GEUMJEONG, SKKU], [GUNPO, DANGJEONG, UIWANG]],
     ["Express: only the platforms its own row calls at", rowOf("down", [GEUMJEONG, UIWANG, SKKU], true), [GEUMJEONG, SKKU], [UIWANG]],
@@ -36,7 +36,7 @@ describe("ADR 0022 D5: toRideStops", () => {
   });
 });
 
-describe("ADR 0022 D5: toRideStopPlace", () => {
+describe("toRideStopPlace", () => {
   const registry = subwayRegistryFixture();
   const coordsOf = (stationId: string) => (stationId === "sadang" ? { lat: 37.476746, lng: 126.981597 } : null);
 

@@ -1,4 +1,4 @@
-import { isAbsoluteHttpsUrl, isRootRelativePath } from "./link-target.util";
+import { hasUserinfo, isAbsoluteHttpsUrl, isNonEmptyWithoutWhitespace, isRootRelativePath } from "./link-target.util";
 
 describe("isRootRelativePath", () => {
   it.each(["/", "/notices", "/(tabs)/transit", "/eskara/wristband?x=1#top"])("accepts %j", (value) => {
@@ -113,5 +113,38 @@ describe("isRootRelativePath refuses a Unicode format character", () => {
     ["a right-to-left override", "/‮abc"],
   ])("refuses %s", (_label, value) => {
     expect(isRootRelativePath(value)).toBe(false);
+  });
+});
+
+describe("isNonEmptyWithoutWhitespace", () => {
+  it.each(["a", "/x?y=1", "https://x.test/a", "miniapp/path"])("accepts %j", (value) => {
+    expect(isNonEmptyWithoutWhitespace(value)).toBe(true);
+  });
+
+  it.each([
+    ["empty", ""],
+    ["a space", " "],
+    ["an inner space", "a b"],
+    ["a trailing newline", "a\n"],
+    ["a leading tab", "\ta"],
+    ["a non-breaking space", "a\u00a0b"],
+    ["an ideographic space", "a\u3000b"],
+  ])("refuses %s", (_label, value) => {
+    expect(isNonEmptyWithoutWhitespace(value)).toBe(false);
+  });
+});
+
+describe("hasUserinfo", () => {
+  it.each([
+    ["a user", "https://u@x.test/"],
+    ["a user and password", "https://u:p@x.test/"],
+    ["an empty password", "https://u:@x.test/"],
+    ["a password without a user", "https://:p@x.test/"],
+  ])("finds %s", (_label, value) => {
+    expect(hasUserinfo(new URL(value))).toBe(true);
+  });
+
+  it.each(["https://x.test/", "https://x.test/a@b", "https://x.test/?u=a@b"])("finds none in %s", (value) => {
+    expect(hasUserinfo(new URL(value))).toBe(false);
   });
 });

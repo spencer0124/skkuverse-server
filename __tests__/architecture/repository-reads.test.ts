@@ -354,7 +354,7 @@ export function externalReadViolations(
   return out;
 }
 
-describe("ADR 0010 D2: external read rule applies as specified", () => {
+describe("external read rule applies as specified", () => {
   const REPOSITORY = `
 import { placeDoc } from "./x.schema";
 import { parseEach } from "../shared/zod-list.util";
@@ -397,7 +397,7 @@ export class XRepository {
   });
 });
 
-describe("ADR 0010 D2: repository read rule applies as specified", () => {
+describe("repository read rule applies as specified", () => {
   const FIXTURE = `
 import { createCachedLoader } from "../infra/cached-loader";
 import { HOT_READ_MAX_TIME_MS } from "../infra/db";
@@ -471,7 +471,7 @@ export class R {
   });
 });
 
-describe("ADR 0010 D2: repository reads", () => {
+describe("repository reads", () => {
   it("are bounded by maxTimeMS or served through createCachedLoader", () => {
     expectAllowlisted(
       "repository-reads",
@@ -482,7 +482,7 @@ describe("ADR 0010 D2: repository reads", () => {
   });
 });
 
-describe("ADR 0010 D2: external read rule reads every shape of a read (PR 229)", () => {
+describe("external read rule reads every shape of a read (PR 229)", () => {
   const T = new Set(["PlaceDoc"]);
   const repository = (body: string): string => `
 import { placeDoc } from "./x.schema";
@@ -540,7 +540,7 @@ export class XRepository {
 
 });
 
-describe("ADR 0010 D2: external read rule finds the types written outside src/", () => {
+describe("external read rule finds the types written outside src/", () => {
   it("counts a type as written outside src/ when src/ reads it and no repository creates a document of it", () => {
     const repositories = new Map([
       [
@@ -582,7 +582,7 @@ describe("ADR 0010 D2: external read rule finds the types written outside src/",
   });
 });
 
-describe("ADR 0010 D2: external read rule checks a type src/ only updates (PR 249 F9)", () => {
+describe("external read rule checks a type src/ only updates (PR 249 F9)", () => {
   it("asks the projection and the parse of a read whose type src/ stamps but never creates", () => {
     const source = `
 export class XRepository {
@@ -601,7 +601,7 @@ export class XRepository {
   });
 });
 
-describe("ADR 0010 D2: repository reads of documents written outside src/", () => {
+describe("repository reads of documents written outside src/", () => {
   it("open collections only through a private Collection<T> accessor, in the module scopes", () => {
     const files = sourceFiles().filter((f) => f.endsWith(".repository.ts") && moduleScopes().some((scope) => inScope(f, scope)));
 

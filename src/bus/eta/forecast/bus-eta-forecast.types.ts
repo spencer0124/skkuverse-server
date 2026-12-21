@@ -1,6 +1,8 @@
+import type { GeoJsonLineString, GeoJsonPoint, Position } from "../../../shared/geojson.types";
+
 export interface TmapFeature {
   type: "Feature";
-  geometry: { type: "Point"; coordinates: [number, number] } | { type: "LineString"; coordinates: Array<[number, number]> };
+  geometry: GeoJsonPoint | GeoJsonLineString;
   properties: {
     index?: number;
     pointType?: string;
@@ -22,7 +24,7 @@ export interface TmapCall {
 
 export interface FeatureMarks {
   offsets: number[];
-  marks: Array<[number, number]>;
+  marks: Position[];
   waypoints: number;
   ended: boolean;
 }

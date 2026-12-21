@@ -174,7 +174,7 @@ describe("SubwayTimetableService.isInServiceWindow", () => {
   });
 });
 
-describe("ADR 0017 D6: SubwayTimetableService.listPlatformSchedules over the tracked stations", () => {
+describe("SubwayTimetableService.listPlatformSchedules over the tracked stations", () => {
   const HORIZON_SEC = 10 * 60;
   const MAX_UNOBSERVED_RUN_SEC = 600;
   const RUN_STARTS = ["DX-D1-D04", "DX-D1-4319", "DX-D1-4311", "DX-D1-4312", "S1-2-212"];

@@ -1,10 +1,10 @@
-import crypto from "crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import type { StoredTrainArrival, SubwayArrivalsDoc } from "../../../src/subway/subway.document";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
+import { weakEtagOf } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/subway-arrivals-production.capture.json";
 import night from "./fixtures/subway-arrivals-night.golden.json";
 import seeded from "./fixtures/subway-arrivals-seed.json";
@@ -95,12 +95,6 @@ function expectedBody(stationId: StationId, lang: Lang) {
   };
 }
 
-function weakEtagOf(text: string): string {
-  const body = Buffer.from(text, "utf8");
-  const hash = crypto.createHash("sha1").update(body).digest("base64").substring(0, 27);
-  return `W/"${body.length.toString(16)}-${hash}"`;
-}
-
 type SeededTrain = Omit<StoredTrainArrival, "arrivalAt"> & { arrivalAt: string };
 
 function toStoredDoc({ _id, generatedAt, serviceDate, directions }: SeededDoc): SubwayArrivalsDoc {
@@ -147,7 +141,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("ADR 0011 D6: GET /subway/stations/:stationId/arrivals", () => {
+describe("GET /subway/stations/:stationId/arrivals", () => {
   it.each(LANGS.flatMap((lang) => STATION_IDS.map((stationId) => [lang, stationId] as const)))(
     "answers in %s for %s the static fields production served and every seeded train with its stops away",
     async (lang, stationId) => {
@@ -169,7 +163,7 @@ describe("ADR 0011 D6: GET /subway/stations/:stationId/arrivals", () => {
 type NightAnswer = { status: number; cacheControl: string; vary: string; etag: string; body: unknown };
 const NIGHT_INSTANTS = Object.keys(night.instants) as Array<keyof typeof night.instants>;
 
-describe.each(NIGHT_INSTANTS)("ADR 0011 D6: GET /subway/stations/:stationId/arrivals at %s, timetable only", (instant) => {
+describe.each(NIGHT_INSTANTS)("GET /subway/stations/:stationId/arrivals at %s, timetable only", (instant) => {
   beforeAll(() => {
     clockAt = new Date(instant);
   });

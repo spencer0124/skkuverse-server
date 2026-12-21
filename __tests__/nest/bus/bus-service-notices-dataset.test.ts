@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D3, ADR 0013 D6: service notices stored by npm run data, read by BusScheduleContentRepository", () => {
+describe("service notices stored by npm run data, read by BusScheduleContentRepository", () => {
   it("reads back revision 1 as stored, every service and notice in its order", async () => {
     await store.create(content, "bus-service-notices", fixtureNotices(), { by: AUTHOR, now: NOW });
 

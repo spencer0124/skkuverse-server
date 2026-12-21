@@ -1,3 +1,4 @@
+import { DEFAULT_SHELL } from "@skkuverse/miniapp/protocol";
 import { FakeMiniappsManifestClient } from "../../../__tests__/helpers/fakes/miniapps/miniapps-manifest.client.fake";
 import { FakeMiniappsManifestRepository } from "../../../__tests__/helpers/fakes/miniapps/miniapps-manifest.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
@@ -5,7 +6,6 @@ import type { MiniappsManifestClient } from "../manifest/miniapps-manifest.clien
 import type { MiniappsManifestRepository } from "../manifest/miniapps-manifest.repository";
 import { MiniappsManifestService } from "../manifest/miniapps-manifest.service";
 import { fixtureMiniappsService } from "../../../__tests__/helpers/miniapps/registry-fixture";
-import { DEFAULT_SHELL } from "./miniapps-catalog.constants";
 import { MiniappsCatalogService } from "./miniapps-catalog.service";
 
 const registry = fixtureMiniappsService();

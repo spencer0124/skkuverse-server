@@ -95,7 +95,7 @@ export function explorerKeyViolations(files: readonly string[], patterns: Readon
   return out.sort();
 }
 
-describe("ADR 0010 D3: folder rule applies as specified", () => {
+describe("folder rule applies as specified", () => {
   it("accepts a sub-module and a JSON asset folder", () => {
     expect(folderViolation("src/bus/eta", ["src/bus/eta/eta.module.ts", "src/bus/eta/eta.service.ts"])).toBe(
       false,
@@ -114,7 +114,7 @@ describe("ADR 0010 D3: folder rule applies as specified", () => {
     expect(folderViolation("src/bus/x", ["src/bus/x/y/y.module.ts"])).toBe(true);
   });
 
-  it("ADR 0023 D4: accepts the perimeter's LocalDev set, and no other perimeter folder", () => {
+  it("accepts the perimeter's LocalDev set, and no other perimeter folder", () => {
     expect(folderViolation("src/perimeter/local-dev", ["src/perimeter/local-dev/origin-trust.ts"])).toBe(false);
     expect(folderViolation("src/perimeter/current", ["src/perimeter/current/perimeter.overlay.ts"])).toBe(true);
     expect(folderViolation("src/perimeter/policies", ["src/perimeter/policies/origin-trust.ts"])).toBe(true);
@@ -122,7 +122,7 @@ describe("ADR 0010 D3: folder rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D3: folder role rule applies as specified", () => {
+describe("folder role rule applies as specified", () => {
   it("accepts one file per role named after the module, in the root and in a sub-module", () => {
     expect(
       folderRoleViolations([
@@ -135,7 +135,6 @@ describe("ADR 0010 D3: folder role rule applies as specified", () => {
         "src/building/sync/building-sync.document.generated.ts",
         "src/building/sync/building-sync.document.ts",
         "src/notices/notices.module.ts",
-        "src/notices/notices.topics.ts",
         "src/notices/sources.json",
       ]),
     ).toEqual([]);
@@ -177,7 +176,7 @@ describe("ADR 0010 D3: folder role rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D3: split-root rule applies as specified", () => {
+describe("split-root rule applies as specified", () => {
   it("rejects a controller or poller at the root of a module that has a sub-module", () => {
     expect(
       splitRootViolations([
@@ -209,7 +208,7 @@ describe("ADR 0010 D3: split-root rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D3: explorer key rule applies as specified", () => {
+describe("explorer key rule applies as specified", () => {
   const files = [
     "src/app.module.ts",
     "src/building/building.module.ts",
@@ -238,7 +237,7 @@ describe("ADR 0010 D3: explorer key rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D3: top-level folder rule applies as specified", () => {
+describe("top-level folder rule applies as specified", () => {
   it("accepts shared roles and feature modules, and rejects anything else", () => {
     expect(
       topLevelViolations([
@@ -253,7 +252,7 @@ describe("ADR 0010 D3: top-level folder rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D3: src/ folders", () => {
+describe("src/ folders", () => {
   it("at the top level are shared roles or feature modules", () => {
     expectAllowlisted("top-level-folders", topLevelViolations(filesUnder("src")));
   });

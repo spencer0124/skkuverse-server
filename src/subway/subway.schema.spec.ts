@@ -66,7 +66,7 @@ describe("subwayRegistryFile", () => {
     expect(messages).toContainEqual(expect.stringMatching(new RegExp(`^${[...path, field].join("\\.")}: `)));
   });
 
-  it("accepts a station with no campus, as ADR 0022 D7 lists 사당, 금정 and 종로5가", () => {
+  it("accepts a station with no campus, as 사당, 금정 and 종로5가 have", () => {
     const raw = copyOf();
     at(raw, ["stations", 0]).campus = null;
 

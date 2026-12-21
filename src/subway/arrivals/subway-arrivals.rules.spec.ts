@@ -71,7 +71,7 @@ describe("findPlatformName", () => {
   });
 });
 
-describe("ADR 0022 D2: toCallStopsAway, the call's stops away", () => {
+describe("toCallStopsAway, the call's stops away", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });
@@ -110,7 +110,7 @@ describe("ADR 0022 D2: toCallStopsAway, the call's stops away", () => {
   });
 });
 
-describe("ADR 0022 D2: toCallStatus", () => {
+describe("toCallStatus", () => {
   const SUNGKYUNKWAN = REGISTRY.stations[0]?.platforms[0] as SubwayPlatform;
   const DOWN = SUNGKYUNKWAN.directions.down;
   const at = (stationId: string, state: "approaching" | "arrived" | "departed") => ({ stationId, state });

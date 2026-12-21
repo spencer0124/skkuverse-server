@@ -82,7 +82,7 @@ export function routeOverrideViolations(file: string, text: string): string[] {
   return [...new Set(violations)].sort();
 }
 
-describe("ADR 0011 D2: route overrides rule applies as specified", () => {
+describe("route overrides rule applies as specified", () => {
   const FILE = "__tests__/nest/bus/schedule.routes.test.ts";
   const routeTest = (imports: string, overrides: string): string =>
     `${imports}\nimport { buildTestApp } from "../../helpers/nest/build-test-app";\n` +
@@ -193,7 +193,7 @@ describe("ADR 0011 D2: route overrides rule applies as specified", () => {
   });
 });
 
-describe("ADR 0011 D2: route overrides rule applies to perimeter ports", () => {
+describe("route overrides rule applies to perimeter ports", () => {
   const FILE = "__tests__/nest/notices/notices-proxy.test.ts";
 
   it.each([
@@ -217,7 +217,7 @@ describe("ADR 0011 D2: route overrides rule applies to perimeter ports", () => {
   });
 });
 
-describe("ADR 0011 D2: route overrides", () => {
+describe("route overrides", () => {
   it("replace only repositories, clients, pollers and the clock in a route test", () => {
     const files = [...testFiles(), ...filesUnder(BUILDERS_DIR).filter((f) => f.endsWith(".ts"))];
 

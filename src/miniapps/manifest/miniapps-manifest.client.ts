@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { parseShellFields } from "@skkuverse/miniapp/protocol";
 import { isRecord } from "../../shared/object.util";
-import { parseShellFields } from "../miniapps.mapper";
 import type { ShellConfig } from "../miniapps.wire";
 import { FETCH_TIMEOUT_MS, MANIFEST_PATH, MAX_MANIFEST_BYTES } from "./miniapps-manifest.constants";
 
@@ -20,7 +20,7 @@ export class MiniappsManifestClient {
   }
 
   private assertReadable(res: Response, origin: string): void {
-    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+    if (res.status >= 300 && res.status < 400) {
       throw new Error(`manifest redirected from ${origin}`);
     }
     if (!res.ok) throw new Error(`manifest ${res.status} from ${origin}`);

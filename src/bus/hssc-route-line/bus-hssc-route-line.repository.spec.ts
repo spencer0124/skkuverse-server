@@ -35,7 +35,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0013 D6: BusHsscRouteLineRepository.findRouteLine", () => {
+describe("BusHsscRouteLineRepository.findRouteLine", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "hssc-route-line", revision: 1, data: hsscRouteLineFixture() });
 

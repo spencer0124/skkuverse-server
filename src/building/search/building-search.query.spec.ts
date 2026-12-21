@@ -1,6 +1,6 @@
 import type { Document } from "mongodb";
 import type { BuildNo } from "../building.types";
-import { SPACE_SEARCH_LIMIT, SPACE_TIERS, SPACE_WEAK_LIMIT, tierRegex } from "./building-search.rules";
+import { BUILDING_TIERS, SPACE_SEARCH_LIMIT, SPACE_TIERS, SPACE_WEAK_LIMIT, tierRegex } from "./building-search.rules";
 import {
   BUILDING_SEARCH,
   SPACE_SEARCH,
@@ -11,7 +11,7 @@ import {
   toRankedResult,
 } from "./building-search.query";
 
-describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
+describe("tiersToScoreExpr — the Mongo compiler", () => {
   const expr = tiersToScoreExpr(SPACE_TIERS, "27") as {
     $switch: { branches: Array<{ then: number }>; default: number };
   };
@@ -23,15 +23,26 @@ describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
     expect(expr.$switch.default).toBe(0);
   });
 
-  it("guards every scored input by $type and matches case-insensitively", () => {
+  it("matches each scored path as stored, with no type guard, case-insensitively", () => {
     const json = JSON.stringify(expr);
     const regexMatches = json.match(/"\$regexMatch"/g) ?? [];
-    const typeGuards = json.match(/"\$type"/g) ?? [];
+    const inputs = [...json.matchAll(/"input":"(\$[\w.]+)"/g)].map((m) => m[1]);
     const options = json.match(/"options":"i"/g) ?? [];
 
-    expect(typeGuards).toHaveLength(regexMatches.length);
+    expect(inputs).toHaveLength(regexMatches.length);
+    expect(new Set(inputs)).toEqual(new Set(["$spaceCd", "$buildingName.ko", "$buildingName.en", "$name.ko", "$name.en"]));
+    expect(json).not.toContain("$type");
+    expect(json).not.toContain("$cond");
     expect(json).not.toContain("$ifNull");
     expect(options).toHaveLength(regexMatches.length);
+  });
+
+  it("matches each building path as stored too", () => {
+    const json = JSON.stringify(tiersToScoreExpr(BUILDING_TIERS, "27"));
+    const inputs = [...json.matchAll(/"input":"(\$[\w.]+)"/g)].map((m) => m[1]);
+
+    expect(new Set(inputs)).toEqual(new Set(["$displayNo", "$name.ko", "$name.en", "$description.ko"]));
+    expect(json).not.toContain("$type");
   });
 
   it("derives its patterns from the shared tierRegex", () => {
@@ -42,13 +53,13 @@ describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
   });
 });
 
-describe("ADR 0011 D6: spaceKeywordFilter stays campus-free", () => {
+describe("spaceKeywordFilter stays campus-free", () => {
   it.each(["27", "204", "도서관"])("has no campus key for q=%s", (q) => {
     expect("campus" in spaceKeywordFilter(q)).toBe(false);
   });
 });
 
-describe("ADR 0011 D6: inBuildingSpaceSearch", () => {
+describe("inBuildingSpaceSearch", () => {
   const BUILDING_162 = "162" as BuildNo;
   const pattern = { $regex: "수선", $options: "i" };
 
@@ -83,7 +94,7 @@ function rowSorts(pipeline: Document[]): Array<Array<[string, unknown]>> {
   });
 }
 
-describe("ADR 0011 D6: rankedSearchPipeline — the sort is a total order", () => {
+describe("rankedSearchPipeline — the sort is a total order", () => {
   it("sorts spaces by score, then by their unique key spaceCd, buildNo, campus", () => {
     const sorts = rowSorts(rankedSearchPipeline(SPACE_SEARCH, "312"));
 

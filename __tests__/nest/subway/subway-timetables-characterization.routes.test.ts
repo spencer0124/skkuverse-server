@@ -123,7 +123,7 @@ afterAll(async () => {
 
 const INSTANTS = Object.keys(golden.instants) as Array<keyof typeof golden.instants>;
 
-describe.each(INSTANTS)("ADR 0011 D6: GET /subway/stations/:stationId/arrivals at %s, timetable only", (instant) => {
+describe.each(INSTANTS)("GET /subway/stations/:stationId/arrivals at %s, timetable only", (instant) => {
   beforeAll(() => {
     clockAt = new Date(instant);
   });
@@ -145,7 +145,7 @@ describe.each(INSTANTS)("ADR 0011 D6: GET /subway/stations/:stationId/arrivals a
   );
 });
 
-describe("ADR 0011 D6: SubwayTrackingService.track at a weekday 08:00 over fixed observations", () => {
+describe("SubwayTrackingService.track at a weekday 08:00 over fixed observations", () => {
   it("writes every platform's arrivals document the committed timetables gave", async () => {
     clockAt = new Date(TICK_AT);
     const { SubwayTrackingService: Tracking } = require("../../../src/subway/tracking/subway-tracking.service") as TrackingModule;

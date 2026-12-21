@@ -62,7 +62,7 @@ describe("SubwayPlatformArrivalsService.listPlatformArrivals", () => {
     expect(sourcesOf(served?.doc)).toEqual(Array(6).fill("scheduled"));
   });
 
-  it("ADR 0012 D5: serves a fresh stored state with SUBWAY=off, which stops only the poller", async () => {
+  it("serves a fresh stored state with SUBWAY=off, which stops only the poller", async () => {
     subway.enabled = false;
     const { service, repository } = setup();
     repository.docs.set("S1-4-420", storedAgo(5_000, "S1-4-420"));

@@ -72,7 +72,7 @@ describe("resolveRuntimeSwitches overrides", () => {
     expect(switches.cacheEnabled).toBe(true);
   });
 
-  it("ADR 0023 D2: ignores RATE_LIMIT in every mode, so no value of it switches a limiter off or refuses a boot", () => {
+  it("ignores RATE_LIMIT in every mode, so no value of it switches a limiter off or refuses a boot", () => {
     const resolved = (["production", "development", "test"] as const).flatMap((mode) => ["off", "on", "true"].map((value) => resolveRuntimeSwitches({ RATE_LIMIT: value }, mode)));
 
     expect(RUNTIME_SWITCH_NAMES).not.toContain("RATE_LIMIT");

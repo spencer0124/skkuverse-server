@@ -155,13 +155,13 @@ describe("toTransitLayoutIssues", () => {
     expect(toTransitLayoutIssues(raw, withCommute)).toEqual([]);
   });
 
-  it("ADR 0022 D7: leaves a served station with no campus unplaced without an issue", () => {
+  it("leaves a served station with no campus unplaced without an issue", () => {
     const withSadang = { ...references, stationIds: [...references.stationIds, "sadang"], campuslessStationIds: ["sadang"] };
 
     expect(toTransitLayoutIssues(layout(...PLACED), withSadang)).toEqual([]);
   });
 
-  it("ADR 0022 D7: still serves a station with no campus that the layout places", () => {
+  it("still serves a station with no campus that the layout places", () => {
     const withSadang = { ...references, stationIds: [...references.stationIds, "sadang"], campuslessStationIds: ["sadang"] };
 
     expect(toTransitLayoutIssues(layout(...PLACED, { kind: "subway", stationId: "sadang" }), withSadang)).toEqual([]);

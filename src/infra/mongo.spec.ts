@@ -105,7 +105,7 @@ describe("ensureIndexesAtBoot does not hold the boot", () => {
   });
 });
 
-describe("ADR 0012 D3: ensureIndexesAtBoot follows the role", () => {
+describe("ensureIndexesAtBoot follows the role", () => {
   const withRole = async (role: string, run: () => Promise<void>): Promise<void> => {
     const previous = process.env.ROLE;
     process.env.ROLE = role;

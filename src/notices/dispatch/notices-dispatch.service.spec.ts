@@ -88,7 +88,7 @@ afterEach(() => {
   delete (global as { fetch?: typeof fetch }).fetch;
 });
 
-describe("ADR 0003 D1, ADR 0003 D4: NoticesDispatchService.dispatchGroup", () => {
+describe("NoticesDispatchService.dispatchGroup", () => {
   it("records a skip, not a push, and skips fetch when topics are empty (umbrella issue 75)", async () => {
     const notice = makeNotice({ sourceId: "does-not-exist" });
 
@@ -181,7 +181,7 @@ describe("ADR 0003 D1, ADR 0003 D4: NoticesDispatchService.dispatchGroup", () =>
   });
 });
 
-describe("ADR 0003 D3, ADR 0003 D4: NoticesDispatchService.sweepPending", () => {
+describe("NoticesDispatchService.sweepPending", () => {
   function withSuccessfulFetch() {
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
@@ -267,7 +267,7 @@ describe("ADR 0003 D3, ADR 0003 D4: NoticesDispatchService.sweepPending", () => 
     expect(update.$set.dispatchClaimedAt).toBeInstanceOf(Date);
   });
 
-  it("ADR 0008 D3: computes the date floor in Asia/Seoul, not UTC, because the notice date is a KST day", async () => {
+  it("computes the date floor in Asia/Seoul, not UTC, because the notice date is a KST day", async () => {
     jest.setSystemTime(new Date("2026-05-24T20:00:00Z"));
     mockCollection.findOneAndUpdate.mockResolvedValue(null);
     await service.sweepPending("tz-check");
@@ -283,7 +283,7 @@ describe("ADR 0003 D3, ADR 0003 D4: NoticesDispatchService.sweepPending", () => 
     );
   });
 
-  it("ADR 0008 D1: gate is immune to summarization lag — no crawl timestamp in the filter", async () => {
+  it("gate is immune to summarization lag — no crawl timestamp in the filter", async () => {
     mockCollection.findOneAndUpdate.mockResolvedValue(null);
     await service.sweepPending("lag-check");
 
@@ -293,7 +293,7 @@ describe("ADR 0003 D3, ADR 0003 D4: NoticesDispatchService.sweepPending", () => 
     expect(JSON.stringify(filter)).not.toContain("crawledAt");
   });
 
-  it("ADR 0008 D2: propagates a changed maxAgeDays into the date floor", async () => {
+  it("propagates a changed maxAgeDays into the date floor", async () => {
     mockCollection.findOneAndUpdate.mockResolvedValue(null);
     await service.sweepPending("window-check", { maxAgeDays: 3 });
 
@@ -376,7 +376,7 @@ describe("ADR 0003 D3, ADR 0003 D4: NoticesDispatchService.sweepPending", () => 
     expect(filter.pushAttempts).toEqual({ $not: { $gte: 2 } });
   });
 
-  it("ADR 0012 D4: sweeps in the poller, which holds no internal token", async () => {
+  it("sweeps in the poller, which holds no internal token", async () => {
     mockCollection.findOneAndUpdate.mockResolvedValueOnce(null);
     const previous = process.env.ROLE;
     process.env.ROLE = "poller";
@@ -407,7 +407,7 @@ describe("ADR 0003 D3, ADR 0003 D4: NoticesDispatchService.sweepPending", () => 
   });
 });
 
-describe("ADR 0005 D1: NoticesDispatchService.sweepPending — cross-post grouping", () => {
+describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
   const HASH = "c".repeat(64);
 
   function withSuccessfulFetch() {
@@ -472,7 +472,7 @@ describe("ADR 0005 D1: NoticesDispatchService.sweepPending — cross-post groupi
     }
   });
 
-  it("ADR 0005 D5: folds a topic-less mirror (skku-main) into its siblings' group", async () => {
+  it("folds a topic-less mirror (skku-main) into its siblings' group", async () => {
     withSuccessfulFetch();
     const main = sibling("skku-main");
     const docs = [main, sibling("skku-notice02")];
@@ -495,7 +495,7 @@ describe("ADR 0005 D1: NoticesDispatchService.sweepPending — cross-post groupi
     expect(payload.sourceId).toBe("skku-notice02");
   });
 
-  it("ADR 0005 D4: sends all 16 topics for the 16-way department cross-post (TOPIC_CAP regression guard)", async () => {
+  it("sends all 16 topics for the 16-way department cross-post (MAX_TOPICS_PER_PUSH regression guard)", async () => {
     withSuccessfulFetch();
     const deptSources = [
       "art-undergrad",
@@ -577,7 +577,7 @@ describe("ADR 0005 D1: NoticesDispatchService.sweepPending — cross-post groupi
     }
   });
 
-  it("ADR 0005 D2: keeps sweepBatchCap a DOCUMENT cap, not a group cap", async () => {
+  it("keeps sweepBatchCap a DOCUMENT cap, not a group cap", async () => {
     withSuccessfulFetch();
     claimQueue([
       sibling("skku-notice02"),

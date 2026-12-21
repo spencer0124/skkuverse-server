@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import axios from "axios";
 import type { LatLng } from "../../../shared/lat-lng.types";
+import { MAX_NAVER_WAYPOINTS } from "../../bus.constants";
 import { BusEtaClient } from "../bus-eta.client";
 import { toNaverOffsets, toNaverRouteTimes } from "./bus-eta-travel.rules";
 import type { NaverCredentials, NaverDirectionsResponse, RoutePoint, RouteTimes } from "./bus-eta-travel.types";
@@ -8,7 +9,6 @@ import type { NaverCredentials, NaverDirectionsResponse, RoutePoint, RouteTimes 
 const ENDPOINT = "https://maps.apigw.ntruss.com/map-direction/v1/driving";
 const TIMEOUT_MS = 5_000;
 const RETRY_DELAY_MS = 3_000;
-const MAX_WAYPOINTS = 5;
 
 @Injectable()
 export class BusEtaTravelClient extends BusEtaClient {
@@ -17,7 +17,7 @@ export class BusEtaTravelClient extends BusEtaClient {
   }
 
   async fetchRouteTimes(points: readonly RoutePoint[], credentials: NaverCredentials, opts: { retryDelayMs?: number } = {}): Promise<RouteTimes> {
-    if (points.length - 2 > MAX_WAYPOINTS) throw new Error(`a route takes at most ${MAX_WAYPOINTS} points between its ends, got ${points.length - 2}`);
+    if (points.length - 2 > MAX_NAVER_WAYPOINTS) throw new Error(`a route takes at most ${MAX_NAVER_WAYPOINTS} points between its ends, got ${points.length - 2}`);
     const res = await this.fetchDirections(points.map((point) => point.at), credentials, opts);
     return toNaverRouteTimes(res, points);
   }

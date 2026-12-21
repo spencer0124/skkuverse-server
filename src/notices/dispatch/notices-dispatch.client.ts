@@ -3,8 +3,7 @@ import { postToFcmFunction, type FcmResponse } from "../../infra/fcm";
 import type { NoticePushPayload } from "../../infra/fcm.wire";
 import { noticesConfig } from "../notices.config";
 import type { NoticeDoc } from "../notices.document";
-import { toFixedCategoryId } from "../notices.topics";
-import { toPushText } from "./notices-dispatch.rules";
+import { toFixedCategoryId, toPushText } from "./notices-dispatch.rules";
 
 @Injectable()
 export class NoticesDispatchClient {
@@ -14,7 +13,7 @@ export class NoticesDispatchClient {
 
   private toPushPayload(notice: NoticeDoc, topics: string[], excludeTopics: readonly string[]): NoticePushPayload {
     const { title, body } = toPushText(notice, noticesConfig);
-    const category = notice.category || toFixedCategoryId(topics);
+    const category = notice.category || toFixedCategoryId(topics, noticesConfig.categories);
     return {
       type: "notice",
       noticeId: String(notice._id),

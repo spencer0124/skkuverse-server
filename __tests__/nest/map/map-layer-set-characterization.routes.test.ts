@@ -7,10 +7,12 @@ import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, star
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import captured from "./fixtures/map-production.capture.json";
 import festival from "./fixtures/map-festival.expected.json";
+import { srcLoader } from "../../helpers/src-loader";
 
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
-const { enableActivation, ensureActivation, upsertPlaces } = require("../../../scripts/lib/eventmap-db");
+const { enableActivation, ensureActivation } = require("../../../scripts/lib/eventmap-db");
+const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type Config = typeof import("../../../src/infra/config");
@@ -74,9 +76,9 @@ beforeAll(async () => {
   const { fixtureRegistry } = require("../../helpers/miniapps/registry-fixture") as RegistryFixture;
   await store.create(content, "miniapps", fixtureRegistry(), { by: "characterization@example.com", now: IMPORTED_AT });
   const placesFile = fs.readFileSync(path.join(__dirname, "../../../scripts/data/eskara-2026-places.json"), "utf8");
-  const { docs, errors } = await parseSheet(placesFile, { layerSetId: "eskara-2026", contentDb: content });
+  const { docs, errors } = await parseSheet(placesFile, { layerSetId: "eskara-2026", contentDb: content, load: srcLoader });
   expect(errors).toEqual([]);
-  await upsertPlaces(eventmap.collection("places"), docs, IMPORTED_AT);
+  await upsertChangedDocs(eventmap.collection("places"), docs, IMPORTED_AT);
   await ensureActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT);
   await enableActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT, ESKARA_WINDOW.from, ESKARA_WINDOW.until);
   await enableActivation(eventmap.collection("activations"), "spring-2027", IMPORTED_AT, SPRING_WINDOW.from, SPRING_WINDOW.until);
@@ -119,7 +121,7 @@ function expectAnswer(res: request.Response, expected: Expected, cacheControl: s
   expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
 }
 
-describe("ADR 0011 D6: the map routes at the production capture, no activation live", () => {
+describe("the map routes at the production capture, no activation live", () => {
   it.each(LANGS)("answer /map/config in %s with the base map production served, uncached", async (lang) => {
     const res = await request(serverAt("capturedAt")).get("/map/config").set("Accept-Language", lang);
 
@@ -139,7 +141,7 @@ describe("ADR 0011 D6: the map routes at the production capture, no activation l
   });
 });
 
-describe("ADR 0011 D6: the map routes inside the eskara-2026 window", () => {
+describe("the map routes inside the eskara-2026 window", () => {
   it.each(LANGS)("answer /map/config in %s with the festival's layers and chips after the base map's", async (lang) => {
     const res = await request(serverAt("festivalNight")).get("/map/config").set("Accept-Language", lang);
 
@@ -161,7 +163,7 @@ describe("ADR 0011 D6: the map routes inside the eskara-2026 window", () => {
   });
 });
 
-describe("ADR 0011 D6: the map routes with a live activation naming a layer set the server does not have", () => {
+describe("the map routes with a live activation naming a layer set the server does not have", () => {
   it.each(LANGS)("answer /map/config in %s with the base map, as at the capture", async (lang) => {
     const res = await request(serverAt("unknownSetLive")).get("/map/config").set("Accept-Language", lang);
 

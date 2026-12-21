@@ -33,7 +33,7 @@ describe("toStationsVersion", () => {
   });
 });
 
-describe("ADR 0014 D4: toObservedStations", () => {
+describe("toObservedStations", () => {
   it("orders the arrival rows by ord, numerically", () => {
     const row = (stationId: string, sequence: string) => ({ stationId, sequence, stationName: `n${stationId}`, stationNumber: `a${stationId}` });
 
@@ -75,7 +75,7 @@ describe("toAgreedTurnaroundTopisId", () => {
   });
 });
 
-describe("ADR 0012 D3: toBootstrapDecision", () => {
+describe("toBootstrapDecision", () => {
   const pendingOf = (stationsVersion: string, count: number): PendingObservation => ({ stationsVersion, count });
   const version = toStationsVersion(TEN, "5");
 
@@ -130,7 +130,7 @@ describe("toChangedShare", () => {
   });
 });
 
-describe("ADR 0014 D4: toStationDiff", () => {
+describe("toStationDiff", () => {
   it("names the stops added, removed, moved and renamed, with their ords", () => {
     const stored = stops("A", "B", "C", "D");
     const observed = [stop("A"), stop("C"), stop("B", "B renamed"), stop("E")];
@@ -160,7 +160,7 @@ describe("ADR 0014 D4: toStationDiff", () => {
   });
 });
 
-describe("ADR 0014 D4: toSyncDecision", () => {
+describe("toSyncDecision", () => {
   const pendingOf = (stationsVersion: string, count: number): PendingObservation => ({ stationsVersion, count });
 
   it("clears the count when the observation equals the stored list", () => {

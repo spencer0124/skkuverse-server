@@ -95,7 +95,7 @@ function byDate(res: request.Response): Record<string, Day> {
   return Object.fromEntries((res.body.data.days as Day[]).map((d) => [d.date, d]));
 }
 
-describe("ADR 0013 D1, ADR 0015 D9: GET /bus/schedule/data/:serviceId/week over seeded patterns and overrides", () => {
+describe("GET /bus/schedule/data/:serviceId/week over seeded patterns and overrides", () => {
   it("resolves a week from Monday to Sunday: overrides on both edge days, patterns between, other services ignored", async () => {
     await schedules.insertMany([
       { serviceId: "campus-inja", patternId: "weekday", days: [1, 2, 3, 4], effectiveFrom: "2026-08-31", entries: entries("07:00", "10:00") },

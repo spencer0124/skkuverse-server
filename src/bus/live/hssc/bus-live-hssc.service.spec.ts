@@ -24,7 +24,7 @@ function service(busCache: FakeBusCacheRepository): BusLiveHsscService {
 
 describe("BusLiveHsscService.findLiveGroup", () => {
   it("estimates each cached bus at every stop of the line, leaving out the rotary passes", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "0", inout: "ENTERED", sequence: "7", get_date: "2026-10-20 오전 9:58:20", eventDate: "2026-10-20 09:58:20" })]);
 
     const group = await service(busCache).findLiveGroup();
@@ -41,17 +41,30 @@ describe("BusLiveHsscService.findLiveGroup", () => {
   });
 
   it("serves no data and no station when no bus is cached", async () => {
-    expect(await service(new FakeBusCacheRepository()).findLiveGroup()).toMatchObject({ operation: "noData", stations: [], vehicles: [], updatedAt: null });
+    expect(await service(new FakeBusCacheRepository(clock)).findLiveGroup()).toMatchObject({ operation: "noData", stations: [], vehicles: [], updatedAt: null });
+  });
+
+  it.each([
+    ["60 s", 60_000, "atStop"],
+    ["60.001 s", 60_001, null],
+  ])("reads a key written %s before now as the cache does", async (_age, ageMs, status) => {
+    const busCache = new FakeBusCacheRepository(clock);
+    busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "0", inout: "ENTERED", sequence: "7", get_date: "2026-10-20 오전 9:58:20", eventDate: "2026-10-20 09:58:20" })]);
+    busCache.updatedAtByKey.set("hssc", new Date(NOW.getTime() - ageMs));
+
+    const group = await service(busCache).findLiveGroup();
+
+    expect(group.vehicles.map((vehicle) => vehicle.position?.status ?? null)).toEqual(status === null ? [] : [status]);
   });
 });
 
-describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at a stop, which reads arriving until it leaves and then the next bus takes the stop", () => {
+describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop, which reads arriving until it leaves and then the next bus takes the stop", () => {
   const comingUp = hsscBusDoc({ line_no: "32150", seq: "9", inout: "LEFT", sequence: "5", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" });
   const atHyehwa = (inout: string, getDate: string) => hsscBusDoc({ line_no: "32149", seq: "0", inout, sequence: "7", get_date: `2026-10-20 오전 ${getDate}`, eventDate: "2026-10-20 09:58:20" });
   const liveArrivals = (group: Awaited<ReturnType<BusLiveHsscService["findLiveGroup"]>>) => group.stations.flatMap(({ arrivals }) => arrivals);
 
   it("serves it first at its stop as arriving, 0 stops away, with no departure instant, the bus behind it next", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [comingUp, atHyehwa("ENTERED", "9:58:20")]);
 
     const group = await service(busCache).findLiveGroup();
@@ -64,7 +77,7 @@ describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at 
   });
 
   it("hands its stop to the next bus once it left, itself a lap away behind the layover", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [comingUp, atHyehwa("LEFT", "9:59:40")]);
 
     const group = await service(busCache).findLiveGroup();
@@ -76,7 +89,7 @@ describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at 
   });
 
   it("keeps a bus laying over at 농구장 waiting to depart there, never arriving", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32151", seq: "5", inout: "ENTERED", sequence: "1", get_date: "2026-10-20 오전 9:57:00", eventDate: "2026-10-20 09:57:00" })]);
 
     const group = await service(busCache).findLiveGroup();
@@ -85,9 +98,9 @@ describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at 
   });
 });
 
-describe("ADR 0018 D6, ADR 0018 D7: BusLiveHsscService.findLiveGroup with a bus overdue past the bound", () => {
+describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", () => {
   it("serves a bus that left 농구장 10 min ago as still laying over: waiting to depart everywhere, no trajectory", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", get_date: "2026-10-20 오전 9:50:00", eventDate: "2026-10-20 09:47:00" })]);
 
     const group = await service(busCache).findLiveGroup();
@@ -100,7 +113,7 @@ describe("ADR 0018 D6, ADR 0018 D7: BusLiveHsscService.findLiveGroup with a bus 
   });
 
   it("serves a bus stalled mid-route as unknown at every station, kept where it was last seen with no trajectory", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32149", seq: "8", inout: "LEFT", get_date: "2026-10-20 오전 9:55:00", eventDate: "2026-10-20 09:54:30" })]);
 
     const group = await service(busCache).findLiveGroup();
@@ -112,7 +125,7 @@ describe("ADR 0018 D6, ADR 0018 D7: BusLiveHsscService.findLiveGroup with a bus 
   });
 });
 
-describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장, whose LEFT fires off the geofence of a parked bus, so only the next stop's event confirms the departure", () => {
+describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장, whose LEFT fires off the geofence of a parked bus, so only the next stop's event confirms the departure", () => {
   const leftTurnaround = (getDate: string, firstSeenAt: string) =>
     hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", sequence: "1", get_date: `2026-10-20 오전 ${getDate}`, eventDate: `2026-10-20 ${firstSeenAt}` });
 
@@ -122,7 +135,7 @@ describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bu
     ["12 min ago, parked past the stop, 14 min into its layover", leftTurnaround("9:48:00", "09:46:00")],
     ["30 s ago with no ENTERED before it", leftTurnaround("9:59:30", "09:59:30")],
   ])("keeps it at 농구장 waiting to depart, first there, with no trajectory, when it left %s", async (_case, bus) => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [bus]);
 
     const group = await service(busCache).findLiveGroup();
@@ -136,7 +149,7 @@ describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bu
   });
 
   it("moves it once its next stop reports, with ETAs from that event", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "6", inout: "LEFT", sequence: "2", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:40" })]);
 
     const group = await service(busCache).findLiveGroup();
@@ -146,11 +159,11 @@ describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bu
   });
 });
 
-describe("ADR 0018 D8: BusLiveHsscService.findLiveGroup with a held anchor row, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
+describe("BusLiveHsscService.findLiveGroup with a held anchor row, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
   const confused = { line_no: "32149", seq: "10", inout: "LEFT_LAST", sequence: "6", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" };
 
   it("serves the bus at the held row's station, never two stations back", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     const anchorRow = { seq: "1", inout: "LEFT", get_date: "2026-10-20 오전 9:59:40", stationName: "혜화동로터리 [미정차]", eventDate: "2026-10-20 09:59:30" };
     busCache.values.set("hssc", [hsscBusDoc({ ...confused, anchorRow })]);
 
@@ -161,7 +174,7 @@ describe("ADR 0018 D8: BusLiveHsscService.findLiveGroup with a held anchor row, 
   });
 
   it("reads a cache entry an older poller wrote, with no anchor row, as the feed's row", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("hssc", [hsscBusDoc(confused)]);
 
     const group = await service(busCache).findLiveGroup();

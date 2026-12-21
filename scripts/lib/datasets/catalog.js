@@ -1,4 +1,5 @@
 const { buildDocuments, parseTimetableFile, splitExpired, stopTimesMismatches } = require("../campus-schedule-file");
+const { checkCatalogShape } = require("./catalog-shape");
 
 const SHOWN_TRAIN_NUMBERS = 8;
 const SHOWN_STOP_TIME_MISMATCHES = 3;
@@ -185,7 +186,7 @@ function loadCatalog(load) {
     };
   };
 
-  return {
+  return checkCatalogShape({
     collections: {
       buildings: {
         database: "MONGO_BUILDING_DB_NAME",
@@ -199,7 +200,7 @@ function loadCatalog(load) {
         projection: { _id: 0, serviceId: 1, patternId: 1, effectiveUntil: 1, "entries.time": 1, "entries.routeType": 1, "entries.stopTimes": 1 },
         keyOf: (doc) => `${doc.serviceId}/${doc.patternId}`,
         fromFile: (raw) => buildDocuments(parseTimetableFile(raw)),
-        splitExpired,
+        splitExpired: (docs, now) => splitExpired(docs, now, load),
         applyCommand: (file, prod, { create = false } = {}) =>
           `npm run schedule -- --file ${shellWord(file)}${create ? " --create" : ""}${prod ? " --prod" : ""}`,
       },
@@ -352,7 +353,7 @@ function loadCatalog(load) {
         referencesOf: (data) => journeyRoutesReferences(data).filter((ref) => toPoleArsId(ref.id) === null && SLUG_LETTER_PATTERN.test(ref.id)),
       },
     },
-  };
+  });
 }
 
 module.exports = { loadCatalog };

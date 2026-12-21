@@ -21,7 +21,7 @@ const CATALOG: JourneyCatalog = {
 };
 const messages = (data: JourneyRoutesData, catalog = CATALOG) => toJourneyRoutesIssues(data, catalog).map((issue) => `${issue.path.join(".")}: ${issue.message}`);
 
-describe("ADR 0022 D4: toPlaceRef", () => {
+describe("toPlaceRef", () => {
   it.each([
     ["bus_stop:hssc-bus-lot", { kind: "bus_stop", id: "hssc-bus-lot" }],
     ["skku_building:1", { kind: "skku_building", id: "1" }],
@@ -34,7 +34,7 @@ describe("ADR 0022 D4: toPlaceRef", () => {
   });
 });
 
-describe("ADR 0022 D4, ADR 0022 D5: toLegEnds", () => {
+describe("toLegEnds", () => {
   it("is a walk's from and to, a transfer's station twice and a ride's board and alight", () => {
     const transfer = { kind: "transfer" as const, at: "subway_station:geumjeong", fromPlatformId: "A", toPlatformId: "B", minutes: 3, evidence: "x" };
 
@@ -47,7 +47,7 @@ describe("ADR 0022 D4, ADR 0022 D5: toLegEnds", () => {
   });
 });
 
-describe("ADR 0022 D4: toCitedPlaces", () => {
+describe("toCitedPlaces", () => {
   it("lists each route end, walk end and ride stop of revision 1 with its role and path", () => {
     const cited = toCitedPlaces(fixture()).filter(({ path }) => path[1] === 0);
 
@@ -64,7 +64,7 @@ describe("ADR 0022 D4: toCitedPlaces", () => {
   });
 });
 
-describe("ADR 0022 D4: journeyRoutesReferences", () => {
+describe("journeyRoutesReferences", () => {
   it("names each cited stop as a bus-stops identity, and no building", () => {
     const references = journeyRoutesReferences(fixture());
 
@@ -72,7 +72,7 @@ describe("ADR 0022 D4: journeyRoutesReferences", () => {
   });
 });
 
-describe("ADR 0022 D5: toJourneyRoutesIssues", () => {
+describe("toJourneyRoutesIssues", () => {
   it("finds nothing in revision 1", () => {
     expect(messages(fixture())).toEqual([]);
   });
@@ -134,7 +134,7 @@ describe("ADR 0022 D5: toJourneyRoutesIssues", () => {
   });
 });
 
-describe("ADR 0022 D4, ADR 0022 D5: toJourneyRoutesIssues over TOPIS rides", () => {
+describe("toJourneyRoutesIssues over TOPIS rides", () => {
   const data = (): JourneyRoutesData => {
     const { _about: note, ...rest } = structuredClone(revision3);
     void note;

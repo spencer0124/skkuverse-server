@@ -198,7 +198,7 @@ export function brandMinterViolations(
   });
 }
 
-describe("ADR 0010 D4: naming rules apply as specified", () => {
+describe("naming rules apply as specified", () => {
   it.each([
     "src/building/building.service.ts",
     "src/notices/notice-dispatch.repository.ts",
@@ -212,7 +212,6 @@ describe("ADR 0010 D4: naming rules apply as specified", () => {
     "src/infra/db.spec.ts",
     "src/infra/nest-logger.ts",
     "src/main.ts",
-    "src/notices/notices.topics.ts",
     "src/perimeter/perimeter.ports.ts",
   ])("accepts the suffix of %s", (file) => {
     expect(suffixViolation(file)).toBe(false);
@@ -459,7 +458,7 @@ describe("ADR 0010 D4: naming rules apply as specified", () => {
   });
 });
 
-describe("ADR 0010 D4: src/ file and class names", () => {
+describe("src/ file and class names", () => {
   const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
   it("use a role from the suffix vocabulary", () => {

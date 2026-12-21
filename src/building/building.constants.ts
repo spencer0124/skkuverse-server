@@ -10,4 +10,4 @@ export const BUILDING_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export const BUILDING_CACHE_CONTROL = `private, max-age=${BUILDING_CACHE_TTL_MS / 1000}`;
 
-export const SKKU_CAMPUS_CODE: Readonly<Record<Campus, string>> = { hssc: "1", nsc: "2" };
+export const BUILD_NO_PREFIX_BY_CAMPUS: Readonly<Record<Campus, string>> = { hssc: "1", nsc: "2" };

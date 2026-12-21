@@ -72,7 +72,7 @@ function testFilesInScopes(scopes: readonly string[]): string[] {
     .filter((f) => scopes.some((scope) => inScope(f, scope)));
 }
 
-describe("ADR 0011 D1, ADR 0011 D2: spec mock rule applies as specified", () => {
+describe("spec mock rule applies as specified", () => {
   it.each([
     ["the Mongo collections, relative", "src/x/y/x-y.service.spec.ts", 'jest.mock("../../infra/mongo", () => ({}));', ["jest.mock(src/infra/mongo)"]],
     ["the Mongo client, through doMock", "src/x/x.service.spec.ts", 'jest.doMock("../infra/db");', ["jest.mock(src/infra/db)"]],
@@ -116,7 +116,7 @@ describe("ADR 0011 D1, ADR 0011 D2: spec mock rule applies as specified", () => 
   });
 });
 
-describe("ADR 0011 D1, ADR 0011 D2: specs in the module scopes", () => {
+describe("specs in the module scopes", () => {
   it("double Mongo, axios and real repositories or clients only in repository and client specs", () => {
     const violations = testFilesInScopes(moduleScopes()).flatMap((f) => specMockViolations(f, readSource(f)));
 

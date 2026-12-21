@@ -30,7 +30,7 @@ afterEach(async () => {
   await app.close();
 });
 
-describe("ADR 0023 D7: GET /app/config rate limit", () => {
+describe("GET /app/config rate limit", () => {
   it("spends the general class once per request, and no other class", async () => {
     const statuses = [(await request(app.getHttpServer()).get("/app/config")).status, (await request(app.getHttpServer()).get("/app/config")).status];
 

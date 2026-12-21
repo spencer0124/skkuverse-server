@@ -39,7 +39,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: SubwayTopologyService.current", () => {
+describe("SubwayTopologyService.current", () => {
   it("answers the stored revision with the network joined to its directions and neighbors", async () => {
     const { repository, topology } = setup();
     repository.storeTopology(subwayTopologyFixture());
@@ -173,7 +173,7 @@ describe("ADR 0013 D6: SubwayTopologyService.current", () => {
   });
 });
 
-describe("ADR 0013 D6: SubwayTopologyService.findCurrent", () => {
+describe("SubwayTopologyService.findCurrent", () => {
   it("answers the revision current() answers", async () => {
     const { repository, topology } = setup();
     repository.storeTopology(subwayTopologyFixture());

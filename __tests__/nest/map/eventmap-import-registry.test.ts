@@ -2,10 +2,11 @@ import fs from "fs";
 import path from "path";
 import type { Db as MongoDb } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
+import { srcLoader } from "../../helpers/src-loader";
 
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
-const { resolveContentDbName } = require("../../../scripts/lib/eventmap-db");
+const { resolveDbName } = require("../../../scripts/lib/db-name");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -70,7 +71,7 @@ describe("parseSheet", () => {
   it("refuses a place naming an id the stored registry lacks, at its action", async () => {
     await store.create(content, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
 
-    const { docs, errors } = await parseSheet(sheetNaming("wave-run/x"), { layerSetId: LAYER_SET_ID, contentDb: content });
+    const { docs, errors } = await parseSheet(sheetNaming("wave-run/x"), { layerSetId: LAYER_SET_ID, contentDb: content, load: srcLoader });
 
     expect(docs).toEqual([]);
     expect(errors).toEqual(['places[0] ("bar-01").actions[0].actionValue names an unregistered mini app "wave-run"']);
@@ -79,7 +80,7 @@ describe("parseSheet", () => {
   it("accepts the same place once the stored registry holds the id", async () => {
     await store.create(content, "miniapps", registries.fixtureRegistryWithWaveRun(), { by: AUTHOR, now: NOW });
 
-    const { docs, errors } = await parseSheet(sheetNaming("wave-run/x"), { layerSetId: LAYER_SET_ID, contentDb: content });
+    const { docs, errors } = await parseSheet(sheetNaming("wave-run/x"), { layerSetId: LAYER_SET_ID, contentDb: content, load: srcLoader });
 
     expect(errors).toEqual([]);
     expect(docs.map((doc: { _id: string }) => doc._id)).toEqual(["eskara-2026-bar-01"]);
@@ -91,18 +92,18 @@ describe("parseSheet", () => {
     delete registry.details["eskara-2026"];
     await store.create(content, "miniapps", registry, { by: AUTHOR, now: NOW });
 
-    const { errors } = await parseSheet(fs.readFileSync(REAL_FILE, "utf8"), { layerSetId: LAYER_SET_ID, contentDb: content });
+    const { errors } = await parseSheet(fs.readFileSync(REAL_FILE, "utf8"), { layerSetId: LAYER_SET_ID, contentDb: content, load: srcLoader });
 
     expect(errors.length).toBeGreaterThan(0);
     for (const error of errors) expect(error).toMatch(/\.actionValue names an unregistered mini app "eskara-2026"$/);
   });
 
   it("refuses to parse when the target database holds no registry, naming the database", async () => {
-    await expect(parseSheet(sheetNaming("eskara-2026"), { layerSetId: LAYER_SET_ID, contentDb: content })).rejects.toThrow(content.databaseName);
+    await expect(parseSheet(sheetNaming("eskara-2026"), { layerSetId: LAYER_SET_ID, contentDb: content, load: srcLoader })).rejects.toThrow(content.databaseName);
   });
 });
 
-describe("resolveContentDbName", () => {
+describe("resolveDbName", () => {
   it.each([
     ["production", "skku_content"],
     ["test", "skku_content_test"],
@@ -113,7 +114,7 @@ describe("resolveContentDbName", () => {
       process.env.NODE_ENV = nodeEnv;
       process.env.MONGO_CONTENT_DB_NAME = "skku_content";
 
-      const dbName = resolveContentDbName();
+      const dbName = resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV);
 
       expect(dbName).toBe(expected);
     } finally {
@@ -127,7 +128,7 @@ describe("resolveContentDbName", () => {
     try {
       delete process.env.MONGO_CONTENT_DB_NAME;
 
-      expect(() => resolveContentDbName()).toThrow(/MONGO_CONTENT_DB_NAME/);
+      expect(() => resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV)).toThrow(/MONGO_CONTENT_DB_NAME/);
     } finally {
       restoreEnv("MONGO_CONTENT_DB_NAME", saved);
     }

@@ -23,7 +23,7 @@ function arrival(overrides: Partial<TrainArrival> = {}): TrainArrival {
 
 const documented = (train: TrainArrival, passedPlatformIds: readonly string[] = []): DocumentedArrival => ({ arrival: train, passedPlatformIds });
 
-describe("ADR 0022 D2: toArrivalsDoc", () => {
+describe("toArrivalsDoc", () => {
   it("keys the document by the station id and stamps it with the tick's time and service day", () => {
     const doc = toArrivalsDoc({ _id: "KR-1-P153", generatedAt: NOW, serviceDate: "2026-10-16" }, { up: [], down: [documented(arrival())] });
 

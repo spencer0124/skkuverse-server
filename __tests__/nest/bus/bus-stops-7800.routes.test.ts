@@ -7,6 +7,7 @@ import type { BusCacheDocument } from "../../../src/bus/cache/bus-cache.document
 import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry.document";
 import type { JongroRoutePathDocument } from "../../../src/bus/route-path/bus-route-path.document";
 import { Clock } from "../../../src/infra/clock";
+import { UPDATED_AT_OUTLIVING_TTL } from "../../helpers/bus/bus-cache-docs";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import proposal from "./fixtures/bus-stops-7800-proposal.json";
@@ -27,7 +28,6 @@ type Db = typeof import("../../../src/infra/db");
 
 const NOW = new Date("2026-10-24T08:51:10Z");
 const STORED_BY = { by: "proposal@example.com", now: NOW };
-const CACHE_UPDATED_AT = new Date(Date.now() + 365 * 24 * 60 * 60_000);
 const SRC = path.join(__dirname, "../../../src");
 const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
   buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8")))),
@@ -53,8 +53,8 @@ beforeAll(async () => {
   await busDb.collection<JongroRouteDocument>(config.mongo.collections.jongroRoutes).insertMany([...storedJongroRouteDocuments(), registryDoc7800()]);
   await busDb.collection<JongroRoutePathDocument>(config.mongo.collections.jongroRoutePaths).insertMany([...storedJongroRoutePathDocuments(), routePathDoc7800()]);
   const cacheDocs = [
-    { _id: "jongro_stations_7800", data: arrivalDocs7800(), _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_locations_7800", data: [], _updatedAt: CACHE_UPDATED_AT },
+    { _id: "jongro_stations_7800", data: arrivalDocs7800(), _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_locations_7800", data: [], _updatedAt: UPDATED_AT_OUTLIVING_TTL },
   ];
   await busDb.collection<BusCacheDocument>(config.mongo.collections.busCache).insertMany(cacheDocs as unknown as BusCacheDocument[]);
   const { busStopsFixture } = require("../../helpers/bus/bus-stops") as BusStopsHelpers;

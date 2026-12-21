@@ -3,7 +3,7 @@ import { perimeterModeErrors } from "./perimeter-mode.rules";
 const OVERLAY = { NODE_ENV: "production", PERIMETER_MODE: "overlay", HOST: "0.0.0.0" };
 const LOCAL_DEV = { NODE_ENV: "development", PERIMETER_MODE: "local-dev", HOST: "127.0.0.1" };
 
-describe("ADR 0023 D3: perimeterModeErrors", () => {
+describe("perimeterModeErrors", () => {
   it.each([
     ["overlay in production", OVERLAY],
     ["overlay on the poller, which listens nowhere", { NODE_ENV: "production", PERIMETER_MODE: "overlay", ROLE: "poller" }],

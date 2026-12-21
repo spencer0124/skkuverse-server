@@ -27,14 +27,14 @@ const run = (time: string) => ({
 
 const CLOCK = { now: () => kst("19:07") };
 
-function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBusLiveGroupService(), cache = new FakeBusCacheRepository() } = {}): JourneyDeparturesService {
+function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBusLiveGroupService(), cache = new FakeBusCacheRepository(CLOCK) } = {}): JourneyDeparturesService {
   const timetable = new BusDeparturesTimetableService(asReal<BusEtaSmartService>(smart), storedBusStopsService());
   const arrivals = asReal<SubwayArrivalsService>(new FakeSubwayArrivalsService());
   const subway = new SubwayTimetableDeparturesService(storedSubwayTimetableService(), arrivals, storedSubwayTopologyService(), storedStationCoordsService());
   return new JourneyDeparturesService(timetable, subway, topisDepartures({ live, cache, clock: CLOCK }));
 }
 
-describe("ADR 0022 D6: JourneyDeparturesService.listDepartures", () => {
+describe("JourneyDeparturesService.listDepartures", () => {
   it("answers a busTimetable line from the timetabled-shuttle door", async () => {
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("14:30"), run("18:00")] });
@@ -69,7 +69,7 @@ describe("ADR 0022 D6: JourneyDeparturesService.listDepartures", () => {
     };
     const stationsVersion = storedJongroRouteDocuments().find((doc) => doc._id === "jongro08")!.stationsVersion;
     live.groups.set("jongro08", { groupId: "jongro08", stationsVersion, updatedAt: null, operation: "running", vehicles: [], stations: [{ stationIndex: 3, stopId: "100900046", arsId: "01531", operation: "running", arrivals: [predicted] }] });
-    const cache = new FakeBusCacheRepository();
+    const cache = new FakeBusCacheRepository(CLOCK);
     cache.values.set("jongro_stations_08", [jongroArrivalDoc({ stationId: "100900046", sequence: "4", term: 9 })]);
     const query = { lineId: "jongro08", boardStopId: "100900046", alightStopId: "100900191", from: kst("19:07"), until: kst("22:07"), lang: "ko" as const };
 

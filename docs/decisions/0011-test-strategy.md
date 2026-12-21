@@ -54,7 +54,7 @@
   - 호출 assert는 호출이 곧 동작일 때만 (notice마다 FCM 1회)
   - response로 안 보이는 인자의 호출 assert는 허용
 - 결정: `route-overrides`, `spec-mocks`가 강제
-  - 예외는 이 결정을 인용한 `spec-mocks`·`production-callers` exemption
+  - 예외는 이유를 적은 `spec-mocks`·`production-callers` exemption
 - 기각: 모든 협력자를 stub하는 mockist 방식
   - 변경 감지기, service method 이름 변경에 route 테스트 재작성
 
@@ -154,7 +154,9 @@
 - typecheck, 수정 파일의 ESLint와 markdownlint, 관련 테스트
 - 테스트 파일이 바뀌면 아키텍처 suite, 입력이 바뀌면 파일을 읽는 suite 추가
 - `main`에 없는 커밋의 `Expected-Red`에 있고 이후 `Red-Fixed`에 없는 파일은 예상된 red
-- 차단 메시지: "Do not edit, skip or delete an existing test to get green. If a test looks wrong, stop and tell the user."
+- 차단 메시지, 두 문장
+  - "Do not edit, skip or delete an existing test to get green."
+  - "If a test looks wrong, stop and tell the user."
 
 </details>
 

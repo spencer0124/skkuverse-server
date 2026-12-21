@@ -101,7 +101,7 @@ flowchart LR
 - `npm run data` cannot refuse removing a layer set that an enabled activation names: the activations are in the eventmap database, outside the content database the tool reads.
 
 - Overlay `fields` and the `content` action type parse in the app and draw nothing.
-- The place schemas the server reads with (`overlayPlaceDoc`, `sheetPlaceDoc`) check what makes a place undrawable, not the importer's whole rule set; a hand edit the importer would refuse can still be served if it draws.
+- The place schemas the server reads with (`overlayPlaceDoc`, `sheetPlaceDoc`) check what makes a place undrawable and the type of each field the mapper serves, not the importer's whole rule set (blank text, repeated ids, option ids a layer set does not offer); a hand edit the importer would refuse can still be served if it draws and its types hold. A place with a mistyped field is left out of the read, never served in part.
 
 ## Related
 

@@ -48,7 +48,11 @@
                   "type": "string"
                 },
                 "source": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "service",
+                    "override"
+                  ]
                 },
                 "link": {
                   "type": "object",
@@ -150,5 +154,7 @@
     "requestedFrom",
     "from",
     "days"
-  ]
+  ],
+  "deprecated": true,
+  "description": "Deprecated: read GET /bus/schedule/data/:serviceId/smart (bus-schedule.smartSchedule)"
 }

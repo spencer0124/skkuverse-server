@@ -37,7 +37,7 @@ function companionWithEntry(): { repo: string; overlay: string; sha: string } {
   return { repo, overlay, sha: git("rev-parse", "--short", "HEAD") };
 }
 
-describe("ADR 0023 D4: npm run verify:serve", () => {
+describe("npm run verify:serve", () => {
   it("runs the script for both directions", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
 

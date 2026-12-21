@@ -1,7 +1,7 @@
 const ACTION_TYPES = ["content", "route", "webview", "external", "miniapp"];
 const STYLES = ["primary", "secondary"];
 
-const { asGeometry } = require("./geojson-geometry");
+const { asAuthoredGeometry } = require("./geojson-geometry");
 
 const RETIRED_PLACE_KEYS = {
   days: "a place is one document now — write one entry in `hours` per day",
@@ -114,7 +114,7 @@ function asFields(value, where, errors) {
   return out;
 }
 
-function asActions(value, where, errors, miniAppIds) {
+function asActions(value, where, errors, { miniAppIds, rules }) {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) {
     errors.push(`${where} must be an array of actions`);
@@ -144,7 +144,7 @@ function asActions(value, where, errors, miniAppIds) {
       return;
     }
     if (raw.actionType === "miniapp") {
-      const target = parseMiniAppTarget(raw.actionValue);
+      const target = rules.parseMiniAppTarget(raw.actionValue);
       if (!target) {
         errors.push(`${at}.actionValue must be a mini-app target: <miniAppId>[/path]`);
         return;
@@ -169,79 +169,25 @@ function asActions(value, where, errors, miniAppIds) {
   return out;
 }
 
-const PLACE_KINDS = ["pub", "booth", "promo", "foodTruck", "goods", "facility", "stage", "etc"];
-const BLOCK_TYPES = ["text", "list", "table", "image", "notice"];
-const DETAIL_ACTION_TYPES = ["instagram", "link"];
-const MEDIA_ORIGIN = "https://media.skkuverse.com";
-
-const WHITESPACE_RE = /\s/;
-const ABSOLUTE_HTTPS_RE = /^https:\/\/[^\s/\\\p{Cc}\p{Cf}][^\s\\\p{Cc}\p{Cf}]*$/u;
-const INSTAGRAM_HOSTS = ["instagram.com", "www.instagram.com"];
-const INSTAGRAM_RESERVED_PATHS = ["accounts", "direct", "explore", "p", "reel", "reels", "stories"];
-const INSTAGRAM_MEDIA_KINDS = ["p", "reel", "reels"];
-
-function isMediaUrl(value) {
-  if (typeof value !== "string" || value === "" || WHITESPACE_RE.test(value)) return false;
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    return false;
-  }
-  if (url.origin !== MEDIA_ORIGIN) return false;
-  if (url.username !== "" || url.password !== "") return false;
-  if (url.pathname === "/" || url.hash !== "") return false;
-  return true;
-}
-
-function isAbsoluteHttpsUrl(value) {
-  if (typeof value !== "string" || !ABSOLUTE_HTTPS_RE.test(value) || !URL.canParse(value)) return false;
-  const url = new URL(value);
-  return url.hostname !== "" && url.username === "" && url.password === "";
-}
-
-const ROOT_RELATIVE_PATH_RE = /^\/(?!\/)[^\s\\\p{Cc}\p{Cf}]*$/u;
-const MINIAPP_TARGET_RE = /^([a-z0-9-]+)(\/.*)?$/;
-
-function parseMiniAppTarget(value) {
-  if (typeof value !== "string" || value === "" || WHITESPACE_RE.test(value)) return null;
-  const match = MINIAPP_TARGET_RE.exec(value);
-  if (!match) return null;
-  const [, id, path] = match;
-  if (!id) return null;
-  if (path === undefined) return { id };
-  if (!ROOT_RELATIVE_PATH_RE.test(path)) return null;
-  return { id, path };
-}
-
-function instagramSegments(value) {
-  if (!isAbsoluteHttpsUrl(value)) return null;
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    return null;
-  }
-  if (!INSTAGRAM_HOSTS.includes(url.hostname.toLowerCase())) return null;
-  return url.pathname.split("/").filter(Boolean);
-}
-
-function isInstagramProfileUrl(value) {
-  const segments = instagramSegments(value);
-  return (
-    segments !== null &&
-    segments.length === 1 &&
-    !INSTAGRAM_RESERVED_PATHS.includes(segments[0].toLowerCase())
-  );
-}
-
-function isInstagramPostUrl(value) {
-  const segments = instagramSegments(value);
-  return (
-    segments !== null &&
-    segments.length === 2 &&
-    INSTAGRAM_MEDIA_KINDS.includes(segments[0].toLowerCase())
-  );
+function serverRules(load) {
+  const { MEDIA_ORIGIN } = load("infra/origins");
+  const { isMediaUrl } = load("infra/media-url");
+  const { PLACE_BLOCK_TYPES, PLACE_DETAIL_ACTION_TYPES } = load("map/event-details/map-event-details.constants");
+  const { isInstagramPostUrl, isInstagramProfileUrl } = load("map/event-details/map-event-details.rules");
+  const { PLACE_KINDS } = load("map/map.constants");
+  const { isAbsoluteHttpsUrl } = load("shared/link-target.util");
+  const { parseMiniAppTarget } = load("shared/miniapp-target.util");
+  return {
+    MEDIA_ORIGIN,
+    isMediaUrl,
+    PLACE_BLOCK_TYPES,
+    PLACE_DETAIL_ACTION_TYPES,
+    isInstagramPostUrl,
+    isInstagramProfileUrl,
+    PLACE_KINDS,
+    isAbsoluteHttpsUrl,
+    parseMiniAppTarget,
+  };
 }
 
 function isPlainObject(value) {
@@ -323,13 +269,13 @@ function asTableRow(raw, at, errors) {
   };
 }
 
-function asBlock(raw, at, seenIds, errors) {
+function asBlock(raw, at, seenIds, errors, rules) {
   if (!isPlainObject(raw)) {
     errors.push(`${at} must be an object`);
     return null;
   }
-  if (!BLOCK_TYPES.includes(raw.type)) {
-    errors.push(`${at}.type must be one of [${BLOCK_TYPES.join(", ")}]`);
+  if (!rules.PLACE_BLOCK_TYPES.includes(raw.type)) {
+    errors.push(`${at}.type must be one of [${rules.PLACE_BLOCK_TYPES.join(", ")}]`);
     return null;
   }
   rejectUnknownKeys(raw, BLOCK_KEYS[raw.type], at, errors);
@@ -355,9 +301,9 @@ function asBlock(raw, at, seenIds, errors) {
         ),
       };
     case "image":
-      if (!isMediaUrl(raw.url)) {
+      if (!rules.isMediaUrl(raw.url)) {
         errors.push(
-          `${at}.url must be an object on ${MEDIA_ORIGIN}/… — upload it to the media bucket first`,
+          `${at}.url must be an object on ${rules.MEDIA_ORIGIN}/… — upload it to the media bucket first`,
         );
       }
       return {
@@ -375,13 +321,13 @@ function asBlock(raw, at, seenIds, errors) {
   }
 }
 
-function asDetailAction(raw, at, seenIds, errors) {
+function asDetailAction(raw, at, seenIds, errors, rules) {
   if (!isPlainObject(raw)) {
     errors.push(`${at} must be an object`);
     return null;
   }
-  if (!DETAIL_ACTION_TYPES.includes(raw.type)) {
-    errors.push(`${at}.type must be one of [${DETAIL_ACTION_TYPES.join(", ")}]`);
+  if (!rules.PLACE_DETAIL_ACTION_TYPES.includes(raw.type)) {
+    errors.push(`${at}.type must be one of [${rules.PLACE_DETAIL_ACTION_TYPES.join(", ")}]`);
     return null;
   }
   const id = asUniqueId(raw.id, at, seenIds, errors);
@@ -389,24 +335,24 @@ function asDetailAction(raw, at, seenIds, errors) {
 
   if (raw.type === "instagram") {
     rejectUnknownKeys(raw, ["type", "id", "label", "profileUrl", "postUrl"], at, errors);
-    if (!isInstagramProfileUrl(raw.profileUrl)) {
+    if (!rules.isInstagramProfileUrl(raw.profileUrl)) {
       errors.push(`${at}.profileUrl must be https://www.instagram.com/<username>`);
     }
     const postUrl = raw.postUrl === undefined || raw.postUrl === null ? null : raw.postUrl;
-    if (postUrl !== null && !isInstagramPostUrl(postUrl)) {
+    if (postUrl !== null && !rules.isInstagramPostUrl(postUrl)) {
       errors.push(`${at}.postUrl must be https://www.instagram.com/p/<code> (or /reel/), or null`);
     }
     return { type: "instagram", id, label, profileUrl: raw.profileUrl, postUrl };
   }
 
   rejectUnknownKeys(raw, ["type", "id", "label", "url"], at, errors);
-  if (!isAbsoluteHttpsUrl(raw.url)) {
+  if (!rules.isAbsoluteHttpsUrl(raw.url)) {
     errors.push(`${at}.url must be an absolute https:// URL`);
   }
   return { type: "link", id, label, url: raw.url };
 }
 
-function asDetail(raw, where, errors) {
+function asDetail(raw, where, errors, rules) {
   if (!isPlainObject(raw)) {
     errors.push(`${where} must be an object`);
     return null;
@@ -418,8 +364,8 @@ function asDetail(raw, where, errors) {
     errors,
   );
 
-  if (!PLACE_KINDS.includes(raw.kind)) {
-    errors.push(`${where}.kind must be one of [${PLACE_KINDS.join(", ")}]`);
+  if (!rules.PLACE_KINDS.includes(raw.kind)) {
+    errors.push(`${where}.kind must be one of [${rules.PLACE_KINDS.join(", ")}]`);
   }
   let isUnion = false;
   if (raw.isUnion !== undefined) {
@@ -436,7 +382,7 @@ function asDetail(raw, where, errors) {
       errors.push(`${where}.actions must be an array`);
     } else {
       const seen = new Set();
-      actions = raw.actions.map((a, i) => asDetailAction(a, `${where}.actions[${i}]`, seen, errors));
+      actions = raw.actions.map((a, i) => asDetailAction(a, `${where}.actions[${i}]`, seen, errors, rules));
       if (actions.filter((a) => a && a.type === "instagram").length > 1) {
         errors.push(`${where}.actions has more than one instagram action — the sheet shows one`);
       }
@@ -449,7 +395,7 @@ function asDetail(raw, where, errors) {
       errors.push(`${where}.blocks must be an array`);
     } else {
       const seen = new Set();
-      blocks = raw.blocks.map((b, i) => asBlock(b, `${where}.blocks[${i}]`, seen, errors));
+      blocks = raw.blocks.map((b, i) => asBlock(b, `${where}.blocks[${i}]`, seen, errors, rules));
     }
   }
 
@@ -543,7 +489,7 @@ function asPlace(raw, i, ctx, errors) {
       `${where2} has both lat/lng and geometry — a place has one position`,
     );
   } else if (hasGeometry) {
-    location = asGeometry(raw.geometry, `${where2}.geometry`, own);
+    location = asAuthoredGeometry(raw.geometry, `${where2}.geometry`, own);
   } else {
     const lat = raw.lat;
     const lng = raw.lng;
@@ -569,11 +515,11 @@ function asPlace(raw, i, ctx, errors) {
       : asI18n(raw.subtitle, `${where2}.subtitle`, own);
   const hours = asHours(raw.hours, `${where2}.hours`, own);
   const fields = asFields(raw.fields, `${where2}.fields`, own);
-  const actions = asActions(raw.actions, `${where2}.actions`, own, ctx.miniAppIds);
+  const actions = asActions(raw.actions, `${where2}.actions`, own, ctx);
   const detail =
     raw.detail === undefined || raw.detail === null
       ? null
-      : asDetail(raw.detail, `${where2}.detail`, own);
+      : asDetail(raw.detail, `${where2}.detail`, own, ctx.rules);
   const facets = asFacets(raw.facets, `${where2}.facets`, own);
   const orderByOption = asOrderByOption(raw.orderByOption, `${where2}.orderByOption`, own);
 
@@ -599,7 +545,7 @@ function asPlace(raw, i, ctx, errors) {
   };
 }
 
-function parsePlacesFile(text, { layerSetId, miniAppIds }) {
+function parsePlacesFile(text, { layerSetId, miniAppIds, load }) {
   if (!Array.isArray(miniAppIds)) throw new Error("parsePlacesFile needs miniAppIds, the ids of the stored mini app registry");
   const errors = [];
   let root;
@@ -629,7 +575,7 @@ function parsePlacesFile(text, { layerSetId, miniAppIds }) {
     return { docs: [], errors };
   }
 
-  const ctx = { layerSetId, campus: root.campus, miniAppIds };
+  const ctx = { layerSetId, campus: root.campus, miniAppIds, rules: serverRules(load) };
   const docs = [];
   const seen = new Set();
   root.places.forEach((raw, i) => {
@@ -646,15 +592,4 @@ function parsePlacesFile(text, { layerSetId, miniAppIds }) {
   return { docs, errors };
 }
 
-module.exports = {
-  parsePlacesFile,
-  PLACE_KINDS,
-  BLOCK_TYPES,
-  DETAIL_ACTION_TYPES,
-  MEDIA_ORIGIN,
-  isMediaUrl,
-  isAbsoluteHttpsUrl,
-  isInstagramProfileUrl,
-  isInstagramPostUrl,
-  parseMiniAppTarget,
-};
+module.exports = { parsePlacesFile };

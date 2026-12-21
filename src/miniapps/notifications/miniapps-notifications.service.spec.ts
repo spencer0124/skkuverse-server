@@ -177,7 +177,7 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
   });
 });
 
-describe("ADR 0020 D5: MiniappsNotificationsService.send — an Idempotency-Key repeat answers the stored outcome", () => {
+describe("MiniappsNotificationsService.send — an Idempotency-Key repeat answers the stored outcome", () => {
   const abort = () => Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
 
   it("answers a repeat after a delivery with the first outcome, sending once", async () => {
@@ -247,7 +247,7 @@ describe("ADR 0020 D5: MiniappsNotificationsService.send — an Idempotency-Key 
     expect("notificationId" in a ? a.notificationId : "a").toBe("notificationId" in b ? b.notificationId : "b");
   });
 
-  it("ADR 0012 D3: answers a sequential repeat from the stored row while the unique index is not built yet", async () => {
+  it("answers a sequential repeat from the stored row while the unique index is not built yet", async () => {
     repository.keyIndexMissing = true;
     const first = await service.send(ESKARA, validDraft, "retry-8");
 
@@ -374,7 +374,7 @@ describe("send — the map target keys", () => {
   });
 });
 
-describe("ADR 0020 D1, ADR 0023 D1: send — PUSH_CONTENT_POLICY decides before anything is written", () => {
+describe("send — PUSH_CONTENT_POLICY decides before anything is written", () => {
   it("asks the policy with the sender in the path, the first-party game ids and the registry's target check", async () => {
     await service.send(ESKARA, { ...validDraft, actionType: "miniapp", actionValue: "hssc/notice" }, "send-111");
 
@@ -406,7 +406,7 @@ describe("ADR 0020 D1, ADR 0023 D1: send — PUSH_CONTENT_POLICY decides before 
   });
 });
 
-describe("ADR 0023 D1: send — MINIAPP_PUSH_QUOTA", () => {
+describe("send — MINIAPP_PUSH_QUOTA", () => {
   it("takes the sender's quota once per send that reaches delivery", async () => {
     await service.send(ESKARA, validDraft, "send-114");
     await service.send(HSSC, validDraft, "send-115");
@@ -670,7 +670,7 @@ describe("history — the operator's view, delivery included", () => {
   });
 });
 
-describe("ADR 0020 D6: MiniappsNotificationsService.send — a send signed by a key", () => {
+describe("MiniappsNotificationsService.send — a send signed by a key", () => {
   const SIGNED: PushSender = { ...ESKARA, keyId: "0123456789abcdef" };
 
 
@@ -803,7 +803,7 @@ describe("MiniappsNotificationsService.send — the record line of each call to 
   });
 });
 
-describe("ADR 0020 D6: MiniappsNotificationsService.refuseUnkeyedSignedSend", () => {
+describe("MiniappsNotificationsService.refuseUnkeyedSignedSend", () => {
   it("refuses a signed send without an Idempotency-Key with 400, logging the mini app and the key", () => {
     let refusal: unknown;
     try {

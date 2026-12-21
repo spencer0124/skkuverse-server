@@ -664,7 +664,7 @@ describe("toBusStopsIssues", () => {
     ]);
   });
 
-  it("ADR 0019 D5: One pole claimed twice: names both paths and 01618", () => {
+  it("One pole claimed twice: names both paths and 01618", () => {
     const data = withStop("hssc-bus-lot", { arsIds: ["01618"] });
     const owner = indexOfStop(data, "hssc-bus-lot");
     const other = indexOfStop(data, "hssc-student-center");
@@ -681,7 +681,7 @@ describe("toBusStopsIssues", () => {
     expect(toBusStopsIssues(data as BusStopsData, context)).toEqual([]);
   });
 
-  it("ADR 0019 D5: One TOPIS station claimed twice: names the second path and 200000162", () => {
+  it("One TOPIS station claimed twice: names the second path and 200000162", () => {
     const data = withStop("hssc-bus-lot", { topisIds: ["200000162"] });
     const owner = indexOfStop(data, "hssc-bus-lot");
     const other = indexOfStop(data, "hssc-student-center");
@@ -762,7 +762,7 @@ describe("toBusStopsIssues", () => {
   });
 });
 
-describe("ADR 0019 D5: storedLineAndAliasErrors", () => {
+describe("storedLineAndAliasErrors", () => {
   const fixture = (): Record<string, any> => busStopsFixture();
 
   it("finds none in revision 1, whose overlay and lane fit are not its checks", () => {
@@ -791,7 +791,7 @@ describe("ADR 0019 D5: storedLineAndAliasErrors", () => {
   });
 });
 
-describe("ADR 0022 D4: toBusStopsIssues stop area members", () => {
+describe("toBusStopsIssues stop area members", () => {
   type Coords = { lat: number; lng: number };
   const POLE_01592 = { lat: 37.5834729904, lng: 127.0017632862 };
   const METERS_PER_DEGREE_LAT = (2 * Math.PI * 6_371_000) / 360;

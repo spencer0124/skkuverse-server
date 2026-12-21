@@ -6,7 +6,9 @@ import config from "../../infra/config";
 import { createLogThrottle } from "../../shared/log-throttle.util";
 import logger from "../../infra/logger";
 import { ensureIndexesAtBoot, mongoCollection } from "../../infra/mongo";
+import { BUS_CACHE_KEY_TTL_SECONDS } from "./bus-cache.constants";
 import type { BusCacheDocument, BusCacheEntry, BusCacheKey, BusCacheValueByKey } from "./bus-cache.document";
+import { isKeyExpired } from "./bus-cache.rules";
 
 const MEMORY_TTL_MS = 5_000;
 const MISSING_LOG_INTERVAL_MS = 60_000;
@@ -48,12 +50,12 @@ export class BusCacheRepository implements OnModuleInit {
   }
 
   private async ensureIndexes(): Promise<void> {
-    await this.busCache().createIndex({ _updatedAt: 1 }, { expireAfterSeconds: 60, name: "ttl_updatedAt" });
+    await this.busCache().createIndex({ _updatedAt: 1 }, { expireAfterSeconds: BUS_CACHE_KEY_TTL_SECONDS, name: "ttl_updatedAt" });
   }
 
   private async loadValue(key: BusCacheKey): Promise<BusCacheEntry<BusCacheKey> | null> {
     const doc = await this.busCache().findOne({ _id: key });
-    if (doc) return { value: doc.data, updatedAt: doc._updatedAt };
+    if (doc && !isKeyExpired(doc._updatedAt, this.clock.now())) return { value: doc.data, updatedAt: doc._updatedAt };
     this.warnMissing(key);
     return null;
   }
@@ -61,7 +63,7 @@ export class BusCacheRepository implements OnModuleInit {
   private warnMissing(key: BusCacheKey): void {
     const ticket = this.missingThrottle.take(key);
     if (!ticket) return;
-    logger.warn({ event: "bus.cache.missing", key, suppressed: ticket.suppressed }, "bus_cache key missing: serving this process's own poller memory");
+    logger.warn({ event: "bus.cache.missing", key, suppressed: ticket.suppressed }, "bus_cache key missing or expired: the read returns null");
   }
 
   private busCache(): Collection<BusCacheDocument> {

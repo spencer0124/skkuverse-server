@@ -15,7 +15,7 @@ export function rawBodyHandlers(file: string, source: string): string[] {
 
 const pathOf = (route: string): string => route.slice(route.indexOf(" ") + 1);
 
-describe("ADR 0023 D6: raw body routes", () => {
+describe("raw body routes", () => {
   const routes = sourceFiles()
     .filter((file) => file.endsWith(".controller.ts"))
     .flatMap((file) => rawBodyHandlers(file, readSource(file)));

@@ -83,7 +83,7 @@ export function fakeShapeViolations(file: string, source: string, src: SrcTree):
   return [];
 }
 
-describe("ADR 0011 D3: fake shape rule applies as specified", () => {
+describe("fake shape rule applies as specified", () => {
   const FAKE = "__tests__/helpers/fakes/building/building.repository.fake.ts";
   const REAL = "src/building/building.repository.ts";
   const REAL_SOURCE = "export class BuildingRepository implements OnModuleInit {}";
@@ -178,7 +178,7 @@ describe("ADR 0011 D3: fake shape rule applies as specified", () => {
   });
 });
 
-describe("ADR 0011 D3: fake shape rule applies to perimeter port fakes", () => {
+describe("fake shape rule applies to perimeter port fakes", () => {
   const PORTS = "src/perimeter/perimeter.ports.ts";
   const PORTS_SOURCE = "export abstract class OriginTrust {}\nexport abstract class OutboundPolicy {}";
   const FAKE = "__tests__/helpers/fakes/perimeter/origin-trust.fake.ts";
@@ -196,7 +196,7 @@ describe("ADR 0011 D3: fake shape rule applies to perimeter port fakes", () => {
   });
 });
 
-describe("ADR 0011 D3: fake shape", () => {
+describe("fake shape", () => {
   it("names every fake after the one src/ class it implements through PublicOf", () => {
     const src: SrcTree = { files: sourceFiles(), read: readSource };
 

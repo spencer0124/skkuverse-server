@@ -8,7 +8,7 @@ function messagesOf(raw: unknown): string[] {
 
 const firstOption = (data: Record<string, any>) => data.routes[0].options[0];
 
-describe("ADR 0013 D5, ADR 0022 D4: journeyRoutesDataset", () => {
+describe("journeyRoutesDataset", () => {
   it("passes revision 1 as it is, in its order", () => {
     const parsed = journeyRoutesDataset.parse(journeyRoutesFixture());
 
@@ -56,7 +56,7 @@ describe("ADR 0013 D5, ADR 0022 D4: journeyRoutesDataset", () => {
   });
 });
 
-describe("ADR 0013 D5: journeyRoutesDataset rideMinutesBands", () => {
+describe("journeyRoutesDataset rideMinutesBands", () => {
   const BANDS = { weekday: [{ from: "05:00", minutes: 31 }, { from: "17:00", minutes: 48 }, { from: "20:30", minutes: 32 }], weekend: [{ from: "15:30", minutes: 39 }] };
   const withBands = (bands: unknown) => {
     const data = journeyRoutesFixture();
@@ -85,7 +85,7 @@ describe("ADR 0013 D5: journeyRoutesDataset rideMinutesBands", () => {
   });
 });
 
-describe("ADR 0013 D5: storedJourneyRoutes", () => {
+describe("storedJourneyRoutes", () => {
   it("needs the revision beside the data", () => {
     expect(storedJourneyRoutes.safeParse({ revision: 1, data: journeyRoutesFixture() }).success).toBe(true);
     expect(storedJourneyRoutes.safeParse({ data: journeyRoutesFixture() }).success).toBe(false);

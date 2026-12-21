@@ -1,5 +1,5 @@
 {
-  "_about": "skkumap_dev.buildings and skkumap_dev.spaces as the writer stores them, read with the MongoDB driver on 2026-10-24: buildings 2 (a building with a barrier-free detail and attachments) and 69 (a facility without a buildNo), whole; spaces 10115 and 10209A of buildNo 101, whole but their ObjectId _id. The server's building sync wrote them; skkuverse-crawler takes the same shape over (its docs/decisions/adr-014-campus-map-ownership.md). Extended-JSON dates are ISO strings: `updatedAt` is revived to a Date where the helper reads it, as the driver returns it. Description texts trimmed. No user data.",
+  "_about": "skkumap_dev.buildings and skkumap_dev.spaces as the writer stores them, read with the MongoDB driver on 2026-10-24: buildings 2 (a building with a barrier-free detail and attachments) and 69 (a facility without a buildNo), whole; spaces 10115 and 10209A of buildNo 101, whole but their ObjectId _id. The server's building sync wrote them; skkuverse-crawler takes the same shape over. Extended-JSON dates are ISO strings: `updatedAt` is revived to a Date where the helper reads it, as the driver returns it. Description texts trimmed. No user data.",
   "buildings": [
     {
       "_id": 2,

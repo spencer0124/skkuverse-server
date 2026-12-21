@@ -70,7 +70,7 @@ describe("CalendarRepository.listPublicHolidayYears", () => {
     expect(find).toHaveBeenCalledTimes(2);
   });
 
-  it("ADR 0012 D6: sees a holiday the poller stored ten minutes later", async () => {
+  it("sees a holiday the poller stored ten minutes later", async () => {
     await repository.listPublicHolidayYears();
     const announced = { ...YEAR_2026, holidays: [...YEAR_2026.holidays, { date: "2026-10-20", name: "임시공휴일" }] };
     toArray.mockResolvedValue([announced]);
@@ -112,7 +112,7 @@ describe("CalendarRepository.listPublicHolidayYears parses what the crawler wrot
   });
 });
 
-describe("ADR 0013 D6: CalendarRepository.findRestDays", () => {
+describe("CalendarRepository.findRestDays", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "skku-rest-days", revision: 2, data: REST_DAYS });
 

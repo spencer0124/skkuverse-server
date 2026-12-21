@@ -9,7 +9,7 @@ describe("toJongroBusPosition", () => {
   it.each([
     ["lowFloor", { busType: "lowFloor" }],
     ["general", { busType: "general" }],
-  ] as const)("ADR 0019 D13: keeps the sighting's bus type %s", (busType, expected) => {
+  ] as const)("keeps the sighting's bus type %s", (busType, expected) => {
     const sighting = jongroSighting({ busType });
 
     const position = toJongroBusPosition(sighting, { sequence: 6, stationName: "명륜새마을금고" }, { firstSeenAt: "2026-10-20T01:00:00.000Z", dwellSeconds: 0, isStationary: false });
@@ -17,7 +17,7 @@ describe("toJongroBusPosition", () => {
     expect(position).toMatchObject(expected);
   });
 
-  it("ADR 0019 D13: leaves the bus type out when the sighting has none", () => {
+  it("leaves the bus type out when the sighting has none", () => {
     const position = toJongroBusPosition(jongroSighting(), { sequence: 6, stationName: "명륜새마을금고" }, { firstSeenAt: "2026-10-20T01:00:00.000Z", dwellSeconds: 0, isStationary: false });
 
     expect(position).not.toHaveProperty("busType");

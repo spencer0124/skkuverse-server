@@ -1,3 +1,4 @@
+import type { Position } from "../../../shared/geojson.types";
 import type { LatLng } from "../../../shared/lat-lng.types";
 
 export interface NaverDirectionsGuide {
@@ -14,7 +15,7 @@ export interface NaverDirectionsResponse {
   route?: {
     traoptimal?: Array<{
       summary: { duration: number; distance: number; [k: string]: unknown };
-      path: Array<[number, number]>;
+      path: Position[];
       guide: NaverDirectionsGuide[];
       [k: string]: unknown;
     }>;

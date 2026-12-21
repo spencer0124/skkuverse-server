@@ -11,7 +11,7 @@ import {
   writeProduced,
 } from "../helpers/contracts/produced";
 
-describe("ADR 0010 D13: drift check applies as specified", () => {
+describe("drift check applies as specified", () => {
   let dir: string;
 
   beforeEach(() => {
@@ -93,7 +93,7 @@ describe("ADR 0010 D13: drift check applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: contracts/produced/", () => {
+describe("contracts/produced/", () => {
   it("matches what the .wire files export (CONTRACTS_WRITE=1 rewrites it)", () => {
     const expectedFiles = producedFiles(wireSchemas(wireModules()), sourceRoutes());
     if (process.env.CONTRACTS_WRITE === "1") {

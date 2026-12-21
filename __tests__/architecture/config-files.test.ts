@@ -51,7 +51,7 @@ export function unparsedConfigFiles(files: readonly string[], scopes: readonly s
     .sort();
 }
 
-describe("ADR 0010 D5: config file rule applies as specified", () => {
+describe("config file rule applies as specified", () => {
   const PARSES = [
     'import fs from "fs";',
     'import { parseConfigFile } from "../../infra/config-file";',
@@ -98,7 +98,7 @@ describe("ADR 0010 D5: config file rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D5: .config files in the module scopes", () => {
+describe(".config files in the module scopes", () => {
   it("read files only in a .config.ts, each parsed through parseConfigFile, or are exempt with a reason", () => {
     expectExempted(RULE, unparsedConfigFiles(filesUnder("src"), moduleScopes(), readSource));
   });

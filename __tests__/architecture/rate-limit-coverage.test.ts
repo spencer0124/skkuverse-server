@@ -92,7 +92,7 @@ export function uncovered(routes: readonly Route[], bindings: readonly LimiterBi
     .map((r) => `${r.method} ${r.path}`);
 }
 
-describe("ADR 0010 D7: limiter coverage rule applies as specified", () => {
+describe("limiter coverage rule applies as specified", () => {
   const CONTROLLER = `
 @Controller("notices")
 export class NoticesController {
@@ -192,7 +192,7 @@ export class OverviewModule {
   });
 });
 
-describe("ADR 0010 D7: rate limiting", () => {
+describe("rate limiting", () => {
   it("covers every route that is not exempt", () => {
     const files = sourceFiles();
     const routes = files.flatMap((f) => routesIn(f, readSource(f)));

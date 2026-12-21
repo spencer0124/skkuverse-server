@@ -13,6 +13,7 @@ export interface TestCall {
   focused: boolean;
   skipped: boolean;
   title: string | null;
+  titleSource: string | null;
   line: number;
   body: ts.ArrowFunction | ts.FunctionExpression | null;
 }
@@ -63,6 +64,7 @@ function toTestCall(call: ts.CallExpression, source: ts.SourceFile): TestCall | 
     focused: FOCUSED_ALIASES.has(name) || modifiers.includes("only"),
     skipped: SKIPPED_ALIASES.has(name) || modifiers.includes("skip") || modifiers.includes("todo"),
     title: titleArg && ts.isStringLiteralLike(titleArg) ? titleArg.text : null,
+    titleSource: titleArg ? titleArg.getText(source) : null,
     line: source.getLineAndCharacterOfPosition(call.getStart(source)).line + 1,
     body: isTest && isFunction(bodyArg) ? bodyArg : null,
   };

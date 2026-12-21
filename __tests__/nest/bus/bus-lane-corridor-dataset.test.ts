@@ -41,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D2, ADR 0013 D3, ADR 0013 D6: the bus-lane corridor stored by npm run data, read by BusEtaLaneRepository", () => {
+describe("the bus-lane corridor stored by npm run data, read by BusEtaLaneRepository", () => {
   it("reads back revision 1 equal to the fixture, every vertex and probe route in its order", async () => {
     await store.create(content, "bus-lane-corridor", corridorFixture(), { by: AUTHOR, now: NOW });
 

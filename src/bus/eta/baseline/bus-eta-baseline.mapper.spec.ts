@@ -11,7 +11,7 @@ const RUN: EtaRun = {
 const FETCHED = new Date("2026-10-12T00:20:00.000Z");
 const OFFSETS = [0, 4500, 4620];
 
-describe("ADR 0015 D6: baselineDoc", () => {
+describe("baselineDoc", () => {
   it("a prediction expires 24 hours after its fetch (TMAP terms)", () => {
     const doc = baselineDoc(RUN, [0, 3000, 3200], FETCHED);
 
@@ -37,7 +37,7 @@ describe("ADR 0015 D6: baselineDoc", () => {
   });
 });
 
-describe("ADR 0015 D8: baselineDocFromFixed", () => {
+describe("baselineDocFromFixed", () => {
   it("is the fixed value's offsets as a NAVER prediction of the run, naming the value, for 24 hours from the refresh", () => {
     const fixed = { _id: "campus-inja|regular|2026-10-05|10:00|live", serviceId: "campus-inja", routeType: "regular", date: "2026-10-05", time: "10:00", offsetsSec: [0, 4320] };
 

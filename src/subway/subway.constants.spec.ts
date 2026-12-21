@@ -3,7 +3,7 @@ import path from "path";
 import { SUBWAY_LINES, SUBWAY_STATIONS } from "./subway.constants";
 import { subwayNetwork } from "./subway.schema";
 
-describe("ADR 0013 D2: SUBWAY_STATIONS", () => {
+describe("SUBWAY_STATIONS", () => {
   it("lists the stations in served order with their platforms in order, 25 in all", () => {
     const stations = SUBWAY_STATIONS.map((station) => [station.id, station.platforms.map((platform) => platform.id)]);
 
@@ -81,7 +81,7 @@ describe("ADR 0013 D2: SUBWAY_STATIONS", () => {
     ]);
   });
 
-  it("ADR 0022 D7: files each station under the campus whose section of the transit tab lists it: 혜화 under hssc, 사당, 금정, 종로5가, 미금, 복정, 가락시장 and 송파 under none, the rest under nsc", () => {
+  it("files each station under the campus whose section of the transit tab lists it: 혜화 under hssc, 사당, 금정, 종로5가, 미금, 복정, 가락시장 and 송파 under none, the rest under nsc", () => {
     const campuses = SUBWAY_STATIONS.map((station) => [station.id, station.campus]);
 
     expect(campuses).toEqual([
@@ -104,7 +104,7 @@ describe("ADR 0013 D2: SUBWAY_STATIONS", () => {
   });
 });
 
-describe("ADR 0013 D2: SUBWAY_STATIONS Seoul station ids", () => {
+describe("SUBWAY_STATIONS Seoul station ids", () => {
   const FIXTURES = path.join(__dirname, "../../__tests__/nest/subway/fixtures");
   const fixture = (name: string): Record<string, unknown> => JSON.parse(fs.readFileSync(path.join(FIXTURES, name), "utf8")) as Record<string, unknown>;
   type CapturedRow = { subwayId: string; statnId: string; statnNm: string };
@@ -174,13 +174,13 @@ describe("ADR 0013 D2: SUBWAY_STATIONS Seoul station ids", () => {
   });
 });
 
-describe("ADR 0013 D2: SUBWAY_LINES", () => {
+describe("SUBWAY_LINES", () => {
   it("keeps the served line order", () => {
     expect(SUBWAY_LINES.map((line) => line.code)).toEqual(["1", "4", "2", "3", "8", "K1", "D1"]);
   });
 });
 
-describe("ADR 0013 D2: SUBWAY_LINES and SUBWAY_STATIONS", () => {
+describe("SUBWAY_LINES and SUBWAY_STATIONS", () => {
   it("pass subwayNetwork, the schema of the identities and their labels", () => {
     const result = subwayNetwork.safeParse({ lines: SUBWAY_LINES, stations: SUBWAY_STATIONS });
 

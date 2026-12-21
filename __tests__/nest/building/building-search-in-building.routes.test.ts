@@ -74,7 +74,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("ADR 0011 D6, ADR 0025 D3: GET /building/search without skkuId", () => {
+describe("GET /building/search without skkuId", () => {
   it("searches every building's rooms, so a code prefix reaches the second building's room too", async () => {
     const res = await searchFor("61101");
 
@@ -101,7 +101,7 @@ describe("ADR 0011 D6, ADR 0025 D3: GET /building/search without skkuId", () => 
   });
 });
 
-describe("ADR 0011 D6, ADR 0025 D3: GET /building/search with skkuId", () => {
+describe("GET /building/search with skkuId", () => {
   it("returns only that building's room for a room code, not the other building's 61101A", async () => {
     const res = await searchFor("61101", `&skkuId=${SUSEON}`);
 
@@ -111,7 +111,7 @@ describe("ADR 0011 D6, ADR 0025 D3: GET /building/search with skkuId", () => {
     expect(res.body.meta).toMatchObject({ buildingCount: 0, spaceCount: 1, facilityCount: 0 });
   });
 
-  it("ADR 0006 D1: ranks the building's rooms by the code tiers: an exact code first, then the prefix matches by code", async () => {
+  it("ranks the building's rooms by the code tiers: an exact code first, then the prefix matches by code", async () => {
     const exact = await searchFor("61102", `&skkuId=${SUSEON}`);
     const prefix = await searchFor("611", `&skkuId=${SUSEON}`);
 

@@ -179,7 +179,7 @@ const PLAIN = [
   "export type XList = z.input<typeof xList>;",
 ].join("\n");
 
-describe("ADR 0010 D13: wire schema rules apply as specified", () => {
+describe("wire schema rules apply as specified", () => {
   it.each([
     ["z.string().transform((s) => s.length)", ".transform"],
     ["z.number().refine((n) => n > 0)", ".refine"],
@@ -305,7 +305,7 @@ describe("ADR 0010 D13: wire schema rules apply as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: src/ wire files", () => {
+describe("src/ wire files", () => {
   const files = sourceFiles().filter((f) => f.endsWith(".wire.ts"));
   const load = (file: string): WireExports => require(path.join(ROOT, file)) as WireExports;
 

@@ -19,14 +19,7 @@ import {
 import type { RankedFacet, RankedSearchResult, RelevanceTier } from "./building-search.types";
 
 function pathMatches(path: string, regex: string): Document {
-  const field = `$${path}`;
-  return {
-    $regexMatch: {
-      input: { $cond: [{ $eq: [{ $type: field }, "string"] }, field, ""] },
-      regex,
-      options: "i",
-    },
-  };
+  return { $regexMatch: { input: `$${path}`, regex, options: "i" } };
 }
 
 function tiersToScoreExpr<TDoc>(
