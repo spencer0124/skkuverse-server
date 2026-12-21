@@ -78,6 +78,11 @@ describe("buildRecord", () => {
     expect(rec).toMatchObject({ bodyType: "text", body: "<html>" });
   });
 
+  it("keeps a JSON null body as JSON", () => {
+    const rec = buildRecord({ status: 200, headers: { "content-type": "application/json" }, text: "null" });
+    expect(rec).toMatchObject({ bodyType: "json", body: null });
+  });
+
   it("parses +json content-types", () => {
     const rec = buildRecord({ status: 400, headers: { "content-type": "application/problem+json" }, text: "{}" });
     expect(rec.bodyType).toBe("json");
@@ -121,13 +126,21 @@ describe("compareRecords", () => {
     expect(shape).toEqual([]);
   });
 
-  it("compares an array by the union of its items' shapes", () => {
-    expect(both({ l: [{ a: 1 }, { a: 2, b: "x" }] }, { l: [{ a: 3, b: "y" }] }).shape).toEqual([]);
-    expect(both({ l: [{ a: 1, b: "x" }] }, { l: [{ a: 2 }, { a: 3 }] }).shape).toEqual([
-      "body.l[].b: key removed (was string)",
-    ]);
-    expect(both({ l: [1, "a"] }, { l: ["b", 2, 3] }).shape).toEqual([]);
-    expect(both({ l: [1, "a"] }, { l: [2] }).shape).toEqual(["body.l[]: number|string -> number"]);
+  describe("compares an array by the union of its items' shapes", () => {
+    it("counts a key that only some items have as part of the array's shape", () => {
+      expect(both({ l: [{ a: 1 }, { a: 2, b: "x" }] }, { l: [{ a: 3, b: "y" }] }).shape).toEqual([]);
+    });
+
+    it("reports a key that no item has any more as a difference", () => {
+      expect(both({ l: [{ a: 1, b: "x" }] }, { l: [{ a: 2 }, { a: 3 }] }).shape).toEqual([
+        "body.l[].b: key removed (was string)",
+      ]);
+    });
+
+    it("compares mixed item kinds as a set", () => {
+      expect(both({ l: [1, "a"] }, { l: ["b", 2, 3] }).shape).toEqual([]);
+      expect(both({ l: [1, "a"] }, { l: [2] }).shape).toEqual(["body.l[]: number|string -> number"]);
+    });
   });
 
   it("reports an emptied list in shape mode", () => {

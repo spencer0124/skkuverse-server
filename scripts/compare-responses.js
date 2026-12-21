@@ -88,16 +88,19 @@ function isJsonContentType(contentType) {
   return contentType != null && /^application\/(?:[\w.-]+\+)?json\s*(?:;|$)/i.test(contentType);
 }
 
+function parseJson(text) {
+  try {
+    return { value: JSON.parse(text) };
+  } catch {
+    return null;
+  }
+}
+
 function buildRecord({ status, headers, text }) {
   const picked = pickHeaders(headers);
-  if (isJsonContentType(picked["content-type"])) {
-    try {
-      return { status, headers: picked, bodyType: "json", body: JSON.parse(text) };
-    } catch {
-      // Recorded as text below; a JSON route that stops returning JSON shows up as `bodyType`.
-    }
-  }
-  return { status, headers: picked, bodyType: "text", body: text };
+  const parsed = isJsonContentType(picked["content-type"]) ? parseJson(text) : null;
+  if (parsed === null) return { status, headers: picked, bodyType: "text", body: text };
+  return { status, headers: picked, bodyType: "json", body: parsed.value };
 }
 
 function kindOf(value) {
