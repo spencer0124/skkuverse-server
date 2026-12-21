@@ -102,21 +102,39 @@ function estimateDoc({ kind, serviceId, routeType, date, time, offsetsSec, fetch
   };
 }
 
-const ESTIMATES: ShuttleEtaDoc[] = [
-  estimateDoc({ kind: "live", frozen: true, serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 4200], fetchedAtKst: "2026-10-23T08:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3930], fetchedAtKst: "2026-10-23T08:22:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3900], fetchedAtKst: "2026-10-23T08:05:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 1500], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3720], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "hakbu", date: "2026-10-23", time: "10:10", offsetsSec: [0, 3650], fetchedAtKst: "2026-10-22T20:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "down", date: "2026-10-22", time: "23:30", offsetsSec: [0, 4920], fetchedAtKst: "2026-10-22T04:00:00" }),
-  estimateDoc({ kind: "live", frozen: true, serviceId: "commute-gangnam-yangjae", routeType: "up", date: "2026-10-23", time: "07:40", offsetsSec: [0, 120, 3900], fetchedAtKst: "2026-10-23T07:40:00" }),
-  estimateDoc({ kind: "live", serviceId: "commute-gwanggyo", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2400], fetchedAtKst: "2026-10-22T16:31:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "commute-jeongja", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2700], fetchedAtKst: "2026-10-22T04:00:00" }),
-  estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "up", date: "2026-10-23", time: "07:30", offsetsSec: [0, 3300], fetchedAtKst: "2026-10-22T04:00:00" }),
-];
+const ESTIMATES_BY_SCENARIO: Record<string, ShuttleEtaDoc[]> = {
+  "a fixed value, which wins over everything": [
+    estimateDoc({ kind: "live", frozen: true, serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 4200], fetchedAtKst: "2026-10-23T08:00:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "a fresh live value beside a prediction, 3,930 s rounding up to 66 minutes": [
+    estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3930], fetchedAtKst: "2026-10-23T08:22:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:20", offsetsSec: [0, 3600], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "a live value too old to serve at 08:30 but newer than the served prediction, which only the listing time reads": [
+    estimateDoc({ kind: "live", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3900], fetchedAtKst: "2026-10-23T08:05:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-inja", routeType: "hakbu", date: "2026-10-23", time: "08:00", offsetsSec: [0, 1500], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "a prediction alone, on campus-jain": [
+    estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "regular", date: "2026-10-23", time: "08:00", offsetsSec: [0, 3720], fetchedAtKst: "2026-10-22T20:00:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "campus-jain", routeType: "hakbu", date: "2026-10-23", time: "10:10", offsetsSec: [0, 3650], fetchedAtKst: "2026-10-22T20:00:00" }),
+  ],
+  "arriving past midnight: 23:30 plus 82 minutes is 00:52 on the next day": [
+    estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "down", date: "2026-10-22", time: "23:30", offsetsSec: [0, 4920], fetchedAtKst: "2026-10-22T04:00:00" }),
+  ],
+  "early at yangjae-exit2 (scheduled 07:45), so the bus waits there and every later stop moves by the wait": [
+    estimateDoc({ kind: "live", frozen: true, serviceId: "commute-gangnam-yangjae", routeType: "up", date: "2026-10-23", time: "07:40", offsetsSec: [0, 120, 3900], fetchedAtKst: "2026-10-23T07:40:00" }),
+  ],
+  "a live value alone": [
+    estimateDoc({ kind: "live", serviceId: "commute-gwanggyo", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2400], fetchedAtKst: "2026-10-22T16:31:00" }),
+  ],
+  "a prediction alone, on the commute": [
+    estimateDoc({ kind: "baseline", serviceId: "commute-jeongja", routeType: "down", date: "2026-10-22", time: "16:30", offsetsSec: [0, 2700], fetchedAtKst: "2026-10-22T04:00:00" }),
+    estimateDoc({ kind: "baseline", serviceId: "commute-jamsil", routeType: "up", date: "2026-10-23", time: "07:30", offsetsSec: [0, 3300], fetchedAtKst: "2026-10-22T04:00:00" }),
+  ],
+};
+
+const ESTIMATES: ShuttleEtaDoc[] = Object.values(ESTIMATES_BY_SCENARIO).flat();
 
 function hsscBus(lineNo: string, seq: number, inout: string, kstTime: string) {
   const [hour, minute, second] = kstTime.split(":").map(Number) as [number, number, number];
