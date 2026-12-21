@@ -20,7 +20,7 @@ export class MiniappsManifestClient {
   }
 
   private assertReadable(res: Response, origin: string): void {
-    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+    if (res.status >= 300 && res.status < 400) {
       throw new Error(`manifest redirected from ${origin}`);
     }
     if (!res.ok) throw new Error(`manifest ${res.status} from ${origin}`);
