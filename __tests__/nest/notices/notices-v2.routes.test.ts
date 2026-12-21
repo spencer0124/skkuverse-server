@@ -8,7 +8,6 @@ import { BuildingPlaceRepository } from "../../../src/building/place/building-pl
 import { Clock } from "../../../src/infra/clock";
 import { NoticesDetailModule } from "../../../src/notices/detail/notices-detail.module";
 import { NoticesDetailRepository } from "../../../src/notices/detail/notices-detail.repository";
-import { encodeCursor } from "../../../src/notices/list/notices-list.mapper";
 import { NoticesLinkPreviewsRepository } from "../../../src/notices/link-previews/notices-link-previews.repository";
 import { NoticesListModule } from "../../../src/notices/list/notices-list.module";
 import { NoticesListRepository } from "../../../src/notices/list/notices-list.repository";
@@ -147,7 +146,7 @@ describe("GET /v2/notices/source/:sourceId", () => {
 
   it("takes a cursor of the {d, c, i} shape, and searches the title", async () => {
     listRepository.docs = [notice(1, { title: "장학금 안내" }), notice(2), notice(3, { title: "장학 신청" })];
-    const cursor = encodeCursor({ d: "2026-11-13", c: "2026-11-01T03:00:00.000Z", i: idOf(3).toHexString() });
+    const cursor = Buffer.from(JSON.stringify({ d: "2026-11-13", c: "2026-11-01T03:00:00.000Z", i: idOf(3).toHexString() }), "utf8").toString("base64url");
 
     const res = await request(app.getHttpServer()).get(`/v2/notices/source/skku-notice02?cursor=${cursor}&q=${encodeURIComponent("장학")}`);
 

@@ -23,16 +23,13 @@ function parseCursorJson(str: unknown): unknown {
 
 const isMatch = (value: unknown, pattern: RegExp): value is string => typeof value === "string" && pattern.test(value);
 
-const isIsoTime = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
-
 export function decodeCursor(str: unknown): CursorPayload {
   const parsed = parseCursorJson(str);
   if (!parsed || typeof parsed !== "object") throw new NoticesCursorError("cursor is not an object");
-  const { d: day, c: crawledAt, i: id } = parsed as Partial<CursorPayload>;
+  const { d: day, i: id } = parsed as Partial<CursorPayload>;
   if (!isMatch(day, STORED_DATE_RE)) throw new NoticesCursorError("cursor.d must be YYYY-MM-DD or YYYY-MM-DD HH:mm");
-  if (crawledAt !== undefined && !isIsoTime(crawledAt)) throw new NoticesCursorError("cursor.c must be a parseable ISO datetime");
   if (!isMatch(id, OID_RE)) throw new NoticesCursorError("cursor.i must be a 24-hex ObjectId");
-  return crawledAt === undefined ? { d: day, i: id } : { d: day, c: crawledAt, i: id };
+  return { d: day, i: id };
 }
 
 export function toSearchQuery(raw: unknown): string | null {

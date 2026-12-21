@@ -1,6 +1,5 @@
 export interface CursorPayload {
   d: string;
-  c?: string;
   i: string;
 }
 

@@ -2,11 +2,10 @@ import { ObjectId } from "mongodb";
 import { toCursorFilter, toNoticeListFilter } from "./notices-list.query";
 
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
-const ISO = "2026-04-01T00:00:00.000Z";
 
 describe("ADR 0007 D1: toCursorFilter", () => {
   it("pages on (date, _id) only — never on crawledAt", () => {
-    const filter = toCursorFilter({ d: "2026-04-01", c: ISO, i: OID });
+    const filter = toCursorFilter({ d: "2026-04-01", i: OID });
 
     expect(filter).toEqual({
       $or: [
@@ -15,14 +14,6 @@ describe("ADR 0007 D1: toCursorFilter", () => {
       ],
     });
     expect(JSON.stringify(filter)).not.toContain("crawledAt");
-  });
-
-  it("ignores a legacy `c` rather than letting it narrow the page", () => {
-    const withC = toCursorFilter({ d: "2026-04-01", c: ISO, i: OID });
-
-    const withoutC = toCursorFilter({ d: "2026-04-01", i: OID });
-
-    expect(withC).toEqual(withoutC);
   });
 });
 

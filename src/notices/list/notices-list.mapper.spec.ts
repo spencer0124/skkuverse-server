@@ -5,17 +5,17 @@ import { encodeCursor, toListOrder, toNextPage } from "./notices-list.mapper";
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
 
-describe("ADR 0007 D1: encodeCursor", () => {
-  it("still emits c, so a cursor minted here survives a rollback", () => {
-    const encoded = encodeCursor({ d: "2026-04-01", c: ISO, i: OID });
+describe("ADR 0007 D3: encodeCursor", () => {
+  it("emits the date and the id and nothing else", () => {
+    const encoded = encodeCursor({ d: "2026-04-01", i: OID });
 
     const decoded = JSON.parse(Buffer.from(encoded, "base64url").toString());
 
-    expect(decoded).toEqual({ d: "2026-04-01", c: ISO, i: OID });
+    expect(decoded).toEqual({ d: "2026-04-01", i: OID });
   });
 
   it("round-trips through the cursor payload", () => {
-    const payload = { d: "2026-04-01", c: ISO, i: OID };
+    const payload = { d: "2026-04-01", i: OID };
 
     expect(readCursor(encodeCursor(payload))).toEqual(payload);
   });
@@ -28,7 +28,7 @@ describe("ADR 0007 D1: toNextPage", () => {
     const next = toNextPage(row);
 
     expect(next.hasMore).toBe(true);
-    expect(readCursor(next.nextCursor)).toEqual({ d: "2026-10-12", c: ISO, i: OID });
+    expect(readCursor(next.nextCursor)).toEqual({ d: "2026-10-12", i: OID });
   });
 
   it("has no cursor and no next page without such a row", () => {
