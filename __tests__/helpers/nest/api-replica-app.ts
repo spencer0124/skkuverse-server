@@ -37,7 +37,7 @@ export function buildApiReplicaApp(): Promise<NestExpressApplication> {
   return buildTestApp({
     imports: appModulesUnder("src/"),
     overrides: [
-      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository() },
+      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository(CLOCK) },
       { provide: BusRegistryRepository, useValue: storedBusRegistryRepository() },
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },

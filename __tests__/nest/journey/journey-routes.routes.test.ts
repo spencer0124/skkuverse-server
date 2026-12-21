@@ -114,6 +114,7 @@ function freshStores(): Stores {
 let app: NestExpressApplication | undefined;
 
 async function boot(stores: Stores, now = AT_14_10_KST): Promise<import("http").Server> {
+  const clock = { now: () => new Date(now) };
   const buildings = new FakeBuildingRepository();
   buildings.buildings = [gate(1, "hssc", 126.997131, 37.584865), gate(7, "nsc", 126.974074, 37.290649)];
   app = await buildTestApp({
@@ -127,7 +128,7 @@ async function boot(stores: Stores, now = AT_14_10_KST): Promise<import("http").
       ...[BusDeparturesTimetableModule, JourneyModule, JourneyDeparturesModule, JourneyPlacesModule, JourneyRoutesModule],
     ],
     overrides: [
-      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository() },
+      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository(clock) },
       { provide: BusRegistryRepository, useValue: storedBusRegistryRepository() },
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
@@ -143,7 +144,7 @@ async function boot(stores: Stores, now = AT_14_10_KST): Promise<import("http").
       { provide: BuildingRepository, useValue: buildings },
       { provide: SubwayStationCoordsRepository, useValue: storedStationCoordsRepository() },
       { provide: JourneyRepository, useValue: stores.journey },
-      { provide: Clock, useValue: { now: () => new Date(now) } },
+      { provide: Clock, useValue: clock },
     ],
     role: "api",
   });

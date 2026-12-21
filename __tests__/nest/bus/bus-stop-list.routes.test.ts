@@ -59,6 +59,7 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 import { takeBlockedConnections } from "../../helpers/network-guard";
 
 const NOW = new Date("2026-10-23T05:00:00.000Z");
+const CLOCK: Clock = { now: () => new Date(NOW) };
 
 interface Stores {
   registry: ReturnType<typeof storedBusRegistryRepository>;
@@ -82,7 +83,7 @@ async function boot(stores: Stores): Promise<import("http").Server> {
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: BusRoutePathClient, useValue: stores.routePathClient },
       { provide: BusStopsRepository, useValue: stores.stops },
-      { provide: Clock, useValue: { now: () => new Date(NOW) } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });
@@ -119,7 +120,7 @@ async function bootWithStopPage(stores: Stores): Promise<import("http").Server> 
       BusStopListModule,
     ],
     overrides: [
-      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository() },
+      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository(CLOCK) },
       { provide: BusRegistryRepository, useValue: stores.registry },
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
@@ -132,7 +133,7 @@ async function bootWithStopPage(stores: Stores): Promise<import("http").Server> 
       { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: new FakeBusEtaRepository() },
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
-      { provide: Clock, useValue: { now: () => new Date(NOW) } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });

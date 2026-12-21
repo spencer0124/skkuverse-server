@@ -45,7 +45,7 @@ function service(busCache: FakeBusCacheRepository, { stops = storedBusStopsServi
 
 describe("BusLiveJongroService.findLiveGroup", () => {
   it("serves a Jongno route's cached rows and positions as its live group", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6" })]);
     busCache.values.set("jongro_stations_07", [jongroArrivalDoc({ stationId: "100900220", sequence: "1", buses: [jongroArrivalBus({ staOrd: 1, sectOrd: 0 })] })]);
 
@@ -57,7 +57,7 @@ describe("BusLiveJongroService.findLiveGroup", () => {
   });
 
   it("names a pole a local stop aliases by that stop", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("jongro_stations_07", [jongroArrivalDoc({ stationId: "100900220", sequence: "1" })]);
     const data = busStopsFixture() as { stops: Array<{ id: string; arsIds?: string[] }> };
     data.stops[0]!.arsIds = ["01617"];
@@ -68,11 +68,11 @@ describe("BusLiveJongroService.findLiveGroup", () => {
   });
 
   it("answers null for a group that is no Jongno route", async () => {
-    expect(await service(new FakeBusCacheRepository()).findLiveGroup("hssc")).toBeNull();
+    expect(await service(new FakeBusCacheRepository(clock)).findLiveGroup("hssc")).toBeNull();
   });
 
   it("reads no seats for a Jongno route, serving each vehicle's as null", async () => {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(clock);
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6" })]);
     const seats = new FakeBusRealtimeGbisRepository();
     seats.seatsByRouteId.set("jongro07", { _id: "jongro07", seats: [{ vehicleId: "100000103", seatsLeft: 9 }], checkedAt: clock.now() });
@@ -94,7 +94,7 @@ describe("BusLiveJongroService.findLiveGroup seats on 7800", () => {
   ];
 
   async function live7800(checkedAt: Date) {
-    const busCache = new FakeBusCacheRepository();
+    const busCache = new FakeBusCacheRepository(at);
     busCache.writtenAt = NOW;
     const registry = storedBusRegistryRepository();
     registry.routes.set(ROUTE_7800.id, registryDoc7800());

@@ -1,0 +1,1 @@
+export const BUS_CACHE_KEY_TTL_SECONDS = 60;

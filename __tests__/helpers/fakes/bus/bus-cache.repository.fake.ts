@@ -1,12 +1,18 @@
 import type { BusCacheEntry, BusCacheKey, BusCacheValueByKey } from "../../../../src/bus/cache/bus-cache.document";
 import type { BusCacheRepository } from "../../../../src/bus/cache/bus-cache.repository";
+import { isKeyExpired } from "../../../../src/bus/cache/bus-cache.rules";
+import type { Clock } from "../../../../src/infra/clock";
 import type { PublicOf } from "../public-of";
 
 export class FakeBusCacheRepository implements PublicOf<BusCacheRepository> {
   values = new Map<BusCacheKey, BusCacheValueByKey[BusCacheKey]>();
   updatedAtByKey = new Map<BusCacheKey, Date>();
-  writtenAt = new Date("2026-10-20T01:00:00Z");
+  writtenAt: Date;
   failWith: Error | null = null;
+
+  constructor(private readonly clock?: Clock) {
+    this.writtenAt = clock?.now() ?? new Date("2026-10-20T01:00:00Z");
+  }
 
   async onModuleInit(): Promise<void> {}
 
@@ -23,7 +29,9 @@ export class FakeBusCacheRepository implements PublicOf<BusCacheRepository> {
   async findEntry<K extends BusCacheKey>(key: K): Promise<BusCacheEntry<K> | null> {
     this.fail();
     const value = this.values.get(key) as BusCacheValueByKey[K] | undefined;
-    return value === undefined ? null : { value, updatedAt: this.updatedAtByKey.get(key) ?? this.writtenAt };
+    if (value === undefined) return null;
+    const updatedAt = this.updatedAtByKey.get(key) ?? this.writtenAt;
+    return this.clock && isKeyExpired(updatedAt, this.clock.now()) ? null : { value, updatedAt };
   }
 
   private fail(): void {

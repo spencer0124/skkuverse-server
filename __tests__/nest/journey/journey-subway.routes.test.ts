@@ -85,6 +85,7 @@ const gate = (id: number, campus: "hssc" | "nsc", lng: number, lat: number) =>
 const apps: NestExpressApplication[] = [];
 
 async function boot(now: Date, subwayArrivals = new FakeSubwayRepository()): Promise<import("http").Server> {
+  const clock = { now: () => new Date(now) };
   const journey = new FakeJourneyRepository();
   journey.storeRoutes(revision2);
   const buildings = new FakeBuildingRepository();
@@ -100,7 +101,7 @@ async function boot(now: Date, subwayArrivals = new FakeSubwayRepository()): Pro
       ...[BusDeparturesTimetableModule, JourneyModule, JourneyDeparturesModule, JourneyPlacesModule, JourneyRoutesModule],
     ],
     overrides: [
-      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository() },
+      { provide: BusCacheRepository, useValue: new FakeBusCacheRepository(clock) },
       { provide: BusRegistryRepository, useValue: storedBusRegistryRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
       { provide: BusRoutePathClient, useValue: new FakeBusRoutePathClient() },
@@ -118,7 +119,7 @@ async function boot(now: Date, subwayArrivals = new FakeSubwayRepository()): Pro
       { provide: SubwayStationCoordsRepository, useValue: storedStationCoordsRepository() },
       { provide: SubwayTimetableRepository, useValue: storedSubwayTimetableRepository() },
       { provide: JourneyRepository, useValue: journey },
-      { provide: Clock, useValue: { now: () => new Date(now) } },
+      { provide: Clock, useValue: clock },
     ],
     role: "api",
   });

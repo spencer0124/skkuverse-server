@@ -21,7 +21,8 @@ import { storedRouteAttributesRepository } from "../../helpers/bus/route-attribu
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOW = new Date("2026-10-20T01:00:00Z");
-const busCache = new FakeBusCacheRepository();
+const CLOCK: Clock = { now: () => NOW };
+const busCache = new FakeBusCacheRepository(CLOCK);
 const registryRepository = storedBusRegistryRepository();
 
 let app: NestExpressApplication;
@@ -34,7 +35,7 @@ beforeAll(async () => {
       { provide: BusCacheRepository, useValue: busCache },
       { provide: BusRegistryRepository, useValue: registryRepository },
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
-      { provide: Clock, useValue: { now: () => NOW } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });

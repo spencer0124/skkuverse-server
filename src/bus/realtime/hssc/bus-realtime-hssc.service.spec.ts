@@ -42,7 +42,7 @@ let service: BusRealtimeHsscService;
 
 beforeEach(() => {
   client = new FakeBusRealtimeHsscClient();
-  busCache = new FakeBusCacheRepository();
+  busCache = new FakeBusCacheRepository(clock);
   feedLog = new FakeBusRealtimeHsscRepository();
   const cache = new BusCacheService(asReal<BusCacheRepository>(busCache));
   service = new BusRealtimeHsscService(asReal<BusRealtimeHsscClient>(client), cache, asReal<BusRealtimeHsscRepository>(feedLog), clock);

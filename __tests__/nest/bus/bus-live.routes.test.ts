@@ -34,7 +34,8 @@ import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.reposi
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 
 const NOW = new Date("2026-10-20T01:00:00Z");
-const busCache = new FakeBusCacheRepository();
+const CLOCK: Clock = { now: () => NOW };
+const busCache = new FakeBusCacheRepository(CLOCK);
 
 let app: NestExpressApplication;
 let httpServer: import("http").Server;
@@ -66,7 +67,7 @@ beforeAll(async () => {
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
-      { provide: Clock, useValue: { now: () => NOW } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });

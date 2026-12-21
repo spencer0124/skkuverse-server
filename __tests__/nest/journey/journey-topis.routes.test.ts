@@ -113,7 +113,8 @@ async function boot(now: Date, rows: Rows = {}, seats: Seats = [], jongro08Hours
   journey.storeRoutes(revision3);
   const buildings = new FakeBuildingRepository();
   buildings.buildings = [gate(1, "hssc", 126.997131, 37.584865), gate(7, "nsc", 126.974074, 37.290649)];
-  const busCache = new FakeBusCacheRepository();
+  const clock = { now: () => new Date(now) };
+  const busCache = new FakeBusCacheRepository(clock);
   busCache.writtenAt = now;
   busCache.values.set("jongro_stations_08", rows.jongro08 ?? serviceHoursDocs("jongro08", TUESDAY));
   busCache.values.set("jongro_locations_08", []);
@@ -161,7 +162,7 @@ async function boot(now: Date, rows: Rows = {}, seats: Seats = [], jongro08Hours
       { provide: SubwayStationCoordsRepository, useValue: storedStationCoordsRepository() },
       { provide: SubwayTimetableRepository, useValue: storedSubwayTimetableRepository() },
       { provide: JourneyRepository, useValue: journey },
-      { provide: Clock, useValue: { now: () => new Date(now) } },
+      { provide: Clock, useValue: clock },
     ],
     role: "api",
   });

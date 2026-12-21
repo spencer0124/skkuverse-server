@@ -236,9 +236,9 @@ async function tick7800(): Promise<Array<{ _id: string; data: unknown }>> {
   client.sightings = sightings7800();
   const registry = storedBusRegistryRepository();
   registry.routes.set(ROUTE_7800.id, registryDoc7800());
-  const written = new FakeBusCacheRepository();
-  const cache = new BusCacheService(asReal<BusCacheRepository>(written));
   const clock = { now: () => new Date(INSTANTS["saturday 17:51:10"]) };
+  const written = new FakeBusCacheRepository(clock);
+  const cache = new BusCacheService(asReal<BusCacheRepository>(written));
   await new BusRealtimeJongroService(asReal<BusRealtimeJongroClient>(client), cache, storedBusRegistryService(registry), clock).refresh(ROUTE_7800);
   return [...written.values].map(([key, data]) => ({ _id: key, data }));
 }

@@ -46,7 +46,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   now = NOW;
   client = new FakeBusRealtimeJongroClient();
-  busCache = new FakeBusCacheRepository();
+  busCache = new FakeBusCacheRepository(clock);
   registryRepository = storedBusRegistryRepository();
   const registry = new BusRegistryService(asReal<BusRegistryRepository>(registryRepository), clock);
   const cache = new BusCacheService(asReal<BusCacheRepository>(busCache));
@@ -157,6 +157,7 @@ describe("BusRealtimeJongroService.listPositions", () => {
     client.sightings = [jongroSighting({ stationId: "100900197", latitude: "37.587", longitude: "126.998", carNumber: "5537", sectOrd: 6 })];
     await service.refresh(route("07"));
     now = new Date(NOW.getTime() + 80_000);
+    busCache.writtenAt = now;
 
     await service.refresh(route("07"));
 

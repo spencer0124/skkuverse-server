@@ -45,7 +45,7 @@ let service: BusRealtimeGroupService;
 const versionOf = (routeId: string) => registryRepository.routes.get(routeId)!.stationsVersion;
 
 beforeEach(async () => {
-  busCache = new FakeBusCacheRepository();
+  busCache = new FakeBusCacheRepository(clock);
   registryRepository = storedBusRegistryRepository();
   const registry = new BusRegistryService(asReal<BusRegistryRepository>(registryRepository), clock);
   const cache = new BusCacheService(asReal<BusCacheRepository>(busCache));

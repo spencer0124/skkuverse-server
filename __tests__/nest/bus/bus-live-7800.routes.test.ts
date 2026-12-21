@@ -44,7 +44,8 @@ import { buildTestApp } from "../../helpers/nest/build-test-app";
 import gbisCapture from "./fixtures/gbis-location-7800.json";
 
 const NOW = new Date("2026-10-24T08:51:10Z");
-const busCache = new FakeBusCacheRepository();
+const CLOCK: Clock = { now: () => NOW };
+const busCache = new FakeBusCacheRepository(CLOCK);
 const client = new FakeBusRealtimeJongroClient();
 const gbisClient = new FakeBusRealtimeGbisClient();
 const seats = new FakeBusRealtimeGbisRepository();
@@ -87,7 +88,7 @@ beforeAll(async () => {
       { provide: BusRoutePathRepository, useValue: routePathRepository },
       { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
       { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
-      { provide: Clock, useValue: { now: () => NOW } },
+      { provide: Clock, useValue: CLOCK },
     ],
     role: "api",
   });
