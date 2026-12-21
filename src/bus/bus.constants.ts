@@ -30,6 +30,8 @@ export const TURNAROUND_SEQ = 5;
 
 export const ESTIMATES_MAX_AGE_S = 60;
 
+export const MAX_NAVER_WAYPOINTS = 5;
+
 const commuteService = (): ServiceConfigEntry => ({
   operation: "fixed-term",
   respectsKoreanHolidays: true,
