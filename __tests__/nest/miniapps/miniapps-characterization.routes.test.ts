@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { parseShellFields } from "@skkuverse/miniapp/protocol";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
@@ -11,7 +12,6 @@ const store = require("../../../scripts/lib/datasets/store");
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
-type MiniappsMapper = typeof import("../../../src/miniapps/miniapps.mapper");
 type RegistryFixture = typeof import("../../helpers/miniapps/registry-fixture");
 
 const CAPTURED_AT: Clock = { now: () => new Date("2026-10-19T19:09:46.000Z") };
@@ -70,7 +70,6 @@ const NOT_FOUND = {
 };
 
 function capturedManifestDocs(): Array<{ _id: string; shell: unknown; fetchedAt: Date }> {
-  const { parseShellFields } = require("../../../src/miniapps/miniapps.mapper") as MiniappsMapper;
   const capture = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/manifests.capture.json"), "utf8")) as Record<string, unknown>;
   delete capture._about;
   return Object.entries(capture).map(([origin, manifest]) => ({

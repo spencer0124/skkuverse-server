@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { parseShellFields } from "@skkuverse/miniapp/protocol";
 import { isRecord } from "../../shared/object.util";
-import { parseShellFields } from "../miniapps.mapper";
 import type { ShellConfig } from "../miniapps.wire";
 import { FETCH_TIMEOUT_MS, MANIFEST_PATH, MAX_MANIFEST_BYTES } from "./miniapps-manifest.constants";
 

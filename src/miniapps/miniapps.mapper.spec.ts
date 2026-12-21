@@ -1,6 +1,7 @@
+import { parseShellFields } from "@skkuverse/miniapp/protocol";
 import { fixtureRegistry } from "../../__tests__/helpers/miniapps/registry-fixture";
 import { WEB_ORIGIN } from "../infra/origins";
-import { parseShellFields, resolveLogo, toIndexEntry, toMiniAppRegistry } from "./miniapps.mapper";
+import { resolveLogo, toIndexEntry, toMiniAppRegistry } from "./miniapps.mapper";
 import { newSigningKey } from "../../__tests__/helpers/miniapps/signing-keys";
 import { checkedRegistry, type MiniAppIndexEntryRaw } from "./miniapps.schema";
 
@@ -42,7 +43,7 @@ describe("toIndexEntry", () => {
   });
 });
 
-describe("parseShellFields", () => {
+describe("the shell fields the SDK parser keeps", () => {
   it("returns {} for anything that is not a plain object", () => {
     for (const value of [null, undefined, "x", 1, true, [], ["bar", "top"]]) {
       expect(parseShellFields(value)).toEqual({});

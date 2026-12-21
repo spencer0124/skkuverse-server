@@ -1,5 +1,5 @@
+import { parseShellFields } from "@skkuverse/miniapp/protocol";
 import { isRecord } from "../../shared/object.util";
-import { parseShellFields } from "../miniapps.mapper";
 import type { MiniAppDetailRaw } from "../miniapps.schema";
 import type { MiniAppDetail, ShellConfig } from "../miniapps.wire";
 import { DEFAULT_SHELL } from "./miniapps-catalog.constants";
