@@ -1,12 +1,13 @@
 import moment from "moment-timezone";
+import type { ConspaceCd } from "../../building/building.types";
 import { MEAL_CODES, WEEKDAYS } from "./meals-menus.constants";
 import type { MealCode, MenuCell, MenuItem, Weekday } from "./meals-menus.document";
 
-export function toMenuId(cafeteriaId: string, date: string, meal: MealCode): string {
+export function toMenuId(cafeteriaId: ConspaceCd, date: string, meal: MealCode): string {
   return `${cafeteriaId}:${date}:${meal}`;
 }
 
-export function toMenuIds(cafeteriaIds: readonly string[], date: string): string[] {
+export function toMenuIds(cafeteriaIds: readonly ConspaceCd[], date: string): string[] {
   return cafeteriaIds.flatMap((cafeteriaId) => MEAL_CODES.map((meal) => toMenuId(cafeteriaId, date, meal)));
 }
 

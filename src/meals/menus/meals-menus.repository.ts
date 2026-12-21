@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Collection } from "mongodb";
+import type { ConspaceCd } from "../../building/building.types";
 import config from "../../infra/config";
 import { HOT_READ_MAX_TIME_MS } from "../../infra/db";
 import { KeyedCache } from "../../infra/keyed-cache";
@@ -17,12 +18,12 @@ const MENU_FIELDS = { _id: 1, cafeteriaId: 1, date: 1, meal: 1, cells: 1 } as co
 export class MealsMenusRepository {
   private readonly menusCache = new KeyedCache<MenuDoc[]>(MENU_CACHE_TTL_MS, MAX_CACHED_MENU_DATES, "meals.menus");
 
-  async listMenus(cafeteriaIds: readonly string[], date: string): Promise<MenuDoc[]> {
+  async listMenus(cafeteriaIds: readonly ConspaceCd[], date: string): Promise<MenuDoc[]> {
     const { value } = await this.menusCache.get(`${date}:${cafeteriaIds.join(",")}`, () => this.readMenus(cafeteriaIds, date));
     return value;
   }
 
-  private async readMenus(cafeteriaIds: readonly string[], date: string): Promise<MenuDoc[]> {
+  private async readMenus(cafeteriaIds: readonly ConspaceCd[], date: string): Promise<MenuDoc[]> {
     const docs = await this.menus()
       .find({ _id: { $in: toMenuIds(cafeteriaIds, date) } }, { projection: MENU_FIELDS, maxTimeMS: HOT_READ_MAX_TIME_MS })
       .toArray();

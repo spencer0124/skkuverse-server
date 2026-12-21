@@ -3,7 +3,7 @@ import type { Campus } from "../../building/building.types";
 import { BuildingService } from "../../building/building.service";
 import { BuildingCafeteriaListService } from "../../building/cafeteria-list/building-cafeteria-list.service";
 import { toCafeteriaList } from "./meals-catalog.mapper";
-import type { CafeteriaList } from "./meals-catalog.wire";
+import type { CafeteriaCatalog } from "./meals-catalog.types";
 
 @Injectable()
 export class MealsCatalogService {
@@ -12,7 +12,7 @@ export class MealsCatalogService {
     private readonly buildings: BuildingService,
   ) {}
 
-  async listCafeterias(campus: Campus): Promise<CafeteriaList> {
+  async listCafeterias(campus: Campus): Promise<CafeteriaCatalog> {
     const [cafeterias, buildings] = await Promise.all([
       this.cafeterias.listCafeterias(campus),
       this.buildings.listAllBuildings(),

@@ -1,6 +1,7 @@
 import type { BuildingDoc } from "../../building/building.document";
 import type { ListedCafeteria } from "../../building/cafeteria-list/building-cafeteria-list.document";
 import type { BilingualText, BuildNo } from "../../building/building.types";
+import type { CafeteriaCatalog } from "./meals-catalog.types";
 import type { CafeteriaList } from "./meals-catalog.wire";
 
 type CafeteriaListBuilding = NonNullable<CafeteriaList["cafeterias"][number]["building"]>;
@@ -18,7 +19,7 @@ function toCafeteriaBuilding(building: BuildingDoc, buildNo: BuildNo): Cafeteria
   };
 }
 
-function toCafeteriaList(cafeterias: readonly ListedCafeteria[], buildings: readonly BuildingDoc[]): CafeteriaList {
+function toCafeteriaList(cafeterias: readonly ListedCafeteria[], buildings: readonly BuildingDoc[]): CafeteriaCatalog {
   const buildingByBuildNo = new Map<string, CafeteriaListBuilding>();
   for (const building of buildings) {
     if (building.buildNo) buildingByBuildNo.set(building.buildNo, toCafeteriaBuilding(building, building.buildNo));
