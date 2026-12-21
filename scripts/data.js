@@ -312,23 +312,32 @@ function againstDocs(ctx, spec) {
   return refusingOnError(() => spec.fromFile(raw));
 }
 
+async function readStoredCollection(ctx, spec) {
+  const base = ctx.env[spec.database];
+  if (!base) throw new Refusal(`${spec.database} is not set in .env (run \`npm run env:pull\`); ${ctx.args.dataset ?? "the check"} reads ${spec.name} there.`);
+  const database = ctx.target === "prod" ? base : `${base}_dev`;
+  const stored = await ctx.client.db(database).collection(spec.name).find({}, { projection: spec.projection }).toArray();
+  return { database, stored };
+}
+
 function collectionReader(ctx) {
   return async (key, spec) => {
-    const base = ctx.env[spec.database];
-    if (!base) throw new Refusal(`${spec.database} is not set in .env (run \`npm run env:pull\`); ${ctx.args.dataset ?? "the check"} reads ${spec.name} there.`);
-    const database = ctx.target === "prod" ? base : `${base}_dev`;
-    const stored = await ctx.client.db(database).collection(spec.name).find({}, { projection: spec.projection }).toArray();
+    const { database, stored } = await readStoredCollection(ctx, spec);
     if (!ctx.args.against || key !== againstKeyOf(ctx.catalog, ctx.args.dataset)) {
       ctx.out(`reads      ${database}.${spec.name}`);
       return withoutExpired(ctx, spec, stored);
     }
     const fromFile = againstDocs(ctx, spec);
     const replaced = new Set(fromFile.map(spec.keyOf));
-    const storedKeys = new Set(stored.map(spec.keyOf));
-    ctx.against.creates = fromFile.some((doc) => !storedKeys.has(spec.keyOf(doc)));
     ctx.out(`reads      ${database}.${spec.name}, with ${ctx.args.against} in place of its documents of the same service and pattern`);
     return withoutExpired(ctx, spec, [...stored.filter((doc) => !replaced.has(spec.keyOf(doc))), ...fromFile]);
   };
+}
+
+async function fileCreatesDocuments(ctx, spec) {
+  const { stored } = await readStoredCollection(ctx, spec);
+  const storedKeys = new Set(stored.map(spec.keyOf));
+  return againstDocs(ctx, spec).some((doc) => !storedKeys.has(spec.keyOf(doc)));
 }
 
 function withoutExpired(ctx, spec, docs) {
@@ -346,10 +355,10 @@ async function checkedWarnings(ctx, db, data) {
   return warnings;
 }
 
-function printApplyCommand(ctx) {
+async function printApplyCommand(ctx) {
   if (!ctx.args.against) return;
   const spec = ctx.catalog.collections[againstKeyOf(ctx.catalog, ctx.args.dataset)];
-  const command = spec.applyCommand(ctx.args.against, ctx.args.prod, { create: ctx.against.creates });
+  const command = spec.applyCommand(ctx.args.against, ctx.args.prod, { create: await fileCreatesDocuments(ctx, spec) });
   ctx.out(ctx.args.dryRun ? `[dry run] a push would be followed at once by: ${command}` : `next: apply the file to the same target at once: ${command}`);
 }
 
@@ -385,7 +394,7 @@ async function create(ctx) {
     write: (meta) => store.create(ctx.db, dataset, data, meta),
   });
   if (result !== null) reportStored(ctx, result, null);
-  printApplyCommand(ctx);
+  await printApplyCommand(ctx);
   return EXIT_OK;
 }
 
@@ -441,7 +450,7 @@ async function push(ctx) {
     reportStored(ctx, result, working.baseRevision);
     writeWorkingFile(file, { ...working, baseRevision: result.revision, pulledAt: iso(ctx.now()) });
   }
-  printApplyCommand(ctx);
+  await printApplyCommand(ctx);
   return EXIT_OK;
 }
 
@@ -646,7 +655,7 @@ async function rollback(ctx) {
     write: (meta) => store.rollback(ctx.db, dataset, revision, { ...meta, baseRevision: current.revision }),
   });
   if (result !== null) reportStored(ctx, result, current.revision);
-  printApplyCommand(ctx);
+  await printApplyCommand(ctx);
   return EXIT_OK;
 }
 
@@ -673,7 +682,7 @@ async function copyProdToDev(ctx) {
     write: (meta) => store.copy(prod, ctx.db, dataset, { ...meta, sourceRevision: source.revision, baseRevision: base }),
   });
   if (result !== null) reportStored(ctx, result, base);
-  printApplyCommand(ctx);
+  await printApplyCommand(ctx);
   return EXIT_OK;
 }
 
@@ -698,7 +707,7 @@ async function connectAndRun(ctx, url, serverSelectionTimeoutMS) {
   const client = new MongoClient(url, { serverSelectionTimeoutMS });
   try {
     await client.connect();
-    const connected = { ...ctx, client, db: client.db(ctx.dbName), against: { creates: false } };
+    const connected = { ...ctx, client, db: client.db(ctx.dbName) };
     return await HANDLERS[ctx.args.command]({ ...connected, readCollection: collectionReader(connected) });
   } finally {
     await client.close();
