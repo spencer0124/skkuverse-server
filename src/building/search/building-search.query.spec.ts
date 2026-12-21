@@ -1,6 +1,6 @@
 import type { Document } from "mongodb";
 import type { BuildNo } from "../building.types";
-import { SPACE_SEARCH_LIMIT, SPACE_TIERS, SPACE_WEAK_LIMIT, tierRegex } from "./building-search.rules";
+import { BUILDING_TIERS, SPACE_SEARCH_LIMIT, SPACE_TIERS, SPACE_WEAK_LIMIT, tierRegex } from "./building-search.rules";
 import {
   BUILDING_SEARCH,
   SPACE_SEARCH,
@@ -23,15 +23,26 @@ describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
     expect(expr.$switch.default).toBe(0);
   });
 
-  it("guards every scored input by $type and matches case-insensitively", () => {
+  it("ADR 0006 D8: matches each scored path as stored, with no type guard, case-insensitively", () => {
     const json = JSON.stringify(expr);
     const regexMatches = json.match(/"\$regexMatch"/g) ?? [];
-    const typeGuards = json.match(/"\$type"/g) ?? [];
+    const inputs = [...json.matchAll(/"input":"(\$[\w.]+)"/g)].map((m) => m[1]);
     const options = json.match(/"options":"i"/g) ?? [];
 
-    expect(typeGuards).toHaveLength(regexMatches.length);
+    expect(inputs).toHaveLength(regexMatches.length);
+    expect(new Set(inputs)).toEqual(new Set(["$spaceCd", "$buildingName.ko", "$buildingName.en", "$name.ko", "$name.en"]));
+    expect(json).not.toContain("$type");
+    expect(json).not.toContain("$cond");
     expect(json).not.toContain("$ifNull");
     expect(options).toHaveLength(regexMatches.length);
+  });
+
+  it("ADR 0006 D8: matches each building path as stored too", () => {
+    const json = JSON.stringify(tiersToScoreExpr(BUILDING_TIERS, "27"));
+    const inputs = [...json.matchAll(/"input":"(\$[\w.]+)"/g)].map((m) => m[1]);
+
+    expect(new Set(inputs)).toEqual(new Set(["$displayNo", "$name.ko", "$name.en", "$description.ko"]));
+    expect(json).not.toContain("$type");
   });
 
   it("derives its patterns from the shared tierRegex", () => {
