@@ -1,3 +1,4 @@
+import type { Kilometers } from "../../bus.types";
 import type { JongroBusType } from "../../cache/bus-cache.document";
 
 export interface JongroBusSighting {
@@ -9,8 +10,8 @@ export interface JongroBusSighting {
   turnaroundStationId?: string;
   vehicleId: string;
   sectOrd: number;
-  sectDist: number;
-  fullSectDist: number;
+  sectDist: Kilometers;
+  fullSectDist: Kilometers;
   isAtStop: boolean;
   observedAt: string;
   lastStTm?: number;
@@ -26,7 +27,7 @@ export type JongroBusTiming = JongroBusDwell & { isStationary: boolean; atStopSi
 
 export interface JongroVehicleObservation {
   sectOrd: number;
-  sectDist: number;
+  sectDist: Kilometers;
   observedAt: string;
   isStationary: boolean;
   atStopSince?: string;

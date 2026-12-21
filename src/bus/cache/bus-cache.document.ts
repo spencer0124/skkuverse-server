@@ -1,3 +1,5 @@
+import type { Kilometers } from "../bus.types";
+
 export interface HsscApiBus {
   line_no: string;
   inout: string;
@@ -61,8 +63,8 @@ export interface JongroBusPositionDoc {
   longitude: string;
   recordTime: string;
   vehicleId: string;
-  sectDist: number;
-  fullSectDist: number;
+  sectDist: Kilometers;
+  fullSectDist: Kilometers;
   isAtStop: boolean;
   observedAt: string;
   isStationary: boolean;

@@ -1,3 +1,5 @@
+export type Kilometers = number;
+
 export interface TransferLine {
   line: string;
   color: string;
