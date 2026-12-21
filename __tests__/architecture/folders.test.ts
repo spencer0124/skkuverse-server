@@ -135,7 +135,6 @@ describe("ADR 0010 D3: folder role rule applies as specified", () => {
         "src/building/sync/building-sync.document.generated.ts",
         "src/building/sync/building-sync.document.ts",
         "src/notices/notices.module.ts",
-        "src/notices/notices.topics.ts",
         "src/notices/sources.json",
       ]),
     ).toEqual([]);

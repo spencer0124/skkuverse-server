@@ -212,7 +212,6 @@ describe("ADR 0010 D4: naming rules apply as specified", () => {
     "src/infra/db.spec.ts",
     "src/infra/nest-logger.ts",
     "src/main.ts",
-    "src/notices/notices.topics.ts",
     "src/perimeter/perimeter.ports.ts",
   ])("accepts the suffix of %s", (file) => {
     expect(suffixViolation(file)).toBe(false);
