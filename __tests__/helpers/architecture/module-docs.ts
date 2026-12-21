@@ -36,7 +36,7 @@ export function readIfExists(rel: string): string | undefined {
 export type LineKind = "frontmatter" | "fence" | "comment" | "prose";
 
 export interface DocLine {
-  n: number;
+  lineNumber: number;
   text: string;
   kind: LineKind;
   section: string | undefined;
@@ -100,7 +100,7 @@ const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 const HEADING = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const DELIMITER_ROW = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 
-export function rowCells(line: string): string[] {
+export function gfmRowCells(line: string): string[] {
   const inner = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
   return inner.split(/(?<!\\)\|/).map((cell) => cell.trim());
 }
@@ -119,7 +119,7 @@ export function parseDoc(text: string): ParsedDoc {
     const end = raw.indexOf("---", 1);
     if (end > 0) {
       frontmatter = parseFrontmatter(raw.slice(1, end));
-      for (let i = 0; i <= end; i++) lines.push({ n: i + 1, text: raw[i]!, kind: "frontmatter", section: undefined });
+      for (let i = 0; i <= end; i++) lines.push({ lineNumber: i + 1, text: raw[i]!, kind: "frontmatter", section: undefined });
       start = end + 1;
     }
   }
@@ -128,7 +128,7 @@ export function parseDoc(text: string): ParsedDoc {
   let section: string | undefined;
   for (let i = start; i < raw.length; i++) {
     const textLine = raw[i]!;
-    const line: DocLine = { n: i + 1, text: textLine, kind: "prose", section };
+    const line: DocLine = { lineNumber: i + 1, text: textLine, kind: "prose", section };
     lines.push(line);
     if (fence) {
       line.kind = "fence";
@@ -146,7 +146,7 @@ export function parseDoc(text: string): ParsedDoc {
     const open = FENCE_OPEN.exec(textLine);
     if (open) {
       line.kind = "fence";
-      const block: Fence = { info: open[2]!, line: line.n, section, body: [] };
+      const block: Fence = { info: open[2]!, line: line.lineNumber, section, body: [] };
       fences.push(block);
       fence = { marker: open[1]!, block };
       continue;
@@ -154,7 +154,7 @@ export function parseDoc(text: string): ParsedDoc {
     const heading = HEADING.exec(textLine);
     if (heading) {
       const level = heading[1]!.length;
-      headings.push({ level, text: heading[2]!, line: line.n });
+      headings.push({ level, text: heading[2]!, line: line.lineNumber });
       if (level <= 2) section = level === 2 ? heading[2]! : undefined;
       line.section = section;
     }
@@ -164,11 +164,11 @@ export function parseDoc(text: string): ParsedDoc {
     const head = lines[i];
     const delimiter = lines[i + 1];
     if (!isRow(head) || !isRow(delimiter) || !DELIMITER_ROW.test(delimiter.text) || isRow(lines[i - 1])) continue;
-    const columns = rowCells(head.text);
+    const columns = gfmRowCells(head.text);
     const rows: string[][] = [];
     let j = i + 2;
-    for (; isRow(lines[j]); j++) rows.push(rowCells(lines[j]!.text));
-    tables.push({ header: columns.join(" | "), columns, rows, line: head.n, section: head.section });
+    for (; isRow(lines[j]); j++) rows.push(gfmRowCells(lines[j]!.text));
+    tables.push({ header: columns.join(" | "), columns, rows, line: head.lineNumber, section: head.section });
     i = j - 1;
   }
   return { frontmatter, lines, headings, tables, fences, lineCount: text === "" ? 0 : raw.length };

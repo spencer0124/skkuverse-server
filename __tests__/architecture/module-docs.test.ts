@@ -75,7 +75,7 @@ function headViolations(doc: ParsedDoc, title: string): string[] {
   const h1 = h1s[0]!;
   const out: string[] = [];
   if (h1.text !== title) out.push(`H1 is ${show(h1.text)}, expected the title ${show(title)}`);
-  const next = doc.lines.find((l) => l.n > h1.line && l.text.trim() !== "");
+  const next = doc.lines.find((l) => l.lineNumber > h1.line && l.text.trim() !== "");
   if (!next || next.kind !== "prose" || !next.text.startsWith("> ")) out.push('no "> " summary line after the H1');
   return out;
 }
@@ -91,7 +91,7 @@ function sectionViolations(doc: ParsedDoc): string[] {
     out.push(`line ${h.line}: ${show(`${"#".repeat(h.level)} ${h.text}`)} is deeper than H2`);
   }
   for (const h of h2s) {
-    const body = doc.lines.filter((l) => l.section === h.text && l.n > h.line && l.text.trim() !== "");
+    const body = doc.lines.filter((l) => l.section === h.text && l.lineNumber > h.line && l.text.trim() !== "");
     if (body.length === 0) out.push(`section ${show(h.text)} is empty: write None.`);
     else if (body.length > 1 && body.some((l) => l.text.trim() === "None.")) {
       out.push(`section ${show(h.text)} holds None. and more`);
@@ -132,13 +132,13 @@ function diagramViolations(doc: ParsedDoc): string[] {
 function digitViolations(doc: ParsedDoc): string[] {
   return proseOrComment(doc)
     .filter((l) => /\d/.test(withoutLinks(withoutCodeSpans(l.text))))
-    .map((l) => `line ${l.n}: a digit outside code, a link or a fence: ${l.text.trim()}`);
+    .map((l) => `line ${l.lineNumber}: a digit outside code, a link or a fence: ${l.text.trim()}`);
 }
 
 function historyViolations(doc: ParsedDoc): string[] {
   return proseOrComment(doc).flatMap((l) => {
     const prose = linkTexts(withoutCodeSpans(l.text));
-    return HISTORY_PHRASES.filter(([, pattern]) => pattern.test(prose)).map(([phrase]) => `line ${l.n}: history phrase ${show(phrase)}`);
+    return HISTORY_PHRASES.filter(([, pattern]) => pattern.test(prose)).map(([phrase]) => `line ${l.lineNumber}: history phrase ${show(phrase)}`);
   });
 }
 
@@ -153,7 +153,7 @@ function linkViolations(doc: ParsedDoc, exists: (rel: string) => boolean): strin
           const rel = path.posix.normalize(path.posix.join(dir, target.split("#")[0]!));
           return rel.startsWith("../") || !exists(rel);
         })
-        .map((target) => `line ${l.n}: link ${target} does not resolve`),
+        .map((target) => `line ${l.lineNumber}: link ${target} does not resolve`),
     );
 }
 
