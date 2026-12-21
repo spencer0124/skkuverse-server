@@ -42,6 +42,7 @@ const readline = require("node:readline");
 const { isDeepStrictEqual } = require("node:util");
 const { MongoClient } = require("mongodb");
 
+const { distLoader } = require("./lib/dist-loader");
 const { loadCatalog } = require("./lib/datasets/catalog");
 const { checkContent, checkParts, checkStored, readCollections, readStored } = require("./lib/datasets/checks");
 const parts = require("./lib/datasets/parts");
@@ -142,14 +143,6 @@ function redactorFor(url) {
     for (const pattern of patterns) out = out.replace(pattern, "<redacted>");
     return out.replace(IPV4, "<redacted>").replace(/mongodb(?:\+srv)?:\/\/\S*/g, "mongodb://<redacted>");
   };
-}
-
-function distLoader(root) {
-  const base = path.join(root, "dist", "src");
-  if (!fs.existsSync(base)) {
-    throw new Refusal(`${path.relative(process.cwd(), base) || base} is missing: run \`npm run build\` first (\`npm run data\` builds before it runs).`);
-  }
-  return (relativePath) => require(path.join(base, relativePath));
 }
 
 function databaseNames(env) {
