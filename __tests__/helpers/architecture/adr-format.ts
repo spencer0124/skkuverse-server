@@ -47,7 +47,7 @@ interface Finding {
 
 type Report = (line: number, problem: string, fix: string) => void;
 
-const escapeCell = (text: string): string => text.replace(/\|/g, "\\|");
+const escapeCell = (text: string): string => text.replace(/[\\|]/g, "\\$&");
 const show = (value: string): string => JSON.stringify(value);
 
 export function expectedIndexTable(cards: ReadonlyArray<Pick<Card, "id" | "title">>): string {

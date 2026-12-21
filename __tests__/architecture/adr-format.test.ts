@@ -358,6 +358,12 @@ describe("ADR format rules apply as specified", () => {
       expect(expectedIndexTable(cards)).toBe("| ID | 결정 |\n| --- | --- |\n| D1 | 첫째 |\n| D3 | a\\|b |");
     });
 
+    it("prints the expected table, with a backslash in a title escaped before a pipe", () => {
+      const cards = [{ id: 2, title: "a\\|b" }];
+
+      expect(expectedIndexTable(cards)).toBe("| ID | 결정 |\n| --- | --- |\n| D2 | a\\\\\\|b |");
+    });
+
     it("is required from four cards, and the message prints the table to add", () => {
       const text = swap(GOOD, `${table}\n\n`, "");
 
