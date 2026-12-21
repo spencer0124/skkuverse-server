@@ -25,7 +25,7 @@ const ALIGHT = { routeType: "regular", sequenceIndex: 1, action: "alight" as con
 const AT_14_10_KST = new Date("2026-10-20T05:10:00.000Z");
 const departuresOf = (arrivals: ReturnType<typeof toTimetableArrivals>) => arrivals.map((arrival) => arrival.runDepartureAt);
 
-describe("ADR 0019 D12, ADR 0022 D2: toTimetableArrivals", () => {
+describe("toTimetableArrivals", () => {
   it("lists the next three runs at 14:10 KST as scheduled departures, and not the one that left at 14:00", () => {
     const runs = ["14:00", "14:30", "15:00", "15:30"].map((time) => run("2026-10-20", time, { isLastOfDay: time === "15:30" }));
 
@@ -179,7 +179,7 @@ describe("toRunHeadsign", () => {
   });
 });
 
-describe("ADR 0019 D12: toTimetableArrivals with each run's latest estimate, kept past the 15 minutes the smart view serves a live value", () => {
+describe("toTimetableArrivals with each run's latest estimate, kept past the 15 minutes the smart view serves a live value", () => {
   const at = (time: string) => kst("2026-10-20", time);
   const arrivalsAt = (dropOff: RunStopTime, now: Date) => toTimetableArrivals([run("2026-10-20", "14:00", { dropOff })], ALIGHT, now);
 

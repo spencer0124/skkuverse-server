@@ -182,7 +182,7 @@ export function repositoryReturnViolations(file: string, source: string, mapperO
   return out;
 }
 
-describe("ADR 0010 D4: method verb rule applies as specified", () => {
+describe("method verb rule applies as specified", () => {
   const repo = "src/x/x.repository.ts";
 
   it("accepts each repository verb with the return type it promises", () => {
@@ -249,7 +249,7 @@ export { isGeometry, isOpen, openNow, toKey, withLabel };`;
   });
 });
 
-describe("ADR 0010 D4: assert verb rule applies as specified", () => {
+describe("assert verb rule applies as specified", () => {
   it("passes an assert that returns void or asserts, and fails one that returns what it read", () => {
     const source = [
       "export function assertValid(raw: unknown): void {}",
@@ -265,7 +265,7 @@ describe("ADR 0010 D4: assert verb rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D2: repository return rule applies as specified", () => {
+describe("repository return rule applies as specified", () => {
   const mapper = {
     file: "src/x/x.mapper.ts",
     source: `
@@ -296,7 +296,7 @@ export class XRepository {
   });
 });
 
-describe("ADR 0010 D2: repositories", () => {
+describe("repositories", () => {
   it("return no type a mapper produces", () => {
     const files = sourceFiles();
     const read = (f: string) => ({ file: f, source: readSource(f) });
@@ -311,7 +311,7 @@ describe("ADR 0010 D2: repositories", () => {
   });
 });
 
-describe("ADR 0010 D4: method verbs", () => {
+describe("method verbs", () => {
   it("match their declared return types (find → T | null, list → collection, no get; fetch/post/send in clients; is/has/can/needs/should ⇔ boolean)", () => {
     const files = sourceFiles();
     expectAllowlisted(
@@ -321,7 +321,7 @@ describe("ADR 0010 D4: method verbs", () => {
   });
 });
 
-describe("ADR 0010 D4: assert functions", () => {
+describe("assert functions", () => {
   it("return void or an asserts predicate", () => {
     const violations = sourceFiles().flatMap((f) => assertVerbViolations(f, readSource(f)));
 

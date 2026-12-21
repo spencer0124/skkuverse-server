@@ -50,7 +50,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: UiCampusService.getCampusSheet", () => {
+describe("UiCampusService.getCampusSheet", () => {
   it("serves the stored banners in the request's language", async () => {
     repository.storeCampusBanners(carousel(image("a"), image("b")));
 
@@ -153,7 +153,7 @@ describe("ADR 0013 D6: UiCampusService.getCampusSheet", () => {
   });
 });
 
-describe("ADR 0013 D6: UiCampusService.getCampusSheet against the registry revision each request reads", () => {
+describe("UiCampusService.getCampusSheet against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
 
   const serviceOver = (miniapps: FakeMiniappsRepository) => new UiCampusService(asReal<UiCampusRepository>(repository), miniappsServiceOver(miniapps, clock), clock);

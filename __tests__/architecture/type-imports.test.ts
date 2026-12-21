@@ -27,7 +27,7 @@ export function typeImportViolations(file: string, source: string): string[] {
   return [...byTarget].map(([target, names]) => `${file} → ${target}: ${names.join(", ")}`);
 }
 
-describe("ADR 0010 D4: type import rule applies as specified", () => {
+describe("type import rule applies as specified", () => {
   const file = "src/ui/home/ui-home.mapper.ts";
 
   it.each([
@@ -66,7 +66,7 @@ describe("ADR 0010 D4: type import rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D4: src/ type imports across features", () => {
+describe("src/ type imports across features", () => {
   it("come from a type file, or the feature's service or module", () => {
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 

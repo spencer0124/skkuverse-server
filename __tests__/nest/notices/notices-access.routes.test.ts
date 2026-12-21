@@ -96,7 +96,7 @@ beforeEach(() => {
   internalAuthorizer.allowed = true;
 });
 
-describe("ADR 0023 D1, ADR 0023 D7: AccessRoute on the notices routes", () => {
+describe("AccessRoute on the notices routes", () => {
   it.each(ROUTES)("asks for %s once on GET %s, with the principal and the request as received", async (accessClass, target) => {
     await request(httpServer).get(target);
     await request(httpServer).get(target).set("Authorization", "Bearer valid");

@@ -43,7 +43,7 @@ afterAll(async () => {
   await app?.close();
 });
 
-describe("ADR 0011 D6, ADR 0013 D1: GET /app/config at the production capture", () => {
+describe("GET /app/config at the production capture", () => {
   it("answers the bytes production served with minOsVersion and games appended, cacheable by shared caches", async () => {
     const res = await request(app.getHttpServer()).get("/app/config");
 

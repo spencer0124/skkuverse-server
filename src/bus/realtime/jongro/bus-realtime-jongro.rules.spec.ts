@@ -61,7 +61,7 @@ describe("toTopisInteger", () => {
   });
 });
 
-describe("ADR 0014 D9: toDwell", () => {
+describe("toDwell", () => {
   it("starts a dwell at a stop no bus held", () => {
     expect(toDwell(undefined, NOW)).toEqual({ firstSeenAt: NOW.toISOString(), dwellSeconds: 0 });
   });
@@ -125,7 +125,7 @@ describe("toObservedAt", () => {
   });
 });
 
-describe("ADR 0014 D3: isStationary, judged from two observations because an idling bus reports stopFlag 0", () => {
+describe("isStationary, judged from two observations because an idling bus reports stopFlag 0", () => {
   const observation = { sectOrd: 1, sectDist: 0.043, observedAt: "2026-10-17T19:11:40+09:00", isStationary: false };
   const LATER = "2026-10-17T19:11:58+09:00";
 
@@ -157,7 +157,7 @@ describe("ADR 0014 D3: isStationary, judged from two observations because an idl
   });
 });
 
-describe("ADR 0014 D3: isIdlingAtOrigin, where TOPIS stops advancing dataTm and lastStTm is 0 only at sectOrd 1", () => {
+describe("isIdlingAtOrigin, where TOPIS stops advancing dataTm and lastStTm is 0 only at sectOrd 1", () => {
   const previous = { sectOrd: 1, sectDist: 0.044, observedAt: "2026-10-18T11:55:13+09:00", isStationary: false };
   const atOrigin = { sectOrd: 1, sectDist: 0.044, isAtStop: false, lastStTm: 0 };
 
@@ -199,7 +199,7 @@ describe("ADR 0014 D3: isIdlingAtOrigin, where TOPIS stops advancing dataTm and 
   });
 });
 
-describe("ADR 0014 D9: toAtStopSince, which counts the dwell from the first observation at the stop", () => {
+describe("toAtStopSince, which counts the dwell from the first observation at the stop", () => {
   const atStop = { sectOrd: 20, isAtStop: true, observedAt: "2026-10-18T18:09:20+09:00" };
   const previous = { sectOrd: 20, sectDist: 0, observedAt: "2026-10-18T18:08:59+09:00", isStationary: false, atStopSince: "2026-10-18T18:08:59+09:00" };
 
@@ -214,7 +214,7 @@ describe("ADR 0014 D9: toAtStopSince, which counts the dwell from the first obse
   });
 });
 
-describe("ADR 0014 D7: toBusType", () => {
+describe("toBusType", () => {
   it.each([
     ["0", "general"],
     ["1", "lowFloor"],

@@ -109,7 +109,7 @@ describe("BusEtaSmartService.getSmart", () => {
   });
 });
 
-describe("ADR 0019 D1, ADR 0019 D12: BusEtaSmartService.listRuns, which gives the stop page instants rather than the smart view's \"HH:mm\"", () => {
+describe("BusEtaSmartService.listRuns, which gives the stop page instants rather than the smart view's \"HH:mm\"", () => {
   const PREDICTED: ShuttleEtaDoc = {
     ...LIVE,
     _id: "campus-inja|regular|2026-10-19|10:00|baseline",
@@ -164,7 +164,7 @@ describe("ADR 0019 D1, ADR 0019 D12: BusEtaSmartService.listRuns, which gives th
     ]);
   });
 
-  it("ADR 0019 D12: keeps the following week's runs to their served estimate, with no latest one beside it", async () => {
+  it("keeps the following week's runs to their served estimate, with no latest one beside it", async () => {
     const newerLive = { ...PREDICTED, _id: "campus-inja|regular|2026-10-19|10:00|live", kind: "live" as const, offsetsSec: [0, 3600], fetchedAt: new Date("2026-10-12T00:39:00.000Z") };
     estimates.docs.set(PREDICTED._id, PREDICTED);
     estimates.docs.set(newerLive._id, newerLive);

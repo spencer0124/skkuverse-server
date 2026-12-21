@@ -47,7 +47,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0022 D6: JourneyRoutesService.listRoutes", () => {
+describe("JourneyRoutesService.listRoutes", () => {
   it("serves every stored route in data order, with serverNow", async () => {
     const { service } = setup();
 

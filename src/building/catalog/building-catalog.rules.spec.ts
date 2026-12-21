@@ -23,7 +23,7 @@ function space(spaceCd: string | null, nameKo: string): FloorSpace {
   return { spaceCd: spaceCd as SpaceCd | null, name: { ko: nameKo, en: "" } };
 }
 
-describe("ADR 0025 D1: toFloorDepartments", () => {
+describe("toFloorDepartments", () => {
   it.each([
     ["수학과 사무실", ["수학과"]],
     ["화학과 학생회실", ["화학과"]],

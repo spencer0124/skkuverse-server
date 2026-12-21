@@ -34,7 +34,7 @@ function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBus
   return new JourneyDeparturesService(timetable, subway, topisDepartures({ live, cache, clock: CLOCK }));
 }
 
-describe("ADR 0022 D6: JourneyDeparturesService.listDepartures", () => {
+describe("JourneyDeparturesService.listDepartures", () => {
   it("answers a busTimetable line from the timetabled-shuttle door", async () => {
     const smart = new FakeBusEtaSmartService();
     smart.runLists.set("campus-inja", { status: "active", runs: [run("14:30"), run("18:00")] });

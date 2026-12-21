@@ -115,7 +115,7 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
     await pollCapture();
   });
 
-  it("ADR 0019 D2, ADR 0022 D3: serves the route in the live shape, every station, no-store, with no attributes stored for it", async () => {
+  it("serves the route in the live shape, every station, no-store, with no attributes stored for it", async () => {
     const res = await request(httpServer).get("/bus/live/gyeonggi7800");
 
     expect(res.status).toBe(200);
@@ -127,7 +127,7 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
     expect(res.body.data.stations).toHaveLength(80);
   });
 
-  it("ADR 0019 D1, ADR 0019 D4, ADR 0019 D14: serves both slots at 호매실동차고지 waiting to depart, and [0번째 전] one stop away at mkTm plus its travel time", async () => {
+  it("serves both slots at 호매실동차고지 waiting to depart, and [0번째 전] one stop away at mkTm plus its travel time", async () => {
     const { stations } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { stations: Station[] };
 
     expect(stationAt(stations, 1).arrivals.map(({ status, providerText }) => [status, providerText])).toEqual([
@@ -147,7 +147,7 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
     });
   });
 
-  it("ADR 0019 D4: counts stops away over the stations a bus stops at, leaving out the …(미정차) ones TOPIS counts", async () => {
+  it("counts stops away over the stations a bus stops at, leaving out the …(미정차) ones TOPIS counts", async () => {
     const { stations } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { stations: Station[] };
 
     expect(stationAt(stations, 31).arrivals.map(({ providerText, stopsAway }) => [providerText, stopsAway])).toEqual([
@@ -156,7 +156,7 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
     ]);
   });
 
-  it("ADR 0019 D13: serves no vehicle an occupancy, and no low-floor answer for busType 2 beside false for busType 0", async () => {
+  it("serves no vehicle an occupancy, and no low-floor answer for busType 2 beside false for busType 0", async () => {
     const { vehicles } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { vehicles: Array<{ id: string; occupancy: unknown; isLowFloor: boolean | null; plateNumber: string }> };
 
     expect(vehicles.filter(({ occupancy }) => occupancy !== null)).toEqual([]);
@@ -166,14 +166,14 @@ describe("GET /bus/live/gyeonggi7800 over 7800's capture", () => {
     ]);
   });
 
-  it("ADR 0019 D5: names no stop at a pole no local stop aliases, while serving its ARS number", async () => {
+  it("names no stop at a pole no local stop aliases, while serving its ARS number", async () => {
     const { stations } = (await request(httpServer).get("/bus/live/gyeonggi7800")).body.data as { stations: Station[] };
 
     expect(stations.filter((station) => station.stopId !== null)).toEqual([]);
     expect([31, 39, 41, 24].map((staOrd) => stationAt(stations, staOrd).arsId)).toEqual(["27113", "22028", "20253", null]);
   });
 
-  it("ADR 0019 D11: serves no 7800 on the frozen realtime route", async () => {
+  it("serves no 7800 on the frozen realtime route", async () => {
     const res = await request(httpServer).get("/bus/realtime/data/gyeonggi7800");
 
     expect([res.status, res.body.error.code]).toEqual([404, "GROUP_NOT_FOUND"]);
@@ -185,7 +185,7 @@ async function pollSeats(): Promise<void> {
   await app.get(BusRealtimeGbisService).refresh(ROUTE_7800);
 }
 
-describe("ADR 0019 D17: GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
+describe("GET /bus/live/gyeonggi7800 with GBIS's seats stored", () => {
   beforeAll(async () => {
     await pollCapture();
     await pollSeats();
@@ -241,7 +241,7 @@ describe("ADR 0019 D17: GET /bus/live/gyeonggi7800 with GBIS's seats stored", ()
   });
 });
 
-describe("ADR 0019 D8: GET /bus/live/gyeonggi7800 with its stations stored and nothing in bus_cache", () => {
+describe("GET /bus/live/gyeonggi7800 with its stations stored and nothing in bus_cache", () => {
   it("answers noData with no vehicle and no station, as for a stopped poller", async () => {
     busCache.values.clear();
     busCache.updatedAtByKey.clear();

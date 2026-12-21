@@ -41,7 +41,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: BusEtaLaneService.sequences", () => {
+describe("BusEtaLaneService.sequences", () => {
   it("answers the estimated sequences of the current bus-stops revision, which the lane strategies fit", async () => {
     const { lane } = setup();
 
@@ -95,7 +95,7 @@ describe("BusEtaLaneService.strategyOfRun", () => {
   });
 });
 
-describe("ADR 0013 D6: BusEtaLaneService.corridor", () => {
+describe("BusEtaLaneService.corridor", () => {
   it("answers the stored revision's centerline and its probe routes, 8800, 5000 and 5005 by their TOPIS route ids", async () => {
     const { repository, lane } = setup();
     repository.storeCorridor(corridorFixture());

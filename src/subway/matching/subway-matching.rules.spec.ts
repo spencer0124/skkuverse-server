@@ -46,7 +46,7 @@ function tick(overrides: Partial<MatchingTick> & Pick<MatchingTick, "events" | "
 
 const matched = (runNo: string, direction: SubwayDirection, platformId: string, lastSeenAt: Date): RunMatch => ({ runNo, direction, platformId, lastSeenAt });
 
-describe("ADR 0017 D7: toOneDirectionDestinations", () => {
+describe("toOneDirectionDestinations", () => {
   it("keeps the destinations the table runs in one direction and leaves out one it names both ways", () => {
     const trains = [...TRAINS, run("1037", "up", "21:20:00", "정자", [GWANGGYO, MIGEUM, JEONGJA])];
 
@@ -59,7 +59,7 @@ describe("ADR 0017 D7: toOneDirectionDestinations", () => {
   });
 });
 
-describe("ADR 0017 D7: toOneDirectionDestinations over the stored 신분당선 tables", () => {
+describe("toOneDirectionDestinations over the stored 신분당선 tables", () => {
   const tableTrains = (dayType: string) =>
     subwayTimetablesFixture().find((table) => table.line === "D1" && table.dayType === dayType)!.trains as unknown as ScheduledTrain[];
 
@@ -70,7 +70,7 @@ describe("ADR 0017 D7: toOneDirectionDestinations over the stored 신분당선 t
   });
 });
 
-describe("ADR 0017 D7: matchRuns", () => {
+describe("matchRuns", () => {
   it.each([
     [-121, []],
     [-120, ["1031"]],

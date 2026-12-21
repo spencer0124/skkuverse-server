@@ -32,7 +32,7 @@ export function subModuleViolations(file: string, source: string, scopes: readon
   return [...new Set(out)];
 }
 
-describe("ADR 0010 D3: sub-module direction rule applies as specified", () => {
+describe("sub-module direction rule applies as specified", () => {
   it("lets a child import its ancestors, and siblings meet through a module, a service or a type", () => {
     const file = "src/building/search/building-search.service.ts";
     const source = [
@@ -97,7 +97,7 @@ describe("ADR 0010 D3: sub-module direction rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D3: sub-modules", () => {
+describe("sub-modules", () => {
   it("depend on their parents, never the reverse, and meet siblings through providers or types", () => {
     const specs = filesUnder("src").filter((f) => f.endsWith(".spec.ts"));
     expectAllowlisted(

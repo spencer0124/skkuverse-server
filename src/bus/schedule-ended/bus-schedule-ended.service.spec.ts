@@ -26,7 +26,7 @@ function scheduleAt(now: Date, revisions: Array<Record<string, any>>, calendar =
 
 const endedAt = (now: Date, revisions: Array<Record<string, any>> = []): BusScheduleEndedService => new BusScheduleEndedService(scheduleAt(now, revisions));
 
-describe("ADR 0015 D9: BusScheduleEndedService.listEndedServiceIds", () => {
+describe("BusScheduleEndedService.listEndedServiceIds", () => {
   it("lists a fixed-term service with no record covering the date and none ahead", async () => {
     const service = endedAt(AFTER_PILOT, commuteTermVersions("jeongja"));
 

@@ -56,7 +56,7 @@ describe("toRouteStationIndexes", () => {
   });
 });
 
-describe("ADR 0022 D5: toLegStations", () => {
+describe("toLegStations", () => {
   it("rides from the board station to the nearest alight station after it", () => {
     expect(toLegStations([40], [57])).toEqual({ boardIndex: 40, alightIndex: 57 });
     expect(toLegStations([3, 28], [16, 30])).toEqual({ boardIndex: 28, alightIndex: 30 });
@@ -72,7 +72,7 @@ describe("ADR 0022 D5: toLegStations", () => {
   });
 });
 
-describe("ADR 0022 D7: toServiceSpan", () => {
+describe("toServiceSpan", () => {
   const SPAN = { startsAt: kst("2026-10-25T06:26:00"), endsAt: kst("2026-10-26T00:23:00") };
   const AFTER_MIDNIGHT = row({ firstTm: "2026-10-25T06:26:00+09:00", lastTm: "2026-10-26T00:23:00+09:00" });
 
@@ -100,7 +100,7 @@ describe("ADR 0022 D7: toServiceSpan", () => {
   });
 });
 
-describe("ADR 0022 D7: toTopisBoard", () => {
+describe("toTopisBoard", () => {
   it("lists the predicted vehicles at the board station as the live route serves them, joined to the same vehicle at the alight station", () => {
     const standing = call({ status: "arriving", stopsAway: 0, vehicleId: "200011999" });
     const atAlight = call({ expectedArrivalAt: "2026-10-25T19:36:10+09:00", vehicleId: "200011607" });

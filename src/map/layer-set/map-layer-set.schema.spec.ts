@@ -19,7 +19,7 @@ function issuesOf(set: unknown): Array<{ path: string; message: string }> {
   return parsed.success ? [] : parsed.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
 }
 
-describe("ADR 0010 D5: layerSetFile", () => {
+describe("layerSetFile", () => {
   it("parses revision 1 of the stored layer set", () => {
     expect(layerSetFile.safeParse(fixtureSet()).success).toBe(true);
   });
@@ -54,7 +54,7 @@ describe("toOptionWindow", () => {
   });
 });
 
-describe("ADR 0010 D5: i18nTextFile", () => {
+describe("i18nTextFile", () => {
   it("keeps ko and drops a null translation rather than sending it", () => {
     const parsed = i18nTextFile.parse({ ko: "주점", en: null, zh: "酒馆" });
 
@@ -67,7 +67,7 @@ describe("ADR 0010 D5: i18nTextFile", () => {
   });
 });
 
-describe("ADR 0010 D5: mapCamera", () => {
+describe("mapCamera", () => {
   const camera = { lat: 37.295129, lng: 126.971234, zoom: 17.5, tilt: 0, bearing: 6, durationMs: 500 };
 
   it("keeps a camera's fields in the order the chips serve them", () => {
@@ -175,7 +175,7 @@ const PORTED_REJECTIONS: Array<[title: string, mutate: Mutation, path: string, m
   ["requires scopeFacetId to be written", (s) => { delete chipById(s, "eskara26_view_bar").list.sort.scopeFacetId; }, "chips.0.list.sort.scopeFacetId", /is required \(null for none\)/],
 ];
 
-describe("ADR 0010 D5: checkedLayerSet", () => {
+describe("checkedLayerSet", () => {
   it("passes the fixture's layer set, and parses it as layerSetFile does", () => {
     const parsed = checkedLayerSet.safeParse(fixtureSet());
 
@@ -215,7 +215,7 @@ describe("ADR 0010 D5: checkedLayerSet", () => {
   });
 });
 
-describe("ADR 0010 D5: checkedLayerSet, on the values a set may write or leave out", () => {
+describe("checkedLayerSet, on the values a set may write or leave out", () => {
   it("reads an explicit null defaultVisibleWhen as always on, the way it reads an absent one", () => {
     const set = fixtureSet();
     set.layers[0].defaultVisibleWhen = null;
@@ -285,7 +285,7 @@ describe("ADR 0010 D5: checkedLayerSet, on the values a set may write or leave o
   });
 });
 
-describe("ADR 0010 D5: layerSetsDataset", () => {
+describe("layerSetsDataset", () => {
   it("passes the fixture, revision 1 of map-layer-sets", () => {
     expect(layerSetsDataset.safeParse(fixtureDataset()).success).toBe(true);
   });

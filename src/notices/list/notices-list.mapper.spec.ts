@@ -5,7 +5,7 @@ import { encodeCursor, toListOrder, toNextPage } from "./notices-list.mapper";
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 const ISO = "2026-04-01T00:00:00.000Z";
 
-describe("ADR 0007 D3: encodeCursor", () => {
+describe("encodeCursor", () => {
   it("emits the date and the id and nothing else", () => {
     const encoded = encodeCursor({ d: "2026-04-01", i: OID });
 
@@ -21,7 +21,7 @@ describe("ADR 0007 D3: encodeCursor", () => {
   });
 });
 
-describe("ADR 0007 D1: toNextPage", () => {
+describe("toNextPage", () => {
   const row = { _id: new ObjectId(OID), date: "2026-10-12", crawledAt: new Date(ISO) };
 
   it("seeds the cursor from the row the next page starts after", () => {

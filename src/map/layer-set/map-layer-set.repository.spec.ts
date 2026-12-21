@@ -55,7 +55,7 @@ beforeEach(() => {
   repository = new MapLayerSetRepository();
 });
 
-describe("ADR 0010 D5, ADR 0013 D6: MapLayerSetRepository.findLayerSets", () => {
+describe("MapLayerSetRepository.findLayerSets", () => {
   it("reads one document by _id from the content database's datasets, projecting the revision and data, bounded", async () => {
     findOne.mockResolvedValue({ _id: "map-layer-sets", revision: 1, data: { layerSets: [fixtureSet()] } });
 

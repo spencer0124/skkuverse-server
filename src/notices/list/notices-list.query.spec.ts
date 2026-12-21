@@ -3,7 +3,7 @@ import { toCursorFilter, toNoticeListFilter } from "./notices-list.query";
 
 const OID = "66a1b2c3d4e5f6a7b8c9d0e1";
 
-describe("ADR 0007 D1: toCursorFilter", () => {
+describe("toCursorFilter", () => {
   it("pages on (date, _id) only — never on crawledAt", () => {
     const filter = toCursorFilter({ d: "2026-04-01", i: OID });
 

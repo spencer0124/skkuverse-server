@@ -141,7 +141,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("ADR 0011 D6: GET /subway/stations/:stationId/arrivals", () => {
+describe("GET /subway/stations/:stationId/arrivals", () => {
   it.each(LANGS.flatMap((lang) => STATION_IDS.map((stationId) => [lang, stationId] as const)))(
     "answers in %s for %s the static fields production served and every seeded train with its stops away",
     async (lang, stationId) => {
@@ -163,7 +163,7 @@ describe("ADR 0011 D6: GET /subway/stations/:stationId/arrivals", () => {
 type NightAnswer = { status: number; cacheControl: string; vary: string; etag: string; body: unknown };
 const NIGHT_INSTANTS = Object.keys(night.instants) as Array<keyof typeof night.instants>;
 
-describe.each(NIGHT_INSTANTS)("ADR 0011 D6: GET /subway/stations/:stationId/arrivals at %s, timetable only", (instant) => {
+describe.each(NIGHT_INSTANTS)("GET /subway/stations/:stationId/arrivals at %s, timetable only", (instant) => {
   beforeAll(() => {
     clockAt = new Date(instant);
   });

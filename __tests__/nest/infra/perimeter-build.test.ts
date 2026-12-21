@@ -7,7 +7,7 @@ const root = path.join(__dirname, "../../..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { private?: boolean; scripts: Record<string, string> };
 const knip = JSON.parse(fs.readFileSync(path.join(root, "knip.json"), "utf8")) as { entry: string[] };
 
-describe("ADR 0023 D4: the perimeter build", () => {
+describe("the perimeter build", () => {
   it("empties dist/ first, so a stale overlay entry from an earlier build cannot load", () => {
     const [clean, ...rest] = pkg.scripts.build!.split(" && ");
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "perimeter-build-"));

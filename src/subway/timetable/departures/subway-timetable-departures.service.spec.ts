@@ -33,7 +33,7 @@ function setup(tables = subwayTimetablesFixture(), topology: FakeSubwayTopologyR
 
 const partKeys = (reads: readonly string[]): string[] => reads.map((partId) => partId.replace(/^subway-timetables\/|@.*$/g, ""));
 
-describe("ADR 0022 D6: SubwayTimetableDeparturesService.listDepartures", () => {
+describe("SubwayTimetableDeparturesService.listDepartures", () => {
   it("lists a Tuesday's 4호선 trains from 혜화 to 금정 with the weekday table's times at both platforms", async () => {
     const { door } = setup();
 
@@ -116,7 +116,7 @@ describe("ADR 0022 D6: SubwayTimetableDeparturesService.listDepartures", () => {
   });
 });
 
-describe("ADR 0022 D5: SubwayTimetableDeparturesService.listDepartures: the stops each train passes", () => {
+describe("SubwayTimetableDeparturesService.listDepartures: the stops each train passes", () => {
   const TUESDAY_07_50 = kst("2026-10-20", "07:50:00");
   const TO_SADANG = ["동대문", "동대문역사문화공원", "충무로", "명동", "회현", "서울역", "숙대입구", "삼각지", "신용산", "이촌", "동작", "총신대입구(이수)"];
   const namesOf = (stops: readonly { name: string }[] | null | undefined) => stops?.map((place) => place.name);

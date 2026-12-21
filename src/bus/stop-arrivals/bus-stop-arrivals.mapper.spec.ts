@@ -9,7 +9,7 @@ const SNAPSHOT = { revision: 1 } as BusStopsSnapshot;
 const POLE = { arsId: "01592", topisId: "100900075", stationName: "혜화역1번출구" };
 const found = (extra: Partial<FoundStop>): FoundStop => ({ id: "seoul-01592", localStop: null, poles: [POLE], routes: [], snapshot: SNAPSHOT, coords: null, ...extra });
 
-describe("ADR 0019 D5: toStopBlock", () => {
+describe("toStopBlock", () => {
   it("serves a TOPIS pole by its Korean name, its coordinates and its ARS number", () => {
     expect(toStopBlock(found({ coords: { lat: 37.58, lng: 127 } }), null)).toEqual({ id: "seoul-01592", name: "혜화역1번출구", coords: { lat: 37.58, lng: 127 }, arsIds: ["01592"], stopAreaId: null });
   });
@@ -43,7 +43,7 @@ describe("ADR 0019 D5: toStopBlock", () => {
   });
 });
 
-describe("ADR 0022 D4: toStopBlock stop area", () => {
+describe("toStopBlock stop area", () => {
   const record = { id: "hssc-hyehwa-exit1", name: "혜화역 1번출구" };
   const localStop = { id: "hssc-hyehwa-exit1", name: { ko: "혜화역 1번출구" } };
 
@@ -70,7 +70,7 @@ const arrival = (vehicleId: string | null, providerText: string): Call => ({
 });
 const vehicle = (id: string): Vehicle => ({ id, plateNumber: null, occupancy: null, seatsLeft: null, isLowFloor: null, position: null, trajectory: null });
 
-describe("ADR 0019 D12, ADR 0019 D15: toLiveEntry", () => {
+describe("toLiveEntry", () => {
   const group: LiveGroup = {
     groupId: "jongro07",
     stationsVersion: "abc",
@@ -113,7 +113,7 @@ describe("ADR 0019 D12, ADR 0019 D15: toLiveEntry", () => {
   });
 });
 
-describe("ADR 0019 D12: toTimetableEntry", () => {
+describe("toTimetableEntry", () => {
   it("carries the run's service, route type, action, operation and runs, with no vehicle", () => {
     const route = { kind: "shuttle" as const, groupId: "campus", serviceId: "campus-inja", routeType: "regular", sequenceIndex: 0, action: "board" as const };
     const arrivals = [{ ...arrival(null, ""), status: "scheduled" as const, providerText: null, runDepartureAt: "2026-10-20T14:30:00+09:00" }];
@@ -143,7 +143,7 @@ describe("ADR 0019 D12: toTimetableEntry", () => {
   });
 });
 
-describe("ADR 0022 D2: toTimetableArrival", () => {
+describe("toTimetableArrival", () => {
   it("serves a run's call as the wire call in its own key order with its departure from the origin last, both at +09:00", () => {
     const call = {
       status: "scheduled" as const,

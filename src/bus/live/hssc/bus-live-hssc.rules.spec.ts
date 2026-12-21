@@ -8,7 +8,7 @@ function bus(extra: Partial<HsscLiveBus> = {}): HsscLiveBus {
   return { anchor: anchor(), stationIndex: 8, isAtStopPosition: true, isLayingOver: false, departsAt: null, lapTimes: [], ...extra };
 }
 
-describe("ADR 0019 D14, ADR 0022 D2: toHsscCall", () => {
+describe("toHsscCall", () => {
   const common = { vehicleId: "32149", observedAt: at("2026-10-20T00:59:00Z") };
   const empty = { expectedArrivalAt: null, expectedDepartureAt: null, scheduledArrivalAt: null, scheduledDepartureAt: null, runId: null, headsign: null, isFirstRun: null, isExpress: null };
 
@@ -53,7 +53,7 @@ describe("toHsscPositionStatus", () => {
   });
 });
 
-describe("ADR 0019 D7: toHsscTrajectory", () => {
+describe("toHsscTrajectory", () => {
   it("runs from its departure through each next stop's arrival and departure, past the last index to the turnaround", () => {
     const lapTimes = [
       { stationIndex: 9, arrivesAt: at("2026-10-20T01:00:10Z"), departsAt: at("2026-10-20T01:00:40Z") },
@@ -93,7 +93,7 @@ describe("ADR 0019 D7: toHsscTrajectory", () => {
   });
 });
 
-describe("ADR 0019 D1: toHsscCall for an overdue bus", () => {
+describe("toHsscCall for an overdue bus", () => {
   it("serves a bus the engine cannot place as unknown, with no instant and no text, so clients skip it", () => {
     expect(toHsscCall({ status: "unknown", vehicleId: "32149", stopsAway: 2, observedAt: at("2026-10-20T00:50:00Z") })).toEqual({
       status: "unknown",

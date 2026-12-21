@@ -196,7 +196,7 @@ describe("SubwayHistoryRepository.updateObservedArrival on mongod", () => {
   });
 });
 
-describe("ADR 0012 D3: SubwayHistoryRepository at boot", () => {
+describe("SubwayHistoryRepository at boot", () => {
   it("creates subway_events as a time-series collection on at, meta as its meta field, expiring after 180 days, where pollers run", async () => {
     const { PollerRegistryService } = require("../../../src/scheduling/poller-registry.service") as { PollerRegistryService: Registry };
     const registered = jest.spyOn(PollerRegistryService.prototype, "registerPoller").mockImplementation(() => undefined);

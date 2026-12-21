@@ -312,7 +312,7 @@ function pinOf(instant: InstantName, routePath: string, lang: Lang): Pin {
   return { ...ko, etag: own.etag, body: { ...ko.body, meta: { ...ko.body.meta, lang } } };
 }
 
-describe.each(INSTANT_NAMES)("ADR 0011 D6, ADR 0015 D9: at %s KST", (instant) => {
+describe.each(INSTANT_NAMES)("at %s KST", (instant) => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

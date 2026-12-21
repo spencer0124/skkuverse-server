@@ -12,7 +12,7 @@ const pollerEnv = compose.match(/\n {2}poller:\n[\s\S]*?\n {4}environment:\n((?:
 const verifyApiEnv = verify.match(/x-api-dev-env: &api-dev-env\n((?: {2}- .*\n)+)/)?.[1];
 const verifyPollerEnv = verify.match(/\n {2}poller:\n {4}environment:\n((?: {6}- .*\n)+)/)?.[1];
 
-describe("ADR 0023 D2: PERIMETER_MODE and HOST per execution context", () => {
+describe("PERIMETER_MODE and HOST per execution context", () => {
   it.each([
     ["docker-compose.yml, the api replicas", apiEnv],
     ["docker-compose.local-verify.yml, the api replicas", verifyApiEnv],

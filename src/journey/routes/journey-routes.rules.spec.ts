@@ -47,7 +47,7 @@ function running(planned: PlannedOption): Running {
 const rideOf = (planned: PlannedOption) => running(planned).legs[1] as PlannedRide;
 const stepAt = (planned: PlannedOption, index: number) => running(planned).legs[index] as PlannedStep;
 
-describe("ADR 0022 D5, ADR 0022 D7: planOption", () => {
+describe("planOption", () => {
   it("boards the first run catchable after the walk and the margin, timing the walk back from it", () => {
     const runs = board([departure("14:05"), departure("14:30"), departure("15:00"), departure("15:30"), departure("16:00")]);
 
@@ -355,7 +355,7 @@ describe("ADR 0022 D5, ADR 0022 D7: planOption", () => {
   });
 });
 
-describe("ADR 0022 D5: planOption: a ride's upcoming calls at its board stop, counted from now", () => {
+describe("planOption: a ride's upcoming calls at its board stop, counted from now", () => {
   const at = (clock: string) => new Date(`2026-10-20T${clock}+09:00`);
   const seats = (id: string, seatsLeft: number | null) => ({ id, occupancy: null, seatsLeft, isLowFloor: null });
   const HEADWAY = { kind: "headway", headwaySec: 600, serviceEndsAt: kst("23:00") } as const;
@@ -422,7 +422,7 @@ describe("ADR 0022 D5: planOption: a ride's upcoming calls at its board stop, co
   });
 });
 
-describe("ADR 0022 D5: planOption: a ride's stops between its board and alight stops", () => {
+describe("planOption: a ride's stops between its board and alight stops", () => {
   const PASSED = { kind: "bus_stop", id: "yangjae-exit2", name: "양재역 2번 출구", coords: { lat: 37.485406, lng: 127.033382 }, platformId: null, action: null } as const;
 
   it.each([
@@ -449,7 +449,7 @@ describe("ADR 0022 D5: planOption: a ride's stops between its board and alight s
   });
 });
 
-describe("ADR 0022 D5: toLegBasis", () => {
+describe("toLegBasis", () => {
   it.each([
     ["timetable", "timetable", "timetable"],
     ["timetable", "provider", "provider"],
@@ -460,7 +460,7 @@ describe("ADR 0022 D5: toLegBasis", () => {
   });
 });
 
-describe("ADR 0022 D7: toOptionOrder", () => {
+describe("toOptionOrder", () => {
   const runningAt = (arriveAt: string): PlannedOption => ({ status: "running", leaveAt: kst("14:00"), arriveAt: kst(arriveAt), legs: [], warnings: [] });
   const ended: PlannedOption = { status: "notRunning", reason: "ended", nextServiceAt: null };
 

@@ -61,7 +61,7 @@ function setup(times: string[], opts: { cap?: number } = {}) {
   return { poller, store, fetchOffsets, doc };
 }
 
-describe("ADR 0015 D6: BusEtaLiveService.tick", () => {
+describe("BusEtaLiveService.tick", () => {
   it("Window boundaries: nothing before T−60, a live value from T−60, a fixed one at T0", async () => {
     const { poller, fetchOffsets, doc } = setup(["10:00"]);
 
@@ -231,7 +231,7 @@ function laneSetup(times: string[], opts: { sequences?: EtaSequence[]; strategyO
   return { live, travel, doc };
 }
 
-describe("ADR 0015 D7: BusEtaLiveService.tick by travel model", () => {
+describe("BusEtaLiveService.tick by travel model", () => {
   it("Afternoon run: its value is the forced route's legs with the bus-lane corridor time in place of the car time", async () => {
     const { live, travel, doc } = laneSetup(["14:00"]);
 
@@ -295,7 +295,7 @@ describe("ADR 0015 D7: BusEtaLiveService.tick by travel model", () => {
   });
 });
 
-describe("ADR 0015 D7: BusEtaLiveService.tick failures by travel model", () => {
+describe("BusEtaLiveService.tick failures by travel model", () => {
   it("Bus position service down: the car value is stored and served, then the tick rejects", async () => {
     const { live, travel, doc } = laneSetup(["14:00"]);
     travel.legTime.mockRejectedValue(TOPIS_DOWN);
@@ -343,7 +343,7 @@ describe("ADR 0015 D7: BusEtaLiveService.tick failures by travel model", () => {
   });
 });
 
-describe("ADR 0015 D8: BusEtaLiveService.tick priming", () => {
+describe("BusEtaLiveService.tick priming", () => {
   it("Priming before the window: a 13:30 bus-lane run primes at 12:20, not at 12:19 or 12:21", async () => {
     const { live, travel } = laneSetup(["13:30"]);
 
@@ -382,7 +382,7 @@ const COMMUTE: EtaSequence = { serviceId: "commute-jamsil", routeType: "down", s
 
 const commuteByCar = (r: EtaRun): SequenceStrategy => (r.serviceId === COMMUTE.serviceId ? { strategy: "car" } : laneHours(r));
 
-describe("ADR 0015 D7: BusEtaLiveService.tick over the stored corridor", () => {
+describe("BusEtaLiveService.tick over the stored corridor", () => {
   it("reads the corridor once per tick for every bus-lane group, and not on a tick with no bus-lane run due", async () => {
     const { live, travel } = laneSetup(["14:00", "22:30"], { sequences: [INJA, JAIN] });
 

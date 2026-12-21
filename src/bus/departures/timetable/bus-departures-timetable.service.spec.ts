@@ -37,7 +37,7 @@ function serviceOver(smart: FakeBusEtaSmartService): BusDeparturesTimetableServi
   return new BusDeparturesTimetableService(asReal<BusEtaSmartService>(smart), storedBusStopsService());
 }
 
-describe("ADR 0022 D5, ADR 0022 D6: BusDeparturesTimetableService.listDepartures", () => {
+describe("BusDeparturesTimetableService.listDepartures", () => {
   it("lists the regular and 학부대학 runs of the leg, joined by run, headed by the service's label in the request language", async () => {
     const smart = new FakeBusEtaSmartService();
     const lastOfDay = run("2026-10-20", "18:00", "hakbu");

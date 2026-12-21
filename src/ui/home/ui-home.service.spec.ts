@@ -51,7 +51,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: UiHomeService.getHomeLayout", () => {
+describe("UiHomeService.getHomeLayout", () => {
   it("serves the stored layout in the request's language", async () => {
     repository.storeHomeLayout(storedLayout());
 
@@ -158,7 +158,7 @@ describe("ADR 0013 D6: UiHomeService.getHomeLayout", () => {
   });
 });
 
-describe("ADR 0013 D6: UiHomeService.getHomeLayout with no good layout", () => {
+describe("UiHomeService.getHomeLayout with no good layout", () => {
   let at = NOW;
   const movingClock: Clock = { now: () => at };
   const moveTo = (ms: number) => {
@@ -244,7 +244,7 @@ describe("ADR 0013 D6: UiHomeService.getHomeLayout with no good layout", () => {
   });
 });
 
-describe("ADR 0013 D6: UiHomeService.getHomeLayout against the registry revision each request reads", () => {
+describe("UiHomeService.getHomeLayout against the registry revision each request reads", () => {
   let registry: FakeMiniappsRepository;
 
   const serviceOver = (miniapps: FakeMiniappsRepository) => new UiHomeService(asReal<UiHomeRepository>(repository), miniappsServiceOver(miniapps, clock), clock);

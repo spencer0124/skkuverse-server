@@ -19,7 +19,7 @@ export function unscopedInternalHandlers(file: string, source: string): string[]
     .map(({ method, path }) => `${file}: ${method} /${path}`);
 }
 
-describe("ADR 0023 D8: internal scopes", () => {
+describe("internal scopes", () => {
   it("put @InternalRoute on every internal handler under src/", () => {
     const unscoped = sourceFiles()
       .filter((file) => file.endsWith(".controller.ts"))

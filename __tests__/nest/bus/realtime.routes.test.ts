@@ -266,7 +266,7 @@ describe("GET /bus/realtime/data/:groupId and the registry", () => {
   });
 });
 
-describe("ADR 0019 D11: GET /bus/realtime/data/:groupId deprecation", () => {
+describe("GET /bus/realtime/data/:groupId deprecation", () => {
   it("answers Deprecation (RFC 9745) and a Link to its successor, its body unchanged", async () => {
     const res = await request(httpServer).get("/bus/realtime/data/jongro07").set("X-App-Version", "3.6.2").set("X-Platform", "ios");
 

@@ -164,7 +164,7 @@ const setPositions = (topis: FakeBusEtaProbeClient, positions: Record<string, La
 const storedLiveValues = () => busDb.collection("shuttle_eta").find({ kind: "live" }).sort({ _id: 1 }).toArray();
 const storedSpans = () => busDb.collection("bus_lane_spans").find({}).sort({ _id: 1 }).toArray();
 
-describe("ADR 0011 D6: the shuttle-eta-live tick on a bus-lane run in its window", () => {
+describe("the shuttle-eta-live tick on a bus-lane run in its window", () => {
   it("primes the probe at 12:50 and stores the 14:00 hakbu run's bus-lane value at 13:00, with its corridor diagnostics", async () => {
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1250);
@@ -243,7 +243,7 @@ describe("ADR 0011 D6: the shuttle-eta-live tick on a bus-lane run in its window
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("ADR 0011 D6: the shuttle-eta-live tick on a run past the lane hours", () => {
+describe("the shuttle-eta-live tick on a run past the lane hours", () => {
   it("stores the 21:30 run's car value at 20:30, with no travel model and no position request", async () => {
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1300);
@@ -271,7 +271,7 @@ describe("ADR 0011 D6: the shuttle-eta-live tick on a run past the lane hours", 
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("ADR 0011 D6: the shuttle-eta-live tick when the position requests fail", () => {
+describe("the shuttle-eta-live tick when the position requests fail", () => {
   it("stores the 14:00 run's car-route value with travel model car at 13:00, then rejects with the TOPIS error", async () => {
     const poller = await bootLivePoller();
     const outage = new UpstreamError("TOPIS outage (getBusPosByRtid 228000175, 503)", "topis", { failure: { kind: "outage", status: 503 } });
@@ -312,7 +312,7 @@ describe("ADR 0011 D6: the shuttle-eta-live tick when the position requests fail
   }, APP_BOOT_TIMEOUT_MS);
 });
 
-describe("ADR 0011 D6: the shuttle-eta-live tick on a northbound bus-lane run in its window", () => {
+describe("the shuttle-eta-live tick on a northbound bus-lane run in its window", () => {
   it("primes the probe at 14:50 and stores the 16:00 campus-jain run's bus-lane value at 15:00, with its corridor diagnostics", async () => {
     const poller = await bootLivePoller();
     setPositions(poller.topis, POSITIONS_1450);

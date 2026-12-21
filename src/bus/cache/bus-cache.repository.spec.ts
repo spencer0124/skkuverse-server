@@ -94,7 +94,7 @@ describe("BusCacheRepository.upsert", () => {
   });
 });
 
-describe("ADR 0012 D6: BusCacheRepository.findValue", () => {
+describe("BusCacheRepository.findValue", () => {
   it("returns doc.data when document exists", async () => {
     const cached = [{ seq: 1 }];
     mockFindOne.mockResolvedValueOnce({
@@ -278,7 +278,7 @@ describe("BusCacheRepository.findValue on a missing key", () => {
   });
 });
 
-describe("ADR 0019 D6: BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
+describe("BusCacheRepository.findEntry, whose write time tells no bus from a stopped poller", () => {
   it("returns the value with the instant its poller wrote it", async () => {
     const writtenAt = new Date("2026-10-20T00:59:50Z");
     mockFindOne.mockResolvedValueOnce({ _id: "hssc", data: [hsscBusDoc()], _updatedAt: writtenAt });
@@ -305,7 +305,7 @@ describe("ADR 0019 D6: BusCacheRepository.findEntry, whose write time tells no b
   });
 });
 
-describe("ADR 0012 D6: BusCacheRepository.findEntry on a key past the ttl_updatedAt expiry that mongod's sweep has not removed yet", () => {
+describe("BusCacheRepository.findEntry on a key past the ttl_updatedAt expiry that mongod's sweep has not removed yet", () => {
   const missingWarnings = () => mockLogger.warn.mock.calls.filter(([fields]) => fields.event === "bus.cache.missing");
 
   it.each([

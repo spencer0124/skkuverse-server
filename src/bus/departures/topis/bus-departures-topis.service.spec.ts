@@ -78,7 +78,7 @@ function setup({ group = liveGroup(), hasArrivals = true, hasRows = true, servic
   return { service: new BusDeparturesTopisService(asReal<BusLiveGroupService>(live), jongro, index, asReal<BusRoutePathService>(routePaths)), live, index };
 }
 
-describe("ADR 0022 D6, ADR 0022 D7: BusDeparturesTopisService.listDepartures", () => {
+describe("BusDeparturesTopisService.listDepartures", () => {
   it("rides 7800 from the 사당 pole to the 성균관대 pole on the live route's calls, then at half the board row's headway", async () => {
     const { service, live } = setup();
 
@@ -137,7 +137,7 @@ describe("ADR 0022 D6, ADR 0022 D7: BusDeparturesTopisService.listDepartures", (
     await expect(service.listDepartures(query())).rejects.toThrow("no stored arrivals for gyeonggi7800");
   });
 
-  describe("ADR 0022 D5: Stops: the stations a ride passes between its board and alight poles, in travel order", () => {
+  describe("Stops: the stations a ride passes between its board and alight poles, in travel order", () => {
     it("lists 7800's stops from 사당 to 성균관대, leaving out the stations it passes without stopping (미정차)", async () => {
       const { service } = setup();
 

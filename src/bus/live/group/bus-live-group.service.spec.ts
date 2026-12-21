@@ -27,7 +27,7 @@ beforeEach(() => {
   service = new BusLiveGroupService(asReal<BusLiveJongroService>(jongro), asReal<BusLiveHsscService>(hssc), config, clock);
 });
 
-describe("ADR 0022 D3: BusLiveGroupService.getLiveGroup", () => {
+describe("BusLiveGroupService.getLiveGroup", () => {
   it("serves a Jongno route's live group with the server's clock at +09:00", async () => {
     jongro.groups.set("jongro07", jongro07);
 

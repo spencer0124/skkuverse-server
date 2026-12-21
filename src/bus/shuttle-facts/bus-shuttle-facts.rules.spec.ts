@@ -24,7 +24,7 @@ const SEMESTER2: ServiceTerm = {
 };
 const WINTER: ServiceTerm = weekdays(WINTER_2026, "10:00");
 
-describe("ADR 0015 D9: toContinuousDay", () => {
+describe("toContinuousDay", () => {
   it.each([
     ["a weekday of the first pattern", on("2026-12-17", 4, SEMESTER2_2026), [run("07:00"), run("10:00")]],
     ["the Friday of the second pattern", on("2026-12-18", 5, SEMESTER2_2026), [run("08:00")]],
@@ -89,7 +89,7 @@ describe("ADR 0015 D9: toContinuousDay", () => {
   });
 });
 
-describe("ADR 0015 D9: isTermNotPosted", () => {
+describe("isTermNotPosted", () => {
   it.each([
     ["a term with no record", [SEMESTER2], [], WINTER_2026, true],
     ["a term with a record", [SEMESTER2, WINTER], [], WINTER_2026, false],
@@ -105,7 +105,7 @@ const PILOT: ServiceTerm = {
   patterns: [{ days: MONDAY_TO_FRIDAY, runs: [run("07:45")] }],
 };
 
-describe("ADR 0015 D9: toFixedTermDay", () => {
+describe("toFixedTermDay", () => {
   it.each([
     ["its first day", "2026-10-19", 1, { kind: "posted", runs: [run("07:45")] }],
     ["its last day", "2026-12-18", 5, { kind: "posted", runs: [run("07:45")] }],
@@ -161,7 +161,7 @@ describe("ADR 0015 D9: toFixedTermDay", () => {
 const facts = (title: string): TermFacts => ({ title, dates: null, services: [], contacts: [], notes: [] });
 const version = (name: AcademicPeriodName, number: number, readable = true): StoredTermVersion => ({ term: name, version: number, facts: readable ? facts(`${name.year} v${number}`) : null });
 
-describe("ADR 0015 D9: toSubjectFacts", () => {
+describe("toSubjectFacts", () => {
   it("answers unpublished when the subject holds no version", () => {
     expect(toSubjectFacts([])).toEqual({ status: "unpublished" });
   });

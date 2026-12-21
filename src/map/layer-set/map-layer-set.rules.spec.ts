@@ -176,7 +176,7 @@ const linkSpec = (id: string, actionType: string, actionValue: string): unknown 
 });
 
 describe("validateChipSpecs on a link chip", () => {
-  it("ADR 0013 D2: leaves its target to the registry check", () => {
+  it("leaves its target to the registry check", () => {
     const errors = validateChipSpecs(asSpecs([linkSpec("lost", "miniapp", "no-such-app")]), CATALOGUE);
 
     expect(errors).toEqual([]);
@@ -213,7 +213,7 @@ describe("assertValidLinkChips", () => {
     );
   });
 
-  it("ADR 0013 D2: refuses a miniapp link chip even to a registered mini app: a code-held chip may not name one", () => {
+  it("refuses a miniapp link chip even to a registered mini app: a code-held chip may not name one", () => {
     expect(() => assertValidLinkChips(asSpecs([linkSpec("festival", "miniapp", "eskara-2026")]))).toThrow(
       'FATAL [map chips]: 1 invalid chip definition(s):\n  - chip "festival": actionValue "eskara-2026" is not valid for "miniapp"',
     );

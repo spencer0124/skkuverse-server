@@ -52,7 +52,7 @@ export function drivesEveryClassTo429(file: string, source: string): boolean {
   });
 }
 
-describe("ADR 0023 D7: rate-limit class rule applies as specified", () => {
+describe("rate-limit class rule applies as specified", () => {
   const MIDDLEWARE = `
 export class NoticesRateLimitMiddleware {
   private readonly limiter = this.policy.handlerFor("notices");
@@ -83,7 +83,7 @@ const unrelated = map.handlerFor(name);`;
   });
 });
 
-describe("ADR 0023 D7: rate-limit classes", () => {
+describe("rate-limit classes", () => {
   it("are each asked for by a limiter middleware that a module applies", () => {
     const middlewares = filesUnder("src/http").filter((f) => f.endsWith("-rate-limit.middleware.ts"));
     const bindings = middlewares.flatMap((f) => handlerBindings(f, readSource(f)));

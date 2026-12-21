@@ -252,7 +252,7 @@ describe("GET /bus/stops/:stopId/arrivals: the stop block", () => {
     expectWire(busStopArrivals, res.body.data);
   });
 
-  it("ADR 0022 D4: Stop area: a member's page names the area, reached by its own id and by its aliased pole's, and keeps its own routes", async () => {
+  it("Stop area: a member's page names the area, reached by its own id and by its aliased pole's, and keeps its own routes", async () => {
     const data = busStopsFixture() as Record<string, unknown> & { stops: Array<{ id: string; arsIds?: string[] }> };
     data.stops.find((stop) => stop.id === "hssc-bus-lot")!.arsIds = ["01618"];
     data.stopAreas = [{ id: "hssc-lot", name: { ko: "학생회관" }, stopIds: ["seoul-01618", "hssc-600th"] }];
@@ -284,7 +284,7 @@ describe("GET /bus/stops/:stopId/arrivals: unknown stops", () => {
   });
 });
 
-describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: routes in configuration order", () => {
+describe("GET /bus/stops/:stopId/arrivals: routes in configuration order", () => {
   it("Shuttle and Jongno at one stop: an aliased pole lists the 인자셔틀's regular and hakbu runs, then 종로07", async () => {
     const stores = freshStores();
     stores.stops.storeStops(aliased("hssc-bus-lot", ["01618"]));
@@ -316,7 +316,7 @@ describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: routes in configuration
   });
 });
 
-describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
+describe("GET /bus/stops/:stopId/arrivals: Jongno entries", () => {
   it("Same as the live route: the 종로07 entry carries the live route's station entry at index 16 and the vehicles it names", async () => {
     const stores = freshStores();
     const station = { stationId: "100900075", sequence: "17", stationName: "혜화역1번출구", stationNumber: "01592" };
@@ -410,7 +410,7 @@ describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: Jongno entries", () => 
   });
 });
 
-describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
+describe("GET /bus/stops/:stopId/arrivals: the HSSC entry", () => {
   it("Two buses before the stop: each with its estimate, nearest first, heading towards the next stop past the rotary", async () => {
     const stores = freshStores();
     stores.busCache.values.set("hssc", [hsscBus("32149", 6, "LEFT", "14:09:30"), hsscBus("32150", 9, "LEFT", "14:09:30")]);
@@ -428,7 +428,7 @@ describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: the HSSC entry", () => 
     expectWire(busStopArrivals, res.body.data);
   });
 
-  it("ADR 0019 D14: a bus at the stop is arriving there with no departure instant, and a bus just past it is a lap away behind the layover", async () => {
+  it("a bus at the stop is arriving there with no departure instant, and a bus just past it is a lap away behind the layover", async () => {
     const stores = freshStores();
     stores.busCache.values.set("hssc", [hsscBus("32150", 0, "LEFT", "14:09:40"), hsscBus("32149", 0, "ENTERED", "14:09:00")]);
     const server = await boot(stores);
@@ -450,7 +450,7 @@ describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: the HSSC entry", () => 
   });
 });
 
-describe("ADR 0019 D15: GET /bus/stops/:stopId/arrivals: drop-off-only HSSC stops", () => {
+describe("GET /bus/stops/:stopId/arrivals: drop-off-only HSSC stops", () => {
   function withAlightOnlyStops(): Stores {
     const data = busStopsFixture() as { hssc: { stations: Array<Record<string, unknown>> } };
     data.hssc.stations[3]!.isAlightOnly = true;
@@ -487,7 +487,7 @@ describe("ADR 0019 D15: GET /bus/stops/:stopId/arrivals: drop-off-only HSSC stop
   });
 });
 
-describe("ADR 0019 D12: GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
+describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
   it("Boarding stop: at 14:10 KST the regular entry at hssc-bus-lot lists the 14:30, 15:00 and 15:30 runs", async () => {
     const server = await boot(freshStores());
 
@@ -636,7 +636,7 @@ describe("GET /bus/stops/:stopId/arrivals: the stop data", () => {
   });
 });
 
-describe("ADR 0019 D5: GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () => {
+describe("GET /bus/stops/:stopId/arrivals from a realtime station's stopId", () => {
   type Station = { index: number; stopId?: string };
   const REALTIME_GROUP_IDS = ["hssc", "jongro02", "jongro07", "jongro08"];
 
@@ -679,7 +679,7 @@ describe("ADR 0019 D5: GET /bus/stops/:stopId/arrivals from a realtime station's
   });
 });
 
-describe("ADR 0019 D16: GET /bus/stops/:stopId/arrivals: directions", () => {
+describe("GET /bus/stops/:stopId/arrivals: directions", () => {
   it("names each live entry's direction as its /bus/config station does, in the request language", async () => {
     const server = await boot(freshStores());
 
@@ -695,7 +695,7 @@ describe("ADR 0019 D16: GET /bus/stops/:stopId/arrivals: directions", () => {
   });
 });
 
-describe("ADR 0022 D3: GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the call", () => {
+describe("GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupId serve the call", () => {
   const AT_13_50_KST = new Date("2026-10-20T04:50:00.000Z");
 
   it("a timetabled run with an estimate keeps its timetable time in the scheduled pair beside the estimate in the expected pair", async () => {
@@ -813,7 +813,7 @@ describe("ADR 0022 D3: GET /bus/stops/:stopId/arrivals and GET /bus/live/:groupI
   });
 });
 
-describe("ADR 0019 D5: GET /bus/stops/:stopId/arrivals: national station ids and legacy ids", () => {
+describe("GET /bus/stops/:stopId/arrivals: national station ids and legacy ids", () => {
   it("Station id: 200 with the pole's page, and its legacy id answers the same page under the station id", async () => {
     const server = await boot(freshStores());
 

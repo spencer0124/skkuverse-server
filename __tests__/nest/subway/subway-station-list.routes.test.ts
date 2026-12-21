@@ -168,7 +168,7 @@ describe("GET /subway/stations", () => {
   });
 });
 
-describe("ADR 0013 D6: GET /subway/stations with stored coords that lack a station", () => {
+describe("GET /subway/stations with stored coords that lack a station", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
@@ -193,7 +193,7 @@ describe("ADR 0013 D6: GET /subway/stations with stored coords that lack a stati
   });
 });
 
-describe("ADR 0013 D6: GET /subway/stations while the stored coords cannot be read", () => {
+describe("GET /subway/stations while the stored coords cannot be read", () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

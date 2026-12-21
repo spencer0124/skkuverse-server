@@ -81,7 +81,7 @@ export function shadowedRoutes(ordered: readonly Route[]): string[] {
   return out;
 }
 
-describe("ADR 0010 D3: route order rule applies as specified", () => {
+describe("route order rule applies as specified", () => {
   const CONTROLLERS = `
 @Controller("building")
 export class BuildingController {
@@ -119,7 +119,7 @@ export class BuildingSearchController {
   });
 });
 
-describe("ADR 0010 D3: routes", () => {
+describe("routes", () => {
   it("register static paths before the parameter paths that would catch them", () => {
     const files = sourceFiles();
     const read = (f: string) => ({ file: f, source: readSource(f) });

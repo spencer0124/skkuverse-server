@@ -2,7 +2,7 @@ import { subwayTopologyFixture } from "../../../__tests__/helpers/subway/topolog
 import { SUBWAY_NETWORK } from "../subway.constants";
 import { toSubwayRegistry } from "./subway-topology.mapper";
 
-describe("ADR 0013 D2: toSubwayRegistry", () => {
+describe("toSubwayRegistry", () => {
   it("gives every served platform its stored directions, in the code's station and platform order", () => {
     const topology = subwayTopologyFixture();
 

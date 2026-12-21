@@ -24,7 +24,7 @@ function thrownBy(act: () => unknown): unknown {
   return undefined;
 }
 
-describe("ADR 0011 D5: network guard: hosts outside loopback", () => {
+describe("network guard: hosts outside loopback", () => {
   it.each([
     ["net.connect", () => net.connect(443, EXTERNAL_HOST), "example.com:443"],
     ["net.Socket#connect", () => new net.Socket().connect({ host: EXTERNAL_HOST, port: 25 }), "example.com:25"],

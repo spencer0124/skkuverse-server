@@ -106,7 +106,7 @@ export function classRoleFunctionViolations(file: string, source: string): strin
   return out;
 }
 
-describe("ADR 0010 D4: role contents rule applies as specified", () => {
+describe("role contents rule applies as specified", () => {
   it.each([
     ["a .rules function declaration", "src/x/x.rules.ts", "export function toX(n: number): number { return n; }"],
     ["a .rules arrow", "src/x/x.rules.ts", "export const isX = (n: number): boolean => n > 1;"],
@@ -162,7 +162,7 @@ describe("ADR 0010 D4: role contents rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D4: src/ .rules, .constants and .schema files", () => {
+describe("src/ .rules, .constants and .schema files", () => {
   it("hold what their role names", () => {
     const files = filesUnder("src").filter((f) => f.endsWith(".ts"));
 
@@ -170,7 +170,7 @@ describe("ADR 0010 D4: src/ .rules, .constants and .schema files", () => {
   });
 });
 
-describe("ADR 0010 D4: class role rule applies as specified", () => {
+describe("class role rule applies as specified", () => {
   it.each([
     ["a function declaration beside a service", "src/x/x.service.ts", "function reasonOf(): string { return ''; }\nexport class XService {}", ["reasonOf"]],
     ["an exported arrow beside a controller", "src/x/x.controller.ts", "export const parseId = (raw: string) => Number(raw);\nexport class XController {}", ["parseId"]],
@@ -198,7 +198,7 @@ describe("ADR 0010 D4: class role rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D4: class-role files in the module scopes", () => {
+describe("class-role files in the module scopes", () => {
   it("declare no function beside their class", () => {
     const files = filesUnder("src").filter((f) => f.endsWith(".ts") && moduleScopes().some((scope) => inScope(f, scope)));
 

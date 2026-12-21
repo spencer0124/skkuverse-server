@@ -234,7 +234,7 @@ describe("GET /miniapps and GET /miniapps/:id wire", () => {
   });
 });
 
-describe("ADR 0013 D6: the registry routes on a replica that has never read the registry", () => {
+describe("the registry routes on a replica that has never read the registry", () => {
   let unreadApp: NestExpressApplication;
 
   beforeAll(async () => {
@@ -256,7 +256,7 @@ describe("ADR 0013 D6: the registry routes on a replica that has never read the 
   });
 });
 
-describe("ADR 0013 D6: a registry push while the app runs", () => {
+describe("a registry push while the app runs", () => {
   const T0 = new Date("2026-10-14T03:00:00.000Z");
   let liveApp: NestExpressApplication;
   let registry: FakeMiniappsRepository;

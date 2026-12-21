@@ -21,7 +21,7 @@ describe("toLinearSequence", () => {
   });
 });
 
-describe("ADR 0018 D1: toFirstSeenAt", () => {
+describe("toFirstSeenAt", () => {
   it("parses get_date, Korean-locale KST, for a bus not seen before", () => {
     expect(toFirstSeenAt(ROW, []).toISOString()).toBe("2026-10-20T00:59:30.000Z");
   });
@@ -58,7 +58,7 @@ describe("isFresh", () => {
   });
 });
 
-describe("ADR 0019 D8: isLiveFresh, where the live route waits out a layover for 15 minutes and the deprecated route for 3", () => {
+describe("isLiveFresh, where the live route waits out a layover for 15 minutes and the deprecated route for 3", () => {
   it.each([
     ["농구장 (셔틀버스정류소)", 14, true],
     ["농구장 (셔틀버스정류소)", 15, true],
@@ -147,7 +147,7 @@ describe("toHsscStopEvent", () => {
   });
 });
 
-describe("ADR 0018 D8: toHsscStopEvent with a held anchor row", () => {
+describe("toHsscStopEvent with a held anchor row", () => {
   it("reads the held row's stop, event and instants, never the feed's own row", () => {
     const anchorRow = { seq: "1", inout: "LEFT", get_date: "2026-10-20 오전 9:58:40", stationName: "혜화동로터리 [미정차]", eventDate: "2026-10-20 09:58:30" };
     const bus = hsscBusDoc({ line_no: "32149", seq: "10", inout: "LEFT_LAST", get_date: "2026-10-20 오전 9:59:30", eventDate: "2026-10-20 09:59:30", anchorRow });
@@ -162,7 +162,7 @@ describe("ADR 0018 D8: toHsscStopEvent with a held anchor row", () => {
   });
 });
 
-describe("ADR 0018 D8: toHeldAnchorRow, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
+describe("toHeldAnchorRow, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
   const ROTARY = "혜화동로터리 [미정차]";
   const TURNAROUND = "농구장 (셔틀버스정류소)";
   const previousRow = (seq: string, stationName: string, minutesAgo = 1) =>

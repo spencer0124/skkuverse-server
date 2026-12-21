@@ -19,7 +19,7 @@ export function assertionViolations(file: string, text: string): string[] {
   );
 }
 
-describe("ADR 0011 D8: test hygiene rules apply as specified", () => {
+describe("test hygiene rules apply as specified", () => {
   it.each([
     ['it.only("a", () => { expect(1).toBe(1); });', ["x.spec.ts: it.only"]],
     ['describe.skip("s", () => {});', ["x.spec.ts: describe.skip"]],
@@ -44,7 +44,7 @@ describe("ADR 0011 D8: test hygiene rules apply as specified", () => {
   });
 });
 
-describe("ADR 0011 D8: test hygiene", () => {
+describe("test hygiene", () => {
   const files = testFiles();
 
   it("commits no focused, skipped or todo test", () => {

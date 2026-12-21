@@ -1,6 +1,6 @@
 import { buildingSearchQuery } from "./building-search.schema";
 
-describe("ADR 0025 D3: building search schema", () => {
+describe("building search schema", () => {
   it("trims q, rejects a blank one, and reads campus like the list", () => {
     expect(buildingSearchQuery.parse({ q: "  도서 " })).toEqual({ q: "도서", campus: undefined });
     expect(buildingSearchQuery.safeParse({ q: "   " }).success).toBe(false);

@@ -137,7 +137,7 @@ describe("isLastBus on 막차 anywhere in the text, as community parsers flag it
   });
 });
 
-describe("ADR 0019 D1: toTravelSeconds, which the live route adds to mkTm as an instant, never rounded", () => {
+describe("toTravelSeconds, which the live route adds to mkTm as an instant, never rounded", () => {
   it.each([
     [192, "3분12초후[2번째 전]", 192],
     [112, "곧 도착", 112],
@@ -193,7 +193,7 @@ describe("toMinutes", () => {
   });
 });
 
-describe("ADR 0019 D4: toStopsAway", () => {
+describe("toStopsAway", () => {
   it("is the station's ord minus the bus's section ord", () => {
     expect(toStopsAway(jongroArrivalBus({ staOrd: 12, sectOrd: 10 }))).toBe(2);
   });
@@ -330,7 +330,7 @@ function captured7800(staOrd: number, slot: "1" | "2"): JongroArrivalBus {
   };
 }
 
-describe("ADR 0019 D4: toStoppingStopsAway", () => {
+describe("toStoppingStopsAway", () => {
   it.each([
     [31, "1", "10분25초후[5번째 전]", 2],
     [31, "2", "17분57초후[8번째 전]", 5],
@@ -357,7 +357,7 @@ describe("ADR 0019 D4: toStoppingStopsAway", () => {
   });
 });
 
-describe("ADR 0019 D2, ADR 0019 D4: toRouteArrival", () => {
+describe("toRouteArrival", () => {
   const ROUTE_7800 = { seatCount: 45, capabilities: { occupancy: false }, passThroughOrds: PASS_THROUGH_7800 };
 
   it("serves a captured 7800 bus with no crowding or count, its source reporting no load", () => {

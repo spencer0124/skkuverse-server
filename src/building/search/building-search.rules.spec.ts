@@ -116,7 +116,7 @@ describe("scoring edge cases from real production rows", () => {
   });
 });
 
-describe("ADR 0025 D3: room ranking inside one building", () => {
+describe("room ranking inside one building", () => {
   const { tiers } = inBuildingSpaceSearch("162" as BuildNo);
   const lecture = room("62101", "강의실", "수선관");
   const named = room("62102", "수선관 세미나실", "수선관");

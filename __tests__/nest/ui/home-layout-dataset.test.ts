@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D3, ADR 0013 D6: a home layout stored by npm run data, read by UiHomeRepository", () => {
+describe("a home layout stored by npm run data, read by UiHomeRepository", () => {
   it("reads back the pushed layout, equal to the data pushed, at its revision", async () => {
     const first = fixtureLayout();
     const pushed = fixtureLayout() as { sections: Array<Record<string, unknown>> };

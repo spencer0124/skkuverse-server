@@ -849,7 +849,7 @@ describe("toStationArrivals, marking the first train of the service day", () => 
 const lastRunsAt = (overrides: Partial<EstimateInput>) =>
   toStationArrivals(input({ platformId: HYEHWA, trains: [T4004, T4509, T4511], ...overrides })).arrivals.map((a) => [a.trainNo, a.isLastRun]);
 
-describe("ADR 0022 D2: toStationArrivals, marking the last run of the service day", () => {
+describe("toStationArrivals, marking the last run of the service day", () => {
   it("marks 4511, the latest down train through 혜화 on its service day, and not 4509 before it", () => {
     expect(lastRunsAt({ direction: "down", now: at("05:20:00") })).toEqual([
       ["4509", false],
@@ -888,7 +888,7 @@ describe("ADR 0022 D2: toStationArrivals, marking the last run of the service da
   });
 });
 
-describe("ADR 0022 D2: toStationArrivals, keeping each train's timetable times at the platform beside its estimate", () => {
+describe("toStationArrivals, keeping each train's timetable times at the platform beside its estimate", () => {
   it("keeps 0493's scheduled 21:04:00 arrival and 21:04:30 departure at 성균관대 while it is estimated 90 s late", () => {
     const histories = historiesOf(history("0493", { platformId: UIWANG, state: "arrived", at: at("21:02:00") }));
 

@@ -172,7 +172,7 @@ async function stopPageCall(server: import("http").Server, stopId: string, runId
   return call as Call;
 }
 
-describe("ADR 0022 D1: GET /journey/routes", () => {
+describe("GET /journey/routes", () => {
   it("serves both routes, each 인자셔틀 option a walk, the ride and a walk, private for 15 s with serverNow", async () => {
     const server = await boot(freshStores());
 

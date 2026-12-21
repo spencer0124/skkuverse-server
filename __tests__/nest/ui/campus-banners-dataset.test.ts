@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D3, ADR 0013 D6: campus banners stored by npm run data, read by UiCampusRepository", () => {
+describe("campus banners stored by npm run data, read by UiCampusRepository", () => {
   it("reads back the pushed banners, equal to the data pushed, at its revision", async () => {
     const first = fixtureBanners();
     const pushed = fixtureBanners() as { items: Array<Record<string, unknown>> };

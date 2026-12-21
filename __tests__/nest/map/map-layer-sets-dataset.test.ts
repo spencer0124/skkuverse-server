@@ -54,7 +54,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D3, ADR 0013 D6: map layer sets stored by npm run data, read by MapLayerSetRepository", () => {
+describe("map layer sets stored by npm run data, read by MapLayerSetRepository", () => {
   it("reads back the pushed sets, each parsed as the server parses it, at their revision", async () => {
     const pushed = fixtureLayerSets();
     pushed.layerSets.push({ ...structuredClone(pushed.layerSets[0]!), layerSetId: "spring-2027", emoji: "🌸" });

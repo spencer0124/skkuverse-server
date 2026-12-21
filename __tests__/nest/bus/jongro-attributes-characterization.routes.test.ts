@@ -546,7 +546,7 @@ const REALTIME_BODIES: Record<RouteId, { meta: Record<string, unknown>; data: Re
   },
 };
 
-describe("ADR 0019 D11: GET /bus/realtime/data/:groupId for the Jongro routes", () => {
+describe("GET /bus/realtime/data/:groupId for the Jongro routes", () => {
   it.each(LANGS.flatMap((lang) => ROUTE_IDS.map((routeId) => [lang, routeId] as const)))(
     "answers in %s for %s the crowding its seat count gives the seeded counts, uncached",
     async (lang, routeId) => {

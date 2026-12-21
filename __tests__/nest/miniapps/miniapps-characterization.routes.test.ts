@@ -112,7 +112,7 @@ afterAll(async () => {
   }
 }, MONGOD_STOP_TIMEOUT_MS);
 
-describe("ADR 0011 D6: GET /miniapps", () => {
+describe("GET /miniapps", () => {
   it("answers the index today's registry serves, cacheable by shared caches", async () => {
     const res = await request(app.getHttpServer()).get("/miniapps");
 
@@ -124,7 +124,7 @@ describe("ADR 0011 D6: GET /miniapps", () => {
   });
 });
 
-describe("ADR 0011 D6: GET /miniapps/:id at the production capture", () => {
+describe("GET /miniapps/:id at the production capture", () => {
   it("covers every id the index lists", async () => {
     const res = await request(app.getHttpServer()).get("/miniapps");
 
@@ -142,7 +142,7 @@ describe("ADR 0011 D6: GET /miniapps/:id at the production capture", () => {
   });
 });
 
-describe("ADR 0011 D6: GET /miniapps/no-such-app", () => {
+describe("GET /miniapps/no-such-app", () => {
   it("answers 404 MINIAPP_NOT_FOUND", async () => {
     const res = await request(app.getHttpServer()).get("/miniapps/no-such-app");
 

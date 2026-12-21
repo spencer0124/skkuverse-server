@@ -21,7 +21,7 @@ beforeEach(() => {
   service = new MapTransitService(asReal<BusRoutePathService>(routePaths), asReal<BusHsscRouteLineService>(hsscRouteLine));
 });
 
-describe("ADR 0012 D3: MapTransitService.getTransitOverlays", () => {
+describe("MapTransitService.getTransitOverlays", () => {
   it("draws each stored line as a path overlay, not degraded", async () => {
     routePaths.routePaths = { routePaths: [line("jongro02", "02"), line("jongro07", "07")], hasMissingRoutes: false };
 
@@ -45,7 +45,7 @@ describe("ADR 0012 D3: MapTransitService.getTransitOverlays", () => {
   });
 });
 
-describe("ADR 0013 D6: MapTransitService.getTransitOverlays with the HSSC loop", () => {
+describe("MapTransitService.getTransitOverlays with the HSSC loop", () => {
   it("draws the HSSC loop after the Jongno lines, which it leaves as they are, not degraded", async () => {
     routePaths.routePaths = { routePaths: [line("jongro02", "02"), line("jongro07", "07"), line("jongro08", "08")], hasMissingRoutes: false };
 

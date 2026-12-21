@@ -313,7 +313,7 @@ const problems = (text: string, opts: Partial<DocOptions> = {}) =>
   docViolations(text, { ...OPTIONS, ...opts }).map((v) => v.replace(`${OPTIONS.file}: `, ""));
 const TEMPLATE_DOC = swap(swap(swap(DOC, "title: Bus Architecture", `title: ${TEMPLATE_TITLE}`), "# Bus Architecture", `# ${TEMPLATE_TITLE}`), "last-updated: 2026-10-11", `last-updated: ${TEMPLATE_DATE}`);
 
-describe("ADR 0010 D14: module-docs rule applies as specified", () => {
+describe("module-docs rule applies as specified", () => {
   it("passes a conforming doc, index entry and rules file", () => {
     const violations = moduleDocViolations(INPUT);
 
@@ -447,7 +447,7 @@ describe("ADR 0010 D14: module-docs rule applies as specified", () => {
     expect(problems(twice)).toEqual(['2 "System | Gives | Enters at" tables in Context, expected one']);
   });
 
-  it("ADR 0026 D4: requires no Field | App use table, and allows at most one in Structure", () => {
+  it("requires no Field | App use table, and allows at most one in Structure", () => {
     const table = "| Field | App use |\n| --- | --- |\n| `eta` | `BusScreen` |\n";
     const without = swap(DOC, table, "");
     const twice = swap(DOC, table, `${table}\n${table}`);
@@ -536,7 +536,7 @@ describe("ADR 0010 D14: module-docs rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D14: module docs", () => {
+describe("module docs", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 

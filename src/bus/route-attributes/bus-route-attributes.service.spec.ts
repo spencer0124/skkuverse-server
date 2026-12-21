@@ -35,7 +35,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: BusRouteAttributesService.current", () => {
+describe("BusRouteAttributesService.current", () => {
   it("answers the stored revision with each route's attributes, and none for a name it does not hold", async () => {
     const { repository, attributes } = setup();
     repository.storeAttributes(routeAttributesFixture());
@@ -144,7 +144,7 @@ describe("ADR 0013 D6: BusRouteAttributesService.current", () => {
   });
 });
 
-describe("ADR 0013 D6: BusRouteAttributesService.attributesOf", () => {
+describe("BusRouteAttributesService.attributesOf", () => {
   it("answers a served route's stored attributes", async () => {
     const { repository, attributes } = setup();
     repository.storeAttributes(routeAttributesFixture());
@@ -177,7 +177,7 @@ describe("ADR 0013 D6: BusRouteAttributesService.attributesOf", () => {
   });
 });
 
-describe("ADR 0013 D6: BusRouteAttributesService.findCurrent, which readers serving without the Jongro routes take as none rather than a 503", () => {
+describe("BusRouteAttributesService.findCurrent, which readers serving without the Jongro routes take as none rather than a 503", () => {
   it("answers the stored revision as current() does", async () => {
     const { repository, attributes } = setup();
     repository.storeAttributes(routeAttributesFixture());

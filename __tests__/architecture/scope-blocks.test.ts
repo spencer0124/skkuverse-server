@@ -90,7 +90,7 @@ export function tooDeep(srcFiles: readonly string[]): string[] {
   return srcFiles.filter((f) => f.endsWith(".ts") && f.split("/").length - 2 > FEATURE_DEPTHS && !SHARED_LAYERS.includes(f.split("/")[1] ?? ""));
 }
 
-describe("ADR 0010 D9: scope block rule applies as specified", () => {
+describe("scope block rule applies as specified", () => {
   const scopes = ["src/app.module.ts", "src/building/", "src/infra/", "src/notices/"];
   const vendored = new Set(["src/notices/vendored-fixture.ts"]);
   const block = (name: string, files: string[], ignores?: string[]): Linter.Config => ({ name, files, ...(ignores ? { ignores } : {}) });
@@ -163,7 +163,7 @@ describe("ADR 0010 D9: scope block rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D9: the ESLint scope blocks", () => {
+describe("the ESLint scope blocks", () => {
   it("cover every module scope, and ignore no scope's file but by role", () => {
     const scopes = moduleScopes();
 

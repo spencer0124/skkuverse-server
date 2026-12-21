@@ -41,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D2, ADR 0013 D3, ADR 0013 D6: the Jongro route attributes stored by npm run data, read by BusRouteAttributesRepository", () => {
+describe("the Jongro route attributes stored by npm run data, read by BusRouteAttributesRepository", () => {
   it("reads back revision 1 equal to the fixture, every route and transfer line in its order", async () => {
     await store.create(content, "jongro-route-attributes", routeAttributesFixture(), { by: AUTHOR, now: NOW });
 

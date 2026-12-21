@@ -99,7 +99,7 @@ async function listsOf() {
   };
 }
 
-describe("ADR 0015 D9: GET /ui/home/transit, /ui/home/transitlist and /bus/stops with no published subject", () => {
+describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops with no published subject", () => {
   it("lists the commute card, its stations and every commute stop", async () => {
     await bootWith();
 
@@ -112,7 +112,7 @@ describe("ADR 0015 D9: GET /ui/home/transit, /ui/home/transitlist and /bus/stops
   });
 });
 
-describe("ADR 0015 D9: GET /bus/stops once one commute service has ended", () => {
+describe("GET /bus/stops once one commute service has ended", () => {
   it("leaves out its routes and a stop only it served, and keeps the card and every other service", async () => {
     await bootWith(...endedPilots(["jeongja"]));
 
@@ -127,7 +127,7 @@ describe("ADR 0015 D9: GET /bus/stops once one commute service has ended", () =>
   });
 });
 
-describe("ADR 0015 D9: GET /ui/home/transit and /ui/home/transitlist once every commute service has ended", () => {
+describe("GET /ui/home/transit and /ui/home/transitlist once every commute service has ended", () => {
   it("leaves out the commute card and its stations, counts one card fewer, and keeps the other cards and stops", async () => {
     await bootWith();
     const before = await listsOf();
@@ -147,7 +147,7 @@ describe("ADR 0015 D9: GET /ui/home/transit and /ui/home/transitlist once every 
   });
 });
 
-describe("ADR 0015 D9: GET /ui/home/transit, /ui/home/transitlist and /bus/stops while a record lies ahead", () => {
+describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops while a record lies ahead", () => {
   it("keeps the card, its stations and every commute stop for services between two records", async () => {
     await bootWith(...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line, { endsOn: "2026-12-10", nextStartsOn: "2027-03-02" })));
 
@@ -160,7 +160,7 @@ describe("ADR 0015 D9: GET /ui/home/transit, /ui/home/transitlist and /bus/stops
   });
 });
 
-describe("ADR 0015 D9: GET /ui/home/transit and /ui/home/transitlist for a campus term the school has not posted", () => {
+describe("GET /ui/home/transit and /ui/home/transitlist for a campus term the school has not posted", () => {
   it("keeps the campus card and marks its bus item, marking no other, and adds nothing to the transit list", async () => {
     now = new Date("2026-12-21T01:00:00.000Z");
     await bootWith(...campusTermVersions());

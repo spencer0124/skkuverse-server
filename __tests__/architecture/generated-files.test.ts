@@ -16,7 +16,7 @@ function packageScripts(): Set<string> {
   return new Set(Object.keys(pkg.scripts ?? {}));
 }
 
-describe("ADR 0010 D13: generated file rule applies as specified", () => {
+describe("generated file rule applies as specified", () => {
   const scripts = new Set(["notices:types"]);
 
   it("passes a file whose first line names a defined script and its source", () => {
@@ -51,7 +51,7 @@ describe("ADR 0010 D13: generated file rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: generated files", () => {
+describe("generated files", () => {
   it("open with the header that names their npm script", () => {
     const scripts = packageScripts();
 

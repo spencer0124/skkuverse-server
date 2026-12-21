@@ -44,7 +44,7 @@ export function delegationProblems(file: string, source: string): string[] {
     );
 }
 
-describe("ADR 0011 D1: service spec rule applies as specified", () => {
+describe("service spec rule applies as specified", () => {
   it("asks a spec of each service in a scope, next to it, and nothing outside the scopes", () => {
     const files = [
       "src/a/a.service.ts",
@@ -102,7 +102,7 @@ describe("ADR 0011 D1: service spec rule applies as specified", () => {
   });
 });
 
-describe("ADR 0011 D1: delegation shape applies as specified", () => {
+describe("delegation shape applies as specified", () => {
   it("passes a service that forwards, and flags a branch, a loop or a long method", () => {
     const source = `
 export class XService {
@@ -126,7 +126,7 @@ export class XService {
   });
 });
 
-describe("ADR 0011 D1: services in the module scopes", () => {
+describe("services in the module scopes", () => {
   it("have a sibling spec or a reasoned exemption", () => {
     expectExempted(RULE, servicesWithoutSpecs(filesUnder("src"), moduleScopes()));
   });

@@ -2,7 +2,7 @@ import { toStopPlace } from "./bus-departures.mapper";
 
 const COORDS = { lat: 37.4486082327, lng: 126.994122992 };
 
-describe("ADR 0022 D4: toStopPlace", () => {
+describe("toStopPlace", () => {
   it("is a bus stop tapped open on the map at it when it has a page", () => {
     expect(toStopPlace({ id: "yangjae-exit2", name: "양재역 2번 출구", coords: COORDS }, true)).toEqual({
       kind: "bus_stop",

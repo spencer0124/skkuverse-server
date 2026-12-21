@@ -205,7 +205,7 @@ const INPUT: GlossaryInput = {
   config: [{ name: "boundaries/get-client", files: ["src/**/*.ts"] }, BLOCK],
 };
 
-describe("ADR 0010 D14: glossary-coverage rule applies as specified", () => {
+describe("glossary-coverage rule applies as specified", () => {
   it("passes a doc that names every brand, collection and route, with a matching id-denylist", () => {
     const violations = glossaryViolations(INPUT);
 
@@ -310,7 +310,7 @@ describe("ADR 0010 D14: glossary-coverage rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D14: module glossaries", () => {
+describe("module glossaries", () => {
   const files = filesUnder("src");
   const modules = featureModules(files);
 

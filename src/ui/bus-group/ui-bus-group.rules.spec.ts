@@ -48,7 +48,7 @@ describe("toBusGroupServiceIds", () => {
   });
 });
 
-describe("ADR 0015 D9: withoutEndedBusGroups", () => {
+describe("withoutEndedBusGroups", () => {
   it.each<[string, string[], string[]]>([
     ["no service has ended", [], ["hssc", "campus", "commute"]],
     ["one of a group's services has ended", ["commute-jeongja"], ["hssc", "campus", "commute"]],
@@ -66,7 +66,7 @@ describe("ADR 0015 D9: withoutEndedBusGroups", () => {
   });
 });
 
-describe("ADR 0015 D9: toNotPostedBusGroupIds", () => {
+describe("toNotPostedBusGroupIds", () => {
   it.each<[string, string[], string[]]>([
     ["no service is not posted", [], []],
     ["one of a group's services is not posted", ["campus-inja"], []],

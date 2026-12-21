@@ -28,7 +28,7 @@ export function schemaWireNameViolations(files: readonly string[], read: (file: 
     .sort();
 }
 
-describe("ADR 0010 D13: schema/wire name rule applies as specified", () => {
+describe("schema/wire name rule applies as specified", () => {
   it("reads names exported in place, through export { … } and re-exported, types included", () => {
     const source = [
       'import { z } from "zod";',
@@ -84,7 +84,7 @@ describe("ADR 0010 D13: schema/wire name rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: src/ .schema and .wire files", () => {
+describe("src/ .schema and .wire files", () => {
   it("export no identifier twice within a module", () => {
     expectAllowlisted(RULE, schemaWireNameViolations(filesUnder("src"), readSource));
   });

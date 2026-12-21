@@ -26,7 +26,7 @@ export function provenanceViolations(file: string, text: string): string[] {
   return [];
 }
 
-describe("ADR 0011 D7: fixture provenance rule applies as specified", () => {
+describe("fixture provenance rule applies as specified", () => {
   const FILE = "__tests__/nest/bus/fixtures/hssc-realtime.json";
 
   it.each([
@@ -73,7 +73,7 @@ describe("ADR 0011 D7: fixture provenance rule applies as specified", () => {
   });
 });
 
-describe("ADR 0011 D7: fixture provenance", () => {
+describe("fixture provenance", () => {
   it("gives every JSON fixture an _about that names its capture date or says it is synthetic", () => {
     const fixtures = filesUnder(".").filter(isFixture);
 

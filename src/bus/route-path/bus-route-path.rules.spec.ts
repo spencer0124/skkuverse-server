@@ -107,7 +107,7 @@ describe("toPathSyncDecision", () => {
   });
 });
 
-describe("ADR 0012 D3: toPathSyncDecision with no stored line, which a fresh database stores on the absolute checks alone", () => {
+describe("toPathSyncDecision with no stored line, which a fresh database stores on the absolute checks alone", () => {
   const decideFirst = (pointCount: number, stationCount = 22) => toPathSyncDecision(null, { pathVersion: "new", shape: { pointCount, lengthMeters: 1 }, stationCount });
 
   it.each([

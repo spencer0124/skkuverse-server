@@ -41,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D3, ADR 0013 D6: the bus stops stored by npm run data, read by BusStopsRepository", () => {
+describe("the bus stops stored by npm run data, read by BusStopsRepository", () => {
   it("reads back revision 1 equal to the fixture, every stop, sequence and HSSC position in its order", async () => {
     await store.create(content, "bus-stops", busStopsFixture(), { by: AUTHOR, now: NOW });
 

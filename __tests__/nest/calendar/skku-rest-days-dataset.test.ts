@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("ADR 0013 D3, ADR 0013 D6: rest days stored by npm run data, read by CalendarRepository", () => {
+describe("rest days stored by npm run data, read by CalendarRepository", () => {
   it("reads back revision 1 as its two yearly rest days", async () => {
     await store.create(content, "skku-rest-days", fixtureRestDays(), { by: AUTHOR, now: NOW });
 

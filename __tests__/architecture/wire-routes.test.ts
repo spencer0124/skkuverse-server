@@ -9,7 +9,7 @@ import {
   type WireModule,
 } from "../helpers/contracts/artifacts";
 
-describe("ADR 0010 D13: wire-routes rule applies as specified", () => {
+describe("wire-routes rule applies as specified", () => {
   const imports = [
     'import type { XDetail, XList, XSearchData, XSearchMeta } from "./x.wire";',
     'import type * as SharedWire from "../x.wire";',
@@ -105,7 +105,7 @@ describe("ADR 0010 D13: wire-routes rule applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: published-wire check applies as specified", () => {
+describe("published-wire check applies as specified", () => {
   const FILE = "src/x/x.controller.ts";
   const wire: WireModule = {
     file: "src/x/x.wire.ts",
@@ -143,7 +143,7 @@ describe("ADR 0010 D13: published-wire check applies as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: routes", () => {
+describe("routes", () => {
   it("declare what they send to a client through a .wire type", () => {
     const files = sourceFiles();
 

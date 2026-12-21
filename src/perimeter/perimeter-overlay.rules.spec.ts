@@ -24,7 +24,7 @@ function withEntry<T>(overlay: Record<string, unknown>, act: () => T): T {
   }
 }
 
-describe("ADR 0023 D3, ADR 0023 D4: overlayResolveErrors", () => {
+describe("overlayResolveErrors", () => {
   it("accepts the entry this build carries, which resolves", () => {
     expect(overlayResolveErrors()).toEqual([]);
   });

@@ -42,7 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe("ADR 0013 D1, ADR 0013 D6: SubwayTimetableRepository.findManifest", () => {
+describe("SubwayTimetableRepository.findManifest", () => {
   it("reads the header by _id from the content database's datasets, projecting the revision and each part's key and id, bounded", async () => {
     findOne.mockResolvedValue(header(4));
 
@@ -106,7 +106,7 @@ describe("ADR 0013 D1, ADR 0013 D6: SubwayTimetableRepository.findManifest", () 
   });
 });
 
-describe("ADR 0013 D1, ADR 0013 D6: SubwayTimetableRepository.findTable", () => {
+describe("SubwayTimetableRepository.findTable", () => {
   it("reads one part by its id from the content database's dataset_parts, projecting its data, bounded", async () => {
     findOne.mockResolvedValue({ _id: KR_1_WEEKDAY.partId, data: table() });
 

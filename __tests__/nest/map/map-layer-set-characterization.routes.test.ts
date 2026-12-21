@@ -120,7 +120,7 @@ function expectAnswer(res: request.Response, expected: Expected, cacheControl: s
   expect(res.headers["content-type"]).toBe("application/json; charset=utf-8");
 }
 
-describe("ADR 0011 D6: the map routes at the production capture, no activation live", () => {
+describe("the map routes at the production capture, no activation live", () => {
   it.each(LANGS)("answer /map/config in %s with the base map production served, uncached", async (lang) => {
     const res = await request(serverAt("capturedAt")).get("/map/config").set("Accept-Language", lang);
 
@@ -140,7 +140,7 @@ describe("ADR 0011 D6: the map routes at the production capture, no activation l
   });
 });
 
-describe("ADR 0011 D6: the map routes inside the eskara-2026 window", () => {
+describe("the map routes inside the eskara-2026 window", () => {
   it.each(LANGS)("answer /map/config in %s with the festival's layers and chips after the base map's", async (lang) => {
     const res = await request(serverAt("festivalNight")).get("/map/config").set("Accept-Language", lang);
 
@@ -162,7 +162,7 @@ describe("ADR 0011 D6: the map routes inside the eskara-2026 window", () => {
   });
 });
 
-describe("ADR 0011 D6: the map routes with a live activation naming a layer set the server does not have", () => {
+describe("the map routes with a live activation naming a layer set the server does not have", () => {
   it.each(LANGS)("answer /map/config in %s with the base map, as at the capture", async (lang) => {
     const res = await request(serverAt("unknownSetLive")).get("/map/config").set("Accept-Language", lang);
 

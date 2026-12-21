@@ -188,7 +188,7 @@ describe("toMiniAppRegistry", () => {
   });
 });
 
-describe("ADR 0023 D1: toMiniAppRegistry sender credentials", () => {
+describe("toMiniAppRegistry sender credentials", () => {
   const { keyId, publicKey } = newSigningKey();
   const SIGNING_KEY = { keyId, publicKey };
   const registryWith = (credentials: Record<string, unknown>) => {

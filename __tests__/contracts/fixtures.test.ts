@@ -9,7 +9,7 @@ import { PRODUCED_DIR } from "../helpers/contracts/produced";
 
 const jsonOf = (schema: z.ZodType) => z.toJSONSchema(schema, { io: "input", target: "draft-7" });
 
-describe("ADR 0010 D13: fixture rules apply as specified", () => {
+describe("fixture rules apply as specified", () => {
   const item = z.object({ name: z.string(), sentAt: z.iso.datetime().optional() });
   const subjects: Record<string, FixtureSubject> = {
     "x.xItem": { schema: item, published: jsonOf(item) },
@@ -83,7 +83,7 @@ describe("ADR 0010 D13: fixture rules apply as specified", () => {
   });
 });
 
-describe("ADR 0010 D13: contracts/produced/fixtures/", () => {
+describe("contracts/produced/fixtures/", () => {
   it("cover every produced id with fixtures that parse and declare every property", () => {
     const index = JSON.parse(fs.readFileSync(path.join(PRODUCED_DIR, INDEX_FILE), "utf8")) as Record<string, IndexEntry>;
     const fixtures = filesUnder(FIXTURES_DIR).map((file) => ({

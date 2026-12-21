@@ -35,7 +35,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("ADR 0013 D6: SubwayStationCoordsService.findCoords", () => {
+describe("SubwayStationCoordsService.findCoords", () => {
   it("answers each served station's stored point", async () => {
     const { repository, coords } = setup();
     repository.storeCoords(stationCoordsFixture());

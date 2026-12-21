@@ -11,7 +11,7 @@ import {
   toRankedResult,
 } from "./building-search.query";
 
-describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
+describe("tiersToScoreExpr — the Mongo compiler", () => {
   const expr = tiersToScoreExpr(SPACE_TIERS, "27") as {
     $switch: { branches: Array<{ then: number }>; default: number };
   };
@@ -23,7 +23,7 @@ describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
     expect(expr.$switch.default).toBe(0);
   });
 
-  it("ADR 0006 D8: matches each scored path as stored, with no type guard, case-insensitively", () => {
+  it("matches each scored path as stored, with no type guard, case-insensitively", () => {
     const json = JSON.stringify(expr);
     const regexMatches = json.match(/"\$regexMatch"/g) ?? [];
     const inputs = [...json.matchAll(/"input":"(\$[\w.]+)"/g)].map((m) => m[1]);
@@ -37,7 +37,7 @@ describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
     expect(options).toHaveLength(regexMatches.length);
   });
 
-  it("ADR 0006 D8: matches each building path as stored too", () => {
+  it("matches each building path as stored too", () => {
     const json = JSON.stringify(tiersToScoreExpr(BUILDING_TIERS, "27"));
     const inputs = [...json.matchAll(/"input":"(\$[\w.]+)"/g)].map((m) => m[1]);
 
@@ -53,13 +53,13 @@ describe("ADR 0011 D6: tiersToScoreExpr — the Mongo compiler", () => {
   });
 });
 
-describe("ADR 0011 D6: spaceKeywordFilter stays campus-free", () => {
+describe("spaceKeywordFilter stays campus-free", () => {
   it.each(["27", "204", "도서관"])("has no campus key for q=%s", (q) => {
     expect("campus" in spaceKeywordFilter(q)).toBe(false);
   });
 });
 
-describe("ADR 0011 D6: inBuildingSpaceSearch", () => {
+describe("inBuildingSpaceSearch", () => {
   const BUILDING_162 = "162" as BuildNo;
   const pattern = { $regex: "수선", $options: "i" };
 
@@ -94,7 +94,7 @@ function rowSorts(pipeline: Document[]): Array<Array<[string, unknown]>> {
   });
 }
 
-describe("ADR 0011 D6: rankedSearchPipeline — the sort is a total order", () => {
+describe("rankedSearchPipeline — the sort is a total order", () => {
   it("sorts spaces by score, then by their unique key spaceCd, buildNo, campus", () => {
     const sorts = rowSorts(rankedSearchPipeline(SPACE_SEARCH, "312"));
 

@@ -107,7 +107,7 @@ export function specTitleViolations(files: readonly string[], read: (file: strin
     .sort();
 }
 
-describe("ADR 0011 D1: spec title rule applies as specified", () => {
+describe("spec title rule applies as specified", () => {
   const source = [
     "export function toHomeLayout(): void {}",
     "export const homeLayoutFile = 1;",
@@ -187,7 +187,7 @@ describe("ADR 0011 D1: spec title rule applies as specified", () => {
   });
 });
 
-describe("ADR 0011 D1: spec title rule reads exports and wrappers", () => {
+describe("spec title rule reads exports and wrappers", () => {
   it("passes a name the sibling exports through export * or destructuring", () => {
     const sources: Record<string, string> = {
       "src/x/x.mapper.ts": 'export * from "./y";\nexport const { aB } = obj;',
@@ -221,7 +221,7 @@ describe("ADR 0011 D1: spec title rule reads exports and wrappers", () => {
   });
 });
 
-describe("ADR 0011 D1: src/ sibling specs", () => {
+describe("src/ sibling specs", () => {
   it("open each top-level describe with a name their sibling exports", () => {
     expectAllowlisted(RULE, specTitleViolations(filesUnder("src"), readSource));
   });

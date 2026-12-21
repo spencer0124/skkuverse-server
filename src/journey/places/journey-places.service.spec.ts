@@ -21,7 +21,7 @@ function placesService(routePaths = new FakeBusRoutePathService()): JourneyPlace
   return new JourneyPlacesService(index, new BuildingService(asReal<ConstructorParameters<typeof BuildingService>[0]>(buildings)), new SubwayStationsService(), storedStationCoordsService());
 }
 
-describe("ADR 0022 D4: JourneyPlacesService.findPlace", () => {
+describe("JourneyPlacesService.findPlace", () => {
   it("resolves a bus stop through the stop index, named as its stop page names it", async () => {
     const place = await placesService().findPlace("bus_stop:hssc-bus-lot", null, "en");
 

@@ -45,7 +45,7 @@ describe("BusLiveHsscService.findLiveGroup", () => {
   });
 });
 
-describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at a stop, which reads arriving until it leaves and then the next bus takes the stop", () => {
+describe("BusLiveHsscService.findLiveGroup with a bus standing at a stop, which reads arriving until it leaves and then the next bus takes the stop", () => {
   const comingUp = hsscBusDoc({ line_no: "32150", seq: "9", inout: "LEFT", sequence: "5", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" });
   const atHyehwa = (inout: string, getDate: string) => hsscBusDoc({ line_no: "32149", seq: "0", inout, sequence: "7", get_date: `2026-10-20 오전 ${getDate}`, eventDate: "2026-10-20 09:58:20" });
   const liveArrivals = (group: Awaited<ReturnType<BusLiveHsscService["findLiveGroup"]>>) => group.stations.flatMap(({ arrivals }) => arrivals);
@@ -85,7 +85,7 @@ describe("ADR 0019 D14: BusLiveHsscService.findLiveGroup with a bus standing at 
   });
 });
 
-describe("ADR 0018 D6, ADR 0018 D7: BusLiveHsscService.findLiveGroup with a bus overdue past the bound", () => {
+describe("BusLiveHsscService.findLiveGroup with a bus overdue past the bound", () => {
   it("serves a bus that left 농구장 10 min ago as still laying over: waiting to depart everywhere, no trajectory", async () => {
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("hssc", [hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", get_date: "2026-10-20 오전 9:50:00", eventDate: "2026-10-20 09:47:00" })]);
@@ -112,7 +112,7 @@ describe("ADR 0018 D6, ADR 0018 D7: BusLiveHsscService.findLiveGroup with a bus 
   });
 });
 
-describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장, whose LEFT fires off the geofence of a parked bus, so only the next stop's event confirms the departure", () => {
+describe("BusLiveHsscService.findLiveGroup after the feed says a bus left 농구장, whose LEFT fires off the geofence of a parked bus, so only the next stop's event confirms the departure", () => {
   const leftTurnaround = (getDate: string, firstSeenAt: string) =>
     hsscBusDoc({ line_no: "32150", seq: "5", inout: "LEFT", sequence: "1", get_date: `2026-10-20 오전 ${getDate}`, eventDate: `2026-10-20 ${firstSeenAt}` });
 
@@ -146,7 +146,7 @@ describe("ADR 0018 D7: BusLiveHsscService.findLiveGroup after the feed says a bu
   });
 });
 
-describe("ADR 0018 D8: BusLiveHsscService.findLiveGroup with a held anchor row, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
+describe("BusLiveHsscService.findLiveGroup with a held anchor row, because the feed reports seq 10 after seq 1 on about 27% of passes", () => {
   const confused = { line_no: "32149", seq: "10", inout: "LEFT_LAST", sequence: "6", get_date: "2026-10-20 오전 9:59:50", eventDate: "2026-10-20 09:59:50" };
 
   it("serves the bus at the held row's station, never two stations back", async () => {

@@ -61,7 +61,7 @@ describe("MiniappsManifestService.refresh", () => {
   });
 });
 
-describe("ADR 0012 D6: MiniappsManifestService.shellFieldsFor", () => {
+describe("MiniappsManifestService.shellFieldsFor", () => {
   const warn = logger.warn as jest.Mock;
   const readFailedCalls = () => warn.mock.calls.filter(([fields]) => fields?.event === "miniapps.manifest.read_failed").map(([fields]) => fields);
   const store = (origin: string, shell: Record<string, unknown>) =>

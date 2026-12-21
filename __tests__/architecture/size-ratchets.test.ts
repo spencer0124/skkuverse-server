@@ -119,7 +119,7 @@ export function sizeCapProblems(
   });
 }
 
-describe("ADR 0010 D9: size ratchet measurement", () => {
+describe("size ratchet measurement", () => {
   it("reads the size from each rule's message", () => {
     expect(reportedSize("File has too many lines (440). Maximum allowed is 1.")).toBe(440);
     expect(reportedSize("Method 'run' has too many lines (122). Maximum allowed is 1.")).toBe(122);
@@ -129,7 +129,7 @@ describe("ADR 0010 D9: size ratchet measurement", () => {
   });
 });
 
-describe("ADR 0010 D9: size ratchets", () => {
+describe("size ratchets", () => {
   it("sit at the worst file and function (lines within 10, complexity and max-params exact)", () => {
     const worst = worstSizes();
     const loose = RULES.flatMap((rule) => {
@@ -196,7 +196,7 @@ describe("ADR 0010 D9: size ratchets", () => {
   });
 });
 
-describe("ADR 0010 D9: size cap exemption rule applies as specified", () => {
+describe("size cap exemption rule applies as specified", () => {
   const file = "src/building/building.rules.ts";
   const linter = new Linter({ configType: "flat" });
   const lines = countedLines(file, linter, { skipBlankLines: true, skipComments: false });

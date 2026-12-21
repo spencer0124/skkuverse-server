@@ -56,7 +56,7 @@ describe("BusLiveJongroService.findLiveGroup", () => {
     expect(group!.stations.map(({ stationIndex, stopId, arsId }) => [stationIndex, stopId, arsId])).toEqual([[0, "100900220", "01617"]]);
   });
 
-  it("ADR 0019 D5: names a pole a local stop aliases by that stop", async () => {
+  it("names a pole a local stop aliases by that stop", async () => {
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("jongro_stations_07", [jongroArrivalDoc({ stationId: "100900220", sequence: "1" })]);
     const data = busStopsFixture() as { stops: Array<{ id: string; arsIds?: string[] }> };
@@ -71,7 +71,7 @@ describe("BusLiveJongroService.findLiveGroup", () => {
     expect(await service(new FakeBusCacheRepository()).findLiveGroup("hssc")).toBeNull();
   });
 
-  it("ADR 0019 D17: reads no seats for a Jongno route, serving each vehicle's as null", async () => {
+  it("reads no seats for a Jongno route, serving each vehicle's as null", async () => {
     const busCache = new FakeBusCacheRepository();
     busCache.values.set("jongro_locations_07", [jongroPositionDoc({ sequence: "6" })]);
     const seats = new FakeBusRealtimeGbisRepository();
@@ -84,7 +84,7 @@ describe("BusLiveJongroService.findLiveGroup", () => {
   });
 });
 
-describe("ADR 0019 D17: BusLiveJongroService.findLiveGroup seats on 7800", () => {
+describe("BusLiveJongroService.findLiveGroup seats on 7800", () => {
   const NOW = new Date("2026-10-24T08:51:10Z");
   const at: Clock = { now: () => NOW };
   const SEATS = [

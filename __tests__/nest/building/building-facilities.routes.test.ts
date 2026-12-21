@@ -67,7 +67,7 @@ beforeEach(() => {
   catalog.spaces = ROOMS;
 });
 
-describe("ADR 0025 D1: GET /building/:skkuId floors[].departments", () => {
+describe("GET /building/:skkuId floors[].departments", () => {
   it("lists the departments a floor's room names carry, the most common first and at most two", async () => {
     const res = await request(httpServer).get("/building/1");
 
@@ -79,7 +79,7 @@ describe("ADR 0025 D1: GET /building/:skkuId floors[].departments", () => {
   });
 });
 
-describe("ADR 0025 D2: GET /building/:skkuId facilities", () => {
+describe("GET /building/:skkuId facilities", () => {
   it("places a printer on 1층 on the floor of that name", async () => {
     catalog.facilities = facilitiesOf(facilityRows().printer);
 
@@ -159,7 +159,7 @@ describe("ADR 0025 D2: GET /building/:skkuId facilities", () => {
   });
 });
 
-describe("ADR 0025 D1, ADR 0025 D2: GET /building/:skkuId departments and facilities against the wire schema", () => {
+describe("GET /building/:skkuId departments and facilities against the wire schema", () => {
   it("serves /building/:skkuId as buildingDetail declares, with a department and facilities", async () => {
     const rows = facilityRows();
     catalog.facilities = facilitiesOf(rows.printer, rows.lounge, rows.atmWithoutFloor);
