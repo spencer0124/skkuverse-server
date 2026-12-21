@@ -44,7 +44,7 @@
     "eventmap:import": "NODE_OPTIONS=--dns-result-order=ipv4first node scripts/import-eventmap-places.js",
     "eventmap:revive-dev": "NODE_OPTIONS=--dns-result-order=ipv4first node scripts/eventmap-revive-dev.js",
     "campus:shapes": "NODE_OPTIONS=--dns-result-order=ipv4first node scripts/import-campus-shapes.js",
-    "schedule": "NODE_OPTIONS=--dns-result-order=ipv4first node scripts/set-campus-schedule.js",
+    "schedule": "npm run build --silent && NODE_OPTIONS=--dns-result-order=ipv4first node scripts/set-campus-schedule.js",
     "data": "npm run build --silent && NODE_OPTIONS=--dns-result-order=ipv4first node scripts/data.js",
     "contracts:export": "node scripts/export-contracts.js",
     "app-gate:check": "node scripts/app-gate-check.js",

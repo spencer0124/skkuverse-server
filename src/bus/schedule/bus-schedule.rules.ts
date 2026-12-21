@@ -25,12 +25,12 @@ export function isSelectable(day: ScheduleDay): boolean {
   return SELECTABLE_DISPLAYS.includes(day.display) || (day.display === "noService" && day.notices.length > 0);
 }
 
+export function hasPatternEnded(pattern: Pick<BusScheduleDoc, "effectiveUntil">, dateStr: string): boolean {
+  return pattern.effectiveUntil !== undefined && pattern.effectiveUntil < dateStr;
+}
+
 export function isPatternInEffect(pattern: BusScheduleDoc, dateStr: string, dayOfWeek: number): boolean {
-  return (
-    pattern.days.includes(dayOfWeek) &&
-    (pattern.effectiveFrom === undefined || pattern.effectiveFrom <= dateStr) &&
-    (pattern.effectiveUntil === undefined || dateStr <= pattern.effectiveUntil)
-  );
+  return pattern.days.includes(dayOfWeek) && (pattern.effectiveFrom === undefined || pattern.effectiveFrom <= dateStr) && !hasPatternEnded(pattern, dateStr);
 }
 
 export function pickPattern(patterns: readonly BusScheduleDoc[], dateStr: string, dayOfWeek: number): PickedPattern<BusScheduleDoc> {

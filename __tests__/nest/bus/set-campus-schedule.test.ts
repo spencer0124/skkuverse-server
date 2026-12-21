@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Db, MongoClient } from "mongodb";
 import { busStopsFixture } from "../../helpers/bus/bus-stops";
+import { srcLoader } from "../../helpers/src-loader";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
 const { run } = require("../../../scripts/set-campus-schedule");
@@ -40,6 +41,7 @@ async function schedule(argv: string[]): Promise<Ran> {
     out: (line = "") => out.push(`${line}\n`),
     err: (line = "") => err.push(`${line}\n`),
     now: () => NOW,
+    load: srcLoader,
   });
   return { code, out: out.join(""), err: err.join("") };
 }

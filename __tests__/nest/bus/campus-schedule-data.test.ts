@@ -7,6 +7,7 @@ import { storedBusRoutePathService } from "../../helpers/bus/bus-route-path";
 import { storedRouteAttributesService } from "../../helpers/bus/route-attributes";
 import { busStopsFixture, storedBusStopsService } from "../../helpers/bus/bus-stops";
 import type { SupportedLang } from "../../../src/infra/types";
+import { srcLoader } from "../../helpers/src-loader";
 
 let busConfig: BusConfigService;
 const groupsByLang = new Map<SupportedLang, BusGroup[]>();
@@ -408,14 +409,14 @@ describe("splitExpired", () => {
     ["2026-10-21", true],
     [undefined, true],
   ])("a pattern ending %s is served from today 2026-10-20 (KST) on: %s", (effectiveUntil, served) => {
-    const split = splitExpired([pattern(effectiveUntil)], NOW);
+    const split = splitExpired([pattern(effectiveUntil)], NOW, srcLoader);
 
     expect(split.served.length).toBe(served ? 1 : 0);
     expect(split.expired.length).toBe(served ? 0 : 1);
   });
 
   it("names the pattern, its end and today's KST date, not the UTC one, for each one it leaves out", () => {
-    const { expired } = splitExpired([pattern("2026-10-19")], NOW);
+    const { expired } = splitExpired([pattern("2026-10-19")], NOW, srcLoader);
 
     expect(expired.map((each: { message: string }) => each.message)).toEqual([
       "commute-gangnam-yangjae/pilot ended 2026-10-19, before today 2026-10-20 (KST): it serves no date ahead, so its stop times are not checked",
@@ -426,7 +427,7 @@ describe("splitExpired", () => {
   it("keeps the served patterns in their order, for stopTimesMismatches to check", () => {
     const docs = [pattern("2026-12-18"), pattern("2026-10-01"), pattern()];
 
-    const { served } = splitExpired(docs, NOW);
+    const { served } = splitExpired(docs, NOW, srcLoader);
 
     expect(served).toEqual([docs[0], docs[2]]);
   });

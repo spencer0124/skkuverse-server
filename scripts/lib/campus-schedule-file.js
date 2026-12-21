@@ -1,5 +1,3 @@
-const moment = require("moment-timezone");
-
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -278,13 +276,11 @@ function stopTimesMismatches(docs, sequences) {
   });
 }
 
-function kstDateOf(now) {
-  return moment(now).tz("Asia/Seoul").format("YYYY-MM-DD");
-}
-
-function splitExpired(docs, now) {
-  const today = kstDateOf(now);
-  const isExpired = (doc) => doc.effectiveUntil !== undefined && doc.effectiveUntil < today;
+function splitExpired(docs, now, load) {
+  const { hasPatternEnded } = load("bus/schedule/bus-schedule.rules");
+  const { toKstDate } = load("shared/kst-date.util");
+  const today = toKstDate(now);
+  const isExpired = (doc) => hasPatternEnded(doc, today);
   return {
     served: docs.filter((doc) => !isExpired(doc)),
     expired: docs.filter(isExpired).map(({ serviceId, patternId, effectiveUntil }) => ({

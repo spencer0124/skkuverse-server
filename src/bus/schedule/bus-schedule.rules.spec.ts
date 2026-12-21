@@ -1,6 +1,6 @@
 import moment from "moment-timezone";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import { isSelectable, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
+import { hasPatternEnded, isSelectable, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
 import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
 import type { SchoolRestDay } from "../../calendar/calendar.types";
 
@@ -41,6 +41,44 @@ describe("pickPattern", () => {
 
     expect(picked.pattern!.patternId).toBe("new");
     expect(picked.conflicting!.map((p) => p.patternId)).toEqual(["new", "a", "b"]);
+  });
+});
+
+describe("pickPattern by effectiveUntil", () => {
+  const until = (effectiveUntil?: string): BusScheduleDoc => ({
+    serviceId: "campus-inja",
+    patternId: "pilot",
+    days: [1],
+    entries: [],
+    ...(effectiveUntil ? { effectiveUntil } : {}),
+  });
+
+  it.each([
+    ["the day before its end", "2026-10-18", true],
+    ["its last day", "2026-10-19", true],
+    ["the day after its end", "2026-10-20", false],
+  ])("serves a pattern ending 2026-10-19 on %s: %s", (_label, date, served) => {
+    expect(pickPattern([until("2026-10-19")], date, 1).pattern !== undefined).toBe(served);
+  });
+
+  it("serves a pattern with no end on any date", () => {
+    expect(pickPattern([until()], "2099-01-01", 1).pattern).toEqual(until());
+  });
+});
+
+describe("hasPatternEnded", () => {
+  const pattern = (effectiveUntil?: string) => ({ ...(effectiveUntil ? { effectiveUntil } : {}) });
+
+  it.each([
+    ["the day before its end", "2026-10-18", false],
+    ["its last day", "2026-10-19", false],
+    ["the day after its end", "2026-10-20", true],
+  ])("a pattern ending 2026-10-19 has ended on %s: %s", (_label, date, ended) => {
+    expect(hasPatternEnded(pattern("2026-10-19"), date)).toBe(ended);
+  });
+
+  it("never ends a pattern with no end date", () => {
+    expect(hasPatternEnded(pattern(), "2099-01-01")).toBe(false);
   });
 });
 

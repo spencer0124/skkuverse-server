@@ -27,6 +27,7 @@ const {
   stopTimesMismatches,
 } = require("./lib/campus-schedule-file");
 const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
+const { distLoader } = require("./lib/dist-loader");
 
 const DEFAULT_FILE = path.join(__dirname, "data", "campus-schedule.json");
 const COLLECTION = "bus_schedules";
@@ -58,9 +59,9 @@ function parseArgs(argv) {
   return args;
 }
 
-async function stopTimesRefusal(client, contentDbName, target, { log, now }) {
+async function stopTimesRefusal(client, contentDbName, target, { log, now, load }) {
   const stored = await client.db(contentDbName).collection(DATASETS).findOne({ _id: BUS_STOPS }, { projection: { revision: 1, "data.sequences": 1 } });
-  const { served, expired } = splitExpired(target, now);
+  const { served, expired } = splitExpired(target, now, load);
   expired.forEach(({ message }) => log(`skipped    ${message}`));
   const hasStopTimes = served.some((doc) => doc.entries.some((entry) => entry.stopTimes !== undefined));
   if (stored === null) {
@@ -160,14 +161,15 @@ async function run(argv, deps = {}) {
   const err = deps.err ?? ((line = "") => console.error(line));
   const now = deps.now ?? (() => new Date());
   try {
-    return await apply(parseArgs(argv), env, { out, err, now });
+    const args = parseArgs(argv);
+    return await apply(args, env, { out, err, now, load: deps.load ?? distLoader() });
   } catch (error) {
     err(error.message);
     return 1;
   }
 }
 
-async function apply(args, env, { out, err, now }) {
+async function apply(args, env, { out, err, now, load }) {
   const dbName = resolveDbName("MONGO_DB_NAME_BUS_CAMPUS", nodeEnvOf(args.prod), env);
   const contentDbName = resolveDbName("MONGO_CONTENT_DB_NAME", nodeEnvOf(args.prod), env);
 
@@ -186,7 +188,7 @@ async function apply(args, env, { out, err, now }) {
   await client.connect();
 
   try {
-    const refusal = await stopTimesRefusal(client, contentDbName, target, { log: out, now: now() });
+    const refusal = await stopTimesRefusal(client, contentDbName, target, { log: out, now: now(), load });
     if (refusal.length > 0) {
       out();
       refusal.forEach((line) => err(line));

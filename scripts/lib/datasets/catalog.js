@@ -200,7 +200,7 @@ function loadCatalog(load) {
         projection: { _id: 0, serviceId: 1, patternId: 1, effectiveUntil: 1, "entries.time": 1, "entries.routeType": 1, "entries.stopTimes": 1 },
         keyOf: (doc) => `${doc.serviceId}/${doc.patternId}`,
         fromFile: (raw) => buildDocuments(parseTimetableFile(raw)),
-        splitExpired,
+        splitExpired: (docs, now) => splitExpired(docs, now, load),
         applyCommand: (file, prod, { create = false } = {}) =>
           `npm run schedule -- --file ${shellWord(file)}${create ? " --create" : ""}${prod ? " --prod" : ""}`,
       },
