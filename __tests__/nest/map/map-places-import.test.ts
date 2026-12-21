@@ -6,6 +6,7 @@ const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
 import { presentationFor } from "../../../src/map/map.rules";
 import { fixtureLayerSet } from "../../helpers/map/layer-sets-fixture";
 import { fixtureMiniAppIds } from "../../helpers/miniapps/registry-fixture";
+import { srcLoader } from "../../helpers/src-loader";
 
 const CONFIG = fixtureLayerSet();
 const DAY_FACET = CONFIG.facets.find((f) => f.id === "day")!;
@@ -33,7 +34,7 @@ function parse(overrides: Record<string, unknown> = {}, placeOver: Record<string
     ],
     ...overrides,
   };
-  return parsePlacesFile(JSON.stringify(doc), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
+  return parsePlacesFile(JSON.stringify(doc), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
 }
 
 function soleError(result: { errors: string[] }): string {
@@ -50,7 +51,7 @@ function positionsOf(geometry: { type: string; coordinates: unknown }): [number,
 
 describe("parsePlacesFile — the committed sheet", () => {
   const raw = fs.readFileSync(REAL_FILE, "utf8");
-  const { docs, errors } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
+  const { docs, errors } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
 
   it("parses with no errors", () => {
     expect(errors).toEqual([]);
@@ -244,7 +245,7 @@ describe("parsePlacesFile — identity and shape", () => {
 
     expect(result.errors).toEqual([]);
     expect(
-      soleError(parsePlacesFile(JSON.stringify(doubled), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() })),
+      soleError(parsePlacesFile(JSON.stringify(doubled), { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader })),
     ).toMatch(/duplicate/);
   });
 
@@ -556,6 +557,7 @@ describe("parsePlacesFile — the committed sheet against the list facets", () =
   const { docs } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
     layerSetId: LAYER_SET_ID,
     miniAppIds: fixtureMiniAppIds(),
+    load: srcLoader,
   });
   type Doc = {
     _id: string;

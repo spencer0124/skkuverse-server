@@ -1,5 +1,6 @@
 import { liveActivation, overlayPlaceDoc, sheetPlaceDoc } from "./map.schema";
 import { fixtureMiniAppIds } from "../../__tests__/helpers/miniapps/registry-fixture";
+import { srcLoader } from "../../__tests__/helpers/src-loader";
 
 const { parsePlacesFile } = require("../../scripts/lib/map-places-file");
 
@@ -19,7 +20,7 @@ const ROW: Row = {
 
 function imported(row: Row): unknown[] {
   const file = JSON.stringify({ layerSetId: "eskara-2026", campus: "nsc", places: [row] });
-  return parsePlacesFile(file, { layerSetId: "eskara-2026", miniAppIds: fixtureMiniAppIds() }).docs;
+  return parsePlacesFile(file, { layerSetId: "eskara-2026", miniAppIds: fixtureMiniAppIds(), load: srcLoader }).docs;
 }
 
 const DOC = imported(ROW)[0] as Row;

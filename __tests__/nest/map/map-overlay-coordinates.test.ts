@@ -11,6 +11,7 @@ import type { MapPlaceDoc } from "../../../src/map/map.document";
 import type { MapRepository } from "../../../src/map/map.repository";
 import { FakeMapRepository } from "../../helpers/fakes/map/map.repository.fake";
 import { asReal } from "../../helpers/fakes/public-of";
+import { srcLoader } from "../../helpers/src-loader";
 
 const CLOCK: Clock = { now: () => new Date("2026-10-01T03:00:00.000Z") };
 
@@ -74,7 +75,7 @@ function positionsOf(overlay: { geometry: { coordinates: unknown } }): [number, 
 describe("event overlay coordinates, end to end from the survey sheet", () => {
   it("emits every place at the coordinates the sheet recorded", async () => {
     const raw = fs.readFileSync(REAL_FILE, "utf8");
-    const { docs, errors } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
+    const { docs, errors } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
 
     expect(errors).toEqual([]);
     expect(docs.length).toBeGreaterThan(50);
@@ -105,7 +106,7 @@ describe("event overlay coordinates, end to end from the survey sheet", () => {
 
   it("puts every overlay on the Korean peninsula, not in the ocean", async () => {
     const raw = fs.readFileSync(REAL_FILE, "utf8");
-    const { docs } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds() });
+    const { docs } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
 
     mockFindActiveActivation.mockResolvedValue({ _id: LAYER_SET_ID } as Awaited<
       ReturnType<MapRepository["findActiveActivation"]>

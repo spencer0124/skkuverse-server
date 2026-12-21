@@ -26,6 +26,7 @@ const { MongoClient } = require("mongodb");
 
 const { parsePlacesFile } = require("./lib/map-places-file");
 const { resolveDbName } = require("./lib/db-name");
+const { distLoader } = require("./lib/dist-loader");
 const { ensureActivation, readMiniAppIds } = require("./lib/eventmap-db");
 const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
@@ -85,9 +86,9 @@ function windowHistogram(docs) {
     .join("  ");
 }
 
-async function parseSheet(text, { layerSetId, contentDb }) {
+async function parseSheet(text, { layerSetId, contentDb, load }) {
   const miniAppIds = await readMiniAppIds(contentDb);
-  return parsePlacesFile(text, { layerSetId, miniAppIds });
+  return parsePlacesFile(text, { layerSetId, miniAppIds, load });
 }
 
 async function main() {
@@ -106,10 +107,11 @@ async function main() {
   const dbName = resolveDbName("MONGO_EVENTMAP_DB_NAME", process.env.NODE_ENV);
   const contentDbName = resolveDbName("MONGO_CONTENT_DB_NAME", process.env.NODE_ENV);
 
+  const load = distLoader();
   const client = new MongoClient(mongoUrl);
   await client.connect();
   try {
-    const { docs, errors } = await parseSheet(text, { layerSetId: args.layerSetId, contentDb: client.db(contentDbName) });
+    const { docs, errors } = await parseSheet(text, { layerSetId: args.layerSetId, contentDb: client.db(contentDbName), load });
 
     console.log(`file       ${args.file}`);
     console.log(`layerSetId ${args.layerSetId}`);

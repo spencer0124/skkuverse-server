@@ -7,6 +7,7 @@ import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, star
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import captured from "./fixtures/map-production.capture.json";
 import festival from "./fixtures/map-festival.expected.json";
+import { srcLoader } from "../../helpers/src-loader";
 
 const store = require("../../../scripts/lib/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
@@ -75,7 +76,7 @@ beforeAll(async () => {
   const { fixtureRegistry } = require("../../helpers/miniapps/registry-fixture") as RegistryFixture;
   await store.create(content, "miniapps", fixtureRegistry(), { by: "characterization@example.com", now: IMPORTED_AT });
   const placesFile = fs.readFileSync(path.join(__dirname, "../../../scripts/data/eskara-2026-places.json"), "utf8");
-  const { docs, errors } = await parseSheet(placesFile, { layerSetId: "eskara-2026", contentDb: content });
+  const { docs, errors } = await parseSheet(placesFile, { layerSetId: "eskara-2026", contentDb: content, load: srcLoader });
   expect(errors).toEqual([]);
   await upsertChangedDocs(eventmap.collection("places"), docs, IMPORTED_AT);
   await ensureActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT);

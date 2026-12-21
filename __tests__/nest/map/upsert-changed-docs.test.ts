@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { BSON } from "mongodb";
 import { fixtureMiniAppIds } from "../../helpers/miniapps/registry-fixture";
+import { srcLoader } from "../../helpers/src-loader";
 
 const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");
 const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
@@ -21,6 +22,7 @@ function asStored<T>(doc: T): T {
 const { docs } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
   layerSetId: "eskara-2026",
   miniAppIds: fixtureMiniAppIds(),
+  load: srcLoader,
 });
 const truck = docs.find((d: { detail: unknown }) => d.detail !== null);
 
