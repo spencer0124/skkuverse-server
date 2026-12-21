@@ -177,13 +177,14 @@ describe("scripts/check-ci.sh", () => {
 
   it("stops at the first failing step and runs CI's steps in order, the mongod binary check first", () => {
     expect(script).toMatch(/^set -euo pipefail$/m);
+    expect(script).toMatch(/^github_runner_jest_workers=3$/m);
     expect(checkSteps(script)).toEqual([
       ["mongod", "mongod_binary_present"],
       ["typecheck", "npm run typecheck"],
       ["build", "npm run build"],
       ["contracts", "python3 .github/contract-tools/exported/sync_contracts.py check --repo server --root ."],
       ["conventions", "python3 .github/contract-tools/exported/lint_conventions.py --root . --only frontmatter --only structure"],
-      ["test", "npm test -- --ci --maxWorkers=3"],
+      ["test", 'npm test -- --ci --maxWorkers="$github_runner_jest_workers"'],
       ["lint", "npm run lint"],
       ["knip", "npm run knip"],
     ]);
