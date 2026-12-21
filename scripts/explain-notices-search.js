@@ -1,9 +1,10 @@
 /**
  * Run:
  *   cd skkuverse-server
+ *   npm run build
  *   NODE_ENV=production node scripts/explain-notices-search.js
- * It reads MONGO_URL from the environment or .env. NODE_ENV=production reads the bare database name and any
- * other value reads the `_dev` one.
+ * It reads MONGO_URL from the environment or .env, and the notices query, index and source cap from the compiled
+ * server in dist/. NODE_ENV=production reads the bare database name and any other value reads the `_dev` one.
  *
  * Read-only: only .find().explain() calls; no schema/doc writes.
  * Exits 0 on PASS, 1 on FAIL, 2 on connection / data error.
@@ -12,14 +13,18 @@
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 
-const config = {
-  env: process.env.NODE_ENV,
-  notices: {
-    dbName: process.env.NODE_ENV === "production" ? process.env.MONGO_NOTICES_DB_NAME : `${process.env.MONGO_NOTICES_DB_NAME}_dev`,
-    collections: { notices: process.env.MONGO_NOTICES_COLLECTION || "notices" },
-    serviceStartDate: process.env.NOTICES_SERVICE_START_DATE,
-  },
-};
+const { distLoader } = require("./lib/dist-loader");
+
+const load = distLoader();
+const { requiredValues } = load("infra/required-env");
+const { FORCE_INDEX, LIST_SORT, toNoticeListFilter } = load("notices/list/notices-list.query");
+const { MAX_SOURCE_IDS } = load("notices/v2/list/notices-v2-list.constants");
+
+const requiredValue = (name) => requiredValues(process.env).find((entry) => entry.name === name).value;
+const NOTICES_DB_NAME = requiredValue("notices.dbName");
+const SERVICE_START_DATE = requiredValue("notices.serviceStartDate");
+const NOTICES_COLLECTION = process.env.MONGO_NOTICES_COLLECTION || "notices";
+
 let mongoClient;
 const getClient = () => (mongoClient ??= new MongoClient(process.env.MONGO_URL, { serverSelectionTimeoutMS: 5_000 }));
 const closeClient = () => mongoClient?.close();
@@ -27,11 +32,6 @@ const closeClient = () => mongoClient?.close();
 const SEARCH_TERM = "공지";
 const NO_MATCH_TERM = "zzqx없는검색어zzqx";
 const LIMIT = 21;
-const MAX_MULTI_SOURCE_IDS = 20;
-
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 function findStage(plan, name) {
   if (!plan) return null;
@@ -46,33 +46,15 @@ function findStage(plan, name) {
   return null;
 }
 
-function buildFilter({ sourceId, sourceIds, q }) {
-  const filter = { isDeleted: { $ne: true } };
-  filter.sourceId = sourceIds ? { $in: sourceIds } : sourceId;
-
-  const andClauses = [{ date: { $gte: config.notices.serviceStartDate } }];
-  if (q) {
-    const escaped = escapeRegex(q);
-    andClauses.push({
-      $or: [
-        { title: { $regex: escaped, $options: "i" } },
-        { "brief.bullets.text": { $regex: escaped, $options: "i" } },
-      ],
-    });
-  }
-  filter.$and = andClauses;
-  return filter;
-}
+const listFilter = (scope, q) => toNoticeListFilter(scope, { limit: LIMIT, cursor: null, q }, SERVICE_START_DATE);
 
 async function main() {
   const client = getClient();
-  const col = client
-    .db(config.notices.dbName)
-    .collection(config.notices.collections.notices);
+  const col = client.db(NOTICES_DB_NAME).collection(NOTICES_COLLECTION);
 
-  console.log("> NODE_ENV:", config.env);
-  console.log("> DB:", config.notices.dbName);
-  console.log("> serviceStartDate:", config.notices.serviceStartDate);
+  console.log("> NODE_ENV:", process.env.NODE_ENV);
+  console.log("> DB:", NOTICES_DB_NAME);
+  console.log("> serviceStartDate:", SERVICE_START_DATE);
   console.log("> search term:", JSON.stringify(SEARCH_TERM));
 
   const busiest = await col
@@ -80,7 +62,7 @@ async function main() {
       { $match: { isDeleted: { $ne: true } } },
       { $group: { _id: "$sourceId", n: { $sum: 1 } } },
       { $sort: { n: -1 } },
-      { $limit: MAX_MULTI_SOURCE_IDS },
+      { $limit: MAX_SOURCE_IDS },
     ])
     .toArray();
 
@@ -97,9 +79,9 @@ async function main() {
   console.log(`> busiest source: ${top1} (${top1Count} docs)`);
   console.log(`> top5 sources: ${top5.join(", ")}`);
   console.log(`> top${topN.length} sources (전체 scope stand-in): ${topN.join(", ")}`);
-  if (topN.length < MAX_MULTI_SOURCE_IDS) {
+  if (topN.length < MAX_SOURCE_IDS) {
     console.log(
-      `⚠ only ${topN.length} sources have notices; cases 3-4 under-measure the ${MAX_MULTI_SOURCE_IDS}-source ceiling`,
+      `⚠ only ${topN.length} sources have notices; cases 3-4 under-measure the ${MAX_SOURCE_IDS}-source ceiling`,
     );
   }
 
@@ -111,32 +93,29 @@ async function main() {
     );
   }
 
-  const HINT = { sourceId: 1, date: -1, _id: -1 };
-  const SORT = { date: -1, _id: -1 };
-
   const cases = {
     single: {
-      filter: buildFilter({ sourceId: top1, q: SEARCH_TERM }),
-      hint: HINT,
+      filter: listFilter(top1, SEARCH_TERM),
+      hint: FORCE_INDEX,
     },
     multiIn: {
-      filter: buildFilter({ sourceIds: top5, q: SEARCH_TERM }),
-      hint: HINT,
+      filter: listFilter(top5, SEARCH_TERM),
+      hint: FORCE_INDEX,
     },
     multiIn20: {
-      filter: buildFilter({ sourceIds: topN, q: SEARCH_TERM }),
-      hint: HINT,
+      filter: listFilter(topN, SEARCH_TERM),
+      hint: FORCE_INDEX,
     },
     multiIn20NoMatch: {
-      filter: buildFilter({ sourceIds: topN, q: NO_MATCH_TERM }),
-      hint: HINT,
+      filter: listFilter(topN, NO_MATCH_TERM),
+      hint: FORCE_INDEX,
     },
   };
 
   let allPassed = true;
   const summaries = {};
   for (const [name, { filter, hint }] of Object.entries(cases)) {
-    let cursor = col.find(filter).sort(SORT);
+    let cursor = col.find(filter).sort(LIST_SORT);
     if (hint) cursor = cursor.hint(hint);
     const explain = await cursor.limit(LIMIT).explain("executionStats");
 
