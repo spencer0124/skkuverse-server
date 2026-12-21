@@ -1,6 +1,7 @@
 import moment from "moment-timezone";
 import { BusEtaDirectionsError } from "../bus-eta.error";
 import { etaDocId } from "../bus-eta.mapper";
+import type { Position } from "../../../shared/geojson.types";
 import type { LatLng } from "../../../shared/lat-lng.types";
 import type { FixedEstimate } from "../bus-eta.document";
 import { orderAndTotalIssue, stopDistanceIssue } from "../bus-eta.rules";
@@ -15,7 +16,7 @@ function implausible(message: string): BusEtaDirectionsError {
 
 // each LineString carries its segment's `time`; a waypoint is a B1, B2… Point and the goal the E
 // Point. After E, TMAP echoes every waypoint without `index`, so reading stops at E.
-function toFeatureMarks(features: TmapFeature[], start: [number, number]): FeatureMarks {
+function toFeatureMarks(features: TmapFeature[], start: Position): FeatureMarks {
   const result: FeatureMarks = { offsets: [0], marks: [start], waypoints: 0, ended: false };
   let running = 0;
   for (const feature of features) {
@@ -34,7 +35,7 @@ function toFeatureMarks(features: TmapFeature[], start: [number, number]): Featu
   return result;
 }
 
-function checkStopsAtMarks(marks: ReadonlyArray<[number, number]>, stops: readonly LatLng[]): void {
+function checkStopsAtMarks(marks: readonly Position[], stops: readonly LatLng[]): void {
   stops.forEach((stop, index) => {
     const mark = marks[index];
     if (!mark) throw implausible(`stop ${index} has no point in the route`);
@@ -52,7 +53,7 @@ function routeStart(features: TmapFeature[] | undefined): { features: TmapFeatur
 
 export function toTmapOffsets(res: TmapPredictionResponse, stops: readonly LatLng[]): number[] {
   const { features, start, totalTime } = routeStart(res.features);
-  const { offsets, marks, waypoints, ended } = toFeatureMarks(features, start.geometry.coordinates as [number, number]);
+  const { offsets, marks, waypoints, ended } = toFeatureMarks(features, start.geometry.coordinates as Position);
   if (waypoints !== stops.length - 2 || !ended) {
     throw implausible(`expected ${stops.length - 2} waypoint (B1…) and 1 end (E) points, got ${waypoints} and ${ended ? 1 : 0}`);
   }
