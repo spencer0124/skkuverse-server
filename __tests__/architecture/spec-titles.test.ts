@@ -8,7 +8,6 @@ const RULE = "spec-titles";
 const LEADING_NAME = /^@?[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?/;
 const ONE_IDENTIFIER = /^@?[A-Za-z_$][\w$]*(?:\.[\w$]+)?$/;
 const CODE_SHAPED = [/^@/, /\./, /^[a-z][A-Za-z0-9]*[A-Z]/, /^[A-Z][a-z0-9]+[A-Z]/, /^[A-Z][A-Z0-9_]+$/];
-const DECISION_PREFIX = /^(?:ADR \d{4} D\d+, )*ADR \d{4} D\d+: /;
 
 interface Exports {
   names: ReadonlySet<string>;
@@ -47,9 +46,8 @@ export function topLevelDescribeTitles(file: string, source: string): string[] {
 }
 
 export function isTitleOfExport(title: string, exported: Exports): boolean {
-  const subject = title.replace(DECISION_PREFIX, "");
-  const leading = LEADING_NAME.exec(subject)?.[0] ?? "";
-  if (!ONE_IDENTIFIER.test(subject.trim()) && !CODE_SHAPED.some((shape) => shape.test(leading))) return true;
+  const leading = LEADING_NAME.exec(title)?.[0] ?? "";
+  if (!ONE_IDENTIFIER.test(title.trim()) && !CODE_SHAPED.some((shape) => shape.test(leading))) return true;
   const name = leading.replace(/^@/, "");
   if (exported.names.has(name)) return true;
   const [cls, member] = name.split(".");
@@ -134,9 +132,6 @@ describe("spec title rule applies as specified", () => {
     "the reads' query objects",
     "miniapp_feed section",
     "building tiers",
-    "ADR 0013 D6: toHomeLayout",
-    "ADR 0013 D2, ADR 0013 D6: UiHomeService.getHomeLayout",
-    "ADR 0013 D6: the reads' query objects",
   ])("passes %p", (title) => {
     expect(isTitleOfExport(title, exported)).toBe(true);
   });
@@ -151,8 +146,6 @@ describe("spec title rule applies as specified", () => {
     "resolve",
     "Gone",
     "OLD_LIMIT",
-    "ADR 0013 D6: resolveHomeLayout",
-    "ADR 0013 D2, ADR 0013 D6: Gone",
   ])("fails %p, which the sibling does not export", (title) => {
     expect(isTitleOfExport(title, exported)).toBe(false);
   });
