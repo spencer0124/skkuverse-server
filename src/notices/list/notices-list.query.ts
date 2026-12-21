@@ -23,7 +23,6 @@ export const LIST_PROJECTION = {
   date: 1,
   views: 1,
   sourceUrl: 1,
-  crawledAt: 1,
   dupOf: 1,
   listTitle: { text: 1, version: 1 },
   firstImage: { $regexFind: { input: "$cleanMarkdown", regex: FIRST_IMAGE_PATTERN } },
@@ -31,7 +30,7 @@ export const LIST_PROJECTION = {
 
 export const CLUSTER_MEMBER_PROJECTION = { _id: 1, dupOf: 1 } as const satisfies Record<keyof ClusterMember, 1>;
 
-export const SCAN_PROJECTION = { _id: 1, dupOf: 1, date: 1, crawledAt: 1 } as const satisfies Record<keyof ScannedRow, 1>;
+export const SCAN_PROJECTION = { _id: 1, dupOf: 1, date: 1 } as const satisfies Record<keyof ScannedRow, 1>;
 
 export function toCursorFilter(cursor: CursorPayload): Document {
   const oid = new ObjectId(cursor.i);

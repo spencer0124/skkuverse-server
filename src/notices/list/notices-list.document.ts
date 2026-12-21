@@ -6,10 +6,9 @@ export interface FirstImageMatch {
 
 export type NoticeListRow = Pick<
   NoticeDoc,
-  | "_id" | "sourceId" | "articleNo" | "title" | "department" | "date" | "views" | "sourceUrl"
-  | "crawledAt" | "dupOf" | "listTitle"
+  | "_id" | "sourceId" | "articleNo" | "title" | "department" | "date" | "views" | "sourceUrl" | "dupOf" | "listTitle"
 > & { firstImage?: FirstImageMatch | null };
 
 export type ClusterMember = Pick<NoticeDoc, "_id" | "dupOf">;
 
-export type ScannedRow = Pick<NoticeDoc, "_id" | "dupOf" | "date" | "crawledAt">;
+export type ScannedRow = Pick<NoticeDoc, "_id" | "dupOf" | "date">;
