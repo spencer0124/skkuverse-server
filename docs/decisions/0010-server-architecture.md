@@ -156,7 +156,7 @@
 - 결정: 운영자가 편집한 content는 읽을 때 item마다 soft fail
   - 잘못된 festival layer set은 빼고 base map 제공 (`storedLayerSets`)
   - boot 실패는 행사 하나의 오타로 모든 route 중단
-  - soft fail이 필요한 commit 파일은 이 결정을 인용한 `config-files` exemption
+  - soft fail이 필요한 commit 파일은 이유를 적은 `config-files` exemption
 - 결정: 외부가 쓴 DB 데이터는 D2
 - 기각: class-validator (Nest 문서 기본)
   - class 기반, plain JSON·DB 문서에 맞지 않음
@@ -209,7 +209,7 @@
   - `eslint-syntax`가 `src/`의 유일한 `require`로 고정
 - 결정: `src/` 전체에 strict, allowlist 없음
   - module은 첫 파일부터 bind, scope는 tree에서 도출
-  - 규칙에 맞출 수 없는 파일은 결정을 인용한 exemption (`list-growth`, `list-registry`)
+  - 규칙에 맞출 수 없는 파일은 이유를 적은 exemption (`list-growth`)
   - 나중에 추가한 규칙은 자기 커밋에서 `src/` 수정 또는 exemption
   - allowlist는 `src/`와 module 테스트 폴더 밖의 debt만, 줄기만 함 (`scope-entries`)
 - 결정: ratchet은 양방향 strict

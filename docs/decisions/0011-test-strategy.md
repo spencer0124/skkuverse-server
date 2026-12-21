@@ -54,7 +54,7 @@
   - 호출 assert는 호출이 곧 동작일 때만 (notice마다 FCM 1회)
   - response로 안 보이는 인자의 호출 assert는 허용
 - 결정: `route-overrides`, `spec-mocks`가 강제
-  - 예외는 이 결정을 인용한 `spec-mocks`·`production-callers` exemption
+  - 예외는 이유를 적은 `spec-mocks`·`production-callers` exemption
 - 기각: 모든 협력자를 stub하는 mockist 방식
   - 변경 감지기, service method 이름 변경에 route 테스트 재작성
 
