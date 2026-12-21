@@ -1,7 +1,5 @@
-import { isAbsoluteHttpsUrl, isRootRelativePath } from "./link-target.util";
+import { isAbsoluteHttpsUrl, isNonEmptyWithoutWhitespace, isRootRelativePath } from "./link-target.util";
 import { WEBVIEW_ORIGIN } from "./webview-origin.constants";
-
-const WHITESPACE_RE = /\s/;
 
 export function isOnWebviewOrigin(value: string): boolean {
   try {
@@ -12,9 +10,7 @@ export function isOnWebviewOrigin(value: string): boolean {
 }
 
 export function toWebviewUrl(value: string): string | null {
-  // WHATWG URL: `new URL` strips surrounding whitespace, and this returns the caller's string,
-  // so a pasted trailing newline would otherwise reach the client.
-  if (value === "" || WHITESPACE_RE.test(value)) return null;
+  if (!isNonEmptyWithoutWhitespace(value)) return null;
 
   const absolute = isRootRelativePath(value) ? `${WEBVIEW_ORIGIN}${value}` : value;
 

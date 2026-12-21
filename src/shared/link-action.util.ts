@@ -1,9 +1,7 @@
 import { toServedWebviewUrl, toWebviewUrl } from "./webview-url.util";
 import type { LinkPolicy, LinkProblem } from "./link-action.types";
 import type { LinkActionType } from "./link-action.wire";
-import { isAbsoluteHttpsUrl, isRootRelativePath } from "./link-target.util";
-
-const WHITESPACE_RE = /\s/;
+import { isAbsoluteHttpsUrl, isNonEmptyWithoutWhitespace, isRootRelativePath } from "./link-target.util";
 
 type LinkAction = { actionType?: LinkActionType; actionValue?: string };
 
@@ -33,8 +31,8 @@ function problemOf(actionType: LinkActionType, policy: LinkPolicy): LinkProblem 
 }
 
 export function toLinkProblem(actionType: LinkActionType, actionValue: string, policy: LinkPolicy): LinkProblem | null {
-  const isBlank = actionValue === "" || WHITESPACE_RE.test(actionValue);
-  return isBlank || !isAllowedLinkTarget(actionType, actionValue, policy) ? problemOf(actionType, policy) : null;
+  const isAllowed = isNonEmptyWithoutWhitespace(actionValue) && isAllowedLinkTarget(actionType, actionValue, policy);
+  return isAllowed ? null : problemOf(actionType, policy);
 }
 
 export function isBrokenLinkAction(
