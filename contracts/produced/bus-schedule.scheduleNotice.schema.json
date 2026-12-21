@@ -9,7 +9,11 @@
       "type": "string"
     },
     "source": {
-      "type": "string"
+      "type": "string",
+      "enum": [
+        "service",
+        "override"
+      ]
     },
     "link": {
       "type": "object",

@@ -4,7 +4,7 @@ import { linkAction } from "../../shared/link-action.wire";
 export const scheduleNotice = z.object({
   style: z.string(),
   text: z.string(),
-  source: z.string().optional(),
+  source: z.enum(["service", "override"]).optional(),
   /** Where a tap on the notice goes, on a service whose term the school has not posted: the page it posts on. */
   link: linkAction.optional(),
 });

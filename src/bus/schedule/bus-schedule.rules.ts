@@ -43,7 +43,7 @@ export function pickPattern(patterns: readonly BusScheduleDoc[], dateStr: string
 }
 
 function overrideDay(override: BusOverrideDoc, serviceNotices: readonly ScheduleNotice[]): Omit<ScheduleDay, "date" | "dayOfWeek"> {
-  const notices = override.notices.map((n) => ({ ...n, source: "override" }));
+  const notices = override.notices.map((n): ScheduleNotice => ({ ...n, source: "override" }));
   if (override.type === "noService") return { display: "noService", label: override.label, notices, schedule: [] };
   const schedule = override.entries.map((entry, position) => ({ ...(entry.index === undefined && { index: position + 1 }), ...entry }));
   return { display: "schedule", label: override.label, notices: [...serviceNotices, ...notices], schedule };
