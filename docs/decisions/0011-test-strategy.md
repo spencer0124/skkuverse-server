@@ -154,7 +154,9 @@
 - typecheck, 수정 파일의 ESLint와 markdownlint, 관련 테스트
 - 테스트 파일이 바뀌면 아키텍처 suite, 입력이 바뀌면 파일을 읽는 suite 추가
 - `main`에 없는 커밋의 `Expected-Red`에 있고 이후 `Red-Fixed`에 없는 파일은 예상된 red
-- 차단 메시지: "Do not edit, skip or delete an existing test to get green. If a test looks wrong, stop and tell the user."
+- 차단 메시지, 두 문장
+  - "Do not edit, skip or delete an existing test to get green."
+  - "If a test looks wrong, stop and tell the user."
 
 </details>
 

@@ -44,7 +44,7 @@
 - 결정: 발송의 `Idempotency-Key`를 그 발송이 쓰는 행에 저장
   - `{ miniAppId, idempotencyKey }` unique partial index로 한 발송만 key 차지
   - 같은 key 반복은 첫 행의 결과로 응답, Cloud Function 재호출 없음
-  - 결과가 아직 없는 행은 `unknown` 응답
+  - 결과를 기록하기 전인 행은 `unknown` 응답
   - 내용이 다른 반복은 422
   - 발송은 claim 전에 key를 먼저 읽음, index는 동시 반복에만 필요
   - index는 poller가 생성 (ADR 0012 D3)

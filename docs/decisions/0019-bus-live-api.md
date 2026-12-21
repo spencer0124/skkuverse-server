@@ -216,7 +216,8 @@
 
 ### D16. 방면은 노선 속성, TOPIS 종점과 HSSC 등교·하교
 
-- 결정: `/bus/config` realtime 화면마다 `directions: [{ id, label, fromIndex, toIndex }]`와 정류장별 `directionId` (owner)
+- 결정: `/bus/config` realtime 화면마다 `directions`와 정류장별 `directionId` (owner)
+  - `directions`: `[{ id, label, fromIndex, toIndex }]`
   - 노선 순서, 연속 station index
   - live 경로는 반복 없음 (D15)
   - 종로: TOPIS `getStaionByRoute`의 정류장별 `direction`, ADR 0014 D8
