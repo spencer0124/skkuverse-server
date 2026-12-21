@@ -1,7 +1,7 @@
 import { noticesConfig } from "./notices.config";
 import type { CategoryConfig, CategoryFixed } from "./notices.types";
 
-const TOPIC_CAP = 30;
+const MAX_TOPICS_PER_PUSH = 30;
 
 interface NoticeForTopic {
   sourceId?: string;
@@ -27,7 +27,7 @@ function buildTopics(noticeDoc: NoticeForTopic | null | undefined): string[] {
   for (const category of noticesConfig.categories) {
     const topic = topicOf(category, sourceId);
     if (topic !== undefined) out.add(topic);
-    if (out.size >= TOPIC_CAP) break;
+    if (out.size >= MAX_TOPICS_PER_PUSH) break;
   }
   return Array.from(out);
 }
@@ -37,4 +37,4 @@ function toFixedCategoryId(topics: readonly string[]): string | undefined {
   return reached.length === 1 ? reached[0]?.id : undefined;
 }
 
-export { buildTopics, TOPIC_CAP, toFixedCategoryId };
+export { buildTopics, MAX_TOPICS_PER_PUSH, toFixedCategoryId };

@@ -4,7 +4,7 @@ import config from "../../infra/config";
 import logger from "../../infra/logger";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
-import { buildTopics, TOPIC_CAP } from "../notices.topics";
+import { buildTopics, MAX_TOPICS_PER_PUSH } from "../notices.topics";
 import { NoticesDispatchClient } from "./notices-dispatch.client";
 import { NoticesDispatchRepository } from "./notices-dispatch.repository";
 import { DUPLICATE_PUSH } from "./notices-dispatch.constants";
@@ -125,18 +125,18 @@ export class NoticesDispatchService {
 
   private unionTopics(members: NoticeDoc[]): string[] {
     const topics = Array.from(new Set(members.flatMap((m) => buildTopics(m))));
-    if (topics.length <= TOPIC_CAP) return topics;
+    if (topics.length <= MAX_TOPICS_PER_PUSH) return topics;
     logger.warn(
       {
         event: "notices.dispatch.topics_truncated",
         topicCount: topics.length,
-        cap: TOPIC_CAP,
+        cap: MAX_TOPICS_PER_PUSH,
         memberCount: members.length,
         sourceIds: members.map((m) => m.sourceId),
       },
       "Push topic union exceeds cap — truncating",
     );
-    return topics.slice(0, TOPIC_CAP);
+    return topics.slice(0, MAX_TOPICS_PER_PUSH);
   }
 
   private async skip(members: NoticeDoc[], reason: SkipReason, coveredTopics: readonly string[] = []): Promise<DispatchOutcome> {

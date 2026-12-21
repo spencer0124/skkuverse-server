@@ -495,7 +495,7 @@ describe("ADR 0005 D1: NoticesDispatchService.sweepPending — cross-post groupi
     expect(payload.sourceId).toBe("skku-notice02");
   });
 
-  it("ADR 0005 D4: sends all 16 topics for the 16-way department cross-post (TOPIC_CAP regression guard)", async () => {
+  it("ADR 0005 D4: sends all 16 topics for the 16-way department cross-post (MAX_TOPICS_PER_PUSH regression guard)", async () => {
     withSuccessfulFetch();
     const deptSources = [
       "art-undergrad",

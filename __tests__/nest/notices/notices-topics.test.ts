@@ -1,8 +1,8 @@
-import { buildTopics, TOPIC_CAP, toFixedCategoryId } from "../../../src/notices/notices.topics";
+import { buildTopics, MAX_TOPICS_PER_PUSH, toFixedCategoryId } from "../../../src/notices/notices.topics";
 
-describe("TOPIC_CAP", () => {
+describe("MAX_TOPICS_PER_PUSH", () => {
   it("is 30, Firestore's array-contains-any limit", () => {
-    expect(TOPIC_CAP).toBe(30);
+    expect(MAX_TOPICS_PER_PUSH).toBe(30);
   });
 });
 

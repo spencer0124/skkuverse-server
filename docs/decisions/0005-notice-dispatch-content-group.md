@@ -8,7 +8,7 @@
 | D1 | sweep 안의 같은 `dupOf` cluster는 Cloud Function 호출 1회 |
 | D2 | sweep은 batch를 먼저 claim한 뒤 group 구성 |
 | D3 | 늦게 claim된 사본은 cluster가 못 닿은 topic에만 push |
-| D4 | `TOPIC_CAP`은 Cloud Function topic 한도 이하 |
+| D4 | `MAX_TOPICS_PER_PUSH`은 Cloud Function topic 한도 이하 |
 | D5 | group 대표는 topic 있는 member 중 가장 낮은 `sourceId` |
 | D6 | sweep 요약에 `cfCalls`·`dedupedDocs` 추가 |
 
@@ -53,9 +53,9 @@
 - 기각: sweep 간 사본을 잡는 `notice_dispatch_log` collection
   - collection·migration·정합성 비용, `dupOf`가 이미 cluster 지정
 
-### D4. `TOPIC_CAP`은 Cloud Function topic 한도 이하
+### D4. `MAX_TOPICS_PER_PUSH`은 Cloud Function topic 한도 이하
 
-- 결정: 한 호출의 topic 상한 `TOPIC_CAP`, Cloud Function 한도를 넘지 않음
+- 결정: 한 호출의 topic 상한 `MAX_TOPICS_PER_PUSH`, Cloud Function 한도를 넘지 않음
   - 올릴 때는 Cloud Function 한도를 먼저 올림
   - 한도를 넘은 payload는 400, 재시도 뒤 영구 실패
   - 16개 게시판 group의 topic 합집합 16개
