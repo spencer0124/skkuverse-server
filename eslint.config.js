@@ -173,6 +173,7 @@ const SRC_SYNTAX_PLUGIN = {
     "module-loads": CORE_RESTRICTED_SYNTAX,
     "firebase-calls": CORE_RESTRICTED_SYNTAX,
     "import-paths": CORE_RULES.get("no-restricted-imports"),
+    "test-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-implementation-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-calls": CORE_RESTRICTED_SYNTAX,
@@ -306,6 +307,8 @@ const FEATURES = require("fs")
   .map((d) => d.name)
   .sort();
 
+const TESTS_BESIDE_SRC = "\\.\\./__tests__";
+
 const FEATURE_IMPORT = `^(?:\\.\\./)+(?:${FEATURES.join("|")})/`;
 
 const PERIMETER_IMPLEMENTATION_PATTERNS = [
@@ -373,7 +376,7 @@ function featureBoundaryBlocks() {
   return FEATURES.flatMap((feature) =>
     [1, 2, 3, 4, 5].map((depth) => {
       const up = "\\.\\./".repeat(depth);
-      const stay = [...SHARED_DIRS, feature, "\\.\\./__tests__"].join("|");
+      const stay = [...SHARED_DIRS, feature, TESTS_BESIDE_SRC].join("|");
       return {
         name: `boundaries/feature/${feature}/depth-${depth}`,
         files: [`src/${feature}/${"*/".repeat(depth - 1)}*.ts`],
@@ -911,6 +914,25 @@ module.exports = [
             {
               regex: "(?:^|/)[^./][^/]*/\\.\\.(?:/|$)",
               message: "Write the import path without a `..` after a folder name: the boundaries read the path as written.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "boundaries/test-imports",
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.spec.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/test-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?:\\.\\./)+__tests__(?:/|$)",
+              message: "Only a spec imports from __tests__: runtime code never depends on the test tree.",
             },
           ],
         },

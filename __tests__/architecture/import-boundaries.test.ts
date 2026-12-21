@@ -110,6 +110,15 @@ describe("import boundary blocks apply as specified", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps every file that is not a spec out of __tests__", () => {
+    const rules = block("boundaries/test-imports").rules!;
+
+    expect(lint(rules, "src/building/x.service.ts", 'import { b } from "../../__tests__/helpers/nest/build-building-app";')).toHaveLength(1);
+    expect(lint(rules, "src/bus/a/b/c/x.ts", 'import { f } from "../../../../../__tests__/helpers/fakes/x";')).toHaveLength(1);
+    expect(lint(rules, "src/building/x.service.ts", 'import { b } from "../building.types";')).toEqual([]);
+    expect(block("boundaries/test-imports").ignores).toEqual(["src/**/*.spec.ts"]);
+  });
+
   it("covers every top-level folder of src/ that is not shared code", () => {
     const featureBlocks = new Set(
       blocks.map((b) => b.name!.match(/^boundaries\/feature\/([^/]+)\//)?.[1]).filter(Boolean),
