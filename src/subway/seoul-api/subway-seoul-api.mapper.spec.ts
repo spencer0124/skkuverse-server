@@ -344,7 +344,7 @@ describe("toCountdownRows", () => {
   it("gives a countdown only on Seoul Metro's lines 1 to 4: no captured row of a Korail section, line 8, 1075 or 1077 gives one", () => {
     const captures = Object.fromEntries(CAPTURED_ARRIVAL_STATIONS.map((station) => [station, fixture<SeoulArrivalRow>(`realtime-arrival-${station}.json`, "realtimeArrivalList")]));
 
-    const countedByStation = Object.fromEntries(Object.entries(captures).map(([station, rows]) => [station, countedOfEachLine(rows)]));
+    const countedByStation = Object.fromEntries(Object.entries(captures).map(([station, rows]) => [station, countdownRowCountByLine(rows)]));
 
     expect(countedByStation).toEqual({
       sungkyunkwan: { "1001": "0/4" },
@@ -367,7 +367,7 @@ describe("toCountdownRows", () => {
 
 const CAPTURED_ARRIVAL_STATIONS = ["sungkyunkwan", "geumjeong", "jongno5ga", "hyehwa", "sadang", "gangnam", "jamsil", "yangjae", "dogok", "garak-market", "songpa", "bokjeong", "jeongja", "migeum"];
 
-function countedOfEachLine(rows: readonly SeoulArrivalRow[]): Record<string, string> {
+function countdownRowCountByLine(rows: readonly SeoulArrivalRow[]): Record<string, string> {
   const tally = new Map<string, { counted: number; total: number }>();
   for (const arrival of rows) {
     const platforms = new Map<string, CountdownPlatform>([[arrival.statnId, { platformId: arrival.statnId, trainNumbers: "timetable" }]]);
