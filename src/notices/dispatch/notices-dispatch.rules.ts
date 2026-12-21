@@ -40,7 +40,7 @@ const hasSource = (category: CategoryConfig, sourceId: string): boolean =>
 
 const toTopic = (category: CategoryConfig, sourceId: string): string => (category.tabMode === "fixed" ? `category:${category.id}` : `${category.id}:${sourceId}`);
 
-export function buildTopics(notice: Partial<Pick<NoticeDoc, "sourceId">> | null | undefined, categories: readonly CategoryConfig[]): string[] {
+export function toTopics(notice: Partial<Pick<NoticeDoc, "sourceId">> | null | undefined, categories: readonly CategoryConfig[]): string[] {
   const sourceId = notice?.sourceId;
   if (!sourceId) return [];
   const topics = categories.filter((category) => hasSource(category, sourceId)).map((category) => toTopic(category, sourceId));
@@ -80,7 +80,7 @@ export function toCoveredTopicsByCluster(copies: readonly PushedCopy[], since: D
   const clusters = new Map<string, { topics: Set<string>; latest: number }>();
   for (const copy of copies) {
     const cluster = clusters.get(clusterKeyOf(copy)) ?? { topics: new Set<string>(), latest: 0 };
-    for (const topic of buildTopics(copy, categories)) cluster.topics.add(topic);
+    for (const topic of toTopics(copy, categories)) cluster.topics.add(topic);
     cluster.latest = Math.max(cluster.latest, copy.pushedAt?.getTime() ?? 0);
     clusters.set(clusterKeyOf(copy), cluster);
   }

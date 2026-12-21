@@ -3,7 +3,7 @@ import { noticesConfig } from "../notices.config";
 import type { CategoryConfig, SourceConfig } from "../notices.types";
 import { MAX_TOPICS_PER_PUSH } from "./notices-dispatch.constants";
 import {
-  buildTopics,
+  toTopics,
   groupByClusterKey,
   selectRepresentative,
   toClaimWindow,
@@ -171,17 +171,17 @@ describe("the push topic limit", () => {
   });
 });
 
-describe("buildTopics", () => {
+describe("toTopics", () => {
   it("names a fixed tab's source as category:<tab>", () => {
-    expect(buildTopics({ sourceId: "skku-notice02" }, noticesConfig.categories)).toEqual(["category:academic"]);
+    expect(toTopics({ sourceId: "skku-notice02" }, noticesConfig.categories)).toEqual(["category:academic"]);
   });
 
   it("names a picker tab's source as <tab>:<source>", () => {
-    expect(buildTopics({ sourceId: "lib-hssc" }, noticesConfig.categories)).toEqual(["library:lib-hssc"]);
+    expect(toTopics({ sourceId: "lib-hssc" }, noticesConfig.categories)).toEqual(["library:lib-hssc"]);
   });
 
   it("returns no topic for a source no tab lists, a missing source or no document", () => {
-    const topics = [{ sourceId: "skku-main" }, {}, null, undefined].map((notice) => buildTopics(notice, noticesConfig.categories));
+    const topics = [{ sourceId: "skku-main" }, {}, null, undefined].map((notice) => toTopics(notice, noticesConfig.categories));
 
     expect(topics).toEqual([[], [], [], []]);
   });

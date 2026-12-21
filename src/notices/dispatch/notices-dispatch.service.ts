@@ -9,7 +9,7 @@ import { NoticesDispatchClient } from "./notices-dispatch.client";
 import { NoticesDispatchRepository } from "./notices-dispatch.repository";
 import { DUPLICATE_PUSH, MAX_TOPICS_PER_PUSH } from "./notices-dispatch.constants";
 import {
-  buildTopics,
+  toTopics,
   groupByClusterKey,
   selectRepresentative,
   toClaimWindow,
@@ -76,7 +76,7 @@ export class NoticesDispatchService {
     if (union.length === 0) return this.skip(members, "no-topic");
     const plan = toPushPlan(union, coveredTopics);
     if (plan.topics.length === 0) return this.skip(members, "duplicate", coveredTopics);
-    const representative = selectRepresentative(members, (m) => buildTopics(m, noticesConfig.categories).length > 0);
+    const representative = selectRepresentative(members, (m) => toTopics(m, noticesConfig.categories).length > 0);
     if (members.length > 1) {
       logger.info(
         {
@@ -125,7 +125,7 @@ export class NoticesDispatchService {
   }
 
   private unionTopics(members: NoticeDoc[]): string[] {
-    const topics = Array.from(new Set(members.flatMap((m) => buildTopics(m, noticesConfig.categories))));
+    const topics = Array.from(new Set(members.flatMap((m) => toTopics(m, noticesConfig.categories))));
     if (topics.length <= MAX_TOPICS_PER_PUSH) return topics;
     logger.warn(
       {
