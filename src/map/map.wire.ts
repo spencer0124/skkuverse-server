@@ -4,7 +4,9 @@ import { LOCATION_ACCURACIES } from "./map.constants";
 
 export const i18nText = z.object({ ko: z.string(), en: z.string(), zh: z.string().optional() });
 
-const position = z.tuple([z.number(), z.number()]);
+const lng = z.number();
+const lat = z.number();
+const position = z.tuple([lng, lat]);
 const point = z.object({ type: z.literal("Point"), coordinates: position });
 const lineString = z.object({ type: z.literal("LineString"), coordinates: z.array(position) });
 const polygon = z.object({ type: z.literal("Polygon"), coordinates: z.array(z.array(position)) });
