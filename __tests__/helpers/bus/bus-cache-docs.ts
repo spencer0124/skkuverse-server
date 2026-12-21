@@ -5,6 +5,8 @@ import type {
   JongroBusPositionDoc,
 } from "../../../src/bus/cache/bus-cache.document";
 
+export const UPDATED_AT_OUTLIVING_TTL = new Date("2099-01-01T00:00:00.000Z");
+
 export function hsscBusDoc(extra: Partial<HsscBusDoc> = {}): HsscBusDoc {
   return {
     line_no: "1",

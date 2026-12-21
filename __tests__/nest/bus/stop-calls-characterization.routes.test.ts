@@ -10,7 +10,7 @@ import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry
 import type { JongroRoutePathDocument } from "../../../src/bus/route-path/bus-route-path.document";
 import type { ShuttleEtaDoc } from "../../../src/bus/eta/bus-eta.document";
 import { Clock } from "../../../src/infra/clock";
-import { hsscBusDoc, jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc } from "../../helpers/bus/bus-cache-docs";
+import { hsscBusDoc, jongroArrivalBus, jongroArrivalDoc, jongroPositionDoc, UPDATED_AT_OUTLIVING_TTL } from "../../helpers/bus/bus-cache-docs";
 import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusRealtimeJongroClient } from "../../helpers/fakes/bus/bus-realtime-jongro.client.fake";
 import { asReal } from "../../helpers/fakes/public-of";
@@ -69,7 +69,6 @@ const PATHS_BY_INSTANT: Record<InstantName, string[]> = {
 const SHUTTLE_STOP_PATHS: readonly string[] = SHUTTLE_STOP_IDS.map((stopId) => `/bus/stops/${stopId}/arrivals`);
 const langsOf = (instant: InstantName, routePath: string): Lang[] => (SHUTTLE_STOP_PATHS.includes(routePath) && instant !== "friday 08:30" ? ["ko"] : LANGS);
 
-const CACHE_UPDATED_AT = new Date("2099-01-01T00:00:00.000Z");
 const ESTIMATES_EXPIRE_AT = new Date("2099-01-01T00:00:00.000Z");
 const STORED_BY = { by: "characterization@example.com", now: new Date(INSTANTS["friday 08:30"]) };
 
@@ -243,12 +242,12 @@ beforeAll(async () => {
   await busDb.collection<JongroRouteDocument>(config.mongo.collections.jongroRoutes).insertMany([...storedJongroRouteDocuments(), registryDoc7800()]);
   await busDb.collection<JongroRoutePathDocument>(config.mongo.collections.jongroRoutePaths).insertMany([...storedJongroRoutePathDocuments(), routePathDoc7800()]);
   const cacheDocs = [
-    { _id: "hssc", data: SEEDED_HSSC, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_stations_02", data: SEEDED_JONGRO.jongro02.arrivals, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_locations_02", data: SEEDED_JONGRO.jongro02.positions, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_stations_07", data: SEEDED_JONGRO.jongro07.arrivals, _updatedAt: CACHE_UPDATED_AT },
-    { _id: "jongro_locations_07", data: SEEDED_JONGRO.jongro07.positions, _updatedAt: CACHE_UPDATED_AT },
-    ...(await tick7800()).map((written) => ({ ...written, _updatedAt: CACHE_UPDATED_AT })),
+    { _id: "hssc", data: SEEDED_HSSC, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_stations_02", data: SEEDED_JONGRO.jongro02.arrivals, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_locations_02", data: SEEDED_JONGRO.jongro02.positions, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_stations_07", data: SEEDED_JONGRO.jongro07.arrivals, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    { _id: "jongro_locations_07", data: SEEDED_JONGRO.jongro07.positions, _updatedAt: UPDATED_AT_OUTLIVING_TTL },
+    ...(await tick7800()).map((written) => ({ ...written, _updatedAt: UPDATED_AT_OUTLIVING_TTL })),
   ];
   await busDb.collection<BusCacheDocument>(config.mongo.collections.busCache).insertMany(cacheDocs as unknown as BusCacheDocument[]);
   const { frozenBusStopsFixture } = require("../../helpers/bus/bus-stops") as BusStopsHelpers;
