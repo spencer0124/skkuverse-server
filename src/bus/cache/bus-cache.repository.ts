@@ -66,7 +66,7 @@ export class BusCacheRepository implements OnModuleInit {
   private warnMissing(key: BusCacheKey): void {
     const ticket = this.missingThrottle.take(key);
     if (!ticket) return;
-    logger.warn({ event: "bus.cache.missing", key, suppressed: ticket.suppressed }, "bus_cache key missing: serving this process's own poller memory");
+    logger.warn({ event: "bus.cache.missing", key, suppressed: ticket.suppressed }, "bus_cache key missing or expired: the read returns null");
   }
 
   private busCache(): Collection<BusCacheDocument> {
