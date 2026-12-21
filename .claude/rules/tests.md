@@ -76,6 +76,7 @@ ADR 0011 (`docs/decisions/0011-test-strategy.md`) is the decision and its why; `
 ## Guards on the suite
 
 - `test-hygiene`: no `.only`, `fit`, `fdescribe`, `.skip`, `xit`, `xdescribe` or `.todo`, and every test body asserts.
+- `decision-ids`: no ADR or decision id (`ADR 0010`, `0011 D9`, a `D9:` prefix, a `docs/decisions/` path) in a test title or in a comment under `__tests__/` or in a spec. A string a test parses or compares is neither, so a fixture may hold one.
 - `test-floors`: a module's test and `expect(` counts never drop below `__tests__/architecture/test-floors.json`. Delete a spec only in the commit that deletes the code it tests, and lower the floor in that diff; a rise passes (`TEST_FLOORS_WRITE=1` regenerates the file).
 - Coverage below `coverageThreshold` in `jest.config.js` fails `npm test`.
 - ts-jest only transpiles: run `npm run typecheck` to catch type errors in tests.
