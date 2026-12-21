@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { Linter } from "eslint";
-import { isSharedLayer, OVERLAY_FOLDER } from "../helpers/architecture/ast";
+import { isSharedLayer, COPIED_IN_OVERLAY_FOLDER } from "../helpers/architecture/ast";
 import { ROOT } from "../helpers/architecture/ratchet";
 
 const tsparser = require("@typescript-eslint/parser");
@@ -125,7 +125,7 @@ describe("import boundary blocks apply as specified", () => {
     );
     const topLevel = fs
       .readdirSync(path.join(ROOT, "src"), { withFileTypes: true })
-      .filter((d) => d.isDirectory() && !isSharedLayer(d.name) && d.name !== OVERLAY_FOLDER)
+      .filter((d) => d.isDirectory() && !isSharedLayer(d.name) && d.name !== COPIED_IN_OVERLAY_FOLDER)
       .map((d) => d.name);
     expect([...featureBlocks].sort()).toEqual(topLevel.sort());
   });
