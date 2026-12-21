@@ -92,11 +92,11 @@ export function tooDeep(srcFiles: readonly string[]): string[] {
 
 describe("ADR 0010 D9: scope block rule applies as specified", () => {
   const scopes = ["src/app.module.ts", "src/building/", "src/infra/", "src/notices/"];
-  const none = new Set<string>();
+  const vendored = new Set(["src/notices/vendored-fixture.ts"]);
   const block = (name: string, files: string[], ignores?: string[]): Linter.Config => ({ name, files, ...(ignores ? { ignores } : {}) });
   const covering = (): Linter.Config[] => [
     block("size/module", scopeGlobs(scopes, ".module.ts")),
-    block("migrated/typescript", scopeGlobs(scopes, ".ts"), ["src/**/*.spec.ts", "src/notices/notices.topics.ts"]),
+    block("migrated/typescript", scopeGlobs(scopes, ".ts"), ["src/**/*.spec.ts", ...vendored]),
     block("migrated/syntax", ["src/infra/**/*.ts"], ["**/*.spec.ts", "**/*.rules.ts"]),
     block("migrated/syntax-clock", ["src/app.module.ts", "src/building/**/*.ts", "src/notices/**/*.ts"]),
     block("migrated/syntax-controller-clock", scopeGlobs(scopes, ".controller.ts")),
@@ -107,7 +107,7 @@ describe("ADR 0010 D9: scope block rule applies as specified", () => {
   ];
 
   it("passes blocks that cover every scope and ignore only role globs, the Mongo owners and vendored sources", () => {
-    expect(scopeBlockProblems(covering(), scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
+    expect(scopeBlockProblems(covering(), scopes, vendored)).toEqual([]);
   });
 
   it.each([
@@ -125,7 +125,7 @@ describe("ADR 0010 D9: scope block rule applies as specified", () => {
       return edited === undefined ? [] : [edited];
     });
 
-    const problems = scopeBlockProblems(blocks, scopes, none);
+    const problems = scopeBlockProblems(blocks, scopes, vendored);
 
     expect(problems.length).toBeGreaterThan(0);
   });
@@ -135,8 +135,8 @@ describe("ADR 0010 D9: scope block rule applies as specified", () => {
     const narrowed = [...covering(), block("boundaries/http", ["src/http/x.middleware.ts"])];
 
     expect(requiredGlobs("boundaries/http", scopes)).toEqual(["src/http/**/*.ts"]);
-    expect(scopeBlockProblems(whole, scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
-    expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
+    expect(scopeBlockProblems(whole, scopes, vendored)).toEqual([]);
+    expect(scopeBlockProblems(narrowed, scopes, vendored).length).toBeGreaterThan(0);
   });
 
   it("reads a boundary over src/perimeter/ as it reads the ones over src/shared/ and src/infra/", () => {
@@ -144,8 +144,8 @@ describe("ADR 0010 D9: scope block rule applies as specified", () => {
     const narrowed = [...covering(), block("boundaries/perimeter-layer", ["src/perimeter/local-dev/*.ts"])];
 
     expect(requiredGlobs("boundaries/perimeter-layer", scopes)).toEqual(["src/perimeter/**/*.ts"]);
-    expect(scopeBlockProblems(whole, scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
-    expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
+    expect(scopeBlockProblems(whole, scopes, vendored)).toEqual([]);
+    expect(scopeBlockProblems(narrowed, scopes, vendored).length).toBeGreaterThan(0);
   });
 
   it("reads the boundary over the perimeter's LocalDev folder as a boundary over it, whole", () => {
@@ -154,8 +154,8 @@ describe("ADR 0010 D9: scope block rule applies as specified", () => {
     const narrowed = [...covering(), block("boundaries/perimeter-implementations", ["src/perimeter/local-dev/*.ts"])];
 
     expect(requiredGlobs("boundaries/perimeter-implementations", scopes)).toEqual(localDev);
-    expect(scopeBlockProblems(whole, scopes, new Set(["src/notices/notices.topics.ts"]))).toEqual([]);
-    expect(scopeBlockProblems(narrowed, scopes, none).length).toBeGreaterThan(0);
+    expect(scopeBlockProblems(whole, scopes, vendored)).toEqual([]);
+    expect(scopeBlockProblems(narrowed, scopes, vendored).length).toBeGreaterThan(0);
   });
 
   it("reads a file past the feature boundaries' depth", () => {
