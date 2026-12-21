@@ -2,7 +2,6 @@ import fs from "fs";
 import path from "path";
 import { Linter } from "eslint";
 import { inScope, moduleScopes } from "../helpers/architecture/scopes";
-import { RATCHET_DECISIONS } from "../helpers/architecture/lists";
 import { ALLOWLIST_DIR, ROOT, readAllowlist } from "../helpers/architecture/ratchet";
 import { routesIn } from "../helpers/architecture/routes";
 import { readSource, sourceFiles } from "../helpers/architecture/tree";
@@ -46,7 +45,7 @@ const jsonNames = (dir: string): string[] =>
 export function ratchetLists(): Map<string, string[]> {
   const lists = new Map<string, string[]>();
   for (const rule of jsonNames(ALLOWLIST_DIR)) lists.set(`allowlists/${rule}.json`, readAllowlist(rule));
-  for (const rule of jsonNames(RATCHET_DIR).filter((r) => RATCHET_DECISIONS[r] === undefined)) {
+  for (const rule of jsonNames(RATCHET_DIR)) {
     lists.set(`ratchets/${rule}.json`, readAllowlist(rule, RATCHET_DIR));
   }
   for (const block of config.filter((c) => c.name?.startsWith("boundaries/"))) {

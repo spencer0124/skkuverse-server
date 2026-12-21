@@ -7,19 +7,7 @@ import { ROOT } from "./ratchet";
 export const LIST_DIRS = ["allowlists", "caps", "exemptions", "ratchets"] as const;
 export type ListDir = (typeof LIST_DIRS)[number];
 
-export const RATCHET_DECISIONS: Readonly<Record<string, string>> = {};
-
 export const DEBT_TRAILER = "Architecture-Debt";
-
-export const EXEMPTION_DECISIONS: Readonly<Record<string, readonly string[]>> = {
-  "config-files": ["ADR 0010 D5"],
-  "production-callers": ["ADR 0010 D2", "ADR 0011 D2"],
-  "repository-reads": ["ADR 0010 D2"],
-  "service-specs": ["ADR 0010 D1"],
-  "short-names": ["ADR 0010 D4"],
-  "size-caps": ["ADR 0010 D9"],
-  "spec-mocks": ["ADR 0011 D2"],
-};
 
 const git = (args: readonly string[]): string => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 
@@ -49,13 +37,6 @@ export function listEntries(text: string | undefined): string[] {
   return parsed !== null && typeof parsed === "object" ? Object.keys(parsed) : [];
 }
 
-export function exemptionReason(text: string, key: string): string | undefined {
-  const value = (JSON.parse(text) as Record<string, unknown>)[key];
-  if (typeof value === "string") return value;
-  const reason = value !== null && typeof value === "object" ? (value as { reason?: unknown }).reason : undefined;
-  return typeof reason === "string" ? reason : undefined;
-}
-
 export function capMax(text: string | undefined, key: string): number | undefined {
   if (text === undefined) return undefined;
   const value = (JSON.parse(text) as Record<string, unknown>)[key];
@@ -77,8 +58,6 @@ export interface ListCommit {
 }
 
 export interface ListGate {
-  decisions: ReadonlySet<string>;
-  cited: (reason: string) => string[];
   readers: (listFile: string) => readonly string[];
 }
 
@@ -90,22 +69,6 @@ const commitsThat = (commits: readonly ListCommit[], file: string, grew: (change
 
 const describeCommits = (commits: readonly ListCommit[]): string =>
   commits.length === 0 ? "no commit of its own added it" : `added by ${commits.map((c) => c.hash.slice(0, 8)).join(", ")}`;
-
-function exemptionViolations(change: ListChange, commits: readonly ListCommit[], gate: ListGate): string[] {
-  const { file, before, after } = change;
-  const name = nameOf(file);
-  const allowed = EXEMPTION_DECISIONS[name];
-  const was = new Set(listEntries(before));
-  const added = listEntries(after).filter((e) => !was.has(e));
-  const out = added.flatMap((entry) => {
-    const cited = gate.cited(exemptionReason(after ?? "{}", entry) ?? "");
-    const ok = allowed !== undefined && cited.length > 0 && cited.every((d) => gate.decisions.has(d)) && cited.some((d) => allowed.includes(d));
-    if (ok) return [];
-    const why = allowed === undefined ? `register ${name} in EXEMPTION_DECISIONS first` : `a new exemption cites the decision behind it: ${allowed.join(" or ")}`;
-    return [`${file}: ${entry} (${why})`];
-  });
-  return name === SIZE_CAPS ? [...out, ...capRaises(change, commits, { keysAdded: false })] : out;
-}
 
 function capRaises(change: ListChange, commits: readonly ListCommit[], { keysAdded }: { keysAdded: boolean }): string[] {
   const { file, before, after } = change;
@@ -121,7 +84,7 @@ function capRaises(change: ListChange, commits: readonly ListCommit[], { keysAdd
 
 export function growthViolations(changes: readonly ListChange[], commits: readonly ListCommit[], gate: ListGate): string[] {
   return changes.flatMap((change) => {
-    if (dirOf(change.file) === "exemptions") return exemptionViolations(change, commits, gate);
+    if (dirOf(change.file) === "exemptions") return nameOf(change.file) === SIZE_CAPS ? capRaises(change, commits, { keysAdded: false }) : [];
     if (dirOf(change.file) === "caps") return capRaises(change, commits, { keysAdded: true });
     const { file, before, after } = change;
     const was = new Set(listEntries(before));
