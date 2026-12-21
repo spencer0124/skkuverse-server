@@ -9,6 +9,8 @@ export type DisplayNo = Brand<string, "DisplayNo">;
 
 export type SpaceCd = Brand<string, "SpaceCd">;
 
+export type ConspaceCd = Brand<string, "ConspaceCd">;
+
 export type Campus = (typeof CAMPUSES)[number];
 
 export type FacilityKind = (typeof FACILITY_KINDS)[number];

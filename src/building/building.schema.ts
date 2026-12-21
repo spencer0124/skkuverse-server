@@ -4,7 +4,7 @@ import { isDrawableGeometry } from "../shared/geojson.util";
 import type { BuildingDoc, CafeteriaDoc, CampusShapeDoc, FacilityDoc, SpaceDoc } from "./building.document";
 import { CAMPUSES } from "./building.constants";
 import { withDisplayNo } from "./building.mapper";
-import { isBuildNo, isSkkuId, isSpaceCd } from "./building.rules";
+import { isBuildNo, isConspaceCd, isSkkuId, isSpaceCd } from "./building.rules";
 import { buildingCard } from "./building.wire";
 
 const INVALID_CAMPUS_MESSAGE = "campus must be 'hssc' or 'nsc'";
@@ -21,6 +21,8 @@ const buildNo = z.string().refine(isBuildNo);
 
 const spaceCd = z.string().refine(isSpaceCd);
 
+const conspaceCd = z.string().refine(isConspaceCd);
+
 export const campusShapeDoc = z.object({
   _id: z.string(),
   campus,
@@ -33,7 +35,7 @@ export const campusShapeDoc = z.object({
 }) satisfies z.ZodType<CampusShapeDoc>;
 
 export const cafeteriaDoc = z.object({
-  _id: z.string().min(1),
+  _id: conspaceCd,
   kind: z.literal("cafeteria"),
   campus,
   name: bilingual,

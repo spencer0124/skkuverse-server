@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { CafeteriaDoc } from "../../../src/building/building.document";
+import type { ConspaceCd } from "../../../src/building/building.types";
 import { BuildingCafeteriaListRepository } from "../../../src/building/cafeteria-list/building-cafeteria-list.repository";
 import { BuildingRepository } from "../../../src/building/building.repository";
 import { MealsCatalogModule } from "../../../src/meals/catalog/meals-catalog.module";
@@ -66,9 +67,9 @@ describe("GET /meals/cafeterias", () => {
   it("lists the campus's cafeterias with their buildings, as the wire publishes them", async () => {
     buildings.buildings = [ANNIVERSARY_HALL];
     listedCafeterias.cafeterias = [
-      cafeteria({ _id: "10201031", name: { ko: "은행골식당", en: "Eunhaenggol Restaurant" }, floor: { ko: "지하1층", en: "B1" } }),
+      cafeteria({ _id: "10201031" as ConspaceCd, name: { ko: "은행골식당", en: "Eunhaenggol Restaurant" }, floor: { ko: "지하1층", en: "B1" } }),
       cafeteria({}),
-      cafeteria({ _id: "20201040", campus: "nsc", buildNo: "204" as CafeteriaDoc["buildNo"] }),
+      cafeteria({ _id: "20201040" as ConspaceCd, campus: "nsc", buildNo: "204" as CafeteriaDoc["buildNo"] }),
     ];
 
     const res = await request(httpServer).get("/meals/cafeterias?campus=hssc");

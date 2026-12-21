@@ -1,4 +1,4 @@
-import type { SpaceCd, SkkuId } from "../building.types";
+import type { ConspaceCd, SpaceCd, SkkuId } from "../building.types";
 import type { FloorGroup } from "./building-catalog.types";
 import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FacilitySummary, FloorSpaceDoc } from "./building-catalog.document";
 import {
@@ -148,7 +148,7 @@ describe("withFloorEnFallback", () => {
 describe("toBuildingCafeterias", () => {
   it("serves each cafeteria by its conspaceCd, with its Korean floor name and its room", () => {
     const faculty: CafeteriaSummary = {
-      _id: "10201030",
+      _id: "10201030" as ConspaceCd,
       name: { ko: "패컬티식당", en: "Faculty Dining Hall" },
       floor: { ko: "6층", en: "6F" },
       spaceCd: "10607A" as SpaceCd,
@@ -162,7 +162,7 @@ describe("toBuildingCafeterias", () => {
   });
 
   it("keeps a missing floor and spaceCd null and fills an empty English name from Korean", () => {
-    const gusijae: CafeteriaSummary = { _id: "20201040", name: { ko: "구시재식당", en: "" }, floor: null, spaceCd: null };
+    const gusijae: CafeteriaSummary = { _id: "20201040" as ConspaceCd, name: { ko: "구시재식당", en: "" }, floor: null, spaceCd: null };
 
     const cafeterias = toBuildingCafeterias([gusijae]);
 
