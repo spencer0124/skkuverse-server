@@ -1,12 +1,4 @@
 import { FEED_CACHE_TTL_MS } from "../miniapps.constants";
-import type { ShellConfig } from "../miniapps.wire";
-
-export const DEFAULT_SHELL: Readonly<ShellConfig> = Object.freeze({
-  bar: "bottom",
-  header: "opaque",
-  statusBar: "dark",
-  background: "#FFFFFF",
-});
 
 export const REGISTRY_CACHE_CONTROL = "public, max-age=300";
 
