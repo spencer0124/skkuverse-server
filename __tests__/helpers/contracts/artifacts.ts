@@ -1,12 +1,21 @@
+import "reflect-metadata";
 import path from "path";
 import ts from "typescript";
 import { z } from "zod";
 import { ROOT } from "../architecture/ratchet";
 import { readSource, sourceFiles } from "../architecture/tree";
-import { routeWireRefs, type RouteWireRefs, type WireTypeRef } from "../architecture/wire-routes";
+import { routeHandlersIn } from "../architecture/routes";
+import { CACHE_CONTROL_METADATA } from "../../../src/http/cache-control.decorator";
+import { isExemptPath, routeWireRefs, type RouteWireRefs, type WireTypeRef } from "../architecture/wire-routes";
 
 export const INDEX_FILE = "index.json";
 export const SCHEMA_SUFFIX = ".schema.json";
+export const CACHE_CONTROL_FILE = "cache-control.json";
+
+export interface RouteHandlerFn {
+  route: string;
+  handler: unknown;
+}
 
 export interface WireModule {
   file: string;
@@ -102,9 +111,39 @@ export function unpublishedWireRefs(schemas: readonly WireSchema[], routes: read
   return [...new Set(unpublished)];
 }
 
-export function producedFiles(schemas: readonly WireSchema[], routes: readonly RouteWireRefs[]): Map<string, string> {
+export function cacheControlByRoute(handlers: readonly RouteHandlerFn[]): Record<string, string> {
+  const declared = new Map<string, string>();
+  for (const { route, handler } of handlers) {
+    const value: unknown = typeof handler === "function" ? Reflect.getMetadata(CACHE_CONTROL_METADATA, handler) : undefined;
+    if (typeof value !== "string") continue;
+    const taken = declared.get(route);
+    if (taken !== undefined && taken !== value) throw new Error(`[contracts] ${route} declares both "${taken}" and "${value}" as its Cache-Control`);
+    declared.set(route, value);
+  }
+  return Object.fromEntries([...declared].sort(([a], [b]) => byString(a, b)));
+}
+
+export function controllerCacheControl(): Record<string, string> {
+  const handlers = sourceFiles()
+    .filter((file) => file.endsWith(".controller.ts"))
+    .flatMap((file) => {
+      const exports = require(path.join(ROOT, file)) as Record<string, { prototype?: Record<string, unknown> } | undefined>;
+      return routeHandlersIn(file, readSource(file)).filter((r) => !isExemptPath(r.path)).map((r) => ({
+        route: `${r.method} ${r.path}`,
+        handler: exports[r.controller]?.prototype?.[r.handler.name.getText()],
+      }));
+    });
+  return cacheControlByRoute(handlers);
+}
+
+export function producedFiles(
+  schemas: readonly WireSchema[],
+  routes: readonly RouteWireRefs[],
+  cacheControl?: Readonly<Record<string, string>>,
+): Map<string, string> {
   const files = new Map([[INDEX_FILE, serialize(contractIndex(schemas, routes))]]);
   for (const s of schemas) files.set(`${s.id}${SCHEMA_SUFFIX}`, schemaArtifact(s.schema));
+  if (cacheControl !== undefined) files.set(CACHE_CONTROL_FILE, serialize(cacheControl));
   return files;
 }
 

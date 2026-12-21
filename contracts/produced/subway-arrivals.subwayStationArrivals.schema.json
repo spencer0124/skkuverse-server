@@ -276,6 +276,21 @@
                       },
                       "trainNo": {
                         "type": "string"
+                      },
+                      "trainState": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "approaching",
+                              "arrived",
+                              "departed"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [

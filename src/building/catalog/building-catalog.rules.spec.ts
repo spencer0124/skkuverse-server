@@ -1,5 +1,5 @@
 import type { SpaceCd } from "../building.types";
-import { floorSortKey, toFloorDepartments } from "./building-catalog.rules";
+import { floorSortKey, hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.rules";
 import type { FloorSpace } from "./building-catalog.types";
 
 describe("floorSortKey", () => {
@@ -105,5 +105,25 @@ describe("toFloorDepartments", () => {
     const spaces = [space("103", "화학과 실"), space("102", "물리학과 실"), space("101", "수학과 실"), space("104", "수학과 실2")];
 
     expect(toFloorDepartments(spaces)).toEqual(["수학과", "물리학과"]);
+  });
+});
+
+describe("hasDistinctFacilityName", () => {
+  const printer = { ko: "프린터", en: "Printer" };
+
+  it.each([
+    ["법학관 1층 프린터", false],
+    ["프린터", false],
+    ["복사실", true],
+    ["1층 복사실 (프린트 가능)", true],
+    ["", false],
+    ["  ", false],
+  ])("name %j beside the label 프린터 → %s", (ko, expected) => {
+    expect(hasDistinctFacilityName({ ko, en: "Law Library printer" }, printer)).toBe(expected);
+  });
+
+  it("compares the Korean names only, and ignores case", () => {
+    expect(hasDistinctFacilityName({ ko: "복사실", en: "Printer" }, printer)).toBe(true);
+    expect(hasDistinctFacilityName({ ko: "법학관 ATM 코너", en: "x" }, { ko: "atm", en: "ATM" })).toBe(false);
   });
 });

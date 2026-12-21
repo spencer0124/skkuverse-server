@@ -67,7 +67,7 @@ function expectedBody(stationId: StationId, lang: Lang) {
           generatedAt: atKst(doc.generatedAt),
           directions: directions.map(({ direction, name, previousStation, nextStation }) => {
             const key = direction as "up" | "down";
-            const trains = doc.directions[key].map(({ trainNo, destination, express, arrivalAt, source, isFirstTrain }, i) => {
+            const trains = doc.directions[key].map(({ trainNo, destination, express, arrivalAt, source, isFirstTrain, position }, i) => {
               const basis = BASES[source as keyof typeof BASES];
               return {
                 status: STATUSES[key][i],
@@ -85,6 +85,7 @@ function expectedBody(stationId: StationId, lang: Lang) {
                 isExpress: express,
                 providerText: null,
                 trainNo,
+                trainState: position?.state ?? null,
               };
             });
             return { direction, name, previousStation, nextStation, trains };

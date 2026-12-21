@@ -6,7 +6,14 @@ import { instant } from "../../shared/instant.wire";
 /** Null for a terminus, which has no station on one side. */
 const neighborStation = z.object({ id: z.string(), name: z.string() }).nullable();
 
-const trainArrival = call.extend({ trainNo: z.string() });
+const trainArrival = call.extend({
+  trainNo: z.string(),
+  /**
+   * What the provider last reported of the train at its reported stop: `approaching` it, standing there (`arrived`) or just `departed` it; null with no report.
+   * `stopsAway` counts a train approaching a stop and one standing at the stop before it alike; this tells them apart.
+   */
+  trainState: z.enum(["approaching", "arrived", "departed"]).nullable().optional(),
+});
 
 const directionArrivals = z.object({
   direction: z.enum(["up", "down"]),

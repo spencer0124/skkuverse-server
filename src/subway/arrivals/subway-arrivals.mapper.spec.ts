@@ -97,8 +97,8 @@ describe("toSubwayStationArrivals", () => {
               previousStation: { id: "S1-4-421", name: "동대문" },
               nextStation: { id: "S1-4-419", name: "한성대입구" },
               trains: [
-                { ...call("enRoute", "provider", { expectedArrivalAt: "2026-10-16T20:42:50+09:00" }), stopsAway: 1, runId: "4/2026-10-16/4674", headsign: "불암산", trainNo: "4674" },
-                { ...call("scheduled", "timetable", { scheduledArrivalAt: "2026-10-16T20:48:00+09:00" }), runId: "4/2026-10-16/4676", headsign: "불암산", trainNo: "4676" },
+                { ...call("enRoute", "provider", { expectedArrivalAt: "2026-10-16T20:42:50+09:00" }), stopsAway: 1, runId: "4/2026-10-16/4674", headsign: "불암산", trainNo: "4674", trainState: "departed" },
+                { ...call("scheduled", "timetable", { scheduledArrivalAt: "2026-10-16T20:48:00+09:00" }), runId: "4/2026-10-16/4676", headsign: "불암산", trainNo: "4676", trainState: null },
               ],
             },
             {
@@ -107,9 +107,9 @@ describe("toSubwayStationArrivals", () => {
               previousStation: { id: "S1-4-419", name: "한성대입구" },
               nextStation: { id: "S1-4-421", name: "동대문" },
               trains: [
-                { ...call("arriving", "estimate", { expectedArrivalAt: "2026-10-16T20:41:20+09:00" }), stopsAway: 1, runId: "4/2026-10-16/4171", headsign: "사당", trainNo: "4171" },
-                { ...call("enRoute", "estimate", { expectedArrivalAt: "2026-10-16T20:45:00+09:00" }), stopsAway: 2, runId: "4/2026-10-16/4173", headsign: "오이도", trainNo: "4173" },
-                { ...call("unknown", "estimate", { expectedArrivalAt: "2026-10-16T20:49:00+09:00" }), runId: "4/2026-10-16/4175", headsign: "오이도", trainNo: "4175" },
+                { ...call("arriving", "estimate", { expectedArrivalAt: "2026-10-16T20:41:20+09:00" }), stopsAway: 1, runId: "4/2026-10-16/4171", headsign: "사당", trainNo: "4171", trainState: "approaching" },
+                { ...call("enRoute", "estimate", { expectedArrivalAt: "2026-10-16T20:45:00+09:00" }), stopsAway: 2, runId: "4/2026-10-16/4173", headsign: "오이도", trainNo: "4173", trainState: "departed" },
+                { ...call("unknown", "estimate", { expectedArrivalAt: "2026-10-16T20:49:00+09:00" }), runId: "4/2026-10-16/4175", headsign: "오이도", trainNo: "4175", trainState: "arrived" },
               ],
             },
           ],
@@ -176,7 +176,16 @@ describe("toSubwayStationArrivals", () => {
         isExpress: true,
         providerText: null,
         trainNo: "4173",
+        trainState: "approaching",
       });
+    });
+
+    it.each(["approaching", "arrived", "departed"] as const)("serves the %s state its stored position holds, whatever the stop it counts from", (state) => {
+      expect(served(train({ position: { stationId: "S1-4-417", state } })).train?.trainState).toBe(state);
+    });
+
+    it("serves a null state for a train with no stored position", () => {
+      expect(served(train({ position: null })).train?.trainState).toBeNull();
     });
 
     it("serves the platform's generatedAt at +09:00 to the second", () => {
@@ -310,7 +319,7 @@ describe("toSubwayStationArrivals", () => {
 describe("toPlatformCalls", () => {
   it("is every train of the platform's document, up then down, as the call the station board serves for it, by its run", () => {
     const served = toSubwayStationArrivals(HYEHWA, [{ platform: HYEHWA_PLATFORM, doc: DOC }], { lang: "ko", registry: REGISTRY, coords: HYEHWA_COORDS });
-    const boardCalls = served.lines[0]!.directions.flatMap((direction) => direction.trains.map(({ trainNo: _trainNo, ...train }) => train));
+    const boardCalls = served.lines[0]!.directions.flatMap((direction) => direction.trains.map(({ trainNo: _trainNo, trainState: _trainState, ...train }) => train));
 
     const calls = toPlatformCalls({ platform: HYEHWA_PLATFORM, doc: DOC });
 

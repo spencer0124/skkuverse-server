@@ -2,8 +2,8 @@ import { z } from "zod";
 import { SCHEDULE_FREQUENCIES, SCHEDULE_STATUSES, SCHEDULE_WEEKDAYS } from "../notices.constants";
 
 const day = z.iso.date();
-const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const END_CLOCK = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/;
+export const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+export const END_CLOCK = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/;
 const pointWith = (clock: RegExp) =>
   z.object({ date: day, time: z.string().regex(clock).optional(), latest: day.optional() }).refine(({ time, latest }) => time === undefined || latest === undefined, { error: "a point has a time or a latest day, not both", path: [] });
 const startPoint = pointWith(CLOCK);

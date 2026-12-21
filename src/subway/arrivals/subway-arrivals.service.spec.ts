@@ -167,7 +167,7 @@ describe("SubwayArrivalsService.listPlatformCalls", () => {
     const { service, repository } = setup();
     repository.docs.set("S1-4-420", storedAgo(5_000));
     const board = await service.findStationArrivals("hyehwa", "ko");
-    const boardCalls = board?.data.lines[0]?.directions.flatMap((direction) => direction.trains.map(({ trainNo: _trainNo, ...train }) => train));
+    const boardCalls = board?.data.lines[0]?.directions.flatMap((direction) => direction.trains.map(({ trainNo: _trainNo, trainState: _trainState, ...train }) => train));
 
     const calls = await service.listPlatformCalls("S1-4-420");
 
