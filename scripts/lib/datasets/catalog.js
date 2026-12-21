@@ -1,4 +1,5 @@
 const { buildDocuments, parseTimetableFile, splitExpired, stopTimesMismatches } = require("../campus-schedule-file");
+const { checkCatalogShape } = require("./catalog-shape");
 
 const SHOWN_TRAIN_NUMBERS = 8;
 const SHOWN_STOP_TIME_MISMATCHES = 3;
@@ -185,7 +186,7 @@ function loadCatalog(load) {
     };
   };
 
-  return {
+  return checkCatalogShape({
     collections: {
       buildings: {
         database: "MONGO_BUILDING_DB_NAME",
@@ -352,7 +353,7 @@ function loadCatalog(load) {
         referencesOf: (data) => journeyRoutesReferences(data).filter((ref) => toPoleArsId(ref.id) === null && SLUG_LETTER_PATTERN.test(ref.id)),
       },
     },
-  };
+  });
 }
 
 module.exports = { loadCatalog };
