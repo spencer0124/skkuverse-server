@@ -81,7 +81,7 @@ export function koreanViolations(text: string, file: string): string[] {
   const out: string[] = [];
   for (const l of parseDoc(text).lines) {
     if (l.kind !== "prose" || l.text.trim() === "") continue;
-    const report = (problem: string, fix: string): number => out.push(`${file}:${l.n}: ${problem}. Fix: ${fix}`);
+    const report = (problem: string, fix: string): number => out.push(`${file}:${l.lineNumber}: ${problem}. Fix: ${fix}`);
     const ending = declarativeEnding(l.text);
     if (ending !== undefined) {
       report(`the line ends in the declarative ending ${JSON.stringify(ending)}`, "end the line in a noun or in ~함 or ~음, never ~한다, ~이다, ~했다 or ~합니다");
