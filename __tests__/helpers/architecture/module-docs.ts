@@ -179,7 +179,7 @@ export function columnCells(table: Table, column: string): string[] {
   return index < 0 ? [] : table.rows.map((row) => row[index] ?? "");
 }
 
-const CODE_SPAN = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
+export const CODE_SPAN = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
 const LINK = /!?\[([^\]]*)\]\(([^)]*)\)/g;
 
 export function codeSpans(text: string): string[] {
