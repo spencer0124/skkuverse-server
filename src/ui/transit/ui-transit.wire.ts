@@ -18,7 +18,11 @@ const lineMarker = z.object({ text: z.string(), color: z.string() });
 /** a line's display data; `color` is six hex digits, no `#`. */
 const transitLine = z.object({ code: z.string(), name: z.string(), color: z.string(), marker: lineMarker });
 
-/** `mark` is a short line drawn on the card in the request language, null when there is none: the school has not posted the group's timetable yet. */
+/**
+ * `mark` is a short line drawn on the card in the request language, null when there is none. It is the line the
+ * layout writes under this item; with none written it is the not-posted line, while the school has not posted the
+ * group's timetable yet. A written line wins over the not-posted one.
+ */
 const busTransitItem = z.object({ kind: z.literal("bus"), groupId: z.string(), ...rowFields, mark: z.string().nullable(), icon: transitIcon });
 /** one physical station; a marker per line in `lines` takes the place of the icon. */
 const subwayTransitItem = z.object({ kind: z.literal("subway"), stationId: z.string(), ...rowFields, lines: z.array(transitLine).min(1) });

@@ -319,3 +319,41 @@ describe("toTransitSection campus tag", () => {
     expect(parsesAsWire(resolved)).toBe(true);
   });
 });
+
+describe("toTransitSection bus item mark", () => {
+  const MARK = { ko: "오늘은 운행하지 않습니다", en: "No service today" };
+  const schedule = (id: string): BusGroup => group({ id, screenType: "schedule", label: id, card: { ...group().card, subtitle: "" } });
+
+  it.each([
+    ["ko", MARK, "오늘은 운행하지 않습니다"],
+    ["en", MARK, "No service today"],
+    ["zh", MARK, "No service today"],
+    ["zh", { ko: "임시 운휴" }, "임시 운휴"],
+  ] as const)("serves a bus item's own mark in %s from %j, falling back to en and then ko as every localized text does", (lang, mark, served) => {
+    const resolved = resolve(section({ kind: "bus", groupId: "hssc", mark }), lang);
+
+    expect(resolved.items[0]).toMatchObject({ kind: "bus", id: "bus:hssc", mark: served });
+    expect(parsesAsWire(resolved)).toBe(true);
+  });
+
+  it("serves the mark over the not-posted line, which stays on a bus item with no mark, and null where neither applies", () => {
+    const items: ItemRaw[] = [{ kind: "bus", groupId: "campus", mark: MARK }, { kind: "bus", groupId: "commute" }, { kind: "bus", groupId: "hssc" }];
+
+    const resolved = resolve(section(...items), "ko", [schedule("campus"), schedule("commute"), group()], ["campus", "commute"]);
+
+    expect(resolved.items.map((item) => item.kind === "bus" && item.mark)).toEqual(["오늘은 운행하지 않습니다", "시간표 공지 전", null]);
+    expect(parsesAsWire(resolved)).toBe(true);
+  });
+
+  it("serves a mark on a bus item inside a group as it serves one at the top of a section", () => {
+    const marked: ItemRaw = { kind: "bus", groupId: "hssc", mark: MARK };
+    const topLevel = resolve(section(marked), "en").items;
+
+    const resolved = resolve(section(stationGroup({ items: [{ kind: "subway", stationId: "hyehwa" }, marked] })), "en");
+
+    const [served] = resolved.items;
+    expect(served?.kind === "group" && served.items.slice(1)).toEqual(topLevel);
+    expect(topLevel[0]).toMatchObject({ mark: "No service today" });
+    expect(parsesAsWire(resolved)).toBe(true);
+  });
+});

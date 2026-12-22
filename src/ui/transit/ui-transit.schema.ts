@@ -14,7 +14,8 @@ const transitIconFile = z.strictObject({
   text: localizedText,
 });
 
-const busItemFile = z.strictObject({ kind: z.literal("bus"), groupId: z.string() });
+const busGroupReferenceFile = z.strictObject({ kind: z.literal("bus"), groupId: z.string() });
+const busItemFile = busGroupReferenceFile.extend({ mark: localizedText.optional() });
 const subwayItemFile = z.strictObject({ kind: z.literal("subway"), stationId: z.string() });
 const rowFileFields = { id: slug, title: localizedText, subtitle: localizedText.optional(), icon: transitIconFile };
 const linkItemFile = z.strictObject({ kind: z.literal("link"), ...rowFileFields, actionType: linkActionType, actionValue: z.string() });
@@ -27,7 +28,7 @@ const transitGroupFile = z.strictObject({
   kind: z.literal("group"),
   ...rowFileFields,
   initialState: z.enum(["collapsed", "expanded"]),
-  visibleWith: busItemFile.optional(),
+  visibleWith: busGroupReferenceFile.optional(),
   items: z.array(transitChildFile).min(1),
 });
 
