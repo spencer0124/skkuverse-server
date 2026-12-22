@@ -10,46 +10,46 @@
         "repo": "crawler",
         "path": "docs/content/shuttle-revision.schema.json",
         "ref": "main",
-        "commit": "6be1b3d17fbc4e80666c49ab27d39b620cb0796c",
+        "commit": "8da7660c5a3e6d94d95ea9b2b8fdf076dc14d3e7",
         "sha256": "80a906889963a7588e7c5b442ee52500b4c1a82cd28a54dc486364b57b5a2a26"
       },
       "syncedAt": "2026-12-20T13:04:54Z"
     },
     "conventions.docs-template": {
       "path": "docs/_template.md",
-      "sha256": "7097688707123a8ddd9392ee147dba66e74133b8472bae44424923ca4073da94",
+      "sha256": "d20ba68fc52449e398f23247c7e0d84b3f28876b1c6a151b884457caf14dba97",
       "producer": {
         "repo": "umbrella",
         "path": "docs/_template.md",
         "ref": "main",
-        "commit": "2721dc457be07ca36ee136770d4f272e42721510",
-        "sha256": "7097688707123a8ddd9392ee147dba66e74133b8472bae44424923ca4073da94"
+        "commit": "df00b6cce967e79a977e203a04422b35a216a3dd",
+        "sha256": "d20ba68fc52449e398f23247c7e0d84b3f28876b1c6a151b884457caf14dba97"
       },
-      "syncedAt": "2026-10-28T11:24:42Z"
+      "syncedAt": "2026-12-22T11:25:21Z"
     },
     "conventions.markdownlint": {
       "path": ".markdownlint.jsonc",
-      "sha256": "e9657ea55ddfdca15b1a7a3e81be94c8d4845fd6da452f6d5689f12dabb865a5",
+      "sha256": "601a23981a0fedf42c4e41d7a649aeabd82461f3b338ba1952d8ecd121bde955",
       "producer": {
         "repo": "umbrella",
         "path": "conventions/markdownlint.jsonc",
         "ref": "main",
-        "commit": "2721dc457be07ca36ee136770d4f272e42721510",
-        "sha256": "e9657ea55ddfdca15b1a7a3e81be94c8d4845fd6da452f6d5689f12dabb865a5"
+        "commit": "df00b6cce967e79a977e203a04422b35a216a3dd",
+        "sha256": "601a23981a0fedf42c4e41d7a649aeabd82461f3b338ba1952d8ecd121bde955"
       },
-      "syncedAt": "2026-08-15T09:33:07Z"
+      "syncedAt": "2026-12-22T11:25:20Z"
     },
     "conventions.render-env": {
       "path": "scripts/render_env.py",
-      "sha256": "3ea2a2038d3a6dfbdd96ff736b1a7b9bab51e081cb18e8a4bf081a6e9f3ea75e",
+      "sha256": "781213379d881ef9ddaee5d6f39f9b28bc068699a2dd3958d8a8bba321f6a0d0",
       "producer": {
         "repo": "umbrella",
         "path": "conventions/render_env.py",
         "ref": "main",
-        "commit": "2721dc457be07ca36ee136770d4f272e42721510",
-        "sha256": "3ea2a2038d3a6dfbdd96ff736b1a7b9bab51e081cb18e8a4bf081a6e9f3ea75e"
+        "commit": "df00b6cce967e79a977e203a04422b35a216a3dd",
+        "sha256": "781213379d881ef9ddaee5d6f39f9b28bc068699a2dd3958d8a8bba321f6a0d0"
       },
-      "syncedAt": "2026-10-05T02:49:27Z"
+      "syncedAt": "2026-12-22T11:25:22Z"
     },
     "notices.categories": {
       "path": "src/notices/categories.json",
@@ -58,7 +58,7 @@
         "repo": "crawler",
         "path": "py/generated/server-categories.json",
         "ref": "main",
-        "commit": "6be1b3d17fbc4e80666c49ab27d39b620cb0796c",
+        "commit": "8da7660c5a3e6d94d95ea9b2b8fdf076dc14d3e7",
         "sha256": "09c847eb1f28c1c4b22eb682ebdfd9726363644e63dda3610cb93fa626fcf935"
       },
       "syncedAt": "2026-12-09T14:00:49Z"
@@ -70,7 +70,7 @@
         "repo": "crawler",
         "path": "py/generated/server-exclude-reasons.json",
         "ref": "main",
-        "commit": "6be1b3d17fbc4e80666c49ab27d39b620cb0796c",
+        "commit": "8da7660c5a3e6d94d95ea9b2b8fdf076dc14d3e7",
         "sha256": "33d092f8c2f0d13f585a6f24660f2fd0bde38893e3a35e6c72ef277f6ec14f8c"
       },
       "syncedAt": "2026-08-04T10:48:30Z"
@@ -82,7 +82,7 @@
         "repo": "crawler",
         "path": "docs/link-previews/link-preview.schema.json",
         "ref": "main",
-        "commit": "6be1b3d17fbc4e80666c49ab27d39b620cb0796c",
+        "commit": "8da7660c5a3e6d94d95ea9b2b8fdf076dc14d3e7",
         "sha256": "88ec4b757afa1c19c5af181ddbef2261b22e0d8f5eb1c18f17b4f8993154bf54"
       },
       "syncedAt": "2026-11-29T03:28:05Z"
@@ -94,7 +94,7 @@
         "repo": "crawler",
         "path": "docs/notice-schedule/notice-schedule.schema.json",
         "ref": "main",
-        "commit": "6be1b3d17fbc4e80666c49ab27d39b620cb0796c",
+        "commit": "8da7660c5a3e6d94d95ea9b2b8fdf076dc14d3e7",
         "sha256": "3da7d10a126e9fb3c88d4aff7cf9acdfb56cf8726c2dda56ffa77f9397f899b1"
       },
       "syncedAt": "2026-11-30T16:56:43Z"
@@ -106,22 +106,22 @@
         "repo": "crawler",
         "path": "py/generated/server-sources.json",
         "ref": "main",
-        "commit": "6be1b3d17fbc4e80666c49ab27d39b620cb0796c",
+        "commit": "8da7660c5a3e6d94d95ea9b2b8fdf076dc14d3e7",
         "sha256": "5d33542d9ed74670e07d16e3933e72198211ed2f9cfe4371b7d51f611c17c23b"
       },
       "syncedAt": "2026-12-09T14:00:47Z"
     },
     "tooling.lint-conventions": {
       "path": ".github/contract-tools/exported/lint_conventions.py",
-      "sha256": "d4a90b8ea4169d369ec96747f81f4c782fccc2248ebf63f618df53e091f14ab3",
+      "sha256": "208bc229c1709cdef1b49a5448eef8fc77b5683f82187884faa5ee759d37f20e",
       "producer": {
         "repo": "umbrella",
         "path": "exported/lint_conventions.py",
         "ref": "main",
-        "commit": "2721dc457be07ca36ee136770d4f272e42721510",
-        "sha256": "d4a90b8ea4169d369ec96747f81f4c782fccc2248ebf63f618df53e091f14ab3"
+        "commit": "df00b6cce967e79a977e203a04422b35a216a3dd",
+        "sha256": "208bc229c1709cdef1b49a5448eef8fc77b5683f82187884faa5ee759d37f20e"
       },
-      "syncedAt": "2026-10-27T00:32:58Z"
+      "syncedAt": "2026-12-22T11:25:23Z"
     },
     "tooling.server-manifest": {
       "path": ".github/contract-tools/contracts/manifest.json",
@@ -130,22 +130,22 @@
         "repo": "umbrella",
         "path": "contracts/manifest.json",
         "ref": "main",
-        "commit": "2721dc457be07ca36ee136770d4f272e42721510",
-        "sha256": "a1018f50d9566b78feaf16fb797ef7dc43cc0e0580026a984471dc9a4a146665"
+        "commit": "df00b6cce967e79a977e203a04422b35a216a3dd",
+        "sha256": "60f1538effee6cbe67b107f64977db9f41c420f3fe6410208d5538fbb3272b65"
       },
-      "syncedAt": "2026-12-21T13:25:38Z"
+      "syncedAt": "2026-12-22T11:25:23Z"
     },
     "tooling.sync-contracts": {
       "path": ".github/contract-tools/exported/sync_contracts.py",
-      "sha256": "0d81d218951e16e661962bb0d492599d8d01fe61034bdbf649625a1734a11190",
+      "sha256": "af29161e2a3ce94e2bec97dae6f245c09041c2ef23f0b6dc1976774bba010974",
       "producer": {
         "repo": "umbrella",
         "path": "exported/sync_contracts.py",
         "ref": "main",
-        "commit": "2721dc457be07ca36ee136770d4f272e42721510",
-        "sha256": "0d81d218951e16e661962bb0d492599d8d01fe61034bdbf649625a1734a11190"
+        "commit": "df00b6cce967e79a977e203a04422b35a216a3dd",
+        "sha256": "af29161e2a3ce94e2bec97dae6f245c09041c2ef23f0b6dc1976774bba010974"
       },
-      "syncedAt": "2026-10-27T08:59:09Z"
+      "syncedAt": "2026-12-22T11:25:22Z"
     }
   }
 }

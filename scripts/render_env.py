@@ -1,23 +1,5 @@
 #!/usr/bin/env python3
-"""Render a service's .env from Doppler, or prove a render would change nothing.
-
-Vendored byte-for-byte from spencer0124/skkuverse conventions/render_env.py
-(contract conventions.render-env). Edit the producer, never a copy.
-
-The rendered file is a build artifact: the GENERATED header carries a hash of
-the body, and a later render refuses to overwrite a file whose body no longer
-matches it, so a hand edit cannot be silently lost. The fix for a wrong value
-is to change it in Doppler and redeploy.
-
-Secret values never reach argv, stdout or stderr. Errors name keys only.
-
-    render_env.py --keys config/env.prd.keys --out .env --token-file FILE
-    render_env.py --keys config/env.dev.keys --out .env --local -p backend -c dev_server
-    render_env.py --keys config/env.prd.keys --compare --compose docker-compose.yml \\
-        --token-file FILE
-
-Exit codes: 0 success, 1 a check failed (nothing written), 2 usage error.
-"""
+"""Exit codes: 0 success, 1 a check failed (nothing written), 2 usage error."""
 
 from __future__ import annotations
 
@@ -40,7 +22,7 @@ FORBIDDEN_CHARS = ("'", "\r", "\n")
 
 
 class RenderError(Exception):
-    """A check failed. The message must never contain a secret value."""
+    pass
 
 
 def read_allowlist(path: Path) -> list[str]:
@@ -50,7 +32,7 @@ def read_allowlist(path: Path) -> list[str]:
         if not line:
             continue
         if not NAME_RE.match(line):
-            raise RenderError(f"{path}:{lineno}: not a valid variable name: {line!r}")
+            raise RenderError(f"{path}:{lineno}: not a valid variable name")
         if line in names:
             raise RenderError(f"{path}:{lineno}: duplicate name {line}")
         names.append(line)
@@ -72,7 +54,6 @@ def read_token(path: Path) -> str:
 
 
 def fetch(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
-    """Download one config as JSON. Returns ("project/config", secrets)."""
     cmd = ["doppler", "secrets", "download", "--no-file", "--format", "json", "--no-fallback"]
     env = dict(os.environ)
     env["DOPPLER_ENABLE_VERSION_CHECK"] = "false"
@@ -86,10 +67,7 @@ def fetch(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
     except FileNotFoundError:
         raise RenderError("the doppler CLI is not installed") from None
     if proc.returncode != 0:
-        # Doppler's own errors name the problem (bad token, unknown config),
-        # never a value, and the stdout that might hold values is dropped.
-        detail = proc.stderr.decode("utf-8", "replace").strip()
-        raise RenderError(f"doppler secrets download failed (exit {proc.returncode}): {detail}")
+        raise RenderError(f"doppler secrets download failed (exit {proc.returncode})")
     try:
         data = json.loads(proc.stdout)
     except ValueError:
@@ -124,8 +102,6 @@ def validate(secrets: dict[str, object], allowlist: list[str]) -> None:
 
 
 def body_of(secrets: dict[str, str], allowlist: list[str]) -> str:
-    # Single quotes are literal in docker compose env_file, Node dotenv and
-    # python-dotenv alike: no $ interpolation, no escape processing.
     return "".join(f"{name}='{secrets[name]}'\n" for name in allowlist)
 
 
@@ -139,13 +115,16 @@ def render_text(source: str, body: str) -> str:
     return header + body
 
 
+def lacks_generated_header(lines: list[str]) -> bool:
+    return not lines or not lines[0].startswith(HEADER_PREFIX)
+
+
 def check_not_hand_edited(out: Path) -> None:
-    """Refuse to replace a rendered file whose body was edited after rendering."""
     if not out.exists():
         return
     lines = out.read_text(encoding="utf-8").splitlines(keepends=True)
-    if not lines or not lines[0].startswith(HEADER_PREFIX):
-        return  # A pre-migration file, written by hand on purpose.
+    if lacks_generated_header(lines):
+        return
     if len(lines) < 2 or not lines[1].startswith(HASH_PREFIX):
         raise RenderError(f"{out}: GENERATED header is damaged; inspect it, then rerun with --force")
     recorded = lines[1][len(HASH_PREFIX):].strip()
@@ -194,7 +173,6 @@ def compose_env(compose: Path, project_dir: Path | None) -> dict[str, dict[str, 
 
 
 def compare(compose: Path, text: str) -> int:
-    """Print KEY same|changed|new|dropped per key; exit 1 on changed or new."""
     compose = compose.resolve()
     tmp = Path(tempfile.mkdtemp(prefix="render-env-"))
     try:
@@ -235,7 +213,8 @@ def compare(compose: Path, text: str) -> int:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    p = argparse.ArgumentParser(
+        description="Render a service's .env from Doppler, or prove a render would change nothing.")
     p.add_argument("--keys", required=True, help="allowlist of variable names, one per line")
     p.add_argument("--out", help="the .env file to write")
     src = p.add_mutually_exclusive_group(required=True)
