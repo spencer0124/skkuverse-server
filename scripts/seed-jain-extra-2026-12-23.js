@@ -29,7 +29,7 @@ const SERVICE_ID = "campus-jain";
 const DATE = "2026-12-23";
 const NOTICE = {
   style: "info",
-  text: "연석전체학생총회 참여를 위해 12/23(수) 자→인 셔틀을 11대 운행해요. 탑승 장소는 기존과 같아요.",
+  text: "원활한 연석전체학생총회 참여를 위해 12/23(수) 자→인 셔틀을 11대 운행해요. 탑승 장소는 기존과 같아요.",
 };
 // [departure time, buses on that run]. The second stop of each run is estimated, so its time is null.
 const RUNS = [
