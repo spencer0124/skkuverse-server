@@ -1,4 +1,0 @@
-{
-  "_about": "Hand-written 2026-12-22, since the route is not deployed yet: the sixth element of places in GET /taxi-pool/places over the seeded taxi-pool-places dataset, the first of the station group",
-  "data": { "id": "station-hyehwa", "label": "혜화역", "group": "station" }
-}
