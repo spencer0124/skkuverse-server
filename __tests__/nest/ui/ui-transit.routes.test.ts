@@ -275,9 +275,11 @@ describe("GET /ui/home/transit over other stored layouts", () => {
     expectWire(transitLayout, res.body.data);
   });
 
-  it("Taxi-pool entry: serves a link that opens the app's native /taxi route, last in the section both campuses share", async () => {
-    const layout = fixtureLayout() as { sections: Array<{ items: Array<Record<string, unknown>> }> };
-    layout.sections[0]!.items.push({
+  it("Taxi-pool entry: serves a link that opens the app's native /taxi route right after INJA, in the section both campuses share", async () => {
+    const layout = fixtureLayout() as { sections: Array<{ id: string; campus?: string; items: Array<Record<string, unknown>> }> };
+    expect(layout.sections[0]).toMatchObject({ id: "campus", items: [{ kind: "bus", groupId: "campus" }, { kind: "bus", groupId: "fasttrack" }] });
+    expect(layout.sections[0]!.campus).toBeUndefined();
+    layout.sections[0]!.items.splice(1, 0, {
       kind: "link",
       id: "taxi-pool",
       title: { ko: "택시팟" },
