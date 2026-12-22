@@ -1,0 +1,4 @@
+{
+  "_about": "Hand-written 2026-12-22, since the route is not deployed yet: the first element of departureSpots in GET /taxi-pool/departure-spots over the seeded taxi-pool-departure-spots dataset",
+  "data": { "id": "hssc-hyehwa-station", "campus": "hssc", "label": "혜화역" }
+}
