@@ -41,6 +41,8 @@ const buildingFacility = z.object({
   /** the Korean floor name; it matches a `floors[].floor.ko` only when `spaces` lists that floor, and is null when SKKU gives none. */
   floor: z.string().nullable(),
   spaceCd: z.string().nullable(),
+  /** true when `name.ko` says more than the kind's Korean label does, so a client shows the name beside the kind; decided on the Korean names. */
+  hasDistinctName: z.boolean().optional(),
 });
 
 export const buildingList = z.object({

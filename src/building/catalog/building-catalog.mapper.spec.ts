@@ -197,6 +197,7 @@ describe("toBuildingFacilities", () => {
         name: { ko: "법학관 1층 프린터", en: "법학관 1층 프린터 (en)" },
         floor: "1층",
         spaceCd: "100A101",
+        hasDistinctName: false,
       },
     ]);
   });
@@ -213,7 +214,19 @@ describe("toBuildingFacilities", () => {
     const served = toBuildingFacilities([lounge], floors("2층"));
 
     expect(served).toEqual([
-      { id: "1", kind: "other", label: { ko: "휴게실", en: "휴게실" }, name: { ko: "휴게실 A", en: "휴게실 A" }, floor: "2층", spaceCd: null },
+      { id: "1", kind: "other", label: { ko: "휴게실", en: "휴게실" }, name: { ko: "휴게실 A", en: "휴게실 A" }, floor: "2층", spaceCd: null, hasDistinctName: false },
+    ]);
+  });
+
+  it("flags a facility whose name says more than its kind label, and not one whose name only repeats it", () => {
+    const copyRoom = facility("1", "복사실", "1층", "복사실 (출력 가능)");
+    const tower = facility("2", "프린트매니저", "1층", "법학관 1층 프린터");
+
+    const served = toBuildingFacilities([copyRoom, tower], floors("1층"));
+
+    expect(served.map((item) => [item.id, item.hasDistinctName])).toEqual([
+      ["2", false],
+      ["1", true],
     ]);
   });
 

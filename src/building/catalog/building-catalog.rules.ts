@@ -1,4 +1,5 @@
 import { captureGroups } from "../../shared/regex.util";
+import type { BilingualText } from "../building.types";
 import type { FloorSpace } from "./building-catalog.types";
 
 const ROOFTOP_FLOOR_OFFSET = 1000;
@@ -54,4 +55,9 @@ export function toFloorDepartments(spaces: readonly FloorSpace[]): string[] {
     .sort(([, a], [, b]) => b.spaceCount - a.spaceCount || compareSpaceCds(a.lowestSpaceCd, b.lowestSpaceCd))
     .slice(0, MAX_FLOOR_DEPARTMENTS)
     .map(([department]) => department);
+}
+
+export function hasDistinctFacilityName(name: BilingualText, label: BilingualText): boolean {
+  const nameKo = name.ko.trim().toLowerCase();
+  return nameKo !== "" && !nameKo.includes(label.ko.trim().toLowerCase());
 }

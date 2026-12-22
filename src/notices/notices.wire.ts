@@ -1,16 +1,19 @@
 import { z } from "zod";
 import { AUDIENCE_LEVELS, AUDIENCE_STATUSES, BRIEF_LANGUAGES, SCHEDULE_FREQUENCIES, SCHEDULE_STATUSES, SCHEDULE_WEEKDAYS } from "./notices.constants";
 
-const schedulePoint = z.object({ date: z.iso.date(), time: z.string().optional(), latest: z.iso.date().optional() });
+// `time` is `HH:MM`; only an end may read `24:00`.
+const schedulePointWith = (clock: RegExp) => z.object({ date: z.iso.date(), time: z.string().regex(clock).optional(), latest: z.iso.date().optional() });
+const scheduleStart = schedulePointWith(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+const scheduleEnd = schedulePointWith(/^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/);
 // `name` and `mapTarget` are null when no stored id names a place building knows.
 const schedulePlace = z.object({ text: z.string(), name: z.string().nullable(), mapTarget: z.object({ skkuId: z.number(), spaceCd: z.string().nullable() }).nullable() });
 const scheduleEntry = {
-  id: z.string(), title: z.string(), status: z.enum(SCHEDULE_STATUSES), start: schedulePoint.optional(), end: schedulePoint.optional(),
+  id: z.string(), title: z.string(), status: z.enum(SCHEDULE_STATUSES), start: scheduleStart.optional(), end: scheduleEnd.optional(),
   rrule: z.object({ freq: z.enum(SCHEDULE_FREQUENCIES), byDay: z.array(z.enum(SCHEDULE_WEEKDAYS)).optional(), until: z.iso.date().optional() }).optional(),
-  exdate: z.array(z.iso.date()).optional(), gaps: z.array(z.object({ start: schedulePoint, end: schedulePoint })).optional(),
-  rdate: z.array(z.object({ start: schedulePoint, end: schedulePoint.optional() })).optional(), place: schedulePlace.optional(),
+  exdate: z.array(z.iso.date()).optional(), gaps: z.array(z.object({ start: scheduleStart, end: scheduleEnd })).optional(),
+  rdate: z.array(z.object({ start: scheduleStart, end: scheduleEnd.optional() })).optional(), place: schedulePlace.optional(),
   // `omittedCount` is null for a series with no end.
-  occurrences: z.array(z.object({ start: schedulePoint.optional(), end: schedulePoint.optional() })), omittedCount: z.int().min(0).nullable(),
+  occurrences: z.array(z.object({ start: scheduleStart.optional(), end: scheduleEnd.optional() })), omittedCount: z.int().min(0).nullable(),
 };
 
 export const noticeScheduleItem = z.object({ ...scheduleEntry, parts: z.array(z.object(scheduleEntry)).optional() });

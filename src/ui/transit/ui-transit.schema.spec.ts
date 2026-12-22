@@ -218,3 +218,52 @@ describe("transitLayoutFile campus tag", () => {
     expect(parsed.error?.issues.map((issue) => issue.path)).toEqual([["sections", 0, "campus"]]);
   });
 });
+
+describe("transitLayoutFile bus item mark", () => {
+  const MARK = { ko: "오늘은 운행하지 않습니다", en: "No service today" };
+
+  it("parses a bus item with a localized mark, at the top of a section and inside a group, and keeps the mark", () => {
+    const marked = layout(
+      section("campus", [{ kind: "bus", groupId: "campus", mark: MARK }]),
+      section("nsc", [{ kind: "bus", groupId: "commute" }, { ...GROUP, items: [{ kind: "bus", groupId: "fasttrack", mark: { ko: "임시 운휴" } }] }]),
+    );
+
+    const parsed = transitLayoutFile.safeParse(marked);
+
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.sections[0]?.items[0]).toEqual({ kind: "bus", groupId: "campus", mark: MARK });
+    expect(parsed.data?.sections[1]?.items.map((item) => item.kind === "group" && item.items[0])).toEqual([false, { kind: "bus", groupId: "fasttrack", mark: { ko: "임시 운휴" } }]);
+  });
+
+  it("refuses a mark on a group's visibleWith, which names a bus group and places no row", () => {
+    const marked = layout(section("nsc", [{ ...GROUP, visibleWith: { kind: "bus", groupId: "commute", mark: MARK } }]));
+
+    const parsed = transitLayoutFile.safeParse(marked);
+
+    expect(parsed.error?.issues).toEqual([
+      expect.objectContaining({ code: "unrecognized_keys", keys: ["mark"], path: ["sections", 0, "items", 0, "visibleWith"] }),
+    ]);
+  });
+
+  it.each<[string, unknown]>([
+    ["a plain string", "오늘은 운행하지 않습니다"],
+    ["null", null],
+    ["an object with no ko", { en: "No service today" }],
+    ["an object with a blank ko", { ko: "  " }],
+    ["an object with a key that is no language", { ko: "임시 운휴", fr: "Fermé" }],
+  ])("refuses a mark that is %s, in the mark itself", (_label, mark) => {
+    const parsed = transitLayoutFile.safeParse(layout(section("campus", [{ kind: "bus", groupId: "campus", mark }])));
+
+    const marked = parsed.error?.issues.map((issue) => issue.path.slice(0, 5).join("."));
+    expect([...new Set(marked)]).toEqual(["sections.0.items.0.mark"]);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["subway", { kind: "subway", stationId: "hyehwa", mark: MARK }],
+    ["link", { ...LINK, mark: MARK }],
+  ])("refuses a mark on a %s item, which has no mark to draw", (_label, item) => {
+    const parsed = transitLayoutFile.safeParse(layout(section("campus", [item])));
+
+    expect(parsed.error?.issues).toEqual([expect.objectContaining({ code: "unrecognized_keys", keys: ["mark"], path: ["sections", 0, "items", 0] })]);
+  });
+});

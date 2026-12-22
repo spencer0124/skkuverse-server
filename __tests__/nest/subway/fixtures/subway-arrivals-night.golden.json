@@ -204,7 +204,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"9fe-b0YsmNacfWO5u4uqzwDFJXf3R9Y\"",
+     "etag": "W/\"a58-kSslPEpitzG4aloOkYjVpTlfEe4\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -260,7 +260,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4702"
+             "trainNo": "4702",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -277,7 +278,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4222"
+             "trainNo": "4222",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -294,7 +296,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4704"
+             "trainNo": "4704",
+             "trainState": null
             }
            ]
           },
@@ -325,7 +328,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4219"
+             "trainNo": "4219",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -342,7 +346,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4221"
+             "trainNo": "4221",
+             "trainState": null
             }
            ]
           }
@@ -356,7 +361,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"9f7-FqUQxxqehc4GRWVAVxk/fYqFc60\"",
+     "etag": "W/\"a51-y+ZJfuL1ABhn/LVkVfhJhCGWC/Q\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -412,7 +417,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4702"
+             "trainNo": "4702",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -429,7 +435,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4222"
+             "trainNo": "4222",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -446,7 +453,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4704"
+             "trainNo": "4704",
+             "trainState": null
             }
            ]
           },
@@ -477,7 +485,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4219"
+             "trainNo": "4219",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -494,7 +503,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4221"
+             "trainNo": "4221",
+             "trainState": null
             }
            ]
           }
@@ -508,7 +518,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"9fc-Ji4EYcJtFv095ERFQWwgJM3I6LU\"",
+     "etag": "W/\"a56-+4f/8SuilOgWgDfyHdFPZO1q0Jk\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -564,7 +574,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4702"
+             "trainNo": "4702",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -581,7 +592,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4222"
+             "trainNo": "4222",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -598,7 +610,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4704"
+             "trainNo": "4704",
+             "trainState": null
             }
            ]
           },
@@ -629,7 +642,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4219"
+             "trainNo": "4219",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -646,7 +660,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "4221"
+             "trainNo": "4221",
+             "trainState": null
             }
            ]
           }
@@ -662,7 +677,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"a32-kqxgXQIFAhlupxJqDAYvct7WPZw\"",
+     "etag": "W/\"a7a-q11a9koU+5Nk8miQvZvXmat+6eA\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -731,7 +746,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1327"
+             "trainNo": "1327",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -748,7 +764,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1329"
+             "trainNo": "1329",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -765,7 +782,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -824,7 +842,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "6253"
+             "trainNo": "6253",
+             "trainState": null
             }
            ]
           }
@@ -838,7 +857,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"a3f-U5kcnAA35NJ/OE7Z9kwTAAi9t3g\"",
+     "etag": "W/\"a87-3GWD1GQ4CWu2bSytGUtikMLWsSY\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -907,7 +926,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1327"
+             "trainNo": "1327",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -924,7 +944,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1329"
+             "trainNo": "1329",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -941,7 +962,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -1000,7 +1022,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "6253"
+             "trainNo": "6253",
+             "trainState": null
             }
            ]
           }
@@ -1014,7 +1037,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"a30-Zf38ILQCoHBcb8gcMut+LIlW2mw\"",
+     "etag": "W/\"a78-OYuqOMB+OL3JfxIpbDZQyVG3R5c\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -1083,7 +1106,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1327"
+             "trainNo": "1327",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1100,7 +1124,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1329"
+             "trainNo": "1329",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1117,7 +1142,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -1176,7 +1202,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "6253"
+             "trainNo": "6253",
+             "trainState": null
             }
            ]
           }
@@ -1192,7 +1219,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"147a-/o3aooeb84uthiEUtEAK0b++B4c\"",
+     "etag": "W/\"1540-4ykD7f4xrrA9YXMeC9j2Ttzm3qM\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -1248,7 +1275,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2516"
+             "trainNo": "2516",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1265,7 +1293,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2518"
+             "trainNo": "2518",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1282,7 +1311,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2520"
+             "trainNo": "2520",
+             "trainState": null
             }
            ]
           },
@@ -1313,7 +1343,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2505"
+             "trainNo": "2505",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1330,7 +1361,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2509"
+             "trainNo": "2509",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1347,7 +1379,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2513"
+             "trainNo": "2513",
+             "trainState": null
             }
            ]
           }
@@ -1393,7 +1426,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8320"
+             "trainNo": "8320",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1410,7 +1444,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8322"
+             "trainNo": "8322",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1427,7 +1462,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8324"
+             "trainNo": "8324",
+             "trainState": null
             }
            ]
           },
@@ -1458,7 +1494,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8319"
+             "trainNo": "8319",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1475,7 +1512,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8321"
+             "trainNo": "8321",
+             "trainState": null
             }
            ]
           }
@@ -1489,7 +1527,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"147f-Hh3ENDZGxltmmz1//mR595bjqKQ\"",
+     "etag": "W/\"1545-C/M6RKjHMjdDBln69fuM8ILnUek\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -1545,7 +1583,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2516"
+             "trainNo": "2516",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1562,7 +1601,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2518"
+             "trainNo": "2518",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1579,7 +1619,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2520"
+             "trainNo": "2520",
+             "trainState": null
             }
            ]
           },
@@ -1610,7 +1651,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2505"
+             "trainNo": "2505",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1627,7 +1669,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2509"
+             "trainNo": "2509",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1644,7 +1687,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2513"
+             "trainNo": "2513",
+             "trainState": null
             }
            ]
           }
@@ -1690,7 +1734,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8320"
+             "trainNo": "8320",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1707,7 +1752,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8322"
+             "trainNo": "8322",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1724,7 +1770,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8324"
+             "trainNo": "8324",
+             "trainState": null
             }
            ]
           },
@@ -1755,7 +1802,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8319"
+             "trainNo": "8319",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1772,7 +1820,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8321"
+             "trainNo": "8321",
+             "trainState": null
             }
            ]
           }
@@ -1786,7 +1835,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"146c-K5y29JKbnB8o/G6mtyL7ppgdrXs\"",
+     "etag": "W/\"1532-yAeQc0ziSyidc1QOxi2OEed5H9o\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -1842,7 +1891,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2516"
+             "trainNo": "2516",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1859,7 +1909,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2518"
+             "trainNo": "2518",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1876,7 +1927,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2520"
+             "trainNo": "2520",
+             "trainState": null
             }
            ]
           },
@@ -1907,7 +1959,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2505"
+             "trainNo": "2505",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1924,7 +1977,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2509"
+             "trainNo": "2509",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -1941,7 +1995,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2513"
+             "trainNo": "2513",
+             "trainState": null
             }
            ]
           }
@@ -1987,7 +2042,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8320"
+             "trainNo": "8320",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2004,7 +2060,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8322"
+             "trainNo": "8322",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2021,7 +2078,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8324"
+             "trainNo": "8324",
+             "trainState": null
             }
            ]
           },
@@ -2052,7 +2110,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8319"
+             "trainNo": "8319",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2069,7 +2128,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "8321"
+             "trainNo": "8321",
+             "trainState": null
             }
            ]
           }
@@ -2085,7 +2145,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"bc2-uFRlmG0qlqCaHWRr6Q+OkmAZMQQ\"",
+     "etag": "W/\"c1c-K928eEwtlEoWlOfdPlXbgYvfO0E\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -2141,7 +2201,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3432"
+             "trainNo": "3432",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2158,7 +2219,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3434"
+             "trainNo": "3434",
+             "trainState": null
             }
            ]
           },
@@ -2189,7 +2251,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3411"
+             "trainNo": "3411",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2206,7 +2269,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3413"
+             "trainNo": "3413",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2223,7 +2287,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3415"
+             "trainNo": "3415",
+             "trainState": null
             }
            ]
           }
@@ -2278,7 +2343,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"bca-t63Oi+7i/enaAM8e/RA8bKz0rhs\"",
+     "etag": "W/\"c24-CfuIFyPatTx4nM9SqZ7vO/Ixojk\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -2334,7 +2399,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3432"
+             "trainNo": "3432",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2351,7 +2417,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3434"
+             "trainNo": "3434",
+             "trainState": null
             }
            ]
           },
@@ -2382,7 +2449,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3411"
+             "trainNo": "3411",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2399,7 +2467,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3413"
+             "trainNo": "3413",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2416,7 +2485,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3415"
+             "trainNo": "3415",
+             "trainState": null
             }
            ]
           }
@@ -2471,7 +2541,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"bc0-PbKzbuxqPDMowtR7nv6VVAOpO20\"",
+     "etag": "W/\"c1a-2zKlB8eZz3rrNKx3joEkDC7Elas\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -2527,7 +2597,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3432"
+             "trainNo": "3432",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2544,7 +2615,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3434"
+             "trainNo": "3434",
+             "trainState": null
             }
            ]
           },
@@ -2575,7 +2647,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3411"
+             "trainNo": "3411",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2592,7 +2665,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3413"
+             "trainNo": "3413",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2609,7 +2683,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3415"
+             "trainNo": "3415",
+             "trainState": null
             }
            ]
           }
@@ -2666,7 +2741,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"119c-bvt/Kh/rDJcuLGJKZet9Vg8BaW8\"",
+     "etag": "W/\"123e-UhTW2tjRI0zEjsL7D9ldl2knLwc\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -2722,7 +2797,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2514"
+             "trainNo": "2514",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2739,7 +2815,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2516"
+             "trainNo": "2516",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2756,7 +2833,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2518"
+             "trainNo": "2518",
+             "trainState": null
             }
            ]
           },
@@ -2787,7 +2865,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2509"
+             "trainNo": "2509",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2804,7 +2883,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2513"
+             "trainNo": "2513",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2821,7 +2901,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2517"
+             "trainNo": "2517",
+             "trainState": null
             }
            ]
           }
@@ -2867,7 +2948,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1330"
+             "trainNo": "1330",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -2884,7 +2966,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1332"
+             "trainNo": "1332",
+             "trainState": null
             }
            ]
           },
@@ -2915,7 +2998,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -2929,7 +3013,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"11d9-ayngoDv1oqdXsndmAopbl5SoMSY\"",
+     "etag": "W/\"127b-gnr8qcmv7OVcMha26ZzCliw7uFY\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -2985,7 +3069,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2514"
+             "trainNo": "2514",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3002,7 +3087,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2516"
+             "trainNo": "2516",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3019,7 +3105,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2518"
+             "trainNo": "2518",
+             "trainState": null
             }
            ]
           },
@@ -3050,7 +3137,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2509"
+             "trainNo": "2509",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3067,7 +3155,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2513"
+             "trainNo": "2513",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3084,7 +3173,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2517"
+             "trainNo": "2517",
+             "trainState": null
             }
            ]
           }
@@ -3130,7 +3220,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1330"
+             "trainNo": "1330",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3147,7 +3238,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1332"
+             "trainNo": "1332",
+             "trainState": null
             }
            ]
           },
@@ -3178,7 +3270,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -3192,7 +3285,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"118e-dDgGTlCvGsPc1XJGewyNV8zGSEs\"",
+     "etag": "W/\"1230-dJ5sVyhTj/8mGir60UQwhCnmxrI\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -3248,7 +3341,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2514"
+             "trainNo": "2514",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3265,7 +3359,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2516"
+             "trainNo": "2516",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3282,7 +3377,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2518"
+             "trainNo": "2518",
+             "trainState": null
             }
            ]
           },
@@ -3313,7 +3409,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2509"
+             "trainNo": "2509",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3330,7 +3427,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2513"
+             "trainNo": "2513",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3347,7 +3445,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "2517"
+             "trainNo": "2517",
+             "trainState": null
             }
            ]
           }
@@ -3393,7 +3492,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1330"
+             "trainNo": "1330",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3410,7 +3510,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1332"
+             "trainNo": "1332",
+             "trainState": null
             }
            ]
           },
@@ -3441,7 +3542,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -3457,7 +3559,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"103a-hm4Aznb0Qw65KMqeoUieNGuCU/o\"",
+     "etag": "W/\"10ca-+iy6ospQDcL4SQWVGbWKhT+MPjg\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -3513,7 +3615,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3432"
+             "trainNo": "3432",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3530,7 +3633,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3434"
+             "trainNo": "3434",
+             "trainState": null
             }
            ]
           },
@@ -3561,7 +3665,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3411"
+             "trainNo": "3411",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3578,7 +3683,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3413"
+             "trainNo": "3413",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3595,7 +3701,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3415"
+             "trainNo": "3415",
+             "trainState": null
             }
            ]
           }
@@ -3641,7 +3748,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1330"
+             "trainNo": "1330",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3658,7 +3766,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1332"
+             "trainNo": "1332",
+             "trainState": null
             }
            ]
           },
@@ -3689,7 +3798,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -3703,7 +3813,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"1054-bwFLGB6sDMIgpXPUb2zo0yZJStA\"",
+     "etag": "W/\"10e4-9ma2u0AhDlHaBRfSBJSqyC0qqwE\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -3759,7 +3869,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3432"
+             "trainNo": "3432",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3776,7 +3887,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3434"
+             "trainNo": "3434",
+             "trainState": null
             }
            ]
           },
@@ -3807,7 +3919,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3411"
+             "trainNo": "3411",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3824,7 +3937,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3413"
+             "trainNo": "3413",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3841,7 +3955,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3415"
+             "trainNo": "3415",
+             "trainState": null
             }
            ]
           }
@@ -3887,7 +4002,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1330"
+             "trainNo": "1330",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -3904,7 +4020,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1332"
+             "trainNo": "1332",
+             "trainState": null
             }
            ]
           },
@@ -3935,7 +4052,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -3949,7 +4067,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"1036-RbSTzpnh/+As3hzE1Jg7agIjkM0\"",
+     "etag": "W/\"10c6-wII2QZODIt4pZfzUnSixG8+I4Lg\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -4005,7 +4123,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3432"
+             "trainNo": "3432",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4022,7 +4141,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3434"
+             "trainNo": "3434",
+             "trainState": null
             }
            ]
           },
@@ -4053,7 +4173,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3411"
+             "trainNo": "3411",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4070,7 +4191,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3413"
+             "trainNo": "3413",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4087,7 +4209,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "3415"
+             "trainNo": "3415",
+             "trainState": null
             }
            ]
           }
@@ -4133,7 +4256,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1330"
+             "trainNo": "1330",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4150,7 +4274,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1332"
+             "trainNo": "1332",
+             "trainState": null
             }
            ]
           },
@@ -4181,7 +4306,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1331"
+             "trainNo": "1331",
+             "trainState": null
             }
            ]
           }
@@ -4197,7 +4323,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"591-1mdOOP/2DdKrceBpjGfJKGwaxMw\"",
+     "etag": "W/\"5b5-CaQ7ObUg2l3KuO3Sykq8H51XRss\"",
      "body": {
       "meta": {
        "lang": "ko",
@@ -4266,7 +4392,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1325"
+             "trainNo": "1325",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4283,7 +4410,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1327"
+             "trainNo": "1327",
+             "trainState": null
             }
            ]
           }
@@ -4297,7 +4425,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"5a3-HCxvtGq7pX2da+f2PXwojnWcSMA\"",
+     "etag": "W/\"5c7-9X0TWJn90EXB413LIj0x91++iYw\"",
      "body": {
       "meta": {
        "lang": "en",
@@ -4366,7 +4494,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1325"
+             "trainNo": "1325",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4383,7 +4512,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1327"
+             "trainNo": "1327",
+             "trainState": null
             }
            ]
           }
@@ -4397,7 +4527,7 @@
      "status": 200,
      "cacheControl": "private, max-age=5",
      "vary": "Accept-Language, Origin",
-     "etag": "W/\"58f-XEXsh5HyKRzRNrzMPQwes6z8miw\"",
+     "etag": "W/\"5b3-9HeXaj8Q9+g16wxC9WF5BNRSxro\"",
      "body": {
       "meta": {
        "lang": "zh",
@@ -4466,7 +4596,8 @@
              "isLastRun": false,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1325"
+             "trainNo": "1325",
+             "trainState": null
             },
             {
              "status": "scheduled",
@@ -4483,7 +4614,8 @@
              "isLastRun": true,
              "isExpress": false,
              "providerText": null,
-             "trainNo": "1327"
+             "trainNo": "1327",
+             "trainState": null
             }
            ]
           }

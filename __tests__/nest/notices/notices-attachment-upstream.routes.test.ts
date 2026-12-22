@@ -1,7 +1,10 @@
+import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Clock } from "../../../src/infra/clock";
+import * as attachmentConstants from "../../../src/notices/attachment/notices-attachment.constants";
 import { NoticesAttachmentModule } from "../../../src/notices/attachment/notices-attachment.module";
 import { NoticesModule } from "../../../src/notices/notices.module";
 import { OutboundPolicy, RequestAuthenticator } from "../../../src/perimeter/perimeter.ports";
@@ -61,5 +64,61 @@ describe("an upstream whose header block folds a line", () => {
     expect(res.headers["content-type"]).toBe("image/jpeg");
     expect(res.headers["content-disposition"]).toBe("inline");
     expect(Buffer.compare(res.body as Buffer, FILE)).toBe(0);
+  });
+});
+
+describe("an upstream the proxy stops reading", () => {
+  async function stalledUpstream(headers: http.OutgoingHttpHeaders): Promise<{ url: string; closed: Promise<void> }> {
+    let markClosed!: () => void;
+    const closed = new Promise<void>((resolve) => (markClosed = resolve));
+    const upstream = await servers.serve((req, res) => {
+      req.socket.once("close", markClosed);
+      res.writeHead(200, headers);
+      res.write(FILE);
+    });
+    return { url: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/upload/notice.pdf`, closed };
+  }
+
+  function stateWithin(ms: number, closed: Promise<void>): Promise<"closed" | "still open"> {
+    return Promise.race([closed.then(() => "closed" as const), delay(ms, undefined, { ref: false }).then(() => "still open" as const)]);
+  }
+
+  function fetchRaw(url: string): Promise<{ status: number; complete: boolean }> {
+    const { port } = httpServer.address() as AddressInfo;
+    return new Promise((resolve, reject) => {
+      const req = http.get({ host: "127.0.0.1", port, path: `${PROXY}?url=${encodeURIComponent(url)}` }, (res) => {
+        res.resume();
+        res.on("close", () => resolve({ status: res.statusCode ?? 0, complete: res.complete }));
+      });
+      req.on("error", reject);
+    });
+  }
+
+  function limit(name: "MAX_ATTACHMENT_BYTES" | "IDLE_TRANSFER_MS" | "MAX_TRANSFER_MS", value: number): void {
+    jest.replaceProperty(attachmentConstants, name, value);
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("closes the upstream connection of a file declared over the size cap, unread", async () => {
+    const { url, closed } = await stalledUpstream({ "Content-Type": "application/pdf", "Content-Length": String(attachmentConstants.MAX_ATTACHMENT_BYTES + 1) });
+
+    const res = await request(httpServer).get(PROXY).query({ url });
+
+    expect(res.status).toBe(502);
+    expect(res.body).toEqual({ error: { code: "UPSTREAM_TOO_LARGE", message: "attachment too large" } });
+    await expect(stateWithin(2_000, closed)).resolves.toBe("closed");
+  });
+
+  it("ends the download and closes the upstream connection when the upstream goes idle", async () => {
+    limit("IDLE_TRANSFER_MS", 50);
+    const { url, closed } = await stalledUpstream({ "Content-Type": "application/pdf" });
+
+    const res = await Promise.race([fetchRaw(url), delay(2_000, undefined, { ref: false }).then(() => "still downloading" as const)]);
+
+    expect(res).toEqual({ status: 200, complete: false });
+    await expect(stateWithin(2_000, closed)).resolves.toBe("closed");
   });
 });

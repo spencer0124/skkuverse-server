@@ -44,7 +44,11 @@ function toTrainCall(train: StoredTrainArrival, { platform, direction, serviceDa
   };
 }
 
-const toWireTrain = (train: StoredTrainArrival, at: TrainAt): WireTrain => ({ ...toCall(toTrainCall(train, at)), trainNo: train.trainNo });
+const toWireTrain = (train: StoredTrainArrival, at: TrainAt): WireTrain => ({
+  ...toCall(toTrainCall(train, at)),
+  trainNo: train.trainNo,
+  trainState: train.position?.state ?? null,
+});
 
 export function toPlatformCalls({ platform, doc }: PlatformArrivals): StopCall[] {
   return DIRECTIONS.flatMap((direction) => doc.directions[direction].map((train) => toTrainCall(train, { platform, direction: platform.directions[direction], serviceDate: doc.serviceDate })));

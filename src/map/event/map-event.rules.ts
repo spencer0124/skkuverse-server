@@ -2,7 +2,6 @@ import { hasAnyText } from "../../infra/i18n";
 import { toLinkProblem } from "../../shared/link-action.util";
 import { linkActionType } from "../../shared/link-action.wire";
 import { isRootRelativePath } from "../../shared/link-target.util";
-import { isRecord } from "../../shared/object.util";
 import type { EventFacetDef, LayerSet } from "../layer-set/map-layer-set.schema";
 import type { OverlayPlaceDoc, PlaceAction } from "../map.document";
 
@@ -28,20 +27,14 @@ function hoursOptionsOf(doc: OverlayPlaceDoc, facet: EventFacetDef): string[] {
 }
 
 function tagOptionsOf(doc: OverlayPlaceDoc, facet: EventFacetDef, dropped: string[]): string[] {
-  const authored: unknown = isRecord(doc.facets) && Object.hasOwn(doc.facets, facet.id) ? doc.facets[facet.id] : [];
-  if (!Array.isArray(authored)) dropped.push(`${doc._id}: facets.${facet.id} is not a list`);
+  const authored = doc.facets && Object.hasOwn(doc.facets, facet.id) ? (doc.facets[facet.id] ?? []) : [];
   const known = new Set(facet.options.map((option) => option.id));
-  const values: unknown[] = Array.isArray(authored) ? authored : [];
-  const offered = values.filter((value): value is string => typeof value === "string" && known.has(value));
-  for (const value of values.filter((v) => !(typeof v === "string" && known.has(v)))) {
-    dropped.push(`${doc._id}: facets.${facet.id} has no option ${JSON.stringify(value)}`);
-  }
-  return [...new Set(offered)];
+  for (const value of authored.filter((v) => !known.has(v))) dropped.push(`${doc._id}: facets.${facet.id} has no option ${JSON.stringify(value)}`);
+  return [...new Set(authored.filter((value) => known.has(value)))];
 }
 
 function strayFacetKeys(doc: OverlayPlaceDoc, layerSet: LayerSet): string[] {
-  const authored = isRecord(doc.facets) ? Object.keys(doc.facets) : [];
-  return authored.flatMap((key) => {
+  return Object.keys(doc.facets ?? {}).flatMap((key) => {
     const facet = layerSet.facets.find((f) => f.id === key);
     if (!facet) return [`${doc._id}: facets.${key} is not a facet`];
     return facet.source === "hours" ? [`${doc._id}: facets.${key} is derived from hours, not authored`] : [];
@@ -59,10 +52,9 @@ export function facetsOf(doc: OverlayPlaceDoc, layerSet: LayerSet, dropped: stri
 
 export function orderByOptionOf(doc: OverlayPlaceDoc, layerSet: LayerSet, dropped: string[]): Record<string, number> {
   const out: Record<string, number> = {};
-  if (!isRecord(doc.orderByOption)) return out;
   const known = new Set(layerSet.facets.flatMap((f) => f.options.map((o) => o.id)));
-  for (const [key, value] of Object.entries(doc.orderByOption)) {
-    if (known.has(key) && typeof value === "number" && Number.isFinite(value)) out[key] = value;
+  for (const [key, value] of Object.entries(doc.orderByOption ?? {})) {
+    if (known.has(key) && Number.isFinite(value)) out[key] = value;
     else dropped.push(`${doc._id}: orderByOption.${key} = ${JSON.stringify(value)}`);
   }
   return out;

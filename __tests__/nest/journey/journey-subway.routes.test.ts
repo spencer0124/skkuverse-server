@@ -147,11 +147,12 @@ async function subwayOption(server: import("http").Server, routeId: string, opti
 async function stationBoardCall(stationId: string, platformId: string, call: Call): Promise<Call | undefined> {
   const at = new Date(Date.parse(call.scheduledDepartureAt ?? call.scheduledArrivalAt ?? "") - MINUTE_MS);
   const res = await request(await boot(at)).get(`/subway/stations/${stationId}/arrivals`);
-  const line = (res.body.data.lines as Array<{ platformId: string; directions: Array<{ trains: Array<Call & { trainNo: string }> }> }>).find((each) => each.platformId === platformId);
+  const line = (res.body.data.lines as Array<{ platformId: string; directions: Array<{ trains: Array<Call & { trainNo: string; trainState: unknown }> }> }>).find((each) => each.platformId === platformId);
   const found = line?.directions.flatMap((direction) => direction.trains).find((train) => train.runId === call.runId);
   if (!found) return undefined;
   const served: Partial<typeof found> = { ...found };
   delete served.trainNo;
+  delete served.trainState;
   return served as Call;
 }
 
@@ -240,9 +241,10 @@ describe("GET /journey/routes with 혜화's line 4 platform tracked live", () =>
     const station = await request(server).get("/subway/stations/hyehwa/arrivals");
 
     const line4 = option.legs.find((leg) => leg.kind === "ride")!;
-    const trains = (station.body.data.lines as Array<{ directions: Array<{ trains: Array<Call & { trainNo: string }> }> }>)[0]!.directions.flatMap((direction) => direction.trains);
-    const boardCall: Partial<Call & { trainNo: string }> = { ...trains.find((train) => train.runId === "4/2026-10-20/4305") };
+    const trains = (station.body.data.lines as Array<{ directions: Array<{ trains: Array<Call & { trainNo: string; trainState: unknown }> }> }>)[0]!.directions.flatMap((direction) => direction.trains);
+    const boardCall: Partial<Call & { trainNo: string; trainState: unknown }> = { ...trains.find((train) => train.runId === "4/2026-10-20/4305") };
     delete boardCall.trainNo;
+    delete boardCall.trainState;
     expect(line4.board).toEqual(boardCall);
     expect(line4.board).toMatchObject({ basis: "provider", expectedArrivalAt: "2026-10-20T07:55:00+09:00", stopsAway: 2 });
     expect([option.leaveAt, line4.startAt, line4.endAt, line4.basis]).toEqual(["2026-10-20T07:46:00+09:00", "2026-10-20T07:55:00+09:00", "2026-10-20T08:48:00+09:00", "estimate"]);

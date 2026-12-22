@@ -3,7 +3,7 @@ import { FACILITY_KINDS } from "../building.constants";
 import { withEnFallback } from "../building.mapper";
 import { toFacilityKind } from "../building.rules";
 import type { SkkuId } from "../building.types";
-import { floorSortKey, toFloorDepartments } from "./building-catalog.rules";
+import { floorSortKey, hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.rules";
 import type { BuildingConnection, FloorGroup } from "./building-catalog.types";
 import type { BuildingDetail } from "./building-catalog.wire";
 
@@ -101,6 +101,7 @@ function toBuildingFacilities(facilities: readonly FacilitySummary[], floors: re
           name: withEnFallback(facility.name),
           floor: facility.floor ? facility.floor.ko : null,
           spaceCd: facility.spaceCd,
+          hasDistinctName: hasDistinctFacilityName(facility.name, kind.label),
         },
         kindRank: FACILITY_KINDS.indexOf(kind.kind),
         floorPosition: floorPosition ?? floors.length,

@@ -113,6 +113,14 @@ describe("UiTransitTabService.getTransitLayout with ended shuttle services", () 
   });
 });
 
+const CAMPUS_NOTICE = { ko: "오늘은 운행하지 않습니다", en: "No service today" };
+
+function layoutWithCampusNotice(): Record<string, unknown> {
+  const layout = fixtureLayout() as { sections: Array<{ items: unknown[] }> };
+  layout.sections[0]!.items[0] = { kind: "bus", groupId: "campus", mark: CAMPUS_NOTICE };
+  return layout;
+}
+
 describe("UiTransitTabService.getTransitLayout with a term the school has not posted", () => {
   const marksOf = async (service: UiTransitTabService): Promise<Record<string, string | null>> =>
     Object.fromEntries(
@@ -133,6 +141,15 @@ describe("UiTransitTabService.getTransitLayout with a term the school has not po
     const marks = await marksOf(service);
 
     expect(Object.values(marks).every((mark) => mark === null)).toBe(true);
+  });
+
+  it("serves the mark written under the campus card instead of the not-posted line, and keeps that line off every other card", async () => {
+    repository.storeTransitLayout(layoutWithCampusNotice());
+    const service = tabAtWith(AFTER_COMMUTE_PILOT, ...campusTermVersions(), ...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line, { nextStartsOn: "2027-03-02" })));
+
+    const marks = await marksOf(service);
+
+    expect(marks).toEqual(expect.objectContaining({ campus: "오늘은 운행하지 않습니다", hssc: null, commute: null }));
   });
 });
 
@@ -339,6 +356,18 @@ describe("UiTransitTabService.getTransitLayout over the stored dataset", () => {
   type Section = { id: string; items: Array<Record<string, unknown>> };
   const storedLayout = () => fixtureLayout() as { version: number; sections: Section[] };
   const idsOf = async (service: UiTransitTabService) => (await service.getTransitLayout("ko")).sections.map((section) => [section.id, section.items.map((served) => served.id)]);
+
+  it.each([
+    ["ko", "오늘은 운행하지 않습니다"],
+    ["en", "No service today"],
+  ] as const)("serves a pushed mark under a bus item in %s, and no mark under the others", async (lang, mark) => {
+    repository.storeTransitLayout(layoutWithCampusNotice());
+
+    const layout = await serviceAt(NOW.toISOString()).getTransitLayout(lang);
+
+    const marks = layout.sections.flatMap((section) => section.items.flatMap((served) => (served.kind === "bus" ? [[served.groupId, served.mark] as const] : [])));
+    expect(marks).toEqual([["campus", mark], ["hssc", null], ["jongro02", null], ["jongro07", null], ["jongro08", null], ["commute", null]]);
+  });
 
   it("serves a pushed revision once the TTL has passed, and not before", async () => {
     jest.useFakeTimers({ now: NOW });

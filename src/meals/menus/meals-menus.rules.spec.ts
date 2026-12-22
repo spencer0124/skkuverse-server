@@ -1,6 +1,9 @@
+import type { ConspaceCd } from "../../building/building.types";
 import type { MenuCell, MenuItem } from "./meals-menus.document";
 import { isServedCell, isServedOn, isShownCorner, toMealRank, toMenuId, toMenuIds, toWeekday } from "./meals-menus.rules";
 
+const FACULTY = "10201030" as ConspaceCd;
+const EUNHAENGGOL = "10201031" as ConspaceCd;
 const ITEM: MenuItem = { name: "카레돈가스", priceKrw: 6500, kind: "single", dishes: [], quantity: null, options: [], tags: [], days: [] };
 const CELL: MenuCell = {
   name: "가츠엔",
@@ -16,13 +19,13 @@ const CELL: MenuCell = {
 
 describe("toMenuId", () => {
   it("joins the conspaceCd, the date and the meal code as the crawler keys a document", () => {
-    expect(toMenuId("10201031", "2026-10-14", "L")).toBe("10201031:2026-10-14:L");
+    expect(toMenuId(EUNHAENGGOL, "2026-10-14", "L")).toBe("10201031:2026-10-14:L");
   });
 });
 
 describe("toMenuIds", () => {
   it("names every meal code of the date for each cafeteria, in order", () => {
-    const ids = toMenuIds(["10201030", "10201031"], "2026-10-14");
+    const ids = toMenuIds([FACULTY, EUNHAENGGOL], "2026-10-14");
 
     expect(ids).toEqual([
       "10201030:2026-10-14:B",

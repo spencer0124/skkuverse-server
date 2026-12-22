@@ -1,3 +1,4 @@
+import type { ConspaceCd } from "../../../../src/building/building.types";
 import type { MenuDoc } from "../../../../src/meals/menus/meals-menus.document";
 import type { MealsMenusRepository } from "../../../../src/meals/menus/meals-menus.repository";
 import { toMenuIds } from "../../../../src/meals/menus/meals-menus.rules";
@@ -10,7 +11,7 @@ export class FakeMealsMenusRepository implements PublicOf<MealsMenusRepository> 
   documents: Array<Record<string, unknown>> = [];
   failWith: Error | null = null;
 
-  async listMenus(cafeteriaIds: readonly string[], date: string): Promise<MenuDoc[]> {
+  async listMenus(cafeteriaIds: readonly ConspaceCd[], date: string): Promise<MenuDoc[]> {
     if (this.failWith) throw this.failWith;
     const ids = new Set(toMenuIds(cafeteriaIds, date));
     return this.documents

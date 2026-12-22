@@ -628,6 +628,9 @@
               "string",
               "null"
             ]
+          },
+          "hasDistinctName": {
+            "type": "boolean"
           }
         },
         "required": [

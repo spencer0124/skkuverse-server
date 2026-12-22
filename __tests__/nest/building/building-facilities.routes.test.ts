@@ -94,6 +94,7 @@ describe("GET /building/:skkuId facilities", () => {
         name: { ko: "프린트매니저 법학관 1층", en: "Print Manager Law School 1F" },
         floor: "1층",
         spaceCd: null,
+        hasDistinctName: true,
       },
     ]);
     expect(res.body.data.floors.map((floor: { floor: { ko: string } }) => floor.floor.ko)).toContain(res.body.data.facilities[0].floor);
@@ -121,6 +122,7 @@ describe("GET /building/:skkuId facilities", () => {
         name: { ko: "법학관 휴게실", en: "법학관 휴게실" },
         floor: "2층",
         spaceCd: null,
+        hasDistinctName: false,
       },
     ]);
   });
