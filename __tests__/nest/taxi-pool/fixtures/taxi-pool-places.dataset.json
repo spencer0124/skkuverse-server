@@ -1,0 +1,16 @@
+{
+  "_about": "Hand-written 2026-12-22: revision 1 of the taxi-pool-places dataset as its first push stores it. The eleven places are the list the app and the taxi-pool backend share, in the order the app shows them, grouped as the app groups them; it was never captured because no revision is stored yet.",
+  "places": [
+    { "id": "hssc-main-gate", "label": "정문", "group": "hssc" },
+    { "id": "hssc-600th-hall", "label": "600주년기념관 앞", "group": "hssc" },
+    { "id": "nsc-back-gate", "label": "후문", "group": "nsc" },
+    { "id": "nsc-side-gate", "label": "쪽문", "group": "nsc" },
+    { "id": "nsc-main-gate", "label": "정문", "group": "nsc" },
+    { "id": "station-hyehwa", "label": "혜화역", "group": "station" },
+    { "id": "station-skku", "label": "성균관대역", "group": "station" },
+    { "id": "station-suwon", "label": "수원역", "group": "station" },
+    { "id": "station-sadang", "label": "사당역", "group": "station" },
+    { "id": "station-gangnam", "label": "강남역", "group": "station" },
+    { "id": "station-seoul", "label": "서울역", "group": "station" }
+  ]
+}

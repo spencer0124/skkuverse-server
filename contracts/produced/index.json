@@ -436,16 +436,16 @@
       "GET subway/stations"
     ]
   },
-  "taxi-pool.departureSpot": {
+  "taxi-pool.place": {
     "source": "src/taxi-pool/taxi-pool.wire.ts",
-    "export": "departureSpot",
+    "export": "place",
     "routes": []
   },
-  "taxi-pool.departureSpotList": {
+  "taxi-pool.placeList": {
     "source": "src/taxi-pool/taxi-pool.wire.ts",
-    "export": "departureSpotList",
+    "export": "placeList",
     "routes": [
-      "GET taxi-pool/departure-spots"
+      "GET taxi-pool/places"
     ]
   },
   "ui-campus.campusSheet": {

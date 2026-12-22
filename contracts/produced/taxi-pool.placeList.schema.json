@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
-    "departureSpots": {
+    "places": {
       "type": "array",
       "items": {
         "type": "object",
@@ -10,26 +10,27 @@
           "id": {
             "type": "string"
           },
-          "campus": {
+          "label": {
+            "type": "string"
+          },
+          "group": {
             "type": "string",
             "enum": [
               "hssc",
-              "nsc"
+              "nsc",
+              "station"
             ]
-          },
-          "label": {
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "campus",
-          "label"
+          "label",
+          "group"
         ]
       }
     }
   },
   "required": [
-    "departureSpots"
+    "places"
   ]
 }

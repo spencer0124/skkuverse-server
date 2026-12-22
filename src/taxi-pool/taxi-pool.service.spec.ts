@@ -1,10 +1,10 @@
 jest.mock("../infra/logger", () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }));
 import { FakeTaxiPoolRepository } from "../../__tests__/helpers/fakes/taxi-pool/taxi-pool.repository.fake";
 import { asReal } from "../../__tests__/helpers/fakes/public-of";
-import { departureSpotsDataset } from "../../__tests__/helpers/taxi-pool/departure-spots-fixture";
+import { placesDataset } from "../../__tests__/helpers/taxi-pool/places-fixture";
 import type { Clock } from "../infra/clock";
 import { DATASET_CACHE_TTL_MS } from "../shared/dataset.constants";
-import { TaxiPoolDepartureSpotsUnavailableError } from "./taxi-pool.error";
+import { TaxiPoolPlacesUnavailableError } from "./taxi-pool.error";
 import type { TaxiPoolRepository } from "./taxi-pool.repository";
 import { TaxiPoolService } from "./taxi-pool.service";
 
@@ -31,65 +31,65 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("TaxiPoolService.listDepartureSpots", () => {
-  it("serves every stored spot in the dataset's order", async () => {
+describe("TaxiPoolService.listPlaces", () => {
+  it("serves every stored place in the dataset's order", async () => {
     const { repository, taxiPool } = setup();
-    repository.storeDepartureSpots(departureSpotsDataset());
+    repository.storePlaces(placesDataset());
 
-    const list = await taxiPool.listDepartureSpots();
+    const list = await taxiPool.listPlaces();
 
-    expect(list).toEqual(departureSpotsDataset());
-    expect(list.departureSpots.map((spot) => spot.id)).toEqual(departureSpotsDataset().departureSpots.map((spot) => spot.id));
+    expect(list).toEqual(placesDataset());
+    expect(list.places.map((place) => place.id)).toEqual(placesDataset().places.map((place) => place.id));
   });
 
   it("reads the dataset once for requests inside the TTL", async () => {
     const { repository, taxiPool, advanceTo } = setup();
-    repository.storeDepartureSpots(departureSpotsDataset());
+    repository.storePlaces(placesDataset());
 
-    await taxiPool.listDepartureSpots();
+    await taxiPool.listPlaces();
     advanceTo(DATASET_CACHE_TTL_MS - 1);
-    await taxiPool.listDepartureSpots();
+    await taxiPool.listPlaces();
 
     expect(repository.readCount).toBe(1);
   });
 
   it("serves a push once the TTL has passed, and not before", async () => {
     const { repository, taxiPool, advanceTo } = setup();
-    repository.storeDepartureSpots(departureSpotsDataset());
-    await taxiPool.listDepartureSpots();
-    const pushed = departureSpotsDataset();
-    pushed.departureSpots.pop();
-    repository.storeDepartureSpots(pushed);
+    repository.storePlaces(placesDataset());
+    await taxiPool.listPlaces();
+    const pushed = placesDataset();
+    pushed.places.pop();
+    repository.storePlaces(pushed);
 
     advanceTo(DATASET_CACHE_TTL_MS - 1);
-    const before = await taxiPool.listDepartureSpots();
+    const before = await taxiPool.listPlaces();
     advanceTo(DATASET_CACHE_TTL_MS + 1);
-    const after = await taxiPool.listDepartureSpots();
+    const after = await taxiPool.listPlaces();
 
-    expect(before.departureSpots).toHaveLength(7);
+    expect(before.places).toHaveLength(11);
     expect(after).toEqual(pushed);
   });
 
   it("keeps the last good revision through a failed reload", async () => {
     const { repository, taxiPool, advanceTo } = setup();
-    repository.storeDepartureSpots(departureSpotsDataset());
-    await taxiPool.listDepartureSpots();
+    repository.storePlaces(placesDataset());
+    await taxiPool.listPlaces();
     repository.failWith = new Error("server selection timed out");
 
     advanceTo(DATASET_CACHE_TTL_MS + 1);
-    const list = await taxiPool.listDepartureSpots();
+    const list = await taxiPool.listPlaces();
 
-    expect(list).toEqual(departureSpotsDataset());
+    expect(list).toEqual(placesDataset());
   });
 
   it.each([
     ["no stored dataset", (repository: FakeTaxiPoolRepository) => void repository],
-    ["a stored dataset that fails the schema", (repository: FakeTaxiPoolRepository) => void repository.storeDepartureSpots({ departureSpots: [{ id: "nsc-main-gate" }] })],
+    ["a stored dataset that fails the schema", (repository: FakeTaxiPoolRepository) => void repository.storePlaces({ places: [{ id: "nsc-main-gate" }] })],
     ["a failed read", (repository: FakeTaxiPoolRepository) => void (repository.failWith = new Error("server selection timed out"))],
-  ])("throws TaxiPoolDepartureSpotsUnavailableError with %s and nothing read before", async (_case, arrange) => {
+  ])("throws TaxiPoolPlacesUnavailableError with %s and nothing read before", async (_case, arrange) => {
     const { repository, taxiPool } = setup();
     arrange(repository);
 
-    await expect(taxiPool.listDepartureSpots()).rejects.toBeInstanceOf(TaxiPoolDepartureSpotsUnavailableError);
+    await expect(taxiPool.listPlaces()).rejects.toBeInstanceOf(TaxiPoolPlacesUnavailableError);
   });
 });

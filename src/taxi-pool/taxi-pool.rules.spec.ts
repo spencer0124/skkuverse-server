@@ -1,26 +1,26 @@
-import { toDuplicateDepartureSpotIdIssues } from "./taxi-pool.rules";
+import { toDuplicatePlaceIdIssues } from "./taxi-pool.rules";
 
-const spots = (...ids: string[]) => ({ departureSpots: ids.map((id) => ({ id })) });
+const places = (...ids: string[]) => ({ places: ids.map((id) => ({ id })) });
 
-describe("toDuplicateDepartureSpotIdIssues", () => {
+describe("toDuplicatePlaceIdIssues", () => {
   it.each([
-    ["no spot", []],
-    ["one spot", ["nsc-main-gate"]],
-    ["spots whose ids differ", ["hssc-main-gate", "nsc-main-gate"]],
+    ["no place", []],
+    ["one place", ["nsc-main-gate"]],
+    ["places whose ids differ", ["hssc-main-gate", "nsc-main-gate"]],
   ])("finds no issue in %s", (_case, ids) => {
-    expect(toDuplicateDepartureSpotIdIssues(spots(...ids))).toEqual([]);
+    expect(toDuplicatePlaceIdIssues(places(...ids))).toEqual([]);
   });
 
-  it("finds an id listed twice, at the second spot", () => {
-    expect(toDuplicateDepartureSpotIdIssues(spots("nsc-back-gate", "nsc-side-gate", "nsc-back-gate"))).toEqual([
-      { path: ["departureSpots", 2, "id"], message: 'duplicate departure spot id "nsc-back-gate"' },
+  it("finds an id listed twice, at the second place", () => {
+    expect(toDuplicatePlaceIdIssues(places("nsc-back-gate", "nsc-side-gate", "nsc-back-gate"))).toEqual([
+      { path: ["places", 2, "id"], message: 'duplicate place id "nsc-back-gate"' },
     ]);
   });
 
   it("finds every repeat of an id, not only the first", () => {
-    expect(toDuplicateDepartureSpotIdIssues(spots("a", "a", "a")).map((issue) => issue.path)).toEqual([
-      ["departureSpots", 1, "id"],
-      ["departureSpots", 2, "id"],
+    expect(toDuplicatePlaceIdIssues(places("a", "a", "a")).map((issue) => issue.path)).toEqual([
+      ["places", 1, "id"],
+      ["places", 2, "id"],
     ]);
   });
 });

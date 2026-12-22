@@ -3,6 +3,6 @@ export interface TaxiPoolIssue {
   message: string;
 }
 
-export interface DepartureSpotIds {
-  departureSpots: ReadonlyArray<{ id: string }>;
+export interface PlaceIds {
+  places: ReadonlyArray<{ id: string }>;
 }

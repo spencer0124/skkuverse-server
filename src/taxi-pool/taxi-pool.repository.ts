@@ -6,29 +6,29 @@ import { HOT_READ_MAX_TIME_MS } from "../infra/db";
 import logger from "../infra/logger";
 import { mongoCollection } from "../infra/mongo";
 import { createLogThrottle } from "../shared/log-throttle.util";
-import { TAXI_POOL_DEPARTURE_SPOTS_DATASET, TAXI_POOL_LOG_INTERVAL_MS } from "./taxi-pool.constants";
-import type { StoredDepartureSpots, TaxiPoolDatasetDoc } from "./taxi-pool.document";
-import { TaxiPoolDepartureSpotsReadError } from "./taxi-pool.error";
-import { storedDepartureSpots } from "./taxi-pool.schema";
+import { TAXI_POOL_PLACES_DATASET, TAXI_POOL_LOG_INTERVAL_MS } from "./taxi-pool.constants";
+import type { StoredPlaces, TaxiPoolDatasetDoc } from "./taxi-pool.document";
+import { TaxiPoolPlacesReadError } from "./taxi-pool.error";
+import { storedPlaces } from "./taxi-pool.schema";
 
 @Injectable()
 export class TaxiPoolRepository {
   private readonly logThrottle = createLogThrottle(TAXI_POOL_LOG_INTERVAL_MS);
 
-  async findDepartureSpots(): Promise<StoredDepartureSpots | null> {
+  async findPlaces(): Promise<StoredPlaces | null> {
     const doc = await this.datasets()
-      .findOne({ _id: TAXI_POOL_DEPARTURE_SPOTS_DATASET }, { projection: { revision: 1, data: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS })
+      .findOne({ _id: TAXI_POOL_PLACES_DATASET }, { projection: { revision: 1, data: 1 }, maxTimeMS: HOT_READ_MAX_TIME_MS })
       .catch((err: unknown) => {
-        throw new TaxiPoolDepartureSpotsReadError(err);
+        throw new TaxiPoolPlacesReadError(err);
       });
     if (doc === null) return this.reportMissing();
-    const parsed = storedDepartureSpots.safeParse(doc);
+    const parsed = storedPlaces.safeParse(doc);
     return parsed.success ? parsed.data : this.reportInvalid(doc.revision, parsed.error);
   }
 
   private reportMissing(): null {
     const taken = this.logThrottle.take("missing");
-    if (taken) logger.error({ event: "taxi_pool.departure_spots.missing", dataset: TAXI_POOL_DEPARTURE_SPOTS_DATASET, ...taken }, "Taxi-pool departure spots dataset not found");
+    if (taken) logger.error({ event: "taxi_pool.places.missing", dataset: TAXI_POOL_PLACES_DATASET, ...taken }, "Taxi-pool places dataset not found");
     return null;
   }
 
@@ -37,8 +37,8 @@ export class TaxiPoolRepository {
     if (!taken) return null;
     const issues = error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`);
     logger.error(
-      { event: "taxi_pool.departure_spots.invalid", dataset: TAXI_POOL_DEPARTURE_SPOTS_DATASET, revision, issues, ...taken },
-      "Taxi-pool departure spots dataset fails its schema, not served",
+      { event: "taxi_pool.places.invalid", dataset: TAXI_POOL_PLACES_DATASET, revision, issues, ...taken },
+      "Taxi-pool places dataset fails its schema, not served",
     );
     return null;
   }

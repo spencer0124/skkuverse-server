@@ -12,7 +12,7 @@ const { run } = require("../../../scripts/data");
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
 type RepositoryModule = typeof import("../../../src/taxi-pool/taxi-pool.repository");
-type Fixture = typeof import("../../helpers/taxi-pool/departure-spots-fixture");
+type Fixture = typeof import("../../helpers/taxi-pool/places-fixture");
 
 const NOW = new Date("2026-12-22T03:00:00.000Z");
 const AUTHOR = "alice@example.com";
@@ -58,7 +58,7 @@ beforeAll(async () => {
   const config = require("../../../src/infra/config") as Config;
   assertConfigReaches(mongod, config.mongo.url);
   content = db.getClient().db(config.content.dbName);
-  fixture = require("../../helpers/taxi-pool/departure-spots-fixture") as Fixture;
+  fixture = require("../../helpers/taxi-pool/places-fixture") as Fixture;
   const { TaxiPoolRepository: Repository } = require("../../../src/taxi-pool/taxi-pool.repository") as RepositoryModule;
   const testingModule = await Test.createTestingModule({ providers: [Repository] }).compile();
   repository = testingModule.get(Repository);
@@ -83,56 +83,56 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("a taxi-pool-departure-spots dataset stored by npm run data, read by TaxiPoolRepository", () => {
-  it("reads back the pushed spots, parsed as the server parses them, at their revision", async () => {
-    await store.create(content, "taxi-pool-departure-spots", { departureSpots: [] }, { by: AUTHOR, now: NOW });
-    const result = await store.push(content, "taxi-pool-departure-spots", fixture.departureSpotsDataset(), { baseRevision: 1, by: AUTHOR, now: NOW });
+describe("a taxi-pool-places dataset stored by npm run data, read by TaxiPoolRepository", () => {
+  it("reads back the pushed places, parsed as the server parses them, at their revision", async () => {
+    await store.create(content, "taxi-pool-places", { places: [] }, { by: AUTHOR, now: NOW });
+    const result = await store.push(content, "taxi-pool-places", fixture.placesDataset(), { baseRevision: 1, by: AUTHOR, now: NOW });
 
-    const stored = await repository.findDepartureSpots();
+    const stored = await repository.findPlaces();
 
     expect(result).toMatchObject({ ok: true, revision: 2 });
-    expect(stored).toEqual({ revision: 2, data: fixture.departureSpotsDataset() });
+    expect(stored).toEqual({ revision: 2, data: fixture.placesDataset() });
   });
 
   it("creates revision 1 from the seeded list through the tool, which its checks accept", async () => {
-    const file = jsonFile("taxi-pool-departure-spots.json", fixture.departureSpotsDataset());
+    const file = jsonFile("taxi-pool-places.json", fixture.placesDataset());
 
-    const result = await data(["push", "taxi-pool-departure-spots", "--create", "--file", file, "--note", "seed"]);
+    const result = await data(["push", "taxi-pool-places", "--create", "--file", file, "--note", "seed"]);
 
     expect(result.code).toBe(0);
-    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-departure-spots")).toMatchObject({ revision: 1, data: fixture.departureSpotsDataset() });
+    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-places")).toMatchObject({ revision: 1, data: fixture.placesDataset() });
   });
 
   it("writes nothing on a dry run, which prints what a push would store", async () => {
-    const file = jsonFile("taxi-pool-departure-spots.json", fixture.departureSpotsDataset());
+    const file = jsonFile("taxi-pool-places.json", fixture.placesDataset());
 
-    const result = await data(["push", "taxi-pool-departure-spots", "--create", "--file", file, "--dry-run"]);
+    const result = await data(["push", "taxi-pool-places", "--create", "--file", file, "--dry-run"]);
 
     expect(result.code).toBe(0);
-    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-departure-spots")).toBeNull();
+    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-places")).toBeNull();
   });
 
   it("refuses through the tool a list its schema refuses, naming the path, and writes nothing", async () => {
-    const listed = fixture.departureSpotsDataset();
-    listed.departureSpots[3]!.campus = "seoul";
-    const file = jsonFile("taxi-pool-departure-spots.json", listed);
+    const listed = fixture.placesDataset();
+    listed.places[3]!.group = "seoul";
+    const file = jsonFile("taxi-pool-places.json", listed);
 
-    const result = await data(["push", "taxi-pool-departure-spots", "--create", "--file", file]);
+    const result = await data(["push", "taxi-pool-places", "--create", "--file", file]);
 
     expect(result.code).toBe(1);
-    expect(result.err).toContain("taxi-pool-departure-spots  departureSpots.3.campus");
-    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-departure-spots")).toBeNull();
+    expect(result.err).toContain("taxi-pool-places  places.3.group");
+    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-places")).toBeNull();
   });
 
-  it("refuses through the tool an id listed twice, naming the second spot, and writes nothing", async () => {
-    const listed = fixture.departureSpotsDataset();
-    listed.departureSpots[6]!.id = "nsc-back-gate";
-    const file = jsonFile("taxi-pool-departure-spots.json", listed);
+  it("refuses through the tool an id listed twice, naming the second place, and writes nothing", async () => {
+    const listed = fixture.placesDataset();
+    listed.places[6]!.id = "nsc-back-gate";
+    const file = jsonFile("taxi-pool-places.json", listed);
 
-    const result = await data(["push", "taxi-pool-departure-spots", "--create", "--file", file]);
+    const result = await data(["push", "taxi-pool-places", "--create", "--file", file]);
 
     expect(result.code).toBe(1);
-    expect(result.err).toContain('taxi-pool-departure-spots  departureSpots.6.id  duplicate departure spot id "nsc-back-gate"');
-    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-departure-spots")).toBeNull();
+    expect(result.err).toContain('taxi-pool-places  places.6.id  duplicate place id "nsc-back-gate"');
+    expect(await store.readDataset(db.getClient().db(DEV), "taxi-pool-places")).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-export const TAXI_POOL_DEPARTURE_SPOTS_DATASET = "taxi-pool-departure-spots";
+export const TAXI_POOL_PLACES_DATASET = "taxi-pool-places";
 
 export const TAXI_POOL_LOG_INTERVAL_MS = 60_000;
 

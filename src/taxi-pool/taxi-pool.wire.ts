@@ -1,18 +1,20 @@
 import { z } from "zod";
-import { campus } from "../shared/campus.wire";
+
+/** The groups the app lists places under. Its free-text choice is the app's own and is never listed here. */
+const placeGroup = z.enum(["hssc", "nsc", "station"]);
 
 /** The label is Korean only: the route is publicly cached, so its body never varies by language. */
-export const departureSpot = z.object({
+export const place = z.object({
   id: z.string(),
-  campus,
   label: z.string(),
+  group: placeGroup,
 });
 
-/** Every spot of both campuses, in the order the app shows them; the app keeps the departure campus's spots. */
-export const departureSpotList = z.object({
-  departureSpots: z.array(departureSpot),
+/** Every place a post can start from or end at, in the order the app shows them. */
+export const placeList = z.object({
+  places: z.array(place),
 });
 
-export type DepartureSpot = z.input<typeof departureSpot>;
+export type Place = z.input<typeof place>;
 
-export type DepartureSpotList = z.input<typeof departureSpotList>;
+export type PlaceList = z.input<typeof placeList>;

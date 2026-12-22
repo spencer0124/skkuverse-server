@@ -3,7 +3,7 @@ title: Edit Runtime Data
 type: how-to
 status: draft
 owner: spencer0124
-last-updated: 2026-12-20
+last-updated: 2026-12-22
 audience: internal
 ---
 
@@ -19,7 +19,7 @@ Runtime data the server serves lives in MongoDB as datasets ([ADR 0013](../decis
 | --- | --- | --- | --- |
 | `miniapps` | `GET /miniapps`, `GET /miniapps/:id`, the feed and send routes, and every dataset below that names a mini app | 503 `MINIAPP_REGISTRY_UNAVAILABLE` | none; each first-party origin's owner is the one `src/infra/origins.ts` names. Named by the three ui datasets, so a push may not drop an id they name ([register-a-miniapp.md](register-a-miniapp.md)) |
 | `games` | `GET /games`, `GET /games/:id` | 503 `GAME_REGISTRY_UNAVAILABLE` | none; each entry URL is on the origin `src/infra/origins.ts` maps to its id, and no id is one the stored `miniapps` holds, nor a mini app's id one it lists. Named by home layout game tiles, so a push may not drop an id a stored layout names ([List a hosted game](#list-a-hosted-game)) |
-| `taxi-pool-departure-spots` | `GET /taxi-pool/departure-spots` | 503 `TAXI_POOL_DEPARTURE_SPOTS_UNAVAILABLE` | none; each id is lowercase letters, digits and hyphens and listed once, each `campus` is `hssc` or `nsc` and each `label` is non-blank ([below](#edit-the-taxi-pool-departure-spots)) |
+| `taxi-pool-places` | `GET /taxi-pool/places` | 503 `TAXI_POOL_PLACES_UNAVAILABLE` | none; each id is lowercase letters, digits and hyphens and listed once, each `group` is `hssc`, `nsc` or `station` and each `label` is non-blank ([below](#edit-the-taxi-pool-places)) |
 | `app-platform-gates` | `GET /app/config`, as `ios` and `android` | 503 `APP_PLATFORM_GATES_UNAVAILABLE` for the whole route | none; one gate per platform, each a three-part `minVersion`, an https `updateUrl` and a `minOsVersion` (an iOS version or an Android API level) ([below](#raise-an-app-platform-gate)) |
 | `home-layout` | `GET /ui/home` | 503 `HOME_LAYOUT_UNAVAILABLE` | `miniapps`: each `miniapp` tile, feed and `miniapp` action; `games`: each `game` tile but the bundled games (`BUNDLED_GAME_IDS`) |
 | `campus-banners` | `GET /ui/home/campus` | 503 `CAMPUS_BANNERS_UNAVAILABLE` | `miniapps`: each banner's `miniapp` action |
@@ -299,30 +299,32 @@ To hide a game, set its `enabled` to `false`; the index still lists it. The
 first revision of the dataset is created once, from `{ "games": [] }`, with
 `npm run data -- push games --create --file <file>`.
 
-### Edit the taxi-pool departure spots
+### Edit the taxi-pool places
 
-`taxi-pool-departure-spots` lists the places a taxi-pool post can start from,
-`{ "departureSpots": [ { "id", "campus", "label" } ] }`, in the order the app
-shows them. The other backend stores a spot's `id` on a post, so never rename
-or reuse an id; to retire a spot, remove it and keep its id unused. A `label`
-is Korean only, because the route is cached by shared caches and serves one
-body in every language.
+`taxi-pool-places` lists the places a taxi-pool post can start from or end at,
+`{ "places": [ { "id", "label", "group" } ] }`, in the order the app shows
+them. The app offers the same list for both ends of a post and lists each
+place under its `group`: `hssc` (인사캠), `nsc` (자과캠) or `station`
+(지하철역). Its free-text 기타 choice is not in the list. The other backend
+stores a place's `id` on a post, so never rename or reuse an id; to retire a
+place, remove it and keep its id unused. A `label` is Korean only, because
+the route is cached by shared caches and serves one body in every language.
 
 ```bash
-npm run data -- pull taxi-pool-departure-spots
-# edit the departureSpots array
-npm run data -- push taxi-pool-departure-spots --note "<why>"
-npm run data -- pull taxi-pool-departure-spots --prod
+npm run data -- pull taxi-pool-places
+# edit the places array
+npm run data -- push taxi-pool-places --note "<why>"
+npm run data -- pull taxi-pool-places --prod
 # make the same edit to the production file
-npm run data -- push taxi-pool-departure-spots --prod --note "<why>"
+npm run data -- push taxi-pool-places --prod --note "<why>"
 ```
 
 The dataset has no default, so the route answers 503 until it exists. Each
 database gets its first revision once, from the seeded list:
 
 ```bash
-npm run data -- push taxi-pool-departure-spots --create --file <file>
-npm run data -- push taxi-pool-departure-spots --create --file <file> --prod
+npm run data -- push taxi-pool-places --create --file <file>
+npm run data -- push taxi-pool-places --create --file <file> --prod
 ```
 
 ### Check before a deploy
