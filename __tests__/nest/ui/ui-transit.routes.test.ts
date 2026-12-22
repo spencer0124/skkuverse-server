@@ -275,6 +275,33 @@ describe("GET /ui/home/transit over other stored layouts", () => {
     expectWire(transitLayout, res.body.data);
   });
 
+  it("Taxi-pool entry: serves a link that opens the app's native /taxi route, last in the section both campuses share", async () => {
+    const layout = fixtureLayout() as { sections: Array<{ items: Array<Record<string, unknown>> }> };
+    layout.sections[0]!.items.push({
+      kind: "link",
+      id: "taxi-pool",
+      title: { ko: "택시팟" },
+      icon: { type: "taxi", color: "FFB300", text: { ko: "신규" } },
+      actionType: "route",
+      actionValue: "/taxi",
+    });
+    const server = await bootTransit(layout);
+
+    const res = await request(server).get("/ui/home/transit").set("Accept-Language", "en");
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.sections[0].items.map((served: { id: string }) => served.id)).toEqual(["bus:campus", "taxi-pool"]);
+    expect(res.body.data.sections[0].items[1]).toEqual({
+      kind: "link",
+      id: "taxi-pool",
+      title: "택시팟",
+      subtitle: null,
+      icon: { type: "taxi", color: "FFB300", text: "신규" },
+      action: { actionType: "route", actionValue: "/taxi" },
+    });
+    expectWire(transitLayout, res.body.data);
+  });
+
   it("Station removed by a deploy: leaves out a stored station the server no longer serves and serves the rest with 200", async () => {
     const layout = fixtureLayout() as { sections: Array<{ id: string; items: Array<Record<string, unknown>> }> };
     layout.sections[1]!.items.splice(1, 0, { kind: "subway", stationId: "removed-by-a-deploy" });
