@@ -2,11 +2,11 @@
 /**
  * Add the extra 자→인 shuttles of Wednesday 2026-12-23 to campus-jain.
  *
- * The school runs 10 buses from 10:30 to 13:00 for the 연석전체학생총회, from
- * the usual boarding place opposite the N Center to the front of the 600th
- * Anniversary Hall. A `replace` override serves only its own entries for the
- * day, so it also carries the regular 13:30 run, the one run the usual
- * timetable has that day.
+ * The school runs 10 extra buses from 10:30 to 13:00 for the 연석전체학생총회,
+ * from the usual boarding place. The notice counts 11 buses: the 10 extra and
+ * the regular 13:30 run. A `replace` override serves only its own entries for
+ * the day, so it carries that 13:30 run too, the one run the usual timetable
+ * has that day.
  *
  * Usage:
  *   node scripts/seed-jain-extra-2026-12-23.js --dry-run   # print, write nothing
@@ -29,7 +29,7 @@ const SERVICE_ID = "campus-jain";
 const DATE = "2026-12-23";
 const NOTICE = {
   style: "info",
-  text: "연석전체학생총회 참여를 위해 12/23(수) 자→인 셔틀을 10대 운행합니다. N센터 맞은편(기존 탑승 장소)에서 출발해 600주년기념관 앞에 도착해요. 13:30은 기존 차량이에요.",
+  text: "연석전체학생총회 참여를 위해 12/23(수) 자→인 셔틀을 11대 운행해요. 탑승 장소는 기존과 같아요.",
 };
 // [departure time, buses on that run]. The second stop of each run is estimated, so its time is null.
 const RUNS = [
