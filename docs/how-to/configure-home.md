@@ -3,7 +3,7 @@ title: Configure the Home Screen
 type: how-to
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-20
+last-updated: 2026-12-22
 audience: internal
 ---
 
@@ -110,6 +110,18 @@ To take a banner set down, set each banner's `endAt` to the end: an empty `items
 A push is checked against your checkout's bus groups and served stations: it must place each exactly once, a group's children counted, and name no other. A group meant to be hidden keeps its place and uses its visibility in the bus config.
 
 A section may carry `"campus": "hssc"` or `"campus": "nsc"`; one without it belongs to both campuses. The app shows a tagged section only while the user's campus is that one.
+
+A bus item may carry one line of its own, which the app draws under the card's subtitle in its warning color. Put it on the item with `mark`, a text in the three languages (`ko` is required, `en` and `zh` are optional, and a language without one shows `en`, then `ko`):
+
+```json
+{ "kind": "bus", "groupId": "campus", "mark": { "ko": "오늘은 운행하지 않습니다", "en": "No service today" } }
+```
+
+To set it, pull `transit-layout`, add `mark` to the item, and push; to take it down, delete the `mark` key and push. Nothing ends a `mark` on its own, so the push that removes it is part of the job. Both pushes reach every replica within a minute, and the app may keep the old response for its 5-minute `Cache-Control` on top of that. Try the edit on `_dev` first, as [edit-runtime-data.md](edit-runtime-data.md) describes.
+
+- **One line.** An item with a `mark` shows it in place of the "timetable not posted" line the card shows while the school has not posted its timetable. With no `mark`, that line is back.
+- **Where it goes.** A bus item at the top of a section or inside a group. A group's `visibleWith` takes only `kind` and `groupId`, and a subway or link item takes no `mark` (a link has its `subtitle`).
+- **Deploy first.** Deploy this change before you push a layout with a `mark`. A server from before it parses the stored layout strictly, refuses the new revision as invalid (`ui.transit_layout.invalid`) and serves no `mark`; once the last good layout leaves its stale window, or with none, `/ui/home/transit` answers `503 TRANSIT_LAYOUT_UNAVAILABLE`.
 
 Bus groups and stations come from the code, so a deploy can change them while the stored layout stays. The order matters:
 

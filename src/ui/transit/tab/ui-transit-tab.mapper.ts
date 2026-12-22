@@ -12,6 +12,7 @@ type TransitSection = TransitLayout["sections"][number];
 type TransitItem = TransitSection["items"][number];
 type TransitChild = Exclude<TransitItem, { kind: "group" }>;
 type LinkItemRaw = Extract<TransitItemRaw, { kind: "link" }>;
+type BusItemRaw = Extract<TransitItemRaw, { kind: "bus" }>;
 type GroupItemRaw = Extract<TransitItemRaw, { kind: "group" }>;
 type TransitChildRaw = GroupItemRaw["items"][number];
 
@@ -22,7 +23,12 @@ interface TransitSectionContext {
   stationById: ReadonlyMap<string, ServedStation>;
 }
 
-function toBusTransitItem(group: BusGroup, { lang, notPostedGroupIds }: TransitSectionContext): TransitChild {
+function toBusMark({ mark }: BusItemRaw, isNotPosted: boolean, lang: SupportedLang): string | null {
+  if (mark !== undefined) return toLocalizedText(mark, lang);
+  return isNotPosted ? t("buslist.mark.timetableNotPosted", lang) : null;
+}
+
+function toBusTransitItem(group: BusGroup, item: BusItemRaw, { lang, notPostedGroupIds }: TransitSectionContext): TransitChild {
   const screen = group.screenType === "realtime" ? "/bus/realtime" : "/bus/schedule";
   return {
     kind: "bus",
@@ -30,7 +36,7 @@ function toBusTransitItem(group: BusGroup, { lang, notPostedGroupIds }: TransitS
     groupId: group.id,
     title: group.label,
     subtitle: group.card.subtitle || null,
-    mark: notPostedGroupIds.has(group.id) ? t("buslist.mark.timetableNotPosted", lang) : null,
+    mark: toBusMark(item, notPostedGroupIds.has(group.id), lang),
     icon: { type: group.card.iconType, color: group.card.themeColor, text: group.card.busTypeText },
     action: { actionType: "route", actionValue: `${screen}?groupId=${group.id}` },
   };
@@ -69,7 +75,7 @@ function toTransitChildren(item: TransitChildRaw, context: TransitSectionContext
   if (item.kind === "link") return [toLinkTransitItem(item, context.lang)];
   if (item.kind === "bus") {
     const group = context.busGroupById.get(item.groupId);
-    return group === undefined ? [] : [toBusTransitItem(group, context)];
+    return group === undefined ? [] : [toBusTransitItem(group, item, context)];
   }
   const station = context.stationById.get(item.stationId);
   if (station === undefined) throw new Error(`transit layout places subway station "${item.stationId}", which is not served`);
