@@ -22,7 +22,6 @@
         "explanation/miniapps-architecture.md",
         "explanation/notices-architecture.md",
         "explanation/subway-architecture.md",
-        "explanation/taxi-pool-architecture.md",
         "explanation/ui-architecture.md"
       ],
       "combine": "merge",

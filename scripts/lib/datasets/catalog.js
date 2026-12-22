@@ -78,7 +78,6 @@ function loadCatalog(load) {
   const { parseMiniAppTarget } = load("shared/miniapp-target.util");
   const { toMiniAppRegistry } = load("miniapps/miniapps.mapper");
   const { gamesFile } = load("games/games.schema");
-  const { departureSpotsDataset } = load("taxi-pool/taxi-pool.schema");
   const { appPlatformGatesDataset } = load("app-config/app-config.schema");
   const { gameIdsOf, toGameOriginIssues, toTakenIdIssues } = load("games/games.rules");
   const { GAME_ID_BY_FIRST_PARTY_ORIGIN, MINIAPP_ID_BY_FIRST_PARTY_ORIGIN, WEB_ORIGIN } = load("infra/origins");
@@ -245,11 +244,6 @@ function loadCatalog(load) {
         ],
         referencesOf: () => [],
         idsOf: ({ games }) => games.map((game) => game.id),
-      },
-      "taxi-pool-departure-spots": {
-        owner: "src/taxi-pool",
-        schema: departureSpotsDataset,
-        referencesOf: () => [],
       },
       "app-platform-gates": {
         owner: "src/app-config",

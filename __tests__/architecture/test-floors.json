@@ -87,10 +87,6 @@
     "tests": 725,
     "expects": 1161
   },
-  "taxi-pool": {
-    "tests": 39,
-    "expects": 63
-  },
   "ui": {
     "tests": 308,
     "expects": 542

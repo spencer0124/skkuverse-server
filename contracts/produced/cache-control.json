@@ -22,7 +22,6 @@
   "GET notices/tabs": "private, max-age=3600",
   "GET subway/stations": "private, max-age=300",
   "GET subway/stations/:stationId/arrivals": "private, max-age=5",
-  "GET taxi-pool/departure-spots": "public, max-age=300",
   "GET ui/home": "private, max-age=300",
   "GET ui/home/campus": "private, max-age=300",
   "GET ui/home/transit": "private, max-age=300",

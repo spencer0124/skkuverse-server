@@ -82,7 +82,6 @@ Production configuration and data are kept outside this repository.
 | [ui-architecture.md](explanation/ui-architecture.md) | What `/ui/home` and its four siblings serve, the datasets and modules they read, and which app screen reads which field |
 | [miniapps-architecture.md](explanation/miniapps-architecture.md) | What `/miniapps` and its routes serve, the registry and manifests they read, and the broadcast feed and its send path |
 | [games-architecture.md](explanation/games-architecture.md) | What `/games` and `/games/:id` serve: the registry of hosted games, which says only whether and where the app may open each one |
-| [taxi-pool-architecture.md](explanation/taxi-pool-architecture.md) | What `GET /taxi-pool/departure-spots` serves: the places a taxi-pool post can start from, read from a dataset, and the ids the taxi-pool backend stores |
 
 ### decisions (ADR)
 
