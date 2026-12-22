@@ -1,0 +1,9 @@
+{
+  "_about": "Hand-written 2026-12-22: revision 1 of the taxi-pool-places dataset as its first push stores it. The four places are the choices the app offers for both ends of a post, in the order the app shows them; the app adds its free-text 기타 itself. It was never captured because no revision of this shape is stored yet.",
+  "places": [
+    { "id": "hssc", "label": "인사캠" },
+    { "id": "nsc", "label": "자과캠" },
+    { "id": "hyehwa-station", "label": "혜화역" },
+    { "id": "skku-station", "label": "성균관대역" }
+  ]
+}
