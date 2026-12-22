@@ -39,7 +39,7 @@ flowchart LR
 
 ## Invariants
 
-- The list is checked at push (`departureSpotsDataset`: unknown keys, an id outside `REGISTRY_ID_RE`, a campus outside the shared `campus` enum, a blank label, a repeated id) and parsed again at read (`storedDepartureSpots`). `TaxiPoolService` keeps the read contract of `createDatasetLoader`: a push serves within `DATASET_CACHE_TTL_MS`, an invalid or failed reload keeps the last good list, and with none the route answers `503 TAXI_POOL_DEPARTURE_SPOTS_UNAVAILABLE` without `Cache-Control`, never an empty list.
+- The list is checked at push (`departureSpotsDataset`: unknown keys, an id outside `REGISTRY_ID_RE`, a campus outside the shared `campus` enum, a blank label, a repeated id) and parsed again at read (`storedDepartureSpots`). `TaxiPoolService` keeps the read contract of `createDatasetLoader`: a push serves within `DATASET_CACHE_TTL_MS`, an invalid or failed reload keeps the last good list only within `DATASET_STALE_WINDOW_MS`, and with none, or once that window has passed, the route answers `503 TAXI_POOL_DEPARTURE_SPOTS_UNAVAILABLE` without `Cache-Control`, never an empty list.
 - The order of the dataset is the order served; the module sorts and groups nothing.
 - The list carries no free-text option and no per-user data; whoever shows a free-text choice adds it outside this list.
 - A label is Korean only. The route is cached by shared caches (`TAXI_POOL_CACHE_CONTROL`), so it never reads the request language.

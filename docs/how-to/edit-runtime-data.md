@@ -312,11 +312,18 @@ body in every language.
 npm run data -- pull taxi-pool-departure-spots
 # edit the departureSpots array
 npm run data -- push taxi-pool-departure-spots --note "<why>"
+npm run data -- pull taxi-pool-departure-spots --prod
+# make the same edit to the production file
 npm run data -- push taxi-pool-departure-spots --prod --note "<why>"
 ```
 
-The first revision is created once, from the seeded list, with
-`npm run data -- push taxi-pool-departure-spots --create --file <file>`.
+The dataset has no default, so the route answers 503 until it exists. Each
+database gets its first revision once, from the seeded list:
+
+```bash
+npm run data -- push taxi-pool-departure-spots --create --file <file>
+npm run data -- push taxi-pool-departure-spots --create --file <file> --prod
+```
 
 ### Check before a deploy
 
