@@ -1,39 +1,4 @@
 #!/usr/bin/env python3
-"""Cross-repo config contract sync for the skkuverse ecosystem.
-
-One SSOT lives in one repo; other repos vendor a copy. This tool is the
-mechanism that keeps those copies honest, replacing a push-based script whose
-failure mode was a single line of stdout.
-
-Three edges, split by who can fix a failure:
-
-  integrity   consumer file  <->  its own .contracts.lock.json
-              offline, deterministic, blocks merge and deploy.
-              Catches hand edits, partial copies, a codegen copy that landed
-              without a lock update.
-
-  freshness   consumer lock  <->  producer@main
-              needs network, never blocks a consumer PR. Runs in a daily cron
-              that opens a sync PR against the consumer itself.
-
-  producer    regenerate     <->  committed artifacts
-              lives in the producer's own CI, not here.
-
-Deliberately NOT here: version strings. Every value in a lock file is a
-content hash or an extracted constant, computed by `pull`. Nothing is
-hand-authored, so nothing can be hand-authored wrong.
-
-Stdlib only, no install step: `ubuntu-latest` ships python3, so a consumer
-gains a contract gate without touching its dependency manifest.
-
-    python3 exported/sync_contracts.py status
-    python3 exported/sync_contracts.py check --repo server --root .
-    python3 exported/sync_contracts.py check --fleet
-    python3 exported/sync_contracts.py pull --all
-    python3 exported/sync_contracts.py explain notices.categories
-    python3 exported/sync_contracts.py validate-manifest
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -52,8 +17,6 @@ from typing import Any, Callable
 EXPORTED_DIR = Path(__file__).resolve().parent
 UMBRELLA_ROOT = EXPORTED_DIR.parent
 MANIFEST_PATH = UMBRELLA_ROOT / "contracts" / "manifest.json"
-# Sibling checkouts live next to the umbrella repo. Only --local uses this;
-# every other mode addresses repos by their GitHub coordinates.
 WORKSPACE_ROOT = UMBRELLA_ROOT.parent
 LOCK_NAME = ".contracts.lock.json"
 
@@ -61,13 +24,9 @@ LOCK_VERSION = 1
 
 
 class ContractError(Exception):
-    """A contract cannot be evaluated. Always fatal — never downgraded to a
-    skip, because a check that silently stops checking is worse than none."""
+    pass
 
 
-# ---------------------------------------------------------------------------
-# Manifest
-# ---------------------------------------------------------------------------
 def load_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
     if not path.is_file():
         raise ContractError(f"manifest not found: {path}")
@@ -84,7 +43,6 @@ def load_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
 def contracts_for_consumer(
     manifest: dict[str, Any], repo: str, *, active_only: bool = True,
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Every (contract, consumer-entry) pair where `repo` is the consumer."""
     out = []
     for contract in manifest["contracts"]:
         if active_only and contract.get("status") != "active":
@@ -104,9 +62,6 @@ def consumer_repos(manifest: dict[str, Any]) -> list[str]:
     return seen
 
 
-# ---------------------------------------------------------------------------
-# Hashing and extraction
-# ---------------------------------------------------------------------------
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -116,12 +71,6 @@ def short(digest: str | None) -> str:
 
 
 def extract_int(text: str, pattern: str, where: str) -> int:
-    """Pull a single integer constant out of source text.
-
-    Fails closed. Regex extraction is brittle, but brittleness only matters
-    if it fails *open* — "I can no longer find this constant" must itself be
-    a build failure, or a rename silently stops the check forever.
-    """
     hits = re.findall(pattern, text)
     if len(hits) != 1:
         raise ContractError(
@@ -151,19 +100,9 @@ def relation_symbol(name: str) -> str:
     return RELATIONS[name][1] if name in RELATIONS else name
 
 
-# ---------------------------------------------------------------------------
-# Generators (mode: generate)
-# ---------------------------------------------------------------------------
 def _load_generators() -> dict[str, Callable[[bytes], bytes]]:
-    # Imported lazily so `check --repo` — which never generates — keeps working
-    # even if a generator module is broken.
-    # Puts exported/ at the FRONT of sys.path, ahead of the standard library.
-    # That is why tests/test_exported_surface.py forbids a file here from
-    # sharing a name with a stdlib module: it would shadow it for every
-    # consumer that runs this script.
-    sys.path.insert(0, str(EXPORTED_DIR))
-    from generators.consumer_manifest import server_manifest
-    return {"server_manifest": server_manifest}
+    from generators.consumer_manifest import miniapp_manifest, server_manifest
+    return {"miniapp_manifest": miniapp_manifest, "server_manifest": server_manifest}
 
 
 def run_generator(name: str, producer_bytes: bytes) -> bytes:
@@ -175,21 +114,13 @@ def run_generator(name: str, producer_bytes: bytes) -> bytes:
     return generators[name](producer_bytes)
 
 
-# ---------------------------------------------------------------------------
-# Remote access
-# ---------------------------------------------------------------------------
 FLEET_TOKEN_ENV = "FLEET_READ_TOKEN"
 API = "https://api.github.com"
 
 
 def _fleet_token() -> str | None:
-    """A read-only token for the fleet's private repositories, if one is set.
-
-    The fleet went private on 2026-09-29 (ADR 0007). A workflow's own
-    GITHUB_TOKEN reads only its own repository, so cross-repo reads need this
-    fine-grained token. It is sent only as a header to api.github.com and
-    never appears in a URL, argv, output or error message.
-    """
+    """A workflow's own GITHUB_TOKEN reads only its own repository, so
+    cross-repo reads need this fine-grained token."""
     return os.environ.get(FLEET_TOKEN_ENV) or None
 
 
@@ -199,7 +130,6 @@ def _auth_header() -> dict[str, str]:
 
 
 def _api_get(path: str, accept: str, token: str) -> bytes | None:
-    """GET an api.github.com path with the fleet token. None on 404."""
     url = f"{API}{path}"
     request = urllib.request.Request(url, headers={
         "Authorization": f"Bearer {token}",
@@ -218,9 +148,7 @@ def _api_get(path: str, accept: str, token: str) -> bytes | None:
 
 
 def resolve_ref(repo_cfg: dict[str, str]) -> str:
-    """Resolve a branch to a commit sha.
-
-    With FLEET_READ_TOKEN set, through the authenticated REST API, which can
+    """With FLEET_READ_TOKEN set, through the authenticated REST API, which can
     see private repositories and allows 5,000 requests an hour. Without it,
     through anonymous `git ls-remote`, which only works for public ones but
     is not rate-limited the way anonymous api.github.com (60 an hour) is.
@@ -254,11 +182,6 @@ def resolve_ref(repo_cfg: dict[str, str]) -> str:
 
 
 def fetch_raw(repo_cfg: dict[str, str], commit: str, path: str) -> bytes | None:
-    """Fetch one file at a pinned commit. None when the path does not exist.
-
-    Pinned to the resolved sha rather than the branch name so a push landing
-    mid-run cannot mix content from two commits into one report.
-    """
     token = _fleet_token()
     if token:
         return _api_get(f"/repos/{repo_cfg['github']}/contents/{path}?ref={commit}",
@@ -276,9 +199,6 @@ def fetch_raw(repo_cfg: dict[str, str], commit: str, path: str) -> bytes | None:
         raise ContractError(f"GET {url} failed: {exc.reason}") from exc
 
 
-# ---------------------------------------------------------------------------
-# Local access
-# ---------------------------------------------------------------------------
 def local_root(manifest: dict[str, Any], repo: str) -> Path:
     return WORKSPACE_ROOT / manifest["repos"][repo]["dir"]
 
@@ -297,13 +217,6 @@ def git_head(root: Path) -> str:
 
 
 def read_local_producer(root: Path, path: str, label: str) -> tuple[bytes | None, str]:
-    """Read a producer file from a working tree, refusing uncommitted content.
-
-    Baking a hash that exists only on someone's disk into a consumer's lock
-    is the bootstrapping failure this system is supposed to prevent: CI reads
-    git, so the consumer would go red against a producer state no runner can
-    ever see.
-    """
     content = read_local(root, path)
     if content is None:
         return None, git_head(root)
@@ -342,9 +255,6 @@ def git_dirty_count(root: Path) -> int:
     return len([line for line in proc.stdout.splitlines() if line.strip()])
 
 
-# ---------------------------------------------------------------------------
-# Lock files
-# ---------------------------------------------------------------------------
 def load_lock(root: Path) -> dict[str, Any]:
     path = root / LOCK_NAME
     if not path.is_file():
@@ -379,19 +289,10 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-# ---------------------------------------------------------------------------
-# `requires` predicates
-# ---------------------------------------------------------------------------
 BUILD_ASSET_SCRIPT = "scripts/copy-build-assets.js"
 
 
 def pull_fix(repo: str) -> str:
-    """The `Fix:` line for a lock that `pull` rewrites.
-
-    `pull` needs the full manifest, which only the umbrella holds: a vendored
-    copy carries its repo's slice and stops at the first producer repo the
-    slice leaves out. So the fix names where `pull` runs.
-    """
     return (
         f"Fix:   in the umbrella, sync_contracts.py pull --repo {repo}; "
         f"or merge the repo's contract sync pull request"
@@ -399,7 +300,6 @@ def pull_fix(repo: str) -> str:
 
 
 def check_requirement(name: str, root: Path, path: str) -> str | None:
-    """Return an error string, or None when satisfied."""
     if name == "server-build-asset":
         script = root / BUILD_ASSET_SCRIPT
         if not script.is_file():
@@ -413,9 +313,25 @@ def check_requirement(name: str, root: Path, path: str) -> str | None:
     raise ContractError(f"unknown requirement {name!r}")
 
 
-# ---------------------------------------------------------------------------
-# check --repo (integrity edge, offline)
-# ---------------------------------------------------------------------------
+def _print_stale_lock_entries(manifest: dict[str, Any], repo: str, lock: dict[str, Any]) -> int:
+    known = {c["id"] for c in manifest["contracts"]}
+    stale = sorted(set(lock["contracts"]) - known)
+    for cid in stale:
+        print(f"  FAIL  {cid}")
+        print("          In the lock but not in the manifest at all.")
+        print("          Cause: the contract was renamed or retired.")
+        print(f"          {pull_fix(repo)}")
+    return len(stale)
+
+
+def _print_ahead_of_activation(
+    manifest: dict[str, Any], lock: dict[str, Any], active_ids: set[str],
+) -> None:
+    known = {c["id"] for c in manifest["contracts"]}
+    for cid in sorted((set(lock["contracts"]) & known) - active_ids):
+        print(f"  ahead   {cid} — locked here, not active in the manifest yet")
+
+
 def cmd_check_repo(manifest: dict[str, Any], repo: str, root: Path) -> int:
     if repo not in manifest["repos"]:
         raise ContractError(
@@ -436,17 +352,8 @@ def cmd_check_repo(manifest: dict[str, Any], repo: str, root: Path) -> int:
     failures = 0
 
     if not pairs:
-        # Still inspect the lock. A repo whose contracts were all retired would
-        # otherwise carry a rotten lock forever, unexamined.
-        known = {c["id"] for c in manifest["contracts"]}
-        for cid in sorted(set(lock["contracts"]) - known):
-            failures += 1
-            print(f"  FAIL  {cid}")
-            print("          In the lock but not in the manifest at all.")
-            print("          Cause: the contract was renamed or retired.")
-            print(f"          {pull_fix(repo)}")
-        for cid in sorted(set(lock["contracts"]) & known):
-            print(f"  ahead   {cid} — locked here, not active in the manifest yet")
+        failures = _print_stale_lock_entries(manifest, repo, lock)
+        _print_ahead_of_activation(manifest, lock, set())
         if not failures:
             print(f"  no active contracts for {repo}")
         if planned:
@@ -468,8 +375,6 @@ def cmd_check_repo(manifest: dict[str, Any], repo: str, root: Path) -> int:
 
         target = root / consumer["path"]
         if not target.is_file():
-            # Fail closed. "Skip missing" is how a manifest quietly stops
-            # covering a path that was renamed.
             failures += 1
             print(f"  FAIL  {cid:<{width}}  {consumer['path']}")
             print("          Declared path does not exist in this repo.")
@@ -529,24 +434,10 @@ def cmd_check_repo(manifest: dict[str, Any], repo: str, root: Path) -> int:
                 print(f"  FAIL  {cid:<{width}}  requires:{requirement}")
                 print(f"          {problem}")
 
-    # Rot is an entry for a contract the manifest no longer declares at all —
-    # renamed or retired. An entry for a contract that merely is not `active`
-    # yet is the safe transitional state: a consumer lands its lock first, the
-    # manifest flips to active after. Failing on that would leave no merge
-    # order that works, since activating first breaks the consumer's main.
-    known = {c["id"] for c in manifest["contracts"]}
-    ahead = sorted(set(lock["contracts"]) & known - {c["id"] for c, _ in pairs})
-    rotten = sorted(set(lock["contracts"]) - known)
-    for cid in rotten:
-        failures += 1
-        print(f"  FAIL  {cid}")
-        print("          In the lock but not in the manifest at all.")
-        print("          Cause: the contract was renamed or retired.")
-        print(f"          {pull_fix(repo)}")
+    failures += _print_stale_lock_entries(manifest, repo, lock)
 
     print()
-    for cid in ahead:
-        print(f"  ahead   {cid} — locked here, not active in the manifest yet")
+    _print_ahead_of_activation(manifest, lock, {c["id"] for c, _ in pairs})
     if planned:
         print(f"  {len(planned)} planned (skipped): {', '.join(planned)}")
     if failures:
@@ -556,26 +447,10 @@ def cmd_check_repo(manifest: dict[str, Any], repo: str, root: Path) -> int:
     return 0
 
 
-# ---------------------------------------------------------------------------
-# pull (adopt upstream, rewrite locks)
-# ---------------------------------------------------------------------------
 def pull_repo(
     manifest: dict[str, Any], repo: str, root: Path, *,
     local: bool, adopt: list[str] | None = None,
 ) -> tuple[int, list[str]]:
-    """Returns (files_changed, report lines).
-
-    `adopt` names contracts to pull regardless of status, which is what makes
-    the documented adoption order executable. A contract has to reach every
-    consumer's default branch BEFORE it flips to `active`, or activation
-    breaks each consumer until its lock lands — and `check` already tolerates
-    a lock entry ahead of activation for exactly that reason.
-
-    Named per contract rather than a blanket include-planned, because
-    `planned` covers two different things: contracts being adopted right now,
-    and contracts whose producer does not exist yet. Pulling the second kind
-    fails closed, correctly, and would block the first.
-    """
     adopt = adopt or []
     pairs = contracts_for_consumer(manifest, repo)
     if adopt:
@@ -661,10 +536,10 @@ def pull_repo(
                     "value": producer_value,
                 },
             }
-            # syncedAt is informational and never compared. Carrying the old
-            # one forward on a no-op is what makes `pull --all` on a clean
-            # fleet produce zero diffs — the property that keeps it trusted.
-            if _entry_content(previous) == _entry_content(entry):
+            if (
+                _without_syncedat_and_producer_commit(previous)
+                == _without_syncedat_and_producer_commit(entry)
+            ):
                 entry["syncedAt"] = previous.get("syncedAt", now_iso())
                 lines.append(f"{cid:<{width}}  unchanged  ({producer['symbol']}={producer_value})")
             else:
@@ -678,7 +553,6 @@ def pull_repo(
             entries[cid] = entry
             continue
 
-        # kind: file
         if consumer.get("mode") == "generate":
             new_bytes = run_generator(consumer["generator"], producer_bytes)
         else:
@@ -702,7 +576,11 @@ def pull_repo(
                 "sha256": sha256(producer_bytes),
             },
         }
-        if _entry_content(previous) == _entry_content(entry) and old_bytes == new_bytes:
+        if (
+            _without_syncedat_and_producer_commit(previous)
+            == _without_syncedat_and_producer_commit(entry)
+            and old_bytes == new_bytes
+        ):
             entry["syncedAt"] = previous.get("syncedAt", now_iso())
             lines.append(f"{cid:<{width}}  unchanged")
         else:
@@ -714,9 +592,6 @@ def pull_repo(
             )
         entries[cid] = entry
 
-    # Drop only entries the manifest no longer declares. Keeping entries for
-    # contracts that are declared but not yet `active` is what lets a consumer
-    # land its lock before the activation flips — see cmd_check_repo.
     known = {c["id"] for c in manifest["contracts"]}
     for cid in sorted(set(entries) - known):
         del entries[cid]
@@ -730,19 +605,7 @@ def pull_repo(
     return changed_files, lines
 
 
-def _entry_content(entry: dict[str, Any]) -> dict[str, Any]:
-    """The part of an entry that decides whether it actually changed.
-
-    Drops two purely informational fields:
-
-      syncedAt          — a timestamp; comparing it would make every `pull`
-                          dirty every repo.
-      producer.commit   — provenance. The *hash* is the contract; the commit
-                          only says where that hash was seen. Excluding it
-                          means a `--local` pull and a later remote pull of
-                          identical content agree, instead of producing a
-                          spurious diff over a sha nobody compares.
-    """
+def _without_syncedat_and_producer_commit(entry: dict[str, Any]) -> dict[str, Any]:
     trimmed = {k: v for k, v in entry.items() if k != "syncedAt"}
     producer = trimmed.get("producer")
     if isinstance(producer, dict):
@@ -778,9 +641,6 @@ def cmd_pull(
     return 0
 
 
-# ---------------------------------------------------------------------------
-# status (the "check all at once" view)
-# ---------------------------------------------------------------------------
 def cmd_status(manifest: dict[str, Any], *, remote: bool) -> int:
     mode = "origin/main" if remote else "local working trees"
     location = "" if remote else f" · {WORKSPACE_ROOT}"
@@ -884,14 +744,14 @@ def cmd_status(manifest: dict[str, Any], *, remote: bool) -> int:
             else:
                 expected = producer_bytes
 
-            if sha256(expected) == sha256(consumer_bytes):
-                rows.append((cid, contract["kind"], label_producer, label_consumer, "OK", ""))
-                counts["ok"] += 1
-            else:
+            if sha256(expected) != sha256(consumer_bytes):
                 rows.append((cid, contract["kind"], label_producer, label_consumer,
                              "DRIFT", f"{short(sha256(expected))} vs {short(sha256(consumer_bytes))}"))
                 counts["drift"] += 1
+                continue
 
+            rows.append((cid, contract["kind"], label_producer, label_consumer, "OK", ""))
+            counts["ok"] += 1
             if not remote:
                 note = _uncommitted_note(manifest, consumer["repo"], consumer["path"], consumer_bytes)
                 if note:
@@ -913,11 +773,6 @@ def cmd_status(manifest: dict[str, Any], *, remote: bool) -> int:
 def _uncommitted_note(
     manifest: dict[str, Any], repo: str, path: str, worktree_bytes: bytes,
 ) -> str | None:
-    """Flag a file that matches its producer on disk but not in git.
-
-    CI reads git, not your disk. A copy that landed and was never committed
-    looks perfectly in sync locally and is invisible to every consumer.
-    """
     root = local_root(manifest, repo)
     proc = subprocess.run(
         ["git", "-C", str(root), "show", f"HEAD:{path}"],
@@ -948,9 +803,6 @@ def _print_rows(rows: list[tuple[str, str, str, str, str, str]]) -> None:
         print(f"{line}  {row[5]}".rstrip())
 
 
-# ---------------------------------------------------------------------------
-# check --fleet (freshness edge, network)
-# ---------------------------------------------------------------------------
 def cmd_check_fleet(manifest: dict[str, Any], *, markdown: bool) -> int:
     lines: list[str] = []
     drift = ok = planned = 0
@@ -1034,9 +886,6 @@ def cmd_check_fleet(manifest: dict[str, Any], *, markdown: bool) -> int:
     return 1 if drift else 0
 
 
-# ---------------------------------------------------------------------------
-# explain / validate-manifest
-# ---------------------------------------------------------------------------
 def cmd_explain(manifest: dict[str, Any], contract_id: str) -> int:
     for contract in manifest["contracts"]:
         if contract["id"] != contract_id:
@@ -1142,7 +991,7 @@ def cmd_validate_manifest(manifest: dict[str, Any]) -> int:
                                 errors.append(
                                     f"{where}: unknown generator {consumer['generator']!r}"
                                 )
-                        except Exception as exc:  # noqa: BLE001 - reported, not raised
+                        except ImportError as exc:
                             errors.append(f"{where}: generator import failed: {exc}")
 
     print("skkuverse contracts · manifest validation")
@@ -1172,9 +1021,6 @@ def _check_regex(where: str, side: str, pattern: str) -> list[str]:
     return []
 
 
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sync_contracts.py",

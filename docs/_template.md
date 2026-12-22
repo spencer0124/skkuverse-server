@@ -45,12 +45,6 @@ skeletons for types it does not write.
     ## Rationale / trade-offs
     ## Related
 
-- adr (decisions/NNNN-kebab-title.md)
-    ## Status
-    ## Context
-    ## Decision
-    ## Consequences
-
 - postmortem (internal/YYYY-MM-topic.md)
     metadata table (Date / Status / Detection / Trigger / Root cause)
     ## TL;DR

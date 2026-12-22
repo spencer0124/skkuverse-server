@@ -1,36 +1,4 @@
 #!/usr/bin/env python3
-"""Enforce the workspace conventions that a vendored file cannot.
-
-Some conventions are files, and those are handled as contracts: the umbrella
-owns `conventions/markdownlint.jsonc` and `conventions/docs-template.md`, each
-repo vendors a copy, and the hash lock plus `sync_contracts.py check` already
-make drift a build failure. Nothing new is needed for them.
-
-The rest are *properties of a repo's own files*, and no copy can express them:
-
-    language      no Korean outside declared product-copy paths
-    frontmatter   every document under docs/ carries the required keys
-    structure     docs/ subdirectories are Diataxis folders, not ad-hoc ones
-
-This checks those. It reads only the repo it is pointed at, so it is offline
-and therefore safe to block a merge on, under the governing rule in CLAUDE.md.
-
-Prose style is a separate concern with its own tooling, in `.vale.ini` and
-`prose.py`. Neither runs in a sibling's CI, because a sibling should
-not go red over a style opinion formed in the umbrella.
-
-    python3 lint_conventions.py --root .              everything
-    python3 lint_conventions.py --root . --only language
-
-Consumers run it from the umbrella clone their CI already makes for
-`sync_contracts.py`, so adopting it costs about two lines of YAML and no new
-dependency. Stdlib only, like everything in `exported/`.
-
-Repo-specific exemptions live in `.conventions.json` at the repo root, not
-here — a central file listing every sibling's exceptions would be a second
-place to forget to update.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -50,15 +18,11 @@ ENUMS = {
 }
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-# Diataxis, plus the three this workspace adds. `decisions/` is ADRs;
-# `internal/` and `archive/` are explicitly outside the reader-need taxonomy
-# because they are filed by lifecycle rather than by need.
 DOC_FOLDERS = {
     "tutorials", "how-to", "reference", "explanation",
     "decisions", "flows", "architecture", "internal", "archive", "plans",
 }
 
-# Skipped everywhere. Not exemptions — these are not this workspace's text.
 ALWAYS_SKIP = (
     ".git/", "node_modules/", "__pycache__/", ".venv/", "venv/",
     "dist/", "build/", ".next/", ".expo/", "coverage/",
@@ -67,37 +31,21 @@ ALWAYS_SKIP = (
 
 CONFIG_NAME = ".conventions.json"
 
-# A single line may opt out by carrying this marker, e.g. a policy document
-# quoting Korean to explain why Korean is disallowed. Line-level and visible
-# at the point of use, which beats a whole-file exemption in a distant config
-# file — the reader of the line sees the reason without going looking.
-# In Markdown, `<!-- conventions:allow-korean: quoting an example -->` renders
-# as nothing.
 ALLOW_MARKER = "conventions:allow-korean"
 
 
-class LintError(Exception):
-    """The check cannot run. Distinct from a finding: a finding means the repo
-    is wrong, this means the checker is."""
+class CheckerCannotRun(Exception):
+    pass
 
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
 def load_config(root: Path) -> dict:
-    """Per-repo exemptions, declared by the repo itself.
-
-    Kept next to the code it exempts rather than in a central list, so the
-    person adding a Korean i18n bundle is the person who declares it, in the
-    same commit.
-    """
     path = root / CONFIG_NAME
     if not path.is_file():
         return {}
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise LintError(f"{CONFIG_NAME} is not valid JSON: {exc}") from exc
+        raise CheckerCannotRun(f"{CONFIG_NAME} is not valid JSON: {exc}") from exc
 
 
 def walk(root: Path, suffixes: tuple[str, ...] | None = None):
@@ -112,21 +60,7 @@ def walk(root: Path, suffixes: tuple[str, ...] | None = None):
         yield rel, path
 
 
-# ---------------------------------------------------------------------------
-# language — no Korean outside declared product copy
-# ---------------------------------------------------------------------------
 def check_language(root: Path, config: dict) -> list[str]:
-    """Korean is allowed only where it IS the product.
-
-    User-facing strings shipped to people — i18n bundles, store metadata,
-    notice content, LLM prompts that must produce Korean output — are data,
-    not documentation. Everything else is English: comments, docs, commit
-    messages, CLI output. See the umbrella's CLAUDE.md.
-
-    Each repo declares its own product-copy paths in .conventions.json:
-
-        {"productCopy": ["src/i18n/**", "sources.json"]}
-    """
     allowed = config.get("productCopy", [])
     scanned = config.get("language", {}).get("include", ["docs", "README.md", "CLAUDE.md"])
     findings = []
@@ -134,7 +68,7 @@ def check_language(root: Path, config: dict) -> list[str]:
     for rel, path in walk(root, (".md",)):
         if not any(rel == s or rel.startswith(s.rstrip("/") + "/") for s in scanned):
             continue
-        if any(_matches(rel, pattern) for pattern in allowed):
+        if any(_path_matches_glob(rel, pattern) for pattern in allowed):
             continue
         try:
             text = path.read_text(encoding="utf-8")
@@ -151,16 +85,11 @@ def check_language(root: Path, config: dict) -> list[str]:
     return findings
 
 
-def _matches(rel: str, pattern: str) -> bool:
-    """Glob match that treats `**` as spanning separators, which fnmatch does
-    not do reliably across platforms."""
+def _path_matches_glob(rel: str, pattern: str) -> bool:
     regex = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
     return re.fullmatch(regex, rel) is not None
 
 
-# ---------------------------------------------------------------------------
-# frontmatter
-# ---------------------------------------------------------------------------
 def check_frontmatter(root: Path, config: dict) -> list[str]:
     docs = root / "docs"
     if not docs.is_dir():
@@ -190,15 +119,7 @@ def check_frontmatter(root: Path, config: dict) -> list[str]:
     return findings
 
 
-# ---------------------------------------------------------------------------
-# structure
-# ---------------------------------------------------------------------------
 def check_structure(root: Path, config: dict) -> list[str]:
-    """docs/ subdirectories must be Diataxis folders.
-
-    Filing by the reader's need rather than by topic is the whole point of the
-    taxonomy; an ad-hoc folder quietly reintroduces topic-filing.
-    """
     docs = root / "docs"
     if not docs.is_dir():
         return []
@@ -210,9 +131,6 @@ def check_structure(root: Path, config: dict) -> list[str]:
     ]
 
 
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 CHECKS = {
     "language": check_language,
     "frontmatter": check_frontmatter,
@@ -234,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.root).resolve()
     if not root.is_dir():
-        raise LintError(f"{root} is not a directory")
+        raise CheckerCannotRun(f"{root} is not a directory")
     config = load_config(root)
     selected = args.only or sorted(CHECKS)
 
@@ -267,6 +185,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except LintError as error:
+    except CheckerCannotRun as error:
         print(f"\nERROR: {error}", file=sys.stderr)
         sys.exit(2)
