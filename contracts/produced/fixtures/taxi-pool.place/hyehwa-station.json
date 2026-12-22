@@ -1,0 +1,4 @@
+{
+  "_about": "Hand-written 2026-12-22, since this shape is not deployed yet: the third element of places in GET /taxi-pool/places over the seeded taxi-pool-places dataset",
+  "data": { "id": "hyehwa-station", "label": "혜화역" }
+}

@@ -1,0 +1,11 @@
+{
+  "_about": "Hand-written 2026-12-22, since this shape is not deployed yet: GET /taxi-pool/places once the taxi-pool-places dataset holds its four seeded places, as taxi-pool.routes.test.ts serves __tests__/helpers/taxi-pool/places-fixture.ts; the whole body",
+  "data": {
+    "places": [
+      { "id": "hssc", "label": "인사캠" },
+      { "id": "nsc", "label": "자과캠" },
+      { "id": "hyehwa-station", "label": "혜화역" },
+      { "id": "skku-station", "label": "성균관대역" }
+    ]
+  }
+}

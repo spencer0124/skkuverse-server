@@ -80,6 +80,7 @@ import { MiniappsNotificationsModule } from "./miniapps/notifications/miniapps-n
 import { MiniappsManifestModule } from "./miniapps/manifest/miniapps-manifest.module";
 import { MiniappsCatalogModule } from "./miniapps/catalog/miniapps-catalog.module";
 import { GamesModule } from "./games/games.module";
+import { TaxiPoolModule } from "./taxi-pool/taxi-pool.module";
 import { SubwayModule } from "./subway/subway.module";
 import { SubwayStationsModule } from "./subway/stations/subway-stations.module";
 import { SubwayTopologyModule } from "./subway/topology/subway-topology.module";
@@ -189,6 +190,7 @@ import { JourneyRoutesModule } from "./journey/routes/journey-routes.module";
     MiniappsManifestModule,
     MiniappsCatalogModule,
     GamesModule,
+    TaxiPoolModule,
     SubwayModule,
     SubwayStationsModule,
     SubwayTopologyModule,
