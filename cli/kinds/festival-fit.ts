@@ -13,8 +13,7 @@ type Window = Hours[number];
 
 const EPOCH = new Date(0);
 const NEVER_MS = 8.64e15;
-/** The app keys pins this finely: two places closer than this are one pin. */
-const PIN_DECIMALS = 6;
+const APP_PIN_KEY_DECIMALS = 6;
 
 const list = (names: readonly string[]): string => (names.length === 0 ? "none" : names.join(", "));
 
@@ -29,7 +28,6 @@ class Places {
     return document._id.slice(this.#prefix.length);
   }
 
-  /** By the place's id: the file may list the places in any order. */
   problem(document: MapPlaceDoc, field: ReadonlyArray<string | number>, message: string): Problem {
     return { path: [`places[${this.idOf(document)}]`, ...field], message };
   }
@@ -66,7 +64,6 @@ function unreadFilterProblems(places: Places): Problem[] {
   });
 }
 
-/** In a list with a filter, a place without a tag shows under no option; in one sorted by day, a place without that day's order has no place. */
 function listProblems(places: Places): Problem[] {
   const { festival } = places;
   const documents = places.documents.filter(({ category }) => Object.hasOwn(festival.itemDefaults.byCategory, category));
@@ -106,12 +103,11 @@ const isOpenTogether = (one: Hours, other: Hours): boolean =>
 const coversAll = (head: Hours, member: Hours): boolean =>
   head.length === 0 || (member.length > 0 && member.every((inner) => head.some((outer) => outer.startAt <= inner.startAt && endOf(inner) <= endOf(outer))));
 
-/** One point shows one pin. Places may share it when they are never open together, or under a head that always wins it. */
 function pinProblems(places: Places): Problem[] {
   const byPoint = new Map<string, MapPlaceDoc[]>();
   for (const document of places.documents) {
     if (document.location.type !== "Point") continue;
-    const point = document.location.coordinates.map((degree) => degree.toFixed(PIN_DECIMALS)).join(",");
+    const point = document.location.coordinates.map((degree) => degree.toFixed(APP_PIN_KEY_DECIMALS)).join(",");
     byPoint.set(point, [...(byPoint.get(point) ?? []), document]);
   }
   const isHeadOf = (group: MapPlaceDoc[]) => (head: MapPlaceDoc): boolean =>
@@ -130,7 +126,6 @@ function pinProblems(places: Places): Problem[] {
 const isFirst = (problem: Problem, i: number, all: Problem[]): boolean =>
   all.findIndex(({ path, message }) => message === problem.message && path.join() === problem.path.join()) === i;
 
-/** What of a sheet the app would hide, drop or put in the wrong place, given the festival's layers. */
 export function fitProblems(sheet: Sheet, festival: LayerSet, miniApps: ReadonlyMap<string, unknown>): Problem[] {
   const places = new Places(toPlaceDocuments(sheet, festival.layerSetId, EPOCH), festival);
   return [...categoryProblems(places), ...dayProblems(places), ...unreadFilterProblems(places), ...listProblems(places), ...tapProblems(places, miniApps), ...pinProblems(places)].filter(isFirst);
