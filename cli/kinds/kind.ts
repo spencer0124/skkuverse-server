@@ -10,7 +10,7 @@ export type JsonObject = { [key: string]: Json };
 export type Target = "production" | "development";
 
 /** Name of the setting that holds a database's production name; development adds `_dev`. */
-export type DatabaseSetting = "MONGO_BUILDING_DB_NAME" | "MONGO_CONTENT_DB_NAME" | "MONGO_DB_NAME_BUS_CAMPUS" | "MONGO_EVENTMAP_DB_NAME";
+export type DatabaseSetting = "MONGO_BUILDING_DB_NAME" | "MONGO_CONTENT_DB_NAME" | "MONGO_DB_NAME_BUS_CAMPUS" | "MONGO_EVENTMAP_DB_NAME" | "MONGO_NOTICES_DB_NAME";
 
 /** What a kind may read while it fills a file or judges a change. */
 export interface World {
@@ -85,6 +85,12 @@ interface KindBase<V> {
   toStored?(file: V, name: string, world: World): V | null | Promise<V | null>;
   /** Refusals the server's own checks do not make. */
   problems?(change: Change<V>, world: World): Problem[] | Promise<Problem[]>;
+  /** Why the thing can no longer be edited, or never could: `edit` and `apply` refuse with it, `check` passes over the thing. */
+  closed?(name: string, now: Date): string | null;
+  /** What `edit` says beside the file about the thing as it is now. */
+  remarks?(stored: V | null, name: string, world: World): Problem[] | Promise<Problem[]>;
+  /** What is stored, or about to be, and still wrong on the screen; the preview and `check` print it and refuse nothing. */
+  warnings?(stored: V, name: string, world: World): Problem[] | Promise<Problem[]>;
   /** Why the thing can never be removed. */
   alwaysThere?: string;
   /** The script that writes the file `edit` opened. */

@@ -13,6 +13,7 @@ import journeyRoutes from "./journey-routes";
 import type { Kind } from "./kind";
 import miniApp from "./mini-app";
 import restDay from "./rest-day";
+import shuttleException from "./shuttle-exception";
 import shuttleNotice from "./shuttle-notice";
 import shuttleRoute from "./shuttle-route";
 import stationPin from "./station-pin";
@@ -30,6 +31,7 @@ export const KINDS: readonly Kind[] = [
   homeSections,
   campusBanners,
   transitTab,
+  shuttleException,
   shuttleNotice,
   shuttleRoute,
   restDay,
