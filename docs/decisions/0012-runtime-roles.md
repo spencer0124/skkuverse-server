@@ -11,6 +11,8 @@
 | D4 | 필수 config는 role을 따름 |
 | D5 | runtime switch는 writer만 끔 |
 | D6 | 신선도는 TTL로, process 간 신호 없음 |
+| D7 | poller 장애는 tick이 아닌 상태 변화로 보고 |
+| D8 | development는 밖으로 나가는 호출을 기본으로 끔 |
 
 ## 결정
 
@@ -97,3 +99,28 @@
 - 감수: 짧은 TTL만큼 DB read 증가
 - 기각: reader가 poll하는 공유 version 문서
   - script 포함 모든 writer가 version을 올려야 함
+
+### D7. poller 장애는 tick이 아닌 상태 변화로 보고
+
+- 결정: poller는 resolve나 reject만 하고 registry가 연속 실패로 장애를 선언
+  - 장애 구간마다 Sentry Issue 1건, 나머지 tick은 로그만
+  - 다음 tick이 회복하는 단발 timeout은 장애 아님
+- 결정: `error` 로그 줄은 Sentry Issue가 되지 않음
+  - 예상 밖 오류, poller 장애, 실패한 boot, 죽는 process만 Issue
+  - 예외: 제공 값이 틀려지는 ADR 0010 D2의 `bus_overrides`, 거부된 셔틀 학기 버전
+- 결정: heartbeat는 주기 1분 미만 poller의 장애에만 보류
+- 근거: 실패한 tick마다 Issue면 upstream 장애 하나가 tick 수만큼 event
+- 기각: 느린 poller의 장애에도 heartbeat 보류
+  - 긴 주기 내내 빠른 poller의 장애를 가림
+
+### D8. development는 밖으로 나가는 호출을 기본으로 끔
+
+- 결정: push와 유료·할당량 upstream 호출의 switch 기본값은 development에서 off
+  - `PUSH_DELIVERY=live`는 development에서 boot 거부
+  - 버스 poller는 계속 실행, 버스 route가 그 poller가 쓴 값을 제공
+- 결정: production에서 switch는 밖으로 나가는 호출을 줄이는 방향으로만 변경
+  - `CACHE=off`는 production에서 boot 거부
+- 근거: 로컬 서버도 실제 기기에 push를 보내고 공유 할당량을 쓸 수 있음
+- 근거: development의 `CACHE=off`는 `_dev` 변경을 다음 요청에 보여 줌
+- 감수: `PUSH_DELIVERY=suppressed`는 push를 미루지 않고 버림
+  - notice는 보낸 것으로 기록되어 나중에도 보내지 않음

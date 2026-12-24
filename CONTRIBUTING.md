@@ -22,7 +22,7 @@ A maintainer may ask Claude about an issue or a pull request with `@claude` in a
 
 ## Before you open an invited pull request
 
-Run the same checks as CI ([docs/cicd-and-branch-protection.md](docs/cicd-and-branch-protection.md)):
+Run the same checks as CI:
 
 ```bash
 npm ci

@@ -33,7 +33,7 @@ const sharedGlobals = {
 };
 
 const LOG_CALL =
-  ":matches(CallExpression[callee.object.name='logger'], CallExpression[callee.object.property.name='log'])" +
+  ":matches(CallExpression[callee.object.name='logger'], CallExpression[callee.object.property.name=/^(?:log|logger)$/])" +
   "[callee.property.name=/^(trace|debug|info|warn|error|fatal)$/]";
 
 const LOG_SYNTAX = [
@@ -56,6 +56,54 @@ const LOG_SYNTAX = [
       "Pass the Error itself as `err` (`{ err }`), not its message — the serializer keeps the type and stack and strips request config.",
   },
 ];
+
+const EVENT_NAME = "/^[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*){1,2}$/";
+const LOG_EVENT_SYNTAX = {
+  selector: `${LOG_CALL} > ObjectExpression.arguments:first-child > Property[key.name='event'] > Literal.value[value!=${EVENT_NAME}]`,
+  message: "Name an event `domain.subject.verb`: two or three lower-case snake_case words joined by dots.",
+};
+
+const isText = (node) => {
+  switch (node?.type) {
+    case "Literal":
+      return typeof node.value === "string";
+    case "TemplateLiteral":
+      return true;
+    case "BinaryExpression":
+      return node.operator === "+";
+    case "ConditionalExpression":
+      return isText(node.consequent) || isText(node.alternate);
+    case "LogicalExpression":
+      return isText(node.left) || isText(node.right);
+    case "ChainExpression":
+      return isText(node.expression);
+    case "MemberExpression":
+      return node.property.name === "message";
+    case "CallExpression":
+      return node.callee.name === "String" || node.callee.property?.name === "toString";
+    default:
+      return false;
+  }
+};
+
+const isTextDefinition = ({ type, name, node }) => {
+  if (name.typeAnnotation?.typeAnnotation.type === "TSStringKeyword") return true;
+  if (type !== "Variable") return false;
+  if (node.id.type === "ObjectPattern") return node.id.properties.some((p) => p.value === name && p.key.name === "message");
+  return isText(node.init);
+};
+
+const LOG_ERROR_RULE = {
+  meta: { type: "problem", schema: [], messages: { text: "Log the Error itself as `err`: `{{name}}` holds its text, which has no type, stack or cause." } },
+  create: (context) => ({
+    [`${LOG_CALL} > ObjectExpression.arguments:first-child > Property[key.name='err'] > Identifier.value`](node) {
+      let scope = context.sourceCode.getScope(node);
+      while (scope && !scope.set.has(node.name)) scope = scope.upper;
+      const defs = scope?.set.get(node.name).defs ?? [];
+      if (defs.some(isTextDefinition)) context.report({ node, messageId: "text", data: { name: node.name } });
+    },
+  }),
+};
 
 const PURE_IMPORT_PATTERNS = [
   {
@@ -179,6 +227,8 @@ const SRC_SYNTAX_PLUGIN = {
     "perimeter-implementation-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-calls": CORE_RESTRICTED_SYNTAX,
     "generic-names": CORE_RULES.get("id-denylist"),
+    "log-events": CORE_RESTRICTED_SYNTAX,
+    "log-errors": LOG_ERROR_RULE,
   },
 };
 
@@ -590,6 +640,13 @@ module.exports = [
       "no-console": "error",
       "no-restricted-syntax": ["error", ...LOG_SYNTAX],
     },
+  },
+  {
+    name: "logging/lines",
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.spec.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: { "src-syntax/log-events": ["error", LOG_EVENT_SYNTAX], "src-syntax/log-errors": "error" },
   },
   {
     name: "readability/src",
