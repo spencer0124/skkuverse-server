@@ -10,7 +10,7 @@ import { createLogThrottle } from "../../shared/log-throttle.util";
 import { REFUSED_VERSION_ISSUE_INTERVAL_MS } from "./bus-shuttle-facts.constants";
 import type { StoredTermVersion, TermVersionDoc } from "./bus-shuttle-facts.document";
 import { BusShuttleFactsReadError, BusShuttleFactsTermVersionRefusedError } from "./bus-shuttle-facts.error";
-import { storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-facts.schema";
+import { parseTermVersion } from "./bus-shuttle-facts.schema";
 
 @Injectable()
 export class BusShuttleFactsRepository {
@@ -27,11 +27,8 @@ export class BusShuttleFactsRepository {
   }
 
   private toStoredVersion(subject: string, doc: TermVersionDoc): StoredTermVersion {
-    const parsed = storedTermVersion.safeParse(doc);
-    if (parsed.success) return { term: parsed.data.term, version: parsed.data.version, facts: parsed.data.facts };
-    const identity = storedTermVersionIdentity.safeParse(doc);
-    const stored: StoredTermVersion = identity.success ? { term: identity.data.term, version: identity.data.version, facts: null } : { term: null, version: null, facts: null };
-    this.raiseRefused(subject, stored, parsed.error);
+    const { stored, error } = parseTermVersion(doc);
+    if (error !== null) this.raiseRefused(subject, stored, error);
     return stored;
   }
 

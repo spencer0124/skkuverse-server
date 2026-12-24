@@ -1,6 +1,6 @@
 import { shuttleTermVersion } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { COMMUTE_PILOT_TERM } from "../../../__tests__/helpers/bus/shuttle-facts";
-import { storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-facts.schema";
+import { parseTermVersion, storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-facts.schema";
 
 const read = ({ subject, term, version, facts }: Record<string, any>) => ({ subject, term, version, facts });
 const campus = (version = 1) => shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }, version);
@@ -95,5 +95,28 @@ describe("storedTermVersionIdentity", () => {
     const identity = storedTermVersionIdentity.safeParse(read(doc));
 
     expect(identity.success && identity.data).toEqual({ term: { year: 2026, kind: "semester2" }, version: 3 });
+  });
+});
+
+describe("parseTermVersion", () => {
+  const refused = () => {
+    const doc = campus(3);
+    doc.facts.services[0].timetable[0].runs[0].time = "25:00";
+    return doc;
+  };
+
+  it("answers a readable version whole, with no error", () => {
+    const { term, version, facts } = campus(2);
+
+    expect(parseTermVersion(campus(2))).toEqual({ stored: { term, version, facts }, error: null });
+  });
+
+  it.each([
+    ["keeps the term and number of a version whose facts it refuses", refused(), { term: { year: 2026, kind: "semester2" }, version: 3, facts: null }, ["facts.services.0.timetable.0.runs.0.time"]],
+    ["answers no term for a version that cannot say it", { ...campus(), term: "2026-2" }, { term: null, version: null, facts: null }, ["term"]],
+  ])("%s, and says why", (_name, doc, stored, paths) => {
+    const parsed = parseTermVersion(doc);
+
+    expect([parsed.stored, parsed.error?.issues.map(({ path }) => path.join("."))]).toEqual([stored, paths]);
   });
 });
