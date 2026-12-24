@@ -3,7 +3,6 @@ import { DATABASES, type Ran } from "../helpers/cli/checkout";
 import { DataCli, LOGIN, confirming, next, type Doc } from "../helpers/cli/data-cli";
 
 const PARALLEL_RUNS = 20;
-const SLOW_TEST_MS = 120_000;
 
 const cli = DataCli.forThisFile();
 const { run, content, datasetOf, stopOf, logged, edit, rename, store } = cli;
@@ -45,23 +44,19 @@ describe("bin/skkuverse-server: several agents at once", () => {
     expect((await logged()).map((change) => change._id)).toEqual([1]);
   });
 
-  it(
-    `stores ${PARALLEL_RUNS} confirmed edits of one document started at the same moment, each under its own number`,
-    async () => {
-      const ids = ((await datasetOf("bus-stops")).data.stops as Doc[]).slice(0, PARALLEL_RUNS).map((stop) => stop.id as string);
-      const edits = await Promise.all(ids.map((id) => rename(id, `Renamed ${id}`)));
-      const previews = await Promise.all(edits.map((edited) => run("apply", edited)));
+  it(`stores ${PARALLEL_RUNS} confirmed edits of one document started at the same moment, each under its own number`, async () => {
+    const ids = ((await datasetOf("bus-stops")).data.stops as Doc[]).slice(0, PARALLEL_RUNS).map((stop) => stop.id as string);
+    const edits = await Promise.all(ids.map((id) => rename(id, `Renamed ${id}`)));
+    const previews = await Promise.all(edits.map((edited) => run("apply", edited)));
 
-      const results = await Promise.all(previews.map((preview) => run(...confirming(preview))));
+    const results = await Promise.all(previews.map((preview) => run(...confirming(preview))));
 
-      expect(results.filter((each) => each.code !== 0)).toEqual([]);
-      const after = await datasetOf("bus-stops");
-      expect(ids.filter((id) => after.data.stops.find((stop: Doc) => stop.id === id).name.en !== `Renamed ${id}`)).toEqual([]);
-      expect(after.revision).toBe(1 + PARALLEL_RUNS);
-      expect((await logged()).map((change) => [change._id, change.state])).toEqual(ids.map((_, i) => [i + 1, "stored"]));
-    },
-    SLOW_TEST_MS,
-  );
+    expect(results.filter((each) => each.code !== 0)).toEqual([]);
+    const after = await datasetOf("bus-stops");
+    expect(ids.filter((id) => after.data.stops.find((stop: Doc) => stop.id === id).name.en !== `Renamed ${id}`)).toEqual([]);
+    expect(after.revision).toBe(1 + PARALLEL_RUNS);
+    expect((await logged()).map((change) => [change._id, change.state])).toEqual(ids.map((_, i) => [i + 1, "stored"]));
+  });
 });
 
 describe("bin/skkuverse-server: history and undo", () => {

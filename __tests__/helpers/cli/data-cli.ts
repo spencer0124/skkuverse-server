@@ -10,6 +10,9 @@ export { confirming, next };
 
 export type Doc = Record<string, any>;
 
+/** A test starts up to a dozen processes, and a shared runner takes several times as long for each as a laptop. */
+const TEST_TIMEOUT_MS = 120_000;
+
 export const MEDIA = "https://media.skkuverse.com";
 /** Made up for each run, so no secret scanner has to take our word for it. */
 export const LOGIN = { user: "dataclitester", password: randomUUID() };
@@ -31,6 +34,7 @@ export class DataCli {
   /** Call once at the top of a test file. */
   static forThisFile(): DataCli {
     const cli = new DataCli();
+    jest.setTimeout(TEST_TIMEOUT_MS);
     beforeAll(() => cli.start(), MONGOD_START_TIMEOUT_MS * 2);
     beforeEach(() => cli.restore());
     afterAll(() => cli.stop(), MONGOD_STOP_TIMEOUT_MS);
