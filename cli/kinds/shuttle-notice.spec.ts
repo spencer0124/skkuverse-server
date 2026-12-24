@@ -16,7 +16,7 @@ const warnings = async (after: ServiceContent, before?: ServiceContent | null): 
 
 describe("shuttle-notice", () => {
   it("names the stored exceptions a new suspension would hide, from today in Seoul on, of this service only", async () => {
-    expect(await warnings(suspended("2026-12-21", "2027-02-28"), RUNNING)).toEqual(["suspend: hides what is stored for shuttle-exception/2026-12-30, shuttle-exception/2027-01-05: riders would see neither its runs nor its notice"]);
+    expect(await warnings(suspended("2026-12-21", "2027-02-28"), RUNNING)).toEqual(["suspend: hides what is stored for shuttle-exception/2026-12-30, shuttle-exception/2027-01-05: riders would see neither its runs nor its notice. Leave them stored if the break is meant to cover those days, or make it shorter"]);
   });
 
   it("names only what a longer suspension adds, and nothing when it stays, ends or is only looked at", async () => {

@@ -29,7 +29,7 @@ describe("app-version", () => {
   it("says what to look up by hand when the version rises, and only then", async () => {
     const told = async (name: string, after: JsonObject, before?: JsonObject | null) => said(await kind.warnings(after, name, kindWorld(), before));
 
-    expect(await told("ios", gate("3.7.0"), STORED)).toEqual([expect.stringContaining("phased release has finished"), expect.stringContaining("count them first")]);
+    expect(await told("ios", gate("3.7.0"), STORED)).toEqual([expect.stringContaining("phased release has finished"), expect.stringContaining("have them counted first")]);
     expect(await told("android", gate("3.7.0", "24"), STORED)).toEqual([expect.stringMatching(/100% and that its minimum SDK is 24/), expect.stringContaining("every app below 3.7.0")]);
     expect([await told("ios", gate("3.6.0"), STORED), await told("ios", STORED)]).toEqual([[], []]);
   });

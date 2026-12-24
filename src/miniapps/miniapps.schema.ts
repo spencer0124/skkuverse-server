@@ -20,10 +20,10 @@ const indexEntryRaw = z.strictObject({
   id: z.string().regex(REGISTRY_ID_RE).describe("Never changes: tiles, banners and saved links name it"),
   name: z.string().describe("Its name on the tile and in the title bar"),
   shortName: z.string().optional().describe("A shorter name for the tile"),
-  order: z.number().describe("Its place in the list, lowest first"),
+  order: z.number().describe("Its place among all mini apps, lowest first"),
   homeLogo: miniAppLogoRaw.optional().describe("The tile's icon; the shell's when left out"),
   shellLogo: miniAppLogoRaw.optional().describe("The icon in the title bar; the tile's when left out"),
-  hidden: z.boolean().optional().describe("true takes it off the home list; links to it still open"),
+  hidden: z.boolean().optional().describe("true, as nearly all are: only app versions older than the home tiles list the others by themselves. The home screen shows what `home-sections` places, hidden or not"),
 });
 
 const withBothLogos = indexEntryRaw.transform((entry, ctx) => {
@@ -46,7 +46,7 @@ const detailRaw = miniAppDetail
     version: miniAppDetail.shape.version.describe("The format of this record, 1; not the mini app's own version"),
     id: miniAppDetail.shape.id.describe("The same id as the entry's"),
     startUrl: z.string().regex(HTTP_URL_RE).refine(isServableStartUrl).describe("The page it opens; an address of ours, <id>.mini.skkuverse.com, has to be in the server's code and deployed first"),
-    verified: miniAppDetail.shape.verified.describe("Whether we have checked who runs it"),
+    verified: miniAppDetail.shape.verified.describe("Whether we have checked who runs it; false for someone else's site until somebody has"),
     description: miniAppDetail.shape.description.describe("A sentence or two about it"),
     relatedLinks: z.array(z.strictObject({ label: z.string().optional().describe("Its text; the address when left out"), url: z.string().regex(HTTP_URL_RE).describe("The address") })).describe("Its other pages, such as an Instagram account"),
     noticeBanner: z.strictObject({ title: z.string().describe("Its first line"), subtitle: z.string().describe("The smaller line below") }).optional().describe("A notice over its page when it opens"),

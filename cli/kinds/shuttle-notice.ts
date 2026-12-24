@@ -14,14 +14,14 @@ async function newlyHidden({ suspend }: ServiceContent, serviceId: string, world
   const exceptions = await world.documents<BusOverrideDoc>(OVERRIDES, { serviceId });
   const dates = exceptions.map(({ date }) => date).filter((date) => date >= today && isWithin(date, suspend) && !isWithin(date, before?.suspend ?? null));
   if (dates.length === 0) return [];
-  return [{ path: ["suspend"], message: `hides what is stored for ${dates.sort().map((date) => `shuttle-exception/${date}`).join(", ")}: riders would see neither its runs nor its notice` }];
+  return [{ path: ["suspend"], message: `hides what is stored for ${dates.sort().map((date) => `shuttle-exception/${date}`).join(", ")}: riders would see neither its runs nor its notice. Leave them stored if the break is meant to cover those days, or make it shorter` }];
 }
 
 export default datasetKind<ServiceContent>({
   kind: "shuttle-notice",
-  shows: "The standing notices of a shuttle service on its timetable page, and the dates it does not run",
+  shows: "The standing notices of a shuttle service on its timetable page, and a break of several days in a row without it; a single day is a shuttle-exception",
   dataset: "bus-service-notices",
   slice: keysOf(["services"]),
-  label: ({ notices, suspend }) => `${suspend === null ? "" : "suspended, "}${notices[0]?.text ?? "no notice"}`,
+  label: ({ notices, suspend }) => `${suspend === null ? "" : `suspended ${suspend.from} to ${suspend.until}, `}${notices[0]?.text ?? "no notice"}`,
   warnings: (stored, name, world, before) => (before === undefined ? [] : newlyHidden(stored, name, world, before)),
 });

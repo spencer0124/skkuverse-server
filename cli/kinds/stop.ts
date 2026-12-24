@@ -39,7 +39,7 @@ const stop = z.strictObject({
             id: z.string().describe("A name of your own that walks below use, such as exit4; not \"stop\""),
             kind: z.literal("subwayExit"),
             number: z.int().describe("The exit's number, drawn in the marker"),
-            name: localized.describe("Its name, such as 혜화역 4번 출구"),
+            name: localized.describe("Its name, such as 4번 출구"),
             coords: coordinates.describe("Where the exit is"),
           }))
         .optional()
@@ -48,7 +48,7 @@ const stop = z.strictObject({
         .array(z.strictObject({
             from: z.string().describe("The id of a place above where riders board here; \"stop\" where they get off"),
             to: z.string().describe("\"stop\" where riders board here; the id of a place above where they get off"),
-            path: z.array(coordinates).describe("The way on foot, 500 m at most; its first and last points are exactly the coords of from and to"),
+            path: z.array(coordinates).describe("The way on foot, 500 m at most; its first and last points are exactly the coords of from and to. Take the points between from a map's walking route: two points alone draw a straight line, through buildings too"),
           }))
         .optional()
         .describe('Walking lines on that map; "stop" is the stop itself, any other end a place\'s id'),

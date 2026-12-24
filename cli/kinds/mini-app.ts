@@ -36,6 +36,8 @@ const listedWithDetail: Slice = {
 
 type MiniApp = { entry: JsonObject; detail: JsonObject };
 
+const DETAIL_VERSION = 1;
+
 const LOGOS = ["homeLogo", "shellLogo"] as const;
 
 const siteLogo = (miniApp: MiniApp | null, field: (typeof LOGOS)[number]): string | null => {
@@ -62,11 +64,23 @@ async function stillOnFestival(name: string, world: World): Promise<Problem[]> {
   return found.flat();
 }
 
+const ORDER_STEP = 10;
+
+async function starter(id: string, world: World): Promise<MiniApp> {
+  const others = await Promise.all((await world.names("mini-app")).map(async (name) => (await world.value(`mini-app/${name}`)) as MiniApp | null));
+  const last = Math.max(0, ...others.map((other) => Number(other?.entry.order ?? 0)));
+  return {
+    entry: { id, name: "", order: last + ORDER_STEP, homeLogo: { kind: "emoji", emoji: "" }, hidden: true },
+    detail: { version: DETAIL_VERSION, id, startUrl: "", verified: false, relatedLinks: [] },
+  };
+}
+
 export default datasetKind<MiniApp>({
   kind: "mini-app",
-  shows: "A mini app: its tile (name, icon, place in the list) and the page it opens",
+  shows: "A mini app: its tile (name, icon, place in the list) and the page it opens; `home-sections` places the tile on the home screen, and both fit in one `edit`",
   dataset: "miniapps",
   slice: listedWithDetail,
   label: ({ entry }) => `${String(entry.name)}${entry.hidden === true ? ", hidden" : ""}`,
+  starter,
   problems: (change, world) => (change.after === null ? stillOnFestival(change.name, world) : missingLogos(change, world)),
 });

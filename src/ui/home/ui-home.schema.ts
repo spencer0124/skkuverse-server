@@ -3,7 +3,7 @@ import { linkActionType } from "../../shared/link-action.wire";
 import { findRepeatedId } from "../ui.rules";
 import { bannerImageFile, carouselFields, localizedText, mediaUrl, slug } from "../ui.schema";
 import type { StoredHomeLayout } from "./ui-home.document";
-import { DEFAULT_MINIAPP_FEED_LIMIT, HOME_LAYOUT_VERSION, MAX_MINIAPP_FEED_LIMIT, MIN_MINIAPP_FEED_LIMIT } from "./ui-home.constants";
+import { BUNDLED_GAME_IDS, DEFAULT_MINIAPP_FEED_LIMIT, HOME_LAYOUT_VERSION, MAX_MINIAPP_FEED_LIMIT, MIN_MINIAPP_FEED_LIMIT } from "./ui-home.constants";
 
 const tileIconFile = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("emoji"), emoji: z.string().describe("For kind emoji: exactly one emoji") }),
@@ -12,7 +12,7 @@ const tileIconFile = z.discriminatedUnion("kind", [
 
 const linkFields = { title: localizedText.describe("Only for a link: its name under the icon"), icon: tileIconFile.describe("Only for a link: its picture"), actionType: linkActionType.describe("Only for a link, what a tap opens: miniapp, a mini app; external, the phone's browser; webview, a page inside the app; route, a screen of the app"), actionValue: z.string().describe("Only for a link: the mini app's id, the web address, or the screen's path; for route, a screen that every installed version has") };
 
-const registeredTileId = slug.describe("For a miniapp or a game, its id in `list mini-app` or `list game`, which gives the tile its name and icon; for a link, a new id of your own, never reused. Once on the whole screen");
+const registeredTileId = slug.describe(`For a miniapp or a game, its id in 'list mini-app' or 'list game', or a game the app carries itself (${BUNDLED_GAME_IDS.join(", ")}), which gives the tile its name and icon; for a link, a new id of your own, never reused. Once on the whole screen`);
 
 const tileFile = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("miniapp"), id: registeredTileId }),
