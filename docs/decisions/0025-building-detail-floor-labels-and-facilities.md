@@ -30,9 +30,10 @@
   - 항목: `{id, kind, label, name, floor, spaceCd}`, `id`는 `conspaceCd`
   - `floor`: 한국어 층 이름, `floors[].floor.ko`와 같은 키
   - 층 없는 행은 `floor: null`
-  - `floors`에 없는 층의 행도 제공, 목록 층 뒤에 배치
+  - `floors`에 없는 층의 행도 제공
   - `keywords` 미포함, 검색이 서버에서 사용 (D3)
-  - 정렬: `FACILITY_KINDS` 순 (`other` 마지막), `floors` 안 층 위치, 한국어 이름
+  - 정렬: `FACILITY_KINDS` 순 (`other` 마지막), 실제 층, 한국어 이름
+  - 층 순서: 깊은 지하부터 위로, 옥탑, 그 밖의 층 이름과 층 없는 행
   - `kind`와 라벨은 SKKU 분류에서 `toFacilityKind`로 매핑
   - 매핑 없는 분류는 `other`, 라벨은 SKKU 분류 이름
   - `PC실` 분류 행 제외

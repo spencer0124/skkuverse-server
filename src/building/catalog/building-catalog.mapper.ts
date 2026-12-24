@@ -7,12 +7,6 @@ import { hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.
 import type { BuildingConnection, FloorGroup } from "./building-catalog.types";
 import type { BuildingDetail } from "./building-catalog.wire";
 
-interface ListedFacility {
-  served: BuildingDetail["facilities"][number];
-  kindRank: number;
-  floorPosition: number;
-}
-
 function groupByFloor(spaces: readonly FloorSpaceDoc[]): FloorGroup[] {
   const floorGroupByFloorKo = new Map<string, Pick<FloorGroup, "floor" | "spaces">>();
   for (const space of spaces) {
@@ -86,31 +80,28 @@ function compareKo(left: string, right: string): number {
   return left < right ? -1 : 1;
 }
 
-function toBuildingFacilities(facilities: readonly FacilitySummary[], floors: readonly FloorGroup[]): BuildingDetail["facilities"] {
-  const floorPositionByFloorKo = new Map(floors.map((floorGroup, position) => [floorGroup.floor.ko, position]));
-  const listed = facilities.flatMap((facility): ListedFacility[] => {
+function toBuildingFacilities(facilities: readonly FacilitySummary[]): BuildingDetail["facilities"] {
+  const served = facilities.flatMap((facility): BuildingDetail["facilities"] => {
     const kind = toFacilityKind(facility);
     if (!kind) return [];
-    const floorPosition = facility.floor ? floorPositionByFloorKo.get(facility.floor.ko) : undefined;
     return [
       {
-        served: {
-          id: facility._id,
-          kind: kind.kind,
-          label: withEnFallback(kind.label),
-          name: withEnFallback(facility.name),
-          floor: facility.floor ? facility.floor.ko : null,
-          spaceCd: facility.spaceCd,
-          hasDistinctName: hasDistinctFacilityName(facility.name, kind.label),
-        },
-        kindRank: FACILITY_KINDS.indexOf(kind.kind),
-        floorPosition: floorPosition ?? floors.length,
+        id: facility._id,
+        kind: kind.kind,
+        label: withEnFallback(kind.label),
+        name: withEnFallback(facility.name),
+        floor: facility.floor ? facility.floor.ko : null,
+        spaceCd: facility.spaceCd,
+        hasDistinctName: hasDistinctFacilityName(facility.name, kind.label),
       },
     ];
   });
-  return listed
-    .sort((a, b) => a.kindRank - b.kindRank || a.floorPosition - b.floorPosition || compareKo(a.served.name.ko, b.served.name.ko))
-    .map(({ served }) => served);
+  return served.sort(
+    (facility, other) =>
+      FACILITY_KINDS.indexOf(facility.kind) - FACILITY_KINDS.indexOf(other.kind) ||
+      floorSortKey(facility.floor ?? "") - floorSortKey(other.floor ?? "") ||
+      compareKo(facility.name.ko, other.name.ko),
+  );
 }
 
 export { groupByFloor, toBuildingCafeterias, toBuildingFacilities, toConnectedSkkuIds, toBuildingConnections, withFloorEnFallback };
