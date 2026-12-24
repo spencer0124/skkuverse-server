@@ -23,7 +23,7 @@ export function filesUnder(dir: string): string[] {
 export function dirsUnder(dir: string): string[] {
   const dirs = new Set<string>();
   for (const file of filesUnder(dir)) {
-    for (let d = path.posix.dirname(file); d.startsWith(`${dir}/`); d = path.posix.dirname(d)) {
+    for (let d = path.posix.dirname(file); d !== dir && d !== "."; d = path.posix.dirname(d)) {
       dirs.add(d);
     }
   }

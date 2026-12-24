@@ -85,6 +85,7 @@
   - alias는 id를 폐기하지 않음, ADR 0022 D4
   - local stop은 pole을 TOPIS 정류장 id(`topisIds`)나 ARS 번호(`arsIds`)로 alias
     - TOPIS가 ARS 번호를 주지 않는 pole 존재 (7800 성균관대학교, `arsId` `0`)
+  - alias는 현장에서 같은 pole로 확인한 쌍만, 가까운 두 정류장도 확인 전에는 별도 정류장
   - station의 `stopId`: 정류장 id를 alias한 local stop, 다음 ARS 번호 alias, 다음 canonical id
   - push는 두 번 alias된 정류장 id와 ARS 번호 거부
   - 목록에 없는 노선(`isListed: false`)은 local stop이 alias한 pole만 이름

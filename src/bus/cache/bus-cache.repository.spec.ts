@@ -6,6 +6,7 @@ const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: 
 jest.mock("../../infra/logger", () => mockLogger);
 
 jest.mock("../../infra/db", () => ({
+  HOT_READ_MAX_TIME_MS: 3_000,
   getClient: jest.fn().mockReturnValue({
     db: jest.fn().mockReturnValue({
       collection: jest.fn().mockReturnValue({
@@ -106,7 +107,7 @@ describe("BusCacheRepository.findValue", () => {
     const result = await busCache.findValue("hssc");
 
     expect(result).toEqual(cached);
-    expect(mockFindOne).toHaveBeenCalledWith({ _id: "hssc" });
+    expect(mockFindOne).toHaveBeenCalledWith({ _id: "hssc" }, { maxTimeMS: 3_000 });
   });
 
   it("returns null when document does not exist (TTL expired or first boot)", async () => {
@@ -286,7 +287,7 @@ describe("BusCacheRepository.findEntry, whose write time tells no bus from a sto
     const entry = await busCache.findEntry("hssc");
 
     expect(entry).toEqual({ value: [hsscBusDoc()], updatedAt: writtenAt });
-    expect(mockFindOne).toHaveBeenCalledWith({ _id: "hssc" });
+    expect(mockFindOne).toHaveBeenCalledWith({ _id: "hssc" }, { maxTimeMS: 3_000 });
   });
 
   it("returns null for a missing key", async () => {
@@ -328,5 +329,27 @@ describe("BusCacheRepository.findEntry on a key past the ttl_updatedAt expiry th
 
     expect(entry).toBeNull();
     expect(missingWarnings()).toEqual([[{ event: "bus.cache.missing", key: "hssc", suppressed: 0 }, expect.any(String)]]);
+  });
+});
+
+describe("BusCacheRepository.findEntry on a read past its time bound", () => {
+  const timedOut = Object.assign(new Error("operation exceeded time limit"), { code: 50 });
+
+  it("rejects with the read's error, not null, so a timeout never reads as a missing key", async () => {
+    mockFindOne.mockRejectedValueOnce(timedOut);
+
+    await expect(busCache.findEntry("hssc")).rejects.toBe(timedOut);
+
+    expect(mockLogger.warn).not.toHaveBeenCalled();
+  });
+
+  it("reads again on the next call instead of keeping the failure", async () => {
+    mockFindOne.mockRejectedValueOnce(timedOut);
+    mockFindOne.mockResolvedValueOnce({ _id: "hssc", data: [hsscBusDoc()], _updatedAt: NOW });
+    await busCache.findEntry("hssc").catch(() => undefined);
+
+    const entry = await busCache.findEntry("hssc");
+
+    expect(entry).toEqual({ value: [hsscBusDoc()], updatedAt: NOW });
   });
 });

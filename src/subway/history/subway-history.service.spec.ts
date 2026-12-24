@@ -16,7 +16,7 @@ import { SubwayTrackingService } from "../tracking/subway-tracking.service";
 import type { SubwayHistoryRepository } from "./subway-history.repository";
 import { SubwayHistoryService } from "./subway-history.service";
 
-const at = (kst: string): Date => new Date(`2026-10-16T${kst}+09:00`);
+const at = (kst: string, date = "2026-10-16"): Date => new Date(`${date}T${kst}+09:00`);
 const SUNGKYUNKWAN = "KR-1-P153";
 
 function setup() {
@@ -29,8 +29,8 @@ function setup() {
   new SubwayMatchingService(tracking, clock).onModuleInit();
   const service = new SubwayHistoryService(asReal<SubwayHistoryRepository>(history), tracking, clock);
   service.onModuleInit();
-  const tickAt = (kst: string, provider: SubwayProvider = upstream("seoul-subway-api")): Promise<void> => {
-    now = at(kst);
+  const tickAt = (kst: string, provider: SubwayProvider = upstream("seoul-subway-api"), date?: string): Promise<void> => {
+    now = at(kst, date);
     return tracking.track(provider);
   };
   return { arrivals, history, tickAt };
@@ -255,6 +255,37 @@ describe("Events stored per source", () => {
       { at: at("20:41:00"), meta: { line: "1", trainNo: "0493" }, stationId: SUNGKYUNKWAN, state: "arrived", source: "seoul-subway-api" },
       { at: at("20:41:25"), meta: { line: "1", trainNo: "0493" }, stationId: SUNGKYUNKWAN, state: "arrived", source: "seoul-trainmap" },
     ]);
+  });
+});
+
+describe("A train number runs again on the next service day", () => {
+  const FRIDAY = "2026-10-16";
+  const MONDAY = "2026-10-19";
+
+  it("records Monday's 0692 as Friday's: its arrived event and its 1-minute record, resolved by that arrival", async () => {
+    const { history, tickAt } = setup();
+
+    for (const date of [FRIDAY, MONDAY]) {
+      const arrived: TrainEvent = { ...event("0692", SUNGKYUNKWAN, "arrived", "20:31:30", "광운대"), stateChangedAt: at("20:31:30", date) };
+      await tickAt("20:30:20", undefined, date);
+      await tickAt("20:30:40", undefined, date);
+      await tickAt("20:31:40", upstream("seoul-subway-api", [arrived]), date);
+    }
+
+    expect(history.events.map((stored) => stored.at)).toEqual([at("20:31:30", FRIDAY), at("20:31:30", MONDAY)]);
+    expect(history.recordsOf("0692", SUNGKYUNKWAN).map((record) => [record.serviceDate, record.horizonMin, record.status])).toEqual([
+      [FRIDAY, 1, "resolved"],
+      [MONDAY, 1, "resolved"],
+    ]);
+  });
+
+  it("Horizon already passed on Monday: writes no 5-minute record for 0692, last seen over 5 minutes out on Friday", async () => {
+    const { history, tickAt } = setup();
+    await tickAt("20:26:10", undefined, FRIDAY);
+
+    await tickAt("20:28:00", undefined, MONDAY);
+
+    expect(horizonsOf(history, "0692")).toEqual([]);
   });
 });
 

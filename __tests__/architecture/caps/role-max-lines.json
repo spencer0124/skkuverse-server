@@ -10,7 +10,7 @@
   "filter": 69,
   "guard": 30,
   "interceptor": 53,
-  "mapper": 116,
+  "mapper": 114,
   "middleware": 40,
   "module": 16,
   "pipe": 31,

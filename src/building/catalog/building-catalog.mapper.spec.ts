@@ -1,5 +1,4 @@
 import type { ConspaceCd, SpaceCd, SkkuId } from "../building.types";
-import type { FloorGroup } from "./building-catalog.types";
 import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FacilitySummary, FloorSpaceDoc } from "./building-catalog.document";
 import {
   groupByFloor,
@@ -181,13 +180,12 @@ describe("toBuildingFacilities", () => {
       spaceCd: null,
     };
   }
-  const floors = (...floorKos: string[]): FloorGroup[] => floorKos.map((ko) => ({ floor: { ko, en: ko }, departments: [], spaces: [] }));
   const ids = (facilities: ReturnType<typeof toBuildingFacilities>) => facilities.map((served) => served.id);
 
   it("serves a printer by its conspaceCd with its kind, label, name, Korean floor name and spaceCd", () => {
     const printer = { ...facility("10501001", "프린트매니저", "1층", "법학관 1층 프린터"), spaceCd: "100A101" as SpaceCd };
 
-    const served = toBuildingFacilities([printer], floors("1층"));
+    const served = toBuildingFacilities([printer]);
 
     expect(served).toEqual([
       {
@@ -205,13 +203,13 @@ describe("toBuildingFacilities", () => {
   it("leaves out a PC room", () => {
     const facilities = [facility("1", "PC실", "1층", "법학관 PC실"), facility("2", "복사실", "1층", "복사실")];
 
-    expect(ids(toBuildingFacilities(facilities, floors("1층")))).toEqual(["2"]);
+    expect(ids(toBuildingFacilities(facilities))).toEqual(["2"]);
   });
 
   it("keeps a category it does not name as other, labelled with SKKU's category, and fills an empty English name from Korean", () => {
     const lounge = { ...facility("1", "휴게실", "2층", "휴게실 A"), category: { ko: "휴게실", en: "" }, name: { ko: "휴게실 A", en: "" } };
 
-    const served = toBuildingFacilities([lounge], floors("2층"));
+    const served = toBuildingFacilities([lounge]);
 
     expect(served).toEqual([
       { id: "1", kind: "other", label: { ko: "휴게실", en: "휴게실" }, name: { ko: "휴게실 A", en: "휴게실 A" }, floor: "2층", spaceCd: null, hasDistinctName: false },
@@ -222,7 +220,7 @@ describe("toBuildingFacilities", () => {
     const copyRoom = facility("1", "복사실", "1층", "복사실 (출력 가능)");
     const tower = facility("2", "프린트매니저", "1층", "법학관 1층 프린터");
 
-    const served = toBuildingFacilities([copyRoom, tower], floors("1층"));
+    const served = toBuildingFacilities([copyRoom, tower]);
 
     expect(served.map((item) => [item.id, item.hasDistinctName])).toEqual([
       ["2", false],
@@ -231,7 +229,7 @@ describe("toBuildingFacilities", () => {
   });
 
   it("keeps a facility with no floor, with floor null", () => {
-    const served = toBuildingFacilities([facility("1", "ATM", null, "ATM")], floors("1층"));
+    const served = toBuildingFacilities([facility("1", "ATM", null, "ATM")]);
 
     expect(served).toMatchObject([{ id: "1", kind: "atm", floor: null }]);
   });
@@ -248,12 +246,12 @@ describe("toBuildingFacilities", () => {
       facility("8", "편의점", "1층", "a"),
     ];
 
-    const served = toBuildingFacilities(facilities, floors("1층"));
+    const served = toBuildingFacilities(facilities);
 
     expect(served.map((item) => item.kind)).toEqual(["printer", "cafe", "convenienceStore", "store", "atm", "vendingMachine", "aed", "other"]);
   });
 
-  it("orders a kind by the floor's place in the floor list, then by name, with an unlisted or missing floor last", () => {
+  it("orders a kind by the physical floor, then by name, with a missing floor last", () => {
     const printer = (facilityId: string, floorKo: string | null, nameKo: string) => facility(facilityId, "프린트매니저", floorKo, nameKo);
     const facilities = [
       printer("x", null, "가"),
@@ -264,21 +262,21 @@ describe("toBuildingFacilities", () => {
       printer("z", "지하1층", "다"),
     ];
 
-    const served = toBuildingFacilities(facilities, floors("지하1층", "3층", "10층"));
+    const served = toBuildingFacilities(facilities);
 
-    expect(ids(served)).toEqual(["z", "a", "b", "c", "x", "y"]);
+    expect(ids(served)).toEqual(["z", "a", "b", "y", "c", "x"]);
   });
 
-  it("places a floor by its position in the list, not by its name", () => {
+  it("places a floor by its number, not by its name's text", () => {
     const facilities = [facility("ten", "커피", "10층", "가"), facility("two", "커피", "2층", "나")];
 
-    const served = toBuildingFacilities(facilities, floors("2층", "10층"));
+    const served = toBuildingFacilities(facilities);
 
     expect(ids(served)).toEqual(["two", "ten"]);
   });
 
   it("serves nothing for no facilities", () => {
-    expect(toBuildingFacilities([], floors("1층"))).toEqual([]);
+    expect(toBuildingFacilities([])).toEqual([]);
   });
 
   it("leaves the facilities it was given as they were", () => {
@@ -287,7 +285,7 @@ describe("toBuildingFacilities", () => {
       Object.freeze(facility("1", "커피", "1층", "가")),
     ]);
 
-    const served = toBuildingFacilities(facilities, floors("1층"));
+    const served = toBuildingFacilities(facilities);
 
     expect(ids(served)).toEqual(["1", "2"]);
     expect(facilities[0]!.name).toEqual({ ko: "나", en: "" });

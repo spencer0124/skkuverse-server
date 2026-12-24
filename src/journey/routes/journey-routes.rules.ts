@@ -1,7 +1,7 @@
 import type { StopCall } from "../../shared/call.types";
 import { toAlightTime, toBoardTime } from "../../shared/call.util";
 import type { Departure, DepartureBoard } from "../../shared/departure.types";
-import { isKstRestDay, toKstDate, toKstTimeOfDay } from "../../shared/kst-date.util";
+import { isKstWeekend, toKstDate, toKstTimeOfDay } from "../../shared/kst-date.util";
 import type { JourneyOption, RideLeg } from "../journey.document";
 import { ESTIMATE_UNCERTAINTY_SEC, MAX_LATER_CALLS, MAX_UPCOMING_CALLS, SERVICE_DAY_START_MS, TIGHT_TRANSFER_SEC } from "./journey-routes.constants";
 import type { PlanContext, PlannedLeg, PlannedOption, PlannedRide, PlannedStep, PlannedWarning } from "./journey-routes.types";
@@ -29,18 +29,19 @@ function toHeadwayDeparture({ continuation, departures }: DepartureBoard, readyA
   return { lineId: departures[0]?.lineId ?? "", board, alight: null, observedAt: null };
 }
 
-function toAlight({ board, alight }: Departure, { rideMinutes, rideMinutesBands }: RideLeg, boardAt: Date): StopCall {
+function toAlight({ board, alight }: Departure, { rideMinutes, rideMinutesBands }: RideLeg, { boardAt, publicHolidays }: { boardAt: Date } & Pick<PlanContext, "publicHolidays">): StopCall {
   if (alight) return alight;
-  const minutes = rideMinutesBands?.[isKstRestDay(boardAt) ? "weekend" : "weekday"]?.filter((band) => band.from <= toKstTimeOfDay(boardAt)).at(-1)?.minutes ?? rideMinutes;
+  const dayType = isKstWeekend(boardAt) || publicHolidays.has(toKstDate(boardAt)) ? "weekend" : "weekday";
+  const minutes = rideMinutesBands?.[dayType]?.filter((band) => band.from <= toKstTimeOfDay(boardAt)).at(-1)?.minutes ?? rideMinutes;
   return { ...board, status: "unknown", ...NO_INSTANTS, expectedArrivalAt: new Date(boardAt.getTime() + minutes * MINUTE_MS), basis: "estimate", stopsAway: null, providerText: null };
 }
 
-function toRide(leg: RideLeg, board: DepartureBoard, { arrivedAtMs, readyAtMs, nowMs, line }: { arrivedAtMs: number; readyAtMs: number; nowMs: number; line: PlannedRide["line"] }): Ride | null {
+function toRide(leg: RideLeg, board: DepartureBoard, { arrivedAtMs, readyAtMs, nowMs, line, publicHolidays }: { arrivedAtMs: number; readyAtMs: number; nowMs: number; line: PlannedRide["line"] } & Pick<PlanContext, "publicHolidays">): Ride | null {
   const catchable = board.departures.filter((departure) => isCatchable(departure, readyAtMs, board));
   const boarded = catchable[0] ?? toHeadwayDeparture(board, readyAtMs);
   if (!boarded) return null;
   const boardAtMs = timeMsOf(boarded.board);
-  const alight = toAlight(boarded, leg, new Date(boardAtMs));
+  const alight = toAlight(boarded, leg, { boardAt: new Date(boardAtMs), publicHolidays });
   const later = catchable.slice(1, 1 + MAX_LATER_CALLS).map((departure) => departure.board);
   const upcoming = board.departures.filter((departure) => isCatchable(departure, nowMs, board)).slice(0, MAX_UPCOMING_CALLS).map((departure) => departure.board);
   const vehicles = [...new Set([boarded.board, alight, ...later, ...upcoming].flatMap((call) => call.vehicleId ?? []))].flatMap((id) => board.vehicles[id] ?? []);
@@ -83,7 +84,7 @@ function toNoService(nextServiceAt: Date | null, now: Date): PlannedOption {
   return { status: "notRunning", reason: nextDate !== null && nextDate === nowDate ? "notStarted" : "ended", nextServiceAt };
 }
 
-export function planOption(option: JourneyOption, { now, catchMarginSec, lineById, boards }: PlanContext): PlannedOption {
+export function planOption(option: JourneyOption, { now, catchMarginSec, lineById, boards, publicHolidays }: PlanContext): PlannedOption {
   const [marginMs, legs, warnings]: [number, PlannedLeg[], PlannedWarning[]] = [catchMarginSec * 1000, [], []];
   let atMs = now.getTime();
   let first: FirstRide | null = null;
@@ -96,7 +97,7 @@ export function planOption(option: JourneyOption, { now, catchMarginSec, lineByI
     }
     const [board, line] = [boards.get(index), lineById.get(leg.line)];
     if (!board || board instanceof Error || !line) return { status: "notRunning", reason: "unavailable", nextServiceAt: null };
-    const ride = toRide(leg, board, { arrivedAtMs: atMs, readyAtMs: atMs + marginMs, nowMs: now.getTime(), line });
+    const ride = toRide(leg, board, { arrivedAtMs: atMs, readyAtMs: atMs + marginMs, nowMs: now.getTime(), line, publicHolidays });
     if (!ride) return toNoService(toChainNextServiceAt(first, board.nextServiceAt, atMs + marginMs), now);
     if (first === null) {
       first = { leaveAtMs: Math.max(now.getTime(), ride.boardAtMs - (atMs - now.getTime()) - marginMs), boardAtMs: ride.boardAtMs, nextServiceAt: board.nextServiceAt };

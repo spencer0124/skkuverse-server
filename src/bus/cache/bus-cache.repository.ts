@@ -3,6 +3,7 @@ import type { Collection } from "mongodb";
 import { createCachedLoader, type CachedLoader } from "../../infra/cached-loader";
 import { Clock } from "../../infra/clock";
 import config from "../../infra/config";
+import { HOT_READ_MAX_TIME_MS } from "../../infra/db";
 import { createLogThrottle } from "../../shared/log-throttle.util";
 import logger from "../../infra/logger";
 import { ensureIndexesAtBoot, mongoCollection } from "../../infra/mongo";
@@ -54,7 +55,7 @@ export class BusCacheRepository implements OnModuleInit {
   }
 
   private async loadValue(key: BusCacheKey): Promise<BusCacheEntry<BusCacheKey> | null> {
-    const doc = await this.busCache().findOne({ _id: key });
+    const doc = await this.busCache().findOne({ _id: key }, { maxTimeMS: HOT_READ_MAX_TIME_MS });
     if (doc && !isKeyExpired(doc._updatedAt, this.clock.now())) return { value: doc.data, updatedAt: doc._updatedAt };
     this.warnMissing(key);
     return null;

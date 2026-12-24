@@ -8,7 +8,7 @@ import { createLogThrottle } from "../../shared/log-throttle.util";
 import logger from "../../infra/logger";
 import type { SupportedLang } from "../../infra/types";
 import type { DepartureBoard } from "../../shared/departure.types";
-import { toKstInstant } from "../../shared/kst-date.util";
+import { toKstDate, toKstInstant } from "../../shared/kst-date.util";
 import type { Place } from "../../shared/place.wire";
 import { JourneyDeparturesService } from "../departures/journey-departures.service";
 import { JOURNEY_LOG_INTERVAL_MS } from "../journey.constants";
@@ -17,7 +17,7 @@ import { JourneyRoutesReadError, JourneyRoutesUnavailableError } from "../journe
 import { JourneyRepository } from "../journey.repository";
 import { toPlaceRef } from "../journey.rules";
 import { JourneyPlacesService } from "../places/journey-places.service";
-import { PLAN_CACHE_TTL_MS, PLAN_HORIZON_MS, PLAN_LOG_INTERVAL_MS } from "./journey-routes.constants";
+import { PLAN_CACHE_TTL_MS, PLAN_DAY_MS, PLAN_HORIZON_MS, PLAN_LOG_INTERVAL_MS } from "./journey-routes.constants";
 import { toLegPlaces, toPlaceKey, toServedRoute } from "./journey-routes.mapper";
 import { planOption, toOptionOrder } from "./journey-routes.rules";
 import type { CitedLegPlace, LegBoards, PlannedOption, ServedRoute } from "./journey-routes.types";
@@ -69,10 +69,10 @@ export class JourneyRoutesService {
     if (!route) return null;
     const input = { data, now: this.clock.now(), lang };
     const lineById = new Map(data.lines.map((line) => [line.id, line]));
-    const [boards, places] = await Promise.all([this.readBoards(route, lineById, input), this.resolvePlaces(route, lang)]);
+    const [boards, places, publicHolidays] = await Promise.all([this.readBoards(route, lineById, input), this.resolvePlaces(route, lang), this.listPublicHolidays(input.now)]);
     const hasEnds = [route.from, route.to].every((ref) => places.has(toPlaceKey({ ref, platformId: null })));
     if (!hasEnds) return null;
-    const context = { now: input.now, catchMarginSec: data.catchMarginSec, lineById };
+    const context = { now: input.now, catchMarginSec: data.catchMarginSec, lineById, publicHolidays };
     const planned = route.options.map((option, index) => (this.hasEveryPlace(option, places) ? planOption(option, { ...context, boards: boards[index] ?? new Map() }) : UNAVAILABLE));
     return toServedRoute(route, { planned, order: toOptionOrder(planned) }, { places, lang });
   }
@@ -108,6 +108,16 @@ export class JourneyRoutesService {
       if (ticket) logger.error({ event: "journey.departures.unavailable", lineId: line.id, suppressed: ticket.suppressed, err }, "A journey line's departures could not be read; its options are served as unavailable");
       return err instanceof Error ? err : new Error(String(err));
     });
+  }
+
+  private async listPublicHolidays(now: Date): Promise<ReadonlySet<string>> {
+    try {
+      return await this.departures.listPublicHolidays([toKstDate(now), toKstDate(new Date(now.getTime() + PLAN_DAY_MS))]);
+    } catch (err) {
+      const ticket = this.failureThrottle.take("public_holidays");
+      if (ticket) logger.error({ event: "journey.public_holidays.unavailable", suppressed: ticket.suppressed, err }, "Public holidays could not be read; rides on a weekday take its weekday minutes");
+      return new Set();
+    }
   }
 
   private async resolvePlaces(route: JourneyRoute, lang: SupportedLang): Promise<ReadonlyMap<string, Place>> {

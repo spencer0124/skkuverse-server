@@ -1,16 +1,15 @@
-import { isKstRestDay, toKstDate, toKstInstant, toKstTimeOfDay } from "./kst-date.util";
+import { isKstWeekend, toKstDate, toKstInstant, toKstTimeOfDay } from "./kst-date.util";
 
-describe("isKstRestDay", () => {
+describe("isKstWeekend", () => {
   it.each([
     ["2026-10-23T14:59:59Z", "Friday 23:59:59 KST", false],
     ["2026-10-23T15:00:00Z", "Saturday 00:00 KST, still Friday in UTC", true],
     ["2026-10-25T14:59:59Z", "Sunday 23:59:59 KST", true],
     ["2026-10-25T15:00:00Z", "Monday 00:00 KST, still Sunday in UTC", false],
-    ["2026-10-08T16:30:00Z", "한글날 (Friday) 01:30 KST, still Thursday in UTC", true],
-    ["2026-10-09T16:30:00Z", "the Saturday after it", true],
+    ["2026-10-09T16:30:00Z", "Saturday 01:30 KST, still Friday in UTC", true],
     ["2026-10-07T16:30:00Z", "Thursday 01:30 KST", false],
-  ])("%s (%s) → %s", (instant, _when, isRestDay) => {
-    expect(isKstRestDay(new Date(instant))).toBe(isRestDay);
+  ])("%s (%s) → %s", (instant, _when, isWeekend) => {
+    expect(isKstWeekend(new Date(instant))).toBe(isWeekend);
   });
 });
 

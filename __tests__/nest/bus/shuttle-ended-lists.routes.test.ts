@@ -147,6 +147,19 @@ describe("GET /ui/home/transit and /ui/home/transitlist once every commute servi
   });
 });
 
+describe("GET /bus/config and /bus/config/:groupId once every commute service has ended", () => {
+  it("still serve the commute group with every service, so a client that holds its id can open it", async () => {
+    await bootWith(...endedPilots(COMMUTE_LINES));
+    const http = app.getHttpServer();
+
+    const [config, group] = await Promise.all([request(http).get("/bus/config"), request(http).get("/bus/config/commute")]);
+
+    expect([config.status, group.status]).toEqual([200, 200]);
+    expect((group.body.data.screen.services as Array<{ serviceId: string }>).map((service) => service.serviceId)).toEqual(COMMUTE_LINES.map((line) => `commute-${line}`));
+    expect((config.body.data.groups as Array<{ id: string }>).find((each) => each.id === "commute")).toEqual(group.body.data);
+  });
+});
+
 describe("GET /ui/home/transit, /ui/home/transitlist and /bus/stops while a record lies ahead", () => {
   it("keeps the card, its stations and every commute stop for services between two records", async () => {
     await bootWith(...COMMUTE_LINES.flatMap((line) => commuteTermVersions(line, { endsOn: "2026-12-10", nextStartsOn: "2027-03-02" })));

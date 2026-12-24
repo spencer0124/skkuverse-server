@@ -758,10 +758,14 @@ describe("MapEventService.getEventOverlays with the registry unavailable", () =>
     mockFindActiveActivation.mockResolvedValue({ _id: "eskara-2026" } as Awaited<ReturnType<MapRepository["findActiveActivation"]>>);
     unreachable = new FakeMiniappsRepository();
     unreachable.failWith = new Error("server selection timed out");
+    service = newServiceWithoutRegistry();
+  });
+
+  function newServiceWithoutRegistry(): MapEventService {
     const real = asReal<MapRepository>(repository);
     const layerSet = new MapLayerSetService(real, asReal<MapLayerSetRepository>(fixtureLayerSetRepository()), CLOCK);
-    service = new MapEventService(real, layerSet, miniappsServiceOver(unreachable, CLOCK));
-  });
+    return new MapEventService(real, layerSet, miniappsServiceOver(unreachable, CLOCK));
+  }
 
   it("serves every place, keeping its other buttons and dropping its miniapp one, and logs the registry at error", async () => {
     const label = { ko: "안내" };
@@ -789,5 +793,24 @@ describe("MapEventService.getEventOverlays with the registry unavailable", () =>
     expect(overlays).toEqual([]);
     expect(unreachable.readCount).toBe(0);
     expect(mockLogger.error).not.toHaveBeenCalled();
+  });
+
+  it("logs the unavailable registry at most once a minute, with the lines it held back", async () => {
+    const start = Date.now();
+    let elapsedMs = 0;
+    const dateNow = jest.spyOn(Date, "now").mockImplementation(() => start + elapsedMs);
+    service = newServiceWithoutRegistry();
+    arrange([place()]);
+    try {
+      for (elapsedMs of [0, EVENT_CACHE_TTL_MS, 60_000]) {
+        await getEventOverlays();
+        await new Promise(setImmediate);
+      }
+    } finally {
+      dateNow.mockRestore();
+    }
+
+    const logged = mockLogger.error.mock.calls.map(([fields]) => fields as { event: string; suppressed: number });
+    expect(logged.filter(({ event }) => event === "map.event_overlays.registry_unavailable").map(({ suppressed }) => suppressed)).toEqual([0, 1]);
   });
 });

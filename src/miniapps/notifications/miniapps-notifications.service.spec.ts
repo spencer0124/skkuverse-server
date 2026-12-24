@@ -82,6 +82,14 @@ describe("MiniappsNotificationsService.send — the feed entry and the delivery"
     expect("notificationId" in result ? result.notificationId : null).toBe(written._id);
   });
 
+  it("sends nothing and rejects when the feed entry cannot be written", async () => {
+    claimSentNotification.mockRejectedValue(new Error("atlas down"));
+
+    await expect(service.send(ESKARA, validDraft, "send-120")).rejects.toThrow("atlas down");
+
+    expect(sendPush).not.toHaveBeenCalled();
+  });
+
   it("records what the function reported", async () => {
     const result = await service.send(ESKARA, validDraft, "send-102");
 

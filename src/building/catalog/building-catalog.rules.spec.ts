@@ -1,23 +1,6 @@
 import type { SpaceCd } from "../building.types";
-import { floorSortKey, hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.rules";
+import { hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.rules";
 import type { FloorSpace } from "./building-catalog.types";
-
-describe("floorSortKey", () => {
-  it.each([
-    ["지하2층", -2],
-    ["지하1층", -1],
-    ["1층", 1],
-    ["10층", 10],
-    ["옥탑1층", 1001],
-    ["옥탑2층", 1002],
-  ])("ranks %s at %d", (floorKo, key) => {
-    expect(floorSortKey(floorKo)).toBe(key);
-  });
-
-  it.each(["", "로비", "1 층", "B1", "지하층", "1층 일부"])("sorts the unrecognized %j last", (floorKo) => {
-    expect(floorSortKey(floorKo)).toBe(Infinity);
-  });
-});
 
 function space(spaceCd: string | null, nameKo: string): FloorSpace {
   return { spaceCd: spaceCd as SpaceCd | null, name: { ko: nameKo, en: "" } };

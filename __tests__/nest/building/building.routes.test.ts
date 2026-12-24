@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
-import type { BuildingDoc, SpaceDoc } from "../../../src/building/building.document";
+import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../../../src/building/building.document";
 import { BuildingRepository } from "../../../src/building/building.repository";
 import { BuildingCatalogRepository } from "../../../src/building/catalog/building-catalog.repository";
 import { BuildingSearchRepository } from "../../../src/building/search/building-search.repository";
@@ -419,5 +419,44 @@ describe("/building bodies against their wire schemas", () => {
     expect(res.body.data.spaces).toHaveLength(1);
     expectWire(buildingSearchData, res.body.data);
     expectWire(buildingSearchMeta, meta);
+  });
+});
+
+describe("floor order on /building/*", () => {
+  const BOTTOM_TO_TOP = ["지하2층", "지하1층", "1층", "2층", "10층", "옥탑1층", "로비"];
+  const AS_STORED = ["옥탑1층", "2층", "지하1층", "로비", "10층", "1층", "지하2층"];
+
+  beforeEach(() => {
+    const printers = AS_STORED.map(
+      (ko, index) =>
+        ({
+          _id: `P${index}`,
+          kind: "facility",
+          buildNo: "100",
+          name: { ko: "프린터", en: "" },
+          category: { ko: "프린트매니저", en: "" },
+          floor: { ko, en: "" },
+          spaceCd: null,
+          keywords: [],
+        }) as unknown as FacilityDoc,
+    );
+    buildings.buildings = [LAW];
+    catalog.buildings = [LAW];
+    catalog.spaces = AS_STORED.map((ko, index) => room(`100${index}`, "100", "hssc", { floor: { ko, en: "" } }));
+    catalog.facilities = printers;
+    search.facilities = printers;
+  });
+
+  it("lists the detail's floors and facilities from the deepest basement to the rooftop, an unnumbered floor after it", async () => {
+    const res = await request(httpServer).get("/building/1");
+
+    expect(res.body.data.floors.map((group: { floor: { ko: string } }) => group.floor.ko)).toEqual(BOTTOM_TO_TOP);
+    expect(res.body.data.facilities.map((facility: { floor: string }) => facility.floor)).toEqual(BOTTOM_TO_TOP);
+  });
+
+  it("lists the search's facility hits in the same floor order", async () => {
+    const res = await request(httpServer).get(`/building/search?q=${encodeURIComponent("프린터")}&skkuId=1`);
+
+    expect(res.body.data.facilities.map((hit: { floor: { ko: string } }) => hit.floor.ko)).toEqual(BOTTOM_TO_TOP);
   });
 });
