@@ -8,15 +8,16 @@ import { busScheduleDoc } from "../../src/bus/schedule/bus-schedule.schema";
 import type { DayTimetables, PublishedDay } from "../../src/bus/schedule/bus-schedule.types";
 import type { ScheduleDay } from "../../src/bus/schedule/bus-schedule.wire";
 import { SERVICE_IDS_BY_SUBJECT } from "../../src/bus/shuttle-facts/bus-shuttle-facts.constants";
-import type { StoredTermVersion } from "../../src/bus/shuttle-facts/bus-shuttle-facts.document";
-import { toServiceTimetables } from "../../src/bus/shuttle-facts/bus-shuttle-facts.mapper";
+import type { PublishedRun, StoredTermVersion } from "../../src/bus/shuttle-facts/bus-shuttle-facts.document";
+import { toServiceTimetables, toSubjectId } from "../../src/bus/shuttle-facts/bus-shuttle-facts.mapper";
 import { toSubjectFacts } from "../../src/bus/shuttle-facts/bus-shuttle-facts.rules";
 import { storedTermVersion, toRefusedTermVersion } from "../../src/bus/shuttle-facts/bus-shuttle-facts.schema";
 import type { ContinuousDay, FixedTermDay, SubjectFacts } from "../../src/bus/shuttle-facts/bus-shuttle-facts.types";
 import { toCalendarDay } from "../../src/calendar/calendar.mapper";
 import { toRestDays } from "../../src/calendar/calendar.rules";
 import { academicCalendarDoc, publicHolidaysDoc } from "../../src/calendar/calendar.schema";
-import type { CalendarDay } from "../../src/calendar/calendar.types";
+import type { AcademicPeriodKind, AcademicPeriodName, CalendarDay } from "../../src/calendar/calendar.types";
+import { toKstDate } from "../../src/shared/kst-date.util";
 import { refuse } from "../output/answer";
 import type { World } from "./kind";
 
@@ -78,6 +79,31 @@ function timetablesOf(serviceId: string, facts: ReadonlyMap<string, SubjectFacts
   if (timetables.status === "refused") throw unreadable(serviceId);
   if (timetables.status === "unpublished") return { status: "unpublished", patterns: patterns.filter((pattern) => pattern.serviceId === serviceId) };
   return { status: "published", dayOn: (on) => servedDay(serviceId, timetables.dayOn(on)) };
+}
+
+const PERIODS_OF_A_YEAR: readonly AcademicPeriodKind[] = ["semester1", "summer", "semester2", "winter"];
+
+const rankOf = ({ year, kind }: AcademicPeriodName): number => year * PERIODS_OF_A_YEAR.length + PERIODS_OF_A_YEAR.indexOf(kind);
+
+export interface PublishedTerm {
+  term: string;
+  runs: PublishedRun[];
+}
+
+/** What the school has published for a service and is not over yet, the nearest term first; nothing when the server cannot read it either. */
+export async function publishedTermsOf(serviceId: string, world: World): Promise<PublishedTerm[]> {
+  const subject = (await publishedFacts(world)).get(toSubjectId(serviceId) ?? "");
+  const terms = (subject?.status === "published" ? subject.terms : []).filter(({ facts }) => facts.services.some(({ id }) => id === serviceId));
+  if (terms.length === 0) return [];
+  const today = toKstDate(world.now);
+  const current = terms.some(({ facts }) => facts.dates === null) ? (await calendarDayOf(today, world)).academicPeriodName : null;
+  return terms
+    .filter(({ term, facts }) => (facts.dates === null ? current !== null && rankOf(term) >= rankOf(current) : facts.dates.end >= today))
+    .sort((a, b) => rankOf(a.term) - rankOf(b.term))
+    .map(({ term, facts }) => ({
+      term: `${term.year} ${term.kind}`,
+      runs: facts.services.filter(({ id }) => id === serviceId).flatMap(({ timetable }) => timetable.flatMap(({ runs }) => runs)),
+    }));
 }
 
 /** Each service's day, worked out from what the server reads and with its own rules. */

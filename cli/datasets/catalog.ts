@@ -42,7 +42,6 @@ import { checkCatalogShape } from "./catalog-shape";
 import type { CheckContext, CollectionSpec, DocumentEntry, IdSource, PartedEntry, StoredCollections } from "./catalog-types";
 import { journeyRoutesIssues } from "./journey-checks";
 import { busStopsIssues } from "./stop-areas";
-import { splitExpired } from "./stored-timetables";
 import { CAMPUSLESS_STATION_IDS, SUBWAY_PLATFORM_IDS, SUBWAY_STATION_IDS, timetablesIssues, topologyIssues, trainChanges } from "./subway-network";
 
 const GRAMMAR = { parseTarget: parseMiniAppTarget };
@@ -72,13 +71,6 @@ export const CATALOG = checkCatalogShape({
       name: "buildings",
       projection: { _id: 1, location: 1 },
       keyOf: (doc) => String(doc._id),
-    }),
-    busSchedules: collection<"busSchedules">({
-      database: "MONGO_DB_NAME_BUS_CAMPUS",
-      name: "bus_schedules",
-      projection: { _id: 0, serviceId: 1, patternId: 1, effectiveUntil: 1, "entries.time": 1, "entries.routeType": 1, "entries.stopTimes": 1 },
-      keyOf: (doc) => `${doc.serviceId}/${doc.patternId}`,
-      splitExpired,
     }),
     jongroRoutes: collection<"jongroRoutes">({
       database: "MONGO_DB_NAME_BUS_CAMPUS",
@@ -174,7 +166,7 @@ export const CATALOG = checkCatalogShape({
     "bus-stops": document({
       owner: "src/bus/stops",
       schema: busStopsDataset,
-      collections: ["busSchedules", "jongroRoutes", "jongroRoutePaths"],
+      collections: ["jongroRoutes", "jongroRoutePaths"],
       issuesOf: busStopsIssues,
       referencesOf: busStopsReferences,
       idsOf: ({ stops, stopAreas = [] }) => [...stops.map((stop) => stop.id), ...stopAreas.map((area) => area.id)],

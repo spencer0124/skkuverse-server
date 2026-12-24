@@ -1045,14 +1045,14 @@ describe("CATALOG bus-stops", () => {
   });
 });
 
-describe("CATALOG bus-stops against the target's stored timetables", () => {
+describe("loadDataCatalog bus-stops against the target's stored timetables", () => {
   const stops = () => datasetFixture("../bus/fixtures/bus-stops.dataset.json") as Record<string, any>;
   const timetable = (file: string): Array<Record<string, any>> =>
     buildDocuments(parseTimetableFile(structuredClone(require(path.join(__dirname, "../../../scripts/data", file)))));
   const storedTimetables = () => ({ busSchedules: [...timetable("campus-schedule.json"), ...timetable("commute-schedule.json")] });
 
   it("declares bus_campus.bus_schedules, and only journey-routes declares a collection beside it", () => {
-    const catalog = CATALOG;
+    const catalog = loadDataCatalog();
 
     const declaring = Object.entries(catalog.datasets).filter(([, entry]) => (entry as { collections?: string[] }).collections);
 
@@ -1064,7 +1064,7 @@ describe("CATALOG bus-stops against the target's stored timetables", () => {
   });
 
   it("accepts revision 1 against both committed timetables, as npm run schedule stores them", () => {
-    const checked = checkContent(CATALOG, "bus-stops", stops(), {}, storedTimetables());
+    const checked = checkContent(loadDataCatalog(), "bus-stops", stops(), {}, storedTimetables());
 
     expect(checked).toEqual({ issues: [], warnings: [] });
   });
@@ -1073,7 +1073,7 @@ describe("CATALOG bus-stops against the target's stored timetables", () => {
     const data = stops();
     data.sequences["commute-gangnam-yangjae"].down.push({ stopId: "jamsil-exit5", action: "alight", timing: "estimated" });
 
-    const lines = issueLines(checkData(CATALOG, "bus-stops", data, {}, storedTimetables()));
+    const lines = issueLines(checkData(loadDataCatalog(), "bus-stops", data, {}, storedTimetables()));
 
     const short = (time: string) => `commute-gangnam-yangjae down ${time} (pilot): 3 stop times for a sequence of 4 stops`;
     expect(lines).toEqual([`bus-stops: sequences.commute-gangnam-yangjae.down: 4 timetable entries do not fit this sequence: ${short("17:00")}; ${short("18:00")}; ${short("19:15")}; and 1 more`]);
@@ -1084,7 +1084,7 @@ describe("CATALOG bus-stops against the target's stored timetables", () => {
     const gangnam = timetables.busSchedules.find((doc) => doc.serviceId === "commute-gangnam-yangjae")!;
     gangnam.entries[0].stopTimes[1] = null;
 
-    const lines = issueLines(checkData(CATALOG, "bus-stops", stops(), {}, timetables));
+    const lines = issueLines(checkData(loadDataCatalog(), "bus-stops", stops(), {}, timetables));
 
     expect(lines).toEqual([
       "bus-stops: sequences.commute-gangnam-yangjae.up: 1 timetable entry does not fit this sequence: commute-gangnam-yangjae up 07:40 (pilot): no time at stop 1, which the sequence schedules",
@@ -1092,7 +1092,7 @@ describe("CATALOG bus-stops against the target's stored timetables", () => {
   });
 
   it("warns, refusing nothing, when the timetables were not read", () => {
-    const checked = checkContent(CATALOG, "bus-stops", stops(), {});
+    const checked = checkContent(loadDataCatalog(), "bus-stops", stops(), {});
 
     expect(checked.issues).toEqual([]);
     expect(issueLines(checked.warnings)).toEqual(["bus-stops: : bus_schedules was not read, so the sequences were not checked against the timetables"]);

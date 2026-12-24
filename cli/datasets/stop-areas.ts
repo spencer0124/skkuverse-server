@@ -10,7 +10,6 @@ import { etaOptIns, toBusStopsIssues } from "../../src/bus/stops/bus-stops.rules
 import type { LatLng } from "../../src/shared/lat-lng.types";
 import type { CheckContext, Issue, StoredCollections } from "./catalog-types";
 import { SUBWAY_STATION_IDS } from "./subway-network";
-import { timetableIssues } from "./stored-timetables";
 
 export interface StopAreaResolution {
   stopIdOf(memberId: string): string | null;
@@ -53,5 +52,5 @@ export function busStopsIssues(data: BusStopsData, { collectionOf }: CheckContex
     stopAreaResolution,
   };
   const unread = stopAreaResolution === undefined && (data.stopAreas ?? []).length > 0 ? [STOP_AREAS_UNREAD] : [];
-  return [...toBusStopsIssues(data, context), ...timetableIssues(data.sequences, collectionOf("busSchedules")), ...unread];
+  return [...toBusStopsIssues(data, context), ...unread];
 }
