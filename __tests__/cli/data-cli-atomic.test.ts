@@ -163,11 +163,11 @@ describe("what a preview showed besides the values", () => {
     void (await overrides().insertOne({ serviceId: "campus-inja", date: DAYS[1], type: "noService", label: null, notices: [{ style: "warning", text: "폭설" }], trips: [], createdAt: new Date(0), updatedAt: new Date(0) }));
   afterEach(() => overrides().deleteMany({ date: DAYS[1] }));
 
-  it.each<[string, string, Fill, string, Fill]>([
-    ["a warning that only now is true", "shuttle-notice/campus-inja", suspendInja, "stop/jeongja-exit3", (stop) => void (stop.name.en = "Theirs")],
-    ["another place in its list", "taxi-place/bbb", (place) => void (place.label = "나"), "taxi-place/aaa", (place) => void (place.label = "가")],
-  ])("%s refuses the code, before the store and while it waits to store", async (_what, thing, fill, theirThing, theirFill) => {
-    const [words, theirs] = [await ready({ [thing]: fill }), await ready({ [theirThing]: theirFill })];
+  it.each<[string, string, Fill]>([
+    ["a warning that only now is true", "shuttle-notice/campus-inja", suspendInja],
+    ["another place in its list", "taxi-place/bbb", (place) => void (place.label = "나")],
+  ])("%s refuses the code, before the store and while it waits to store", async (_what, thing, fill) => {
+    const [words, theirs] = [await ready({ [thing]: fill }), await ready({ "taxi-place/aaa": (place) => void (place.label = "가") })];
 
     const storeTheirs = async (): Promise<number> => {
       await storeException();
@@ -177,7 +177,7 @@ describe("what a preview showed besides the values", () => {
     const late = await run(...words);
 
     for (const refused of [overtaken, late]) expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(/^REFUSED .*no longer fits.*Nothing was written\.\nnext .* apply \S+\n$/) });
-    expect((await logged()).map(({ things }) => things.map((each: Doc) => each.thing))).toEqual([[theirThing]]);
+    expect((await logged()).map(({ things }) => things.map((each: Doc) => each.thing))).toEqual([["taxi-place/aaa"]]);
   });
 });
 
