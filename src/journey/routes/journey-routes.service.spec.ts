@@ -32,19 +32,23 @@ const boardOf = (...times: string[]): DepartureBoard => ({
   nextServiceAt: null,
 });
 
-function setup() {
+function setup(now = NOW) {
   const repository = new FakeJourneyRepository();
   repository.storeRoutes(journeyRoutesFixture());
   const departures = new FakeJourneyDeparturesService();
   departures.boards.set("campus-inja", boardOf("14:30", "15:00"));
   departures.boards.set("campus-jain", boardOf("14:30"));
   const places = new FakeJourneyPlacesService();
-  const service = new JourneyRoutesService(asReal<JourneyRepository>(repository), asReal<JourneyDeparturesService>(departures), asReal<JourneyPlacesService>(places), { now: () => NOW });
+  const service = new JourneyRoutesService(asReal<JourneyRepository>(repository), asReal<JourneyDeparturesService>(departures), asReal<JourneyPlacesService>(places), { now: () => now });
   return { service, repository, departures, places };
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe("JourneyRoutesService.listRoutes", () => {
@@ -67,6 +71,20 @@ describe("JourneyRoutesService.listRoutes", () => {
     await service.listRoutes("en");
 
     expect(departures.queries.map(({ query }) => `${query.lineId} ${query.lang}`)).toEqual(["campus-inja ko", "campus-jain ko", "campus-inja en", "campus-jain en"]);
+  });
+
+  it("plans a route again once five seconds have passed", async () => {
+    jest.useFakeTimers({ now: NOW });
+    const { service, departures } = setup();
+    await service.listRoutes("ko");
+    jest.setSystemTime(NOW.getTime() + 4_999);
+    await service.listRoutes("ko");
+    const readsWithinFiveSeconds = departures.queries.length;
+
+    jest.setSystemTime(NOW.getTime() + 5_000);
+    await service.listRoutes("ko");
+
+    expect([readsWithinFiveSeconds, departures.queries.length]).toEqual([2, 4]);
   });
 
   it("reads one board per line and stop pair, shared by the options that ride it, over the next three hours", async () => {
@@ -121,6 +139,57 @@ describe("JourneyRoutesService.listRoutes", () => {
       ["inja", "2026-10-20T15:56:00+09:00"],
       ["inja-late", "2026-10-20T17:26:00+09:00"],
     ]);
+  });
+
+  describe("ride minutes by the day a ride boards", () => {
+    function setupBanded(now: Date) {
+      const context = setup(now);
+      const data = journeyRoutesFixture();
+      const option = data.routes[0].options[0];
+      option.legs[1].rideMinutesBands = { weekday: [{ from: "00:00", minutes: 90 }], weekend: [{ from: "00:00", minutes: 70 }] };
+      const again = { ...structuredClone(option), id: "inja-again" };
+      again.legs[1].line = "inja-again";
+      data.lines.push({ ...data.lines[0], id: "inja-again", sourceLineId: "campus-inja-again" });
+      data.routes[0].options.push(again);
+      context.repository.storeRoutes(data);
+      const boarding = (instant: string): DepartureBoard => ({ ...boardOf(), departures: [{ lineId: "x", board: { ...call("00:00"), scheduledDepartureAt: new Date(instant) }, alight: null, observedAt: null }] });
+      context.departures.boards.set("campus-inja", boarding("2026-10-20T23:50:00+09:00"));
+      context.departures.boards.set("campus-inja-again", boarding("2026-10-21T00:10:00+09:00"));
+      const rideMinutes = async (): Promise<Record<string, number>> => {
+        const served = await context.service.listRoutes("ko");
+        return Object.fromEntries(served.data.routes[0]!.options.map((each) => [each.id, each.legs[1]!.durationSec / 60]));
+      };
+      return { ...context, rideMinutes };
+    }
+
+    const AT_23_30 = kst("23:30");
+
+    it.each([
+      ["neither day is a public holiday", [], { inja: 90, "inja-again": 90 }],
+      ["today is a public holiday", ["2026-10-20"], { inja: 70, "inja-again": 90 }],
+      ["tomorrow is a public holiday", ["2026-10-21"], { inja: 90, "inja-again": 70 }],
+    ])("around midnight, takes each ride's minutes from the KST day it boards when %s", async (_case, publicHolidays, expected) => {
+      const { departures, rideMinutes } = setupBanded(AT_23_30);
+      departures.publicHolidays = new Set(publicHolidays);
+
+      expect(await rideMinutes()).toEqual(expected);
+    });
+
+    it("asks for public holidays once per planned route, however many rides it has", async () => {
+      const { departures, rideMinutes } = setupBanded(AT_23_30);
+
+      await rideMinutes();
+
+      expect(departures.holidayReads).toEqual([["2026-10-20", "2026-10-21"], ["2026-10-20", "2026-10-21"]]);
+    });
+
+    it("serves the weekday minutes and logs once while public holidays cannot be read", async () => {
+      const { departures, rideMinutes } = setupBanded(AT_23_30);
+      departures.failHolidaysWith = new Error("server selection timed out");
+
+      expect(await rideMinutes()).toEqual({ inja: 90, "inja-again": 90 });
+      expect(jest.mocked(logger.error).mock.calls.map(([fields]) => (fields as { event: string }).event)).toEqual(["journey.public_holidays.unavailable"]);
+    });
   });
 
   it("answers 503 JOURNEY_ROUTES_UNAVAILABLE with no dataset stored", async () => {

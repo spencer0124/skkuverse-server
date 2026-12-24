@@ -86,6 +86,7 @@ import { FakeBusRealtimeHsscClient } from "../../helpers/fakes/bus/bus-realtime-
 import { FakeBusRealtimeJongroClient } from "../../helpers/fakes/bus/bus-realtime-jongro.client.fake";
 import { FakeBusRoutePathClient } from "../../helpers/fakes/bus/bus-route-path.client.fake";
 import { FakeBusScheduleRepository } from "../../helpers/fakes/bus/bus-schedule.repository.fake";
+import type { FakeCalendarRepository } from "../../helpers/fakes/calendar/calendar.repository.fake";
 import { FakeJourneyRepository } from "../../helpers/fakes/journey/journey.repository.fake";
 import { FakeSubwayRepository } from "../../helpers/fakes/subway/subway.repository.fake";
 import { COLD_APP_TEST_TIMEOUT_MS, buildTestApp } from "../../helpers/nest/build-test-app";
@@ -99,6 +100,8 @@ const at = (clock: string, day = TUESDAY) => new Date(`${day}T${clock}+09:00`);
 
 const { _about: journeyAbout, ...revision3 } = require("./fixtures/journey-routes-revision-3.dataset.json") as Record<string, unknown>;
 void journeyAbout;
+const { _about: bandedAbout, ...revision4 } = require("./fixtures/journey-routes-revision-4.dataset.json") as Record<string, unknown>;
+void bandedAbout;
 
 const gate = (id: number, campus: "hssc" | "nsc", lng: number, lat: number) =>
   storedBuilding({ _id: id, buildNo: null, campus, type: "facility", name: { ko: "정문", en: "Main Gate" }, location: { type: "Point", coordinates: [lng, lat] } });
@@ -108,9 +111,15 @@ type Seats = Array<{ vehicleId: string; seatsLeft: number | null }>;
 
 const apps: NestExpressApplication[] = [];
 
-async function boot(now: Date, rows: Rows = {}, seats: Seats = [], jongro08Hours: StationServiceHours[] = []): Promise<import("http").Server> {
+async function boot(
+  now: Date,
+  rows: Rows = {},
+  seats: Seats = [],
+  jongro08Hours: StationServiceHours[] = [],
+  { calendar = storedCalendarRepository(), routes = revision3 } = {},
+): Promise<import("http").Server> {
   const journey = new FakeJourneyRepository();
-  journey.storeRoutes(revision3);
+  journey.storeRoutes(routes);
   const buildings = new FakeBuildingRepository();
   buildings.buildings = [gate(1, "hssc", 126.997131, 37.584865), gate(7, "nsc", 126.974074, 37.290649)];
   const clock = { now: () => new Date(now) };
@@ -155,7 +164,7 @@ async function boot(now: Date, rows: Rows = {}, seats: Seats = [], jongro08Hours
       { provide: BusScheduleContentRepository, useValue: storedScheduleContentRepository() },
       { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
       { provide: BusEtaRepository, useValue: new FakeBusEtaRepository() },
-      { provide: CalendarRepository, useValue: storedCalendarRepository() },
+      { provide: CalendarRepository, useValue: calendar },
       { provide: BuildingRepository, useValue: buildings },
       { provide: SubwayRepository, useValue: new FakeSubwayRepository() },
       { provide: SubwayTopologyRepository, useValue: storedSubwayTopologyRepository() },
@@ -414,5 +423,38 @@ describe("GET /journey/routes: a ride's upcoming calls at its board stop, from n
     const [jongro] = ridesOf(option);
     expect(jongro!.board.vehicleId).toBeNull();
     expect(jongro!.upcoming.map((call: Call) => [call.vehicleId, call.expectedArrivalAt])).toEqual([["100000074", "2026-10-20T19:09:09+09:00"]]);
+  }, COLD_APP_TEST_TIMEOUT_MS);
+});
+
+describe("GET /journey/routes: the minutes of a 7800 ride boarded on a headway, by the day it boards", () => {
+  const FULL = [{ vehicleId: "200010898", seatsLeft: 0 }];
+  const HOLIDAY = [{ date: TUESDAY, name: "임시공휴일" }];
+
+  function routesFromSadang(): Record<string, unknown> {
+    const data = structuredClone(revision4) as { routes: Array<{ options: Array<{ id: string; legs: unknown[] }> }> };
+    const option = data.routes[0]!.options.find((each) => each.id === "line4-7800")!;
+    option.legs = option.legs.slice(2);
+    return data;
+  }
+
+  async function rideMinutesWith(calendar: FakeCalendarRepository): Promise<[string, number]> {
+    const server = await boot(at("19:00:00"), {}, FULL, [], { calendar, routes: routesFromSadang() });
+    const [bus7800] = ridesOf(await optionOf(server, "hssc-to-nsc", "line4-7800"));
+    return [bus7800!.startAt, bus7800!.durationSec / 60];
+  }
+
+  it("rides the weekday minutes on a Tuesday the stored calendar names no holiday", async () => {
+    expect(await rideMinutesWith(storedCalendarRepository().store(2026, []))).toEqual(["2026-10-20T19:11:00+09:00", 47]);
+  }, COLD_APP_TEST_TIMEOUT_MS);
+
+  it("rides the weekend minutes on a Tuesday only the stored calendar names a holiday", async () => {
+    expect(await rideMinutesWith(storedCalendarRepository().store(2026, HOLIDAY))).toEqual(["2026-10-20T19:11:00+09:00", 33]);
+  }, COLD_APP_TEST_TIMEOUT_MS);
+
+  it("still serves the ride, with the weekday minutes, while the stored calendar cannot be read", async () => {
+    const calendar = storedCalendarRepository().store(2026, HOLIDAY);
+    calendar.failWith = new Error("server selection timed out");
+
+    expect(await rideMinutesWith(calendar)).toEqual(["2026-10-20T19:11:00+09:00", 47]);
   }, COLD_APP_TEST_TIMEOUT_MS);
 });

@@ -214,6 +214,17 @@ describe("CalendarRepository.listAcademicYears", () => {
     expect(mockLogger.error.mock.calls[0][0]).toMatchObject({ event: "academic_calendar.invalid_document", invalid: ["2025: _id"] });
   });
 
+  it("sees a year the crawler rewrote ten minutes later", async () => {
+    await repository.listAcademicYears();
+    const recrawled = { ...YEAR_2026_READ, contentHash: "sha256:recrawled" };
+    toArray.mockResolvedValue([recrawled]);
+
+    jest.advanceTimersByTime(TEN_MINUTES_MS);
+    const years = await repository.listAcademicYears();
+
+    expect(years).toEqual([recrawled]);
+  });
+
   it("reads once every ten minutes, and serves the last good years when a reload fails within the day", async () => {
     await repository.listAcademicYears();
     jest.advanceTimersByTime(TEN_MINUTES_MS - 1);

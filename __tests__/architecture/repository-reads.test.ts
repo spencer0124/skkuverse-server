@@ -63,12 +63,15 @@ function enclosingFunctionName(node: ts.Node): string | undefined {
   return undefined;
 }
 
-const isLoaderCall = (n: ts.Node): n is ts.CallExpression =>
-  ts.isCallExpression(n) && calleeName(n) === "createCachedLoader";
+const isInsideFunction = (node: ts.Node): boolean => ts.findAncestor(node.parent, ts.isFunctionLike) !== undefined;
 
-function insideLoader(node: ts.Node): boolean {
+// a loader built inside a function is one per key: nothing caps how many of its reads run at once.
+const isProcessWideLoader = (n: ts.Node): n is ts.CallExpression =>
+  ts.isCallExpression(n) && calleeName(n) === "createCachedLoader" && !isInsideFunction(n);
+
+function insideProcessWideLoader(node: ts.Node): boolean {
   for (let n: ts.Node | undefined = node.parent; n; n = n.parent) {
-    if (isLoaderCall(n)) return true;
+    if (isProcessWideLoader(n)) return true;
   }
   return false;
 }
@@ -79,7 +82,7 @@ export function unboundedReads(file: string, source: string): string[] {
   const reads: ts.CallExpression[] = [];
 
   const visit = (node: ts.Node): void => {
-    if (isLoaderCall(node)) {
+    if (isProcessWideLoader(node)) {
       const options = node.arguments[0];
       const load =
         options && ts.isObjectLiteralExpression(options)
@@ -117,7 +120,7 @@ export function unboundedReads(file: string, source: string): string[] {
       const name = calleeName(call)!;
       if (hasMaxTimeMs(call.arguments[OPTIONS_ARG[name]!])) return false;
       if (chainedMaxTimeMs(call)) return false;
-      if (insideLoader(call)) return false;
+      if (insideProcessWideLoader(call)) return false;
       const fn = enclosingFunctionName(call);
       return !(fn !== undefined && loaderNames.has(fn));
     })
@@ -471,8 +474,43 @@ export class R {
   });
 });
 
+describe("repository read rule exempts a loader only when the process builds one of it", () => {
+  const perKey = (load: string): string => `
+export class R {
+  private readonly loaders = new Map<string, CachedLoader<Doc | null>>();
+  findValue(key: string) { return this.loaderOf(key).get(); }
+  private loaderOf(key: string) {
+    const loader = createCachedLoader({ name: key, ttlMs: 5_000, load: ${load} });
+    this.loaders.set(key, loader);
+    return loader;
+  }
+  private loadValue(key: string) { return this.c.findOne({ _id: key }); }
+}`;
+
+  it("flags a read that a method's loader calls by name", () => {
+    expect(unboundedReads("src/x/r.repository.ts", perKey("() => this.loadValue(key)"))).toEqual(["src/x/r.repository.ts: loadValue findOne"]);
+  });
+
+  it("flags a read written inside a method's loader, and passes it once bounded", () => {
+    const unbounded = perKey("() => this.c.countDocuments({ key })");
+    const bounded = perKey("() => this.c.countDocuments({ key }, { maxTimeMS: 1000 })");
+
+    expect(unboundedReads("src/x/r.repository.ts", unbounded)).toContain("src/x/r.repository.ts: loaderOf countDocuments");
+    expect(unboundedReads("src/x/r.repository.ts", bounded)).toEqual(["src/x/r.repository.ts: loadValue findOne"]);
+  });
+
+  it("flags a read behind a loader that an arrow function property builds", () => {
+    const source = `
+export class R {
+  private readonly loaderOf = (key: string) => createCachedLoader({ name: key, ttlMs: 5_000, load: () => this.c.findOne({ _id: key }) });
+}`;
+
+    expect(unboundedReads("src/x/r.repository.ts", source)).toEqual(["src/x/r.repository.ts: loaderOf findOne"]);
+  });
+});
+
 describe("repository reads", () => {
-  it("are bounded by maxTimeMS or served through createCachedLoader", () => {
+  it("are bounded by maxTimeMS or served through a process-wide createCachedLoader", () => {
     expectAllowlisted(
       "repository-reads",
       sourceFiles()

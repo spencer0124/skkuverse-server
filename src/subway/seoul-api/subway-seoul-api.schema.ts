@@ -17,6 +17,7 @@ export const seoulPositionRow = z.object({
   recptnDt: z.string().regex(KST_DATE_TIME),
 });
 
+// `arvlCd` is left out: line 8 rows of trains several stations away carry `1`, arrived.
 export const seoulArrivalRow = z.object({
   subwayId: z.string().regex(SUBWAY_ID),
   btrainNo: z.string().regex(TRAIN_NO),

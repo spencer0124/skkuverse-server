@@ -49,6 +49,15 @@ describe("NoticesAttachmentClient.fetchSessionId", () => {
 
     expect(fresh).toBe("fresh");
   });
+
+  it("closes the board page unread once it has the cookie", async () => {
+    const page = session("first");
+    get.mockResolvedValueOnce(page);
+
+    await client.fetchSessionId("https://nano.skku.edu/board");
+
+    expect(page.data.destroyed).toBe(true);
+  });
 });
 
 describe("NoticesAttachmentClient.fetchAttachment", () => {

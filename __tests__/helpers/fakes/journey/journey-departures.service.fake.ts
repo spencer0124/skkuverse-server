@@ -7,6 +7,9 @@ import type { PublicOf } from "../public-of";
 export class FakeJourneyDeparturesService implements PublicOf<JourneyDeparturesService> {
   boards = new Map<string, DepartureBoard>();
   failWith = new Map<string, Error>();
+  publicHolidays = new Set<string>();
+  failHolidaysWith: Error | null = null;
+  holidayReads: string[][] = [];
   queries: Array<{ source: JourneySourceId; query: DepartureQuery }> = [];
 
   async listDepartures(source: JourneySourceId, query: DepartureQuery): Promise<DepartureBoard> {
@@ -16,5 +19,11 @@ export class FakeJourneyDeparturesService implements PublicOf<JourneyDeparturesS
     const board = this.boards.get(query.lineId);
     if (!board) throw new DepartureUnavailableError(`no board for ${query.lineId}`);
     return structuredClone(board);
+  }
+
+  async listPublicHolidays(dates: readonly string[]): Promise<ReadonlySet<string>> {
+    this.holidayReads.push([...dates]);
+    if (this.failHolidaysWith) throw this.failHolidaysWith;
+    return new Set(dates.filter((date) => this.publicHolidays.has(date)));
   }
 }

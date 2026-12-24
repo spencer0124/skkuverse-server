@@ -72,6 +72,19 @@ describe("toArrivalState", () => {
   });
 });
 
+describe("toArrivalState with two phrases in one text", () => {
+  it.each([
+    ["차고지 운행종료", "ended"],
+    ["정보없음 운행종료", "ended"],
+    ["회차지 진입", "waiting"],
+    ["정보없음 출발대기", "waiting"],
+    ["곧 도착 정보없음", "noInfo"],
+    ["2분후 진입", "arriving"],
+  ])("%j → %s", (arrmsg, expected) => {
+    expect(toArrivalState(arrmsg)).toBe(expected);
+  });
+});
+
 describe("toMinutes at the bounds of the arrival text patterns, which are intended limits that keep the patterns linear", () => {
   it.each([
     ["a 19-character token holding a time is stripped", `[${"가".repeat(16)}3분후]`, null],

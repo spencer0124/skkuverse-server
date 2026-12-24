@@ -6,6 +6,7 @@ import { FakeSubwayTopologyRepository } from "../../../../__tests__/helpers/fake
 import { asReal } from "../../../../__tests__/helpers/fakes/public-of";
 import { storedStationCoordsService } from "../../../../__tests__/helpers/subway/station-coords";
 import { storedSubwayTopologyRepository, storedSubwayTopologyService } from "../../../../__tests__/helpers/subway/topology";
+import type { Clock } from "../../../infra/clock";
 import type { StopCall } from "../../../shared/call.types";
 import { DepartureUnavailableError } from "../../../shared/departure.error";
 import type { SubwayArrivalsService } from "../../arrivals/subway-arrivals.service";
@@ -22,11 +23,11 @@ function query(lineId: string, [boardStopId, alightStopId]: [string, string | nu
 const LINE4_DOWN: [string, string] = ["S1-4-420", "KR-4-443"];
 const LINE1_DOWN: [string, string] = ["KR-1-P149", "KR-1-P153"];
 
-function setup(tables = subwayTimetablesFixture(), topology: FakeSubwayTopologyRepository = storedSubwayTopologyRepository()) {
+function setup(tables = subwayTimetablesFixture(), topology: FakeSubwayTopologyRepository = storedSubwayTopologyRepository(), clock?: Clock) {
   const holidays = new FakeCalendarService();
   const repository = storedSubwayTimetableRepository(tables);
   const arrivals = new FakeSubwayArrivalsService();
-  const timetable = storedSubwayTimetableService({ repository, holidays });
+  const timetable = storedSubwayTimetableService({ repository, holidays, clock });
   const door = new SubwayTimetableDeparturesService(timetable, asReal<SubwayArrivalsService>(arrivals), storedSubwayTopologyService(topology), storedStationCoordsService());
   return { holidays, repository, arrivals, door };
 }
@@ -92,6 +93,21 @@ describe("SubwayTimetableDeparturesService.listDepartures", () => {
       [0, kst("2026-10-24", "10:07:30")],
     ]);
     expect(partKeys(repository.tableReads)).toEqual(["S1-4-weekday", "S1-4-saturday", "S1-4-weekday"]);
+  });
+
+  it("Day ended, Saturday's table unreadable once: names the next service on a later poll the same night", async () => {
+    let now = kst("2026-10-24", "01:30:00");
+    const { repository, door } = setup(undefined, undefined, { now: () => now });
+    const lateFriday = query("4", LINE4_DOWN, now);
+    await door.listDepartures(query("4", LINE4_DOWN, kst("2026-10-23", "08:00:00")));
+    repository.failWith = new Error("cluster unreachable");
+    await expect(door.listDepartures(lateFriday)).rejects.toBeInstanceOf(DepartureUnavailableError);
+
+    repository.failWith = null;
+    now = new Date(now.getTime() + 60_000);
+    const board = await door.listDepartures(lateFriday);
+
+    expect(board.nextServiceAt).toEqual(kst("2026-10-24", "10:07:30"));
   });
 
   it.each([

@@ -4,6 +4,8 @@ export const PLAN_CACHE_TTL_MS = 5_000;
 
 export const PLAN_HORIZON_MS = 3 * 60 * 60_000;
 
+export const PLAN_DAY_MS = 24 * 60 * 60_000;
+
 export const MAX_LATER_CALLS = 2;
 
 export const MAX_UPCOMING_CALLS = 2;

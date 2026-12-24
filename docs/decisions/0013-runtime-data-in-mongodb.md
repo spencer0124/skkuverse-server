@@ -127,7 +127,7 @@
 - 결정: 정상 값이 없으면 빈 값 아닌 unavailable
   - dataset 없음, read 실패는 error body와 503, `Cache-Control` 없음
   - 빈 값, commit된 값 제공 금지
-  - module 문서가 dataset 없는 응답을 정의하면 그 응답 제공, error log
+  - 그 module의 ADR이 dataset 없는 응답을 정의하면 그 응답 제공, error log
   - 예: `/map/config`는 festival layer set 없이 base map 제공
 - 결정: 잘못된 문서는 제공 안 함
   - repository가 dataset schema로 parse
@@ -138,7 +138,7 @@
   - 나머지는 200으로 제공
 - 결정: 파생 cache는 한도를 지키거나 자기 한도 명시
   - dataset 파생 cache는 dataset revision을 key로 사용
-  - 아니면 module 문서 Invariants에 더 긴 한도 명시
+  - 아니면 그 module의 ADR에 더 긴 한도 명시
   - cached ETag는 body가 쓰는 모든 dataset의 revision을 key로, 또는 body에서 계산
   - 안 읽는 dataset의 push는 그 route ETag 불변
 

@@ -37,7 +37,7 @@ function board(departures: Departure[], extra: Partial<DepartureBoard> = {}): De
   return { departures, vehicles: {}, continuation: { kind: "listed" }, nextServiceAt: null, ...extra };
 }
 
-const context = (now: Date, rideBoard: DepartureBoard | Error): PlanContext => ({ now, catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, rideBoard]]) });
+const context = (now: Date, rideBoard: DepartureBoard | Error): PlanContext => ({ now, catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, rideBoard]]), publicHolidays: new Set(["2026-10-09"]) });
 
 type Running = Extract<PlannedOption, { status: "running" }>;
 function running(planned: PlannedOption): Running {
@@ -235,7 +235,7 @@ describe("planOption", () => {
     };
     const subway = (nextServiceAt: Date | null) => board([{ lineId: "4", board: call(at("23:30")), alight: call(at("23:58")), observedAt: null }], { nextServiceAt });
     const plan = (subwayNext: Date | null, busNext: Date | null) =>
-      planOption(option, { now: at("23:20"), catchMarginSec: 60, lineById: new Map([["line4", line4], ["bus7800", bus7800]]), boards: new Map([[1, subway(subwayNext)], [3, board([], { nextServiceAt: busNext })]]) });
+      planOption(option, { now: at("23:20"), catchMarginSec: 60, lineById: new Map([["line4", line4], ["bus7800", bus7800]]), boards: new Map([[1, subway(subwayNext)], [3, board([], { nextServiceAt: busNext })]]), publicHolidays: new Set() });
 
     it("is ended, its next service the 4호선 boarding that reaches 7800's next first run", () => {
       const planned = plan(at("05:00", "21"), at("05:52", "21"));
@@ -272,7 +272,7 @@ describe("planOption", () => {
     const alight = call(at("08:58:30"), { scheduledArrivalAt: at("08:58:00"), runId: "1/2026-10-20/1907" });
     const runs = board([{ lineId: "1", board: call(at("08:49:00"), { scheduledArrivalAt: at("08:48:30"), runId: "1/2026-10-20/1907" }), alight, observedAt: null }]);
 
-    const planned = planOption(option, { now: at("08:40:00"), catchMarginSec: 60, lineById: new Map([["line1", line1]]), boards: new Map([[1, runs]]) });
+    const planned = planOption(option, { now: at("08:40:00"), catchMarginSec: 60, lineById: new Map([["line1", line1]]), boards: new Map([[1, runs]]), publicHolidays: new Set() });
 
     expect(rideOf(planned).alight).toEqual(alight);
     expect([stepAt(planned, 2).startAt, stepAt(planned, 2).endAt]).toEqual([at("08:58:00"), at("09:21:00")]);
@@ -301,7 +301,7 @@ describe("planOption", () => {
     const plusSec = (clock: string, sec: number) => new Date(at(clock).getTime() + sec * 1000);
     const timetabled = board([departure("14:10", call(at("14:40:00"), { scheduledDepartureAt: null, scheduledArrivalAt: at("14:40:00") }))]);
     const secondRide = (boardAt: Date, extra: Partial<StopCall> = {}) => board([{ lineId: "campus-inja", board: call(boardAt, extra), alight: null, observedAt: null }]);
-    const plan = (first: DepartureBoard, second: DepartureBoard) => planOption(TWO_RIDES, { now: kst("14:00"), catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, first], [3, second]]) });
+    const plan = (first: DepartureBoard, second: DepartureBoard) => planOption(TWO_RIDES, { now: kst("14:00"), catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, first], [3, second]]), publicHolidays: new Set() });
     const warningsOf = (planned: PlannedOption) => running(planned).warnings;
 
     it.each([
@@ -373,7 +373,7 @@ describe("planOption: a ride's upcoming calls at its board stop, counted from no
     const first = board([departure("14:10", call(kst("14:40"), { scheduledDepartureAt: null, scheduledArrivalAt: kst("14:40") }))]);
     const second = board([departure("14:05"), departure("14:20"), departure("14:50"), departure("15:20")]);
 
-    const planned = planOption(twoRides, { now: kst("14:00"), catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, first], [2, second]]) });
+    const planned = planOption(twoRides, { now: kst("14:00"), catchMarginSec: 60, lineById: new Map([["inja", LINE]]), boards: new Map([[1, first], [2, second]]), publicHolidays: new Set() });
 
     const secondRide = running(planned).legs[2] as PlannedRide;
     expect(secondRide.board.scheduledDepartureAt).toEqual(kst("14:50"));

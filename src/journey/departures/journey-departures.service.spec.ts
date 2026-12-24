@@ -5,12 +5,14 @@ import { storedBusStopsService } from "../../../__tests__/helpers/bus/bus-stops"
 import { FakeBusCacheRepository } from "../../../__tests__/helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusLiveGroupService } from "../../../__tests__/helpers/fakes/bus/bus-live-group.service.fake";
 import { FakeBusEtaSmartService } from "../../../__tests__/helpers/fakes/bus/bus-eta-smart.service.fake";
+import { FakeCalendarService } from "../../../__tests__/helpers/fakes/calendar/calendar.service.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
 import { storedStationCoordsService } from "../../../__tests__/helpers/subway/station-coords";
 import { storedSubwayTimetableService } from "../../../__tests__/helpers/subway/timetables";
 import { storedSubwayTopologyService } from "../../../__tests__/helpers/subway/topology";
 import { BusDeparturesTimetableService } from "../../bus/departures/timetable/bus-departures-timetable.service";
 import type { BusEtaSmartService } from "../../bus/eta/smart/bus-eta-smart.service";
+import type { CalendarService } from "../../calendar/calendar.service";
 import { FakeSubwayArrivalsService } from "../../../__tests__/helpers/fakes/subway/subway-arrivals.service.fake";
 import type { SubwayArrivalsService } from "../../subway/arrivals/subway-arrivals.service";
 import { SubwayTimetableDeparturesService } from "../../subway/timetable/departures/subway-timetable-departures.service";
@@ -27,11 +29,11 @@ const run = (time: string) => ({
 
 const CLOCK = { now: () => kst("19:07") };
 
-function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBusLiveGroupService(), cache = new FakeBusCacheRepository(CLOCK) } = {}): JourneyDeparturesService {
+function registryOver(smart = new FakeBusEtaSmartService(), { live = new FakeBusLiveGroupService(), cache = new FakeBusCacheRepository(CLOCK), calendar = new FakeCalendarService() } = {}): JourneyDeparturesService {
   const timetable = new BusDeparturesTimetableService(asReal<BusEtaSmartService>(smart), storedBusStopsService());
   const arrivals = asReal<SubwayArrivalsService>(new FakeSubwayArrivalsService());
   const subway = new SubwayTimetableDeparturesService(storedSubwayTimetableService(), arrivals, storedSubwayTopologyService(), storedStationCoordsService());
-  return new JourneyDeparturesService(timetable, subway, topisDepartures({ live, cache, clock: CLOCK }));
+  return new JourneyDeparturesService(timetable, subway, topisDepartures({ live, cache, clock: CLOCK }), asReal<CalendarService>(calendar));
 }
 
 describe("JourneyDeparturesService.listDepartures", () => {
@@ -77,5 +79,16 @@ describe("JourneyDeparturesService.listDepartures", () => {
 
     expect(board.departures.map((departure) => [departure.board.vehicleId, departure.board.expectedArrivalAt])).toEqual([["100000074", new Date("2026-10-20T19:09:09+09:00")]]);
     expect(board.continuation).toEqual({ kind: "headway", headwaySec: 540, serviceEndsAt: null });
+  });
+});
+
+describe("JourneyDeparturesService.listPublicHolidays", () => {
+  it("keeps the dates the calendar names a public holiday", async () => {
+    const calendar = new FakeCalendarService();
+    calendar.names.set("2026-10-20", "임시공휴일");
+
+    const holidays = await registryOver(undefined, { calendar }).listPublicHolidays(["2026-10-20", "2026-10-21"]);
+
+    expect([...holidays]).toEqual(["2026-10-20"]);
   });
 });

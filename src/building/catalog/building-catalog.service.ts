@@ -43,7 +43,7 @@ export class BuildingCatalogService {
       floors,
       connections,
       cafeterias: toBuildingCafeterias(cafeterias),
-      facilities: toBuildingFacilities(facilities, floors),
+      facilities: toBuildingFacilities(facilities),
     };
   }
 

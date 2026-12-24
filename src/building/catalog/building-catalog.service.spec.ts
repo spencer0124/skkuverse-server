@@ -146,7 +146,7 @@ describe("BuildingCatalogService.detail", () => {
     expect(detail?.floors.map((floor) => floor.departments)).toEqual([["수학과"]]);
   });
 
-  it("lists the facilities in its own building, by kind and then by the floor's place in its floor list", async () => {
+  it("lists the facilities in its own building, by kind and then by the physical floor", async () => {
     const inBusiness = (_id: string, categoryKo: string, floorKo: string | null, nameKo: string, buildNo = "101"): FacilityDoc => ({
       _id,
       kind: "facility",
@@ -177,6 +177,29 @@ describe("BuildingCatalogService.detail", () => {
       { id: "4", kind: "printer", floor: "10층" },
       { id: "5", kind: "atm", floor: null },
     ]);
+  });
+
+  it("lists a facility on a floor with no listed room at its physical floor, not after the listed floors", async () => {
+    const printer = (_id: string, floorKo: string): FacilityDoc => ({
+      _id,
+      kind: "facility",
+      buildNo: "101" as BuildNo,
+      name: { ko: "프린터", en: "" },
+      category: { ko: "프린트매니저", en: "" },
+      floor: { ko: floorKo, en: "" },
+      spaceCd: null,
+      keywords: [],
+    });
+    catalog.buildings = [BUSINESS];
+    catalog.spaces = [
+      { spaceCd: "10100", buildNo: "101", campus: "hssc", name: { ko: "실", en: "" }, floor: { ko: "1층", en: "" }, conspaceCd: null } as SpaceDoc,
+    ];
+    catalog.facilities = [printer("listed", "1층"), printer("basement", "지하1층")];
+
+    const detail = await service.detail(2 as SkkuId, "ko");
+
+    expect(detail?.floors.map((group) => group.floor.ko)).toEqual(["1층"]);
+    expect(detail?.facilities.map((facility) => facility.id)).toEqual(["basement", "listed"]);
   });
 
   it("serves no facility, without reading any, for a place without a buildNo", async () => {

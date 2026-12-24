@@ -173,3 +173,11 @@ describe("toFeedEntry of a keyed row", () => {
     expect(toFeedEntry({ ...DOC, idempotencyKey: "retry-1" }, "ko")).not.toHaveProperty("idempotencyKey");
   });
 });
+
+describe("toFeedEntry of a row with a map target", () => {
+  it("leaves chipId and placeId out of the public feed", () => {
+    const entry = toFeedEntry({ ...DOC, chipId: "eskara-2026_all", placeId: "bus_stop:hssc-600th" }, "ko");
+
+    expect(entry).toEqual(toFeedEntry(DOC, "ko"));
+  });
+});

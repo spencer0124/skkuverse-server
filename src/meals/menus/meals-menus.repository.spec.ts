@@ -91,6 +91,16 @@ describe("MealsMenusRepository.listMenus", () => {
     ]);
   });
 
+  it("reads two campuses' cafeterias of one date apart, so neither is served the other's menus", async () => {
+    await repository.listMenus([FACULTY], "2026-10-14");
+    toArray.mockResolvedValue([]);
+
+    const other = await repository.listMenus([EUNHAENGGOL], "2026-10-14");
+
+    expect(other).toEqual([]);
+    expect(find).toHaveBeenCalledTimes(2);
+  });
+
   it("surfaces a failed read", async () => {
     toArray.mockRejectedValue(new Error("mongo down"));
 

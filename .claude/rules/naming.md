@@ -26,7 +26,7 @@ A name is how a reader, or an agent, finds code and understands it without a com
 Asked to name the same thing, two developers pick the same name about 7% of the time. Naming in three explicit steps produced names judged better two to one (Feitelson et al., IEEE TSE 2022). So:
 
 1. **Concepts.** What must a reader know that the type does not say: what it is, its unit, its scope (one or many, raw or derived)?
-2. **Words.** Take each concept's word from the module's glossary (its architecture doc), the shared terms below, or the module's existing names. Do not coin a synonym. Use whole words.
+2. **Words.** Take each concept's word from the module's existing names or the shared terms below. Do not coin a synonym. Use whole words.
 3. **Shape.** Assemble them with the shapes below.
 
 ## Shapes
@@ -53,7 +53,7 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 
 ## Glossary
 
-One concept, one name (ADR 0010, D1). Each feature module's glossary is the Glossary of its `docs/explanation/<module>-architecture.md`, whose Not column is an ESLint `id-denylist` block (`glossary/<module>` in `eslint.config.js`); `.claude/rules/<module>.md` loads it. This file keeps only the terms every module shares.
+One concept, one name (ADR 0010, D1). ESLint `id-denylist` blocks (`glossary/<module>` in `eslint.config.js`) reject a synonym that a module's own name replaces. This file keeps only the terms every module shares.
 
 ### Every module
 
