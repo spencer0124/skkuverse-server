@@ -15,12 +15,12 @@ import type { SmartSchedule } from "../../schedule/bus-schedule.wire";
 import { BusStopsService } from "../../stops/bus-stops.service";
 import type { ShuttleEtaDoc } from "../bus-eta.document";
 import { BusEtaRepository } from "../bus-eta.repository";
+import { SMART_SCHEDULE_MAX_AGE_S } from "./bus-eta-smart.constants";
 import { applyEstimates, toDayRuns, withStatusMessage } from "./bus-eta-smart.mapper";
 import { isUnderWayAt, pickEstimates, pickLatestEstimates } from "./bus-eta-smart.rules";
 import type { EstimateInputs, RunList, RunWindow } from "./bus-eta-smart.types";
 
 const HOUR_MS = 60 * 60_000;
-const MAX_AGE_S = 300;
 const NO_ESTIMATES: EstimateInputs = { routeTypes: [], sequences: {}, estimates: new Map() };
 
 @Injectable()
@@ -43,7 +43,7 @@ export class BusEtaSmartService {
   async getSmart(serviceId: string, lang: SupportedLang): Promise<WithEtag<SmartSchedule>> {
     const data = await this.resolveSmart(serviceId, lang);
     const hash = crypto.createHash("md5").update(JSON.stringify(data)).digest("hex");
-    const maxAge = serviceConfigOf(serviceId)?.eta?.routeTypes ? ESTIMATES_MAX_AGE_S : MAX_AGE_S;
+    const maxAge = serviceConfigOf(serviceId)?.eta?.routeTypes ? ESTIMATES_MAX_AGE_S : SMART_SCHEDULE_MAX_AGE_S;
     return withEtag(data, `"smart-${serviceId}-${data.from || data.status}-${hash}"`, `private, max-age=${maxAge}`);
   }
 

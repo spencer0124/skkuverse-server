@@ -1,12 +1,22 @@
 import type { Json, Kind, World } from "../kinds/kind";
-import { Stop } from "../output/answer";
+import { refuse, Stop } from "../output/answer";
 import type { Proposal, ProposedThing } from "./proposal";
+import type { Session } from "../session";
 import type { State } from "./state";
 import { addressOf, kindNamed, thingAt } from "./things";
 
 const FETCH_TIMEOUT_MS = 15_000;
 
+const SETTING_IN_URL = /\{([A-Z_]+)\}/g;
+
 const answers = new Map<string, Promise<Response>>();
+
+const withSettings = (url: string, { env }: Session): string =>
+  url.replace(SETTING_IN_URL, (_, name: string) => {
+    const value = env[name];
+    if (!value) throw refuse({ why: `${name} is not set, and ${new URL(url).host} answers nobody without it; maintainers run \`npm run env:pull\` in the checkout` });
+    return value;
+  });
 
 async function ask(url: string, init?: { method: "HEAD" }): Promise<Response> {
   try {
@@ -37,7 +47,7 @@ export function worldOf(state: State, { things }: Pick<Proposal, "things">): Wor
     documents: (place, filter) => state.documents(place, filter as never) as never,
     fetch: async (url, init) => {
       const key = `${init?.method ?? "GET"} ${url}`;
-      const answer = answers.get(key) ?? ask(url, init);
+      const answer = answers.get(key) ?? ask(withSettings(url, state.session), init);
       answers.set(key, answer);
       return (await answer).clone();
     },

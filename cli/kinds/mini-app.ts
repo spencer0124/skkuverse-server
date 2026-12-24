@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { registryFile } from "../../src/miniapps/miniapps.schema";
 import { WEB_ORIGIN } from "../../src/infra/origins";
+import { parseMiniAppTarget } from "../../src/shared/miniapp-target.util";
+import type { Sheet } from "./festival-place";
+import { isShowingOrUpcoming, type FestivalWindow } from "./festival-window-time";
 import { type Change, datasetKind, type Json, type JsonObject, type Problem, type Slice, type World } from "./kind";
 import { pictureProblem } from "./pictures";
 import { itemOf, itemsIn, keysOf, schemaAt } from "./slices";
@@ -46,11 +49,24 @@ async function missingLogos({ verb, before, after }: Change<MiniApp>, world: Wor
   return found.flatMap(({ path, message }) => (message === null ? [] : [{ path, message }]));
 }
 
+async function stillOnFestival(name: string, world: World): Promise<Problem[]> {
+  const festivals = await world.names("festival-window");
+  const found = await Promise.all(
+    festivals.map(async (festival) => {
+      if (!isShowingOrUpcoming((await world.value(`festival-window/${festival}`)) as FestivalWindow | null, world.now)) return [];
+      const sheet = (await world.value(`festival-places/${festival}`)) as Sheet | null;
+      const places = (sheet?.places ?? []).filter(({ actions = [] }) => actions.some(({ actionType, actionValue }) => actionType === "miniapp" && parseMiniAppTarget(actionValue)?.id === name));
+      return places.length === 0 ? [] : [{ path: [], message: `festival-places/${festival} still opens it from ${places.map(({ id }) => id).join(", ")}, and those buttons would vanish from the map: take them out first` }];
+    }),
+  );
+  return found.flat();
+}
+
 export default datasetKind<MiniApp>({
   kind: "mini-app",
   shows: "A mini app: its tile (name, icon, place in the list) and the page it opens",
   dataset: "miniapps",
   slice: listedWithDetail,
   label: ({ entry }) => `${String(entry.name)}${entry.hidden === true ? ", hidden" : ""}`,
-  problems: missingLogos,
+  problems: (change, world) => (change.after === null ? stillOnFestival(change.name, world) : missingLogos(change, world)),
 });

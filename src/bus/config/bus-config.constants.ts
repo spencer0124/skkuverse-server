@@ -1,5 +1,7 @@
 import { STOP_SERVICE_IDS_BY_GROUP_ID } from "../bus.constants";
 
+export const CONFIG_CACHE_CONTROL = "private, max-age=300";
+
 export const SKKU_GREEN = "003626";
 export const HAKBU_BLUE = "1565C0";
 export const FASTTRACK_ORANGE = "E65100";

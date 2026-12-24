@@ -20,7 +20,10 @@ export interface World {
   /** The names of a kind's stored things, with this command's changes already in place. */
   names(kind: string): Promise<string[]>;
   documents<D extends Document>(place: { database: DatabaseSetting; collection: string }, filter: Filter<D>): Promise<D[]>;
-  /** `fetch`, except that a host that does not answer ends the command as FAILED. */
+  /**
+   * `fetch`, except that a host that does not answer ends the command as FAILED. `{SEOUL_BUS_SERVICE_KEY}` in the URL
+   * stands for the setting of that name, so no kind ever holds a key.
+   */
   fetch(url: string, init?: { method: "HEAD" }): Promise<Response>;
 }
 
@@ -85,6 +88,8 @@ interface KindBase<V> {
   toFile?(stored: V | null, name: string, world: World): V | Promise<V>;
   /** What `edit` writes for a thing that is not stored yet, or null for the empty fields; only a proposal, so it is never compared for a conflict. */
   starter?(name: string, world: World): V | null | Promise<V | null>;
+  /** What `edit` writes instead of the stored value when it already knows the change to propose: `apply` compares the file with what is stored. */
+  draft?(stored: V | null, name: string, world: World): V | Promise<V>;
   /** What is stored for a file, when that is less than the file says; null stores nothing. */
   toStored?(file: V, name: string, world: World): V | null | Promise<V | null>;
   /** Refusals the server's own checks do not make. */
@@ -93,8 +98,13 @@ interface KindBase<V> {
   closed?(name: string, now: Date): string | null;
   /** What `edit` says beside the file about the thing as it is now. */
   remarks?(stored: V | null, name: string, world: World): Problem[] | Promise<Problem[]>;
-  /** What is stored, or about to be, and still wrong on the screen; the preview and `check` print it and refuse nothing. */
-  warnings?(stored: V, name: string, world: World): Problem[] | Promise<Problem[]>;
+  /**
+   * What is stored, or about to be, and still wrong on the screen, or still to be done by hand; the preview and `check`
+   * print it and refuse nothing. `before` is what the change replaces, and undefined in `check`, which changes nothing.
+   */
+  warnings?(stored: V, name: string, world: World, before?: V | null): Problem[] | Promise<Problem[]>;
+  /** A command that proves the change on the live server; it is printed for once the app shows the change. */
+  proof?: string;
   /** Why the thing can never be removed. */
   alwaysThere?: string;
   /** The script that writes what `edit` opened: `<file>` stands for the file, `<folder>` for the folder of all of them. */

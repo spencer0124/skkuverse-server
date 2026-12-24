@@ -1,0 +1,1 @@
+export const SMART_SCHEDULE_MAX_AGE_S = 300;

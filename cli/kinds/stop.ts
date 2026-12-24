@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ScheduleStop } from "../../src/bus/stops/bus-stops.types";
 import { campus } from "../../src/shared/campus.wire";
+import { unservedIds } from "./jongro-stations";
 import { type Change, datasetKind, type Problem } from "./kind";
 import { itemsIn } from "./slices";
 import { coordinates, localized, url } from "./stop-fields";
@@ -34,18 +35,28 @@ const stop = z.strictObject({
   guide: z
     .strictObject({
       places: z
-        .array(z.strictObject({ id: z.string(), kind: z.literal("subwayExit"), number: z.int(), name: localized, coords: coordinates }))
+        .array(z.strictObject({
+            id: z.string().describe("A name of your own that walks below use, such as exit4; not \"stop\""),
+            kind: z.literal("subwayExit"),
+            number: z.int().describe("The exit's number, drawn in the marker"),
+            name: localized.describe("Its name, such as 혜화역 4번 출구"),
+            coords: coordinates.describe("Where the exit is"),
+          }))
         .optional()
-        .describe("Subway exits drawn on the stop's small map"),
+        .describe("Subway exits drawn on the stop's small map; the stop itself needs coords"),
       walks: z
-        .array(z.strictObject({ from: z.string(), to: z.string(), path: z.array(coordinates) }))
+        .array(z.strictObject({
+            from: z.string().describe("The id of a place above where riders board here; \"stop\" where they get off"),
+            to: z.string().describe("\"stop\" where riders board here; the id of a place above where they get off"),
+            path: z.array(coordinates).describe("The way on foot, 500 m at most; its first and last points are exactly the coords of from and to"),
+          }))
         .optional()
         .describe('Walking lines on that map; "stop" is the stop itself, any other end a place\'s id'),
     })
     .optional(),
   subwayStationId: z.string().optional().describe("The subway station the page links to"),
-  arsIds: z.array(z.string()).optional().describe("Five-digit numbers of the city bus poles that are this stop"),
-  topisIds: z.array(z.string()).optional().describe("Nine-digit station ids of poles with no five-digit number"),
+  arsIds: z.array(z.string()).optional().describe("Five-digit numbers of the city bus poles that are this stop, only when someone saw on site that it is one pole: the two pages become one. Prefer topisIds, which are never reused"),
+  topisIds: z.array(z.string()).optional().describe("Nine-digit TOPIS ids of the city bus poles that are this stop, as `jongro-stop-list` holds them; the same rule as arsIds"),
   campus: campus.optional().describe("The campus the stop is listed under; none for a stop outside both"),
 }) satisfies z.ZodType<ScheduleStop>;
 
@@ -65,4 +76,8 @@ export default datasetKind<ScheduleStop>({
   fields: stop,
   label: ({ name }) => name.ko,
   problems: leftPictures,
+  warnings: async ({ arsIds = [], topisIds = [] }, _name, world) => [
+    ...(await unservedIds(arsIds.map((id, i) => ({ id, path: ["arsIds", i] })), "arsId", world)),
+    ...(await unservedIds(topisIds.map((id, i) => ({ id, path: ["topisIds", i] })), "topisId", world)),
+  ],
 });

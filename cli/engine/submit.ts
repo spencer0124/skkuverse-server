@@ -1,6 +1,8 @@
 import path from "node:path";
 
+import { withDeployOrder } from "../datasets/deploy-order";
 import { fieldsOf, unknownKeys } from "../kinds/fields";
+import { UNSEEN_MS } from "../kinds/freshness";
 import { type Answer, refuse } from "../output/answer";
 import { commandLine, gitOutput, rulesOf, type Session } from "../session";
 import type { Meta } from "./changes";
@@ -44,7 +46,7 @@ export async function submit(state: State, proposal: Proposal, { words, confirm,
     throw refuse({
       things: proposal.things.map(addressOf),
       why: release === null ? count : `${count} by the rules of the live release ${release}${wait}`,
-      problems,
+      problems: release === null ? problems : problems.map((problem) => withDeployOrder(problem, "release")),
       next: [again],
     });
   }
@@ -63,6 +65,16 @@ export async function submit(state: State, proposal: Proposal, { words, confirm,
   }
   if (confirm !== code) throw refuse({ things: proposal.things.map(addressOf), why: `the code ${confirm} no longer fits: the file or the stored value changed after that preview`, next: [again] });
   const change = await store(state, proposal, metaOf(session, note, commandLine(session, ...words, "--confirm", code, "--note", WHY)));
-  return { answer: "stored", target, change, things: proposal.things.map(addressOf), undo: commandLine(session, "undo", String(change)), next: [] };
+  const kinds = [...new Set(proposal.things.map(({ kind }) => kind))];
+  return {
+    answer: "stored",
+    target,
+    change,
+    things: proposal.things.map(addressOf),
+    unseenSec: Math.max(...kinds.map(({ kind }) => UNSEEN_MS[kind] ?? 0)) / 1000,
+    undo: commandLine(session, "undo", String(change)),
+    proofs: target === "production" ? kinds.flatMap(({ proof }) => proof ?? []) : [],
+    next: [],
+  };
 }
 

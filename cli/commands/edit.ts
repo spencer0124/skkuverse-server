@@ -14,6 +14,7 @@ import { commandLine } from "../session";
 async function openThing(state: State, { kind, name }: Thing): Promise<OpenedThing> {
   const stored = await state.read(kind, name);
   const world = worldOf(state, { things: [] });
+  if (kind.draft !== undefined) return { kind, name, stored, file: stored, draft: await kind.draft(stored, name, world) };
   const file = stored === null && kind.starter !== undefined ? await kind.starter(name, world) : await toFile(kind, name, stored, world);
   return { kind, name, stored, file: file ?? startOf(kind, name) };
 }

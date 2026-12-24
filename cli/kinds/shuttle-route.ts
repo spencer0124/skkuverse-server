@@ -13,9 +13,9 @@ const SHOWN_TIMES = 3;
 
 const sequenceStop = z.strictObject({
   stopId: z.string().optional().describe("The stop's id; a place that is no stop has a label instead"),
-  label: localized.optional(),
+  label: localized.optional().describe("The name of a place that is no stop; not together with stopId"),
   note: localized.optional().describe("Small text beside the stop"),
-  detail: localized.optional(),
+  detail: localized.optional().describe("Where exactly to stand, on this route only"),
   action: z.enum(["board", "alight"]).describe("What riders do here"),
   timing: z.enum(["scheduled", "estimated"]).describe("Whether the timetable gives a time here or the server estimates one"),
 }) satisfies z.ZodType<SequenceStop>;
@@ -51,7 +51,7 @@ const misfits = async (serviceId: string, route: Route | null, world: World): Pr
 
 export default datasetKind<Route>({
   kind: "shuttle-route",
-  shows: "The stops a shuttle service calls at, in order, for each of its route types",
+  shows: "The stops a shuttle service calls at, in order, for each of its route types; a new service gets its stops right after the deploy that adds it, and its arrival estimates with the deploy after that",
   dataset: "bus-stops",
   slice: keysOf(["sequences"]),
   fields: z.record(z.string(), z.array(sequenceStop)) satisfies z.ZodType<Route>,

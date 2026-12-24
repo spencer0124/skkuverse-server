@@ -58,7 +58,18 @@ export type Answer =
       next: string[];
     }
   | { answer: "preview"; target: Target; rules: Rules; things: ThingChange[]; unchanged: string[]; warnings: ThingProblem[]; confirm: string | null; next: string[] }
-  | { answer: "stored"; target: Target; change: number; things: string[]; undo: string; next: string[] }
+  | {
+      answer: "stored";
+      target: Target;
+      change: number;
+      things: string[];
+      /** The longest the app can go on showing what was there before. */
+      unseenSec: number;
+      undo: string;
+      /** Commands that prove the change, to run after `unseenSec`. */
+      proofs: string[];
+      next: string[];
+    }
   | { answer: "history"; target: Target; changes: LoggedChange[]; next: string[] }
   | { answer: "check"; target: Target; checked: string[]; missing: string[]; over: string[]; warnings: ThingProblem[]; next: string[] };
 

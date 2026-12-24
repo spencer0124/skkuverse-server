@@ -31,7 +31,7 @@ export async function judge(state: State, proposal: Proposal): Promise<Judged> {
 
 async function kindWarnings(state: State, proposal: Proposal): Promise<ThingProblem[]> {
   const world = worldOf(state, proposal);
-  const found = await Promise.all(proposal.things.map(async (thing) => ((thing.after !== null && (await thing.kind.warnings?.(thing.after, thing.name, world))) || []).map((warning) => toThingProblem(thing, warning))));
+  const found = await Promise.all(proposal.things.map(async (thing) => ((thing.after !== null && (await thing.kind.warnings?.(thing.after, thing.name, world, thing.before))) || []).map((warning) => toThingProblem(thing, warning))));
   return found.flat();
 }
 

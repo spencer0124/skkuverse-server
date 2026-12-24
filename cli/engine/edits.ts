@@ -13,12 +13,13 @@ interface Base {
   editedAt: string;
   lastChange: number;
   storedAs?: number;
-  things: Record<string, { stored: Json | null; file: Json }>;
+  things: Record<string, { stored: Json | null; file: Json | null }>;
 }
 
 export interface OpenedThing extends Thing {
   stored: Json | null;
-  file: Json;
+  file: Json | null;
+  draft?: Json;
 }
 
 export interface Edit {
@@ -50,7 +51,7 @@ export function openEdit(session: Session, things: OpenedThing[], lastChange: nu
   for (const thing of things) {
     const file = fileOf(session, name, addressOf(thing));
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, `${JSON.stringify(thing.file, null, 2)}\n`);
+    fs.writeFileSync(file, `${JSON.stringify(thing.draft ?? thing.file, null, 2)}\n`);
   }
   const base: Base = {
     target: session.target,

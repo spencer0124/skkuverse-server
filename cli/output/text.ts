@@ -1,5 +1,6 @@
 import type { Json, Target } from "../kinds/kind";
 import type { Field } from "../kinds/fields";
+import { durationText } from "../kinds/freshness";
 import type { Answer, Difference, LoggedChange, Rules, StopDetails, ThingChange, ThingProblem } from "./answer";
 
 const INLINE_LIMIT = 100;
@@ -100,7 +101,11 @@ function answerLines(answer: Answer): string[] {
       ];
     }
     case "stored":
-      return [`STORED  ${inTarget(answer.target)}  change ${answer.change}: ${answer.things.join(", ")}. The app shows it within a minute.`, `to put it back  ${answer.undo}`];
+      return [
+        `STORED  ${inTarget(answer.target)}  change ${answer.change}: ${answer.things.join(", ")}. The app shows it within about ${durationText(answer.unseenSec * 1000)}.`,
+        `to put it back  ${answer.undo}`,
+        ...answer.proofs.map((proof) => `to prove it, once the app shows it  ${proof}`),
+      ];
     case "history":
       return answer.changes.length === 0 ? [`No change is recorded ${inTarget(answer.target)}.`] : answer.changes.flatMap(loggedLines);
     case "check":

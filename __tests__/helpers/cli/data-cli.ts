@@ -28,8 +28,13 @@ export class DataCli {
   env!: Record<string, string>;
   private restore!: () => Promise<void>;
 
-  static forThisFile(): DataCli {
-    const cli = new DataCli();
+  private constructor(
+    private readonly outside: Outside,
+    private readonly settings: Record<string, string>,
+  ) {}
+
+  static forThisFile({ outside = {}, settings = {} }: { outside?: Outside; settings?: Record<string, string> } = {}): DataCli {
+    const cli = new DataCli(outside, settings);
     jest.setTimeout(TEST_TIMEOUT_MS);
     beforeAll(() => cli.start(), MONGOD_START_TIMEOUT_MS * 2);
     beforeEach(() => cli.restore());
@@ -72,10 +77,10 @@ export class DataCli {
     this.mongod = await startMongod(undefined, LOGIN);
     const url = `${this.mongod.uri.replace("mongodb://", `mongodb://${LOGIN.user}:${LOGIN.password}@`)}?authSource=admin`;
     this.client = await MongoClient.connect(url);
-    this.env = { ...DATABASES, MONGO_URL: url };
+    this.env = { ...DATABASES, ...this.settings, MONGO_URL: url };
     const { storeEveryDataset } = require("./stored-data") as StoredData;
     this.restore = await storeEveryDataset(this.client);
-    this.checkout = makeCheckout(OUTSIDE);
+    this.checkout = makeCheckout({ ...OUTSIDE, ...this.outside });
   }
 
   private async stop(): Promise<void> {

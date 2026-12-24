@@ -11,6 +11,7 @@ import hsscPath from "./hssc-path";
 import hsscStations from "./hssc-stations";
 import jongroRoute from "./jongro-route";
 import jongroStop from "./jongro-stop";
+import jongroStopList from "./jongro-stop-list";
 import journeyRoutes from "./journey-routes";
 import type { Kind } from "./kind";
 import miniApp from "./mini-app";
@@ -41,6 +42,7 @@ export const KINDS: readonly Kind[] = [
   hsscStations,
   jongroRoute,
   jongroStop,
+  jongroStopList,
   hsscPath,
   busLanePath,
   stationPin,

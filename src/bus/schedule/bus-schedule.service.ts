@@ -12,6 +12,7 @@ import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import { serviceConfigOf } from "../bus.rules";
 import { BusScheduleContentService } from "../schedule-content/bus-schedule-content.service";
 import type { SuspendDates } from "../schedule-content/bus-schedule-content.types";
+import { WEEK_CACHE_TTL_MS } from "./bus-schedule.constants";
 import { toServiceDay } from "./bus-schedule.mapper";
 import { BusScheduleRepository } from "./bus-schedule.repository";
 import { firstSelectableDate, isWeekStartInRange, needsCalendarDay, toResumeDate, toSuspendedDay } from "./bus-schedule.rules";
@@ -21,7 +22,6 @@ import type { ScheduleDay, ScheduleWeek, SmartSchedule } from "./bus-schedule.wi
 
 const DATE_FORMAT = "YYYY-MM-DD";
 const HOUR_MS = 60 * 60_000;
-const WEEK_CACHE_TTL_MS = 60_000;
 const WEEK_STALE_WINDOW_MS = HOUR_MS;
 
 @Injectable()

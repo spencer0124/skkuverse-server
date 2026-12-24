@@ -28,3 +28,6 @@ export function kindWorld({ now = "2026-12-24T16:30:00Z", values = {}, documents
 export const said = (problems: ReadonlyArray<{ path: readonly PropertyKey[]; message: string }>): string[] => problems.map(({ path, message }) => `${path.join(".")}: ${message}`);
 
 export type AnyValue = JsonObject & Record<string, any>;
+
+/** Not `structuredClone`: Jest runs it in another realm, whose objects no strict comparison takes for the same. */
+export const copyOf = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
