@@ -1,6 +1,23 @@
 import { FACILITY_KINDS } from "./building.constants";
 import type { BuildNo, FacilityKind } from "./building.types";
-import { hasBuildNo, isBuildNo, isCampus, isSkkuId, isSpaceCd, toDisplayNo, toFacilityKind } from "./building.rules";
+import { floorSortKey, hasBuildNo, isBuildNo, isCampus, isSkkuId, isSpaceCd, toDisplayNo, toFacilityKind } from "./building.rules";
+
+describe("floorSortKey", () => {
+  it.each([
+    ["지하2층", -2],
+    ["지하1층", -1],
+    ["1층", 1],
+    ["10층", 10],
+    ["옥탑1층", 1001],
+    ["옥탑2층", 1002],
+  ])("ranks %s at %d", (floorKo, key) => {
+    expect(floorSortKey(floorKo)).toBe(key);
+  });
+
+  it.each(["", "로비", "1 층", "B1", "지하층", "1층 일부"])("sorts the unrecognized %j last", (floorKo) => {
+    expect(floorSortKey(floorKo)).toBe(Infinity);
+  });
+});
 
 describe("hasBuildNo", () => {
   it.each([

@@ -3,7 +3,7 @@ title: Building Architecture
 type: explanation
 status: draft
 owner: spencer0124
-last-updated: 2026-12-20
+last-updated: 2026-12-24
 audience: internal
 ---
 
@@ -94,6 +94,7 @@ flowchart LR
 - Data is at most one crawler run plus `BUILDING_CACHE_TTL_MS` old, and every route sends `BUILDING_CACHE_CONTROL`. Nothing invalidates a cache: the TTL is the stated freshness bound ([ADR 0012, D6](../decisions/0012-runtime-roles.md)).
 - The detail lists the cafeterias whose `buildNo` is the building's, in `conspaceCd` order; a building without a `buildNo` reads none and serves `[]`.
 - The detail lists the facilities whose `buildNo` is the building's, by kind, then by the floor's place in `floors`, then by Korean name; a facility with no floor is served with `floor: null`, and a building without a `buildNo` serves `[]`.
+- The detail's `floors` and the search's facility hits share one floor order, `floorSortKey` of the Korean floor name: basements from the deepest (`지하2층` before `지하1층`), then `1층` upward, then the rooftop (`옥탑1층`). A name of any other form comes after the rooftop: the detail keeps such floors in the order its spaces first name them, and the search orders their hits by name, then id.
 - The cafeteria list reads every cafeteria in one cached read (`BUILDING_CACHE_TTL_MS`, no stale window) and filters it by campus, so a failed read reaches `meals`. Nothing clears it: the TTL is its freshness bound, after the crawler's run.
 - `GET /building/:skkuId` answers `400` `INVALID_ID` for an id `isSkkuId` rejects, before any read, and `404` `NOT_FOUND` for a valid id with no building. `GET /building/search` answers the same two for its optional `skkuId`.
 - A `campus_shapes` document that fails `campusShapeDoc` is left out and logged (`building.campus_shapes.invalid`), and a failed reload serves the last good shapes for `CAMPUS_SHAPES_STALE_WINDOW_MS`. The buildings cache has no stale window, so a failed read reaches `map`.

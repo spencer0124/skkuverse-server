@@ -1,8 +1,5 @@
-import { captureGroups } from "../../shared/regex.util";
 import type { BilingualText } from "../building.types";
 import type { FloorSpace } from "./building-catalog.types";
-
-const ROOFTOP_FLOOR_OFFSET = 1000;
 
 const DEPARTMENT_NAME = /[가-힣A-Za-z]+?(?:학과|학부)/g;
 
@@ -11,16 +8,6 @@ const MAX_FLOOR_DEPARTMENTS = 2;
 interface DepartmentTally {
   spaceCount: number;
   lowestSpaceCd: string | null;
-}
-
-export function floorSortKey(floorKo: string): number {
-  const basement = captureGroups(floorKo, /^지하(\d+)층$/, 1);
-  if (basement) return -parseInt(basement[0], 10);
-  const rooftop = captureGroups(floorKo, /^옥탑(\d+)층$/, 1);
-  if (rooftop) return ROOFTOP_FLOOR_OFFSET + parseInt(rooftop[0], 10);
-  const floor = captureGroups(floorKo, /^(\d+)층$/, 1);
-  if (floor) return parseInt(floor[0], 10);
-  return Infinity;
 }
 
 function compareSpaceCds(left: string | null, right: string | null): number {
