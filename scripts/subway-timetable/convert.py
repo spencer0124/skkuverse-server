@@ -3,13 +3,13 @@
 
 How to rerun (from the repository root):
 
-    npm run data -- pull subway-timetables
-    python3 -I scripts/subway-timetable/convert.py --out .data/dev/subway-timetables/parts [--line 2]
-    npm run data -- push subway-timetables --dry-run
-    npm run data -- push subway-timetables --note "Seoul Metro 2026-11 timetable"
+    bin/skkuverse-server edit subway-timetable      prints the edit's name and its files, one per table
+    python3 -I scripts/subway-timetable/convert.py --out <the folder of those files> [--line 2]
+    bin/skkuverse-server apply <that name>
 
-then the same against production with --prod, from a production pull. `--out` is required: the converter writes
-only into the pulled directory, and a rebuild of one source or line leaves the other files as pulled.
+`--out` is required: the converter writes only into that folder, and a rebuild of one source or line leaves the other
+files as they were, which `apply` then leaves out. A table no file was opened for is opened first, by its own name:
+`edit subway-timetable/S1-2-weekday`. The parts/ folder of `npm run data -- pull subway-timetables` works too.
 
 --seoul-rows scripts/subway-timetable/seoul-rows reads each Seoul answer saved there (<STATION_CD>.json, the fields the
 converter reads, one row per line) and saves each one it has to fetch; --seoul-keep-pulled keeps the stop times of the
@@ -1401,7 +1401,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the subway-timetables parts from the Korail xlsx files, the Seoul API and the Shinbundang PDFs.")
     parser.add_argument("--only", choices=("korail", "seoul", "shinbundang"), help="build one source only")
     parser.add_argument("--line", action="append", choices=[line["line"] for line in LINES], help="build this line only; repeatable")
-    parser.add_argument("--out", required=True, help="the parts/ directory of a pulled subway-timetables (.data/<dev|prod>/subway-timetables/parts)")
+    parser.add_argument("--out", required=True, help="the folder of the table files: `<edit>/subway-timetable` of bin/skkuverse-server, or parts/ of a pulled subway-timetables")
     parser.add_argument("--korail-weekday", help="a local copy of KORAIL_WEEKDAY_URL")
     parser.add_argument("--korail-holiday", help="a local copy of KORAIL_HOLIDAY_URL")
     parser.add_argument("--korail-k1", help="a local copy of KORAIL_K1_URL")

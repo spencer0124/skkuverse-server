@@ -88,9 +88,23 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
-  it("refuses a file without the working-file wrapper, writing nothing", () => {
+  it("rebuilds the file an edit opened, which is the thing with nothing around it", () => {
+    const file = path.join(dir, "bus-lane-path.json");
+    fs.writeFileSync(file, JSON.stringify({ ...corridorFixture(), entryExit: SYNTHETIC_ENTRY_EXIT }));
+
+    const run = runBuilder(buildArgs(file));
+
+    expect(run).toMatchObject({ status: 0, stderr: "" });
+    const written = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(Object.keys(written)).toEqual(["corridor", "entryExit", "probeRoutes"]);
+    expect(written.corridor.centerline).toHaveLength(129);
+    expect(corridorIssues(laneCorridorDataset.parse(written))).toEqual([]);
+    expect(run.stdout).toContain("bin/skkuverse-server apply");
+  });
+
+  it("refuses a file that is neither a working file nor the thing, writing nothing", () => {
     const file = path.join(dir, "plain.json");
-    fs.writeFileSync(file, JSON.stringify(corridorFixture()));
+    fs.writeFileSync(file, JSON.stringify({ "09-25": "건학기념일" }));
     const before = fs.readFileSync(file, "utf8");
 
     const run = runBuilder(buildArgs(file));
