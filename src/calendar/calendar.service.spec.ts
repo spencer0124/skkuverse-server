@@ -251,6 +251,16 @@ describe("CalendarService.current revisionKey", () => {
     expect(recrawled).not.toBe(first);
   });
 
+  it("is the same whichever order the crawled years are read in", async () => {
+    const keyOf = async (years: string[]) => {
+      const repository = storedCalendarRepository();
+      for (const year of years) repository.storeAcademicYear(crawledYear(year));
+      return (await setup(repository).service.current()).revisionKey;
+    };
+
+    expect(await keyOf(["2026", "2025"])).toBe(await keyOf(["2025", "2026"]));
+  });
+
   it("changes when a crawled year is added", async () => {
     const repository = storedCalendarRepository().storeAcademicYear(crawledYear("2026"));
     const { service } = setup(repository);

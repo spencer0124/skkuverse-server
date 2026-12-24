@@ -47,6 +47,10 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("JourneyRoutesService.listRoutes", () => {
   it("serves every stored route in data order, with serverNow", async () => {
     const { service } = setup();
@@ -67,6 +71,20 @@ describe("JourneyRoutesService.listRoutes", () => {
     await service.listRoutes("en");
 
     expect(departures.queries.map(({ query }) => `${query.lineId} ${query.lang}`)).toEqual(["campus-inja ko", "campus-jain ko", "campus-inja en", "campus-jain en"]);
+  });
+
+  it("plans a route again once five seconds have passed", async () => {
+    jest.useFakeTimers({ now: NOW });
+    const { service, departures } = setup();
+    await service.listRoutes("ko");
+    jest.setSystemTime(NOW.getTime() + 4_999);
+    await service.listRoutes("ko");
+    const readsWithinFiveSeconds = departures.queries.length;
+
+    jest.setSystemTime(NOW.getTime() + 5_000);
+    await service.listRoutes("ko");
+
+    expect([readsWithinFiveSeconds, departures.queries.length]).toEqual([2, 4]);
   });
 
   it("reads one board per line and stop pair, shared by the options that ride it, over the next three hours", async () => {
