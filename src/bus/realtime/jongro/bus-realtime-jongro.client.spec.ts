@@ -238,6 +238,13 @@ describe("BusRealtimeJongroClient.fetchArrivals buses", () => {
       message: "TOPIS row has a non-numeric traTime2 (jongro 07 list)",
     });
   });
+
+  it.each(["sectOrd1", "sectOrd2", "staOrd"])("rejects a row whose %s is not a number, rather than place the bus by a guess", async (field) => {
+    const [row] = arrivalsFixture.jongro07Running.msgBody.itemList;
+    respond({ ...arrivalsFixture.jongro07Running, msgBody: { itemList: [{ ...row, [field]: " " }] } });
+
+    await expect(new BusRealtimeJongroClient().fetchArrivals(route07)).rejects.toThrow(`TOPIS row has a non-numeric ${field} (jongro 07 list)`);
+  });
 });
 
 describe("BusRealtimeJongroClient.fetchSightings", () => {
