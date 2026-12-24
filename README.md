@@ -71,7 +71,24 @@ curl http://127.0.0.1:3000/health/ready
 - **A stand-in perimeter.** `local-dev` mode answers authentication, rate limiting and the other access decisions with simple stand-ins that work only on loopback (ADR 0023, [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md)).
 - **Paid and limited APIs off.** Development turns off push delivery, caching and the paid or quota-limited upstream calls (`src/infra/runtime-switches.ts`).
 - **Pollers that fail are reported, not fatal.** A poller whose upstream rejects a placeholder key logs `poller.failing`; the rest of the server keeps serving. Pollers still call the public upstreams that development leaves on, such as the Seoul bus API (TOPIS), with your placeholder key, and get refused.
-- **Simulator and emulator only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. The iOS simulator reaches `http://localhost:3000`, and the Android emulator does after `adb reverse tcp:3000 tcp:3000`. A physical phone needs `overlay` mode, which needs the production configuration ([docs/how-to/run-the-server-locally.md](docs/how-to/run-the-server-locally.md)).
+- **Loopback only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. Any other `Host`, such as the Android emulator's `10.0.2.2` or a LAN address, gets a 403 `LOCAL_DEV_ONLY`.
+
+### Reach it from an app
+
+| Device | Address |
+| --- | --- |
+| iOS simulator | `http://localhost:3000` |
+| Android emulator | `http://localhost:3000`, after `adb reverse tcp:3000 tcp:3000`; run it again after the emulator restarts |
+| Physical phone | None in `local-dev` mode. A phone needs `overlay` mode, which needs the production perimeter configuration |
+
+### What a local run shares with production
+
+With your own `.env`, the server uses no production database or key. Two things stay shared:
+
+- **Firebase.** There is one project. A development build of the app receives real pushes, and the server verifies real sign-ins, with the project id alone.
+- **Web pages.** Web view and mini-app pages load from their production hosts and call the production API, even when native screens use your server.
+
+A maintainer's `.env` shares two more. The `_dev` databases hold data that others use, so never load-test against them. The bus pollers spend the daily quota of a shared key, so stop the server when you are done.
 
 ### What answers on an empty database
 
