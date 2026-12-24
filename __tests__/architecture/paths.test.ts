@@ -1,10 +1,10 @@
 import fs from "fs";
 import path from "path";
 import { commentLines, commentsOf } from "../helpers/architecture/comments";
-import { parseDoc } from "../helpers/architecture/module-docs";
+import { docPathOf, featureModules, parseDoc, rulesPathOf } from "../helpers/architecture/module-docs";
 import { expectAllowlisted, ROOT } from "../helpers/architecture/ratchet";
 import { escapeRegex } from "../../src/shared/regex.util";
-import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
+import { dirsUnder, filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
 export function listedAssets(script: string): Map<string, string> {
   const code = script.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -38,6 +38,26 @@ export function citedPaths(line: string): string[] {
     out.push(...expandBraces(raw));
   }
   return out;
+}
+
+const NAMED_PATH = /(?:<[\w-]+>|\{[\w,-]*\}|[\w.@$*:-])*(?:\/(?:<[\w-]+>|\{[\w,-]*\}|[\w.@$*:-])*)+/g;
+
+export function deadFolders(line: string, home: string | undefined, folders: ReadonlySet<string>): string[] {
+  const named = line.replace(/<br\s*\/?>/g, " ").match(NAMED_PATH) ?? [];
+  return named
+    .flatMap((token) => expandBraces(token.replace(/[.,:]+$/, "")))
+    .flatMap((p) => {
+      const parents = p.split("/").slice(0, -1);
+      const first = parents[0]!;
+      if (["", ".", ".."].includes(first) || first.startsWith("skkuverse")) return [];
+      const stop = parents.findIndex((segment) => /[<*$]/.test(segment));
+      const literal = parents.slice(0, stop === -1 ? undefined : stop).join("/");
+      if (literal === "") return [];
+      const isClaim = folders.has(first) || (home !== undefined && p.endsWith("/"));
+      const isInside = (f: string): boolean => f === `src/${literal}` || (f.startsWith(`${home}/`) && f.endsWith(`/${literal}`));
+      const resolves = folders.has(literal) || (home !== undefined && [...folders].some(isInside));
+      return isClaim && !resolves ? [literal] : [];
+    });
 }
 
 export function citedDocs(comment: string): string[] {
@@ -140,6 +160,42 @@ describe("path rules apply as specified", () => {
     expect(citedPaths(line)).toEqual(expected);
   });
 
+  const FOLDERS: ReadonlySet<string> = new Set([
+    "__tests__",
+    "__tests__/nest",
+    "src",
+    "src/bus",
+    "src/bus/eta",
+    "src/bus/eta/live",
+    "src/bus/realtime",
+    "src/bus/realtime/hssc",
+    "src/journey",
+    "src/map",
+    "src/map/campus",
+  ]);
+
+  it.each([
+    ["a folder", "under `__tests__/ratchets/`", ["__tests__/ratchets"]],
+    ["the folder of a file", "`__tests__/ratchets/rule.json`", ["__tests__/ratchets"]],
+    ["a glob, up to its last literal folder", "`src/gone/**` and `src/**/*.spec.ts`", ["src/gone"]],
+    ["a placeholder, up to its last literal folder", "`__tests__/gone/<module>/` and `__tests__/nest/<module>/fixtures/`", ["__tests__/gone"]],
+    ["each branch of a brace", "`src/{bus,gone}/`", ["src/gone"]],
+    ["no URL, link, other repository or line break", "`GET /x/:id/:key`, ../how-to/a.md, `skkuverse-app/apps/x/`, up[\"campus<br/>map\"]", []],
+    ["no relative folder where the doc has no module", "a `controller/` folder", []],
+  ])("in any doc, reads %s", (_case, line, expected) => {
+    expect(deadFolders(line, undefined, FOLDERS)).toEqual(expected);
+  });
+
+  it.each([
+    ["a sub-module at any depth", "`eta/` (with `live/`), `eta/live/` and `hssc/`", []],
+    ["a folder written from src/", "no door yet under `bus/eta/`", []],
+    ["a sub-module the module lacks", "`eta/`, `overview/` and `campus/`", ["overview", "campus"]],
+    ["a label inside a flowchart", "|\"live/, smart/: fixed runs\"|", ["smart"]],
+    ["no word pair with a slash", "a `text/html` page in Asia/Seoul", []],
+  ])("in a module doc, reads %s", (_case, line, expected) => {
+    expect(deadFolders(line, "src/bus", FOLDERS)).toEqual(expected);
+  });
+
   it.each([
     ["// Why: docs/decisions/0006-building-search-relevance-ranking.md.", ["docs/decisions/0006-building-search-relevance-ranking.md"]],
     ["/** See docs/explanation/map-architecture.md#campus-shapes */", ["docs/explanation/map-architecture.md"]],
@@ -231,6 +287,22 @@ describe("docs", () => {
         .map((p) => `${doc}: ${p}`),
     );
     expectAllowlisted("docs-paths", stale);
+  });
+
+  it("name only folders that exist, in the rule files and the module architecture docs", () => {
+    const folders = new Set(dirsUnder("."));
+    const homes = new Map(featureModules().flatMap((m) => [docPathOf(m), rulesPathOf(m)].map((doc) => [doc, `src/${m}`] as const)));
+    const docs = [...filesUnder(".claude/rules"), ...filesUnder("docs/explanation").filter((f) => f.endsWith("-architecture.md"))];
+
+    const dead = docs.flatMap((doc) =>
+      readSource(doc)
+        .split("\n")
+        .flatMap((line) => deadFolders(line, homes.get(doc), folders))
+        .map((folder) => `${doc}: ${folder}/`),
+    );
+
+    expect(homes.size).toBeGreaterThan(1);
+    expectAllowlisted("doc-folders", dead);
   });
 
   it("are cited from src/ comments and scripts/ only by sections they have", () => {

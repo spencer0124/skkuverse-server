@@ -82,7 +82,7 @@ flowchart LR
 ## Open questions
 
 - Stop areas resolve at push in `bus-stops` but not in the planner; a route end at a stop area waits for that.
-- The HSSC shuttle as a first mile has no door yet (`bus/departures/hssc/`, over [ADR 0018](../decisions/0018-hssc-arrival-estimates.md)'s engine); no option cites it.
+- The HSSC shuttle as a first mile has no door yet (`bus/departures/`, over [ADR 0018](../decisions/0018-hssc-arrival-estimates.md)'s engine); no option cites it.
 
 ## Related
 
