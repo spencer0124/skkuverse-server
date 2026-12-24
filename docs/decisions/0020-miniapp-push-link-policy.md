@@ -10,6 +10,7 @@
 | D3 | 저장된 이력은 다시 쓰지 않음 |
 | D5 | 반복 발송은 저장된 행으로 응답 |
 | D6 | 미니앱마다 자기 호출에 서명 |
+| D7 | feed 행을 먼저 쓰고 발송 |
 
 ## 결정
 
@@ -70,3 +71,10 @@
   - `SentNotificationDoc.idempotencyKey`는 선택 field
 - 기각: 미니앱별 HMAC secret
   - 서버가 secret을 저장·보호해야 함
+
+### D7. feed 행을 먼저 쓰고 발송
+
+- 결정: 발송은 feed 행 저장, Cloud Function 호출, 결과 기록 순서
+  - 행 저장이 실패하면 발송 없음
+- 근거: 기기가 받은 push의 id는 이미 저장된 행을 가리킴
+- 감수: 발송이 실패한 알림도 공개 feed에 남음
