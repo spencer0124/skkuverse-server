@@ -103,3 +103,13 @@ describe("BuildingCafeteriaListRepository.listCafeterias", () => {
     await expect(repository.listCafeterias("hssc")).rejects.toThrow("mongo down");
   });
 });
+
+describe("BuildingCafeteriaListRepository.listCafeterias when a re-read fails", () => {
+  it("surfaces the failure rather than serving the read before it", async () => {
+    await repository.listCafeterias("hssc");
+    toArray.mockRejectedValue(new Error("mongo down"));
+    clock += BUILDING_CACHE_TTL_MS;
+
+    await expect(repository.listCafeterias("hssc")).rejects.toThrow("mongo down");
+  });
+});

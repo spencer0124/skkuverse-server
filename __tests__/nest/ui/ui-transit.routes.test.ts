@@ -223,12 +223,12 @@ describe("GET /ui/home/transit", () => {
 describe("GET /ui/home/transit over other stored layouts", () => {
   let other: NestExpressApplication | undefined;
 
-  async function bootTransit(layout: Record<string, unknown> | null): Promise<import("http").Server> {
+  async function bootTransit(layout: Record<string, unknown> | null, busRegistry = storedBusRegistryRepository()): Promise<import("http").Server> {
     other = await buildTestApp({
       imports: [SchedulingModule, BusModule, UiModule, UiTransitModule, UiTransitTabModule],
       overrides: [
         { provide: Clock, useValue: CLOCK },
-        { provide: BusRegistryRepository, useValue: storedBusRegistryRepository() },
+        { provide: BusRegistryRepository, useValue: busRegistry },
         { provide: BusRouteAttributesRepository, useValue: storedRouteAttributesRepository() },
         { provide: BusStopsRepository, useValue: storedBusStopsRepository() },
         { provide: BusRoutePathRepository, useValue: storedBusRoutePathRepository() },
@@ -254,6 +254,18 @@ describe("GET /ui/home/transit over other stored layouts", () => {
 
     expect(res.status).toBe(503);
     expect(res.body.error).toEqual({ code: "TRANSIT_LAYOUT_UNAVAILABLE", message: "The transit layout is unavailable" });
+    expect(res.headers["cache-control"]).toBeUndefined();
+  });
+
+  it("answers 503 JONGRO_REGISTRY_UNAVAILABLE with no Cache-Control when a Jongno route has no stored registry", async () => {
+    const busRegistry = storedBusRegistryRepository();
+    busRegistry.routes.delete("jongro08");
+    const server = await bootTransit(fixtureLayout(), busRegistry);
+
+    const res = await request(server).get("/ui/home/transit");
+
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe("JONGRO_REGISTRY_UNAVAILABLE");
     expect(res.headers["cache-control"]).toBeUndefined();
   });
 
