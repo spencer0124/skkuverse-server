@@ -1,6 +1,6 @@
 import net from "node:net";
 import type { Db } from "mongodb";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet, MongoMemoryServer } from "mongodb-memory-server";
 
 export const MONGOD_START_TIMEOUT_MS = 30_000;
 
@@ -35,27 +35,55 @@ export interface TestLogin {
   password: string;
 }
 
-async function createOnLoopback(nextPort: () => Promise<number>, attempt: number, login?: TestLogin): Promise<MongoMemoryServer> {
-  const port = await nextPort();
-  try {
-    return await MongoMemoryServer.create({
-      ...(login && { auth: { enable: true, customRootName: login.user, customRootPwd: login.password } }),
-      instance: {
-        ip: "127.0.0.1",
-        port,
-        portGeneration: false,
-        launchTimeout: MONGOD_LAUNCH_TIMEOUT_MS,
-        args: ["--setParameter", "ttlMonitorEnabled=false", "--nounixsocket"],
-      },
-    });
-  } catch (err) {
-    if (attempt >= START_ATTEMPTS || !isPortTaken(err)) throw err;
-    return createOnLoopback(nextPort, attempt + 1, login);
+const MONGOD_ARGS = ["--setParameter", "ttlMonitorEnabled=false", "--nounixsocket"];
+
+const authOf = (login?: TestLogin) => login && { auth: { enable: true, customRootName: login.user, customRootPwd: login.password } };
+
+type Server = Pick<MongoMemoryServer, "stop"> & { getUri(): string };
+
+const createServer = (port: number): Promise<Server> =>
+  MongoMemoryServer.create({ instance: { ip: "127.0.0.1", port, portGeneration: false, launchTimeout: MONGOD_LAUNCH_TIMEOUT_MS, args: MONGOD_ARGS } });
+
+class LoopbackReplicaSet extends MongoMemoryReplSet {
+  /** Without this the memory server looks for a free port by listening on every address, which the network guard refuses. */
+  protected override getInstanceOpts(...given: Parameters<MongoMemoryReplSet["getInstanceOpts"]>): ReturnType<MongoMemoryReplSet["getInstanceOpts"]> {
+    return Object.assign(super.getInstanceOpts(...given), { portGeneration: false });
   }
 }
 
-export async function startMongod(nextPort: () => Promise<number> = freeLoopbackPort, login?: TestLogin): Promise<TestMongod> {
-  const server = await createOnLoopback(nextPort, 1, login);
+/** `enableTestCommands` allows `failCommand`, with which a test holds or cuts one database command. */
+async function createReplicaSet(port: number, login?: TestLogin): Promise<Server> {
+  const replicaSet = new LoopbackReplicaSet({
+    instanceOpts: [{ port, launchTimeout: MONGOD_LAUNCH_TIMEOUT_MS }],
+    replSet: { ...authOf(login), count: 1, ip: "127.0.0.1", storageEngine: "wiredTiger", args: [...MONGOD_ARGS, "--setParameter", "enableTestCommands=1"] },
+  });
+  await replicaSet.start();
+  return replicaSet;
+}
+
+async function createOnLoopback(create: (port: number) => Promise<Server>, nextPort: () => Promise<number>, attempt = 1): Promise<Server> {
+  const port = await nextPort();
+  try {
+    return await create(port);
+  } catch (err) {
+    if (attempt >= START_ATTEMPTS || !isPortTaken(err)) throw err;
+    return createOnLoopback(create, nextPort, attempt + 1);
+  }
+}
+
+export const startMongod = async (nextPort: () => Promise<number> = freeLoopbackPort): Promise<TestMongod> => pointConfigAt(await createOnLoopback(createServer, nextPort));
+
+/** A replica set of one, as a transaction needs; its `uri` names the set, so a login goes in with `withLogin`. */
+export const startReplicaSet = async (login?: TestLogin): Promise<TestMongod> => pointConfigAt(await createOnLoopback((port) => createReplicaSet(port, login), freeLoopbackPort));
+
+export function withLogin(uri: string, { user, password }: TestLogin): string {
+  const url = new URL(uri);
+  Object.assign(url, { username: user, password });
+  url.searchParams.set("authSource", "admin");
+  return url.href;
+}
+
+function pointConfigAt(server: Server): TestMongod {
   const uri = server.getUri();
   const previousUrl = process.env.MONGO_URL;
   process.env.MONGO_URL = uri;
