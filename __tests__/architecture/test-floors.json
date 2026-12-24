@@ -1,35 +1,31 @@
 {
   "app-config": {
-    "tests": 59,
-    "expects": 121
+    "tests": 50,
+    "expects": 103
   },
   "architecture": {
-    "tests": 488,
-    "expects": 648
+    "tests": 429,
+    "expects": 590
   },
   "building": {
-    "tests": 307,
-    "expects": 549
+    "tests": 188,
+    "expects": 357
   },
   "bus": {
-    "tests": 2159,
-    "expects": 4030
+    "tests": 2044,
+    "expects": 3839
   },
   "calendar": {
-    "tests": 91,
-    "expects": 145
-  },
-  "cli": {
-    "tests": 76,
-    "expects": 266
+    "tests": 80,
+    "expects": 133
   },
   "config": {
-    "tests": 17,
-    "expects": 23
+    "tests": 12,
+    "expects": 17
   },
   "contracts": {
-    "tests": 66,
-    "expects": 110
+    "tests": 32,
+    "expects": 47
   },
   "games": {
     "tests": 70,
@@ -40,63 +36,63 @@
     "expects": 13
   },
   "http": {
-    "tests": 60,
-    "expects": 125
+    "tests": 42,
+    "expects": 88
   },
   "infra": {
     "tests": 476,
     "expects": 872
   },
   "journey": {
-    "tests": 151,
-    "expects": 253
+    "tests": 141,
+    "expects": 240
   },
   "map": {
     "tests": 374,
     "expects": 791
   },
   "meals": {
-    "tests": 55,
-    "expects": 89
+    "tests": 54,
+    "expects": 87
   },
   "miniapps": {
-    "tests": 324,
-    "expects": 570
+    "tests": 315,
+    "expects": 559
   },
   "nest": {
-    "tests": 32,
-    "expects": 73
+    "tests": 31,
+    "expects": 65
   },
   "notices": {
-    "tests": 595,
-    "expects": 1216
+    "tests": 344,
+    "expects": 724
   },
   "perimeter": {
-    "tests": 44,
-    "expects": 66
+    "tests": 41,
+    "expects": 64
   },
   "scheduling": {
     "tests": 30,
     "expects": 74
   },
   "scripts": {
-    "tests": 42,
-    "expects": 75
+    "tests": 30,
+    "expects": 59
   },
   "shared": {
-    "tests": 144,
-    "expects": 189
+    "tests": 127,
+    "expects": 170
   },
   "subway": {
-    "tests": 751,
-    "expects": 1198
+    "tests": 725,
+    "expects": 1161
   },
   "taxi-pool": {
     "tests": 39,
     "expects": 57
   },
   "ui": {
-    "tests": 340,
-    "expects": 590
+    "tests": 308,
+    "expects": 542
   }
 }
