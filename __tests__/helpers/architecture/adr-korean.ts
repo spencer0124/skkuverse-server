@@ -1,4 +1,4 @@
-import { CODE_SPAN, parseDoc } from "./module-docs";
+import { CODE_SPAN, parseDoc } from "./markdown";
 
 export const MAX_DISPLAY_WIDTH = 120;
 

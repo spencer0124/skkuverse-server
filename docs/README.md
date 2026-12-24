@@ -28,8 +28,7 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 | --- | --- | --- |
 | `how-to/` | Get it done (a task) | Runbooks: the steps to reach one goal |
 | `reference/` | Look it up (information) | Facts no code states: the logging conventions and the mini-app signing protocol. An API's shape is its `src/**/*.wire.ts` file |
-| `explanation/` | Understand it (context) | Why it is the way it is: the design rationale |
-| `decisions/` | — | ADR (`NNNN-kebab-title.md`), in Korean, in the ADR 0032 format |
+| `decisions/` | Understand it (context) | ADR (`NNNN-kebab-title.md`), in Korean, in the ADR 0032 format |
 | `plans/` | — | No plan files (ADR 0032): only a temporary Multi-phase plan from the pstack `poteto-mode` playbook, deleted when its work is done |
 
 **One doc, one need.** When steps and background mix, split the doc and link the parts to each other.
@@ -62,26 +61,6 @@ Production configuration and data are kept outside this repository.
 | [logging.md](reference/logging.md) | What a log line contains (`event`, `reqId` = client id or CF-Ray), how to write one (lint-enforced), which lines become Sentry Issues, and what is never logged |
 | [cicd-and-branch-protection.md](cicd-and-branch-protection.md) | This repository's GitHub workflows, what CI checks, where deploys run instead (outside this repository), and the rules that protect `main` |
 
-### explanation (mechanisms and background)
-
-| Document | Summary |
-| --- | --- |
-| [notices-architecture.md](explanation/notices-architecture.md) | What `/notices`, `/v2/notices` and their routes serve, the crawler documents, link previews and tab files they read, and the push dispatch |
-| [map-architecture.md](explanation/map-architecture.md) | What `/map/config` and the three overlay routes serve, the `map-layer-sets` dataset and the collections they read, and the glossary |
-| [web-origins.md](explanation/web-origins.md) | Why every first-party host is a constant in `src/infra/origins.ts`, bridge vs CORS, the first-party mini-app table, and why the web view and media URL checks are strict |
-| [bus-architecture.md](explanation/bus-architecture.md) | What `/bus` and its routes serve, the pollers, timetables and estimates behind them, and which app screen reads which field |
-| [building-architecture.md](explanation/building-architecture.md) | What `src/building/` mirrors from SKKU's campus map, what each id means, and the three routes |
-| [app-config-architecture.md](explanation/app-config-architecture.md) | What `GET /app/config` tells the app at boot: the version gate and minimum OS per platform and the origins it may trust |
-| [health-architecture.md](explanation/health-architecture.md) | What `/health` and `/health/ready` answer, who probes them, and what a 503 means |
-| [meals-architecture.md](explanation/meals-architecture.md) | What `src/meals/` serves: the cafeterias it lists and where they come from, and the daily menus it reads from skkuverse-crawler on `GET /meals` |
-| [calendar-architecture.md](explanation/calendar-architecture.md) | What `src/calendar/` answers about a date: the public holiday it mirrors from the official special-day calendar, the school rest day and the semester or vacation it reads from the rest days dataset and the crawled academic calendars, and what happens when a source fails |
-| [journey-architecture.md](explanation/journey-architecture.md) | What `GET /journey/routes` plans, the `journey-routes` dataset it reads, the doors departures come through and how each cited place resolves |
-| [subway-architecture.md](explanation/subway-architecture.md) | What `src/subway/` serves about the stations nearest the two campuses, how a station is identified, where its data comes from, and what adding a station or a provider touches |
-| [ui-architecture.md](explanation/ui-architecture.md) | What `/ui/home` and its four siblings serve, the datasets and modules they read, and which app screen reads which field |
-| [miniapps-architecture.md](explanation/miniapps-architecture.md) | What `/miniapps` and its routes serve, the registry and manifests they read, and the broadcast feed and its send path |
-| [games-architecture.md](explanation/games-architecture.md) | What `/games` and `/games/:id` serve: the registry of hosted games, which says only whether and where the app may open each one |
-| [taxi-pool-architecture.md](explanation/taxi-pool-architecture.md) | What `GET /taxi-pool/places` serves: the places a taxi-pool post can start from or end at, read from a dataset, and the ids the taxi-pool backend stores |
-
 ### decisions (ADR)
 
 ADRs live in `decisions/` and follow ADR 0032 ([0032-decision-record-format.md](decisions/0032-decision-record-format.md)).
@@ -95,7 +74,7 @@ Every doc except an ADR starts with YAML frontmatter. An ADR has no frontmatter 
 ```yaml
 ---
 title: <Title Case title>
-type: how-to | reference | explanation | tutorial | plan | postmortem
+type: how-to | reference | tutorial | plan | postmortem
 status: draft | accepted | superseded | deprecated
 owner: spencer0124
 last-updated: 2026-12-20
@@ -132,7 +111,7 @@ After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. 
 - Notes and warnings use GitHub admonitions: `> [!NOTE]`, `> [!WARNING]`
 - **Write the body in English**, except an ADR, which is Korean (ADR 0032). This is a rule shared across the maintainers' repositories. The other exception is product copy shown to users (`label.ko`, i18n strings), which is data, not documentation; this repository declares those paths in `.conventions.json`.
   - This line once said "write the body in Korean". A Korean doc outside `decisions/` that remains has not been migrated yet: translate the part you touch.
-- Lint: `npm run lint:md` (markdownlint-cli2). **The rules are `.markdownlint.jsonc`**, vendored from the maintainers' umbrella repository as the `conventions.markdownlint` contract and hash-locked. Do not edit it here: the maintainers change it at its source and run `sync_contracts.py pull`. Only which paths are checked (globs and ignores) stays local, in the root `.markdownlint-cli2.jsonc`. Module docs (`explanation/<module>-architecture.md`) follow [`_module-template.md`](_module-template.md) instead of `_template.md`; their fixed sections are checked by the MD043 override in `docs/.markdownlint-cli2.jsonc` and by the `module-docs` and `glossary-coverage` tests.
+- Lint: `npm run lint:md` (markdownlint-cli2). **The rules are `.markdownlint.jsonc`**, vendored from the maintainers' umbrella repository as the `conventions.markdownlint` contract and hash-locked. Do not edit it here: the maintainers change it at its source and run `sync_contracts.py pull`. Only which paths are checked (globs and ignores) stays local, in the root `.markdownlint-cli2.jsonc`.
 
 ### 6. Lifecycle
 

@@ -17,7 +17,7 @@
 | D11 | 테스트는 소스 옆 |
 | D12 | 구조 이전은 guardrail 먼저, 단계마다 PR 하나 |
 | D13 | 저장소 경계의 shape는 writer가 정의 |
-| D14 | module마다 형식을 검사하는 아키텍처 문서 하나 |
+| D14 | module 설명 문서 없음, 코드가 못 보이는 것은 ADR과 주석 |
 
 ## 결정
 
@@ -309,32 +309,13 @@
 - 기각: suffix `.contract`
   - umbrella의 contract와 이름 충돌
 
-### D14. module마다 형식을 검사하는 아키텍처 문서 하나
+### D14. module 설명 문서 없음, 코드가 못 보이는 것은 ADR과 주석
 
-- 결정: feature module마다 explanation 문서 하나, module template 복사
-  - module별 agent rule 문서가 로드
-  - 형식 검사: markdownlint MD043, `module-docs`, `glossary-coverage`
-  - glossary의 `Not` 열은 ESLint `glossary/<module>` `id-denylist` block
-- 결정: arc42 §3 context 표, §12 glossary, Bounded Context Canvas 구성
-  - 고정 표 2개: context 표, glossary
-  - 200줄 이하, 에이전트가 통째로 로드하는 크기
-  - field 단위 reference는 생성된 contract (Diátaxis)
-  - Mermaid `flowchart` 하나, 라벨 붙은 단방향 화살표
-  - Invariants는 ADR 인용, 재서술 금지
-- 결정: 검사 아닌 review 대상
-  - Context가 소유와 mirror를 구분하는지
-  - glossary와 field 행이 사실인지
-- 기각: Vale
-  - npm 밖 Go binary, `src/` 읽기 불가
-- 기각: frontmatter schema를 둔 remark-lint
-  - key 6개에 의존성 4개
-- 기각: lychee, markdown-link-check
-  - `module-docs`가 로컬 link 검사
-- 기각: custom markdownlint rule
-  - `src/` 읽기 불가
-- 기각: arc42 전체 template
-  - module 하나에는 대부분 빈 칸
-- 기각: naming rule 문서 안 glossary
-  - `src/` 수정마다 로드, 검사 대상 없음
-- 기각: 자유 형식 문서
-  - map·notices 문서가 487줄·194줄, 형식 2개
+- 결정: module마다 쓰는 아키텍처 문서와 glossary 없음
+  - 동작은 테스트, 결정과 이유는 ADR
+  - 외부가 강제한 비자명한 동작은 주석 (ADR 0027 D1)
+  - module이 쓰지 않는 이름은 ESLint `glossary/<module>` block이 거부
+- 근거: 2026-12 문서 15개의 항목 412개 대조, 14개가 사실과 다름
+- 감수: module 하나를 한 번에 설명하는 글 없음
+- 기각: 형식을 테스트로 검사하는 module 문서
+  - 형식 검사는 내용이 사실인지 판정 못함

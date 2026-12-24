@@ -15,7 +15,8 @@
 ### D1. `docs/`는 독자의 필요로 Diátaxis 폴더에 나눔
 
 - 결정: 주제가 아닌 독자의 필요로 폴더 선택
-  - `how-to`, `reference`, `explanation`, `decisions`
+  - `how-to`, `reference`, `decisions`
+  - `explanation` 폴더 없음, 결정의 이유는 ADR
   - `internal` 폴더 없음, 운영 설정과 데이터는 저장소 밖
   - 코드 구조는 ADR 0010
 - 근거: 2026-07, 큰 문서 2개에 reference·explanation·결정·runbook 혼재

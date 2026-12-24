@@ -13,7 +13,7 @@ audience: internal
 
 ## Overview
 
-The timetables are the `subway-timetables` dataset in the content database, a parted dataset: one part per operator line and day type, keyed `<operator>-<line>-<dayType>` (`KR-1-weekday`, `S1-4-saturday`), 18 today ([subway-architecture.md](../explanation/subway-architecture.md#structure)). `scripts/subway-timetable/convert.py` builds the parts from the official sources, and `npm run data` is their only writer: a push checks every table with the server's own schema and refuses one while a platform the checkout serves has no table for a day type its source declares, or while a train stops at a served platform outside the service window (05:00 to 25:10 on weekdays, 24:30 on Saturdays and holidays). The poller and every api replica read a push within a minute, and read only the tables that changed.
+The timetables are the `subway-timetables` dataset in the content database, a parted dataset: one part per operator line and day type, keyed `<operator>-<line>-<dayType>` (`KR-1-weekday`, `S1-4-saturday`), 18 today. `scripts/subway-timetable/convert.py` builds the parts from the official sources, and `npm run data` is their only writer: a push checks every table with the server's own schema and refuses one while a platform the checkout serves has no table for a day type its source declares, or while a train stops at a served platform outside the service window (05:00 to 25:10 on weekdays, 24:30 on Saturdays and holidays). The poller and every api replica read a push within a minute, and read only the tables that changed.
 
 Rerun when:
 
@@ -118,6 +118,5 @@ npm run data -- rollback subway-timetables <revision> --prod
 ## Related
 
 - [edit-runtime-data.md](edit-runtime-data.md#edit-a-parted-dataset): a parted dataset's directory, report, history and rollback in general
-- [subway-architecture.md](../explanation/subway-architecture.md): how the tracker and the arrivals route read the tables
 - `scripts/subway-timetable/convert.py`: the sources, the rules it applies and its options
 - [docs/README.md](../README.md): writing rules

@@ -24,7 +24,6 @@
   - 테스트, lint 규칙, 문서 규칙, ADR 모두 해당
   - 테스트 본문의 Arrange·Act·Assert 표시 없음
   - 테스트 파일 머리 docblock 요구 없음
-  - 모듈 문서 Context 표에 Quirk tag 열 없음
 - 감수: 주석 정책이 아닌 저장소 전역 규칙은 주석에도 적용
   - `english-comments`: 언어 규칙, 제품 문구 외 한글 금지
   - `paths`: 링크 무결성, 주석이 인용한 경로가 존재

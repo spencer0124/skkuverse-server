@@ -13,7 +13,7 @@ audience: internal
 
 ## Overview
 
-Each Jongro route's stations live in one `jongro_routes` document in `bus_campus` (`_id` is the route id, `jongro07`). The poller compares every tick's arrival list with it and applies a change by itself at the third identical tick ([bus architecture](../explanation/bus-architecture.md), "Invariants"). No snapshot is committed: a route with no document is created by the poller from TOPIS, at the third identical tick that names a turnaround stop on that list, so a fresh database fills itself while buses run and stays empty overnight. Two cases need a person:
+Each Jongro route's stations live in one `jongro_routes` document in `bus_campus` (`_id` is the route id, `jongro07`). The poller compares every tick's arrival list with it and applies a change by itself at the third identical tick. No snapshot is committed: a route with no document is created by the poller from TOPIS, at the third identical tick that names a turnaround stop on that list, so a fresh database fills itself while buses run and stays empty overnight. Two cases need a person:
 
 | Log line (level) | Meaning | What serves meanwhile |
 | --- | --- | --- |
@@ -88,6 +88,5 @@ To serve the route before then, insert it by hand:
 
 ## Related
 
-- [Bus architecture](../explanation/bus-architecture.md): the registry, its glossary terms and invariants
 - [ADR 0014](../decisions/0014-jongro-realtime-from-topis.md), D4: why the sync follows the arrival list
 - [ADR 0012](../decisions/0012-runtime-roles.md), D3: no process seeds at boot; the poller bootstraps a missing route
