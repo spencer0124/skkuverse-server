@@ -680,3 +680,38 @@ describe("the perimeter on /v2/notices", () => {
     expect(res.headers["access-control-allow-origin"]).toBe(ALLOWED_ORIGIN);
   });
 });
+
+describe("the v2 list routes and the database", () => {
+  it.each([
+    "/v2/notices/source/nope",
+    "/v2/notices/source/skku-notice02?cursor=!!!",
+    "/v2/notices?sourceIds=skku-notice02,nope",
+    "/v2/notices?sourceIds=skku-notice02&cursor=!!!",
+    "/v2/notices/nope/1001",
+  ])("refuses %s without a read", async (url) => {
+    const reads = [jest.spyOn(listRepository, "listScannedRows"), jest.spyOn(listRepository, "listNoticesByIds"), jest.spyOn(listRepository, "listClusterMembers"), jest.spyOn(detailRepository, "findNotice")];
+
+    try {
+      const refused = await request(app.getHttpServer()).get(url);
+      const refusedReads = reads.map((read) => read.mock.calls.length);
+      await request(app.getHttpServer()).get("/v2/notices/source/skku-notice02");
+
+      expect(refused.status).toBe(400);
+      expect(refusedReads).toEqual([0, 0, 0, 0]);
+      expect(reads[0]).toHaveBeenCalled();
+    } finally {
+      reads.forEach((read) => read.mockRestore());
+    }
+  });
+
+  it.each(["/v2/notices/source/skku-notice02?limit=2", "/v2/notices?sourceIds=skku-notice02,skku-notice06"])("answers a matching If-None-Match on %s with 304, and 200 once a notice changes", async (url) => {
+    listRepository.docs = [notice(1)];
+
+    const first = await request(app.getHttpServer()).get(url);
+    const again = await request(app.getHttpServer()).get(url).set("If-None-Match", first.headers.etag as string);
+    listRepository.docs = [notice(1, { title: "바뀐 제목" })];
+    const changed = await request(app.getHttpServer()).get(url).set("If-None-Match", first.headers.etag as string);
+
+    expect([first.status, again.status, changed.status]).toEqual([200, 304, 200]);
+  });
+});
