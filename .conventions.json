@@ -20,13 +20,10 @@
       "docs/README.md",
       "docs/_module-template.md",
       "docs/_template.md",
-      "docs/archive",
       "docs/cicd-and-branch-protection.md",
       "docs/explanation",
       "docs/how-to",
-      "docs/notices-api-architecture.md",
-      "docs/reference",
-      "docs/skku-notice-sources.md"
+      "docs/reference"
     ]
   },
 
@@ -61,9 +58,9 @@
     "docs/decisions/0029-festival-places-and-hours.md",
     "docs/decisions/0030-map-layers-and-chips.md",
     "docs/decisions/0031-notice-v2-reads.md",
-    "docs/decisions/0032-decision-record-format.md"
+    "docs/decisions/0032-decision-record-format.md",
+    "docs/decisions/0033-first-party-hosts-and-url-checks.md"
   ],
 
-  "_extraDocFolders": "internal/ and archive/ are filed by lifecycle rather than by reader need, so they sit outside the Diataxis taxonomy on purpose.",
   "extraDocFolders": []
 }

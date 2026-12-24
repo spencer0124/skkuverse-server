@@ -39,6 +39,7 @@ jest.mock("../../infra/db", () => ({
 import type { Clock } from "../../infra/clock";
 import config from "../../infra/config";
 import logger from "../../infra/logger";
+import { noticesConfig } from "../notices.config";
 import type { NoticeDoc } from "../notices.document";
 import { NoticesDispatchClient } from "./notices-dispatch.client";
 import { NoticesDispatchRepository } from "./notices-dispatch.repository";
@@ -530,6 +531,19 @@ describe("NoticesDispatchService.sweepPending — cross-post grouping", () => {
     expect(summary.sent).toBe(16);
     expect(summary.cfCalls).toBe(1);
     expect(summary.dedupedDocs).toBe(15);
+  });
+
+  it("cuts a cluster's topics to the 30 the function accepts, still in one push", async () => {
+    withSuccessfulFetch();
+    const boards = noticesConfig.categories.flatMap((category) => (category.tabMode === "picker" ? category.sourceIds : [])).slice(0, 31);
+    claimQueue(boards.map((board) => sibling(board)));
+
+    const summary = await service.sweepPending("test");
+
+    expect(boards).toHaveLength(31);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).topics).toHaveLength(30);
+    expect(summary.sent).toBe(31);
   });
 
   it("does NOT merge same-titled docs when contentHash is missing", async () => {

@@ -10,6 +10,7 @@
 | D3 | 캘린더 export는 직접 작성해 file로 반환 |
 | D4 | 장소 창은 cache 읽기 1회에서 계산 |
 | D5 | detail은 본문 하나만, 모든 읽기는 field 명시 |
+| D6 | 공유 링크는 글 번호가 아닌 `shareCode`로 |
 
 ## 결정
 
@@ -77,3 +78,12 @@
   - 변환 품질은 crawler 담당
   - 모든 목록·detail 읽기는 inclusion projection으로 field 명시
   - crawler가 나중에 더한 field는 실수로 제공 안 됨
+
+### D6. 공유 링크는 글 번호가 아닌 `shareCode`로
+
+- 결정: detail의 `shareUrl`은 crawler가 저장한 `shareCode`로 생성
+  - `GET /v2/notices/share/:code`는 detail과 같은 내용 제공
+  - 글 번호 링크는 `GET /v2/notices/:sourceId/:articleNo/public`이 응답
+  - `legacyShared` 공지는 전체, 나머지는 제목과 게시판 page 주소만
+- 근거: `shareCode` 도입 전에 글 번호로 공유된 링크가 남아 있음
+- 감수: `shareCode` 없는 공지는 detail 요청 실패, 깨진 링크 제공 없음
