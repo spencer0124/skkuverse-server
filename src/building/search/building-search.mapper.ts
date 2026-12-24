@@ -2,7 +2,7 @@ import type { SupportedLang } from "../../infra/types";
 import { FACILITY_KINDS } from "../building.constants";
 import type { BuildingDoc, FacilityDoc, SpaceDoc } from "../building.document";
 import { campusLabel, toBuildingCard, withEnFallback } from "../building.mapper";
-import { hasBuildNo, toDisplayNo, toFacilityKind } from "../building.rules";
+import { floorSortKey, hasBuildNo, toDisplayNo, toFacilityKind } from "../building.rules";
 import type { BuildNo, SkkuId } from "../building.types";
 import { BUILDING_SEARCH_LIMIT, SPACE_SEARCH_LIMIT, isFacilityHit } from "./building-search.rules";
 import type { BuildingSearch, RankedSearchResult, SearchLimit, SpaceGroup } from "./building-search.types";
@@ -68,7 +68,7 @@ function toFacilityHits(facilities: readonly FacilityDoc[], keyword: string): Fa
   return hits.sort(
     (hit, other) =>
       FACILITY_KINDS.indexOf(hit.kind) - FACILITY_KINDS.indexOf(other.kind) ||
-      compareKo(hit.floor.ko, other.floor.ko) ||
+      floorSortKey(hit.floor.ko) - floorSortKey(other.floor.ko) ||
       compareKo(hit.name.ko, other.name.ko) ||
       hit.id.localeCompare(other.id),
   );

@@ -228,6 +228,25 @@ describe("toBuildingSearch facility hits", () => {
     expect(data.facilities.map((hit) => hit.id)).toEqual(["p-1a1", "p-1a2", "p-1b", "p-2", "p-10", "c", "v"]);
   });
 
+  it("orders a kind's floors from the deepest basement to the rooftop, then unnumbered floors by name", () => {
+    const onFloor = (_id: string, floorKo: string, nameKo = "프린터") =>
+      facility({ _id, floor: { ko: floorKo, en: "" }, name: { ko: nameKo, en: "" } });
+    const rows = [
+      onFloor("roof", "옥탑1층"),
+      onFloor("10", "10층"),
+      onFloor("unnumbered-b", "B1", "프린터 B"),
+      onFloor("2", "2층"),
+      onFloor("b1", "지하1층"),
+      onFloor("unnumbered-a", "로비", "프린터 A"),
+      onFloor("1", "1층"),
+      onFloor("b2", "지하2층"),
+    ];
+
+    const { data } = toBuildingSearch(facilitySearch(rows), ALL_BUILDINGS, "ko");
+
+    expect(data.facilities.map((hit) => hit.id)).toEqual(["b2", "b1", "1", "2", "10", "roof", "unnumbered-a", "unnumbered-b"]);
+  });
+
   it("shows the Korean side where a name, floor or label has no English, and a category the kind table lacks as its own label", () => {
     const kiosk = facility({
       name: { ko: "무인민원기", en: "" },

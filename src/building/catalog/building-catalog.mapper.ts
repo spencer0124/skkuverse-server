@@ -1,9 +1,9 @@
 import type { BuildingLabel, CafeteriaSummary, ConnectionEnds, FacilitySummary, FloorSpaceDoc } from "./building-catalog.document";
 import { FACILITY_KINDS } from "../building.constants";
 import { withEnFallback } from "../building.mapper";
-import { toFacilityKind } from "../building.rules";
+import { floorSortKey, toFacilityKind } from "../building.rules";
 import type { SkkuId } from "../building.types";
-import { floorSortKey, hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.rules";
+import { hasDistinctFacilityName, toFloorDepartments } from "./building-catalog.rules";
 import type { BuildingConnection, FloorGroup } from "./building-catalog.types";
 import type { BuildingDetail } from "./building-catalog.wire";
 
