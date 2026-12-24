@@ -177,7 +177,7 @@ describe("path rules apply as specified", () => {
     ["a glob, up to its last literal folder", "`src/gone/**` and `src/**/*.spec.ts`", ["src/gone"]],
     ["a placeholder, up to its last literal folder", "`__tests__/gone/<module>/` and `__tests__/nest/<module>/fixtures/`", ["__tests__/gone"]],
     ["each branch of a brace", "`src/{bus,gone}/`", ["src/gone"]],
-    ["no URL, link, other repository or line break", "`GET /x/:id/:key`, ../how-to/a.md, `skkuverse-app/apps/x/`, up[\"campus<br/>map\"]", []],
+    ["no URL, link, other repository or line break", "`GET /x/:id/:key`, ../guides/a.md, `skkuverse-app/apps/x/`, up[\"campus<br/>map\"]", []],
     ["no relative folder", "a `controller/` folder", []],
   ])("reads %s", (_case, line, expected) => {
     expect(deadFolders(line, FOLDERS)).toEqual(expected);

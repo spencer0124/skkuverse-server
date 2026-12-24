@@ -13,13 +13,14 @@ pages and services of Sungkyunkwan University (SKKU) and of public bodies,
 for example:
 
   - shuttle timetables, campus building and place names, and campus map
-    shapes (such as scripts/data/ and src/building/place/);
+    shapes (such as scripts/data/, src/building/place/ and
+    __tests__/nest/bus/fixtures/*-schedule.frozen.json);
   - the lists of department notice boards and their categories
     (src/notices/sources.json, src/notices/categories.json);
   - public transit timetables and station data from Seoul's open data
     services (such as scripts/subway-timetable/);
   - festival places and hours, including public content of the student
-    council (scripts/data/).
+    council (__tests__/nest/map/fixtures/festival-places.sheet.json).
 
 That data belongs to its sources and stays under their terms. Its presence
 here grants no license to it, and the Apache License does not apply to it.

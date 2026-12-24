@@ -51,8 +51,8 @@
     - 지하철: `<line>/<serviceDate>/<trainNo>`, 번호는 항상 시간표의 번호
     - TOPIS 실시간: null, 대신 `vehicleId`
     - 클라이언트는 비교만 함, 파싱 금지
-    - push 검사: 버스 시간표 `(routeType, time)`은 하루 안에서 유일
-    - push 검사: 지하철 열차 번호는 노선·운행일 유형 안에서 유일
+    - 저장 검사: 버스 시간표 `(routeType, time)`은 하루 안에서 유일
+    - 저장 검사: 지하철 열차 번호는 노선·운행일 유형 안에서 유일
   - 막차 표시는 `isLastRun` 한 곳
     - 도착판: 이 정류장에서 그 노선·방향의 마지막 운행
     - ride leg의 board: alight 정류장까지 가는 마지막 운행
@@ -106,16 +106,16 @@
     - 예외: 목록에 없는 노선의 정류장은 alias로만 존재
     - journey 데이터셋이 그 정류장을 쓰는 동안 그 alias 삭제 불가
     - journey 응답은 계획 시점의 id 인용, 저장하지 않음
-    - journey 데이터셋은 push 때와 읽을 때 정류장 색인으로 참조 확인
+    - journey 데이터셋은 저장할 때와 읽을 때 정류장 색인으로 참조 확인
     - 정류장 색인은 TOPIS registry와 route-path 컬렉션을 읽음
   - stop area: GTFS `parent_station`, 이름은 Transmodel `StopArea`
     - 버스 모듈에서 "station"은 노선 색인의 정류장
     - `bus-stops`의 선택 필드 `stopAreas: [{ id, name, stopIds }]`
     - 구성원은 area에 나열, TOPIS 정류장에는 부모를 둘 카탈로그 항목 없음
     - area 좌표는 구성원에서 계산
-    - push 검사: 구성원 해석, 정류장당 area 최대 1개
-    - push 검사: 구성원 2개 이상, 각자 중심에서 150 m 이내
-    - push 검사: area id와 정류장 id 겹침 없음
+    - 저장 검사: 구성원 해석, 정류장당 area 최대 1개
+    - 저장 검사: 구성원 2개 이상, 각자 중심에서 150 m 이내
+    - 저장 검사: area id와 정류장 id 겹침 없음
     - 런타임에 TOPIS가 뺀 구성원은 경고
     - `/bus/stops` 항목과 정류장 페이지 `stop`에 `stopAreaId`
     - area는 장소 선택용, 페이지와 핀은 정류장마다 하나
@@ -169,7 +169,7 @@
     - 좌표 없는 정류장이 하나라도 있으면 null, 부분 목록 없음
     - 지하철: 탄 열차의 시간표 행 정차역, 급행은 정차역만
     - 두 서비스 역 사이 역은 `subway-topology` 이웃, id와 좌표, action 없음
-    - 이웃은 모든 언어로 이름, 이름 없는 이웃은 push 거부
+    - 이웃은 모든 언어로 이름, 이름 없는 이웃은 저장 거부
   - walk leg: 선택 `path`, 근거는 데이터셋에
   - option: `id`, `name`, `mode`, `status`, `reason`, `nextServiceAt`
   - option: `leaveAt`, `arriveAt`, `legs`, `warnings`
@@ -250,4 +250,4 @@
 
 - 결정: 막차 뒤 `nextServiceAt`의 첫차는 ride와 운행일마다 한 번 읽고 메모리에 보관
 - 근거: 노선마다 표를 하나만 보관, 요청마다 읽으면 평일·휴일이 바뀌는 날 오늘 표와 계속 교체됨
-- 감수: 보관한 뒤 push한 시간표는 그 운행일이 끝날 때까지 첫차에 반영 안 됨
+- 감수: 보관한 뒤 저장한 시간표는 그 운행일이 끝날 때까지 첫차에 반영 안 됨

@@ -73,7 +73,7 @@
   - 한 정류장이 노선에 두 번, 정류장 없는 위치, 궤적의 위치 필요
   - `stopId`: 불투명, 모든 live 정류장에서 nullable
     - `/bus/config` 없이 정류장 페이지를 여는 값
-    - alias를 해석, `bus-stops` push로 바뀔 수 있음, key나 클라이언트 유도 금지
+    - alias를 해석, `bus-stops` 저장으로 바뀔 수 있음, key나 클라이언트 유도 금지
   - `arsId`: 표시 전용, TOPIS 정류장 표지의 번호, HSSC는 null
   - HSSC 피드 `stop_no` 미사용, 같은 정류장이 노선마다 다름, `seq`만 안정
   - 정류장 canonical id는 9자리 전국 정류장 id
@@ -87,7 +87,7 @@
     - TOPIS가 ARS 번호를 주지 않는 pole 존재 (7800 성균관대학교, `arsId` `0`)
   - alias는 현장에서 같은 pole로 확인한 쌍만, 가까운 두 정류장도 확인 전에는 별도 정류장
   - station의 `stopId`: 정류장 id를 alias한 local stop, 다음 ARS 번호 alias, 다음 canonical id
-  - push는 두 번 alias된 정류장 id와 ARS 번호 거부
+  - 두 번 alias된 정류장 id와 ARS 번호는 저장 거부
   - 목록에 없는 노선(`isListed: false`)은 local stop이 alias한 pole만 이름
     - 그 밖 station은 `stopId: null`, `GET /bus/stops`에 추가 없음
     - 그 pole의 alias는 journey dataset이 가리키는 동안 삭제 불가
@@ -206,7 +206,7 @@
 
 - 결정: 하차 전용은 클라이언트가 읽는 데이터, 문구 파싱 아님 (owner)
   - `bus-stops`는 HSSC 위치별 선택 필드 `isAlightOnly` 저장, 없으면 false
-  - 정류장 없는 위치는 하차 전용 불가, push와 read에서 schema 거부
+  - 정류장 없는 위치는 하차 전용 불가, 저장과 read에서 schema 거부
   - `/bus/config`는 realtime 정류장마다 `isAlightOnly` 한 번, `isPassThrough` 바로 뒤
   - 종로 `isAlightOnly`는 항상 false
   - 정류장 페이지 live 항목은 `action`(`board`·`alight`), timetable 항목과 같은 필드

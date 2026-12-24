@@ -17,7 +17,6 @@
     "include": [
       "CLAUDE.md",
       "README.md",
-      "docs/how-to",
       "docs/reference"
     ]
   },
@@ -55,6 +54,7 @@
     "docs/decisions/0031-notice-v2-reads.md",
     "docs/decisions/0032-decision-record-format.md",
     "docs/decisions/0033-first-party-hosts-and-url-checks.md",
+    "docs/decisions/0034-data-cli.md",
     "docs/decisions/0035-main-takes-merges-from-dev.md"
   ],
 

@@ -9,7 +9,7 @@ audience: internal
 
 # Mini-App Signed Calls
 
-> How a mini app's own backend signs a push send and a history read. Nothing else in this repository states the signing protocol, which a mini app's developer implements from this page. The request and response bodies are the `.wire` types in `src/miniapps/notifications/miniapps-notifications.wire.ts`; how to register a key is [register-a-miniapp.md](../how-to/register-a-miniapp.md), "Register a signing key".
+> How a mini app's own backend signs a push send and a history read. Nothing else in this repository states the signing protocol, which a mini app's developer implements from this page. The request and response bodies are the `.wire` types in `src/miniapps/notifications/miniapps-notifications.wire.ts`; a maintainer registers the key in `detail.sender` of `mini-app/<id>`, with `bin/skkuverse-server`.
 
 ## Signed calls
 
