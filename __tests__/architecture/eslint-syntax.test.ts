@@ -328,6 +328,67 @@ describe("readability/src", () => {
   });
 });
 
+describe("logging/lines", () => {
+  const file = "src/x/x.service.ts";
+
+  it("passes an event of two or three snake_case words joined by dots, and a computed one", () => {
+    const sources = [
+      'logger.info({ event: "app.started" }, "Started");',
+      'logger.warn({ event: "bus.hssc.fetch_failed", err }, "HSSC fetch failed");',
+      'this.logger.warn({ event: "db.connected" }, "Connected");',
+      'logger.info({ event: `${scope}.indexes.ensured` }, "Indexes ensured");',
+      "logger.error({ event: opts.readFailedEvent, err }, 'Dataset unreadable');",
+    ];
+
+    const reported = sources.filter((source) => lint("logging/lines", file, source).length > 0);
+
+    expect(reported).toEqual([]);
+  });
+
+  it("rejects an event of any other shape", () => {
+    const names = ["started", "bus.hsscFetch.failed", "Bus.hssc.failed", "bus.hssc.fetch-failed", "bus hssc failed", "bus..failed", "a.b.c.d", ""];
+
+    const counts = names.map((name) => lint("logging/lines", file, `logger.warn({ event: "${name}" }, "m");`).length);
+
+    expect(counts).toEqual(names.map(() => 1));
+  });
+
+  it("passes the caught error, a rejection's reason and an error built in place", () => {
+    const sources = [
+      "try { f(); } catch (err) { logger.warn({ event: 'a.b', err }, 'm'); }",
+      "p.catch((err: unknown) => logger.warn({ event: 'a.b', err }, 'm'));",
+      "p.catch((reason) => logger.warn({ event: 'a.b', err: reason }, 'm'));",
+      "const cause = err instanceof ReadError ? err.cause : err; logger.warn({ event: 'a.b', err: cause }, 'm');",
+      "const err = new Error('x'); logger.warn({ event: 'a.b', err }, 'm');",
+      "const err = String(e); logger.warn({ event: 'a.b', reason: err }, 'm');",
+      "logger.warn({ event: 'a.b', err: importedError }, 'm');",
+    ];
+
+    const reported = sources.filter((source) => lint("logging/lines", file, source).length > 0);
+
+    expect(reported).toEqual([]);
+  });
+
+  it("rejects a variable that holds the error's text as `err`", () => {
+    const sources = [
+      "const err = e.message; logger.warn({ event: 'a.b', err }, 'm');",
+      "const text = String(e); logger.warn({ event: 'a.b', err: text }, 'm');",
+      "const err = e.toString(); logger.warn({ event: 'a.b', err }, 'm');",
+      "const err = `failed: ${e}`; logger.warn({ event: 'a.b', err }, 'm');",
+      "const err = 'failed: ' + e; logger.warn({ event: 'a.b', err }, 'm');",
+      "const err = 'failed'; logger.warn({ event: 'a.b', err }, 'm');",
+      "const err = e instanceof Error ? e.message : String(e); logger.warn({ event: 'a.b', err }, 'm');",
+      "const err = e?.message ?? 'unknown'; logger.warn({ event: 'a.b', err }, 'm');",
+      "const { message: err } = e; logger.warn({ event: 'a.b', err }, 'm');",
+      "function fail(err: string) { this.logger.warn({ event: 'a.b', err }, 'm'); }",
+    ];
+
+    const counts = sources.map((source) => lint("logging/lines", file, source).length);
+
+    expect(counts).toEqual(sources.map(() => 1));
+  });
+});
+
 describe("naming/generic-names", () => {
   it("rejects a name that says nothing on its own, and passes one with its domain noun", () => {
     const file = "src/map/map.mapper.ts";

@@ -130,22 +130,6 @@
       ]
     },
     {
-      "id": "conventions.docs-template",
-      "kind": "file",
-      "status": "active",
-      "producer": {
-        "repo": "umbrella",
-        "path": "docs/_template.md"
-      },
-      "consumers": [
-        {
-          "repo": "server",
-          "path": "docs/_template.md",
-          "mode": "copy"
-        }
-      ]
-    },
-    {
       "id": "conventions.render-env",
       "kind": "file",
       "status": "active",

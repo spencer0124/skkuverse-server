@@ -124,4 +124,3 @@ A new service is code and data. Write each change test first ([ADR 0011](../deci
 
 - [edit-runtime-data.md](edit-runtime-data.md): rest days, notices and suspensions with `npm run data`
 - [edit-bus-stops.md](edit-bus-stops.md): stop sequences and the `stopTimes` cross-check
-- [Docs index](../README.md): writing rules

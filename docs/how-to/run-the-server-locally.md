@@ -106,4 +106,3 @@ Sentry is off locally, so a local run does not reproduce what the Sentry SDK cha
 - [`src/infra/runtime-switches.ts`](../../src/infra/runtime-switches.ts) — defaults and refusals
 - [verify-notices-changes.md](verify-notices-changes.md) — notices checks, including a local dispatch run
 - [`docker-compose.local-verify.yml`](../../docker-compose.local-verify.yml) — the production image on a laptop
-- [docs/README.md](../README.md) — writing rules
