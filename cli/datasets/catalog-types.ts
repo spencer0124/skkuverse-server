@@ -33,7 +33,6 @@ export interface IdSource {
   ids(): string[];
 }
 
-/** What a check may read of the other datasets, parsed by their own schemas. */
 export interface StoredDatasets {
   "bus-stops": BusStopsData;
   games: GamesFile;
@@ -95,7 +94,6 @@ export interface PartedEntry<P> extends EntryBase<P[]> {
   parts: PartsSpec<P>;
 }
 
-// Each entry has its own data type, which the catalog erases.
 export type DatasetEntry = DocumentEntry<any> | PartedEntry<any>;
 
 export interface Catalog {

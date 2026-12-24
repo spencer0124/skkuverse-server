@@ -186,7 +186,6 @@ async function withPartData(db: Db, manifest: Manifest): Promise<FilledManifest>
   return { ...manifest, parts: manifest.parts.map((entry) => (dataById.has(entry.partId) ? { ...entry, data: dataById.get(entry.partId) } : entry)) };
 }
 
-/** The parted datasets whose tables the checks of these datasets read, beside the ones checked themselves. */
 export function withPartReads(catalog: Catalog, names: readonly string[]): Set<string> {
   const recheckers = withRecheckers(catalog, names).filter((name) => !names.includes(name));
   const read = [...recheckers, ...[...names, ...recheckers].flatMap((name) => entryOf(catalog, name).reads ?? [])];

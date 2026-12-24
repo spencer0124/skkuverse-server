@@ -30,7 +30,6 @@ export const START_ATTEMPTS = 3;
 
 const isPortTaken = (err: unknown): boolean => err instanceof Error && /already in use/i.test(err.message);
 
-/** A root login; with one, the server holds every login to its rights. */
 export interface TestLogin {
   user: string;
   password: string;

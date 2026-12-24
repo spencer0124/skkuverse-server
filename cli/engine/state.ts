@@ -9,12 +9,10 @@ import { databaseName, type Session } from "../session";
 
 export const isDatasetKind = (kind: Kind): kind is DatasetKind => "dataset" in kind;
 
-/** The kinds of one group are stored together: in one dataset document, or in one collection. */
 export const homeOf = (kind: Kind): string => (isDatasetKind(kind) ? kind.dataset : `${kind.documents.database}/${kind.documents.collection}`);
 
 export const isParted = (dataset: DatasetName): boolean => CATALOG.datasets[dataset].parts !== undefined;
 
-/** What one command reads of the stored data, each thing once. A write that finds it changed starts over with `reread()`. */
 export class State {
   #datasets?: Promise<Map<string, DatasetDocument>>;
   readonly #documents = new Map<string, Promise<Document[]>>();
@@ -22,7 +20,6 @@ export class State {
   constructor(
     readonly session: Session,
     readonly client: MongoClient,
-    /** By part id: what a part id names never changes, so these outlive a reread. */
     readonly parts = new Map<string, Promise<Json>>(),
   ) {}
 
@@ -49,7 +46,6 @@ export class State {
     return new Map(documents.map((document) => [document._id, document as DatasetDocument]));
   }
 
-  /** The dataset as its slices see it. A parted one has only the parts `keys` names, or every one. */
   async data(name: DatasetName, keys?: readonly string[]): Promise<Json> {
     const stored = await this.dataset(name);
     if (stored === null) return EMPTY_DATA[name];
@@ -66,7 +62,6 @@ export class State {
     return parts[0].data as Json;
   }
 
-  /** Every stored thing of the kind. A parted dataset's things come with their summary, not their value. */
   async list(kind: Kind): Promise<Array<NamedValue<Json>>> {
     if (!isDatasetKind(kind)) return this.#listDocuments(kind);
     if (isParted(kind.dataset)) {

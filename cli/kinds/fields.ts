@@ -9,14 +9,12 @@ const ANY_KEY = "<name>";
 const SHOWN_CHOICES = 12;
 
 export interface Field {
-  /** As `photo.original`; `items[].alt.ko` inside a list. */
   path: string;
   type: string;
   isOptional: boolean;
   description: string;
 }
 
-/** The strict schema of one thing's file. */
 export function fieldsOf(kind: Kind, name: string): z.ZodType {
   if (kind.fields !== undefined) return kind.fields;
   const { schema, parts } = CATALOG.datasets[(kind as Extract<Kind, { slice: unknown }>).dataset];
@@ -27,7 +25,6 @@ const isObject = (value: Json | undefined): value is JsonObject => value !== nul
 
 const optionsOf = (schema: z.ZodUnion | z.ZodDiscriminatedUnion): z.ZodType[] => schema.options.map((option) => coreOf(option as z.ZodType));
 
-/** A key the schema does not name, however loosely the schema itself treats it. */
 export function unknownKeys(schema: z.ZodType, value: Json, at: IssuePath = []): Problem[] {
   const core = coreOf(schema);
   if (core instanceof z.ZodUnion) return closestOption(optionsOf(core), value, at);
@@ -79,7 +76,6 @@ function typeOf(core: z.ZodType): string {
   return "text";
 }
 
-/** `.describe()` may sit on the field, on what it wraps, or on both sides of a pipe. */
 function descriptionOf(schema: z.ZodType): string {
   if (schema.description !== undefined) return schema.description;
   if (schema instanceof z.ZodPipe) return descriptionOf((schema.def.in instanceof z.ZodTransform ? schema.def.out : schema.def.in) as z.ZodType);
@@ -99,7 +95,6 @@ function childrenOf(core: z.ZodType): Array<[string, z.ZodType]> {
   return [];
 }
 
-/** Every field of a file, in the schema's order. A path several shapes of a list share is one line with all their types. */
 export function listFields(schema: z.ZodType): Field[] {
   const byPath = new Map<string, Field>();
   for (const field of fieldsUnder(schema)) {
@@ -118,14 +113,12 @@ function fieldsUnder(schema: z.ZodType, at = ""): Field[] {
   return [...own, ...childrenOf(core).flatMap(([step, child]) => fieldsUnder(child, `${at}${step}`))];
 }
 
-/** Fields the schema lets hold anything, where a misspelled key would pass unseen. */
 export function opaqueFields(schema: z.ZodType, at = ""): string[] {
   const core = coreOf(schema);
   const isOpaque = core instanceof z.ZodAny || core instanceof z.ZodCustom || (core instanceof z.ZodObject && core.def.catchall !== undefined && !(core.def.catchall instanceof z.ZodNever));
   return [...(isOpaque ? [at.replace(/^\./, "")] : []), ...childrenOf(core).flatMap(([step, child]) => opaqueFields(child, `${at}${step}`))];
 }
 
-/** The least a new thing's file can hold: every required field, empty, with its own name filled in. */
 export function startOf(kind: Kind, name: string): Json {
   const start = exampleOf(fieldsOf(kind, name));
   const idPaths = ("slice" in kind ? kind.slice.idPaths : undefined) ?? [];

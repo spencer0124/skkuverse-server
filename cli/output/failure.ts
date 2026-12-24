@@ -18,7 +18,6 @@ const DENIED_ACTION = /not allowed to do action \[(\w+)\] on \[[^\].]+\.([\w.-]+
 
 const isDriverError = ({ name, code }: AnyError): boolean => /^(?:Mongo|BSON)/.test(name ?? "") || (typeof code === "string" && NETWORK_CODES.test(code));
 
-/** A write stopped after it had begun, so what is stored is not known. */
 export class InterruptedWrite extends Error {
   constructor(
     readonly change: number,
@@ -41,7 +40,6 @@ export function deniedStop(thrown: unknown): StopDetails | null {
   return { answer: "refused", why: `the database login this command runs with may not ${what}; it takes a login that has that right` };
 }
 
-/** Never the driver's own message: it may name the database's address. */
 function driverStop(error: AnyError): StopDetails {
   const denied = deniedStop(error);
   if (denied !== null) return denied;

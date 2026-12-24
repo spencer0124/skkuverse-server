@@ -14,14 +14,12 @@ import { commandLine } from "../session";
 
 interface FiledThing extends ProposedThing {
   file: Json;
-  /** What the file said when `edit` wrote it, and what `edit` would write now. */
   opened: Json;
   reopened: Json | null;
 }
 
 const filedIn = (edit: Edit, thing: Thing): Json => edit.files.get(addressOf(thing)) as Json;
 
-/** A kind that stores less than its file says works on the file, so its file's shape is judged before the kind sees it, and with it the others'. */
 function refuseShapes(edit: Edit, things: readonly Thing[], again: string): void {
   const found = things.map((thing) => ({ thing, problems: shapeProblems({ ...thing, before: null, after: filedIn(edit, thing) }) }));
   if (!found.some(({ thing, problems }) => thing.kind.toStored !== undefined && problems.length > 0)) return;

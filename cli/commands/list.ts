@@ -48,7 +48,6 @@ export default class List extends DataCommand<typeof List> {
     };
   }
 
-  /** By name and label first; by any text in the value only when that finds nothing. */
   private async search(state: State, text: string): Promise<Listed[]> {
     const wanted = text.toLowerCase();
     const things = (await Promise.all(KINDS.map((kind) => listThings(state, kind)))).flat();

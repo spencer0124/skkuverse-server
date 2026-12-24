@@ -1,7 +1,6 @@
 import type { Json } from "../kinds/kind";
 import type { DatasetName } from "./catalog";
 
-/** What a dataset nobody has stored yet starts from; null where one thing is the whole dataset. */
 export const EMPTY_DATA: Readonly<Record<DatasetName, Json>> = {
   "app-platform-gates": {},
   "bus-lane-corridor": null,

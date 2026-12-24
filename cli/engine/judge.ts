@@ -22,7 +22,6 @@ export interface Judged {
 
 const SHOWN_PER_FILE = 40;
 
-/** Judges the change as if all of it were stored: each file's shape first, then everything the rules can say at once. */
 export async function judge(state: State, proposal: Proposal): Promise<Judged> {
   const shape = proposal.things.flatMap(shapeProblems);
   if (shape.length > 0) return { problems: shape, warnings: [] };
@@ -36,7 +35,6 @@ async function kindWarnings(state: State, proposal: Proposal): Promise<ThingProb
   return found.flat();
 }
 
-/** What is wrong with a value before any rule can be asked: fields nobody reads, values of another type. */
 export function shapeProblems(thing: ProposedThing): ThingProblem[] {
   const { kind, name, after } = thing;
   if (after === null) return kind.alwaysThere === undefined ? [] : [toThingProblem(thing, { path: [], message: `can never be removed: ${kind.alwaysThere}` })];
@@ -51,7 +49,6 @@ export function schemaProblems(schema: z.ZodType, value: Json): Problem[] {
   return result.success ? [] : result.error.issues.flatMap((issue) => issueProblems(issue));
 }
 
-/** Of a value no shape of a union fits, the problems of the shape it comes nearest to. */
 function issueProblems(issue: z.core.$ZodIssue, at: IssuePath = []): Problem[] {
   const path = [...at, ...issue.path];
   if (issue.code === "unrecognized_keys") return [];
@@ -117,7 +114,6 @@ async function datasetProblems(state: State, proposal: Proposal): Promise<Judged
   };
 }
 
-/** What the slices would store must be what each file says, and must leave every other thing as it is. */
 function misfitProblems(dataset: DatasetName, things: readonly ProposedThing[], data: { before: Json; after: Json }): ThingProblem[] {
   const valueIn = (all: Json, { kind, name }: Thing): Json | null => (isDatasetKind(kind) ? (kind.slice.list(all).find((each) => each.name === name)?.value ?? null) : null);
   const lost = things.filter((thing) => !isSameValue(valueIn(data.after, thing), thing.after)).map((thing) => toThingProblem(thing, { path: [], message: `would be stored as ${JSON.stringify(valueIn(data.after, thing))}: name each thing it stands for once, and no other` }));
@@ -135,7 +131,6 @@ export function putAll(data: Json, things: readonly ProposedThing[]): Json {
 
 const asFiles = (data: Json): Array<{ file: string; data: Json }> => Object.entries((data ?? {}) as JsonObject).map(([file, value]) => ({ file, data: value }));
 
-/** A parted dataset as the checks read it: its manifest with each part's data in it. */
 const asStored = (dataset: DatasetName, data: Json): unknown =>
   isParted(dataset) ? { parts: asFiles(data).map(({ file, data: part }) => ({ key: file, partId: file, data: part })) } : data;
 
@@ -163,11 +158,9 @@ export function collectionsForChecks(state: State, names: readonly DatasetName[]
   });
 }
 
-/** A path may also name a thing that is missing: then it ends at the name. */
 const isThingOf = ({ slice }: DatasetKind, { name, path }: { name: string; path: IssuePath }, data: Json): boolean =>
   name === "" || slice.list(data).some((thing) => thing.name === name) || (path.length === 0 && kindNamed(name) === null);
 
-/** Names the thing and the field a problem of a whole dataset is in, or leaves the dataset's own path when it is in none. */
 export async function locateIssue({ dataset, path, message }: DatasetIssue, dataOf: (dataset: DatasetName) => Promise<Json>): Promise<ThingProblem> {
   const data = await dataOf(dataset as DatasetName);
   for (const kind of KINDS) {

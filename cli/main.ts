@@ -29,7 +29,7 @@ function openSession(launch: Launch): Session {
   return { ...launch, target: targetOf(launch.argv), env: { ...fromFile, ...process.env }, now: new Date() };
 }
 
-/** Started by `cli/launch.ts` of any other version of this repository: keep the name and the argument. */
+/** Started by `cli/launch.ts` of any other version of this repository: keep the name, and only add optional fields to `Launch`. */
 export async function main(launch: Launch): Promise<void> {
   const session = openSession(launch);
   dns.setDefaultResultOrder("ipv4first");

@@ -12,17 +12,14 @@ import { worldOf } from "./world";
 export interface StoredJudged extends Judged {
   checked: string[];
   missing: string[];
-  /** Kinds whose every stored thing can no longer change. */
   over: string[];
 }
 
-/** The things that can still change: what is over, nobody reads again. */
 async function valuesOf(state: State, kind: Kind): Promise<Array<NamedValue<Json>>> {
   if (!isDatasetKind(kind) || !isParted(kind.dataset)) return (await state.list(kind)).filter(({ name }) => closedBecause({ kind, name }, state.session) === null);
   return kind.slice.list(await state.data(kind.dataset));
 }
 
-/** Documents the server would leave out, because its own schema refuses them. */
 async function unreadable(state: State, kind: Kind): Promise<ThingProblem[]> {
   if (isDatasetKind(kind)) return [];
   const { documents } = kind;
@@ -32,7 +29,6 @@ async function unreadable(state: State, kind: Kind): Promise<ThingProblem[]> {
     .flatMap((document) => documentIssues(kind, document).map(({ path, message }) => ({ thing: addressOf({ kind, name: documents.nameOf(document) }), path: pathText(path), message })));
 }
 
-/** What `edit` could not take back: a stored value its own file schema refuses, or a field nothing reads. */
 async function fileProblems(state: State, kind: Kind): Promise<{ count: number; stored: number; problems: ThingProblem[]; warnings: ThingProblem[] }> {
   const things = await valuesOf(state, kind);
   const world = worldOf(state, { things: [] });

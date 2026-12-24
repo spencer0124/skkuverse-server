@@ -5,7 +5,6 @@ import { type Launch, targetOf } from "./session";
 
 const HELP_WORDS = ["--help", "-h"];
 
-/** `check` is not one: it judges stored data by the checkout's rules on purpose, before those are released. */
 const RUN_AS_RELEASED = ["list", "edit", "apply", "remove", "history", "undo"];
 
 function needsRelease(argv: string[]): boolean {
@@ -13,7 +12,6 @@ function needsRelease(argv: string[]): boolean {
   return targetOf(argv) === "production" && RUN_AS_RELEASED.includes(command) && !argv.some((word) => HELP_WORDS.includes(word));
 }
 
-/** Starts the code that may answer: the live server's for production, this checkout's for the rest. */
 export function launch(checkout: string): void {
   const argv = process.argv.slice(2);
   try {

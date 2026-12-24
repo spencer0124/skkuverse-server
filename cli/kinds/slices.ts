@@ -24,7 +24,6 @@ function restOf(where: Where, path: IssuePath): IssuePath | null {
   return where.every((key, i) => path[i] === key) ? path.slice(where.length) : null;
 }
 
-/** The schema inside `optional()`, a pipe or a wrapper: the one that says what the file may hold. */
 export function coreOf(schema: z.ZodType): z.ZodType {
   if (schema instanceof z.ZodPipe) return coreOf((schema.def.in instanceof z.ZodTransform ? schema.def.out : schema.def.in) as z.ZodType);
   const inner = (schema.def as { innerType?: z.ZodType }).innerType;
@@ -46,7 +45,6 @@ export function itemOf(schema: z.ZodType): z.ZodType {
   return coreOf(core.element as z.ZodType);
 }
 
-/** The value at `where`, or the whole dataset, as one thing. */
 export function whole(...where: string[]): Slice {
   return {
     isWhole: true,
@@ -63,7 +61,6 @@ export function whole(...where: string[]): Slice {
   };
 }
 
-/** Each entry of the list at `where` is a thing, named by its `id` field. `isOptional` drops the list with its last entry. */
 export function itemsIn(where: Where, { id = "id", isOptional = false } = {}): Slice {
   const itemsOf = (data: Json): JsonObject[] => (getAt(data, where) ?? []) as JsonObject[];
   return {
@@ -85,7 +82,6 @@ export function itemsIn(where: Where, { id = "id", isOptional = false } = {}): S
   };
 }
 
-/** Each key of the object at `where` is a thing's name. `isOptional` drops the object with its last key. */
 export function keysOf(where: Where, { isOptional = false, names }: { isOptional?: boolean; names?: readonly string[] } = {}): Slice {
   const entriesOf = (data: Json): JsonObject => (getAt(data, where) ?? {}) as JsonObject;
   return {
@@ -104,7 +100,6 @@ export function keysOf(where: Where, { isOptional = false, names }: { isOptional
   };
 }
 
-/** The order of the list at `where`, as the ids of its entries. */
 export function orderOf(where: Where, id = "id"): Slice {
   const itemsOf = (data: Json): JsonObject[] => (getAt(data, where) ?? []) as JsonObject[];
   return {

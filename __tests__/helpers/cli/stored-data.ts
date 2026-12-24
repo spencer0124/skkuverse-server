@@ -52,7 +52,6 @@ async function fill(client: MongoClient, suffix: string): Promise<void> {
   await db(DATABASES.MONGO_BUILDING_DB_NAME).collection("buildings").insertMany([gate(1, [126.997131, 37.584865]), gate(7, [126.974074, 37.290649])] as never[]);
 }
 
-/** Fills the production and the development databases, and gives back what puts them as they were after a test. */
 export async function storeEveryDataset(client: MongoClient): Promise<() => Promise<void>> {
   await fill(client, "");
   await fill(client, "_dev");

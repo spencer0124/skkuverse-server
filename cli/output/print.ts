@@ -19,7 +19,6 @@ export function printAnswer(caller: Caller, answer: Answer): void {
   write(process.stdout, caller, isJson(caller) ? JSON.stringify(answer) : renderAnswer(answer));
 }
 
-/** The one way a command ends badly: what the caller must know, and the exit code that says whether trying again can help. */
 export function printFailure(caller: Caller, thrown: unknown): void {
   const session = { checkout: caller.checkout, target: targetOf(caller.argv) };
   const command = caller.argv.find((word) => /^[a-z]+$/.test(word));

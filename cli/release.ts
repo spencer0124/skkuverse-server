@@ -32,7 +32,6 @@ function fromRemote(checkout: string, args: string[]): string {
   }
 }
 
-/** The newest name wins, not the newest commit: a rollback tags an older commit again. */
 function latestRelease(checkout: string): Release {
   const lines = fromRemote(checkout, ["ls-remote", "--tags", "--sort=-v:refname", REMOTE, `${TAGS}*`]).split("\n").filter(Boolean);
   const refs = lines.map((line) => line.split("\t") as [string, string]);
@@ -51,7 +50,6 @@ const hasCommit = (checkout: string, commit: string): boolean => {
   }
 };
 
-/** The folder of the newest release's code, unpacked once under the checkout so that its `node_modules` serves it. */
 export function releasedCode(checkout: string): Release & { dir: string } {
   const release = latestRelease(checkout);
   const released = path.join(checkout, ".data", "released");

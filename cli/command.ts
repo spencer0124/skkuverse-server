@@ -13,7 +13,6 @@ export interface SessionOptions {
 }
 
 export type Input<C extends typeof Command> = {
-  /** Every word that is no flag, in order. */
   words: string[];
   args: Interfaces.InferredArgs<C["args"]>;
   flags: Interfaces.InferredFlags<(typeof DataCommand)["baseFlags"] & C["flags"]>;
@@ -33,7 +32,6 @@ function clientFor(url: string | undefined): MongoClient {
   }
 }
 
-/** A command turns its words into an Answer. It prints nothing and ends nothing itself: it returns, or throws a Stop. */
 export abstract class DataCommand<C extends typeof Command> extends Command {
   static override baseFlags = {
     dev: Flags.boolean({ description: "Use the development database, and the rules of this checkout instead of the live server's" }),

@@ -10,11 +10,9 @@ export { confirming, next };
 
 export type Doc = Record<string, any>;
 
-/** A test starts up to a dozen processes, and a shared runner takes several times as long for each as a laptop. */
 const TEST_TIMEOUT_MS = 120_000;
 
 export const MEDIA = "https://media.skkuverse.com";
-/** Made up for each run, so no secret scanner has to take our word for it. */
 export const LOGIN = { user: "dataclitester", password: randomUUID() };
 
 const OUTSIDE: Outside = {
@@ -23,7 +21,6 @@ const OUTSIDE: Outside = {
   "https://itunes.apple.com/lookup?id=6446813434&country=kr": { body: { results: [{ version: "3.7.0", minimumOsVersion: "16.4" }] } },
 };
 
-/** The real command over a real database that holds every dataset, put back as it was before each test. */
 export class DataCli {
   mongod!: TestMongod;
   client!: MongoClient;
@@ -31,7 +28,6 @@ export class DataCli {
   env!: Record<string, string>;
   private restore!: () => Promise<void>;
 
-  /** Call once at the top of a test file. */
   static forThisFile(): DataCli {
     const cli = new DataCli();
     jest.setTimeout(TEST_TIMEOUT_MS);
@@ -51,7 +47,6 @@ export class DataCli {
 
   logged = (): Promise<Doc[]> => this.content().collection("data_changes").find().sort({ _id: 1 }).toArray();
 
-  /** Opens a thing, changes its file, and returns the edit's name. */
   edit = async (address: string, change: (value: Doc) => unknown, ...flags: string[]): Promise<string> => {
     const opened = await this.run("edit", address, ...flags);
     const file = /^ {2}(\/.*\.json)$/m.exec(opened.out)?.[1];
@@ -78,7 +73,6 @@ export class DataCli {
     const url = `${this.mongod.uri.replace("mongodb://", `mongodb://${LOGIN.user}:${LOGIN.password}@`)}?authSource=admin`;
     this.client = await MongoClient.connect(url);
     this.env = { ...DATABASES, MONGO_URL: url };
-    // Loaded only now: the fixtures it stores load src/infra/config, which another test file may need to read its own database from.
     const { storeEveryDataset } = require("./stored-data") as StoredData;
     this.restore = await storeEveryDataset(this.client);
     this.checkout = makeCheckout(OUTSIDE);

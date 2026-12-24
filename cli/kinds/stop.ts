@@ -49,7 +49,6 @@ const stop = z.strictObject({
   campus: campus.optional().describe("The campus the stop is listed under; none for a stop outside both"),
 }) satisfies z.ZodType<ScheduleStop>;
 
-/** The server serves a language's own picture before the original, so a new original alone reaches none of those riders. */
 function leftPictures({ verb, before, after }: Change<ScheduleStop>): Problem[] {
   const [old, next] = [before?.photo, after?.photo];
   if (verb !== "apply" || !old || !next || old.original === next.original) return [];

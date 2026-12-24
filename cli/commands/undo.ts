@@ -8,7 +8,6 @@ import { inKindOrder, thingAt } from "../engine/things";
 import { type Answer, refuse } from "../output/answer";
 import { commandLine } from "../session";
 
-/** A thing a stopped write never reached, or one already put back, needs nothing. */
 async function toUndo(state: State, { things }: ChangeDocument): Promise<{ undoing: ProposedThing[]; settled: string[]; blocked: string[] }> {
   const found = { undoing: [] as ProposedThing[], settled: [] as string[], blocked: [] as string[] };
   for (const { thing, before, after } of things) {

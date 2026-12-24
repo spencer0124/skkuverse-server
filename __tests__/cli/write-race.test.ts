@@ -13,7 +13,6 @@ const NOW = new Date("2026-12-25T00:00:00Z");
 const META = { by: "agent@example.com", task: "checkout", note: "why" };
 const WINDOW = { _id: "eskara-2026", activeFrom: new Date("2026-10-01T00:00:00Z"), activeUntil: new Date("2026-10-03T00:00:00Z"), enabled: true, updatedAt: NOW };
 
-/** A command that has read everything and stands right before its write, and that write. */
 async function readyToStore(address: string, change: (value: Doc) => void): Promise<() => Promise<number>> {
   const { State, thingAt, store } = { ...require("../../cli/engine/state"), ...require("../../cli/engine/things"), ...require("../../cli/engine/write") } as Engine;
   const session = { argv: [], checkout: cli.checkout.dir, release: null, target: "production" as const, env: cli.env, now: NOW };

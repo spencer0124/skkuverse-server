@@ -7,7 +7,6 @@ import List from "./list";
 import Remove from "./remove";
 import Undo from "./undo";
 
-/** The seven, for every kind there will ever be: a new kind of data adds a kind, never a command. */
 export const COMMANDS: Record<string, Command.Class> = {
   list: List,
   edit: Edit,

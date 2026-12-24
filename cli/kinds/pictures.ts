@@ -21,7 +21,6 @@ export async function pictureProblem(url: string, world: World): Promise<string 
   return type.startsWith("image/") ? null : `${url} answers with ${type}, which is no picture`;
 }
 
-/** Only pictures the change brings in are asked for: one already shown is not this change's fault. */
 export async function newPictureProblems(before: Json | null, after: Json | null, world: World): Promise<Problem[]> {
   const known = new Set(textsIn(before).map(({ text }) => text));
   const added = textsIn(after).filter(({ text }) => isMediaUrl(text) && !known.has(text));

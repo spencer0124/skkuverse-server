@@ -18,7 +18,6 @@ async function openThing(state: State, { kind, name }: Thing): Promise<OpenedThi
   return { kind, name, stored, file: file ?? startOf(kind, name) };
 }
 
-/** A kind alone means all of its things that can still change. */
 async function thingsAt(state: State, address: string): Promise<Thing[]> {
   const kind = kindNamed(address);
   if (kind === null || isWhole(kind)) return [thingAt(state.session, address)];

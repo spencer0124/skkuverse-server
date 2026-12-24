@@ -44,7 +44,6 @@ export function worldOf(state: State, { things }: Pick<Proposal, "things">): Wor
   };
 }
 
-/** The file `edit` would write for a stored value: the value itself, unless the kind fills it. */
 export function toFile(kind: Kind, name: string, stored: Json | null, world: World): Json | null | Promise<Json> {
   return kind.toFile === undefined ? stored : kind.toFile(stored, name, world);
 }
@@ -57,7 +56,6 @@ export async function withFiles(state: State, thing: ProposedThing): Promise<Pro
   try {
     return { ...thing, asFiles: { before: await kind.toFile(before, name, world), after: await kind.toFile(after, name, world) } };
   } catch (error) {
-    // What cannot be filled any more can still be removed or put back: its stored values are told instead.
     if (error instanceof Stop) return thing;
     throw error;
   }

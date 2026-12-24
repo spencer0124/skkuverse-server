@@ -22,7 +22,6 @@ export interface Ran {
   err: string;
 }
 
-/** The words of the last `next` line, as a caller would paste them. */
 export function next({ out, err }: Ran): string[] {
   const line = (out + err).split("\n").filter((each) => each.startsWith("next  ")).at(-1) ?? "";
   return [...line.replace("next  ", "").matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((match) => match[1] ?? match[2] ?? "").slice(1);
@@ -33,7 +32,6 @@ export const confirming = (preview: Ran, note = "why it changed"): string[] => n
 export interface Checkout {
   dir: string;
   run(args: string[], env?: Record<string, string>): Promise<Ran>;
-  /** Tags what the folder holds now, or a commit, as a release on the remote. Returns the commit. */
   release(tag: string, commit?: string): string;
   withdraw(tag: string): void;
   git(...args: string[]): string;
@@ -41,7 +39,6 @@ export interface Checkout {
   remove(): void;
 }
 
-/** What the outside answers, by URL: a picture by default on the media host, nothing anywhere else. */
 export type Outside = Record<string, { status?: number; type?: string; body?: unknown }>;
 
 function fetchStub(outside: Outside): string {
@@ -56,7 +53,6 @@ function fetchStub(outside: Outside): string {
   return `data:text/javascript,${encodeURIComponent(source)}`;
 }
 
-/** A checkout of this code of its own, whose git remote is a folder beside it. */
 export function makeCheckout(outside: Outside = {}): Checkout {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "data-cli-"));
   const [dir, remote] = [path.join(home, "checkout"), path.join(home, "remote.git")];
@@ -107,7 +103,6 @@ export function makeCheckout(outside: Outside = {}): Checkout {
   return checkout;
 }
 
-/** A worktree without its own install uses the one of a folder above it. */
 function nodeModules(): string {
   for (let at = REPO; at !== path.dirname(at); at = path.dirname(at)) {
     const candidate = path.join(at, "node_modules");

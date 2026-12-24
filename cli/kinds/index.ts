@@ -27,7 +27,6 @@ import taxiPlace from "./taxi-place";
 import taxiPlaceOrder from "./taxi-place-order";
 import transitTab from "./transit-tab";
 
-/** Every kind, in the order `list` prints them. Kinds that share a dataset are written in this order too. */
 export const KINDS: readonly Kind[] = [
   homeBanners,
   homeSections,

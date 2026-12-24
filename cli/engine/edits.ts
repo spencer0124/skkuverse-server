@@ -8,13 +8,10 @@ import { addressOf, type Thing } from "./things";
 const BASE = ".base.json";
 const NAME = /^[A-Za-z0-9][\w.-]*$/;
 
-/** What a file held when `edit` wrote it, kept out of the way beside the files. */
 interface Base {
   target: Target;
   editedAt: string;
-  /** The newest change then: a later one to the same thing is a conflict. */
   lastChange: number;
-  /** The change this edit became. */
   storedAs?: number;
   things: Record<string, { stored: Json | null; file: Json }>;
 }
@@ -34,7 +31,6 @@ const editsDir = ({ checkout }: Session): string => path.join(checkout, ".data",
 
 export const fileOf = (session: Session, edit: string, address: string): string => path.join(editsDir(session), edit, `${address}.json`);
 
-/** Every edit has a folder of its own, so no edit ever touches the files of another. */
 function makeFolder(session: Session, stem: string): string {
   fs.mkdirSync(editsDir(session), { recursive: true });
   for (let count = 1; ; count += 1) {
@@ -131,7 +127,6 @@ function readJson(file: string): { value: Json } | { problem: string } {
   }
 }
 
-/** Files somebody put beside the opened ones, which would otherwise be left out without a word. */
 function strangers(session: Session, name: string, base: Base): string[] {
   const root = path.join(editsDir(session), name);
   const files = fs.readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".json") && file !== BASE);

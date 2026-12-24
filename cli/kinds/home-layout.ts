@@ -13,7 +13,6 @@ function withSections(layout: Json, sections: JsonObject[]): Json {
 
 const [carousel, tileGrid, miniAppFeed] = homeLayoutFile.shape.sections.element.options;
 
-/** The home tab's first banner carousel, cut out of the layout that places it. */
 export const bannersOfHome: Slice = {
   isWhole: true,
   list: (layout) => sectionsOf(layout).filter(isCarousel).slice(0, 1).map((value) => ({ name: "", value })),
@@ -26,7 +25,6 @@ export const bannersOfHome: Slice = {
   schemaOf: () => carousel,
 };
 
-/** The rest of the layout, with only the type and id of that carousel to mark its place. */
 export const sectionsOfHome: Slice = {
   isWhole: true,
   list: (layout) => {

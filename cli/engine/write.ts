@@ -20,7 +20,6 @@ interface Write {
   meta: Meta;
 }
 
-/** Writes the log entry, then the data home by home, then marks the entry stored. Returns the change's number. */
 export async function store(state: State, proposal: Proposal, meta: Meta): Promise<number> {
   const change = await openChange(state, proposal, meta);
   let homesWritten = 0;
@@ -47,7 +46,6 @@ function writeHome(state: State, things: ProposedThing[], write: Write): Promise
   return isDatasetKind(kind) ? writeDataset(state, things, write) : writeDocuments(state, things, write);
 }
 
-/** Someone else may store another thing of the same document first: then read it again, put these things in, judge again. */
 async function writeDataset(first: State, things: ProposedThing[], write: Write): Promise<void> {
   const { dataset } = (things[0] as ProposedThing).kind as DatasetKind;
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
@@ -81,7 +79,6 @@ async function replaceDataset(state: State, { id, current, data, meta }: { id: s
   return matchedCount === 1;
 }
 
-/** Old parts stay: an undo may name them again. */
 async function nextManifest(state: State, things: readonly ProposedThing[], { meta }: Write): Promise<Manifest> {
   const { dataset } = (things[0] as ProposedThing).kind as DatasetKind;
   const summaryOf = CATALOG.datasets[dataset].parts?.summaryOf;
@@ -106,7 +103,6 @@ async function refuseIfMoved(state: State, things: readonly ProposedThing[], { c
   }
 }
 
-/** The stored document, byte for byte as it was read. */
 const unchanged = (stored: Document): Document => ({ _id: stored._id, $expr: { $eq: ["$$ROOT", { $literal: stored }] } });
 
 async function writeDocuments(state: State, things: ProposedThing[], write: Write): Promise<void> {

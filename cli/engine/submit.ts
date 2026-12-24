@@ -14,11 +14,9 @@ import { store } from "./write";
 export const WHY = "<why>";
 
 interface Request {
-  /** The command and what it was given, as `apply jeongja-exit3-1`. */
   words: string[];
   confirm: string | undefined;
   note: string | undefined;
-  /** Things the command names that stay as they are. */
   unchanged?: string[];
 }
 
@@ -32,7 +30,6 @@ function metaOf({ checkout }: Session, note: string | undefined, again: string):
   return { by, task: `${path.basename(checkout)}${branch === "" ? "" : `, branch ${branch}`}`, note: note.trim() };
 }
 
-/** The one way to the data: judged, then shown with a code, then stored when that very code comes back. */
 export async function submit(state: State, proposal: Proposal, { words, confirm, note, unchanged = [] }: Request): Promise<Answer & { answer: "preview" | "stored" }> {
   const { session } = state;
   const { target } = session;

@@ -8,7 +8,6 @@ import { itemOf, itemsIn, keysOf, schemaAt } from "./slices";
 const entries = itemsIn(["index", "miniApps"]);
 const details = keysOf(["details"]);
 
-/** One mini app is an entry of the list and the detail stored under the same id. */
 const listedWithDetail: Slice = {
   isWhole: false,
   idPaths: [

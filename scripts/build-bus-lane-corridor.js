@@ -300,7 +300,6 @@ async function readOsm(args) {
   return JSON.parse(text);
 }
 
-/** The file an edit opened is the thing itself, with nothing around it. */
 function readThing(file) {
   try {
     const value = JSON.parse(fs.readFileSync(file, "utf8"));

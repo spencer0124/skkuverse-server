@@ -11,11 +11,9 @@ export interface Difference {
 
 export interface ThingChange {
   thing: string;
-  /** Null when the thing is added. */
   before: Json | null;
   after: Json | null;
   differences: Difference[];
-  /** Stands for the differences of generated data. */
   summary?: string[];
 }
 
@@ -34,7 +32,6 @@ export interface LoggedChange {
   task: string;
   note: string;
   undoes?: number;
-  /** The change that put this one back. */
   undoneBy?: number;
   /** `partly` and `unfinished` are writes that stopped on the way; `refused` ones never touched the data. */
   state: "stored" | "partly" | "unfinished" | "refused";
@@ -56,31 +53,27 @@ export type Answer =
       target: Target;
       edit: string;
       things: Array<{ thing: string; file: string; isNew: boolean }>;
-      /** What the files alone do not say. */
       remarks: ThingProblem[];
       kinds: Array<{ kind: string; shows: string; madeBy?: string; fields: Field[] }>;
       next: string[];
     }
   | { answer: "preview"; target: Target; rules: Rules; things: ThingChange[]; unchanged: string[]; warnings: ThingProblem[]; confirm: string | null; next: string[] }
-  | { answer: "stored"; target: Target; change: number; things: string[]; /** The command that would put it back; not a step to take now. */ undo: string; next: string[] }
+  | { answer: "stored"; target: Target; change: number; things: string[]; undo: string; next: string[] }
   | { answer: "history"; target: Target; changes: LoggedChange[]; next: string[] }
   | { answer: "check"; target: Target; checked: string[]; missing: string[]; over: string[]; warnings: ThingProblem[]; next: string[] };
 
 export interface StopDetails {
   /** `refused`: something must be changed first. `failed`: the same command may work later. */
   answer: "refused" | "failed";
-  /** One sentence without its full stop. */
   why: string;
   things?: string[];
   problems?: ThingProblem[];
-  /** Changes of other tasks that stand in the way. */
   changes?: LoggedChange[];
   yours?: ThingChange[];
   wrote?: "nothing" | "unknown" | "some";
   next?: string[];
 }
 
-/** Ends a command without its answer. Every other error is a bug or a driver's. */
 export class Stop extends Error {
   constructor(readonly details: StopDetails) {
     super(details.why);

@@ -12,7 +12,6 @@ export type Target = "production" | "development";
 /** Name of the setting that holds a database's production name; development adds `_dev`. */
 export type DatabaseSetting = "MONGO_BUILDING_DB_NAME" | "MONGO_CONTENT_DB_NAME" | "MONGO_DB_NAME_BUS_CAMPUS" | "MONGO_EVENTMAP_DB_NAME" | "MONGO_NOTICES_DB_NAME";
 
-/** What a kind may read while it fills a file or judges a change. */
 export interface World {
   readonly target: Target;
   readonly now: Date;
@@ -45,9 +44,7 @@ export interface NamedValue<V> {
   value: V;
 }
 
-/** How a kind's things sit inside one dataset document. */
 export interface Slice {
-  /** Whether the kind is one thing, addressed by its kind alone. */
   isWhole: boolean;
   /** The order of other things: it moves when they come and go. */
   isOrder?: boolean;
@@ -55,13 +52,10 @@ export interface Slice {
   names?: readonly string[];
   /** Where a value repeats its own name. */
   idPaths?: ReadonlyArray<readonly string[]>;
-  /** The things in the data, in its order. */
   list(data: Json): Array<NamedValue<Json>>;
   /** The data with the thing set, or taken out for null. */
   put(data: Json, thing: NamedValue<Json | null>): Json;
-  /** The thing a path of the data falls in, and the rest of the path. */
   locate(data: Json, path: IssuePath): { name: string; path: IssuePath } | null;
-  /** The part of the dataset's schema that describes one thing. */
   schemaOf(dataset: z.ZodType, name: string): z.ZodType;
 }
 
@@ -123,7 +117,6 @@ export interface CollectionKind<V = Json, D extends Document = Document> extends
 
 export type Kind = DatasetKind | CollectionKind;
 
-/** Keeps the value's type inside the declaration; the registry holds every kind as `Kind`. */
 export const datasetKind = <V>(kind: DatasetKind<V>): Kind => kind as unknown as Kind;
 
 export const collectionKind = <V, D extends Document>(kind: CollectionKind<V, D>): Kind => kind as unknown as Kind;

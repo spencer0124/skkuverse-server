@@ -60,7 +60,6 @@ export function differencesOf(before: Json, after: Json, path = ""): Difference[
   });
 }
 
-/** A whole thing that comes or goes is told field by field too. */
 export function thingDifferences(before: Json | null, after: Json | null): Difference[] {
   const known = before ?? after;
   if (known === null) return [];

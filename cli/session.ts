@@ -3,12 +3,9 @@ import path from "node:path";
 import type { DatabaseSetting, Target } from "./kinds/kind";
 import type { Rules } from "./output/answer";
 
-/** What `cli/launch.ts` hands to the code it starts, which may be an older or newer release: only add optional fields. */
 export interface Launch {
   argv: string[];
-  /** The folder of the checkout whose `bin/skkuverse-server` was started: its `.env` and `.data/`. */
   checkout: string;
-  /** The release whose code runs; null for the checkout's own. */
   release: { tag: string; commit: string } | null;
 }
 
@@ -35,7 +32,6 @@ export function databaseName({ env, target }: Pick<Session, "env" | "target">, s
   return target === "development" ? `${base}_dev` : base;
 }
 
-/** The command as the caller can run it from where it is. */
 export function commandLine({ checkout, target }: Pick<Session, "checkout" | "target">, ...words: string[]): string {
   const relative = path.relative(process.cwd(), path.join(checkout, "bin", "skkuverse-server"));
   const program = relative.startsWith("..") ? path.join(checkout, "bin", "skkuverse-server") : relative;

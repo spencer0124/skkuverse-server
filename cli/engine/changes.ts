@@ -11,17 +11,14 @@ const COLLECTION = "data_changes";
 const NUMBER_ATTEMPTS = 200;
 const RETRY_PAUSE_MS = 20;
 
-/** One change: written before the data, so that a write that stops on the way is on record. Never deleted. */
 export interface ChangeDocument {
   _id: number;
-  /** `refused`: another change came first, and nothing was stored. */
   state: "writing" | "stored" | "refused";
   at: Date;
   by: string;
   task: string;
   note: string;
   target: Target;
-  /** The release whose rules judged it; null for a checkout's own. */
   release: string | null;
   undoes?: number;
   things: Array<{ thing: string; before: Json | null; after: Json | null }>;
@@ -38,7 +35,6 @@ export async function lastChangeNumber(state: State): Promise<number> {
   return last?._id ?? 0;
 }
 
-/** Takes the next free number; two writers that want the same one meet at the unique `_id`, and the later one moves on. */
 export async function openChange(state: State, proposal: Proposal, meta: Meta): Promise<number> {
   const { session } = state;
   const draft = {
@@ -70,19 +66,16 @@ export async function readChange(state: State, change: number): Promise<ChangeDo
   return (await changesOf(state).findOne({ _id: change })) as ChangeDocument | null;
 }
 
-/** Newest first. */
 export async function listChanges(state: State, { thing, after = 0, limit }: { thing?: string; after?: number; limit: number }): Promise<ChangeDocument[]> {
   const filter = { _id: { $gt: after }, ...(thing !== undefined && { "things.thing": thing }) };
   return (await changesOf(state).find(filter).sort({ _id: -1 }).limit(limit).toArray()) as ChangeDocument[];
 }
 
-/** The changes to these things after a number, that reached the data. */
 export async function laterChanges(state: State, things: readonly string[], after: number): Promise<ChangeDocument[]> {
   const filter = { _id: { $gt: after }, state: { $ne: "refused" as const }, "things.thing": { $in: [...things] } };
   return (await changesOf(state).find(filter).sort({ _id: -1 }).toArray()) as ChangeDocument[];
 }
 
-/** What a thing was right after a change: what the next change to it found, or what is stored now. */
 async function valueAfter(state: State, thing: string, change: number): Promise<Json | null> {
   const next = await changesOf(state)
     .find({ _id: { $gt: change }, state: { $ne: "refused" }, "things.thing": thing })
@@ -94,7 +87,6 @@ async function valueAfter(state: State, thing: string, change: number): Promise<
   return known === null ? null : state.read(known.kind, known.name);
 }
 
-/** Says of a write that never reported its end how much of it reached the data. */
 export async function toLoggedChange(state: State, document: ChangeDocument): Promise<LoggedChange> {
   const { _id: change, at, by, task, note, undoes } = document;
   const things = await Promise.all(

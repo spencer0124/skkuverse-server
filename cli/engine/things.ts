@@ -8,7 +8,6 @@ const NAME = /^[A-Za-z0-9][\w.-]*$/;
 
 export interface Thing {
   kind: Kind;
-  /** Empty for a kind that is one thing. */
   name: string;
 }
 
@@ -28,7 +27,6 @@ export function refuseClosed(session: Session, things: readonly Thing[]): void {
   if (closed.length > 0) throw refuse({ why: "this can no longer be edited, or never could", problems: closed });
 }
 
-/** Null for a kind this release no longer has. */
 export function thingIfKnown(address: string): Thing | null {
   const [kindName = "", ...rest] = address.split("/");
   const kind = kindNamed(kindName);
@@ -51,5 +49,4 @@ export function thingAt(session: Session, address: string): Thing {
 
 const rankOf = (kind: Kind): number => KINDS.indexOf(kind);
 
-/** In the order the kinds are listed, which is the order they are written in. */
 export const inKindOrder = <T extends Thing>(things: readonly T[]): T[] => [...things].sort((a, b) => rankOf(a.kind) - rankOf(b.kind));
