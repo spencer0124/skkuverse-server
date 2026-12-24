@@ -6,7 +6,7 @@ import { Clock } from "../../src/infra/clock";
 import { makeCheckout, type Checkout } from "../helpers/cli/checkout";
 import { eskaraSheet, festivalDaysFromToday, movedTo } from "../helpers/cli/festival-world";
 import { fixtureLayerSets } from "../helpers/map/layer-sets-fixture";
-import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../helpers/mongod";
+import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod } from "../helpers/mongod";
 import { appModulesUnder } from "../helpers/nest/app-modules";
 import { srcLoader } from "../helpers/src-loader";
 
@@ -90,7 +90,7 @@ async function served(): Promise<Record<string, Body>> {
 const byId = (overlays: Body[]): Body[] => [...overlays].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 beforeAll(async () => {
-  mongod = await startMongod();
+  mongod = await startReplicaSet();
   db = require("../../src/infra/db") as Db;
   config = require("../../src/infra/config") as Config;
   assertConfigReaches(mongod, config.mongo.url);

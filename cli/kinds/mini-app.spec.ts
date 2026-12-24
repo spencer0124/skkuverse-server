@@ -6,7 +6,7 @@ const kind = miniApp as unknown as Required<DatasetKind<AnyValue>>;
 const opening = (id: string, actionType: string, actionValue: string) => ({ id, actions: [{ label: { ko: "열기" }, actionType, actionValue }] });
 const PLACES = { places: [opening("stage", "miniapp", "quiz/lineup"), opening("gate", "miniapp", "other"), opening("booth", "external", "https://example.com/quiz"), { id: "toilet" }] };
 const remove = (window: { enabled: boolean; from: string | null; until: string | null } | null) =>
-  Promise.resolve(kind.problems({ verb: "remove", name: "quiz", before: {}, after: null }, kindWorld({ now: "2027-05-01T00:00:00Z", values: { "festival-places/spring-2027": PLACES, ...(window && { "festival-window/spring-2027": window }) } }))).then(said);
+  Promise.resolve(kind.problems({ name: "quiz", before: {}, after: null }, kindWorld({ now: "2027-05-01T00:00:00Z", values: { "festival-places/spring-2027": PLACES, ...(window && { "festival-window/spring-2027": window }) } }))).then(said);
 
 describe("mini-app", () => {
   it("starts a new one after the others, with everything filled in that does not depend on it", async () => {

@@ -122,7 +122,8 @@ function editsHolding(session: Session, address: string): string[] {
 function readJson(file: string): { value: Json } | { problem: string } {
   if (!fs.existsSync(file)) return { problem: "its file is gone; to take the thing out of the app, use `remove`" };
   try {
-    return { value: JSON.parse(fs.readFileSync(file, "utf8")) as Json };
+    const value = JSON.parse(fs.readFileSync(file, "utf8")) as Json;
+    return value === null ? { problem: "its file holds only null; to take the thing out of the app, use `remove`" } : { value };
   } catch (error) {
     return { problem: `not valid JSON: ${(error as Error).message}` };
   }

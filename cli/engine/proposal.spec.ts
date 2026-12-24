@@ -15,9 +15,6 @@ describe("byHome", () => {
     ]);
   });
 
-  it("writes what goes first, and the other way round", () => {
-    expect(order([thing("stop", "a", 1, 2), thing("festival", "f", 1, null), thing("festival-window", "f", 1, null)])).toEqual([["festival-window/f"], ["festival/f"], ["stop/a"]]);
-  });
 });
 
 describe("confirmCode", () => {

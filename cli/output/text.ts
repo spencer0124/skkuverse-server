@@ -1,19 +1,14 @@
 import type { Json, Target } from "../kinds/kind";
 import type { Field } from "../kinds/fields";
-import { durationText } from "../kinds/freshness";
 import type { Answer, Difference, LoggedChange, Rules, StopDetails, ThingChange, ThingProblem } from "./answer";
+import { durationText } from "./duration";
+import { visible } from "./visible";
 
 const INLINE_LIMIT = 100;
+const LINES_IN_A_LIST = 40;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-const WROTE = { nothing: "Nothing was written.", unknown: "The write may have been stored.", some: "Part of it was stored." } as const;
-
-const STATE = {
-  stored: "",
-  partly: "  STOPPED ON THE WAY: only part of it was stored",
-  unfinished: "  STOPPED ON THE WAY, or still running: nothing of it was stored",
-  refused: "  refused: another change came first, so it was never stored",
-} as const;
+const WROTE = { nothing: "Nothing was written.", unknown: "The change may have been stored." } as const;
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 const indent = (lines: string[], by = "  "): string[] => lines.map((line) => `${by}${line}`);
@@ -31,30 +26,37 @@ export function kst(iso: string): string {
   return `${shifted.slice(0, 10)} ${shifted.slice(11, 16)} KST`;
 }
 
-function differenceLines({ sign, path, before, after }: Difference): string[] {
-  const at = path === "" ? "" : `${path}  `;
-  if (sign === "+") return [`+ ${at}${json(after)}`];
-  if (sign === "-") return [`- ${at}${json(before)}`];
-  const inline = `~ ${at}${json(before)} -> ${json(after)}`;
-  return inline.length <= INLINE_LIMIT ? [inline] : [`~ ${path}`.trimEnd(), `    was ${json(before)}`, `    now ${json(after)}`];
+function differenceLines({ sign, path, before, after, place }: Difference): string[] {
+  const at = `${path}${place === undefined ? "" : `  (${place})`}`;
+  if (sign === "+") return [`+ ${at === "" ? "" : `${at}  `}${json(after)}`];
+  if (sign === "-") return [`- ${at === "" ? "" : `${at}  `}${json(before)}`];
+  const inline = `~ ${at === "" ? "" : `${at}  `}${json(before)} -> ${json(after)}`;
+  return inline.length <= INLINE_LIMIT ? [inline] : [`~ ${at}`.trimEnd(), `    was ${json(before)}`, `    now ${json(after)}`];
 }
 
-function changeLines({ thing, before, after, differences, summary }: ThingChange): string[] {
-  const kind = before === null ? "  (new)" : after === null ? "  (removed)" : "";
-  return [`${thing}${kind}`, ...indent(summary ?? differences.flatMap(differenceLines))];
+function headOf({ thing, before, after, place }: ThingChange): string {
+  if (before === null) return `${thing}  (new)${place === undefined ? "" : `  ${place}`}`;
+  return after === null ? `${thing}  (removed)` : thing;
+}
+
+function changeLines(change: ThingChange): string[] {
+  const { differences, summary } = change;
+  const fields = differences.flatMap(differenceLines);
+  return [headOf(change), ...indent(summary === undefined ? fields : [...summary, "field by field", ...indent(fields)])];
 }
 
 const problemLines = (problems: ThingProblem[]): string[] =>
   problems.flatMap(({ thing, path, message, now }) => [[thing, path, message].filter(Boolean).join("  "), ...(now === undefined ? [] : [`    now ${json(now)}`])]);
 
-function loggedLines(entry: LoggedChange): string[] {
+/** Among other changes a long one is cut short, and says so. */
+function loggedLines(entry: LoggedChange, limit = Infinity): string[] {
   const undoes = [entry.undoes === undefined ? "" : `  undoes change ${entry.undoes}`, entry.undoneBy === undefined ? "" : `  undone by change ${entry.undoneBy}`].join("");
-  const things = entry.things.flatMap((thing) => {
-    const [head = "", ...rest] = changeLines(thing);
-    return [entry.state === "partly" ? `${head}  ${thing.isStored ? "stored" : "NOT stored"}` : head, ...rest];
-  });
-  return [`change ${entry.change}  ${kst(entry.at)}  ${entry.task}  ${entry.by}${undoes}${STATE[entry.state]}`, ...indent([`"${entry.note}"`, ...things])];
+  const things = entry.things.flatMap(changeLines);
+  const more = things.length > limit ? [`and ${things.length - limit} more lines: \`history ${entry.change}\` prints them all`] : [];
+  return [`change ${entry.change}  ${kst(entry.at)}  ${entry.task}  ${entry.by}${undoes}`, ...indent([`"${entry.note}"`, ...things.slice(0, limit), ...more])];
 }
+
+const listedLines = (changes: LoggedChange[]): string[] => changes.flatMap((change) => loggedLines(change, changes.length === 1 ? Infinity : LINES_IN_A_LIST));
 
 function fieldLines(fields: Field[]): string[] {
   return columns(fields.map(({ path, type, isOptional, description }) => [path === "" ? "(the whole file)" : path, isOptional ? `${type}, may be left out` : type, description]));
@@ -75,7 +77,7 @@ function answerLines(answer: Answer): string[] {
       return columns(answer.things.map(({ thing, label }) => [thing, label]));
     case "edit":
       return [
-        ...answer.things.map(({ thing, file, isNew }) => `${thing}${isNew ? "  (new: not stored yet)" : ""}\n  ${file}`),
+        ...answer.things.flatMap(({ thing, file, isNew }) => [`${thing}${isNew ? "  (new: not stored yet)" : ""}`, `  ${file}`]),
         ...problemLines(answer.remarks).map((line) => `note  ${line}`),
         ...answer.kinds.flatMap(({ kind, shows, madeBy, fields }) => [
           "",
@@ -85,18 +87,22 @@ function answerLines(answer: Answer): string[] {
           ...indent(fieldLines(fields)),
         ]),
         "",
+        "The folder holds this edit alone; the folders beside it are other edits, which you can ignore, and delete once nobody needs them.",
         `Change ${answer.things.length === 1 ? "the file" : "the files"} above; then see what that would change:`,
       ];
     case "preview": {
-      const unchanged = answer.unchanged.length === 0 ? [] : [`unchanged  ${answer.unchanged.join(", ")}`];
-      const warnings = indent(problemLines(answer.warnings)).map((line) => `warning${line}`);
-      if (answer.confirm === null) return [`PREVIEW  ${inTarget(answer.target)}  nothing would change. Nothing was written.`, rulesLine(answer.rules), ...unchanged, ...warnings];
+      const besides = [
+        ...(answer.unchanged.length === 0 ? [] : [`unchanged  ${answer.unchanged.join(", ")}`]),
+        ...answer.unfilled.map(({ thing, fields }) => `not filled in yet  ${thing}  is new, and its file is still as \`edit\` wrote it${fields.length === 0 ? "" : `; to fill in: ${fields.join(", ")}`}`),
+        ...answer.staying.map(({ thing, changes }) => `stays as it is  ${thing}, changed since by ${changes.map((change) => `change ${change}`).join(" and ")}`),
+        ...problemLines(answer.warnings).map((line) => `warning  ${line}`),
+      ];
+      if (answer.confirm === null) return [`PREVIEW  ${inTarget(answer.target)}  nothing would change. Nothing was written.`, rulesLine(answer.rules), ...besides];
       return [
         `PREVIEW  ${inTarget(answer.target)}  ${plural(answer.things.length, "thing")} would change. Nothing was written.`,
         rulesLine(answer.rules),
         ...answer.things.flatMap(changeLines),
-        ...unchanged,
-        ...warnings,
+        ...besides,
         `${plural(differenceCount(answer.things), "difference")}. Read them all before you confirm.`,
       ];
     }
@@ -107,7 +113,7 @@ function answerLines(answer: Answer): string[] {
         ...answer.proofs.map((proof) => `to prove it, once the app shows it  ${proof}`),
       ];
     case "history":
-      return answer.changes.length === 0 ? [`No change is recorded ${inTarget(answer.target)}.`] : answer.changes.flatMap(loggedLines);
+      return answer.changes.length === 0 ? [`No change is recorded ${inTarget(answer.target)}.`] : listedLines(answer.changes);
     case "check":
       return [
         ...answer.checked.map((each) => `checked  ${each}`),
@@ -119,16 +125,16 @@ function answerLines(answer: Answer): string[] {
   }
 }
 
-export function renderAnswer(answer: Answer): string {
-  return [...answerLines(answer), ...nextLines(answer.next)].join("\n");
-}
+const inLines = (lines: string[]): string => lines.map(visible).join("\n");
+
+export const renderAnswer = (answer: Answer): string => inLines([...answerLines(answer), ...nextLines(answer.next)]);
 
 export function renderStop({ answer, why, things = [], problems = [], changes = [], yours = [], wrote = "nothing", next = [] }: StopDetails): string {
-  return [
+  return inLines([
     `${[answer.toUpperCase(), things.join(", "), why].filter(Boolean).join("  ")}. ${WROTE[wrote]}`,
     ...indent(problemLines(problems)),
-    ...indent(changes.flatMap(loggedLines)),
+    ...indent(listedLines(changes)),
     ...(yours.length === 0 ? [] : indent(["your edit", ...indent(yours.flatMap(changeLines))])),
     ...nextLines(next),
-  ].join("\n");
+  ]);
 }

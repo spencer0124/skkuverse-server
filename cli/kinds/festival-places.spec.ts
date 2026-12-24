@@ -19,8 +19,10 @@ function changed(id: string, change: (place: SheetPlace) => void): Sheet {
   return sheet;
 }
 
-const applying = async (after: Sheet, stored: StoredFestivals = STORED): Promise<string[]> =>
-  told(await kind.problems!({ verb: "apply", name: NAME, before: stored.sheets?.[NAME] ?? null, after }, festivalWorld(stored)));
+const applying = async (after: Sheet, stored: StoredFestivals = STORED): Promise<string[]> => {
+  const [change, world] = [{ name: NAME, before: stored.sheets?.[NAME] ?? null, after }, festivalWorld(stored)];
+  return told([...(await kind.problems!(change, world)), ...(await kind.editProblems!(change, world))]);
+};
 
 const refusals = (sheet: unknown): string[] => told((sheetFields.safeParse(sheet).error?.issues ?? []) as Problem[]);
 
@@ -207,7 +209,7 @@ describe("applying a festival-places file", () => {
   ])("lets all places go with %s", async (_what, window, refusalCount) => {
     const world = festivalWorld({ ...STORED, windows: window === null ? {} : { [NAME]: window } });
 
-    const problems = await kind.problems!({ verb: "remove", name: NAME, before: eskaraSheet(), after: null }, world);
+    const problems = await kind.problems!({ name: NAME, before: eskaraSheet(), after: null }, world);
 
     expect(problems).toHaveLength(refusalCount);
     if (refusalCount > 0) expect(problems[0]!.message).toContain("`remove festival-window/eskara-2026` first");

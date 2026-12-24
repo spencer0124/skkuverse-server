@@ -6,6 +6,8 @@ import { printAnswer } from "./output/print";
 import type { Session } from "./session";
 
 const SERVER_SELECTION_TIMEOUT_MS = 10_000;
+/** Longer than any read here takes; without it, a connection that died without a word would never end the command. */
+const SOCKET_TIMEOUT_MS = 40_000;
 
 /** oclif builds a new Config for each command from the options of the first, so the session travels in them. */
 export interface SessionOptions {
@@ -26,7 +28,7 @@ export const writeFlags = {
 function clientFor(url: string | undefined): MongoClient {
   if (!url) throw refuse({ why: "MONGO_URL is not set, so there is no database to ask; maintainers run `npm run env:pull` in the checkout" });
   try {
-    return new MongoClient(url, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS });
+    return new MongoClient(url, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS, socketTimeoutMS: SOCKET_TIMEOUT_MS });
   } catch {
     throw refuse({ why: "MONGO_URL is no usable connection string" });
   }
@@ -43,6 +45,8 @@ export abstract class DataCommand<C extends typeof Command> extends Command {
   override async run(): Promise<void> {
     const { session } = this.config.options as unknown as SessionOptions;
     const { args, flags, argv } = await this.parse(this.ctor as unknown as C);
+    const isDevelopment = (flags as { dev?: boolean }).dev === true;
+    if (isDevelopment !== (session.target === "development")) throw refuse({ why: "write --dev as a word of its own, so that nobody takes one database for the other" });
     const client = clientFor(session.env.MONGO_URL);
     try {
       printAnswer(session, await this.answer({ args, flags, words: argv } as Input<C>, new State(session, client)));

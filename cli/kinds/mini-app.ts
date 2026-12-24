@@ -13,6 +13,7 @@ const details = keysOf(["details"]);
 
 const listedWithDetail: Slice = {
   isWhole: false,
+  isList: true,
   idPaths: [
     ["entry", "id"],
     ["detail", "id"],
@@ -21,9 +22,9 @@ const listedWithDetail: Slice = {
     const detailById = new Map(details.list(data).map(({ name, value }) => [name, value]));
     return entries.list(data).map(({ name, value }) => ({ name, value: { entry: value, detail: detailById.get(name) ?? null } }));
   },
-  put: (data, { name, value }) => {
+  put: (data, { name, value, among }) => {
     const { entry = null, detail = null } = (value ?? {}) as { entry?: Json; detail?: Json };
-    return details.put(entries.put(data, { name, value: entry }), { name, value: detail });
+    return details.put(entries.put(data, { name, value: entry, ...(among !== undefined && { among }) }), { name, value: detail });
   },
   locate: (data, path) => {
     const inEntry = entries.locate(data, path);
@@ -45,8 +46,8 @@ const siteLogo = (miniApp: MiniApp | null, field: (typeof LOGOS)[number]): strin
   return logo?.kind === "remote" ? `${WEB_ORIGIN}${String(logo.path)}` : null;
 };
 
-async function missingLogos({ verb, before, after }: Change<MiniApp>, world: World): Promise<Problem[]> {
-  const added = verb === "apply" ? LOGOS.map((field) => ({ field, url: siteLogo(after, field) })).filter(({ field, url }) => url !== siteLogo(before, field)) : [];
+async function missingLogos({ before, after }: Change<MiniApp>, world: World): Promise<Problem[]> {
+  const added = LOGOS.map((field) => ({ field, url: siteLogo(after, field) })).filter(({ field, url }) => url !== siteLogo(before, field));
   const found = await Promise.all(added.map(async ({ field, url }) => ({ path: ["entry", field, "path"], message: url && (await pictureProblem(url, world)) })));
   return found.flatMap(({ path, message }) => (message === null ? [] : [{ path, message }]));
 }

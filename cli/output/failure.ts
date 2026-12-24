@@ -18,12 +18,10 @@ const DENIED_ACTION = /not allowed to do action \[(\w+)\] on \[[^\].]+\.([\w.-]+
 
 const isDriverError = ({ name, code }: AnyError): boolean => /^(?:Mongo|BSON)/.test(name ?? "") || (typeof code === "string" && NETWORK_CODES.test(code));
 
-export class InterruptedWrite extends Error {
-  constructor(
-    readonly change: number,
-    override readonly cause: unknown,
-  ) {
-    super(`change ${change} was interrupted`);
+/** The database was asked to store a change and never answered whether it did. */
+export class UnansweredCommit extends Error {
+  constructor(override readonly cause: unknown) {
+    super("no answer to a commit");
   }
 }
 
@@ -53,15 +51,15 @@ function usageStop({ message = "" }: AnyError): StopDetails {
   return { answer: "refused", why: [why, ...rest.map((line) => line.trim())].filter(Boolean).join("; ").replace(/\.$/, "") };
 }
 
-export function toStop(thrown: unknown, { help, history }: { help: string; history: string }): StopDetails {
+/** `redact` goes over what this program did not write itself: a trace, and the words of a command nobody knows. */
+export function toStop(thrown: unknown, { help, history, redact }: { help: string; history: string; redact: (text: string) => string }): StopDetails {
   if (thrown instanceof Stop) return thrown.details;
-  if (thrown instanceof InterruptedWrite) {
-    const why = isDriverError(thrown.cause as AnyError) ? driverStop(thrown.cause as AnyError).why : toStop(thrown.cause, { help, history }).why;
-    return { answer: "failed", why: `change ${thrown.change} stopped on the way: ${why}`, wrote: "unknown", next: [history] };
+  if (thrown instanceof UnansweredCommit) {
+    return { answer: "failed", why: "the connection broke while the change was stored, and the database never said whether it is; the newest change in the history tells", wrote: "unknown", next: [history] };
   }
   const error = (thrown ?? {}) as AnyError;
-  if (error.oclif !== undefined) return { ...usageStop(error), next: [help] };
+  if (error.oclif !== undefined) return { ...usageStop({ message: redact(error.message ?? "") }), next: [help] };
   if (isDriverError(error)) return driverStop(error);
-  const stack = String(error.stack ?? thrown).split("\n").slice(0, SHOWN_STACK_LINES);
+  const stack = redact(String(error.stack ?? thrown)).split("\n").slice(0, SHOWN_STACK_LINES);
   return { answer: "failed", why: "this is a bug in the data CLI", problems: stack.map((line) => ({ thing: "", path: "", message: line.trim() })) };
 }

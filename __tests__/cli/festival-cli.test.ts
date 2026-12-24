@@ -89,7 +89,7 @@ describe("bin/skkuverse-server: a festival", () => {
 
     expect(undone).toMatchObject({ code: 0, err: "" });
     expect([await festivalIds(), await placesOf(SPRING), await windowOf(SPRING)]).toEqual([["eskara-2026"], [], null]);
-    expect((await logged()).map(({ state, undoes }) => [state, undoes])).toEqual([["stored", undefined], ["stored", 1]]);
+    expect((await logged()).map(({ undoes }) => undoes)).toEqual([undefined, 1]);
   });
 
   it("refuses the starting files as they are, and says all that is missing at once", async () => {

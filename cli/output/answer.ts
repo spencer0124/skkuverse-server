@@ -3,10 +3,12 @@ import type { Field } from "../kinds/fields";
 
 export interface Difference {
   sign: "+" | "-" | "~";
-  /** As `photo.original`; `items[3]` or `items[spring-sale]` inside a list; empty for the whole thing. */
+  /** As `photo.original`; inside a list `items[3]`, or `items[spring-sale]` where the items have names; empty for the whole thing. */
   path: string;
   before?: Json;
   after?: Json;
+  /** Where in its list a new item stands. */
+  place?: string;
 }
 
 export interface ThingChange {
@@ -14,7 +16,10 @@ export interface ThingChange {
   before: Json | null;
   after: Json | null;
   differences: Difference[];
+  /** Sums the differences up; it never stands for them. */
   summary?: string[];
+  /** Where in its list a new thing would stand. */
+  place?: string;
 }
 
 export interface ThingProblem {
@@ -33,9 +38,7 @@ export interface LoggedChange {
   note: string;
   undoes?: number;
   undoneBy?: number;
-  /** `partly` and `unfinished` are writes that stopped on the way; `refused` ones never touched the data. */
-  state: "stored" | "partly" | "unfinished" | "refused";
-  things: Array<ThingChange & { isStored: boolean }>;
+  things: ThingChange[];
 }
 
 /** Whose schemas and rules judged the change: a release's tag, or null for this checkout's own code. */
@@ -57,7 +60,20 @@ export type Answer =
       kinds: Array<{ kind: string; shows: string; madeBy?: string; fields: Field[] }>;
       next: string[];
     }
-  | { answer: "preview"; target: Target; rules: Rules; things: ThingChange[]; unchanged: string[]; warnings: ThingProblem[]; confirm: string | null; next: string[] }
+  | {
+      answer: "preview";
+      target: Target;
+      rules: Rules;
+      things: ThingChange[];
+      unchanged: string[];
+      /** New things whose file still waits for these fields. */
+      unfilled: Array<{ thing: string; fields: string[] }>;
+      /** For an undo: things of the same name that changed since, by these changes, and stay as they are. */
+      staying: Array<{ thing: string; changes: number[] }>;
+      warnings: ThingProblem[];
+      confirm: string | null;
+      next: string[];
+    }
   | {
       answer: "stored";
       target: Target;
@@ -81,7 +97,7 @@ export interface StopDetails {
   problems?: ThingProblem[];
   changes?: LoggedChange[];
   yours?: ThingChange[];
-  wrote?: "nothing" | "unknown" | "some";
+  wrote?: "nothing" | "unknown";
   next?: string[];
 }
 

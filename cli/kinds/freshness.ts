@@ -18,8 +18,6 @@ import { TAXI_POOL_CACHE_CONTROL } from "../../src/taxi-pool/taxi-pool.constants
 import { UI_CACHE_CONTROL } from "../../src/ui/ui.constants";
 
 const SECOND_MS = 1000;
-const MINUTE_MS = 60 * SECOND_MS;
-const HOUR_MS = 60 * MINUTE_MS;
 
 const kept = (...cacheControls: string[]): number => Math.max(...cacheControls.map((header) => Number(/max-age=(\d+)/.exec(header)?.[1]) * SECOND_MS));
 
@@ -57,9 +55,3 @@ export const UNSEEN_MS: Readonly<Record<string, number>> = {
   "taxi-place-order": inDataset(TAXI_POOL_CACHE_CONTROL),
   "app-version": inDataset(APP_CONFIG_CACHE_CONTROL),
 };
-
-export function durationText(ms: number): string {
-  if (ms >= HOUR_MS) return Math.round(ms / HOUR_MS) === 1 ? "an hour" : `${Math.round(ms / HOUR_MS)} hours`;
-  const minutes = Math.max(1, Math.round(ms / MINUTE_MS));
-  return minutes === 1 ? "a minute" : `${minutes} minutes`;
-}

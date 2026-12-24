@@ -72,11 +72,9 @@ export default collectionKind<FestivalWindow, ActivationDoc>({
     return { enabled: true, from: toSeoulText(world.now), until: toSeoulText(new Date(world.now.getTime() + REHEARSAL_MS)) };
   },
   toStored: ({ enabled, from, until }) => ({ enabled, from: textOf(dateOf(from)), until: textOf(dateOf(until)) }),
-  async problems({ verb, name, after }, world) {
-    if (after === null || !after.enabled) return [];
-    if (!isShowingOrUpcoming(after, world.now)) return verb === "apply" ? [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toSeoulText(world.now)}` }] : [];
-    return [...(await missing(name, world)), ...(await overlaps(name, after, world))];
-  },
+  problems: async ({ name, after }, world) => (isShowingOrUpcoming(after, world.now) ? [...(await missing(name, world)), ...(await overlaps(name, after, world))] : []),
+  editProblems: ({ after }, { now }) =>
+    after === null || !after.enabled || isShowingOrUpcoming(after, now) ? [] : [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toSeoulText(now)}` }],
   async warnings(stored, name, world) {
     const days = await daysOf(name, world);
     if (days === null || !isShowingOrUpcoming(stored, world.now)) return [];

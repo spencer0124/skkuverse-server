@@ -1,70 +1,106 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
-
 import { withDeployOrder } from "../datasets/deploy-order";
 import { fieldsOf, unknownKeys } from "../kinds/fields";
 import { UNSEEN_MS } from "../kinds/freshness";
-import { type Answer, refuse } from "../output/answer";
+import { invisibleIn } from "../output/visible";
+import { type Answer, refuse, type ThingChange, type ThingProblem } from "../output/answer";
 import { commandLine, gitOutput, rulesOf, type Session } from "../session";
 import type { Meta } from "./changes";
-import { judge } from "./judge";
-import { confirmCode, type Proposal, toThingChange } from "./proposal";
-import type { State } from "./state";
+import { judge, putAll } from "./judge";
+import { confirmCode, type Proposal, type ProposedThing, toThingChange } from "./proposal";
+import { isDatasetKind, type State } from "./state";
 import { addressOf } from "./things";
 import { withFiles } from "./world";
 import { store } from "./write";
 
-export const WHY = "<why>";
+const WHY = "<why>";
+const LONGEST_NOTE = 300;
 
 interface Request {
   words: string[];
   confirm: string | undefined;
   note: string | undefined;
-  unchanged?: string[];
 }
 
-function metaOf({ checkout }: Session, note: string | undefined, again: string): Meta {
-  if (note === undefined || note.trim() === "" || note === WHY) {
-    throw refuse({ why: `a stored change needs --note with the reason in your own words`, next: [again] });
-  }
+type Propose = (state: State) => Promise<Proposal>;
+
+function noteProblem(note: string): string | null {
+  if (note.trim() === "" || note === WHY) return "a stored change needs --note with the reason in your own words";
+  if (note.length > LONGEST_NOTE) return `the note is ${note.length} characters long, and the history has room for ${LONGEST_NOTE}: say why in one line`;
+  return invisibleIn(note) ? "the note must be one line of plain text: it holds a line break or a character nobody can see" : null;
+}
+
+function metaOf({ checkout }: Session, note = "", again: string): Meta {
+  const problem = noteProblem(note);
+  if (problem !== null) throw refuse({ why: problem, next: [again] });
   const by = gitOutput(checkout, "config", "user.email");
   if (by === "") throw refuse({ why: "nobody would be named as the author: set `git config user.email` in the checkout", next: [again] });
   const branch = gitOutput(checkout, "rev-parse", "--abbrev-ref", "HEAD");
-  return { by, task: `${path.basename(checkout)}${branch === "" ? "" : `, branch ${branch}`}`, note: note.trim() };
+  return { attempt: randomUUID(), by, task: `${path.basename(checkout)}${branch === "" ? "" : `, branch ${branch}`}`, note: note.trim() };
 }
 
-export async function submit(state: State, proposal: Proposal, { words, confirm, note, unchanged = [] }: Request): Promise<Answer & { answer: "preview" | "stored" }> {
+async function warningsOf(state: State, proposal: Proposal, again: string): Promise<ThingProblem[]> {
+  const { problems, warnings } = await judge(state, proposal);
+  if (problems.length === 0) return warnings;
+  const { release } = rulesOf(state.session);
+  const count = problems.length === 1 ? "1 problem" : `${problems.length} problems`;
+  const hasUnknownField = proposal.things.some(({ kind, name, after }) => after !== null && unknownKeys(fieldsOf(kind, name), after).length > 0);
+  const wait = hasUnknownField ? "; data for a field it does not know waits until the code that knows it is released" : "";
+  throw refuse({
+    things: proposal.things.map(addressOf),
+    why: release === null ? count : `${count} by the rules of the live release ${release}${wait}`,
+    problems: release === null ? problems : problems.map((problem) => withDeployOrder(problem, "release")),
+    next: [again],
+  });
+}
+
+/** Where in its list a thing that is not stored yet would stand. */
+async function placeOf(state: State, { things }: Proposal, { kind, name, before, after }: ProposedThing): Promise<string | null> {
+  if (before !== null || after === null || !isDatasetKind(kind) || kind.slice.isList !== true) return null;
+  const mine = things.filter((thing) => isDatasetKind(thing.kind) && thing.kind.dataset === kind.dataset);
+  const names = kind.slice.list(putAll(await state.data(kind.dataset), mine)).map((thing) => thing.name);
+  const [previous, following] = [names[names.indexOf(name) - 1], names[names.indexOf(name) + 1]];
+  if (previous === undefined) return following === undefined ? "the only one of its list" : `first of its list, before ${following}`;
+  return following === undefined ? `last of its list, after ${previous}` : `in its list after ${previous}, before ${following}`;
+}
+
+async function toShown(state: State, proposal: Proposal, thing: ProposedThing): Promise<ThingChange> {
+  const place = await placeOf(state, proposal, thing);
+  return { ...toThingChange(await withFiles(state, thing)), ...(place !== null && { place }) };
+}
+
+export async function submit(state: State, propose: Propose, { words, confirm, note }: Request): Promise<Answer & { answer: "preview" | "stored" }> {
   const { session } = state;
   const { target } = session;
   const again = commandLine(session, ...words);
-  if (proposal.things.length === 0) return { answer: "preview", target, rules: rulesOf(session), things: [], unchanged, warnings: [], confirm: null, next: [] };
-  const { problems, warnings } = await judge(state, proposal);
-  if (problems.length > 0) {
-    const { release } = rulesOf(session);
-    const count = problems.length === 1 ? "1 problem" : `${problems.length} problems`;
-    const hasUnknownField = proposal.things.some(({ kind, name, after }) => after !== null && unknownKeys(fieldsOf(kind, name), after).length > 0);
-    const wait = hasUnknownField ? "; data for a field it does not know waits until the code that knows it is released" : "";
-    throw refuse({
-      things: proposal.things.map(addressOf),
-      why: release === null ? count : `${count} by the rules of the live release ${release}${wait}`,
-      problems: release === null ? problems : problems.map((problem) => withDeployOrder(problem, "release")),
-      next: [again],
-    });
-  }
+  const proposal = await propose(state);
+  const { unchanged = [], unfilled = [], staying = [] } = proposal;
+  const preview = { answer: "preview" as const, target, rules: rulesOf(session), unchanged, unfilled, staying };
+  if (proposal.things.length === 0) return { ...preview, things: [], warnings: [], confirm: null, next: [] };
+
+  const warnings = await warningsOf(state, proposal, again);
   const code = confirmCode(target, proposal);
+  const storing = commandLine(session, ...words, "--confirm", code, "--note", WHY);
   if (confirm === undefined) {
-    return {
-      answer: "preview",
-      target,
-      rules: rulesOf(session),
-      things: (await Promise.all(proposal.things.map((thing) => withFiles(state, thing)))).map(toThingChange),
-      unchanged,
-      warnings,
-      confirm: code,
-      next: [commandLine(session, ...words, "--confirm", code, "--note", WHY)],
-    };
+    const things = await Promise.all(proposal.things.map((thing) => toShown(state, proposal, thing)));
+    return { ...preview, things, warnings, confirm: code, next: [storing] };
   }
-  if (confirm !== code) throw refuse({ things: proposal.things.map(addressOf), why: `the code ${confirm} no longer fits: the file or the stored value changed after that preview`, next: [again] });
-  const change = await store(state, proposal, metaOf(session, note, commandLine(session, ...words, "--confirm", code, "--note", WHY)));
+
+  const refuseOtherThan = (now: Proposal): void => {
+    if (confirmCode(target, now) !== confirm) throw refuse({ things: proposal.things.map(addressOf), why: `the code ${confirm} no longer fits: the file or the stored value changed after that preview`, next: [again] });
+  };
+  refuseOtherThan(proposal);
+  if (target === "production" && session.release === null) throw refuse({ why: "only the code of the live release may write production, and this is the checkout's own", next: [again] });
+  const change = await store(state, proposal, {
+    meta: metaOf(session, note, storing),
+    async propose(inside) {
+      const now = await propose(inside);
+      refuseOtherThan(now);
+      await warningsOf(inside, now, again);
+      return now;
+    },
+  });
   const kinds = [...new Set(proposal.things.map(({ kind }) => kind))];
   return {
     answer: "stored",
@@ -77,4 +113,3 @@ export async function submit(state: State, proposal: Proposal, { words, confirm,
     next: [],
   };
 }
-

@@ -2,7 +2,7 @@ import { Args } from "@oclif/core";
 import { DataCommand, type Input } from "../command";
 import { type ChangeDocument, listChanges, readChange, toLoggedChange } from "../engine/changes";
 import type { State } from "../engine/state";
-import { addressOf, thingAt } from "../engine/things";
+import { thingAt } from "../engine/things";
 import { type Answer, refuse } from "../output/answer";
 import { commandLine } from "../session";
 
@@ -10,7 +10,7 @@ const NEWEST = 20;
 
 async function changesFor(state: State, what: string | undefined): Promise<ChangeDocument[]> {
   if (what === undefined) return listChanges(state, { limit: NEWEST });
-  if (!/^\d+$/.test(what)) return listChanges(state, { thing: addressOf(thingAt(state.session, what)), limit: NEWEST });
+  if (!/^\d+$/.test(what)) return listChanges(state, { thing: thingAt(state.session, what), limit: NEWEST });
   const change = await readChange(state, Number(what));
   if (change === null) throw refuse({ why: `there is no change ${what} in ${state.session.target}`, next: [commandLine(state.session, "history")] });
   return [change];

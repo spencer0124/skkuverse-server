@@ -5,6 +5,7 @@ import { toOverrideDateIssues, toStopTimesIssues } from "../../src/bus/schedule/
 import { busOverrideDoc, writableBusOverride } from "../../src/bus/schedule/bus-schedule.schema";
 import type { OverrideIssue, StopSequences } from "../../src/bus/schedule/bus-schedule.types";
 import type { ScheduleDay, ScheduleEntry } from "../../src/bus/schedule/bus-schedule.wire";
+import { refuse } from "../output/answer";
 import { collectionKind, type Problem, type World } from "./kind";
 import { contentOf, SERVICE_IDS, shuttleDaysOn } from "./shuttle-days";
 
@@ -18,7 +19,7 @@ const serviceDay = z.strictObject({
 
 const exceptionFields = z
   .partialRecord(z.enum(SERVICE_IDS), serviceDay)
-  .describe("Each shuttle service's whole day, as riders see it now; only a service you change gets an exception, and one left out stays as it is");
+  .describe("Each shuttle service's whole day, as riders see it now; only a service you change gets an exception, so leave every other block as it is");
 
 type ServiceDay = z.output<typeof serviceDay>;
 type Exceptions = Record<string, ServiceDay>;
@@ -49,13 +50,23 @@ function toDocument(serviceId: string, date: string, { label, notices, runs }: S
 
 const toDocuments = (exceptions: Exceptions, date: string): BusOverrideDoc[] => Object.entries(exceptions).map(([serviceId, day]) => toDocument(serviceId, date, day));
 
+function refuseMissing(file: Exceptions, date: string): void {
+  const missing = SERVICE_IDS.filter((serviceId) => !Object.hasOwn(file, serviceId));
+  if (missing.length === 0) return;
+  throw refuse({
+    things: [`shuttle-exception/${date}`],
+    why: "some shuttles are missing from the file, which does not say whether their runs go or stay; put each block back as `edit` wrote it, and set its runs to [] for a day without that shuttle",
+    problems: missing.map((serviceId) => ({ thing: `shuttle-exception/${date}`, path: serviceId, message: "is missing" })),
+  });
+}
+
 async function toStored(file: Exceptions, date: string, world: World): Promise<Exceptions | null> {
+  refuseMissing(file, date);
   const documents = await world.documents<BusOverrideDoc>(OVERRIDES, { date });
   const stored = toExceptions(documents);
   const kept = (await shuttleDaysOn(date, documents, world)).flatMap(({ serviceId, usual, shown }): Array<[string, ServiceDay]> => {
-    const day = file[serviceId];
-    const isUntouched = day === undefined || isDeepStrictEqual(day, toServiceDay(shown));
-    if (!isUntouched) return isDeepStrictEqual(day, toServiceDay(usual)) ? [] : [[serviceId, day]];
+    const day = file[serviceId] as ServiceDay;
+    if (!isDeepStrictEqual(day, toServiceDay(shown))) return isDeepStrictEqual(day, toServiceDay(usual)) ? [] : [[serviceId, day]];
     return stored[serviceId] ? [[serviceId, stored[serviceId]]] : [];
   });
   const unknown = Object.entries(file).filter(([serviceId]) => !SERVICE_IDS.includes(serviceId));
@@ -65,9 +76,10 @@ async function toStored(file: Exceptions, date: string, world: World): Promise<E
 const inService = (serviceId: string, issues: readonly OverrideIssue[]): Problem[] =>
   issues.map(({ path: [field, ...rest], message }) => ({ path: [serviceId, ...(field === undefined || field === "date" ? [] : [field === "entries" ? "runs" : field]), ...rest], message }));
 
+/** Judged as on the day itself: `closed` says that a day is over, to an edit alone. */
 async function suspensionOf(serviceId: string, date: string, world: World): Promise<Problem[]> {
   const { suspend } = await contentOf(serviceId, world);
-  return inService(serviceId, toOverrideDateIssues(date, { now: world.now, suspend }));
+  return inService(serviceId, toOverrideDateIssues(date, { now: new Date(`${date}T00:00:00+09:00`), suspend }));
 }
 
 async function stopTimesProblems(serviceId: string, date: string, day: ServiceDay, world: World): Promise<Problem[]> {
@@ -125,8 +137,7 @@ export default collectionKind<Exceptions, BusOverrideDoc>({
     return Object.fromEntries(days.map(({ serviceId, shown }) => [serviceId, toServiceDay(shown)]));
   },
   toStored,
-  async problems({ verb, name: date, before, after }, world) {
-    if (verb !== "apply") return [];
+  async problems({ name: date, before, after }, world) {
     const changed = Object.entries(after ?? {}).filter(([serviceId, day]) => !isDeepStrictEqual(before?.[serviceId], day));
     return (await Promise.all(changed.map(([serviceId, day]) => dayProblems(serviceId, date, day, world)))).flat();
   },

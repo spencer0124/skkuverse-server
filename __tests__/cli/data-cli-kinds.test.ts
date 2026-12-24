@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { DATABASES } from "../helpers/cli/checkout";
-import { confirming, DataCli, type Doc } from "../helpers/cli/data-cli";
+import { confirming, DataCli, type Doc, MEDIA } from "../helpers/cli/data-cli";
+import { whileHeldAt } from "../helpers/cli/held-commands";
 import { storedJongroRouteDocuments } from "../helpers/bus/bus-registry";
 
 const SEOUL_KEY = `seoul-key-${randomUUID()}`;
@@ -15,9 +16,12 @@ const REROUTED = (route07.stations as Doc[]).map(({ topisId, arsId, stationName 
 const answer = (itemList: unknown[] | null) => ({ body: { msgHeader: { headerCd: itemList === null ? "4" : "0" }, msgBody: { itemList } } });
 const arrivals = (stations: Doc[]) => answer(stations.map(({ topisId, arsId, stationName }, i) => ({ stId: topisId, staOrd: String(i + 1), stNm: stationName, arsId, firstTm: "20261224060000", lastTm: "20261224233000" })));
 
+const PICTURE_WITH_KEY = `${MEDIA}/{SEOUL_BUS_SERVICE_KEY}.jpg`;
+
 const cli = DataCli.forThisFile({
   settings: { SEOUL_BUS_SERVICE_KEY: SEOUL_KEY },
   outside: {
+    [PICTURE_WITH_KEY]: { status: 404, type: "text/plain" },
     [`${TOPIS}/arrive/getArrInfoByRouteAll?${query("100900004")}`]: arrivals(REROUTED),
     [`${TOPIS}/buspos/getBusPosByRtid?${query("100900004")}`]: answer([{ trnstnid: route07.turnaroundTopisId }]),
     [`${TOPIS}/arrive/getArrInfoByRouteAll?${query("100900005")}`]: arrivals(route08.stations as Doc[]),
@@ -54,6 +58,25 @@ describe("bin/skkuverse-server: a Jongro stop list the server holds back", () =>
     expect(after.serviceHours).toHaveLength(REROUTED.length);
     expect([opened, preview, stored].filter(({ out, err }) => (out + err).includes(SEOUL_KEY))).toEqual([]);
     expect(JSON.stringify(await cli.logged())).not.toContain(SEOUL_KEY);
+  });
+
+  it("is not stored over what the server wrote after the change read it, and says that no change of the CLI did", async () => {
+    const preview = await run("apply", editNameIn((await run("edit", "jongro-stop-list/jongro07")).out));
+    const hours = [{ sequence: 1, firstTm: "0500", lastTm: "2359" }];
+
+    const [refused] = await whileHeldAt(cli, [confirming(preview)], { command: "insert", namespace: "content.data_changes" }, () => routes().updateOne({ _id: "jongro07" }, { $set: { serviceHours: hours } }));
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(/^REFUSED {2}jongro-stop-list\/jongro07 {2}something other than this CLI replaced it after you ran edit/) });
+    expect(await routes().findOne({ _id: "jongro07" })).toEqual({ ...route07, serviceHours: hours });
+    expect(await cli.logged()).toEqual([]);
+  });
+
+  it("never prints the key when the host that needs it does not answer, nor sends it to any other", async () => {
+    const [silent, elsewhere] = await Promise.all([run("edit", "jongro-stop-list/jongro02"), run("apply", await edit("home-banners", ({ items }) => items.push({ type: "image", id: "x", imageUrl: PICTURE_WITH_KEY, alt: { ko: "공지" } })))]);
+
+    expect(silent).toMatchObject({ code: 2, out: "", err: expect.stringContaining("ws.bus.go.kr did not answer") });
+    expect(elsewhere).toMatchObject({ code: 1, err: expect.stringContaining("answers 404") });
+    expect([silent, elsewhere].filter(({ out, err }) => (out + err).includes(SEOUL_KEY))).toEqual([]);
   });
 
   it("starts a route whose document is missing, at an hour when no bus runs", async () => {

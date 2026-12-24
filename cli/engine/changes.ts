@@ -1,19 +1,33 @@
-import type { Collection } from "mongodb";
-import { isDuplicateKey } from "../datasets/store";
+import type { Document, Filter } from "mongodb";
+import { KINDS } from "../kinds";
 import type { Json, Target } from "../kinds/kind";
 import type { LoggedChange } from "../output/answer";
-import { thingDifferences } from "./diff";
-import { isSameValue, type Proposal, toThingChange } from "./proposal";
-import type { State } from "./state";
-import { addressOf, thingIfKnown } from "./things";
+import { isSame, thingDifferences } from "./diff";
+import { type Proposal, toThingChange } from "./proposal";
+import { isDatasetKind, type Place, type State } from "./state";
+import { addressOf, type Thing, thingIfKnown } from "./things";
 
-const COLLECTION = "data_changes";
-const NUMBER_ATTEMPTS = 200;
-const RETRY_PAUSE_MS = 20;
+const LOG: Place = { database: "MONGO_CONTENT_DB_NAME", collection: "data_changes" };
+
+export interface LoggedThing {
+  thing: string;
+  before: Json | null;
+  after: Json | null;
+  /** The names of the list the thing left, in their order, so that an undo finds its place again. */
+  among?: string[];
+  /** Fields of its deleted documents that the thing's value does not hold, so that an undo brings them back too. */
+  unshown?: UnshownFields[];
+}
+
+export interface UnshownFields {
+  key: Json[];
+  fields: Document;
+}
 
 export interface ChangeDocument {
   _id: number;
-  state: "writing" | "stored" | "refused";
+  /** Made before the first try to store, to find out whether a try whose answer was lost got through. */
+  attempt: string;
   at: Date;
   by: string;
   task: string;
@@ -21,83 +35,59 @@ export interface ChangeDocument {
   target: Target;
   release: string | null;
   undoes?: number;
-  things: Array<{ thing: string; before: Json | null; after: Json | null }>;
+  things: LoggedThing[];
 }
 
-export type Meta = Pick<ChangeDocument, "by" | "task" | "note">;
-
-const changesOf = (state: State): Collection<ChangeDocument> => state.database("MONGO_CONTENT_DB_NAME").collection<ChangeDocument>(COLLECTION);
-
-export const pause = (longestMs: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, Math.random() * longestMs));
+export type Meta = Pick<ChangeDocument, "attempt" | "by" | "task" | "note">;
 
 export async function lastChangeNumber(state: State): Promise<number> {
-  const last = await changesOf(state).find({}, { projection: { _id: 1 } }).sort({ _id: -1 }).limit(1).next();
+  const [last] = await state.find<ChangeDocument>(LOG, {}, { projection: { _id: 1 }, sort: { _id: -1 }, limit: 1 });
   return last?._id ?? 0;
 }
 
-export async function openChange(state: State, proposal: Proposal, meta: Meta): Promise<number> {
-  const { session } = state;
-  const draft = {
-    state: "writing" as const,
-    at: session.now,
-    ...meta,
-    target: session.target,
-    release: session.release?.tag ?? null,
-    ...(proposal.undoes !== undefined && { undoes: proposal.undoes }),
-    things: proposal.things.map((thing) => ({ thing: addressOf(thing), before: thing.before, after: thing.after })),
-  };
-  for (let attempt = 1; ; attempt += 1) {
-    const number = (await lastChangeNumber(state)) + 1;
-    try {
-      await changesOf(state).insertOne({ _id: number, ...draft });
-      return number;
-    } catch (error) {
-      if (!isDuplicateKey(error) || attempt >= NUMBER_ATTEMPTS) throw error;
-      await pause(RETRY_PAUSE_MS);
-    }
-  }
+/** Takes the next number. Two changes stored at once would both take the same one, so the database lets only one of them through. */
+export async function logChange(state: State, { undoes }: Proposal, { meta, things }: { meta: Meta; things: LoggedThing[] }): Promise<number> {
+  const { now, target, release } = state.session;
+  const change: ChangeDocument = { _id: (await lastChangeNumber(state)) + 1, at: now, ...meta, target, release: release?.tag ?? null, ...(undoes !== undefined && { undoes }), things };
+  await state.ask<unknown, ChangeDocument>(LOG, (changes, options) => changes.insertOne(change, options));
+  return change._id;
 }
 
-export async function closeChange(state: State, change: number, as: "stored" | "refused"): Promise<void> {
-  await changesOf(state).updateOne({ _id: change }, { $set: { state: as } });
+export async function numberOfAttempt(state: State, attempt: string, after: number): Promise<number | null> {
+  const [found] = await state.find<ChangeDocument>(LOG, { _id: { $gt: after }, attempt }, { projection: { _id: 1 } });
+  return found?._id ?? null;
 }
 
 export async function readChange(state: State, change: number): Promise<ChangeDocument | null> {
-  return (await changesOf(state).findOne({ _id: change })) as ChangeDocument | null;
+  return (await state.find<ChangeDocument>(LOG, { _id: change }))[0] ?? null;
 }
 
-export async function listChanges(state: State, { thing, after = 0, limit }: { thing?: string; after?: number; limit: number }): Promise<ChangeDocument[]> {
-  const filter = { _id: { $gt: after }, ...(thing !== undefined && { "things.thing": thing }) };
-  return (await changesOf(state).find(filter).sort({ _id: -1 }).limit(limit).toArray()) as ChangeDocument[];
+export const listChanges = (state: State, { thing, limit }: { thing?: Thing; limit: number }): Promise<ChangeDocument[]> =>
+  state.find<ChangeDocument>(LOG, thing === undefined ? {} : touching(thing), { sort: { _id: -1 }, limit });
+
+/** Who changed a thing after a change, newest first, and whether something else did after the newest of them. */
+export async function changedSince(state: State, thing: Thing, after: number): Promise<{ changes: ChangeDocument[]; isByOthersToo: boolean }> {
+  const changes = await state.find<ChangeDocument>(LOG, { $and: [{ _id: { $gt: after } }, touching(thing)] }, { sort: { _id: -1 } });
+  const [newest] = changes;
+  const left = newest?.things.find((each) => each.thing === addressOf(thing));
+  return { changes, isByOthersToo: newest === undefined || (left !== undefined && !isSame(left.after, await state.read(thing.kind, thing.name))) };
 }
 
-export async function laterChanges(state: State, things: readonly string[], after: number): Promise<ChangeDocument[]> {
-  const filter = { _id: { $gt: after }, state: { $ne: "refused" as const }, "things.thing": { $in: [...things] } };
-  return (await changesOf(state).find(filter).sort({ _id: -1 }).toArray()) as ChangeDocument[];
+/** Newest first. */
+export const laterChangesNaming = (state: State, addresses: readonly string[], after: number): Promise<ChangeDocument[]> =>
+  state.find<ChangeDocument>(LOG, { _id: { $gt: after }, "things.thing": { $in: [...addresses] } }, { sort: { _id: -1 } });
+
+/** The changes that touched a thing: those that name it and, for the order of a list, those that added to the list or took from it. */
+function touching({ kind, name }: Thing): Filter<ChangeDocument> {
+  const named = { "things.thing": addressOf({ kind, name }) };
+  if (!isDatasetKind(kind) || kind.slice.isOrder !== true) return named;
+  const listed = KINDS.filter((other) => other !== kind && isDatasetKind(other) && other.dataset === kind.dataset).map((other) => other.kind);
+  const cameOrWent = { things: { $elemMatch: { thing: { $regex: `^(?:${listed.join("|")})/` }, $or: [{ before: null }, { after: null }] } } };
+  return { $or: [named, cameOrWent] };
 }
 
-async function valueAfter(state: State, thing: string, change: number): Promise<Json | null> {
-  const next = await changesOf(state)
-    .find({ _id: { $gt: change }, state: { $ne: "refused" }, "things.thing": thing })
-    .sort({ _id: 1 })
-    .limit(1)
-    .next();
-  if (next !== null) return next.things.find((each) => each.thing === thing)?.before ?? null;
-  const known = thingIfKnown(thing);
-  return known === null ? null : state.read(known.kind, known.name);
-}
-
-export async function toLoggedChange(state: State, document: ChangeDocument): Promise<LoggedChange> {
-  const { _id: change, at, by, task, note, undoes } = document;
-  const things = await Promise.all(
-    document.things.map(async ({ thing, before, after }) => {
-      const known = thingIfKnown(thing);
-      const told = known === null ? { thing, before, after, differences: thingDifferences(before, after) } : toThingChange({ ...known, before, after });
-      const isStored = document.state === "stored" || (document.state === "writing" && isSameValue(await valueAfter(state, thing, change), after));
-      return { ...told, isStored };
-    }),
-  );
-  const undoneBy = (await changesOf(state).find({ undoes: change, state: { $ne: "refused" } }, { projection: { _id: 1 } }).sort({ _id: -1 }).limit(1).next())?._id;
+export async function toLoggedChange(state: State, { _id: change, at, by, task, note, undoes, things }: ChangeDocument): Promise<LoggedChange> {
+  const [undoing] = await state.find<ChangeDocument>(LOG, { undoes: change }, { projection: { _id: 1 }, sort: { _id: -1 }, limit: 1 });
   return {
     change,
     at: at.toISOString(),
@@ -105,15 +95,10 @@ export async function toLoggedChange(state: State, document: ChangeDocument): Pr
     task,
     note,
     ...(undoes !== undefined && { undoes }),
-    ...(undoneBy !== undefined && { undoneBy }),
-    state: outcomeOf(document, things),
-    things,
+    ...(undoing !== undefined && { undoneBy: undoing._id }),
+    things: things.map(({ thing, before, after }) => {
+      const known = thingIfKnown(thing);
+      return known === null ? { thing, before, after, differences: thingDifferences(before, after) } : toThingChange({ ...known, before, after });
+    }),
   };
-}
-
-function outcomeOf({ state }: ChangeDocument, things: ReadonlyArray<{ isStored: boolean }>): LoggedChange["state"] {
-  if (state !== "writing") return state;
-  const stored = things.filter(({ isStored }) => isStored).length;
-  if (stored === things.length) return "stored";
-  return stored === 0 ? "unfinished" : "partly";
 }

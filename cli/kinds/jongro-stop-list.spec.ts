@@ -26,7 +26,11 @@ const topis = (stations: readonly ObservedStation[], buses: unknown = busesTurni
   kindWorld({ answers: { [ARRIVALS]: arrivalsOf(stations), [POSITIONS]: buses, [STATIONS]: ok([{ station: "1", transYn: "N" }, { station: marked, transYn: "Y" }]) } });
 
 const draft = (from: StopList | null, world = topis(rerouted)): Promise<StopList> => Promise.resolve(kind.draft(from, NAME, world));
-const problems = (change: Partial<Change<StopList>>, world = topis(rerouted)) => Promise.resolve(kind.problems({ verb: "apply", name: NAME, before: stored, after: null, ...change }, world)).then(said);
+const ofUndo = (after: StopList) => Promise.resolve(kind.problems({ name: NAME, before: stored, after }, kindWorld())).then(said);
+const problems = async (given: Partial<Change<StopList>>, world = topis(rerouted)): Promise<string[]> => {
+  const change = { name: NAME, before: stored, after: null, ...given };
+  return said([...(await kind.problems(change, world)), ...(await kind.editProblems(change, world))]);
+};
 
 describe("jongro-stop-list", () => {
   it("writes back exactly the document it read, the server's own fields computed again", () => {
@@ -78,8 +82,8 @@ describe("jongro-stop-list", () => {
   it("refuses a turnaround that is no stop of the list whatever the verb, and asks TOPIS nothing for an undo", async () => {
     const lost = { ...stored, turnaroundTopisId: "100900999" };
 
-    expect(await problems({ verb: "undo", after: lost }, kindWorld())).toEqual([expect.stringContaining("is not one of the stops")]);
-    expect(await problems({ verb: "undo", after: stored }, kindWorld())).toEqual([]);
+    expect(await ofUndo(lost)).toEqual([expect.stringContaining("is not one of the stops")]);
+    expect(await ofUndo(stored)).toEqual([]);
   });
 
   it("knows only the routes of the code, and says that a new one is deployed first", () => {

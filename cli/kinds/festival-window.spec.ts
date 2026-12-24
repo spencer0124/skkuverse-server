@@ -11,8 +11,10 @@ const STORED: StoredFestivals = { festivals: { [NAME]: eskaraFestival() }, sheet
 const DAYS: FestivalWindow = { enabled: true, from: "2026-10-01T06:00:00+09:00", until: "2026-10-03T06:00:00+09:00" };
 
 const told = (problems: Problem[]): string[] => problems.map(({ path, message }) => `${path.join(".")}: ${message}`);
-const judged = async (after: FestivalWindow | null, stored: StoredFestivals = STORED, verb: "apply" | "undo" | "remove" = "apply"): Promise<string[]> =>
-  told(await kind.problems!({ verb, name: NAME, before: null, after }, festivalWorld(stored)));
+const judged = async (after: FestivalWindow | null, stored: StoredFestivals = STORED, verb: "apply" | "undo" | "remove" = "apply"): Promise<string[]> => {
+  const [change, world] = [{ name: NAME, before: null, after }, festivalWorld(stored)];
+  return told([...(await kind.problems!(change, world)), ...(verb === "apply" ? await kind.editProblems!(change, world) : [])]);
+};
 const refusals = (window: unknown): string[] => told((kind.fields.safeParse(window).error?.issues ?? []) as Problem[]);
 
 describe("festival-window", () => {

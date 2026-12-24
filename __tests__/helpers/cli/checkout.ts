@@ -1,10 +1,10 @@
-import { execFile, execFileSync } from "node:child_process";
+import { type ChildProcess, execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 const REPO = path.join(__dirname, "../../..");
-const CODE = ["bin", "cli", "src", "package.json", "tsconfig.json", ".gitignore"];
+const CODE = ["bin", "cli", "src", "package.json", "package-lock.json", "tsconfig.json", ".gitignore"];
 const RUN_TIMEOUT_MS = 60_000;
 
 export const DATABASES = {
@@ -29,9 +29,15 @@ export function next({ out, err }: Ran): string[] {
 
 export const confirming = (preview: Ran, note = "why it changed"): string[] => next(preview).map((word) => (word === "<why>" ? note : word));
 
+export interface Running {
+  done: Promise<Ran>;
+  kill(): void;
+}
+
 export interface Checkout {
   dir: string;
   run(args: string[], env?: Record<string, string>): Promise<Ran>;
+  start(args: string[], env?: Record<string, string>): Running;
   release(tag: string, commit?: string): string;
   withdraw(tag: string): void;
   git(...args: string[]): string;
@@ -39,7 +45,8 @@ export interface Checkout {
   remove(): void;
 }
 
-export type Outside = Record<string, { status?: number; type?: string; body?: unknown }>;
+/** What other hosts answer, by URL; a silent one never does. */
+export type Outside = Record<string, { status?: number; type?: string; body?: unknown; isSilent?: true }>;
 
 function fetchStub(outside: Outside): string {
   const source = `
@@ -47,7 +54,7 @@ function fetchStub(outside: Outside): string {
     globalThis.fetch = async (input) => {
       const url = String(input);
       const known = outside[url] ?? (url.startsWith("https://media.skkuverse.com/") ? { type: "image/jpeg" } : undefined);
-      if (known === undefined) throw new TypeError("fetch failed");
+      if (known === undefined || known.isSilent) throw new TypeError("no answer from " + url);
       return new Response(known.body === undefined ? null : JSON.stringify(known.body), { status: known.status ?? 200, headers: { "content-type": known.type ?? "application/json" } });
     };`;
   return `data:text/javascript,${encodeURIComponent(source)}`;
@@ -64,7 +71,7 @@ export function makeCheckout(outside: Outside = {}): Checkout {
   const gitIn = (folder: string, args: string[]): string => execFileSync("git", ["-C", folder, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   const git = (...args: string[]): string => gitIn(dir, args);
   const commitAll = (): string => {
-    git("add", "bin", "cli", "src", "package.json", "tsconfig.json", ".gitignore");
+    git("add", ...CODE);
     const commit = git("commit-tree", git("write-tree"), "-m", "release");
     git("update-ref", "HEAD", commit);
     return commit;
@@ -85,18 +92,22 @@ export function makeCheckout(outside: Outside = {}): Checkout {
       return commit;
     },
     withdraw: (tag) => void gitIn(remote, ["tag", "--delete", tag]),
-    run: (args, env = {}) =>
-      new Promise((resolve) => {
-        const options = {
-          cwd: dir,
-          timeout: RUN_TIMEOUT_MS,
-          maxBuffer: 64 * 1024 * 1024,
-          env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: os.tmpdir(), TZ: "UTC", NODE_OPTIONS: `--import=${fetchStub(outside)}`, ...env },
-        };
-        execFile(path.join(dir, "bin/skkuverse-server"), args, options, (error, out, err) => {
+    start: (args, env = {}) => {
+      const options = {
+        cwd: dir,
+        timeout: RUN_TIMEOUT_MS,
+        maxBuffer: 64 * 1024 * 1024,
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: os.tmpdir(), TZ: "UTC", NODE_OPTIONS: `--import=${fetchStub(outside)}`, ...env },
+      };
+      let child: ChildProcess | undefined;
+      const done = new Promise<Ran>((resolve) => {
+        child = execFile(path.join(dir, "bin/skkuverse-server"), args, options, (error, out, err) => {
           resolve({ code: error === null ? 0 : typeof error.code === "number" ? error.code : -1, out, err });
         });
-      }),
+      });
+      return { done, kill: () => void child?.kill("SIGKILL") };
+    },
+    run: (args, env) => checkout.start(args, env).done,
     remove: () => fs.rmSync(home, { recursive: true, force: true }),
   };
   checkout.release(RELEASE_TAG);

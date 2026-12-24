@@ -21,8 +21,8 @@ async function appStoreRelease(world: World): Promise<{ version?: string; minimu
 }
 
 /** Only Apple tells its live version to anyone who asks; Google's has to be looked up by hand. */
-async function unlikeAppStore({ verb, name, before, after }: Change<Gate>, world: World): Promise<Problem[]> {
-  if (verb !== "apply" || name !== "ios" || after === null) return [];
+async function unlikeAppStore({ name, before, after }: Change<Gate>, world: World): Promise<Problem[]> {
+  if (name !== "ios" || after === null) return [];
   if (after.minVersion === before?.minVersion && after.minOsVersion === before.minOsVersion) return [];
   const { version, minimumOsVersion } = await appStoreRelease(world);
   if (version === undefined || minimumOsVersion === undefined) return [{ path: ["minVersion"], message: "the App Store names no live version to compare it with" }];
@@ -53,7 +53,7 @@ export default datasetKind<Gate>({
   dataset: "app-platform-gates",
   slice: keysOf([], { names: ["ios", "android"] }),
   label: ({ minVersion }) => `${minVersion} or newer`,
-  problems: unlikeAppStore,
+  editProblems: unlikeAppStore,
   warnings: (stored, name, _world, before) => toLookUp(stored, name, before),
   proof: "npm run app-gate:check",
   alwaysThere: "the app asks for both platforms at every start",

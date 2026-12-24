@@ -58,7 +58,6 @@ describe("bin/skkuverse-server: changing a thing", () => {
     expect(await logged()).toEqual([
       expect.objectContaining({
         _id: 1,
-        state: "stored",
         by: "agent@example.com",
         note: "shorter name",
         target: "production",

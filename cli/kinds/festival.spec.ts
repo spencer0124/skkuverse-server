@@ -9,18 +9,16 @@ const STORED: StoredFestivals = { festivals: { [NAME]: eskaraFestival() }, sheet
 const WINDOW = { enabled: true, from: "2026-10-01T06:00:00+09:00", until: "2026-10-03T06:00:00+09:00" };
 
 const told = (problems: Problem[]): string[] => problems.map(({ path, message }) => `${path.join(".")}: ${message}`);
-const judged = async (after: JsonObject | null, stored: StoredFestivals, { name = NAME, verb = "apply" }: { name?: string; verb?: "apply" | "remove" | "undo" } = {}): Promise<string[]> =>
-  told(await kind.problems!({ verb, name, before: stored.festivals?.[name] ?? null, after }, festivalWorld(stored)));
+const judged = async (after: JsonObject | null, stored: StoredFestivals, { name = NAME }: { name?: string } = {}): Promise<string[]> =>
+  told(await kind.problems!({ name, before: stored.festivals?.[name] ?? null, after }, festivalWorld(stored)));
 
 describe("festival", () => {
   it.each<[string, StoredFestivals, RegExp | null]>([
     ["its window is on", { ...STORED, windows: { [NAME]: WINDOW } }, /`remove festival-window\/eskara-2026` first, which is enough to take the festival down$/],
     ["its places are stored", STORED, /`remove festival-places\/eskara-2026` first$/],
     ["its window is over and its places are gone", { festivals: STORED.festivals!, windows: { [NAME]: WINDOW }, now: "2026-10-04T00:00:00Z" }, null],
-  ])("judges its removal when %s, by remove and by undo", async (_what, stored, refusal) => {
-    for (const verb of ["remove", "undo"] as const) {
-      expect(await judged(null, stored, { verb })).toEqual(refusal === null ? [] : [expect.stringMatching(refusal)]);
-    }
+  ])("judges its removal when %s", async (_what, stored, refusal) => {
+    expect(await judged(null, stored)).toEqual(refusal === null ? [] : [expect.stringMatching(refusal)]);
   });
 
   it("refuses the layer and chip ids of another festival", async () => {

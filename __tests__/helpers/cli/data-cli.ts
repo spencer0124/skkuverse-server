@@ -2,9 +2,21 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { MongoClient, type Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod, withLogin } from "../mongod";
-import { confirming, DATABASES, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
+import { confirming, DATABASES, makeCheckout, next, RELEASE_TAG, type Checkout, type Outside, type Ran } from "./checkout";
 
 type StoredData = typeof import("./stored-data");
+type Engine = typeof import("../../../cli/engine/state") &
+  typeof import("../../../cli/engine/edits") &
+  typeof import("../../../cli/engine/open") &
+  typeof import("../../../cli/engine/proposals") &
+  typeof import("../../../cli/engine/submit") &
+  typeof import("../../../cli/engine/things");
+type State = import("../../../cli/engine/state").State;
+type Proposal = import("../../../cli/engine/proposal").Proposal;
+type Session = import("../../../cli/session").Session;
+
+/** Changes a file's value in place, or gives another one. */
+type Fill = (value: Doc) => unknown;
 
 export { confirming, next };
 
@@ -72,6 +84,50 @@ export class DataCli {
     if (preview.code !== 0) throw new Error(`the preview of ${edited} failed: ${preview.err}`);
     return this.run(...confirming(preview, note));
   };
+
+  /** The words that store what the files of a new edit then say: `edit`, the change and the preview, without their processes. */
+  ready = async (changes: Record<string, Fill>, note?: string): Promise<string[]> => {
+    const { openThings, readEdit, proposeEdit, fileOf } = this.engine();
+    const { edit } = await openThings(this.state(), Object.keys(changes));
+    for (const [address, fill] of Object.entries(changes)) {
+      const file = fileOf(this.session(), edit, address);
+      const value = JSON.parse(fs.readFileSync(file, "utf8")) as Doc;
+      fs.writeFileSync(file, JSON.stringify(fill(value) ?? value, null, 2));
+    }
+    return this.confirmed(["apply", edit], (state) => proposeEdit(state, readEdit(this.session(), edit)), note);
+  };
+
+  readyToRemove = (address: string, note?: string): Promise<string[]> => {
+    const { proposeRemoval, thingAt } = this.engine();
+    return this.confirmed(["remove", address], (state) => proposeRemoval(state, thingAt(this.session(), address)), note);
+  };
+
+  readyToUndo = (change: number, note?: string): Promise<string[]> => this.confirmed(["undo", String(change)], (state) => this.engine().proposeUndo(state, change), note);
+
+  private async confirmed(words: string[], propose: (state: State) => Promise<Proposal>, note = "why it changed"): Promise<string[]> {
+    const answer = await this.engine().submit(this.state(), propose, { words, confirm: undefined, note: undefined });
+    if (answer.answer !== "preview" || answer.confirm === null) throw new Error(`${words.join(" ")} would change nothing`);
+    return [...words, "--confirm", answer.confirm, "--note", note];
+  }
+
+  private engine(): Engine {
+    return {
+      ...require("../../../cli/engine/state"),
+      ...require("../../../cli/engine/edits"),
+      ...require("../../../cli/engine/open"),
+      ...require("../../../cli/engine/proposals"),
+      ...require("../../../cli/engine/submit"),
+      ...require("../../../cli/engine/things"),
+    } as Engine;
+  }
+
+  private session(): Session {
+    return { argv: [], checkout: this.checkout.dir, release: { tag: RELEASE_TAG, commit: "" }, target: "production", env: this.env, now: new Date() };
+  }
+
+  private state(): State {
+    return new (this.engine().State)(this.session(), this.client);
+  }
 
   private async start(): Promise<void> {
     this.mongod = await startReplicaSet(LOGIN);
