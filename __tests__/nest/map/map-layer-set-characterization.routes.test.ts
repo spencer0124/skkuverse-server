@@ -9,7 +9,7 @@ import captured from "./fixtures/map-production.capture.json";
 import festival from "./fixtures/map-festival.expected.json";
 import { srcLoader } from "../../helpers/src-loader";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
 const { enableActivation, ensureActivation } = require("../../../scripts/lib/eventmap-db");
 const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");

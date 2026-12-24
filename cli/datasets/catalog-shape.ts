@@ -1,7 +1,8 @@
-const { z } = require("zod");
+import { z } from "zod";
+import type { Catalog } from "./catalog-types";
 
-const fn = z.custom((value) => typeof value === "function", "must be a function");
-const zodSchema = z.custom((value) => typeof value?.safeParse === "function", "must be a zod schema");
+const fn = z.custom<unknown>((value) => typeof value === "function", "must be a function");
+const zodSchema = z.custom<unknown>((value) => typeof (value as { safeParse?: unknown } | null)?.safeParse === "function", "must be a zod schema");
 const names = z.array(z.string());
 
 const source = z.strictObject({ owner: z.string(), has: fn, ids: fn });
@@ -40,24 +41,25 @@ const catalogShape = z.strictObject({
   datasets: z.record(z.string(), dataset),
 });
 
-function issueLine(issue) {
+type ParsedCatalog = z.output<typeof catalogShape>;
+
+function issueLine(issue: z.core.$ZodIssue): string {
   const where = issue.path.join(".");
   const message = issue.code === "unrecognized_keys" ? `unrecognized key ${issue.keys.map((key) => JSON.stringify(key)).join(", ")}` : issue.message;
   return `${where}: ${message}`;
 }
 
-function unresolvedNames(catalog) {
+function unresolvedNames(catalog: ParsedCatalog): string[] {
   return Object.entries(catalog.datasets).flatMap(([name, entry]) => {
-    const unresolved = (field, known) => (entry[field] ?? []).filter((each) => !(each in known)).map((each) => `datasets.${name}.${field}: "${each}" is not in ${known === catalog.datasets ? "datasets" : "collections"}`);
-    return [...unresolved("collections", catalog.collections), ...unresolved("reads", catalog.datasets), ...unresolved("recheckTriggers", catalog.datasets)];
+    const unresolved = (field: "collections" | "reads" | "recheckTriggers", known: "collections" | "datasets"): string[] =>
+      (entry[field] ?? []).filter((each) => !(each in catalog[known])).map((each) => `datasets.${name}.${field}: "${each}" is not in ${known}`);
+    return [...unresolved("collections", "collections"), ...unresolved("reads", "datasets"), ...unresolved("recheckTriggers", "datasets")];
   });
 }
 
-function checkCatalogShape(catalog) {
+export function checkCatalogShape<C extends Catalog>(catalog: C): C {
   const parsed = catalogShape.safeParse(catalog);
-  const lines = parsed.success ? unresolvedNames(catalog) : parsed.error.issues.map(issueLine);
+  const lines = parsed.success ? unresolvedNames(parsed.data) : parsed.error.issues.map(issueLine);
   if (lines.length > 0) throw new Error(`the data tool catalog is malformed:\n  ${lines.join("\n  ")}`);
   return catalog;
 }
-
-module.exports = { checkCatalogShape };

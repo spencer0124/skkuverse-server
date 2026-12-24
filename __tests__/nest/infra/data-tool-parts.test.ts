@@ -6,8 +6,8 @@ import type { Db } from "mongodb";
 import { z } from "zod";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const parts = require("../../../scripts/lib/datasets/parts");
-const store = require("../../../scripts/lib/datasets/store");
+const parts = require("../../../cli/datasets/parts");
+const store = require("../../../cli/datasets/store");
 const { run } = require("../../../scripts/data");
 
 type DbModule = typeof import("../../../src/infra/db");

@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { CalendarRepository } from "../../../src/calendar/calendar.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");

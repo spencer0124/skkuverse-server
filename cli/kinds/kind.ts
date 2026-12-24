@@ -1,0 +1,113 @@
+import type { Document, Filter } from "mongodb";
+import type { z } from "zod";
+import type { DatasetName } from "../datasets/catalog";
+import type { IssuePath } from "../datasets/catalog-types";
+
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+export type JsonObject = { [key: string]: Json };
+
+export type Target = "production" | "development";
+
+/** Name of the setting that holds a database's production name; development adds `_dev`. */
+export type DatabaseSetting = "MONGO_BUILDING_DB_NAME" | "MONGO_CONTENT_DB_NAME" | "MONGO_DB_NAME_BUS_CAMPUS" | "MONGO_EVENTMAP_DB_NAME";
+
+/** What a kind may read while it fills a file or judges a change. */
+export interface World {
+  readonly target: Target;
+  readonly now: Date;
+  /** The stored value of `<kind>/<name>`, or of a kind that is one thing, with this command's changes already in place. */
+  value(address: string): Promise<Json | null>;
+  documents<D extends Document>(place: { database: DatabaseSetting; collection: string }, filter: Filter<D>): Promise<D[]>;
+  /** `fetch`, except that a host that does not answer ends the command as FAILED. */
+  fetch(url: string, init?: { method: "HEAD" }): Promise<Response>;
+}
+
+export interface Problem {
+  /** The field inside the thing; empty for the whole thing. */
+  path: IssuePath;
+  message: string;
+}
+
+export interface Change<V> {
+  verb: "apply" | "remove" | "undo";
+  name: string;
+  /** Null when the thing is not stored. */
+  before: V | null;
+  after: V | null;
+}
+
+export interface NamedValue<V> {
+  /** The part after `<kind>/`; empty for a kind that is one thing. */
+  name: string;
+  value: V;
+}
+
+/** How a kind's things sit inside one dataset document. */
+export interface Slice {
+  /** Whether the kind is one thing, addressed by its kind alone. */
+  isWhole: boolean;
+  /** The things in the data, in its order. */
+  list(data: Json): Array<NamedValue<Json>>;
+  /** The data with the thing set, or taken out for null. */
+  put(data: Json, thing: NamedValue<Json | null>): Json;
+  /** The thing a path of the data falls in, and the rest of the path. */
+  locate(data: Json, path: IssuePath): { name: string; path: IssuePath } | null;
+  /** The part of the dataset's schema that describes one thing. */
+  schemaOf(dataset: z.ZodType, name: string): z.ZodType;
+}
+
+/** How a kind's things sit in a collection that is no dataset: a thing is every document `filter` selects. */
+export interface Documents<V, D extends Document> {
+  database: DatabaseSetting;
+  collection: string;
+  /** The documents of one thing, or of every thing. */
+  filter(name?: string): Filter<D>;
+  /** The fields that tell one document from every other in the collection. */
+  key: ReadonlyArray<keyof D & string>;
+  nameOf(document: D): string;
+  /** What the server reads each document with. */
+  schema: z.ZodType;
+  toValue(documents: D[], name: string): V;
+  /** Two calls with one value and one `now` give equal documents. */
+  toDocuments(value: V, name: string, now: Date): D[];
+}
+
+interface KindBase<V> {
+  kind: string;
+  /** What it is and where the app shows it, in one sentence. */
+  shows: string;
+  /** What `list` prints beside the name, and finds the thing by. */
+  label?(value: V, name: string): string;
+  /** What `edit` writes to the file, when the stored value alone is not enough to start from. */
+  toFile?(stored: V | null, name: string, world: World): V | Promise<V>;
+  /** What is stored for a file, when that is less than the file says; null stores nothing. */
+  toStored?(file: V, name: string, world: World): V | null | Promise<V | null>;
+  /** Refusals the server's own checks do not make. */
+  problems?(change: Change<V>, world: World): Problem[] | Promise<Problem[]>;
+  /** Why the thing can never be removed. */
+  alwaysThere?: string;
+  /** The script that writes the file `edit` opened. */
+  madeBy?: string;
+  /** Stands for the field by field difference of generated data. */
+  summarize?(before: V, after: V): string[];
+}
+
+export interface DatasetKind<V = Json> extends KindBase<V> {
+  dataset: DatasetName;
+  slice: Slice;
+  /** Only where the server's schema does not spell the thing's fields out. */
+  fields?: z.ZodType;
+}
+
+export interface CollectionKind<V = Json, D extends Document = Document> extends KindBase<V> {
+  documents: Documents<V, D>;
+  fields: z.ZodType;
+}
+
+export type Kind = DatasetKind | CollectionKind;
+
+/** Keeps the value's type inside the declaration; the registry holds every kind as `Kind`. */
+export const datasetKind = <V>(kind: DatasetKind<V>): Kind => kind as unknown as Kind;
+
+export const collectionKind = <V, D extends Document>(kind: CollectionKind<V, D>): Kind => kind as unknown as Kind;

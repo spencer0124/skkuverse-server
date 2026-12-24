@@ -7,7 +7,7 @@ import { FakeBusEtaTravelClient } from "../../helpers/fakes/bus/bus-eta-travel.c
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type BuildBusPollerApp = typeof import("../../helpers/bus/bus-poller-app")["buildBusPollerApp"];
 type Config = typeof import("../../../src/infra/config");

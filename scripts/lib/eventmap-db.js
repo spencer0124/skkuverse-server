@@ -1,7 +1,5 @@
-const { readDataset } = require("./datasets/store");
-
 async function readMiniAppIds(db) {
-  const stored = await readDataset(db, "miniapps");
+  const stored = await db.collection("datasets").findOne({ _id: "miniapps" });
   if (!stored) {
     throw new Error(`no miniapps dataset in ${db.databaseName}: push it with \`npm run data -- push miniapps\` first`);
   }

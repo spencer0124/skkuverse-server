@@ -35,8 +35,8 @@ module.exports = {
   // must never be collected or resolved as a second module tree, and neither
   // must a Claude Code isolation worktree, a full checkout under .claude/worktrees/.
   // WHY: anchored at <rootDir>, because a pattern matches the absolute path and a worktree's own root sits under one.
-  testPathIgnorePatterns: ["/node_modules/", "/__tests__/helpers/", "/dist/", "<rootDir>/.claude/worktrees/"],
-  modulePathIgnorePatterns: ["/dist/", "<rootDir>/.claude/worktrees/"],
+  testPathIgnorePatterns: ["/node_modules/", "/__tests__/helpers/", "/dist/", "<rootDir>/.claude/worktrees/", "<rootDir>/.data/"],
+  modulePathIgnorePatterns: ["/dist/", "<rootDir>/.claude/worktrees/", "<rootDir>/.data/"],
   collectCoverage: true,
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov"],

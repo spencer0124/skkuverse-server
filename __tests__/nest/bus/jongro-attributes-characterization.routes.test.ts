@@ -17,7 +17,7 @@ import captured from "./fixtures/jongro-attributes-production.capture.json";
 import pinnedLive from "./fixtures/jongro-live-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BusRegistryHelpers = typeof import("../../helpers/bus/bus-registry");

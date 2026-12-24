@@ -1,14 +1,11 @@
-import path from "path";
 import { storedJongroRouteDocuments } from "../../helpers/bus/bus-registry";
 import { storedJongroRoutePathDocuments } from "../../helpers/bus/bus-route-path";
 import { registryDoc7800 } from "../../helpers/bus/topis-7800";
 import { subwayTimetablesFixture } from "../../helpers/subway/timetables";
 
-const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
-const { checkContent, checkData } = require("../../../scripts/lib/datasets/checks");
+const { CATALOG } = require("../../../cli/datasets/catalog");
+const { checkContent, checkData } = require("../../../cli/datasets/checks");
 
-const SRC = path.join(__dirname, "../../../src");
-const srcLoader = (relativePath: string): unknown => require(path.join(SRC, relativePath));
 
 function datasetFixture(relativePath: string): any {
   const { _about: note, ...data } = structuredClone(require(relativePath)) as Record<string, unknown>;
@@ -26,11 +23,11 @@ const BUILDINGS = [gate(1, 126.997131, 37.584865), gate(7, 126.974074, 37.290649
 
 type Issue = { dataset: string; path: Array<string | number>; message: string };
 const issueLines = (issues: Issue[]): string[] => issues.map((issue) => `${issue.dataset}: ${issue.path.join(".")}: ${issue.message}`);
-const check = (data: unknown, buildings: unknown[] = BUILDINGS) => issueLines(checkData(loadCatalog(srcLoader), "journey-routes", data, stored(), { buildings }));
+const check = (data: unknown, buildings: unknown[] = BUILDINGS) => issueLines(checkData(CATALOG, "journey-routes", data, stored(), { buildings }));
 
 describe("loadCatalog journey-routes", () => {
   it("is owned by src/journey and accepts revision 1, naming its four stops as bus-stops references", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["journey-routes"];
 
     const lines = check(journeyRoutes());
@@ -116,7 +113,7 @@ describe("loadCatalog journey-routes", () => {
   });
 
   it("Reordered sequence: refuses a bus-stops push that leaves a cited ride's stops out of order, rechecking journey-routes", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const busStops = stored()["bus-stops"];
     for (const sequence of Object.values(busStops.sequences["campus-jain"] as Record<string, Array<{ stopId?: string }>>)) sequence.reverse();
 
@@ -137,13 +134,13 @@ describe("loadCatalog journey-routes", () => {
     };
 
     it("resolves the pole through the stop index while sadang-exit9 aliases it", () => {
-      const lines = issueLines(checkData(loadCatalog(srcLoader), "journey-routes", citingPole(), withPoles(), topis()));
+      const lines = issueLines(checkData(CATALOG, "journey-routes", citingPole(), withPoles(), topis()));
 
       expect(lines).toEqual([]);
     });
 
     it("still accepts the pole's legacy seoul-<ARS> alias", () => {
-      const lines = issueLines(checkData(loadCatalog(srcLoader), "journey-routes", citingPole("seoul-20253"), withPoles(), topis()));
+      const lines = issueLines(checkData(CATALOG, "journey-routes", citingPole("seoul-20253"), withPoles(), topis()));
 
       expect(lines).toEqual([]);
     });
@@ -152,14 +149,14 @@ describe("loadCatalog journey-routes", () => {
       const busStops = withPoles()["bus-stops"];
       delete busStops.stops.find((stop: { id: string }) => stop.id === "sadang-exit9").arsIds;
 
-      const lines = issueLines(checkData(loadCatalog(srcLoader), "bus-stops", busStops, { ...withPoles(), "journey-routes": citingPole() }, { ...topis(), busSchedules: null }));
+      const lines = issueLines(checkData(CATALOG, "bus-stops", busStops, { ...withPoles(), "journey-routes": citingPole() }, { ...topis(), busSchedules: null }));
 
       expect(lines).toEqual(['journey-routes: routes.0.options.0.legs.0.to: "119000302" is not a stop of bus-stops', 'journey-routes: routes.0.options.0.legs.1.from: "119000302" is not a stop of bus-stops']);
     });
   });
 
   it("refuses a bus-stops push that drops a stop the journey dataset cites", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const busStops = stored()["bus-stops"];
     busStops.stops = busStops.stops.filter((stop: { id: string }) => stop.id !== "hssc-600th");
     busStops.sequences["campus-jain"] = Object.fromEntries(
@@ -176,7 +173,7 @@ describe("loadCatalog journey-routes with the subway options", () => {
   const revision2 = () => datasetFixture("./fixtures/journey-routes-revision-2.dataset.json");
   const storedTables = (tables = subwayTimetablesFixture()) => ({ parts: tables.map((table) => ({ key: `${table.operator}-${table.line}-${table.dayType}`, data: table })) });
   const withTimetables = () => ({ ...stored(), "subway-timetables": storedTables() });
-  const checkSubway = (data: unknown, storedData: Record<string, unknown> = withTimetables()) => issueLines(checkData(loadCatalog(srcLoader), "journey-routes", data, storedData, { buildings: BUILDINGS }));
+  const checkSubway = (data: unknown, storedData: Record<string, unknown> = withTimetables()) => issueLines(checkData(CATALOG, "journey-routes", data, storedData, { buildings: BUILDINGS }));
   const toNscLegs = (data: any) => data.routes[0].options[1].legs;
 
   it("accepts revision 2, the 4호선 → 금정 → 1호선 option each way", () => {
@@ -213,7 +210,7 @@ describe("loadCatalog journey-routes with the subway options", () => {
   });
 
   it("checks no train order with no stored subway-timetables, and refuses nothing for it", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const { issues, warnings } = checkContent(catalog, "journey-routes", revision2(), stored(), { buildings: BUILDINGS });
 
@@ -233,7 +230,7 @@ describe("loadCatalog journey-routes with the TOPIS options", () => {
   const storedTables = () => ({ parts: subwayTimetablesFixture().map((table) => ({ key: `${table.operator}-${table.line}-${table.dayType}`, data: table })) });
   const withPoles = () => ({ ...stored(), "subway-timetables": storedTables(), "bus-stops": { ...stored()["bus-stops"], stops: [...stored()["bus-stops"].stops, ...structuredClone(proposal)] } });
   const topis = () => ({ jongroRoutes: [...storedJongroRouteDocuments(), registryDoc7800()], jongroRoutePaths: storedJongroRoutePathDocuments(), buildings: BUILDINGS });
-  const checkTopis = (data: unknown, collections: Record<string, unknown> = topis()) => issueLines(checkData(loadCatalog(srcLoader), "journey-routes", data, withPoles(), collections));
+  const checkTopis = (data: unknown, collections: Record<string, unknown> = topis()) => issueLines(checkData(CATALOG, "journey-routes", data, withPoles(), collections));
   const legsOf = (data: any, routeIndex: number, optionId: string) => data.routes[routeIndex].options.find((option: { id: string }) => option.id === optionId).legs;
 
   it("accepts revision 3, the 종로 08 and 7800 options each way, its poles cited by station id", () => {
@@ -268,7 +265,7 @@ describe("loadCatalog journey-routes with the TOPIS options", () => {
     const busStops = withPoles()["bus-stops"];
     delete busStops.stops.find((stop: { id: string }) => stop.id === "sadang-exit9").arsIds;
 
-    const lines = issueLines(checkData(loadCatalog(srcLoader), "bus-stops", busStops, { ...withPoles(), "journey-routes": revision3() }, { ...topis(), busSchedules: null }));
+    const lines = issueLines(checkData(CATALOG, "bus-stops", busStops, { ...withPoles(), "journey-routes": revision3() }, { ...topis(), busSchedules: null }));
 
     expect(lines).toEqual(
       expect.arrayContaining([
@@ -289,7 +286,7 @@ describe("loadCatalog journey-routes revision 4", () => {
     "bus-stops": { ...stored()["bus-stops"], stops: [...stored()["bus-stops"].stops, ...structuredClone(proposal), ...extra] },
   });
   const topis = () => ({ jongroRoutes: [...storedJongroRouteDocuments(), registryDoc7800()], jongroRoutePaths: storedJongroRoutePathDocuments(), buildings: BUILDINGS });
-  const check4 = (data: unknown, extra: Array<Record<string, unknown>> = []) => issueLines(checkData(loadCatalog(srcLoader), "journey-routes", data, withStops(extra), topis()));
+  const check4 = (data: unknown, extra: Array<Record<string, unknown>> = []) => issueLines(checkData(CATALOG, "journey-routes", data, withStops(extra), topis()));
   const legsOf = (data: any, routeIndex: number, optionId: string) => data.routes[routeIndex].options.find((option: { id: string }) => option.id === optionId).legs;
 
   it("accepts revision 4, its walks read from Naver and its 7800 rides' minutes by time of day", () => {

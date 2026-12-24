@@ -19,13 +19,13 @@ export const mediaUrl = z.string().refine(isMediaUrl, "must be an object on the 
 export const bannerImageFile = z
   .strictObject({
     type: z.literal("image"),
-    id: slug,
-    imageUrl: mediaUrl,
-    alt: localizedText,
-    actionType: linkActionType.optional(),
-    actionValue: z.string().optional(),
-    startAt: instant.optional(),
-    endAt: instant.optional(),
+    id: slug.describe("Names the banner in the analytics; one of a kind, never reused for another banner"),
+    imageUrl: mediaUrl.describe("The picture, on media.skkuverse.com; upload it first, under a new name"),
+    alt: localizedText.describe("What a screen reader says for the picture"),
+    actionType: linkActionType.optional().describe("What a tap opens; leave it and actionValue out for a banner that opens nothing"),
+    actionValue: z.string().optional().describe("The mini app's id, the web address or the app's own path, as actionType says"),
+    startAt: instant.optional().describe("When it starts to show, as 2026-12-24T09:00:00+09:00; from now when left out"),
+    endAt: instant.optional().describe("When it stops showing; never when left out"),
   })
   .refine((image) => (image.actionType === undefined) === (image.actionValue === undefined), {
     path: [],
@@ -40,11 +40,12 @@ const isAutoRotateSec = (sec: number): boolean => sec === 0 || (sec >= MIN_AUTO_
 
 export const carouselFields = {
   type: z.literal("banner_carousel"),
-  id: slug,
-  aspectRatio: z.number().min(MIN_ASPECT_RATIO).max(MAX_ASPECT_RATIO),
+  id: slug.describe("Names the carousel in the analytics; leave it as it is"),
+  aspectRatio: z.number().min(MIN_ASPECT_RATIO).max(MAX_ASPECT_RATIO).describe("Width divided by height of every picture"),
   autoRotateSec: z
     .int()
-    .refine(isAutoRotateSec, `must be 0 (off) or a whole number from ${MIN_AUTO_ROTATE_SEC} to ${MAX_AUTO_ROTATE_SEC}`),
+    .refine(isAutoRotateSec, `must be 0 (off) or a whole number from ${MIN_AUTO_ROTATE_SEC} to ${MAX_AUTO_ROTATE_SEC}`)
+    .describe("Seconds each picture stays; 0 never turns"),
 };
 
 export type BannerImageRaw = z.output<typeof bannerImageFile>;

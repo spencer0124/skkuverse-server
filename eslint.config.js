@@ -174,12 +174,21 @@ const SRC_SYNTAX_PLUGIN = {
     "firebase-calls": CORE_RESTRICTED_SYNTAX,
     "import-paths": CORE_RULES.get("no-restricted-imports"),
     "test-imports": CORE_RULES.get("no-restricted-imports"),
+    "cli-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-implementation-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-calls": CORE_RESTRICTED_SYNTAX,
     "generic-names": CORE_RULES.get("id-denylist"),
   },
 };
+
+const CLI_SRC_IMPORT = "^(?:\\.\\./)+src/(?!(?:.+\\.(?:schema|rules|mapper|constants|util|types|document|wire)|infra/(?:origins|media-url))$)";
+
+const CLI_PRINTER = "cli/output/print.ts";
+
+const CLI_LOADER = "cli/launch.ts";
+
+const PRINT_MESSAGE = `Return an Answer or throw a Stop: only ${CLI_PRINTER} prints, so every answer has one form, one redactor and one exit code.`;
 
 const GENERIC_NAMES = ["info", "obj", "tmp", "helper", "manager"];
 
@@ -543,7 +552,7 @@ const jestGlobals = {
 module.exports = [
   js.configs.recommended,
   {
-    files: ["**/*.js"],
+    files: ["**/*.js", "bin/*"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "commonjs",
@@ -940,6 +949,62 @@ module.exports = [
     },
   },
   {
+    name: "boundaries/cli",
+    files: ["src/**/*.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/cli-imports": [
+        "error",
+        { patterns: [{ regex: "^(?:\\.\\./)+cli(?:/|$)", message: "The data CLI is not in the production image: the server never imports from cli/." }] },
+      ],
+    },
+  },
+  {
+    name: "cli/imports",
+    files: ["cli/**/*.ts"],
+    ignores: ["cli/**/*.spec.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/cli-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: CLI_SRC_IMPORT,
+              message: "The data CLI takes only schemas, rules, mappers, constants, utils and types from the server: a service or the config would start the server's own setup.",
+            },
+            { regex: "^(?:\\.\\./)+(?:scripts|__tests__)(?:/|$)", message: "The data CLI runs from a released copy that holds only cli/ and src/." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "cli/module-loads",
+    files: ["cli/**/*.ts"],
+    ignores: ["cli/**/*.spec.ts", CLI_LOADER],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "@typescript-eslint/no-require-imports": "error",
+      "src-syntax/module-loads": ["error", { selector: "ImportExpression", message: "Import the module at the top of the file: the import rule does not read an `import()` call." }],
+    },
+  },
+  {
+    name: "cli/printing",
+    files: ["cli/**/*.ts"],
+    ignores: ["cli/**/*.spec.ts", CLI_PRINTER],
+    rules: {
+      "no-console": "error",
+      "no-restricted-syntax": [
+        "error",
+        { selector: "MemberExpression[object.name='process'][property.name=/^(?:stdout|stderr|exit|exitCode|abort)$/]", message: PRINT_MESSAGE },
+        { selector: "MemberExpression[object.type='ThisExpression'][property.name=/^(?:log|logJson|logToStderr|warn|error|exit)$/]", message: PRINT_MESSAGE },
+        { selector: "ImportDeclaration[source.value=/^(?:node:)?process$/]", message: PRINT_MESSAGE },
+        { selector: "ImportDeclaration[source.value='@oclif/core'] > ImportSpecifier[imported.name=/^(?:ux|handle|execute|flush)$/]", message: PRINT_MESSAGE },
+      ],
+    },
+  },
+  {
     name: "zod/issue-path",
     files: ["src/**/*.ts"],
     ignores: ["src/**/*.spec.ts"],
@@ -996,6 +1061,7 @@ module.exports = [
       "coverage/",
       "dist/",
       ".claude/worktrees/",
+      ".data/",
       "swagger/swagger-output.json",
       "src/**/*.generated.ts",
     ],

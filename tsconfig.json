@@ -25,6 +25,7 @@
   },
   "include": [
     "src/**/*",
+    "cli/**/*",
     "__tests__/helpers/**/*"
   ],
   "exclude": [

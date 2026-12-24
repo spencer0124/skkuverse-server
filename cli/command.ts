@@ -1,0 +1,46 @@
+import { Command, Flags, type Interfaces } from "@oclif/core";
+import { MongoClient } from "mongodb";
+import { State } from "./engine/state";
+import { type Answer, refuse } from "./output/answer";
+import { printAnswer } from "./output/print";
+import type { Session } from "./session";
+
+const SERVER_SELECTION_TIMEOUT_MS = 10_000;
+
+/** oclif builds a new Config for each command from the options of the first, so the session travels in them. */
+export interface SessionOptions {
+  session: Session;
+}
+
+export type Input<C extends typeof Command> = {
+  args: Interfaces.InferredArgs<C["args"]>;
+  flags: Interfaces.InferredFlags<(typeof DataCommand)["baseFlags"] & C["flags"]>;
+};
+
+export const writeFlags = {
+  confirm: Flags.string({ description: "Store the change whose preview printed this code", helpValue: "<code>", dependsOn: ["note"] }),
+  note: Flags.string({ description: "Why, for whoever reads the history", helpValue: '"<why>"' }),
+};
+
+/** A command turns its words into an Answer. It prints nothing and ends nothing itself: it returns, or throws a Stop. */
+export abstract class DataCommand<C extends typeof Command> extends Command {
+  static override baseFlags = {
+    dev: Flags.boolean({ description: "Use the development database, and the rules of this checkout instead of the live server's" }),
+    json: Flags.boolean({ description: "Print the same answer as JSON" }),
+  };
+
+  protected abstract answer(input: Input<C>, state: State): Promise<Answer>;
+
+  override async run(): Promise<void> {
+    const { session } = this.config.options as unknown as SessionOptions;
+    const { args, flags } = await this.parse(this.ctor as unknown as C);
+    const url = session.env.MONGO_URL;
+    if (!url) throw refuse({ why: "MONGO_URL is not set, so there is no database to ask; maintainers run `npm run env:pull` in the checkout" });
+    const client = new MongoClient(url, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS });
+    try {
+      printAnswer(session, await this.answer({ args, flags } as Input<C>, new State(session, client)));
+    } finally {
+      await client.close();
+    }
+  }
+}
