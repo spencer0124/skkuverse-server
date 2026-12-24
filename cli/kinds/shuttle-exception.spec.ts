@@ -55,6 +55,7 @@ function worldOf({ overrides = [], terms = [...campusTermVersions(), campusWinte
     target: "production",
     now: NOW,
     value: (address) => Promise.resolve(values[address] ?? null),
+    names: () => Promise.resolve([]),
     documents: <D extends Document>({ collection }: { collection: string }, filter: Document) =>
       Promise.resolve((collections[collection] ?? []).filter((each) => filter.date === undefined || each.date === filter.date) as unknown as D[]),
     fetch: () => Promise.reject(new Error("no network")),

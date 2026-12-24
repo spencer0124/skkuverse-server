@@ -2,6 +2,8 @@ import appVersion from "./app-version";
 import busLanePath from "./bus-lane-path";
 import campusBanners from "./campus-banners";
 import festival from "./festival";
+import festivalPlaces from "./festival-places";
+import festivalWindow from "./festival-window";
 import game from "./game";
 import homeBanners from "./home-banners";
 import homeSections from "./home-sections";
@@ -47,6 +49,8 @@ export const KINDS: readonly Kind[] = [
   subwayTopology,
   journeyRoutes,
   festival,
+  festivalPlaces,
+  festivalWindow,
   miniApp,
   game,
   taxiPlace,

@@ -18,6 +18,8 @@ export interface World {
   readonly now: Date;
   /** The stored value of `<kind>/<name>`, or of a kind that is one thing, with this command's changes already in place. */
   value(address: string): Promise<Json | null>;
+  /** The names of a kind's stored things, with this command's changes already in place. */
+  names(kind: string): Promise<string[]>;
   documents<D extends Document>(place: { database: DatabaseSetting; collection: string }, filter: Filter<D>): Promise<D[]>;
   /** `fetch`, except that a host that does not answer ends the command as FAILED. */
   fetch(url: string, init?: { method: "HEAD" }): Promise<Response>;
@@ -81,6 +83,8 @@ interface KindBase<V> {
   label?(value: V, name: string): string;
   /** What `edit` writes to the file, when the stored value alone is not enough to start from. */
   toFile?(stored: V | null, name: string, world: World): V | Promise<V>;
+  /** What `edit` writes for a thing that is not stored yet, or null for the empty fields; only a proposal, so it is never compared for a conflict. */
+  starter?(name: string, world: World): V | null | Promise<V | null>;
   /** What is stored for a file, when that is less than the file says; null stores nothing. */
   toStored?(file: V, name: string, world: World): V | null | Promise<V | null>;
   /** Refusals the server's own checks do not make. */

@@ -152,7 +152,7 @@ describe("the fields of each kind", () => {
   });
 
   it("describe every field agents edit by hand", () => {
-    const EDITED_BY_HAND = ["home-banners", "campus-banners", "shuttle-exception", "shuttle-notice", "rest-day", "stop", "mini-app", "game", "taxi-place", "app-version"];
+    const EDITED_BY_HAND = ["home-banners", "campus-banners", "shuttle-exception", "shuttle-notice", "rest-day", "stop", "festival", "festival-places", "festival-window", "mini-app", "game", "taxi-place", "app-version"];
     const silent = KINDS.filter(({ kind }) => EDITED_BY_HAND.includes(kind)).flatMap((kind) => {
       const isFixed = ({ type }: { type: string }): boolean => /^"[^"]*"(?: or "[^"]*")*$/.test(type);
       const fields = listFields(fieldsOf(kind, kind.kind === "app-version" ? "ios" : "any")).filter((field) => !isFixed(field));
