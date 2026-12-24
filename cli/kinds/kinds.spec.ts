@@ -1,47 +1,10 @@
-import fs from "node:fs";
-import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { subwayTimetableFixtureFiles } from "../../__tests__/helpers/subway/timetables";
+import { DATA } from "../../__tests__/helpers/cli/dataset-fixtures";
 import { CATALOG, type DatasetName } from "../datasets/catalog";
 import { EMPTY_DATA } from "../datasets/empty-data";
 import { fieldsOf, listFields, opaqueFields, unknownKeys } from "./fields";
 import type { DatasetKind, Json, JsonObject, Kind } from "./kind";
 import { KINDS } from "./index";
-
-const FIXTURES = path.join(__dirname, "../../__tests__/nest");
-
-function fixture(relativePath: string): Json {
-  const { _about, ...data } = JSON.parse(fs.readFileSync(path.join(FIXTURES, relativePath), "utf8")) as JsonObject;
-  void _about;
-  return data;
-}
-
-const withStopArea = (busStops: Json): Json => ({
-  ...(busStops as JsonObject),
-  topis: { "01220": { name: { en: "Hyehwa" } } },
-  stopAreas: [{ id: "main-gate", name: { ko: "정문" }, stopIds: ["hssc-main-gate", "100900001"] }],
-});
-
-const DATA: Record<DatasetName, () => Json> = {
-  "app-platform-gates": () => fixture("app-config/fixtures/app-platform-gates.dataset.json"),
-  "bus-lane-corridor": () => fixture("bus/fixtures/bus-lane-corridor.dataset.json"),
-  "bus-service-notices": () => fixture("bus/fixtures/bus-service-notices.dataset.json"),
-  "bus-stops": () => withStopArea(fixture("bus/fixtures/bus-stops.dataset.json")),
-  "campus-banners": () => fixture("ui/fixtures/campus-banners.dataset.json"),
-  games: () => fixture("games/fixtures/games.dataset.json"),
-  "home-layout": () => fixture("ui/fixtures/home-layout.dataset.json"),
-  "hssc-route-line": () => fixture("bus/fixtures/hssc-route-line.dataset.json"),
-  "jongro-route-attributes": () => fixture("bus/fixtures/jongro-route-attributes.dataset.json"),
-  "journey-routes": () => fixture("journey/fixtures/journey-routes.dataset.json"),
-  "map-layer-sets": () => fixture("map/fixtures/map-layer-sets.dataset.json"),
-  miniapps: () => fixture("miniapps/fixtures/miniapps.dataset.json"),
-  "skku-rest-days": () => fixture("calendar/fixtures/skku-rest-days.dataset.json"),
-  "subway-station-coords": () => fixture("subway/fixtures/subway-station-coords.dataset.json"),
-  "subway-timetables": () => JSON.parse(JSON.stringify(Object.fromEntries(subwayTimetableFixtureFiles().map(({ file, table }) => [path.basename(file, ".json"), table])))),
-  "subway-topology": () => fixture("subway/fixtures/subway-topology.dataset.json"),
-  "taxi-pool-places": () => fixture("taxi-pool/fixtures/taxi-pool-places.dataset.json"),
-  "transit-layout": () => fixture("ui/fixtures/transit-layout.dataset.json"),
-};
 
 const DATASETS = Object.keys(CATALOG.datasets) as DatasetName[];
 const isDatasetKind = (kind: Kind): kind is DatasetKind => "dataset" in kind;
@@ -151,13 +114,22 @@ describe("the fields of each kind", () => {
     expect(missed).toEqual([]);
   });
 
-  it("describe every field agents edit by hand", () => {
-    const EDITED_BY_HAND = ["home-banners", "campus-banners", "shuttle-exception", "shuttle-notice", "rest-day", "stop", "festival", "festival-places", "festival-window", "mini-app", "game", "taxi-place", "app-version"];
-    const silent = KINDS.filter(({ kind }) => EDITED_BY_HAND.includes(kind)).flatMap((kind) => {
-      const isFixed = ({ type }: { type: string }): boolean => /^"[^"]*"(?: or "[^"]*")*$/.test(type);
-      const fields = listFields(fieldsOf(kind, kind.kind === "app-version" ? "ios" : "any")).filter((field) => !isFixed(field));
-      const describedPrefixes = fields.filter((field) => field.description !== "").map((field) => field.path);
-      return fields.filter((field) => !describedPrefixes.some((prefix) => field.path === prefix || field.path.startsWith(`${prefix}.`) || field.path.startsWith(`${prefix}[`))).map((field) => `${kind.kind} ${field.path}`);
+  const isFixed = ({ type }: { type: string }): boolean => /^"[^"]*"(?: or "[^"]*")*$/.test(type);
+  const fieldsIn = (kind: Kind) => listFields(fieldsOf(kind, kind.kind === "app-version" ? "ios" : "any")).filter((field) => !isFixed(field));
+
+  it("describe every field agents edit by hand; what a script writes names the script instead", () => {
+    const byScript = KINDS.filter(({ madeBy, kind }) => madeBy !== undefined && kind !== "bus-lane-path").map(({ kind }) => kind);
+
+    const silent = KINDS.filter(({ kind }) => !byScript.includes(kind) && !kind.startsWith("festival")).flatMap((kind) => fieldsIn(kind).filter(({ description }) => description === "").map(({ path: at }) => `${kind.kind} ${at}`));
+
+    expect(byScript).toEqual(["subway-timetable"]);
+    expect(silent).toEqual([]);
+  });
+
+  it("describe a festival's fields one by one or by the object that holds them", () => {
+    const silent = KINDS.filter(({ kind }) => kind.startsWith("festival")).flatMap((kind) => {
+      const described = fieldsIn(kind).filter(({ description }) => description !== "").map((field) => field.path);
+      return fieldsIn(kind).filter(({ path: at }) => !described.some((prefix) => at === prefix || at.startsWith(`${prefix}.`) || at.startsWith(`${prefix}[`))).map((field) => `${kind.kind} ${field.path}`);
     });
 
     expect(silent).toEqual([]);

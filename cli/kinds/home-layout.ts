@@ -43,6 +43,8 @@ export const sectionsOfHome: Slice = {
   schemaOf: () =>
     z.strictObject({
       version: homeLayoutFile.shape.version,
-      sections: z.array(z.union([z.strictObject({ type: carousel.shape.type, id: carousel.shape.id }), tileGrid, miniAppFeed])),
+      sections: z
+        .array(z.union([z.strictObject({ type: carousel.shape.type, id: carousel.shape.id }), tileGrid, miniAppFeed]))
+        .describe("Drawn from top to bottom; banner_carousel only marks the place of `home-banners`, so move it or leave it, but keep it"),
     }),
 };

@@ -8,5 +8,5 @@ export default datasetKind<JsonObject>({
   dataset: "campus-banners",
   slice: whole(),
   label: bannersLabel,
-  alwaysThere: "the campus tab always has its carousel",
+  alwaysThere: "the campus tab reads its carousel at every start; to show none, end each banner with endAt, and the tab leaves the carousel out",
 });

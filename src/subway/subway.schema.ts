@@ -10,7 +10,7 @@ const SUBWAY_ID = /^\d{4}$/;
 const STATN_ID = /^\d{10}$/;
 const FR_CODE = /^[A-Z]?\d{1,4}(-\d+)?$/;
 
-const localizedName = z.strictObject({ ko: z.string().min(1), en: z.string().min(1), zh: z.string().min(1) });
+const localizedName = z.strictObject({ ko: z.string().min(1).describe("In Korean"), en: z.string().min(1).describe("In English"), zh: z.string().min(1).describe("In Chinese") });
 
 const hex6 = z.string().refine(isHex6, "must be six hex digits with no #");
 
@@ -42,10 +42,10 @@ const platformTimetable = z.discriminatedUnion("source", [
 ]);
 
 export const platformDirection = z.strictObject({
-  name: localizedName,
-  upstreamPlatformIds: z.array(platformId).max(MAX_UPSTREAM_PLATFORMS),
-  watchedPlatformIds: z.array(platformId),
-  nextPlatformId: platformId,
+  name: localizedName.describe("The heading of this direction on the arrival board, such as 서울 방면"),
+  upstreamPlatformIds: z.array(platformId).max(MAX_UPSTREAM_PLATFORMS).describe("The platforms a train passes before this one, nearest first, three at most; the first is the previous station"),
+  watchedPlatformIds: z.array(platformId).describe("The platforms before those, nearest first, where a train is looked for too"),
+  nextPlatformId: platformId.describe("The platform after this one"),
 });
 
 const networkPlatform = z.strictObject({
@@ -62,7 +62,7 @@ const stationFields = { id: z.string().regex(SLUG, { error: "must be a lowercase
 
 const subwayStationFile = z.strictObject({ ...stationFields, platforms: z.array(subwayPlatformFile).min(1) });
 
-export const subwayNeighbor = z.strictObject({ line: z.string().min(1), seoulName: z.string().min(1), trainMapName: z.string().min(1).optional(), name: localizedName.optional(), stationId: z.string().regex(SLUG, { error: "must be a lowercase slug" }).optional(), coords: z.strictObject({ lat: z.number(), lng: z.number() }).optional() });
+export const subwayNeighbor = z.strictObject({ line: z.string().min(1).describe("The code of its line, such as 1 or K1"), seoulName: z.string().min(1).describe("Its name exactly as Seoul's live arrivals write it"), trainMapName: z.string().min(1).optional().describe("Its name on Seoul Metro's train map, where that is another"), name: localizedName.optional().describe("Its name for riders; needed for a previous or next station and wherever stationId is set"), stationId: z.string().regex(SLUG, { error: "must be a lowercase slug" }).optional().describe("Its English name in small letters with hyphens, when a journey rides past it; together with coords"), coords: z.strictObject({ lat: z.number().describe("Latitude"), lng: z.number().describe("Longitude") }).optional().describe("Where it is, by the rule of `station-pin`") });
 
 export const subwayNetwork = z.strictObject({
   lines: z.array(subwayLineFile).min(1),

@@ -113,6 +113,6 @@ export function orderOf(where: Where, id = "id"): Slice {
       return setAt(data, where, next);
     },
     locate: () => null,
-    schemaOf: () => z.array(z.string()),
+    schemaOf: () => z.array(z.string()).describe("The ids in the order the app lists them, each once; to add or remove one, use its own thing"),
   };
 }

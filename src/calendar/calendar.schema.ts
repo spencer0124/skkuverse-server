@@ -4,7 +4,7 @@ import { isCalendarDate } from "../shared/calendar-date.util";
 import { isRestDayKey, isSemesterPair, toRestDays } from "./calendar.rules";
 
 export const skkuRestDaysDataset = z
-  .record(z.string(), z.string().min(1).describe("The day's name in Korean, shown on the shuttle timetable of that day"))
+  .record(z.string(), z.string().min(1).describe("The day's name in Korean, shown on the shuttle timetable of that day. Public holidays are known already; a day off that needs a notice is a `shuttle-exception`"))
   .superRefine((labelByKey, ctx) => {
     for (const key of Object.keys(labelByKey)) {
       if (!isRestDayKey(key)) ctx.addIssue({ code: "custom", path: [key], message: "must be a calendar MM-DD or a calendar YYYY-MM-DD from 1900 to 2999" });

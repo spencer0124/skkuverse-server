@@ -104,7 +104,7 @@ const runCount = (runs: readonly unknown[]): string => (runs.length === 0 ? "no 
 
 export default collectionKind<Exceptions, BusOverrideDoc>({
   kind: "shuttle-exception",
-  shows: "One date, YYYY-MM-DD, on which shuttles run otherwise than their timetable: none at all, extra runs or other times",
+  shows: "One date, YYYY-MM-DD, on which shuttles run otherwise than their timetable: none at all, extra runs or other times; a whole term's timetable comes from the school's posting, not from here",
   fields: exceptionFields,
   documents: {
     ...OVERRIDES,

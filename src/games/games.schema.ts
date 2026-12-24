@@ -9,7 +9,7 @@ const gameEntryRaw = gameEntry
   .extend({
     id: z.string().regex(REGISTRY_ID_RE).describe("Never changes: home tiles name it"),
     enabled: gameEntry.shape.enabled.describe("false hides the game everywhere, even in an app that carries its own copy"),
-    entryUrl: z.string().refine(isAbsoluteHttpsUrl, "Invalid string: must be an https URL with a host and no userinfo").describe("The game's page"),
+    entryUrl: z.string().refine(isAbsoluteHttpsUrl, "Invalid string: must be an https URL with a host and no userinfo").describe("The game's page, on the address the server's code gives this id; that code is deployed first"),
     minHostProtocol: z.int().positive().describe("The oldest game protocol that can open it; an app below it hides the game"),
   })
   .strict();

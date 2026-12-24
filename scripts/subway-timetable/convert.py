@@ -1407,7 +1407,7 @@ def main(argv=None):
     parser.add_argument("--korail-k1", help="a local copy of KORAIL_K1_URL")
     parser.add_argument("--shinbundang-zip", help="a local copy of SHINBUNDANG_ZIP_URL")
     parser.add_argument("--seoul-rows", help="read each Seoul answer saved in this directory (scripts/subway-timetable/seoul-rows) and save each one fetched")
-    parser.add_argument("--seoul-keep-pulled", action="store_true", help="keep the stop times of the stations a pulled Seoul table lists; call only for the others")
+    parser.add_argument("--seoul-keep-pulled", action="store_true", help="keep the stop times of the stations a pulled Seoul table lists; call only for the others; not for a new timetable or a newly served station, because trains that call only there would be lost")
     args = parser.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()

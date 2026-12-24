@@ -10,7 +10,7 @@ const placeFile = place
       .string()
       .regex(TAXI_POOL_PLACE_ID_RE)
       .refine((id) => id !== TAXI_POOL_APP_PLACE_ID, `must not be "${TAXI_POOL_APP_PLACE_ID}", which the app adds itself`)
-      .describe("Never changes: posts are stored under it"),
+      .describe("Never changes, and is never given to another place later: posts are stored under it"),
     label: z
       .string()
       .refine((label) => label === label.trim(), "must have no leading or trailing whitespace")

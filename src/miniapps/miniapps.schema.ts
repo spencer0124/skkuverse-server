@@ -37,19 +37,21 @@ const withBothLogos = indexEntryRaw.transform((entry, ctx) => {
 const signingKey = z.strictObject({ keyId: z.string().describe("The first 16 hex characters of the public key's SHA-256"), publicKey: z.string().describe("The Ed25519 public key; never the private one") }).refine(isIssuedSigningKey, { path: [], error: SIGNING_KEY_MESSAGE });
 const signingKeys = z.array(signingKey).superRefine((keys, ctx) => {
   for (const { path, message } of toDuplicateKeyIdIssues(keys)) ctx.addIssue({ code: "custom", path, message });
-});
+}).describe("To replace a key, add the new one beside it, switch the mini app's server, then take the old one out");
+
+const shellRaw = miniAppDetail.shape.shell.extend({ bar: miniAppDetail.shape.shell.shape.bar.describe("Where the app puts its buttons over the page: top, bottom or none"), header: miniAppDetail.shape.shell.shape.header.describe("opaque keeps a strip above the page; overlay draws the page under it"), statusBar: miniAppDetail.shape.shell.shape.statusBar.describe("Color of the phone's clock and battery: dark on a light page, light on a dark one"), background: z.string().regex(SHELL_BACKGROUND_RE).describe("The color behind the page while it loads, as #FFFFFF") }).partial().strict();
 
 const detailRaw = miniAppDetail
   .extend({
     version: miniAppDetail.shape.version.describe("The format of this record, 1; not the mini app's own version"),
     id: miniAppDetail.shape.id.describe("The same id as the entry's"),
-    startUrl: z.string().regex(HTTP_URL_RE).refine(isServableStartUrl).describe("The page it opens"),
+    startUrl: z.string().regex(HTTP_URL_RE).refine(isServableStartUrl).describe("The page it opens; an address of ours, <id>.mini.skkuverse.com, has to be in the server's code and deployed first"),
     verified: miniAppDetail.shape.verified.describe("Whether we have checked who runs it"),
     description: miniAppDetail.shape.description.describe("A sentence or two about it"),
-    relatedLinks: z.array(z.strictObject({ label: z.string().optional(), url: z.string().regex(HTTP_URL_RE) })).describe("Its other pages, such as an Instagram account"),
-    noticeBanner: miniAppDetail.shape.noticeBanner.unwrap().strict().optional().describe("A notice over its page when it opens"),
-    shell: miniAppDetail.shape.shell.extend({ background: z.string().regex(SHELL_BACKGROUND_RE) }).partial().strict().optional().describe("How the app frames the page; each has a default"),
-    sender: z.strictObject({ status: z.enum(SENDER_STATUSES), scopes: z.array(z.enum(PUSH_SCOPES)), signingKeys }).optional().describe("Lets the mini app's own server send notifications"),
+    relatedLinks: z.array(z.strictObject({ label: z.string().optional().describe("Its text; the address when left out"), url: z.string().regex(HTTP_URL_RE).describe("The address") })).describe("Its other pages, such as an Instagram account"),
+    noticeBanner: z.strictObject({ title: z.string().describe("Its first line"), subtitle: z.string().describe("The smaller line below") }).optional().describe("A notice over its page when it opens"),
+    shell: shellRaw.optional().describe("How the app frames a third party's page; each has a default. Leave it out for a page we host: that page declares its own"),
+    sender: z.strictObject({ status: z.enum(SENDER_STATUSES).describe("Only active may send; suspended stops its notifications within a minute"), scopes: z.array(z.enum(PUSH_SCOPES)).describe("push.send sends notifications, push.history reads back what it sent"), signingKeys }).optional().describe("Lets the mini app's own server send notifications"),
   })
   .strict();
 
