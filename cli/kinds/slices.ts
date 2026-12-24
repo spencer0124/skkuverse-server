@@ -61,13 +61,12 @@ export function whole(...where: string[]): Slice {
   };
 }
 
-/** Behind the nearest one that stood before it and is still there, else ahead of the nearest one after it, else last. */
-function placeAmong(names: readonly string[], name: string, among: readonly string[]): number {
-  const at = among.indexOf(name);
+function placeAmong(names: readonly string[], name: string, listOrder: readonly string[]): number {
+  const at = listOrder.indexOf(name);
   const isThere = (other: string): boolean => names.includes(other);
-  const previous = among.slice(0, Math.max(at, 0)).reverse().find(isThere);
+  const previous = listOrder.slice(0, Math.max(at, 0)).reverse().find(isThere);
   if (previous !== undefined) return names.indexOf(previous) + 1;
-  const following = among.slice(at + 1).find(isThere);
+  const following = listOrder.slice(at + 1).find(isThere);
   return following === undefined ? names.length : names.indexOf(following);
 }
 
@@ -78,11 +77,11 @@ export function itemsIn(where: Where, { id = "id", isOptional = false } = {}): S
     isList: true,
     idPaths: [[id]],
     list: (data) => itemsOf(data).map((value) => ({ name: String(value[id]), value })),
-    put: (data, { name, value, among = [] }) => {
+    put: (data, { name, value, listOrder = [] }) => {
       const items = itemsOf(data);
       const names = items.map((item) => String(item[id]));
       const others = items.filter((_, i) => names[i] !== name);
-      const at = names.includes(name) ? names.indexOf(name) : placeAmong(names, name, among);
+      const at = names.includes(name) ? names.indexOf(name) : placeAmong(names, name, listOrder);
       const next = value === null ? others : [...others.slice(0, at), value, ...others.slice(at)];
       return setAt(data, where, isOptional && next.length === 0 ? undefined : next);
     },

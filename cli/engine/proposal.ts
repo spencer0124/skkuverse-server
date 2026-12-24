@@ -9,7 +9,7 @@ import { addressOf, type Thing } from "./things";
 
 const CODE_LENGTH = 8;
 
-export interface ProposedThing extends Thing, Pick<LoggedThing, "among" | "unshown"> {
+export interface ProposedThing extends Thing, Pick<LoggedThing, "listOrder" | "hiddenFields"> {
   before: Json | null;
   after: Json | null;
   asFiles?: { before: Json; after: Json };
@@ -19,11 +19,8 @@ export interface Proposal {
   verb: "apply" | "remove" | "undo";
   things: ProposedThing[];
   undoes?: number;
-  /** Named by the command and already as it asks. */
   unchanged?: string[];
-  /** New things whose files still wait to be filled in. */
   unfilled?: Array<{ thing: string; fields: string[] }>;
-  /** Things of the same name that changed after the change to undo, and stay as they are. */
   staying?: Array<{ thing: string; changes: number[] }>;
 }
 
@@ -43,7 +40,6 @@ export function toThingChange({ kind, name, before, after, asFiles }: ProposedTh
   };
 }
 
-/** The things of one dataset or collection together, in the order the kinds have. */
 export function byHome(things: readonly ProposedThing[]): ProposedThing[][] {
   const groups = new Map<string, ProposedThing[]>();
   for (const thing of things) groups.set(homeOf(thing.kind), [...(groups.get(homeOf(thing.kind)) ?? []), thing]);

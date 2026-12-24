@@ -3,11 +3,11 @@ import type { Document } from "mongodb";
 import { z } from "zod";
 import type { CollectionKind, Json } from "../kinds/kind";
 import { coreOf } from "../kinds/slices";
-import type { UnshownFields } from "./changes";
+import type { HiddenFields } from "./changes";
 import type { State } from "./state";
 import type { ProposedThing } from "./proposal";
 
-export type DocumentChange = { sign: "+"; document: Document } | { sign: "~"; stored: Document; document: Document } | { sign: "-"; stored: Document; unshown?: UnshownFields };
+export type DocumentChange = { sign: "+"; document: Document } | { sign: "~"; stored: Document; document: Document } | { sign: "-"; stored: Document; hiddenFields?: HiddenFields };
 
 export const keyOf = ({ documents }: CollectionKind, document: Document): Json[] => documents.key.map((field) => document[field] as Json);
 
@@ -17,8 +17,7 @@ function schemaFields(schema: z.ZodType): string[] {
   return core instanceof z.ZodObject ? Object.keys(core.shape) : [];
 }
 
-/** Which documents a change of one thing adds, replaces and deletes. A field the kind does not know stays in a document that stays. */
-export async function documentChanges(state: State, { kind: anyKind, name, before, after, unshown = [] }: ProposedThing): Promise<DocumentChange[]> {
+export async function documentChanges(state: State, { kind: anyKind, name, before, after, hiddenFields = [] }: ProposedThing): Promise<DocumentChange[]> {
   const kind = anyKind as CollectionKind;
   const { documents } = kind;
   const inText = (document: Document): string => JSON.stringify(keyOf(kind, document));
@@ -28,7 +27,7 @@ export async function documentChanges(state: State, { kind: anyKind, name, befor
   const [old, wanted] = [toDocuments(before), toDocuments(after)];
   const known = new Set(["_id", ...schemaFields(documents.schema), ...[...old.values(), ...wanted.values()].flatMap(Object.keys)]);
   const unknownIn = (document: Document): Document => Object.fromEntries(Object.entries(document).filter(([field]) => !known.has(field)));
-  const broughtBack = new Map(unshown.map(({ key, fields }) => [JSON.stringify(key), fields]));
+  const broughtBack = new Map(hiddenFields.map(({ key, fields }) => [JSON.stringify(key), fields]));
 
   return [
     ...[...wanted].flatMap(([key, document]): DocumentChange[] => {
@@ -41,7 +40,7 @@ export async function documentChanges(state: State, { kind: anyKind, name, befor
       .filter(([key]) => !wanted.has(key))
       .map(([, document]): DocumentChange => {
         const fields = unknownIn(document);
-        return { sign: "-", stored: document, ...(Object.keys(fields).length > 0 && { unshown: { key: keyOf(kind, document), fields } }) };
+        return { sign: "-", stored: document, ...(Object.keys(fields).length > 0 && { hiddenFields: { key: keyOf(kind, document), fields } }) };
       }),
   ];
 }

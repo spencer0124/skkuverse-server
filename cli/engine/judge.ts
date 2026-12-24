@@ -46,7 +46,7 @@ async function deletedFieldWarnings(state: State, thing: ProposedThing): Promise
   if (isDatasetKind(thing.kind)) return [];
   const changes = await documentChanges(state, thing);
   return changes.flatMap((change) =>
-    change.sign === "-" && change.unshown ? [{ path: [], message: `the stored document ${change.unshown.key.join(" ")} also holds ${Object.keys(change.unshown.fields).join(", ")}, which this CLI does not show; it goes too, and undo brings it back` }] : [],
+    change.sign === "-" && change.hiddenFields ? [{ path: [], message: `the stored document ${change.hiddenFields.key.join(" ")} also holds ${Object.keys(change.hiddenFields.fields).join(", ")}, which this CLI does not show; it goes too, and undo brings it back` }] : [],
   );
 }
 
@@ -90,7 +90,6 @@ async function ruleProblems(state: State, proposal: Proposal): Promise<Judged> {
   const judged = proposal.things.map(async (thing): Promise<ThingProblem[]> => {
     const { kind, name, before, after } = thing;
     const change = { name, before, after };
-    /** What undo puts back passed when it was stored, so a repair waits for no other host. */
     const unlessSilent = async (problems: Promise<Problem[] | undefined>): Promise<Problem[]> => {
       try {
         return (await problems) ?? [];
@@ -126,7 +125,6 @@ async function documentProblems(state: State, kind: CollectionKind, { name, befo
   ];
 }
 
-/** Two things of one change that would both be stored as the same document. */
 function sharedDocuments({ session }: State, { things }: Proposal): ThingProblem[] {
   const holders = new Map<string, ProposedThing>();
   return things.flatMap((thing) => {
@@ -184,7 +182,7 @@ function misfitProblems(dataset: DatasetName, things: readonly ProposedThing[], 
 }
 
 export function putAll(data: Json, things: readonly ProposedThing[]): Json {
-  return things.reduce((next, { kind, name, after, among }) => (isDatasetKind(kind) ? kind.slice.put(next, { name, value: after, ...(among && { among }) }) : next), data);
+  return things.reduce((next, { kind, name, after, listOrder }) => (isDatasetKind(kind) ? kind.slice.put(next, { name, value: after, ...(listOrder && { listOrder }) }) : next), data);
 }
 
 const asFiles = (data: Json): Array<{ file: string; data: Json }> => Object.entries((data ?? {}) as JsonObject).map(([file, value]) => ({ file, data: value }));
@@ -235,7 +233,6 @@ export function toThingProblem(thing: Pick<ProposedThing, "kind" | "name" | "aft
   return { thing: addressOf(thing), path: pathText(path), message, ...(isShort && { now }) };
 }
 
-/** The value beside a warning would read as the one that is stored, or as the one to change. */
 export const withoutValue = ({ thing, path, message }: ThingProblem): ThingProblem => ({ thing, path, message });
 
 function onePerPlace(problems: ThingProblem[]): ThingProblem[] {

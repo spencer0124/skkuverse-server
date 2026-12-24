@@ -22,9 +22,9 @@ const listedWithDetail: Slice = {
     const detailById = new Map(details.list(data).map(({ name, value }) => [name, value]));
     return entries.list(data).map(({ name, value }) => ({ name, value: { entry: value, detail: detailById.get(name) ?? null } }));
   },
-  put: (data, { name, value, among }) => {
+  put: (data, { name, value, listOrder }) => {
     const { entry = null, detail = null } = (value ?? {}) as { entry?: Json; detail?: Json };
-    return details.put(entries.put(data, { name, value: entry, ...(among !== undefined && { among }) }), { name, value: detail });
+    return details.put(entries.put(data, { name, value: entry, ...(listOrder !== undefined && { listOrder }) }), { name, value: detail });
   },
   locate: (data, path) => {
     const inEntry = entries.locate(data, path);

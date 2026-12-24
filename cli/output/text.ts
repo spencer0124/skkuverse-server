@@ -48,7 +48,6 @@ function changeLines(change: ThingChange): string[] {
 const problemLines = (problems: ThingProblem[]): string[] =>
   problems.flatMap(({ thing, path, message, now }) => [[thing, path, message].filter(Boolean).join("  "), ...(now === undefined ? [] : [`    now ${json(now)}`])]);
 
-/** Among other changes a long one is cut short, and says so. */
 function loggedLines(entry: LoggedChange, limit = Infinity): string[] {
   const undoes = [entry.undoes === undefined ? "" : `  undoes change ${entry.undoes}`, entry.undoneBy === undefined ? "" : `  undone by change ${entry.undoneBy}`].join("");
   const things = entry.things.flatMap(changeLines);

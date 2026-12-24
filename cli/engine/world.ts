@@ -66,12 +66,10 @@ export function worldOf(state: State, { things }: Pick<Proposal, "things">): Wor
   };
 }
 
-/** What `edit` writes for a stored value. */
 export async function toFile(kind: Kind, name: string, stored: Json | null, world: World): Promise<Json | null> {
   return kind.toFile === undefined ? stored : asJson(await kind.toFile(stored, name, world));
 }
 
-/** Adds the files that stand for the two values, for a kind whose stored value does not say what riders get. */
 export async function withFiles(state: State, thing: ProposedThing): Promise<ProposedThing> {
   const { kind, name, before, after } = thing;
   const comesOrGoes = before === null || after === null;

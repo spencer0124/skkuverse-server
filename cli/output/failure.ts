@@ -18,7 +18,6 @@ const DENIED_ACTION = /not allowed to do action \[(\w+)\] on \[[^\].]+\.([\w.-]+
 
 const isDriverError = ({ name, code }: AnyError): boolean => /^(?:Mongo|BSON)/.test(name ?? "") || (typeof code === "string" && NETWORK_CODES.test(code));
 
-/** The database was asked to store a change and never answered whether it did. */
 export class UnansweredCommit extends Error {
   constructor(override readonly cause: unknown) {
     super("no answer to a commit");

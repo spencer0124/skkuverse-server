@@ -15,7 +15,6 @@ import { inOneTransaction } from "./transaction";
 /** The database takes no document of 16 MiB, and one change is one document of the log. */
 const LARGEST_CHANGE_BYTES = 15 * 1024 * 1024;
 
-/** Stores a change whole or not at all. `propose` runs again inside, on what the transaction reads, and refuses there what no longer holds. */
 export async function store(state: State, proposal: Proposal, { propose, meta }: { propose: (inside: State) => Promise<Proposal>; meta: Meta }): Promise<number> {
   await storeNewParts(state, proposal, meta);
   const last = await lastChangeNumber(state);
@@ -34,14 +33,15 @@ async function write(state: State, proposal: Proposal, meta: Meta): Promise<numb
   return change;
 }
 
-async function toLoggedThing(state: State, { kind, name, before, after }: ProposedThing): Promise<LoggedThing> {
+async function toLoggedThing(state: State, { kind, name, before, after, listOrder }: ProposedThing): Promise<LoggedThing> {
   const logged = { thing: addressOf({ kind, name }), before, after };
   if (isDatasetKind(kind)) {
-    if (after !== null || kind.slice.isList !== true) return logged;
-    return { ...logged, among: kind.slice.list(await state.data(kind.dataset)).map((other) => other.name) };
+    if (kind.slice.isList !== true) return logged;
+    if (after !== null) return before === null && listOrder !== undefined ? { ...logged, listOrder } : logged;
+    return { ...logged, listOrder: kind.slice.list(await state.data(kind.dataset)).map((other) => other.name) };
   }
-  const unshown = (await documentChanges(state, { kind, name, before, after })).flatMap((change) => (change.sign === "-" && change.unshown ? [change.unshown] : []));
-  return unshown.length === 0 ? logged : { ...logged, unshown };
+  const hiddenFields = (await documentChanges(state, { kind, name, before, after })).flatMap((change) => (change.sign === "-" && change.hiddenFields ? [change.hiddenFields] : []));
+  return hiddenFields.length === 0 ? logged : { ...logged, hiddenFields };
 }
 
 async function writeHome(state: State, things: ProposedThing[], meta: Meta): Promise<void> {

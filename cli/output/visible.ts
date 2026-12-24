@@ -6,7 +6,6 @@ const PARTS = /[\p{M}\u1100-\u11ff\ua960-\ua97f\ud7b0-\ud7ff]/gu;
 
 const escaped = (text: string): string => [...Array(text.length).keys()].map((i) => `\\u${text.charCodeAt(i).toString(16).padStart(4, "0")}`).join("");
 
-/** The text with every character nobody could see written as JSON writes one, so it still parses where it was JSON. */
 export function visible(text: string): string {
   const shown = text.replace(UNSEEN, escaped);
   return shown === shown.normalize("NFC") ? shown : shown.replace(PARTS, escaped);

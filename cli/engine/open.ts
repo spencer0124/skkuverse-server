@@ -20,7 +20,6 @@ async function thingsAt(state: State, address: string): Promise<Thing[]> {
   return things.length === 0 ? [thingAt(state.session, address)] : things;
 }
 
-/** Writes the named things, or every thing of a named kind, to the files of a new edit. */
 export async function openThings(state: State, addresses: readonly string[]): Promise<{ edit: string; opened: OpenedThing[] }> {
   const named = (await Promise.all(addresses.map((address) => thingsAt(state, address)))).flat();
   const things = inKindOrder([...new Map(named.map((thing) => [addressOf(thing), thing])).values()]);

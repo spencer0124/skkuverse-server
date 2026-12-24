@@ -13,7 +13,6 @@ import { addressOf, inKindOrder, refuseClosed, type Thing, thingAt } from "./thi
 import { toFile, worldOf } from "./world";
 
 interface EditedThing extends Thing {
-  /** The file as it is now, as `edit` wrote it, and the value `edit` read. */
   file: Json;
   opened: Json | null;
   storedThen: Json | null;
@@ -34,15 +33,13 @@ async function whoChanged(state: State, things: readonly Thing[], after: number)
   };
 }
 
-/** `edit` wrote a proposal, not a reading, for a thing that is not stored: nothing it could conflict with. */
 const isOwnStart = ({ kind }: Thing): boolean => kind.toFile === undefined || kind.starter !== undefined;
 
 const shapeOf = ({ kind, name, file }: EditedThing): ThingProblem[] => shapeProblems({ kind, name, before: null, after: file });
 
-/** The fields a starting file leaves open: those its shape refuses, and the texts it leaves empty. */
 function openFields(thing: EditedThing): string[] {
   const empty = textsIn(thing.file).filter(({ text }) => text === "").map(({ path }) => pathText(path));
-  return [...new Set([...empty, ...shapeOf(thing).map(({ path }) => path)])];
+  return [...new Set([...empty, ...shapeOf(thing).map(({ path }) => path)])].filter((path) => path !== "");
 }
 
 export async function proposeEdit(state: State, edit: Edit): Promise<Proposal> {
@@ -50,7 +47,7 @@ export async function proposeEdit(state: State, edit: Edit): Promise<Proposal> {
   const all = Object.entries(edit.base.things).map(([address, { file: opened, stored }]): EditedThing => ({ ...thingAt(session, address), file: edit.files.get(address) as Json, opened, storedThen: stored }));
   const edited = all.filter(({ file, opened }) => !isSame(file, opened));
   const started = all.filter((thing) => !edited.includes(thing) && thing.storedThen === null && isOwnStart(thing));
-  const ready = started.filter((thing) => thing.kind.starter !== undefined && openFields(thing).length === 0);
+  const ready = started.filter((thing) => thing.kind.starter !== undefined && openFields(thing).length + shapeOf(thing).length === 0);
   const unfilled = started.filter((thing) => !ready.includes(thing));
   const wanted = [...edited, ...ready];
 
@@ -83,7 +80,6 @@ export async function proposeEdit(state: State, edit: Edit): Promise<Proposal> {
   };
 }
 
-/** `toStored` may trust the shape of a file, so what a shape refuses is said before it is asked. */
 function refuseShapes(things: readonly EditedThing[], again: string): void {
   const found = things.map((thing) => ({ thing, problems: shapeOf(thing) }));
   if (!found.some(({ thing, problems }) => thing.kind.toStored !== undefined && problems.length > 0)) return;
@@ -123,9 +119,9 @@ export async function proposeUndo(state: State, number: number): Promise<Proposa
   const change = await readChange(state, number);
   if (change === null) throw refuse({ why: `there is no change ${number} in ${session.target}`, next: [commandLine(session, "history")] });
   const things = await Promise.all(
-    change.things.map(async ({ thing, before, after, among, unshown }) => {
+    change.things.map(async ({ thing, before, after, listOrder, hiddenFields }) => {
       const { kind, name } = thingAt(session, thing);
-      return { undone: { kind, name, before: await state.read(kind, name), after: before, ...(among && { among }), ...(unshown && { unshown }) }, stored: after };
+      return { undone: { kind, name, before: await state.read(kind, name), after: before, ...(listOrder && { listOrder }), ...(hiddenFields && { hiddenFields }) }, stored: after };
     }),
   );
   const isBack = ({ undone }: (typeof things)[number]): boolean => isSame(undone.before, undone.after);

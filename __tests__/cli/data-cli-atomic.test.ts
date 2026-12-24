@@ -105,6 +105,23 @@ describe("a change over several documents and databases", () => {
   });
 });
 
+describe("the preview of places", () => {
+  it("refuses a place whose document another festival holds, stored before or by the same change", async () => {
+    const [short, long] = ["spring", "spring-2099-x"];
+    await content()
+      .collection("datasets")
+      .updateOne({ _id: "map-layer-sets" as never }, { $push: { "data.layerSets": { $each: [movedTo(DAYS, festivalNamed(short, "s_")), movedTo(DAYS, festivalNamed(long, "x_"))] } } as never });
+    const sheet = (id: string) => () => ({ campus: "nsc", places: [bar(id, 1)] });
+
+    const refusal = (changes: Parameters<typeof ready>[0]) => ready(changes).catch((error: { details: unknown }) => error.details);
+    const before = await refusal({ "festival-places/spring": sheet("2099-c") });
+    const together = await refusal({ "festival-places/spring": sheet("2099-x-y"), [`festival-places/${long}`]: sheet("y") });
+
+    expect(before).toMatchObject({ problems: [{ message: `would be stored as spring-2099-c, which festival-places/${SPRING} holds: give it another id` }] });
+    expect(together).toMatchObject({ problems: [{ message: "would be stored as spring-2099-x-y, as festival-places/spring would: give one of them another id" }] });
+  });
+});
+
 describe("two agents that confirm at the same moment, each after a preview that was right", () => {
   const LINK = { kind: "miniapp", id: "quiz" };
   const QUIZ = { entry: { id: "quiz", name: "퀴즈", order: 99, homeLogo: { kind: "emoji", emoji: "❓" } }, detail: { version: 1, id: "quiz", startUrl: "https://quiz.example.org/", verified: true, relatedLinks: [] } };

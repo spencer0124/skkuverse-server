@@ -6,7 +6,6 @@ import { printAnswer } from "./output/print";
 import type { Session } from "./session";
 
 const SERVER_SELECTION_TIMEOUT_MS = 10_000;
-/** Longer than any read here takes; without it, a connection that died without a word would never end the command. */
 const SOCKET_TIMEOUT_MS = 40_000;
 
 /** oclif builds a new Config for each command from the options of the first, so the session travels in them. */

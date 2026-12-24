@@ -76,7 +76,6 @@ async function toStored(file: Exceptions, date: string, world: World): Promise<E
 const inService = (serviceId: string, issues: readonly OverrideIssue[]): Problem[] =>
   issues.map(({ path: [field, ...rest], message }) => ({ path: [serviceId, ...(field === undefined || field === "date" ? [] : [field === "entries" ? "runs" : field]), ...rest], message }));
 
-/** Judged as on the day itself: `closed` says that a day is over, to an edit alone. */
 async function suspensionOf(serviceId: string, date: string, world: World): Promise<Problem[]> {
   const { suspend } = await contentOf(serviceId, world);
   return inService(serviceId, toOverrideDateIssues(date, { now: new Date(`${date}T00:00:00+09:00`), suspend }));

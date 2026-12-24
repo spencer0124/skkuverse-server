@@ -69,7 +69,6 @@ function unpack(checkout: string, { tag, commit, dir }: Unpacked): void {
 
 const blobHash = (content: Buffer): string => createHash("sha1").update(`blob ${content.length}\0`).update(content).digest("hex");
 
-/** The hash git has for each file of the release, by its path. The commit is fetched when this checkout does not have it. */
 function committedFiles(checkout: string, { tag, commit }: Release): Map<string, string> {
   const listed = (): string => git(checkout, ["ls-tree", "-r", "-z", commit, "--", ...CODE]);
   const entries = ((): string => {
@@ -84,7 +83,6 @@ function committedFiles(checkout: string, { tag, commit }: Release): Map<string,
   return new Map(files.filter(([, file]) => !file.endsWith(SPEC)).map(([hash, file]) => [file, hash]));
 }
 
-/** Whether the copy holds every file as committed and no other: by an edited one, production would be judged by rules nobody released. */
 function isCopyOf(committed: ReadonlyMap<string, string>, dir: string): boolean {
   const parts = fs.readdirSync(dir, { withFileTypes: true }).filter(({ name }) => name !== PACKAGES);
   const entries = parts.flatMap((part) => (part.isDirectory() ? fs.readdirSync(path.join(dir, part.name), { recursive: true, withFileTypes: true }) : [part]));
@@ -92,7 +90,6 @@ function isCopyOf(committed: ReadonlyMap<string, string>, dir: string): boolean 
   return files.length === committed.size && files.every((file) => committed.get(path.relative(dir, file).split(path.sep).join("/")) === blobHash(fs.readFileSync(file)));
 }
 
-/** An altered copy is left where it is, since another command may be running from it, and the next name is taken. */
 export function releasedCode(checkout: string): Unpacked {
   const release = latestRelease(checkout);
   const committed = committedFiles(checkout, release);

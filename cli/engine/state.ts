@@ -22,7 +22,6 @@ export const DATASETS_AT: Place = { database: "MONGO_CONTENT_DB_NAME", collectio
 
 const PARTS_AT: Place = { database: "MONGO_CONTENT_DB_NAME", collection: "dataset_parts" };
 
-/** What is stored, each document read once: by itself, or as one transaction sees it. */
 export class State {
   #datasets?: Promise<Map<string, DatasetDocument>>;
   readonly #documents = new Map<string, Promise<Document[]>>();
@@ -121,7 +120,6 @@ export class State {
   }
 }
 
-/** As a file or the log gives it back: without the fields a kind left undefined. */
 export const asJson = (value: Json): Json => JSON.parse(JSON.stringify(value)) as Json;
 
 function remembered<T>(cache: Map<string, Promise<T>>, key: string, read: () => Promise<T>): Promise<T> {

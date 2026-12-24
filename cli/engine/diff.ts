@@ -13,7 +13,6 @@ export function pathText(path: IssuePath): string {
 
 const inside = (path: string, key: string): string => (path === "" ? key : `${path}.${key}`);
 
-/** The fields that name an item of a list, whichever the item has; a list of ids names its items itself. */
 const NAMING_FIELDS = ["id", "trainNo", "topisId", "groupId", "stationId", "station", "stopId"] as const;
 
 const ID = /^[\w.:/-]{1,60}$/;

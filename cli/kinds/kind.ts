@@ -49,7 +49,7 @@ export interface NamedValue<V> {
 /** A thing to put into a dataset; null takes it out. */
 export interface PutThing extends NamedValue<Json | null> {
   /** The names of the list the thing once left, in their order: it comes back to its place among those still there. */
-  among?: readonly string[];
+  listOrder?: readonly string[];
 }
 
 export interface Slice {

@@ -19,7 +19,6 @@ const position = z.tuple([longitude, latitude]);
 /** Nearer than this, about a tenth of a millimetre, the index may take two lines for one that touches the other. */
 const TOUCH_DEGREES = 1e-9;
 
-/** 1 or -1 for the side of the line from a to b that c lies on, 0 on the line. */
 function sideOf([ax, ay]: Position, [bx, by]: Position, [cx, cy]: Position): number {
   const length = Math.hypot(bx - ax, by - ay);
   const distance = length === 0 ? 0 : ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / length;
@@ -54,7 +53,6 @@ const hasLength = ([first, ...rest]: readonly Position[]): boolean => rest.some(
 
 const isClosed = (ring: readonly Position[]): boolean => ring[0]?.[0] === ring.at(-1)?.[0] && ring[0]?.[1] === ring.at(-1)?.[1];
 
-/** Twice the area in degrees; next to nothing for a ring that runs along one line and back. */
 const doubledArea = (ring: readonly Position[]): number => Math.abs(edgesOf(ring).reduce((sum, [[ax, ay], [bx, by]]) => sum + (ax - (ring[0]?.[0] ?? 0)) * (by - ay) - (ay - (ring[0]?.[1] ?? 0)) * (bx - ax), 0));
 
 const FLAT = 1e-13;

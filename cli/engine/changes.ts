@@ -13,13 +13,11 @@ export interface LoggedThing {
   thing: string;
   before: Json | null;
   after: Json | null;
-  /** The names of the list the thing left, in their order, so that an undo finds its place again. */
-  among?: string[];
-  /** Fields of its deleted documents that the thing's value does not hold, so that an undo brings them back too. */
-  unshown?: UnshownFields[];
+  listOrder?: string[];
+  hiddenFields?: HiddenFields[];
 }
 
-export interface UnshownFields {
+export interface HiddenFields {
   key: Json[];
   fields: Document;
 }
@@ -65,7 +63,6 @@ export async function readChange(state: State, change: number): Promise<ChangeDo
 export const listChanges = (state: State, { thing, limit }: { thing?: Thing; limit: number }): Promise<ChangeDocument[]> =>
   state.find<ChangeDocument>(LOG, thing === undefined ? {} : touching(thing), { sort: { _id: -1 }, limit });
 
-/** Who changed a thing after a change, newest first, and whether something else did after the newest of them. */
 export async function changedSince(state: State, thing: Thing, after: number): Promise<{ changes: ChangeDocument[]; isByOthersToo: boolean }> {
   const changes = await state.find<ChangeDocument>(LOG, { $and: [{ _id: { $gt: after } }, touching(thing)] }, { sort: { _id: -1 } });
   const [newest] = changes;
@@ -73,11 +70,9 @@ export async function changedSince(state: State, thing: Thing, after: number): P
   return { changes, isByOthersToo: newest === undefined || (left !== undefined && !isSame(left.after, await state.read(thing.kind, thing.name))) };
 }
 
-/** Newest first. */
 export const laterChangesNaming = (state: State, addresses: readonly string[], after: number): Promise<ChangeDocument[]> =>
   state.find<ChangeDocument>(LOG, { _id: { $gt: after }, "things.thing": { $in: [...addresses] } }, { sort: { _id: -1 } });
 
-/** The changes that touched a thing: those that name it and, for the order of a list, those that added to the list or took from it. */
 function touching({ kind, name }: Thing): Filter<ChangeDocument> {
   const named = { "things.thing": addressOf({ kind, name }) };
   if (!isDatasetKind(kind) || kind.slice.isOrder !== true) return named;

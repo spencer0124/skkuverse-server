@@ -41,7 +41,6 @@ export function databaseName({ env, target }: Pick<Session, "env" | "target">, s
   return target === "development" ? `${base}_dev` : base;
 }
 
-/** A line that runs as it is printed, from any folder. */
 export function commandLine({ checkout, target }: Pick<Session, "checkout" | "target">, ...words: string[]): string {
   return [path.join(checkout, "bin", "skkuverse-server"), ...words, ...(target === "development" ? [DEVELOPMENT_FLAG] : [])].map(quoted).join(" ");
 }

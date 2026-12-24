@@ -55,7 +55,6 @@ async function warningsOf(state: State, proposal: Proposal, again: string): Prom
   });
 }
 
-/** Where in its list a thing that is not stored yet would stand. */
 async function placeOf(state: State, { things }: Proposal, { kind, name, before, after }: ProposedThing): Promise<string | null> {
   if (before !== null || after === null || !isDatasetKind(kind) || kind.slice.isList !== true) return null;
   const mine = things.filter((thing) => isDatasetKind(thing.kind) && thing.kind.dataset === kind.dataset);
