@@ -87,6 +87,8 @@ function descriptionOf(schema: z.ZodType): string {
   return inner === undefined ? "" : descriptionOf(inner);
 }
 
+const isNullable = (schema: z.ZodType): boolean => schema instanceof z.ZodNullable || (schema instanceof z.ZodOptional && isNullable(schema.unwrap() as z.ZodType));
+
 const isLeaf = (core: z.ZodType): boolean => childrenOf(core).length === 0;
 
 function childrenOf(core: z.ZodType): Array<[string, z.ZodType]> {
@@ -104,7 +106,7 @@ export function listFields(schema: z.ZodType, at = "", seen = new Set<string>())
   const description = descriptionOf(schema);
   const isNew = !seen.has(path);
   seen.add(path);
-  const own = isNew && (isLeaf(core) || description !== "") ? [{ path, type: typeOf(core), isOptional: schema.safeParse(undefined).success, description }] : [];
+  const own = isNew && (isLeaf(core) || description !== "") ? [{ path, type: `${typeOf(core)}${isNullable(schema) ? " or null" : ""}`, isOptional: schema.safeParse(undefined).success, description }] : [];
   return [...own, ...childrenOf(core).flatMap(([step, child]) => listFields(child, `${at}${step}`, seen))];
 }
 
@@ -113,4 +115,32 @@ export function opaqueFields(schema: z.ZodType, at = ""): string[] {
   const core = coreOf(schema);
   const isOpaque = core instanceof z.ZodAny || core instanceof z.ZodCustom || (core instanceof z.ZodObject && core.def.catchall !== undefined && !(core.def.catchall instanceof z.ZodNever));
   return [...(isOpaque ? [at.replace(/^\./, "")] : []), ...childrenOf(core).flatMap(([step, child]) => opaqueFields(child, `${at}${step}`))];
+}
+
+/** The least a new thing's file can hold: every required field, empty, with its own name filled in. */
+export function startOf(kind: Kind, name: string): Json {
+  const start = exampleOf(fieldsOf(kind, name));
+  const idPaths = ("slice" in kind ? kind.slice.idPaths : undefined) ?? [];
+  return idPaths.reduce((value, path) => withText(value, path, name), start);
+}
+
+function exampleOf(schema: z.ZodType): Json {
+  if (schema instanceof z.ZodNullable) return null;
+  const core = coreOf(schema);
+  if (core instanceof z.ZodLiteral) return [...core.values][0] as Json;
+  if (core instanceof z.ZodEnum) return core.options[0] as Json;
+  if (core instanceof z.ZodNumber) return 0;
+  if (core instanceof z.ZodBoolean) return false;
+  if (core instanceof z.ZodArray || core instanceof z.ZodTuple) return [];
+  if (core instanceof z.ZodUnion) return exampleOf(optionsOf(core)[0] as z.ZodType);
+  if (core instanceof z.ZodRecord) return {};
+  if (!(core instanceof z.ZodObject)) return "";
+  const required = Object.entries(core.shape as Record<string, z.ZodType>).filter(([, field]) => !field.safeParse(undefined).success);
+  return Object.fromEntries(required.map(([key, field]) => [key, exampleOf(field)]));
+}
+
+function withText(value: Json, [key, ...rest]: readonly string[], text: string): Json {
+  if (key === undefined) return text;
+  const holder = isObject(value) ? value : {};
+  return { ...holder, [key]: withText(holder[key] ?? {}, rest, text) };
 }

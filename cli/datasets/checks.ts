@@ -186,15 +186,20 @@ async function withPartData(db: Db, manifest: Manifest): Promise<FilledManifest>
   return { ...manifest, parts: manifest.parts.map((entry) => (dataById.has(entry.partId) ? { ...entry, data: dataById.get(entry.partId) } : entry)) };
 }
 
+/** The parted datasets whose tables the checks of these datasets read, beside the ones checked themselves. */
+export function withPartReads(catalog: Catalog, names: readonly string[]): Set<string> {
+  const recheckers = withRecheckers(catalog, names).filter((name) => !names.includes(name));
+  const read = [...recheckers, ...[...names, ...recheckers].flatMap((name) => entryOf(catalog, name).reads ?? [])];
+  return new Set(read.filter((name) => entryOf(catalog, name).parts !== undefined));
+}
+
 export async function readStored(db: Db, catalog: Catalog, names: readonly string[] = []): Promise<{ stored: StoredData; revisions: Record<string, number> }> {
   const docs = await db
     .collection<{ _id: string; revision: number; data: unknown }>(DATASETS)
     .find({ _id: { $in: Object.keys(catalog.datasets) } }, { projection: { revision: 1, data: 1 } })
     .toArray();
   const stored: StoredData = Object.fromEntries(docs.map((doc) => [doc._id, doc.data]));
-  const recheckers = withRecheckers(catalog, names).filter((name) => !names.includes(name));
-  const read = new Set([...recheckers, ...[...names, ...recheckers].flatMap((name) => entryOf(catalog, name).reads ?? [])]);
-  for (const name of read) if (stored[name] !== undefined && entryOf(catalog, name).parts) stored[name] = await withPartData(db, stored[name] as Manifest);
+  for (const name of withPartReads(catalog, names)) if (stored[name] !== undefined) stored[name] = await withPartData(db, stored[name] as Manifest);
   return { stored, revisions: Object.fromEntries(docs.map((doc) => [doc._id, doc.revision])) };
 }
 

@@ -68,6 +68,7 @@ export function itemsIn(where: Where, { id = "id", isOptional = false } = {}): S
   const itemsOf = (data: Json): JsonObject[] => (getAt(data, where) ?? []) as JsonObject[];
   return {
     isWhole: false,
+    idPaths: [[id]],
     list: (data) => itemsOf(data).map((value) => ({ name: String(value[id]), value })),
     put: (data, { name, value }) => {
       const items = itemsOf(data);
@@ -85,10 +86,11 @@ export function itemsIn(where: Where, { id = "id", isOptional = false } = {}): S
 }
 
 /** Each key of the object at `where` is a thing's name. `isOptional` drops the object with its last key. */
-export function keysOf(where: Where, { isOptional = false } = {}): Slice {
+export function keysOf(where: Where, { isOptional = false, names }: { isOptional?: boolean; names?: readonly string[] } = {}): Slice {
   const entriesOf = (data: Json): JsonObject => (getAt(data, where) ?? {}) as JsonObject;
   return {
     isWhole: false,
+    ...(names !== undefined && { names }),
     list: (data) => Object.entries(entriesOf(data)).map(([name, value]) => ({ name, value })),
     put: (data, { name, value }) => {
       const next = setAt(entriesOf(data), [name], value ?? undefined);
@@ -107,6 +109,7 @@ export function orderOf(where: Where, id = "id"): Slice {
   const itemsOf = (data: Json): JsonObject[] => (getAt(data, where) ?? []) as JsonObject[];
   return {
     isWhole: true,
+    isOrder: true,
     list: (data) => (itemsOf(data).length === 0 ? [] : [{ name: "", value: itemsOf(data).map((item) => item[id] ?? null) }]),
     put: (data, { value }) => {
       const ids = (value ?? []) as Json[];
