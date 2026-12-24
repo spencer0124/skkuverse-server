@@ -48,17 +48,17 @@ export interface Checkout {
 /** What other hosts answer, by URL; a silent one never does. */
 export type Outside = Record<string, { status?: number; type?: string; body?: unknown; isSilent?: true }>;
 
-function fetchStub(outside: Outside): string {
-  const source = `
-    const outside = ${JSON.stringify(outside)};
-    globalThis.fetch = async (input) => {
-      const url = String(input);
-      const known = outside[url] ?? (url.startsWith("https://media.skkuverse.com/") ? { type: "image/jpeg" } : undefined);
-      if (known === undefined || known.isSilent) throw new TypeError("no answer from " + url);
-      return new Response(known.body === undefined ? null : JSON.stringify(known.body), { status: known.status ?? 200, headers: { "content-type": known.type ?? "application/json" } });
-    };`;
-  return `data:text/javascript,${encodeURIComponent(source)}`;
+/** Its source is also what the program runs, so it uses nothing from around it. */
+export function answering(outside: Outside): typeof fetch {
+  return async (input) => {
+    const url = String(input);
+    const known = outside[url] ?? (url.startsWith("https://media.skkuverse.com/") ? { type: "image/jpeg" } : undefined);
+    if (known === undefined || known.isSilent) throw new TypeError(`no answer from ${url}`);
+    return new Response(known.body === undefined ? null : JSON.stringify(known.body), { status: known.status ?? 200, headers: { "content-type": known.type ?? "application/json" } });
+  };
 }
+
+const fetchStub = (outside: Outside): string => `data:text/javascript,${encodeURIComponent(`globalThis.fetch = (${answering.toString()})(${JSON.stringify(outside)});`)}`;
 
 export function makeCheckout(outside: Outside = {}): Checkout {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "data-cli-"));

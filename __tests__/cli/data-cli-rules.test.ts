@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import { DATABASES, makeCheckout, type Ran, RELEASE_TAG } from "../helpers/cli/checkout";
-import { DataCli, LOGIN, next, type Doc } from "../helpers/cli/data-cli";
+import { confirming, DataCli, LOGIN, next, type Doc } from "../helpers/cli/data-cli";
 import { freeLoopbackPort } from "../helpers/mongod";
 
 const cli = DataCli.forThisFile();
-const { run, content, datasetOf, logged, edit, rename, store } = cli;
+const { run, content, datasetOf, logged, edit, rename } = cli;
 
 describe("bin/skkuverse-server: whose rules judge", () => {
   it("refuses a field only the branch knows in production, and takes it with --dev", async () => {
@@ -16,7 +16,7 @@ describe("bin/skkuverse-server: whose rules judge", () => {
       const [production, development] = [await edit("game/apple-game", addBadge), await edit("game/apple-game", addBadge, "--dev")];
 
       const [refused, mixedUp, noted] = await Promise.all([run("apply", production), run("apply", development), run("apply", production, "--note", "-h")]);
-      const stored = await store(development, undefined, "--dev");
+      const stored = await run(...confirming(await run("apply", development, "--dev")));
 
       expect(refused).toMatchObject({ code: 1, err: expect.stringContaining('"badge" is not a field here') });
       expect(refused.err).toContain(RELEASE_TAG);

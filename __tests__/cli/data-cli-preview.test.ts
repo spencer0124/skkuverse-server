@@ -46,7 +46,7 @@ describe("a preview", () => {
     const [first, last, swapped] = await Promise.all([
       applied("campus-banners", ({ items }) => items.unshift(banner)),
       applied("campus-banners", ({ items }) => items.push(banner)),
-      applied("transit-tab", ({ sections }) => sections[1].items.reverse()),
+      applied("transit-tab", ({ sections }) => void sections[1].items.reverse()),
     ]);
 
     expect(first.out).toMatch(/^ +\+ items\[sale\] {2}\(first\) {2}\{/m);
