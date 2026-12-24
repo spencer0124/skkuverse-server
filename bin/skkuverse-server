@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+const path = require("node:path");
+
+const checkout = path.join(__dirname, "..");
+process.env.TSX_TSCONFIG_PATH = path.join(checkout, "tsconfig.json");
+require("tsx/cjs");
+require("../cli/launch.ts").launch(checkout);

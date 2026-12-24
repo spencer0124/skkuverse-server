@@ -45,6 +45,7 @@ const { MongoClient } = require("mongodb");
 const { checkContent, checkParts, checkStored, readCollections, readStored } = require("../cli/datasets/checks");
 const parts = require("../cli/datasets/parts");
 const store = require("../cli/datasets/store");
+const { redactorFor } = require("../cli/output/redact");
 const { loadDataCatalog } = require("./lib/data-catalog");
 const { readPartFiles, readWorkingDir, workingDirPath, writeWorking, writeWorkingDir } = require("./lib/datasets/working-dir");
 const { readWorkingFile, workingFilePath, writeWorkingFile } = require("./lib/datasets/working-file");
@@ -103,45 +104,6 @@ function parseArgs(argv) {
   }
   if (args.limit !== undefined && !/^[1-9]\d*$/.test(args.limit)) throw new UsageError("--limit needs a positive number");
   return { ...args, command, dataset, revision: revision && Number(revision), limit: args.limit && Number(args.limit) };
-}
-
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g;
-
-// With mongodb+srv the driver's errors name the replica hosts the SRV record resolved to, so every host under the
-// SRV host's parent domain is redacted too.
-function redactorFor(url) {
-  const secrets = new Set();
-  const patterns = [];
-  const match = /^mongodb(\+srv)?:\/\/(?:([^@/]*)@)?([^/?#]*)/.exec(url ?? "");
-  if (url) secrets.add(url);
-  if (match) {
-    const decoded = (part) => {
-      try {
-        return decodeURIComponent(part);
-      } catch {
-        return part;
-      }
-    };
-    const [user = "", ...passwordParts] = (match[2] ?? "").split(":");
-    for (const name of new Set([user, decoded(user)].filter(Boolean))) {
-      patterns.push(new RegExp(`${escapeRegExp(name)}(?=[:@])`, "g"));
-    }
-    for (const part of [passwordParts.join(":"), ...passwordParts]) [part, decoded(part)].forEach((each) => secrets.add(each));
-    for (const host of match[3].split(",")) {
-      secrets.add(host);
-      secrets.add(host.replace(/:[^:]*$/, ""));
-    }
-    const parent = match[1] ? match[3].replace(/:[^:]*$/, "").split(".").slice(1).join(".") : "";
-    if (parent.includes(".")) patterns.push(new RegExp(`(?:[A-Za-z0-9-]+\\.)*${escapeRegExp(parent)}(?::\\d+)?`, "gi"));
-  }
-  const ordered = [...secrets].filter((s) => s.length > 0).sort((a, b) => b.length - a.length);
-  return (text) => {
-    let out = String(text);
-    for (const secret of ordered) out = out.split(secret).join("<redacted>");
-    for (const pattern of patterns) out = out.replace(pattern, "<redacted>");
-    return out.replace(IPV4, "<redacted>").replace(/mongodb(?:\+srv)?:\/\/\S*/g, "mongodb://<redacted>");
-  };
 }
 
 function databaseNames(env) {
@@ -715,7 +677,8 @@ async function connectAndRun(ctx, url, serverSelectionTimeoutMS) {
 
 async function run(argv, deps = {}) {
   const env = deps.env ?? process.env;
-  const redact = redactorFor(env.MONGO_URL);
+  const redactText = redactorFor(env.MONGO_URL);
+  const redact = (line) => redactText(String(line));
   const stdout = deps.stdout ?? process.stdout;
   const stderr = deps.stderr ?? process.stderr;
   const out = (line = "") => stdout.write(`${redact(line)}\n`);
