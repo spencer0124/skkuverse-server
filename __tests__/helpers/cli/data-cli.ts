@@ -60,14 +60,19 @@ export class DataCli {
       value.name.en = en;
     });
 
-  store = async (edited: string, note?: string, ...flags: string[]): Promise<Ran> => this.run(...(await this.shortcut.previewed(edited, note, flags)), ...flags);
+  words = (edited: string, note?: string, ...flags: string[]): Promise<string[]> => this.shortcut.previewed("apply", edited, { note, flags });
+
+  store = async (edited: string, note?: string, ...flags: string[]): Promise<Ran> => this.run(...(await this.words(edited, note, ...flags)), ...flags);
 
   /** The words that store what the files of a new edit then say, for the program to run. */
-  ready = async (changes: Record<string, Fill>, note?: string): Promise<string[]> => this.shortcut.previewed(await this.shortcut.open(changes), note);
+  ready = async (changes: Record<string, Fill>, note?: string): Promise<string[]> => this.words(await this.shortcut.open(changes), note);
 
-  readyToRemove = (address: string, note?: string): Promise<string[]> => this.shortcut.previewedRemoval(address, note);
+  readyToRemove = (address: string, note?: string): Promise<string[]> => this.shortcut.previewed("remove", address, { note });
 
-  readyToUndo = (change: number, note?: string): Promise<string[]> => this.shortcut.previewedUndo(change, note);
+  readyToUndo = (change: number, note?: string): Promise<string[]> => this.shortcut.previewed("undo", String(change), { note });
+
+  /** Stores a change that a test only builds on. */
+  storeBefore = async (words: Promise<string[]>): Promise<number> => this.shortcut.store(await words);
 
   private get shortcut(): Shortcut {
     return new Shortcut({ checkout: this.checkout, client: this.client, env: this.env });

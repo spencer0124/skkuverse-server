@@ -4,7 +4,9 @@ import { DataCli, LOGIN, confirming, next, type Doc } from "../helpers/cli/data-
 const PARALLEL_RUNS = 20;
 
 const cli = DataCli.forThisFile();
-const { run, content, datasetOf, stopOf, logged, edit, rename, store } = cli;
+const { run, content, datasetOf, stopOf, logged, rename, store } = cli;
+
+const storedName = (id: string, en: string, note?: string): Promise<number> => cli.storeBefore(cli.ready({ [`stop/${id}`]: (stop) => void (stop.name.en = en) }, note));
 
 describe("bin/skkuverse-server: several agents at once", () => {
   it("stores two edits of different stops, though both were opened on the same revision", async () => {
@@ -18,7 +20,7 @@ describe("bin/skkuverse-server: several agents at once", () => {
 
   it("refuses the second edit of the same stop, naming the first one's change and showing both", async () => {
     const [first, second] = [await rename("jeongja-exit3", "One"), await rename("jeongja-exit3", "Two")];
-    await store(first, "the first agent's reason");
+    await cli.storeBefore(cli.words(first, "the first agent's reason"));
 
     const refused = await run("apply", second);
 
@@ -60,7 +62,7 @@ describe("bin/skkuverse-server: several agents at once", () => {
 describe("bin/skkuverse-server: history and undo", () => {
   it("puts back what a change replaced, as a new change, and shows both", async () => {
     const before = await stopOf("jeongja-exit3");
-    await store(await rename("jeongja-exit3", "One"), "a typo");
+    await storedName("jeongja-exit3", "One", "a typo");
 
     const preview = await run("undo", "1");
     const undone = await run(...confirming(preview, "it was right"));
@@ -78,9 +80,9 @@ describe("bin/skkuverse-server: history and undo", () => {
   });
 
   it("refuses to undo a change a later one built on, and names that one", async () => {
-    await store(await rename("jeongja-exit3", "One"));
-    await store(await rename("jeongja-exit2", "Elsewhere"));
-    await store(await rename("jeongja-exit3", "Two"), "the later change");
+    await storedName("jeongja-exit3", "One");
+    await storedName("jeongja-exit2", "Elsewhere");
+    await storedName("jeongja-exit3", "Two", "the later change");
 
     const [refused, other] = [await run("undo", "1"), await run("undo", "2")];
 
@@ -91,13 +93,9 @@ describe("bin/skkuverse-server: history and undo", () => {
   });
 
   it("undoes the adding and the removing of a thing", async () => {
-    await store(
-      await edit("taxi-place/library", (place) => {
-        place.label = "도서관";
-      }),
-    );
-    const removal = await run(...confirming(await run("undo", "1")));
-    const [, second] = [await run(...confirming(await run("remove", "taxi-place/hssc"))), await run("undo", "3")];
+    await cli.storeBefore(cli.ready({ "taxi-place/library": (place) => void (place.label = "도서관") }));
+    const removal = await run(...(await cli.readyToUndo(1)));
+    const [, second] = [await cli.storeBefore(cli.readyToRemove("taxi-place/hssc")), await run("undo", "3")];
 
     expect(removal.code).toBe(0);
     expect(second.out).toContain("taxi-place/hssc  (new)");

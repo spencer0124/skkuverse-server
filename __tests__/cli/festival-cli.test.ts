@@ -61,9 +61,9 @@ async function openSpring(...flags: string[]): Promise<{ opened: Ran; edited: st
   return { opened, edited: next(opened)[1] as string };
 }
 
-const storeSpring = async (): Promise<Ran> => {
+const storeSpring = (): Promise<number> => {
   const [layers, places, window] = ALL_THREE as [string, string, string];
-  return run(...(await cli.ready({ [layers]: filledFestival, [places]: () => PLACES, [window]: openWindow }, "the spring festival")));
+  return cli.storeBefore(cli.ready({ [layers]: filledFestival, [places]: () => PLACES, [window]: openWindow }, "the spring festival"));
 };
 
 beforeEach(async () => {
@@ -112,7 +112,7 @@ describe("bin/skkuverse-server: a festival", () => {
     const preview = await run("apply", edited);
     await run(...confirming(preview));
     const after = await placesOf(SPRING);
-    await run(...confirming(await run("undo", "2")));
+    await run(...(await cli.readyToUndo(2)));
 
     expect(preview.out).toContain('~ places[bar-harbor].title.ko  "항구 주점" -> "새 항구 주점"');
     expect(after[0]).toEqual({ ...before[0], title: { ko: "새 항구 주점" }, updatedAt: expect.any(Date) });
@@ -128,7 +128,7 @@ describe("bin/skkuverse-server: a festival", () => {
     const preview = await run("apply", edited);
     await run(...confirming(preview, "two bars cancelled"));
     const after = await placesOf(SPRING);
-    await run(...confirming(await run("undo", "2")));
+    await run(...(await cli.readyToUndo(2)));
 
     expect(preview.out).toMatch(/^ *- places\[bar-harbor\]/m);
     expect(preview.out).toMatch(/^ *- places\[bar-lighthouse\]/m);
@@ -142,7 +142,7 @@ describe("bin/skkuverse-server: a festival", () => {
 
     const removed = await run(...confirming(await run("remove", `festival-window/${SPRING}`), "rain"));
     const closed = await windowOf(SPRING);
-    await run(...confirming(await run("undo", "2"), "sun"));
+    await run(...(await cli.readyToUndo(2, "sun")));
 
     expect(removed).toMatchObject({ code: 0, err: "" });
     expect(closed).toBeNull();

@@ -73,7 +73,7 @@ async function stored(words: string[]): Promise<Ran> {
   return ran;
 }
 
-const store = async (change: (file: ShuttleDays) => void): Promise<Ran> => stored(await shortcut().previewed((await edit(change)).edited));
+const store = async (change: (file: ShuttleDays) => void): Promise<Ran> => stored(await shortcut().previewed("apply", (await edit(change)).edited));
 
 const stopBoth = (file: ShuttleDays): void => void Object.assign(file, { "campus-inja": SNOW, "campus-jain": SNOW });
 
@@ -190,9 +190,9 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
       await store(addExtraRuns);
       const [exceptions, served] = [await storedOverrides(), await servedDay("campus-jain")];
 
-      await stored(await shortcut().previewedRemoval(THING));
+      await stored(await shortcut().previewed("remove", THING));
       const removed = [await storedOverrides(), await servedDay("campus-jain")];
-      await stored(await shortcut().previewedUndo(2));
+      await stored(await shortcut().previewed("undo", "2"));
 
       expect(removed).toEqual([[], usual]);
       expect([await storedOverrides(), await servedDay("campus-jain")]).toEqual([exceptions, served]);
@@ -208,7 +208,7 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
 
       await store((file) => void (file["campus-inja"] = usual["campus-inja"]!));
       const left = await storedOverrides();
-      await stored(await shortcut().previewedUndo(2));
+      await stored(await shortcut().previewed("undo", "2"));
 
       expect(left.map(({ serviceId }) => serviceId)).toEqual(["campus-jain"]);
       expect((await storedOverrides()).map(({ serviceId }) => serviceId)).toEqual(["campus-inja", "campus-jain"]);
@@ -219,7 +219,7 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
   it("undoes a first exception by deleting it", async () => {
     await store(stopBoth);
 
-    await stored(await shortcut().previewedUndo(1));
+    await stored(await shortcut().previewed("undo", "1"));
 
     expect(await storedOverrides()).toEqual([]);
   });

@@ -25,8 +25,8 @@ interface Around {
 }
 
 /**
- * What `edit` and a preview do, in the test's own process: each saves the start of a program. The words it gives store
- * the change only if the program, run with them, comes to the same code.
+ * What the program does, in the test's own process: each step saves the start of a program. It is for what a test needs
+ * before the command it is about; that one runs the program itself.
  */
 export class Shortcut {
   constructor(private readonly around: Around) {}
@@ -44,24 +44,27 @@ export class Shortcut {
     return edit;
   }
 
-  previewed(edited: string, note?: string, flags?: string[]): Promise<string[]> {
-    const { proposeEdit, readEdit } = this.engine();
-    return this.confirmed(["apply", edited], (state) => proposeEdit(state, readEdit(state.session, edited)), { note, flags });
+  /** The words that store what a preview of `apply <edit>`, `remove <thing>` or `undo <change>` shows. */
+  async previewed(verb: string, what: string, { note = "why it changed", flags }: { note?: string; flags?: string[] } = {}): Promise<string[]> {
+    const answer = await this.submitted(verb, what, { flags });
+    if (answer.answer !== "preview" || answer.confirm === null) throw new Error(`${verb} ${what} would change nothing`);
+    return [verb, what, "--confirm", answer.confirm, "--note", note];
   }
 
-  previewedRemoval(address: string, note?: string): Promise<string[]> {
-    const { proposeRemoval, thingAt } = this.engine();
-    return this.confirmed(["remove", address], (state) => proposeRemoval(state, thingAt(state.session, address)), { note });
+  async store([verb = "", what = "", , confirm, , note]: string[]): Promise<number> {
+    const answer = await this.submitted(verb, what, { confirm, note });
+    if (answer.answer !== "stored") throw new Error(`${verb} ${what} stored nothing`);
+    return answer.change;
   }
 
-  previewedUndo(change: number, note?: string): Promise<string[]> {
-    return this.confirmed(["undo", String(change)], (state) => this.engine().proposeUndo(state, change), { note });
-  }
-
-  private async confirmed(words: string[], propose: (state: State) => Promise<Proposal>, { note = "why it changed", flags }: { note?: string; flags?: string[] }): Promise<string[]> {
-    const answer = await this.engine().submit(this.state(flags), propose, { words, confirm: undefined, note: undefined });
-    if (answer.answer !== "preview" || answer.confirm === null) throw new Error(`${words.join(" ")} would change nothing`);
-    return [...words, "--confirm", answer.confirm, "--note", note];
+  private submitted(verb: string, what: string, { confirm, note, flags }: { confirm?: string; note?: string; flags?: string[] }): ReturnType<Engine["submit"]> {
+    const { proposeEdit, proposeRemoval, proposeUndo, readEdit, submit, thingAt } = this.engine();
+    const proposals: Record<string, (state: State) => Promise<Proposal>> = {
+      apply: (state) => proposeEdit(state, readEdit(state.session, what)),
+      remove: (state) => proposeRemoval(state, thingAt(state.session, what)),
+      undo: (state) => proposeUndo(state, Number(what)),
+    };
+    return submit(this.state(flags), proposals[verb]!, { words: [verb, what], confirm, note });
   }
 
   private engine(): Engine {
