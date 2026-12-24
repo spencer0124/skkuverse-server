@@ -1,7 +1,9 @@
 import moment from "moment-timezone";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import { hasPatternEnded, isSelectable, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
+import { hasPatternEnded, isSelectable, isWeekStartInRange, needsCalendarDay, needsStopTimes, toOverrideDateIssues, pickPattern, toStopTimesIssues, toDay, toNonOperatingDayLabel, toResumeDate, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
+import type { DayTimetables, StopSequences } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
+import type { ServiceConfigEntry } from "../bus.types";
 import type { SchoolRestDay } from "../../calendar/calendar.types";
 
 describe("toNonOperatingDayLabel", () => {
@@ -94,6 +96,38 @@ describe("toSuspendWindow", () => {
     [{ from: "bad-date", until: "2026-08-31" }, { invalid: true }],
   ])("%j → %j", (suspend, expected) => {
     expect(toSuspendWindow(suspend, today)).toEqual(expected);
+  });
+});
+
+describe("toResumeDate", () => {
+  const SUSPEND = { from: "2026-06-21", until: "2026-08-31" };
+
+  it.each([
+    ["the day before from", SUSPEND, "2026-06-20", null],
+    ["from itself", SUSPEND, "2026-06-21", "2026-09-01"],
+    ["until itself", SUSPEND, "2026-08-31", "2026-09-01"],
+    ["the day after until", SUSPEND, "2026-09-01", null],
+    ["no suspension", null, "2026-07-15", null],
+    ["a suspension that ends before it starts", { from: "2026-08-31", until: "2026-06-21" }, "2026-07-15", null],
+  ])("%s", (_name, suspend, date, expected) => {
+    expect(toResumeDate(suspend, moment.tz(date, "Asia/Seoul"))).toBe(expected);
+  });
+});
+
+describe("needsCalendarDay", () => {
+  const OVERRIDE: BusOverrideDoc = { serviceId: "campus-inja", date: "2026-12-21", type: "noService", notices: [] };
+  const KEEPS_HOLIDAYS: ServiceConfigEntry = { operation: "fixed-term", respectsKoreanHolidays: true };
+  const IGNORES_HOLIDAYS: ServiceConfigEntry = { operation: "fixed-term" };
+  const STORED: DayTimetables = { status: "unpublished", patterns: [] };
+  const PUBLISHED: DayTimetables = { status: "published", dayOn: () => ({ kind: "hidden" }) };
+
+  it.each<[string, BusOverrideDoc | undefined, ServiceConfigEntry, DayTimetables, boolean]>([
+    ["a service that keeps holidays needs it", undefined, KEEPS_HOLIDAYS, STORED, true],
+    ["a published term needs it", undefined, IGNORES_HOLIDAYS, PUBLISHED, true],
+    ["a stored pattern of a service that ignores holidays does not", undefined, IGNORES_HOLIDAYS, STORED, false],
+    ["an override does not", OVERRIDE, KEEPS_HOLIDAYS, PUBLISHED, false],
+  ])("%s", (_name, override, serviceConfig, timetables, expected) => {
+    expect(needsCalendarDay({ override, serviceConfig, timetables, serviceNotices: [] })).toBe(expected);
   });
 });
 
@@ -220,5 +254,78 @@ describe("isSelectable", () => {
     ["a display the server never sends", day("unknown"), false],
   ])("%s → %s", (_name, scheduleDay, expected) => {
     expect(isSelectable(scheduleDay)).toBe(expected);
+  });
+});
+
+describe("toOverrideDateIssues", () => {
+  const NOW = new Date("2026-12-23T16:30:00Z");
+  const SUSPEND = { from: "2026-12-28", until: "2026-12-30" };
+
+  it.each([
+    ["yesterday in KST, still today in UTC", "2026-12-23", null, [/before today 2026-12-24/]],
+    ["today in KST", "2026-12-24", null, []],
+    ["tomorrow", "2026-12-25", null, []],
+    ["a day no calendar holds", "2026-02-30", null, [/not a calendar date/]],
+    ["a date without padding", "2027-1-4", null, [/not a calendar date/]],
+    ["the day before a suspension", "2026-12-27", SUSPEND, []],
+    ["the first day of a suspension", "2026-12-28", SUSPEND, [/suspended.*2026-12-31/]],
+    ["the last day of a suspension", "2026-12-30", SUSPEND, [/suspended.*2026-12-31/]],
+    ["the day a service resumes", "2026-12-31", SUSPEND, []],
+    ["a past day of a suspension", "2026-12-23", { from: "2026-12-20", until: "2026-12-30" }, [/before today/, /suspended/]],
+  ])("%s", (_name, date, suspend, messages) => {
+    const issues = toOverrideDateIssues(date, { now: NOW, suspend });
+
+    expect(issues).toEqual(messages.map((message) => ({ path: ["date"], message: expect.stringMatching(message) })));
+  });
+});
+
+const SEQUENCES: StopSequences = {
+  "campus-jain": {
+    regular: [
+      { action: "board", timing: "scheduled" },
+      { action: "alight", timing: "estimated" },
+      { action: "alight", timing: "scheduled" },
+    ],
+  },
+};
+
+describe("needsStopTimes", () => {
+  it.each([
+    ["campus-jain", true],
+    ["fasttrack-inja", false],
+    ["constructor", false],
+  ])("%s → %s", (serviceId, expected) => {
+    expect(needsStopTimes(serviceId, SEQUENCES)).toBe(expected);
+  });
+});
+
+describe("toStopTimesIssues", () => {
+  const entry = (stopTimes?: Array<string | null>, routeType = "regular") => ({ time: "10:30", routeType, busCount: 1, notes: null, ...(stopTimes && { stopTimes }) });
+
+  it.each([
+    ["one time for each stop", "campus-jain", entry(["10:30", "10:50", "11:30"]), null],
+    ["no time at an estimated stop", "campus-jain", entry(["10:30", null, "11:30"]), null],
+    ["no time at a scheduled stop", "campus-jain", entry(["10:30", null, null]), /no time at stop 3/],
+    ["a time too few", "campus-jain", entry(["10:30", null]), /2 stop times.*3 stops/],
+    ["a time too many", "campus-jain", entry(["10:30", null, "11:30", "11:40"]), /4 stop times.*3 stops/],
+    ["no stop times where the service has a sequence", "campus-jain", entry(), /no stop times.*3 stops/],
+    ["a route type with no sequence", "campus-jain", entry(["10:30", null, "11:30"], "hakbu"), /no stop sequence for route type hakbu/],
+    ["a route type named as an object's own member", "campus-jain", entry(["10:30", null, "11:30"], "constructor"), /no stop sequence for route type constructor/],
+    ["no stop times where the service has no sequence", "fasttrack-inja", entry(), null],
+    ["stop times where the service has no sequence", "fasttrack-inja", entry(["10:30", "11:30"]), /no stop sequence for fasttrack-inja/],
+  ])("%s", (_name, serviceId, run, message) => {
+    const issues = toStopTimesIssues({ serviceId, entries: [run] }, SEQUENCES);
+
+    expect(issues).toEqual(message === null ? [] : [{ path: ["entries", 0, "stopTimes"], message: expect.stringMatching(message) }]);
+  });
+
+  it("points at each bad run by its position", () => {
+    const issues = toStopTimesIssues({ serviceId: "campus-jain", entries: [entry(), entry(["10:30", null, "11:30"]), entry()] }, SEQUENCES);
+
+    expect(issues.map(({ path }) => path)).toEqual([["entries", 0, "stopTimes"], ["entries", 2, "stopTimes"]]);
+  });
+
+  it("asks nothing of a closed day", () => {
+    expect(toStopTimesIssues({ serviceId: "campus-jain", entries: undefined }, SEQUENCES)).toEqual([]);
   });
 });

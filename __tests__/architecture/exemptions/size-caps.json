@@ -47,6 +47,14 @@
     "max": 97,
     "reason": "no reachable seam: the overdue bound (`isStalled`) and the layover (`isLayingOver`) decide the same anchor's lap times, layover and per-stop status from the same segment medians (`segmentOf`) the rest of the engine sums, and a sibling sub-module cannot hold them, since a sibling's rules are never imported across sub-modules (sub-modules.test.ts) and `BusLiveHsscService` is at the four-dependency constructor cap in eslint.config.js."
   },
+  "src/bus/schedule/bus-schedule.rules.ts": {
+    "max": 109,
+    "reason": "no domain seam: `toOverrideDateIssues` reads the suspension window `toSuspendedDay` hides a day by (`toResumeDate`), and `toStopTimesIssues` checks the same `BusOverrideDoc` that `toDay` serves; both run when an override is written, outside src/, and a sibling never imports another sub-module's rules (sub-modules.test.ts), so a folder of their own would copy the window and be a Nest module with no provider, imported by nothing in src/."
+  },
+  "src/bus/schedule/bus-schedule.schema.ts": {
+    "max": 81,
+    "reason": "no domain seam: `writableBusOverride` is the strict form of the `bus_overrides` document that `busOverrideDoc` reads beside it, one zod composite whose run, notice and stop-time checks are its pieces; what writes an override runs outside src/, so a sub-module holding the strict half would be a Nest module with no provider, imported by nothing in src/, holding a schema alone."
+  },
   "src/bus/stops/bus-stops.rules.ts": {
     "max": 432,
     "reason": "no domain seam: the push checks `toBusStopsIssues` and `busStopsReferences` that cli/datasets/catalog.ts runs, and the read check `BusStopsService` applies to every stored revision (`validateStopCatalog`, `subwayStationErrors`, `storedLineAndAliasErrors`), are one validator of the `bus-stops` dataset, and the stop area member checks (`stopAreaIssues`) are that validator's too, run by `toBusStopsIssues` over the stop index the data tool builds: `toBusStopsIssues` reads the labels of `validateStopCatalog`'s messages back into dataset paths, so a sub-module holding the push half would be a Nest module with no provider, imported by nothing in src/, holding rules alone. The catalog checks list every issue in the words bus-stops.rules.spec.ts pins, so they stay hand-written beside the structural schema `busStopsDataset`."
