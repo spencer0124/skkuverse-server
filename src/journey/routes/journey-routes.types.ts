@@ -22,6 +22,7 @@ export interface PlanContext {
   catchMarginSec: number;
   lineById: ReadonlyMap<string, JourneyLine>;
   boards: LegBoards;
+  publicHolidays: ReadonlySet<string>;
 }
 
 export interface PlannedStep {
