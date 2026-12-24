@@ -1,8 +1,8 @@
+import { KINDS } from "../kinds";
 import type { Json } from "../kinds/kind";
 import { textsIn } from "../kinds/pictures";
-import { type LoggedChange, refuse, type ThingProblem } from "../output/answer";
+import { type LoggedChange, refuse, Stop, type ThingProblem } from "../output/answer";
 import { commandLine } from "../session";
-import { KINDS } from "../kinds";
 import { changedSince, type ChangeDocument, laterChangesNaming, readChange, toLoggedChange } from "./changes";
 import { isSame, pathText } from "./diff";
 import type { Edit } from "./edits";
@@ -54,14 +54,21 @@ export async function proposeEdit(state: State, edit: Edit): Promise<Proposal> {
   const unfilled = started.filter((thing) => !ready.includes(thing));
   const wanted = [...edited, ...ready];
 
+  const again = commandLine(session, "apply", edit.name);
   refuseClosed(session, wanted);
-  refuseShapes(state, edit, edited);
+  refuseShapes(edited, again);
   const world = worldOf(state, { things: [] });
+  const toStored = async ({ kind, name, file }: EditedThing): Promise<Json | null> => {
+    try {
+      return kind.toStored === undefined ? file : await kind.toStored(file, name, world);
+    } catch (error) {
+      throw error instanceof Stop ? new Stop({ next: [again], ...error.details }) : error;
+    }
+  };
   const things = await Promise.all(
     wanted.map(async (thing) => {
-      const { kind, name, file } = thing;
-      const before = await state.read(kind, name);
-      const after = kind.toStored === undefined ? file : await kind.toStored(file, name, world);
+      const before = await state.read(thing.kind, thing.name);
+      const after = await toStored(thing);
       return { ...thing, before, after: after === null ? null : asJson(after) };
     }),
   );
@@ -77,11 +84,11 @@ export async function proposeEdit(state: State, edit: Edit): Promise<Proposal> {
 }
 
 /** `toStored` may trust the shape of a file, so what a shape refuses is said before it is asked. */
-function refuseShapes({ session }: State, edit: Edit, things: readonly EditedThing[]): void {
+function refuseShapes(things: readonly EditedThing[], again: string): void {
   const found = things.map((thing) => ({ thing, problems: shapeOf(thing) }));
   if (!found.some(({ thing, problems }) => thing.kind.toStored !== undefined && problems.length > 0)) return;
   const problems = found.flatMap((each) => each.problems);
-  throw refuse({ things: things.map(addressOf), why: problems.length === 1 ? "1 problem" : `${problems.length} problems`, problems, next: [commandLine(session, "apply", edit.name)] });
+  throw refuse({ things: things.map(addressOf), why: problems.length === 1 ? "1 problem" : `${problems.length} problems`, problems, next: [again] });
 }
 
 async function refuseConflicts(state: State, { base }: Edit, things: ReadonlyArray<EditedThing & ProposedThing>): Promise<void> {
