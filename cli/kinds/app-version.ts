@@ -42,8 +42,8 @@ function toLookUp(stored: Gate, name: string, before: Gate | null | undefined): 
   if (before === undefined || !isRaised(stored, before)) return [];
   const release = name === "ios" ? "in App Store Connect, that the phased release has finished" : `in Play Console, that the release is at 100% and that its minimum SDK is ${stored.minOsVersion}, which Google tells nobody else`;
   return [
-    { path: ["minVersion"], message: `check by hand ${release}` },
-    { path: ["minVersion"], message: `every app below ${stored.minVersion} stops until it is updated: count them first in the app's analytics, by store version, since an over-the-air update lifts nobody above it` },
+    { path: [], message: `before you store it, have someone who can look confirm ${release}` },
+    { path: [], message: `every app below ${stored.minVersion} stops until it is updated: have them counted first in the app's analytics, by store version, since an over-the-air update lifts nobody above it` },
   ];
 }
 

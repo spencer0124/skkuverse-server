@@ -138,8 +138,8 @@ export class BusRegistryService {
     if (this.heldVersions.has(heldKey)) return;
     this.heldVersions.add(heldKey);
     logger.error(
-      { event: "bus.jongro.registry_change_held", code: route.code, fromVersion: route.stationsVersion, toVersion: observation.stationsVersion, observed: observation.stations, ...toStationDiff(route.registryStations, observation.stations) },
-      "Held a Jongro stop list change over 30% of the stops: run `bin/skkuverse-server edit jongro-stop-list` to compare and store it",
+      { event: "bus.jongro.registry_change_held", routeId: route.id, code: route.code, fromVersion: route.stationsVersion, toVersion: observation.stationsVersion, observed: observation.stations, ...toStationDiff(route.registryStations, observation.stations) },
+      "Held a Jongro stop list change over 30% of the stops: run `bin/skkuverse-server edit jongro-stop-list/<routeId>` to compare and store it",
     );
   }
 
