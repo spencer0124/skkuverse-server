@@ -13,9 +13,9 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import proposal from "./fixtures/bus-stops-7800-proposal.json";
 
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../scripts/lib/datasets/store");
-const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
-const { checkStored } = require("../../../scripts/lib/datasets/checks");
+const store = require("../../../cli/datasets/store");
+const { CATALOG } = require("../../../cli/datasets/catalog");
+const { checkStored } = require("../../../cli/datasets/checks");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BusRegistryHelpers = typeof import("../../helpers/bus/bus-registry");
@@ -28,7 +28,6 @@ type Db = typeof import("../../../src/infra/db");
 
 const NOW = new Date("2026-10-24T08:51:10Z");
 const STORED_BY = { by: "proposal@example.com", now: NOW };
-const SRC = path.join(__dirname, "../../../src");
 const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
   buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8")))),
 );
@@ -90,10 +89,9 @@ const pageOf = async (stopId: string) => request(app.getHttpServer()).get(`/bus/
 
 describe("the 7800 stops proposed for bus-stops", () => {
   it("pass every push check npm run data runs, against the stored timetables", async () => {
-    const catalog = loadCatalog((relativePath: string) => require(path.join(SRC, relativePath)));
-    const readCollection = (key: string) => busDb.collection(catalog.collections[key].name).find({}, { projection: catalog.collections[key].projection }).toArray();
+    const readCollection = (key: string) => busDb.collection(CATALOG.collections[key].name).find({}, { projection: CATALOG.collections[key].projection }).toArray();
 
-    const result = await checkStored(content, catalog, ["bus-stops"], readCollection);
+    const result = await checkStored(content, CATALOG, ["bus-stops"], readCollection);
 
     expect(result).toEqual({ checked: [{ dataset: "bus-stops", revision: 1 }], missing: [], issues: [] });
   });

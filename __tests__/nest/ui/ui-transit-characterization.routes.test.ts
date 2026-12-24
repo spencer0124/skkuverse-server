@@ -9,7 +9,7 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import { weakEtagOf, withBusItemMarks, withBusMarks } from "../../helpers/ui/transit-bus-marks";
 import pinned from "./fixtures/transit-production.capture.json";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BusRegistryHelpers = typeof import("../../helpers/bus/bus-registry");

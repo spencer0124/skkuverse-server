@@ -42,11 +42,10 @@ const readline = require("node:readline");
 const { isDeepStrictEqual } = require("node:util");
 const { MongoClient } = require("mongodb");
 
-const { distLoader } = require("./lib/dist-loader");
-const { loadCatalog } = require("./lib/datasets/catalog");
-const { checkContent, checkParts, checkStored, readCollections, readStored } = require("./lib/datasets/checks");
-const parts = require("./lib/datasets/parts");
-const store = require("./lib/datasets/store");
+const { checkContent, checkParts, checkStored, readCollections, readStored } = require("../cli/datasets/checks");
+const parts = require("../cli/datasets/parts");
+const store = require("../cli/datasets/store");
+const { loadDataCatalog } = require("./lib/data-catalog");
 const { readPartFiles, readWorkingDir, workingDirPath, writeWorking, writeWorkingDir } = require("./lib/datasets/working-dir");
 const { readWorkingFile, workingFilePath, writeWorkingFile } = require("./lib/datasets/working-file");
 
@@ -724,7 +723,7 @@ async function run(argv, deps = {}) {
   try {
     const args = parseArgs(argv);
     const root = deps.root ?? REPO_ROOT;
-    const catalog = deps.catalog ?? loadCatalog(deps.load ?? distLoader(root));
+    const catalog = deps.catalog ?? (deps.loadCatalog ?? loadDataCatalog)();
     for (const name of [args.dataset].filter(Boolean)) {
       if (!catalog.datasets[name]) throw new UsageError(`unknown dataset "${name}" (known: ${Object.keys(catalog.datasets).join(", ")})`);
       if (catalog.datasets[name].parts && args.file) throw new UsageError(`${name} is stored in parts: push it from a directory with --dir, not --file`);

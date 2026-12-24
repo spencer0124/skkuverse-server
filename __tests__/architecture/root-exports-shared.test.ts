@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { exportsOf, importsOf, parseSource, type ExportedBinding } from "../helpers/architecture/ast";
-import { readSource, sourceFiles } from "../helpers/architecture/tree";
+import { filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
 
 const SHARED_ROLES = /^(src(?:\/[\w-]+)+)\/([\w-]+)\.(?:rules|mapper|schema|types|constants)\.ts$/;
 const BRAND = /^export type (\w+) = Brand</m;
@@ -24,32 +24,6 @@ function importsByModule(file: string, source: string): Map<string, Set<string>>
     for (const name of i.imported === "*" ? membersRead(i.local) : [i.imported]) names.add(name);
     out.set(i.target, names);
   }
-  return out;
-}
-
-const CATALOG = "scripts/lib/datasets/catalog.js";
-
-function loadedPath(expression: ts.Expression | undefined): string | undefined {
-  if (!expression || !ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression) || expression.expression.text !== "load") return undefined;
-  const [first] = expression.arguments;
-  return first && ts.isStringLiteral(first) ? first.text : undefined;
-}
-
-function catalogLoadsByModule(file: string, source: string): Map<string, Set<string>> {
-  const out = new Map<string, Set<string>>();
-  const visit = (n: ts.Node): void => {
-    const loaded = ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name) ? loadedPath(n.initializer) : undefined;
-    if (loaded !== undefined && ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name)) {
-      const names = out.get(`src/${loaded}`) ?? new Set<string>();
-      for (const element of n.name.elements) {
-        const key = element.propertyName ?? element.name;
-        if (ts.isIdentifier(key)) names.add(key.text);
-      }
-      out.set(`src/${loaded}`, names);
-    }
-    ts.forEachChild(n, visit);
-  };
-  visit(parseSource(file, source));
   return out;
 }
 
@@ -139,7 +113,7 @@ function rootsWithSubModules(files: Iterable<string>): Set<string> {
 }
 
 export function unsharedRootExports(sources: ReadonlyMap<string, string>): string[] {
-  const imports = [...sources].map(([file, source]) => [file, file === CATALOG ? catalogLoadsByModule(file, source) : importsByModule(file, source)] as const);
+  const imports = [...sources].map(([file, source]) => [file, importsByModule(file, source)] as const);
   const roots = rootsWithSubModules(sources.keys());
   return [...sources].flatMap(([file, source]) => {
     const match = SHARED_ROLES.exec(file);
@@ -240,16 +214,13 @@ describe("root-exports-shared rule applies to nested module roots", () => {
   });
 });
 
-describe("root-exports-shared rule counts the data tool's catalog as another module", () => {
-  it("passes an export that only scripts/lib/datasets/catalog.js loads, by its path under src/", () => {
+describe("root-exports-shared rule counts the data CLI as another module", () => {
+  it("passes an export that only a file under cli/ imports", () => {
     const sources = new Map([
-      ["src/x/x.rules.ts", "export const CATALOG_ONLY = 1;\nexport const RENAMED = 2;\nexport const ONE_FLOW = 3;\nexport const OTHER_PATH = 4;"],
+      ["src/x/x.rules.ts", "export const CLI_ONLY = 1;\nexport const RENAMED = 2;\nexport const ONE_FLOW = 3;\nexport const OTHER_PATH = 4;"],
       ["src/x/a/x-a.service.ts", 'import { ONE_FLOW } from "../x.rules";'],
       ["src/x/b/x-b.service.ts", "export const B = 1;"],
-      [
-        "scripts/lib/datasets/catalog.js",
-        'function loadCatalog(load) {\n  const { CATALOG_ONLY, RENAMED: renamed } = load("x/x.rules");\n  const { OTHER_PATH } = load("y/y.rules");\n}',
-      ],
+      ["cli/datasets/catalog.ts", 'import { CLI_ONLY, RENAMED as renamed } from "../../src/x/x.rules";\nimport { OTHER_PATH } from "../../src/y/y.rules";'],
     ]);
 
     const violations = unsharedRootExports(sources);
@@ -260,7 +231,7 @@ describe("root-exports-shared rule counts the data tool's catalog as another mod
 
 describe("root exports of modules with sub-modules", () => {
   it("are shared by two flows, the root or another module", () => {
-    const sources = new Map([...sourceFiles(), CATALOG].map((f) => [f, readSource(f)]));
+    const sources = new Map([...sourceFiles(), ...filesUnder("cli")].map((f) => [f, readSource(f)]));
 
     const violations = unsharedRootExports(sources);
 

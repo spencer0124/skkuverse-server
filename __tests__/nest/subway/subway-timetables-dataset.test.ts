@@ -1,4 +1,3 @@
-import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
 import type { SubwayTimetableRepository } from "../../../src/subway/timetable/subway-timetable.repository";
@@ -6,10 +5,10 @@ import type { Timetable } from "../../../src/subway/timetable/subway-timetable.t
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
-const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
-const { checkParts } = require("../../../scripts/lib/datasets/checks");
-const parts = require("../../../scripts/lib/datasets/parts");
-const store = require("../../../scripts/lib/datasets/store");
+const { CATALOG } = require("../../../cli/datasets/catalog");
+const { checkParts } = require("../../../cli/datasets/checks");
+const parts = require("../../../cli/datasets/parts");
+const store = require("../../../cli/datasets/store");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -17,7 +16,6 @@ type RepositoryModule = typeof import("../../../src/subway/timetable/subway-time
 type CheckedPart = { key: string; data: Timetable; summary: unknown };
 type ManifestEntry = { key: string; partId: string; summary: { source: unknown; trainCount: number } };
 
-const SRC = path.join(__dirname, "../../../src");
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const AUTHOR = "alice@example.com";
 const DATASET = "subway-timetables";
@@ -30,9 +28,8 @@ let repository: SubwayTimetableRepository;
 let checkedTables: CheckedPart[];
 
 function checkFixture(): CheckedPart[] {
-  const catalog = loadCatalog((relativePath: string) => require(path.join(SRC, relativePath)));
   const files = subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
-  const checked = checkParts(catalog, DATASET, files, {}) as { issues: unknown[]; parts: CheckedPart[] };
+  const checked = checkParts(CATALOG, DATASET, files, {}) as { issues: unknown[]; parts: CheckedPart[] };
   if (checked.issues.length > 0) throw new Error(`the fixture fails its push checks: ${JSON.stringify(checked.issues)}`);
   return checked.parts;
 }

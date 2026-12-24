@@ -20,13 +20,13 @@ import { toTimetableKey } from "../../../src/subway/timetable/subway-timetable.r
 import { timetableFile } from "../../../src/subway/timetable/subway-timetable.schema";
 import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
-const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
-const { checkContent, checkData, checkParts } = require("../../../scripts/lib/datasets/checks");
+const { CATALOG } = require("../../../cli/datasets/catalog");
+const { checkContent, checkData, checkParts } = require("../../../cli/datasets/checks");
+const { loadDataCatalog } = require("../../../scripts/lib/data-catalog");
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 
 const SRC = path.join(__dirname, "../../../src");
 const CONFIG = path.join(SRC, "infra/config");
-const srcLoader = (relativePath: string): unknown => require(path.join(SRC, relativePath));
 
 const fixture = require("../ui/fixtures/home-layout.dataset.json") as Record<string, unknown>;
 const { _about, ...homeLayout } = fixture;
@@ -41,9 +41,9 @@ function datasetFixture(relativePath: string): Record<string, unknown> {
 type Issue = { dataset: string; path: Array<string | number>; message: string };
 const issueLines = (issues: Issue[]): string[] => issues.map((issue) => `${issue.dataset}: ${issue.path.join(".")}: ${issue.message}`);
 
-describe("loadCatalog", () => {
+describe("CATALOG", () => {
   it("accepts revision 1 of the stored home layout with the server's schema", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const result = catalog.datasets["home-layout"].schema.safeParse(homeLayout);
 
@@ -51,7 +51,7 @@ describe("loadCatalog", () => {
   });
 
   it("refuses a misspelt key, naming its path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const layout = structuredClone(homeLayout) as { sections: Array<{ tiles?: Array<Record<string, unknown>> }> };
     const tile = layout.sections[1]!.tiles![0]!;
     tile.actoinType = tile.actionType;
@@ -66,7 +66,7 @@ describe("loadCatalog", () => {
   });
 
   it("declares the home layout's checks and its references to the stored mini app registry", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["home-layout"];
     const parsed = entry.schema.parse(homeLayout);
     const registry = catalog.datasets.miniapps.schema.parse(fixtureRegistry());
@@ -90,14 +90,14 @@ describe("loadCatalog", () => {
         configLoaded = true;
         return {};
       });
-      loadCatalog(srcLoader);
+      require("../../../cli/datasets/catalog");
     });
 
     expect(configLoaded).toBe(false);
   });
 });
 
-describe("loadCatalog code-held sources", () => {
+describe("CATALOG code-held sources", () => {
   const busConfig = new BusConfigService(null as never, null as never, null as never, null as never);
   const servedIds = {
     busGroups: () => busConfig.listGroupIds(),
@@ -110,7 +110,7 @@ describe("loadCatalog code-held sources", () => {
     ["subwayStations", "src/subway"],
     ["busServices", "src/bus"],
   ] as const)("lists the %s ids the server serves, in its order, owned by %s", (name, owner) => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const source = catalog.sources[name];
 
@@ -120,7 +120,7 @@ describe("loadCatalog code-held sources", () => {
   });
 
   it.each(["busGroups", "subwayStations", "busServices"] as const)("answers has() for every %s id it lists, and no other", (name) => {
-    const source = loadCatalog(srcLoader).sources[name];
+    const source = CATALOG.sources[name];
 
     expect(source.ids().every((id: string) => source.has(id))).toBe(true);
     expect(source.has("no-such-id")).toBe(false);
@@ -128,7 +128,7 @@ describe("loadCatalog code-held sources", () => {
   });
 
   it("lists the jongroRoutes ids JONGRO_ROUTES holds, in its order, owned by src/bus", () => {
-    const source = loadCatalog(srcLoader).sources.jongroRoutes;
+    const source = CATALOG.sources.jongroRoutes;
 
     expect(source.owner).toBe("src/bus");
     expect(source.ids()).toEqual(JONGRO_ROUTES.map((route) => route.id));
@@ -138,7 +138,7 @@ describe("loadCatalog code-held sources", () => {
   });
 
   it("lists the subwayPlatforms ids SUBWAY_STATIONS holds, in its order, owned by src/subway", () => {
-    const source = loadCatalog(srcLoader).sources.subwayPlatforms;
+    const source = CATALOG.sources.subwayPlatforms;
 
     expect(source.owner).toBe("src/subway");
     expect(source.ids()).toEqual(SUBWAY_STATIONS.flatMap((station) => station.platforms.map((platform) => platform.id)));
@@ -148,18 +148,18 @@ describe("loadCatalog code-held sources", () => {
   });
 
   it("pins today's bus groups and a bus service", () => {
-    const { sources } = loadCatalog(srcLoader);
+    const { sources } = CATALOG;
 
     expect(sources.busGroups.ids()).toEqual(["hssc", "campus", "fasttrack", "commute", "jongro02", "jongro07", "jongro08"]);
     expect(sources.busServices.has("campus-inja")).toBe(true);
   });
 });
 
-describe("loadCatalog miniapps", () => {
+describe("CATALOG miniapps", () => {
   type Registry = ReturnType<typeof fixtureRegistry>;
 
   it("is owned by src/miniapps, has no code-held source, and accepts revision 1 with no issue and no reference, listing its ten ids", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets.miniapps;
 
     const issues = checkData(catalog, "miniapps", fixtureRegistry(), {});
@@ -172,7 +172,7 @@ describe("loadCatalog miniapps", () => {
   });
 
   it("Index entry without a detail: refuses wave-run, naming its index path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data: Registry = fixtureRegistryWithWaveRun();
     delete data.details["wave-run"];
 
@@ -182,7 +182,7 @@ describe("loadCatalog miniapps", () => {
   });
 
   it("Owner moved to another mini app: refuses mukja's and playlist's startUrl, naming both paths", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data: Registry = fixtureRegistry();
     data.details.mukja!.startUrl = "https://mukja.example.com/";
     data.details.playlist!.startUrl = "https://mukja.mini.skkuverse.com/";
@@ -194,7 +194,7 @@ describe("loadCatalog miniapps", () => {
   });
 
   it("Unlisted first-party host: refuses a start page on wave-run.mini.skkuverse.com, naming its startUrl path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data: Registry = fixtureRegistryWithWaveRun();
     data.details["wave-run"]!.startUrl = "https://wave-run.mini.skkuverse.com/";
 
@@ -204,7 +204,7 @@ describe("loadCatalog miniapps", () => {
   });
 
   it("Third-party start page: accepts a mini app on another host", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const issues = checkData(catalog, "miniapps", fixtureRegistryWithWaveRun(), {});
 
@@ -212,7 +212,7 @@ describe("loadCatalog miniapps", () => {
   });
 
   it("Removing a mini app the home layout names: refuses, naming home-layout, the tile's path and the id", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const layout = structuredClone(homeLayout) as { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
     const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
     layout.sections[grid]!.tiles!.push({ kind: "miniapp", id: "skkuw" });
@@ -227,7 +227,7 @@ describe("loadCatalog miniapps", () => {
   });
 });
 
-describe("loadCatalog ui datasets against the stored miniapps", () => {
+describe("CATALOG ui datasets against the stored miniapps", () => {
   type Layout = { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
   const development = () => ({ miniapps: fixtureRegistryWithWaveRun() });
   const production = () => ({ miniapps: fixtureRegistry() });
@@ -242,7 +242,7 @@ describe("loadCatalog ui datasets against the stored miniapps", () => {
   }
 
   it("Development and production registries differ: stores a home layout's wave-run tile in _dev and refuses it in production", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const { layout, path: tilePath } = layoutWithWaveRunTile();
 
     const toDevelopment = checkData(catalog, "home-layout", layout, development());
@@ -254,7 +254,7 @@ describe("loadCatalog ui datasets against the stored miniapps", () => {
   });
 
   it("Referenced dataset not stored: refuses a home layout's wave-run tile, naming its path and miniapps as not stored", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const { layout, path: tilePath } = layoutWithWaveRunTile();
 
     const issues = checkData(catalog, "home-layout", layout, {});
@@ -263,7 +263,7 @@ describe("loadCatalog ui datasets against the stored miniapps", () => {
   });
 
   it("Target registered only in development: refuses a banner targeting wave-run in production, naming its actionValue path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const banners = datasetFixture("../ui/fixtures/campus-banners.dataset.json") as { items: Array<Record<string, unknown>> };
     banners.items[2] = { ...banners.items[2], actionType: "miniapp", actionValue: "wave-run/entry" };
 
@@ -277,7 +277,7 @@ describe("loadCatalog ui datasets against the stored miniapps", () => {
   });
 
   it("Link to a mini app the target database lacks: refuses a transit link to wave-run, naming its path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const layout = datasetFixture("../ui/fixtures/transit-layout.dataset.json") as { sections: Array<{ items: Array<Record<string, unknown>> }> };
     layout.sections[0]!.items.push({ kind: "link", id: "wave", title: { ko: "웨이브" }, icon: { type: "taxi", color: "FFB300", text: { ko: "W" } }, actionType: "miniapp", actionValue: "wave-run" });
 
@@ -291,11 +291,11 @@ describe("loadCatalog ui datasets against the stored miniapps", () => {
   });
 });
 
-describe("loadCatalog campus-banners", () => {
+describe("CATALOG campus-banners", () => {
   const banners = () => datasetFixture("../ui/fixtures/campus-banners.dataset.json") as { items: Array<Record<string, unknown>> };
 
   it("is owned by src/ui/campus and accepts revision 1 with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["campus-banners"];
 
     const issues = checkData(catalog, "campus-banners", banners(), {});
@@ -306,7 +306,7 @@ describe("loadCatalog campus-banners", () => {
   });
 
   it("refuses a banner whose miniapp target is unregistered, naming its actionValue path and the id", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = banners();
     data.items[2] = { ...data.items[2], actionType: "miniapp", actionValue: "no-such-miniapp/entry" };
 
@@ -316,7 +316,7 @@ describe("loadCatalog campus-banners", () => {
   });
 
   it("refuses an image off the media bucket, naming its imageUrl path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = banners();
     data.items[0] = { ...data.items[0], imageUrl: "https://evil.com/a.webp" };
 
@@ -326,12 +326,12 @@ describe("loadCatalog campus-banners", () => {
   });
 });
 
-describe("loadCatalog transit-layout", () => {
+describe("CATALOG transit-layout", () => {
   type Section = { id: string; items: Array<Record<string, unknown>> };
   const layout = () => datasetFixture("../ui/fixtures/transit-layout.dataset.json") as { sections: Section[] };
 
   it("is owned by src/ui/transit and accepts revision 1 against the checkout's bus groups, stations and registry", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const issues = checkData(catalog, "transit-layout", layout(), {});
 
@@ -340,7 +340,7 @@ describe("loadCatalog transit-layout", () => {
   });
 
   it("New bus group not placed: refuses a layout without jongro08, naming the unplaced group", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = layout();
     const hssc = data.sections.find((section) => section.id === "hssc")!;
     hssc.items = hssc.items.filter((item) => item.groupId !== "jongro08");
@@ -351,7 +351,7 @@ describe("loadCatalog transit-layout", () => {
   });
 
   it("Unknown group: refuses a placed nope group, naming the item's path and nope", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = layout();
     data.sections[0]!.items.push({ kind: "bus", groupId: "nope" });
 
@@ -361,7 +361,7 @@ describe("loadCatalog transit-layout", () => {
   });
 
   it("Station placed twice: refuses subway:hyehwa in two sections, naming the second placement", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = layout();
     data.sections[2]!.items.push({ kind: "subway", stationId: "hyehwa" });
 
@@ -371,7 +371,7 @@ describe("loadCatalog transit-layout", () => {
   });
 
   it("lists its bus group, station and mini app references against the code-held sources", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["transit-layout"];
 
     const references = entry.referencesOf(entry.schema.parse(layout())) as Array<{ dataset: string; id: string }>;
@@ -381,11 +381,11 @@ describe("loadCatalog transit-layout", () => {
   });
 });
 
-describe("loadCatalog map-layer-sets", () => {
+describe("CATALOG map-layer-sets", () => {
   const layerSets = () => datasetFixture("../map/fixtures/map-layer-sets.dataset.json") as { layerSets: Array<Record<string, any>> };
 
   it("is owned by src/map/layer-set and accepts revision 1 with no issue and no reference, naming its sets", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["map-layer-sets"];
 
     const issues = checkData(catalog, "map-layer-sets", layerSets(), {});
@@ -397,7 +397,7 @@ describe("loadCatalog map-layer-sets", () => {
   });
 
   it("Chip names an unknown layer: refuses the set, naming its index, the chip and the id", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = layerSets();
     data.layerSets[0]!.chips[0].layerIds = ["nope"];
 
@@ -407,7 +407,7 @@ describe("loadCatalog map-layer-sets", () => {
   });
 
   it("Two sets share an id: refuses the push, naming the second one's path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = layerSets();
     data.layerSets.push(structuredClone(data.layerSets[0]!));
 
@@ -417,11 +417,11 @@ describe("loadCatalog map-layer-sets", () => {
   });
 });
 
-describe("loadCatalog bus-service-notices", () => {
+describe("CATALOG bus-service-notices", () => {
   const notices = () => datasetFixture("../bus/fixtures/bus-service-notices.dataset.json") as { services: Record<string, any> };
 
   it("is owned by src/bus/schedule-content and accepts revision 1, naming each service as a busServices reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["bus-service-notices"];
 
     const issues = checkData(catalog, "bus-service-notices", notices(), {});
@@ -434,7 +434,7 @@ describe("loadCatalog bus-service-notices", () => {
   });
 
   it("Unknown service: refuses notices for campus-jaja, naming its path and the id", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = notices();
     data.services["campus-jaja"] = { notices: [{ style: "info", text: "공지" }], suspend: null };
 
@@ -444,7 +444,7 @@ describe("loadCatalog bus-service-notices", () => {
   });
 
   it("Suspension out of order: refuses it, naming its until path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = notices();
     data.services["campus-inja"].suspend = { from: "2027-02-28", until: "2026-12-21" };
 
@@ -454,11 +454,11 @@ describe("loadCatalog bus-service-notices", () => {
   });
 });
 
-describe("loadCatalog skku-rest-days", () => {
+describe("CATALOG skku-rest-days", () => {
   const restDays = () => datasetFixture("../calendar/fixtures/skku-rest-days.dataset.json") as Record<string, string>;
 
   it("is owned by src/calendar and accepts revision 1 with no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["skku-rest-days"];
 
     const issues = checkData(catalog, "skku-rest-days", restDays(), {});
@@ -469,7 +469,7 @@ describe("loadCatalog skku-rest-days", () => {
   });
 
   it("Day that is not on the calendar: refuses the key 02-30, naming it", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const lines = issueLines(checkData(catalog, "skku-rest-days", { ...restDays(), "02-30": "휴일" }, {}));
 
@@ -477,11 +477,11 @@ describe("loadCatalog skku-rest-days", () => {
   });
 });
 
-describe("loadCatalog bus-lane-corridor", () => {
+describe("CATALOG bus-lane-corridor", () => {
   const corridor = () => datasetFixture("../bus/fixtures/bus-lane-corridor.dataset.json") as { corridor: { boundaries: Array<{ alongM: number }> }; probeRoutes: unknown[] };
 
   it("is owned by src/bus/eta/lane, takes laneCorridorDataset and corridorIssues, and accepts revision 1 with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["bus-lane-corridor"];
 
     const issues = checkData(catalog, "bus-lane-corridor", corridor(), {});
@@ -494,7 +494,7 @@ describe("loadCatalog bus-lane-corridor", () => {
   });
 
   it("Boundary past the end: refuses a last boundary 500 m past the centerline's end, naming that boundary's path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = corridor();
     data.corridor.boundaries[8]!.alongM += 500;
 
@@ -504,7 +504,7 @@ describe("loadCatalog bus-lane-corridor", () => {
   });
 
   it("Probe route listed twice: refuses 200000205 listed again, naming the second entry's routeId", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = corridor();
     data.probeRoutes.push(structuredClone(data.probeRoutes[0]));
 
@@ -514,7 +514,7 @@ describe("loadCatalog bus-lane-corridor", () => {
   });
 
   it("refuses the lane hours, which are code, as a key the dataset does not hold", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const lines = issueLines(checkData(catalog, "bus-lane-corridor", { ...corridor(), laneHours: { from: "07:00", to: "21:00" } }, {}));
 
@@ -522,12 +522,12 @@ describe("loadCatalog bus-lane-corridor", () => {
   });
 });
 
-describe("loadCatalog hssc-route-line", () => {
+describe("CATALOG hssc-route-line", () => {
   type Line = { path: number[][] };
   const routeLine = () => datasetFixture("../bus/fixtures/hssc-route-line.dataset.json") as Line;
 
   it("is owned by src/bus/hssc-route-line, takes hsscRouteLineDataset and toRouteLineIssues, and accepts revision 1 with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["hssc-route-line"];
 
     const issues = checkData(catalog, "hssc-route-line", routeLine(), {});
@@ -540,7 +540,7 @@ describe("loadCatalog hssc-route-line", () => {
   });
 
   it("Open loop: refuses the line without its closing point, naming the last point", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = routeLine();
     data.path.pop();
 
@@ -550,7 +550,7 @@ describe("loadCatalog hssc-route-line", () => {
   });
 
   it("Swapped pair: refuses a point given as [lat, lng], naming it", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = routeLine();
     data.path[5] = [data.path[5]![1]!, data.path[5]![0]!];
 
@@ -560,12 +560,12 @@ describe("loadCatalog hssc-route-line", () => {
   });
 });
 
-describe("loadCatalog jongro-route-attributes", () => {
+describe("CATALOG jongro-route-attributes", () => {
   type Attributes = { routes: Record<string, Record<string, unknown>> };
   const attributes = () => datasetFixture("../bus/fixtures/jongro-route-attributes.dataset.json") as Attributes;
 
   it("is owned by src/bus/route-attributes, takes jongroRouteAttributesDataset, and accepts revision 1 with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["jongro-route-attributes"];
 
     const issues = checkData(catalog, "jongro-route-attributes", attributes(), {});
@@ -577,7 +577,7 @@ describe("loadCatalog jongro-route-attributes", () => {
   });
 
   it("Seat count zero: refuses seatCount 0 for jongro07, naming routes.jongro07.seatCount", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = attributes();
     data.routes.jongro07!.seatCount = 0;
 
@@ -587,7 +587,7 @@ describe("loadCatalog jongro-route-attributes", () => {
   });
 
   it("Route missing: refuses attributes holding jongro02 and jongro07 only, naming jongro08 as missing", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = attributes();
     delete data.routes.jongro08;
 
@@ -597,7 +597,7 @@ describe("loadCatalog jongro-route-attributes", () => {
   });
 
   it("Missing seat count: refuses jongro08 without a seat count, naming jongro08", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = attributes();
     delete data.routes.jongro08!.seatCount;
 
@@ -607,7 +607,7 @@ describe("loadCatalog jongro-route-attributes", () => {
   });
 
   it("refuses attributes for a route the checkout does not serve, naming it", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = attributes();
     data.routes.jongro13 = structuredClone(data.routes.jongro07!);
 
@@ -617,11 +617,11 @@ describe("loadCatalog jongro-route-attributes", () => {
   });
 });
 
-describe("loadCatalog app-platform-gates", () => {
+describe("CATALOG app-platform-gates", () => {
   const gates = () => datasetFixture("../app-config/fixtures/app-platform-gates.dataset.json") as Record<string, Record<string, unknown>>;
 
   it("is owned by src/app-config, takes appPlatformGatesDataset, and accepts the production gates with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["app-platform-gates"];
 
     const issues = checkData(catalog, "app-platform-gates", gates(), {});
@@ -633,7 +633,7 @@ describe("loadCatalog app-platform-gates", () => {
   });
 
   it("refuses a two-part minVersion and an Android minOsVersion given as an iOS version, naming each", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = gates();
     data.ios!.minVersion = "3.6";
     data.android!.minOsVersion = "7.0";
@@ -644,12 +644,12 @@ describe("loadCatalog app-platform-gates", () => {
   });
 });
 
-describe("loadCatalog subway-station-coords", () => {
+describe("CATALOG subway-station-coords", () => {
   type Coords = { stations: Record<string, Record<string, unknown>> };
   const coords = () => datasetFixture("../subway/fixtures/subway-station-coords.dataset.json") as Coords;
 
   it("is owned by src/subway/station-coords, takes subwayStationCoordsDataset, and accepts revision 1 with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["subway-station-coords"];
 
     const issues = checkData(catalog, "subway-station-coords", coords(), {});
@@ -661,7 +661,7 @@ describe("loadCatalog subway-station-coords", () => {
   });
 
   it("Station missing: refuses coords without dogok, naming it as missing", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = coords();
     delete data.stations.dogok;
 
@@ -671,7 +671,7 @@ describe("loadCatalog subway-station-coords", () => {
   });
 
   it("refuses coords for a station the checkout does not serve, naming it", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = coords();
     data.stations.suwon = { lat: 37.266, lng: 127.0 };
 
@@ -681,7 +681,7 @@ describe("loadCatalog subway-station-coords", () => {
   });
 
   it("Swapped point: refuses hyehwa's lat and lng swapped, naming the station", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = coords();
     data.stations.hyehwa = { lat: 127.001844, lng: 37.582336 };
 
@@ -691,7 +691,7 @@ describe("loadCatalog subway-station-coords", () => {
   });
 });
 
-describe("loadCatalog subway-topology", () => {
+describe("CATALOG subway-topology", () => {
   type Topology = { platforms: Record<string, Record<string, any>>; neighbors: Record<string, Record<string, unknown>> };
   type Files = Array<{ file: string; data: any }>;
   const topology = () => datasetFixture("../subway/fixtures/subway-topology.dataset.json") as Topology;
@@ -701,7 +701,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("is owned by src/subway/topology, takes subwayTopologyDataset, and accepts revision 1 with no issue and no reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["subway-topology"];
 
     const issues = checkData(catalog, "subway-topology", topology(), storedTimetables());
@@ -713,13 +713,13 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("reads the stored subway-timetables, the only dataset whose parts its check needs", () => {
-    const { reads } = loadCatalog(srcLoader).datasets["subway-topology"];
+    const { reads } = CATALOG.datasets["subway-topology"];
 
     expect(reads).toEqual(["subway-timetables"]);
   });
 
   it("Tables stored without a station: refuses revision 1 when the target's stored line 4 tables skip S1-4-419, the routes read from them", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const withoutS14419 = timetableFiles().map(({ file, data }) =>
       file.startsWith("S1-4-")
         ? {
@@ -740,7 +740,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("No stored timetables: refuses revision 1, naming subway-timetables, when the target stores none it can read", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const unparsable = storedTimetables();
     unparsable["subway-timetables"].parts[0]!.data.trains[0].trainNo = "K602";
 
@@ -751,7 +751,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("Platform added in code: refuses a topology without S1-2-222, naming it as unplaced", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = topology();
     delete data.platforms["S1-2-222"];
 
@@ -761,7 +761,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("Unknown platform: refuses an entry for S1-9-999, naming its path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = topology();
     data.platforms["S1-9-999"] = structuredClone(data.platforms["S1-4-420"]!);
 
@@ -771,7 +771,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("Watched stop on another line: refuses S1-3-330 among S1-4-420's watched platforms, naming the path and both lines", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = topology();
     data.platforms["S1-4-420"]!.up.watchedPlatformIds.push("S1-3-330");
 
@@ -781,7 +781,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("Upstream reordered: refuses 혜화 down's second and third upstream platforms swapped, naming the direction's list and the route's order", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = topology();
     const ids = data.platforms["S1-4-420"]!.down.upstreamPlatformIds;
     [ids[1], ids[2]] = [ids[2], ids[1]];
@@ -792,7 +792,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("Watched platform dropped with its neighbor: refuses 성균관대 down without 회기 (KR-1-123), naming the stop the tracker follows", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = topology();
     for (const id of ["KR-1-P153", "KR-1-P149", "S1-1-154"]) data.platforms[id]!.down.watchedPlatformIds.pop();
     delete data.neighbors["KR-1-123"];
@@ -803,7 +803,7 @@ describe("loadCatalog subway-topology", () => {
   });
 
   it("refuses four upstream platforms with the server's schema, naming the direction's list", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = topology();
     data.platforms["KR-1-P153"]!.up.upstreamPlatformIds.push("KR-1-1716");
 
@@ -813,12 +813,12 @@ describe("loadCatalog subway-topology", () => {
   });
 });
 
-describe("loadCatalog subway-timetables", () => {
+describe("CATALOG subway-timetables", () => {
   type Files = Array<{ file: string; data: any }>;
   const files = (): Files => subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
 
   it("is owned by src/subway/timetable and stores parts with timetableFile, keyed by toTimetableKey, summarized by source and train count", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["subway-timetables"];
     const table = files()[0]!.data;
 
@@ -832,7 +832,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("accepts the 18 tables of the fixture with no issue, one part per key in key order", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const checked = checkParts(catalog, "subway-timetables", files(), {});
 
@@ -841,7 +841,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("Seoul Metro changes line 2: describes a changed table by its trains added and removed, a moved train as both", () => {
-    const entry = loadCatalog(srcLoader).datasets["subway-timetables"];
+    const entry = CATALOG.datasets["subway-timetables"];
     const was = timetableFile.parse(files().find(({ file }) => file === "S1-2-weekday.json")!.data);
     const [moved, dropped, ...kept] = was.trains;
     const is = { ...was, trains: [{ ...moved!, stops: moved!.stops.map((stop) => ({ ...stop, arr: stop.arr && stop.arr + 60 })) }, ...kept] };
@@ -852,7 +852,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("describes an unchanged train list as no train change", () => {
-    const entry = loadCatalog(srcLoader).datasets["subway-timetables"];
+    const entry = CATALOG.datasets["subway-timetables"];
     const was = timetableFile.parse(files()[0]!.data);
 
     const changes = entry.parts.changesOf(was, { ...was, source: { ...was.source, revision: "2026-11-01" } });
@@ -861,7 +861,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("Missing Saturday table: refuses a push without S1-4-saturday, naming S1-4-420 saturday", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const withoutSaturday = files().filter(({ file }) => file !== "S1-4-saturday.json");
 
     const lines = issueLines(checkParts(catalog, "subway-timetables", withoutSaturday, {}).issues);
@@ -870,7 +870,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("Malformed train number: refuses a table holding K602, naming the table and the train's path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const tables = files();
     tables.find(({ file }) => file === "KR-1-weekday.json")!.data.trains[2].trainNo = "K602";
 
@@ -880,7 +880,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("Train outside the service window: refuses a KR-1-weekday table whose train reaches KR-1-P153 at 04:59, naming the table, platform and train", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const tables = files();
     const weekday = tables.find(({ file }) => file === "KR-1-weekday.json")!.data;
     const early = weekday.trains.find((train: any) => train.stops.some((stop: any) => stop.station === "KR-1-P153"));
@@ -894,7 +894,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 
   it("Duplicate table: refuses two tables for 1호선 weekdays, naming both", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const tables = files();
     const weekday = tables.find(({ file }) => file === "KR-1-weekday.json")!;
     tables.push({ file: "korail-1-weekday.json", data: structuredClone(weekday.data) });
@@ -905,7 +905,7 @@ describe("loadCatalog subway-timetables", () => {
   });
 });
 
-describe("loadCatalog subway-timetables against the stored subway-topology", () => {
+describe("CATALOG subway-timetables against the stored subway-topology", () => {
   type Files = Array<{ file: string; data: any }>;
   const files = (): Files => subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
   const stored = () => ({ "subway-topology": datasetFixture("../subway/fixtures/subway-topology.dataset.json") });
@@ -924,7 +924,7 @@ describe("loadCatalog subway-timetables against the stored subway-topology", () 
     );
 
   it("accepts the fixture against revision 1 of the topology with no issue and no warning", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const checked = checkParts(catalog, "subway-timetables", files(), stored());
 
@@ -933,7 +933,7 @@ describe("loadCatalog subway-timetables against the stored subway-topology", () 
   });
 
   it("warns, and does not refuse, when the tables' routes disagree with the stored topology", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const checked = checkParts(catalog, "subway-timetables", withoutS14419(), stored());
 
@@ -945,7 +945,7 @@ describe("loadCatalog subway-timetables against the stored subway-topology", () 
   });
 
   it("warns of a station skipped between the stops the tracker follows, in each line 4 table", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const lines = issueLines(checkParts(catalog, "subway-timetables", withoutS14419(), stored()).warnings);
 
@@ -957,7 +957,7 @@ describe("loadCatalog subway-timetables against the stored subway-topology", () 
   });
 
   it("warns that the routes went unchecked when the target stores no topology", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const checked = checkParts(catalog, "subway-timetables", files(), {});
 
@@ -966,11 +966,11 @@ describe("loadCatalog subway-timetables against the stored subway-topology", () 
   });
 });
 
-describe("loadCatalog bus-stops", () => {
+describe("CATALOG bus-stops", () => {
   const stops = () => datasetFixture("../bus/fixtures/bus-stops.dataset.json") as Record<string, any>;
 
   it("is owned by src/bus/stops, takes busStopsDataset, and accepts revision 1 with no issue", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["bus-stops"];
 
     const issues = checkData(catalog, "bus-stops", stops(), {});
@@ -981,7 +981,7 @@ describe("loadCatalog bus-stops", () => {
   });
 
   it("references each stop's subway station and each sequence's service, and lists its stop ids for others to reference", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["bus-stops"];
     const parsed = entry.schema.parse(stops());
 
@@ -996,7 +996,7 @@ describe("loadCatalog bus-stops", () => {
   });
 
   it("references an overlay entry's subway station", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const entry = catalog.datasets["bus-stops"];
     const parsed = entry.schema.parse({ ...stops(), topis: { "01592": { subwayStationId: "hyehwa" } } });
 
@@ -1004,7 +1004,7 @@ describe("loadCatalog bus-stops", () => {
   });
 
   it("Unknown station stops the boot: refuses jeongja-exit2 naming the station jeongja2, once at its path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = stops();
     const index = data.stops.findIndex((stop: { id: string }) => stop.id === "jeongja-exit2");
     data.stops[index].subwayStationId = "jeongja2";
@@ -1015,7 +1015,7 @@ describe("loadCatalog bus-stops", () => {
   });
 
   it("Strategy for an unknown sequence: refuses data without campus-inja regular, naming the sequence LANE_STRATEGIES sets busLane for, once", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = stops();
     delete data.sequences["campus-inja"].regular;
 
@@ -1025,7 +1025,7 @@ describe("loadCatalog bus-stops", () => {
   });
 
   it("Ten positions: refuses an HSSC line of ten, naming the line and the count", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = stops();
     data.hssc.stations.pop();
 
@@ -1035,7 +1035,7 @@ describe("loadCatalog bus-stops", () => {
   });
 
   it("Unknown service: refuses sequences of campus-jaja, naming its path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const data = stops();
     data.sequences["campus-jaja"] = data.sequences["campus-jain"];
 
@@ -1045,14 +1045,14 @@ describe("loadCatalog bus-stops", () => {
   });
 });
 
-describe("loadCatalog bus-stops against the target's stored timetables", () => {
+describe("CATALOG bus-stops against the target's stored timetables", () => {
   const stops = () => datasetFixture("../bus/fixtures/bus-stops.dataset.json") as Record<string, any>;
   const timetable = (file: string): Array<Record<string, any>> =>
     buildDocuments(parseTimetableFile(structuredClone(require(path.join(__dirname, "../../../scripts/data", file)))));
   const storedTimetables = () => ({ busSchedules: [...timetable("campus-schedule.json"), ...timetable("commute-schedule.json")] });
 
   it("declares bus_campus.bus_schedules, and only journey-routes declares a collection beside it", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const declaring = Object.entries(catalog.datasets).filter(([, entry]) => (entry as { collections?: string[] }).collections);
 
@@ -1064,7 +1064,7 @@ describe("loadCatalog bus-stops against the target's stored timetables", () => {
   });
 
   it("accepts revision 1 against both committed timetables, as npm run schedule stores them", () => {
-    const checked = checkContent(loadCatalog(srcLoader), "bus-stops", stops(), {}, storedTimetables());
+    const checked = checkContent(CATALOG, "bus-stops", stops(), {}, storedTimetables());
 
     expect(checked).toEqual({ issues: [], warnings: [] });
   });
@@ -1073,7 +1073,7 @@ describe("loadCatalog bus-stops against the target's stored timetables", () => {
     const data = stops();
     data.sequences["commute-gangnam-yangjae"].down.push({ stopId: "jamsil-exit5", action: "alight", timing: "estimated" });
 
-    const lines = issueLines(checkData(loadCatalog(srcLoader), "bus-stops", data, {}, storedTimetables()));
+    const lines = issueLines(checkData(CATALOG, "bus-stops", data, {}, storedTimetables()));
 
     const short = (time: string) => `commute-gangnam-yangjae down ${time} (pilot): 3 stop times for a sequence of 4 stops`;
     expect(lines).toEqual([`bus-stops: sequences.commute-gangnam-yangjae.down: 4 timetable entries do not fit this sequence: ${short("17:00")}; ${short("18:00")}; ${short("19:15")}; and 1 more`]);
@@ -1084,7 +1084,7 @@ describe("loadCatalog bus-stops against the target's stored timetables", () => {
     const gangnam = timetables.busSchedules.find((doc) => doc.serviceId === "commute-gangnam-yangjae")!;
     gangnam.entries[0].stopTimes[1] = null;
 
-    const lines = issueLines(checkData(loadCatalog(srcLoader), "bus-stops", stops(), {}, timetables));
+    const lines = issueLines(checkData(CATALOG, "bus-stops", stops(), {}, timetables));
 
     expect(lines).toEqual([
       "bus-stops: sequences.commute-gangnam-yangjae.up: 1 timetable entry does not fit this sequence: commute-gangnam-yangjae up 07:40 (pilot): no time at stop 1, which the sequence schedules",
@@ -1092,14 +1092,14 @@ describe("loadCatalog bus-stops against the target's stored timetables", () => {
   });
 
   it("warns, refusing nothing, when the timetables were not read", () => {
-    const checked = checkContent(loadCatalog(srcLoader), "bus-stops", stops(), {});
+    const checked = checkContent(CATALOG, "bus-stops", stops(), {});
 
     expect(checked.issues).toEqual([]);
     expect(issueLines(checked.warnings)).toEqual(["bus-stops: : bus_schedules was not read, so the sequences were not checked against the timetables"]);
   });
 
   it("reads a timetable file for --against as the documents npm run schedule writes from it, keyed by service and pattern", () => {
-    const { busSchedules } = loadCatalog(srcLoader).collections;
+    const { busSchedules } = loadDataCatalog().collections;
     const raw = structuredClone(require("../../../scripts/data/commute-schedule.json"));
 
     const docs = busSchedules.fromFile(raw);
@@ -1111,21 +1111,21 @@ describe("loadCatalog bus-stops against the target's stored timetables", () => {
   });
 
   it("names --create in the apply command for a file with a pattern the target lacks, and quotes a path with a space", () => {
-    const { busSchedules } = loadCatalog(srcLoader).collections;
+    const { busSchedules } = loadDataCatalog().collections;
 
     expect(busSchedules.applyCommand("next.json", true, { create: true })).toBe("npm run schedule -- --file next.json --create --prod");
     expect(busSchedules.applyCommand("my timetables/next.json", false)).toBe("npm run schedule -- --file 'my timetables/next.json'");
   });
 });
 
-describe("loadCatalog bus-stops stop areas against the target's stored TOPIS registry and route lines", () => {
+describe("CATALOG bus-stops stop areas against the target's stored TOPIS registry and route lines", () => {
   const stops = () => datasetFixture("../bus/fixtures/bus-stops.dataset.json") as Record<string, any>;
   const withAreas = (...stopAreas: Array<{ id: string; stopIds: string[] }>): Record<string, any> => ({ ...stops(), stopAreas: stopAreas.map((area) => ({ name: { ko: "정류장" }, ...area })) });
   const storedTopis = () => ({ jongroRoutes: [...storedJongroRouteDocuments(), registryDoc7800()], jongroRoutePaths: storedJongroRoutePathDocuments() });
-  const linesOf = (data: unknown, collections: Record<string, unknown> = storedTopis()) => issueLines(checkData(loadCatalog(srcLoader), "bus-stops", data, {}, collections));
+  const linesOf = (data: unknown, collections: Record<string, unknown> = storedTopis()) => issueLines(checkData(CATALOG, "bus-stops", data, {}, collections));
 
   it("declares bus_campus.jongro_routes and jongro_route_paths, read for their stations", () => {
-    const { jongroRoutes, jongroRoutePaths } = loadCatalog(srcLoader).collections;
+    const { jongroRoutes, jongroRoutePaths } = CATALOG.collections;
 
     expect(jongroRoutes).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "jongro_routes" });
     expect(jongroRoutePaths).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "jongro_route_paths" });
@@ -1183,8 +1183,8 @@ describe("loadCatalog bus-stops stop areas against the target's stored TOPIS reg
   it("passes the areas with a warning when the registry or the route lines were not read, and says nothing for a revision with none", () => {
     const data = withAreas({ id: "far", stopIds: ["hssc-600th", "seoul-99999"] });
 
-    const unread = checkContent(loadCatalog(srcLoader), "bus-stops", data, {}, { jongroRoutes: storedJongroRouteDocuments() });
-    const without = checkContent(loadCatalog(srcLoader), "bus-stops", stops(), {}, { jongroRoutes: storedJongroRouteDocuments() });
+    const unread = checkContent(CATALOG, "bus-stops", data, {}, { jongroRoutes: storedJongroRouteDocuments() });
+    const without = checkContent(CATALOG, "bus-stops", stops(), {}, { jongroRoutes: storedJongroRouteDocuments() });
 
     expect(unread.issues).toEqual([]);
     expect(issueLines(unread.warnings)).toContain("bus-stops: stopAreas: jongro_routes or jongro_route_paths was not read, so the stop areas' members were not checked");
@@ -1192,7 +1192,7 @@ describe("loadCatalog bus-stops stop areas against the target's stored TOPIS reg
   });
 
   it("lists its stop area ids beside its stop ids for others to reference", () => {
-    const entry = loadCatalog(srcLoader).datasets["bus-stops"];
+    const entry = CATALOG.datasets["bus-stops"];
     const parsed = entry.schema.parse(withAreas({ id: "hyehwa-exit1", stopIds: ["hssc-hyehwa-exit1", "seoul-01592"] }));
 
     const ids = entry.idsOf(parsed);

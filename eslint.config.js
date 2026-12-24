@@ -996,6 +996,7 @@ module.exports = [
       "coverage/",
       "dist/",
       ".claude/worktrees/",
+      ".data/",
       "swagger/swagger-output.json",
       "src/**/*.generated.ts",
     ],

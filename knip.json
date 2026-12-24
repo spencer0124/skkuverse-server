@@ -1,12 +1,15 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
+    "bin/*",
+    "cli/main.ts",
+    "cli/**/*.spec.ts",
     "scripts/**/*.js",
     "__tests__/**/*.test.{js,ts}",
     "src/**/*.spec.ts"
   ],
   "project": ["**/*.{js,ts}"],
-  "ignoreDependencies": ["pino-pretty"],
+  "ignoreDependencies": ["pino-pretty", "tsx"],
   "rules": {
     "exports": "off",
     "types": "off",
