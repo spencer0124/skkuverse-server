@@ -42,7 +42,7 @@ describe("listFields", () => {
       { path: "id", type: "text", isOptional: false, description: "" },
       { path: "label", type: "text or null", isOptional: false, description: "Its title" },
       { path: "places.<name>.lat", type: "number", isOptional: false, description: "" },
-      { path: "banners[].type", type: '"image"', isOptional: false, description: "" },
+      { path: "banners[].type", type: '"image" or "text"', isOptional: false, description: "" },
       { path: "banners[].url", type: "text", isOptional: false, description: "The picture" },
       { path: "banners[].text.ko", type: "text", isOptional: false, description: "" },
       { path: "banners[].text.en", type: "text", isOptional: true, description: "" },

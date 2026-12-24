@@ -17,10 +17,10 @@ export default class Check extends DataCommand<typeof Check> {
     const { session } = state;
     const named = args.kind === undefined ? null : kindNamed(args.kind);
     if (args.kind !== undefined && named === null) throw refuse({ why: `there is no kind "${args.kind}"`, next: [commandLine(session, "list")] });
-    const { checked, missing, problems, warnings } = await judgeStored(state, named === null ? KINDS : [named]);
+    const { checked, missing, over, problems, warnings } = await judgeStored(state, named === null ? KINDS : [named]);
     if (problems.length > 0) {
       throw refuse({ why: `${problems.length === 1 ? "1 problem" : `${problems.length} problems`} in what is stored in ${session.target}, by this checkout's rules`, problems });
     }
-    return { answer: "check", target: session.target, checked, missing, warnings, next: [] };
+    return { answer: "check", target: session.target, checked, missing, over, warnings, next: [] };
   }
 }

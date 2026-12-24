@@ -10,7 +10,7 @@ const { run, content, datasetOf, stopOf, logged, edit, rename, store } = cli;
 
 describe("bin/skkuverse-server: finding a thing", () => {
   it("lists every kind with a sentence, the things of a kind, and the things a text matches", async () => {
-    const [kinds, stops, found] = await Promise.all([run("list"), run("list", "stop"), run("list", "정자역")]);
+    const [kinds, stops, found] = await Promise.all([run("list"), run("list", "stop"), run("list", "정자역", "3번")]);
 
     expect([kinds, stops, found].map((each) => each.code)).toEqual([0, 0, 0]);
     expect(kinds.out).toMatch(/^stop +\d+ things +A shuttle or HSSC stop's page/m);
@@ -47,10 +47,12 @@ describe("bin/skkuverse-server: changing a thing", () => {
     const stored = await run(...confirming(preview, "shorter name"));
 
     expect(preview.out).toMatch(/^PREVIEW {2}in production {2}1 thing would change\. Nothing was written\.$/m);
-    expect(preview.out).toContain(`rules  ${RELEASE_TAG}, live since 2026-12-25 09:00 KST`);
+    expect(preview.out).toContain(`the live release ${RELEASE_TAG}, live since 2026-12-25 09:00 KST`);
     expect(preview.out).toContain('~ name.en  "Jeongja Stn. Exit 3" -> "Jeongja Exit 3"');
     expect(untouched).toEqual(before);
     expect(stored).toMatchObject({ code: 0, out: expect.stringMatching(/^STORED {2}in production {2}change 1: stop\/jeongja-exit3\./) });
+    expect(stored.out).toMatch(/^to put it back .* undo 1$/m);
+    expect(stored.out).not.toMatch(/^next/m);
     const after = await datasetOf("bus-stops");
     expect(after).toMatchObject({ revision: before.revision + 1, updatedBy: "agent@example.com" });
     expect(after.data).toEqual({ ...before.data, stops: before.data.stops.map((stop: Doc) => (stop.id === "jeongja-exit3" ? { ...stop, name: { ...stop.name, en: "Jeongja Exit 3" } } : stop)) });

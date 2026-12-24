@@ -1,5 +1,5 @@
 import { datasetKind, type JsonObject } from "./kind";
-import { bannerCount } from "./labels";
+import { bannersLabel } from "./labels";
 import { whole } from "./slices";
 
 export default datasetKind<JsonObject>({
@@ -7,6 +7,6 @@ export default datasetKind<JsonObject>({
   shows: "The banner carousel of the campus tab: its pictures, their order and where a tap goes",
   dataset: "campus-banners",
   slice: whole(),
-  label: bannerCount,
+  label: bannersLabel,
   alwaysThere: "the campus tab always has its carousel",
 });

@@ -24,19 +24,21 @@ function labelOf(kind: Kind, value: Json, name: string): string {
 export default class List extends DataCommand<typeof List> {
   static override summary = "Show every kind of data, the things of one kind, or the things that match some text";
   static override examples = ["<%= config.bin %> list", "<%= config.bin %> list stop", "<%= config.bin %> list 정자역"];
+  static override strict = false;
   static override args = { what: Args.string({ description: "A kind, or any text to look for in names and values" }) };
 
-  protected async answer({ args }: Input<typeof List>, state: State): Promise<Answer> {
+  protected async answer({ words }: Input<typeof List>, state: State): Promise<Answer> {
     const { session } = state;
     const { target } = session;
-    if (args.what === undefined) {
+    const what = words.join(" ");
+    if (what === "") {
       const kinds = await Promise.all(KINDS.map(async (kind) => ({ kind: kind.kind, shows: kind.shows, things: (await state.list(kind)).length })));
       return { answer: "kinds", target, kinds, next: [commandLine(session, "list", "<kind or text>")] };
     }
-    const kind = kindNamed(args.what);
-    const found = kind === null ? await this.search(state, args.what) : await listThings(state, kind);
+    const kind = kindNamed(what);
+    const found = kind === null ? await this.search(state, what) : await listThings(state, kind);
     if (found.length === 0) {
-      throw refuse({ why: kind === null ? `nothing stored matches "${args.what}"` : `no ${kind.kind} is stored in ${target}`, next: [commandLine(session, "list")] });
+      throw refuse({ why: kind === null ? `nothing stored matches "${what}"` : `no ${kind.kind} is stored in ${target}`, next: [commandLine(session, "list")] });
     }
     return {
       answer: "things",

@@ -21,7 +21,7 @@ const tileFile = z.discriminatedUnion("kind", [
 const homeCarousel = z
   .strictObject({
     ...carouselFields,
-    items: z.array(z.discriminatedUnion("type", [bannerImageFile, z.strictObject({ type: z.literal("default") })])).min(1),
+    items: z.array(z.discriminatedUnion("type", [bannerImageFile, z.strictObject({ type: z.literal("default") })])).min(1).describe("Shown in this order; an item with only the type default is the app's own banner"),
   })
   .refine((carousel) => carousel.items.filter((item) => item.type === "default").length <= 1, {
     path: [],

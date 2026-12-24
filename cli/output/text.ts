@@ -47,7 +47,7 @@ const problemLines = (problems: ThingProblem[]): string[] =>
   problems.flatMap(({ thing, path, message, now }) => [[thing, path, message].filter(Boolean).join("  "), ...(now === undefined ? [] : [`    now ${json(now)}`])]);
 
 function loggedLines(entry: LoggedChange): string[] {
-  const undoes = entry.undoes === undefined ? "" : `  undoes change ${entry.undoes}`;
+  const undoes = [entry.undoes === undefined ? "" : `  undoes change ${entry.undoes}`, entry.undoneBy === undefined ? "" : `  undone by change ${entry.undoneBy}`].join("");
   const things = entry.things.flatMap((thing) => {
     const [head = "", ...rest] = changeLines(thing);
     return [entry.state === "partly" ? `${head}  ${thing.isStored ? "stored" : "NOT stored"}` : head, ...rest];
@@ -60,8 +60,8 @@ function fieldLines(fields: Field[]): string[] {
 }
 
 function rulesLine({ release, releasedAt }: Rules): string {
-  if (release === null) return "rules  this checkout's";
-  return `rules  ${release}${releasedAt === null ? "" : `, live since ${releasedAt}`}`;
+  if (release === null) return "judged by  the rules of this checkout";
+  return `judged by  the rules of the live release ${release}${releasedAt === null ? "" : `, live since ${releasedAt}`}`;
 }
 
 const differenceCount = (things: ThingChange[]): number => things.reduce((sum, { differences }) => sum + differences.length, 0);
@@ -100,13 +100,14 @@ function answerLines(answer: Answer): string[] {
       ];
     }
     case "stored":
-      return [`STORED  ${inTarget(answer.target)}  change ${answer.change}: ${answer.things.join(", ")}. The app shows it within a minute.`];
+      return [`STORED  ${inTarget(answer.target)}  change ${answer.change}: ${answer.things.join(", ")}. The app shows it within a minute.`, `to put it back  ${answer.undo}`];
     case "history":
       return answer.changes.length === 0 ? [`No change is recorded ${inTarget(answer.target)}.`] : answer.changes.flatMap(loggedLines);
     case "check":
       return [
         ...answer.checked.map((each) => `checked  ${each}`),
-        ...answer.missing.map((each) => `skipped  ${each}: not stored yet`),
+        ...answer.missing.map((each) => `skipped  ${each}: nothing is stored`),
+        ...answer.over.map((each) => `skipped  ${each}: everything stored is over, and nobody reads it again`),
         ...problemLines(answer.warnings).map((line) => `warning  ${line}`),
         `OK  everything stored ${inTarget(answer.target)} passes this checkout's checks.`,
       ];

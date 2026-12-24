@@ -4,7 +4,7 @@ import { bannerImageFile, carouselFields } from "../ui.schema";
 import type { StoredCampusBanners } from "./ui-campus.document";
 
 export const campusBannersFile = z
-  .strictObject({ ...carouselFields, items: z.array(bannerImageFile).min(1) })
+  .strictObject({ ...carouselFields, items: z.array(bannerImageFile).min(1).describe("Shown in this order") })
   .superRefine((carousel, ctx) => {
     const images = carousel.items.map((image, i) => ({ id: image.id, path: ["items", i, "id"] }));
     const repeat = findRepeatedId([{ id: carousel.id, path: ["id"] }, ...images]);

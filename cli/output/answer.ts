@@ -34,6 +34,8 @@ export interface LoggedChange {
   task: string;
   note: string;
   undoes?: number;
+  /** The change that put this one back. */
+  undoneBy?: number;
   /** `partly` and `unfinished` are writes that stopped on the way; `refused` ones never touched the data. */
   state: "stored" | "partly" | "unfinished" | "refused";
   things: Array<ThingChange & { isStored: boolean }>;
@@ -60,9 +62,9 @@ export type Answer =
       next: string[];
     }
   | { answer: "preview"; target: Target; rules: Rules; things: ThingChange[]; unchanged: string[]; warnings: ThingProblem[]; confirm: string | null; next: string[] }
-  | { answer: "stored"; target: Target; change: number; things: string[]; next: string[] }
+  | { answer: "stored"; target: Target; change: number; things: string[]; /** The command that would put it back; not a step to take now. */ undo: string; next: string[] }
   | { answer: "history"; target: Target; changes: LoggedChange[]; next: string[] }
-  | { answer: "check"; target: Target; checked: string[]; missing: string[]; warnings: ThingProblem[]; next: string[] };
+  | { answer: "check"; target: Target; checked: string[]; missing: string[]; over: string[]; warnings: ThingProblem[]; next: string[] };
 
 export interface StopDetails {
   /** `refused`: something must be changed first. `failed`: the same command may work later. */

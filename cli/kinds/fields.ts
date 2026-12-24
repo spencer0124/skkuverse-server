@@ -99,15 +99,23 @@ function childrenOf(core: z.ZodType): Array<[string, z.ZodType]> {
   return [];
 }
 
-/** Every field of a file, in the schema's order; a path several shapes of a list share is listed once. */
-export function listFields(schema: z.ZodType, at = "", seen = new Set<string>()): Field[] {
+/** Every field of a file, in the schema's order. A path several shapes of a list share is one line with all their types. */
+export function listFields(schema: z.ZodType): Field[] {
+  const byPath = new Map<string, Field>();
+  for (const field of fieldsUnder(schema)) {
+    const known = byPath.get(field.path);
+    const types = new Set([...(known?.type.split(" or ") ?? []), ...field.type.split(" or ")]);
+    byPath.set(field.path, known === undefined ? field : { ...known, type: [...types].join(" or "), isOptional: known.isOptional || field.isOptional, description: known.description || field.description });
+  }
+  return [...byPath.values()];
+}
+
+function fieldsUnder(schema: z.ZodType, at = ""): Field[] {
   const core = coreOf(schema);
-  const path = at.replace(/^\./, "");
   const description = descriptionOf(schema);
-  const isNew = !seen.has(path);
-  seen.add(path);
-  const own = isNew && (isLeaf(core) || description !== "") ? [{ path, type: `${typeOf(core)}${isNullable(schema) ? " or null" : ""}`, isOptional: schema.safeParse(undefined).success, description }] : [];
-  return [...own, ...childrenOf(core).flatMap(([step, child]) => listFields(child, `${at}${step}`, seen))];
+  const isTold = isLeaf(core) || description !== "";
+  const own = isTold ? [{ path: at.replace(/^\./, ""), type: `${typeOf(core)}${isNullable(schema) ? " or null" : ""}`, isOptional: schema.safeParse(undefined).success, description }] : [];
+  return [...own, ...childrenOf(core).flatMap(([step, child]) => fieldsUnder(child, `${at}${step}`))];
 }
 
 /** Fields the schema lets hold anything, where a misspelled key would pass unseen. */

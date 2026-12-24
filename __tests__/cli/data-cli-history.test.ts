@@ -78,7 +78,9 @@ describe("bin/skkuverse-server: history and undo", () => {
     expect(undone).toMatchObject({ code: 0, out: expect.stringContaining("change 2") });
     expect(await stopOf("jeongja-exit3")).toEqual(before);
     expect(history.out.match(/^change \d+/gm)).toEqual(["change 2", "change 1"]);
-    expect(history.out).toContain("undoes change 1");
+    expect(history.out).toMatch(/^change 2 .* undoes change 1$/m);
+    expect(history.out).toMatch(/^change 1 .* undone by change 2$/m);
+    expect(history.out).not.toMatch(/^next/m);
     expect(history.out).toContain('"a typo"');
     expect(again).toMatchObject({ code: 0, out: expect.stringContaining("nothing would change") });
   });

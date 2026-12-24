@@ -19,7 +19,8 @@ const stop = z.strictObject({
           en: url.optional().describe("English riders see this one, not the original"),
           zh: url.optional().describe("Chinese riders see this one, not the original"),
         })
-        .optional(),
+        .optional()
+        .describe("Pictures with text in them, one per language; leave all of it out when one picture serves everyone"),
     })
     .optional(),
   panorama: z

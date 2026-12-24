@@ -43,7 +43,19 @@ describe("bin/skkuverse-server: whose rules judge", () => {
       const preview = await other.run(["apply", next(rolledBack)[1]!], cli.env);
 
       expect(fs.readdirSync(other.file(".data/released")).sort()).toEqual([first, newer].sort());
-      expect(preview.out).toContain("rules  server/prod/2026-12-25T1100, live since 2026-12-25 11:00 KST");
+      expect(preview.out).toContain("the live release server/prod/2026-12-25T1100, live since 2026-12-25 11:00 KST");
+    } finally {
+      other.remove();
+    }
+  });
+
+  it("starts for eight callers at once that all find the release not unpacked yet", async () => {
+    const other = makeCheckout();
+    try {
+      const runs = await Promise.all(Array.from({ length: 8 }, () => other.run(["list", "game"], cli.env)));
+
+      expect(runs.map((each) => [each.code, each.err])).toEqual(runs.map(() => [0, ""]));
+      expect(fs.readdirSync(other.file(".data/released"))).toEqual([other.git("rev-parse", "HEAD")]);
     } finally {
       other.remove();
     }

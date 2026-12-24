@@ -24,7 +24,6 @@ export default class History extends DataCommand<typeof History> {
 
   protected async answer({ args }: Input<typeof History>, state: State): Promise<Answer> {
     const changes = await Promise.all((await changesFor(state, args.what)).map((change) => toLoggedChange(state, change)));
-    const newest = changes.find((change) => change.state !== "refused");
-    return { answer: "history", target: state.session.target, changes, next: newest === undefined ? [] : [commandLine(state.session, "undo", String(newest.change))] };
+    return { answer: "history", target: state.session.target, changes, next: [] };
   }
 }

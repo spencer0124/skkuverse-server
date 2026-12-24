@@ -105,7 +105,18 @@ export async function toLoggedChange(state: State, document: ChangeDocument): Pr
       return { ...told, isStored };
     }),
   );
-  return { change, at: at.toISOString(), by, task, note, ...(undoes !== undefined && { undoes }), state: outcomeOf(document, things), things };
+  const undoneBy = (await changesOf(state).find({ undoes: change, state: { $ne: "refused" } }, { projection: { _id: 1 } }).sort({ _id: -1 }).limit(1).next())?._id;
+  return {
+    change,
+    at: at.toISOString(),
+    by,
+    task,
+    note,
+    ...(undoes !== undefined && { undoes }),
+    ...(undoneBy !== undefined && { undoneBy }),
+    state: outcomeOf(document, things),
+    things,
+  };
 }
 
 function outcomeOf({ state }: ChangeDocument, things: ReadonlyArray<{ isStored: boolean }>): LoggedChange["state"] {

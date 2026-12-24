@@ -12,6 +12,8 @@ import { worldOf } from "./world";
 export interface StoredJudged extends Judged {
   checked: string[];
   missing: string[];
+  /** Kinds whose every stored thing can no longer change. */
+  over: string[];
 }
 
 /** The things that can still change: what is over, nobody reads again. */
@@ -31,7 +33,7 @@ async function unreadable(state: State, kind: Kind): Promise<ThingProblem[]> {
 }
 
 /** What `edit` could not take back: a stored value its own file schema refuses, or a field nothing reads. */
-async function fileProblems(state: State, kind: Kind): Promise<{ count: number; problems: ThingProblem[]; warnings: ThingProblem[] }> {
+async function fileProblems(state: State, kind: Kind): Promise<{ count: number; stored: number; problems: ThingProblem[]; warnings: ThingProblem[] }> {
   const things = await valuesOf(state, kind);
   const world = worldOf(state, { things: [] });
   const warnings = await Promise.all(
@@ -41,7 +43,7 @@ async function fileProblems(state: State, kind: Kind): Promise<{ count: number; 
     const fields = fieldsOf(kind, name);
     return [...unknownKeys(fields, value), ...schemaProblems(fields, value)].map(({ path, message }) => ({ thing: addressOf({ kind, name }), path: pathText(path), message }));
   });
-  return { count: things.length, problems: [...problems, ...(await unreadable(state, kind))], warnings: warnings.flat() };
+  return { count: things.length, stored: (await state.list(kind)).length, problems: [...problems, ...(await unreadable(state, kind))], warnings: warnings.flat() };
 }
 
 export async function judgeStored(state: State, kinds: readonly Kind[]): Promise<StoredJudged> {
@@ -55,7 +57,8 @@ export async function judgeStored(state: State, kinds: readonly Kind[]): Promise
   const isTold = ({ thing, path, message }: ThingProblem): boolean => own.some((problem) => problem.thing === thing && problem.path === path && problem.message === message);
   return {
     checked: files.filter(({ count }) => count > 0).map(({ kind, count }) => `${kind.kind}  ${count === 1 ? "1 thing" : `${count} things`}`),
-    missing: files.filter(({ count }) => count === 0).map(({ kind }) => kind.kind),
+    missing: files.filter(({ count, stored }) => count === 0 && stored === 0).map(({ kind }) => kind.kind),
+    over: files.filter(({ count, stored }) => count === 0 && stored > 0).map(({ kind }) => kind.kind),
     problems: [...own, ...located.filter((problem) => !isTold(problem))],
     warnings: [...files.flatMap(({ warnings }) => warnings), ...(await Promise.all((found.warnings ?? []).map(locate)))],
   };

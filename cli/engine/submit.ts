@@ -28,7 +28,7 @@ function metaOf({ checkout }: Session, note: string | undefined, again: string):
   const by = gitOutput(checkout, "config", "user.email");
   if (by === "") throw refuse({ why: "nobody would be named as the author: set `git config user.email` in the checkout", next: [again] });
   const branch = gitOutput(checkout, "rev-parse", "--abbrev-ref", "HEAD");
-  return { by, task: `${path.basename(checkout)}${branch === "" ? "" : ` (${branch})`}`, note: note.trim() };
+  return { by, task: `${path.basename(checkout)}${branch === "" ? "" : `, branch ${branch}`}`, note: note.trim() };
 }
 
 /** The one way to the data: judged, then shown with a code, then stored when that very code comes back. */
@@ -63,6 +63,6 @@ export async function submit(state: State, proposal: Proposal, { words, confirm,
   }
   if (confirm !== code) throw refuse({ things: proposal.things.map(addressOf), why: `the code ${confirm} no longer fits: the file or the stored value changed after that preview`, next: [again] });
   const change = await store(state, proposal, metaOf(session, note, commandLine(session, ...words, "--confirm", code, "--note", WHY)));
-  return { answer: "stored", target, change, things: proposal.things.map(addressOf), next: [commandLine(session, "undo", String(change))] };
+  return { answer: "stored", target, change, things: proposal.things.map(addressOf), undo: commandLine(session, "undo", String(change)), next: [] };
 }
 

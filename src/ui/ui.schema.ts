@@ -19,13 +19,13 @@ export const mediaUrl = z.string().refine(isMediaUrl, "must be an object on the 
 export const bannerImageFile = z
   .strictObject({
     type: z.literal("image"),
-    id: slug.describe("Names the banner in the analytics; one of a kind, never reused for another banner"),
+    id: slug.describe("Names the banner in the analytics: a-z, 0-9, - and _, never reused for another banner"),
     imageUrl: mediaUrl.describe("The picture, on media.skkuverse.com; upload it first, under a new name"),
     alt: localizedText.describe("What a screen reader says for the picture"),
-    actionType: linkActionType.optional().describe("What a tap opens; leave it and actionValue out for a banner that opens nothing"),
-    actionValue: z.string().optional().describe("The mini app's id, the web address or the app's own path, as actionType says"),
+    actionType: linkActionType.optional().describe("What a tap opens: miniapp, a mini app; external, the phone's browser; webview, a page inside the app; route, a screen of the app. Leave it and actionValue out for a banner that opens nothing"),
+    actionValue: z.string().optional().describe("The mini app's id, the web address, or the screen's path"),
     startAt: instant.optional().describe("When it starts to show, as 2026-12-24T09:00:00+09:00; from now when left out"),
-    endAt: instant.optional().describe("When it stops showing; never when left out"),
+    endAt: instant.optional().describe("When it stops showing: to show it through the 5th, write the 6th at T00:00:00+09:00; never when left out"),
   })
   .refine((image) => (image.actionType === undefined) === (image.actionValue === undefined), {
     path: [],
