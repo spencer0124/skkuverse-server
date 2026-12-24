@@ -15,6 +15,14 @@ export interface Ran {
   err: string;
 }
 
+/** The words of the last `next` line, as a caller would paste them. */
+export function next({ out, err }: Ran): string[] {
+  const line = (out + err).split("\n").filter((each) => each.startsWith("next  ")).at(-1) ?? "";
+  return [...line.replace("next  ", "").matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((match) => match[1] ?? match[2] ?? "").slice(1);
+}
+
+export const confirming = (preview: Ran, note = "why it changed"): string[] => next(preview).map((word) => (word === "<why>" ? note : word));
+
 export interface Checkout {
   dir: string;
   run(args: string[], env?: Record<string, string>): Promise<Ran>;

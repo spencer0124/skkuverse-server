@@ -3,8 +3,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Db as Database, Document } from "mongodb";
 import request from "supertest";
 import { Clock } from "../../src/infra/clock";
-import { makeCheckout, type Checkout, type Ran } from "../helpers/cli/checkout";
-import { confirming, next, type Doc } from "../helpers/cli/data-cli";
+import { confirming, makeCheckout, next, type Checkout, type Ran } from "../helpers/cli/checkout";
+import type { Doc } from "../helpers/cli/data-cli";
 import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../helpers/mongod";
 import { appModulesUnder } from "../helpers/nest/app-modules";
 

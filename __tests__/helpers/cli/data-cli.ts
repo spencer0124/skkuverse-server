@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { MongoClient, type Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../mongod";
-import { makeCheckout, type Checkout, type Outside, type Ran } from "./checkout";
+import { confirming, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
 import { DATABASES, storeEveryDataset } from "./stored-data";
+
+export { confirming, next };
 
 export type Doc = Record<string, any>;
 
@@ -16,14 +18,6 @@ const OUTSIDE: Outside = {
   [`${MEDIA}/page.jpg`]: { type: "text/html" },
   "https://itunes.apple.com/lookup?id=6446813434&country=kr": { body: { results: [{ version: "3.7.0", minimumOsVersion: "16.4" }] } },
 };
-
-/** The words of the last `next` line, as a caller would paste them. */
-export function next({ out, err }: Ran): string[] {
-  const line = (out + err).split("\n").filter((each) => each.startsWith("next  ")).at(-1) ?? "";
-  return [...line.replace("next  ", "").matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((match) => match[1] ?? match[2] ?? "").slice(1);
-}
-
-export const confirming = (preview: Ran, note = "why it changed"): string[] => next(preview).map((word) => (word === "<why>" ? note : word));
 
 /** The real command over a real database that holds every dataset, put back as it was before each test. */
 export class DataCli {
