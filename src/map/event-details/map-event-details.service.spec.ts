@@ -299,7 +299,7 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
   });
 });
 
-describe("the committed sheet, importer to wire", () => {
+describe("the sheet of a festival, from file to wire", () => {
   it("serves every authored detail whole, each on a pin the overlay route taps", async () => {
     jest.clearAllMocks();
     const docs = eskaraPlaceDocuments(new Date());

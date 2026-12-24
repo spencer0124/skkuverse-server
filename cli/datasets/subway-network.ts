@@ -28,7 +28,7 @@ export const PLATFORM_IDS_BY_STATION: ReadonlyMap<string, ReadonlySet<string>> =
 
 const NO_STORED_TIMETABLES: Issue = {
   path: ["subway-timetables"],
-  message: "no stored subway-timetables this checkout can read, so the routes were not checked: push subway-timetables first",
+  message: "no stored subway-timetables this checkout can read, so the routes were not checked: store subway-timetables first",
 };
 
 const networkIssues = (): Issue[] =>

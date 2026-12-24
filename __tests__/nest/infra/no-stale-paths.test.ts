@@ -38,7 +38,7 @@ describe("no stale paths in src/ and __tests__/", () => {
     }
     for (const line of [
       'import places from "./index.json";',
-      "scripts/lib/map-places-file.js",
+      "scripts/lib/campus-shapes-file.js",
       "skkuverse-app/apps/mobile/src/features/games",
       "node_modules/pino/lib/levels",
       "as __tests__/nest/infra/replica-topology.test.ts does",

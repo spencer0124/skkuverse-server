@@ -745,7 +745,7 @@ describe("CATALOG subway-topology", () => {
 
     const lines = [{}, unparsable].map((stored) => issueLines(checkData(catalog, "subway-topology", topology(), stored)));
 
-    const refusal = "subway-topology: subway-timetables: no stored subway-timetables this checkout can read, so the routes were not checked: push subway-timetables first";
+    const refusal = "subway-topology: subway-timetables: no stored subway-timetables this checkout can read, so the routes were not checked: store subway-timetables first";
     expect(lines).toEqual([[refusal], [refusal]]);
   });
 
