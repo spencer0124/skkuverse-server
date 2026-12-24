@@ -1,5 +1,5 @@
 import path from "path";
-import { CODE_SPAN, parseDoc, withoutCodeSpans, type DocLine, type ParsedDoc, type Table } from "./module-docs";
+import { CODE_SPAN, parseDoc, withoutCodeSpans, type DocLine, type ParsedDoc, type Table } from "./markdown";
 
 export const ADR_DIR = "docs/decisions";
 export const ADR_TEMPLATE = `${ADR_DIR}/_template.md`;
@@ -102,7 +102,7 @@ function checkTitle(doc: ParsedDoc, opts: AdrOptions, report: Report): number | 
 }
 
 function checkFrontmatter(doc: ParsedDoc, report: Report): void {
-  if (doc.frontmatter !== undefined) report(1, "the file has frontmatter", "delete the --- block; an ADR carries no frontmatter");
+  if (doc.hasFrontmatter) report(1, "the file has frontmatter", "delete the --- block; an ADR carries no frontmatter");
 }
 
 function checkHeadings(doc: ParsedDoc, report: Report): { decisions: number | undefined; cards: Card[] } {

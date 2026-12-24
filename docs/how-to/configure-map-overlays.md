@@ -9,7 +9,7 @@ audience: internal
 
 # Configure Map Overlays
 
-> Everything the map can draw, and how to add or change one — which tier you edit, whether it needs a deploy, and what to check when a shape does not appear. The wire is `src/map/map.wire.ts` and `src/map/config/map-config.wire.ts`; how the module works is [explanation/map-architecture.md](../explanation/map-architecture.md), and why it is shaped this way is ADRs [0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md), [0029](../decisions/0029-festival-places-and-hours.md) and [0030](../decisions/0030-map-layers-and-chips.md).
+> Everything the map can draw, and how to add or change one — which tier you edit, whether it needs a deploy, and what to check when a shape does not appear. The wire is `src/map/map.wire.ts` and `src/map/config/map-config.wire.ts`; why it is shaped this way is ADRs [0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md), [0029](../decisions/0029-festival-places-and-hours.md) and [0030](../decisions/0030-map-layers-and-chips.md).
 
 ## Overview
 
@@ -358,8 +358,7 @@ The `jongro02_route`, `jongro07_route` and `jongro08_route` layers draw the
 village bus lines from `GET /map/overlays/transit`. Their geometry is not
 authored here: `src/bus/route-path/` syncs each line from TOPIS `busRouteInfo`
 once a day into `jongro_route_paths`, writing a missing one at its first
-trusted answer; no line is committed
-([bus architecture](../explanation/bus-architecture.md)).
+trusted answer; no line is committed.
 
 - **Colour, width, outline, zoom bounds:** the `style` of `ROUTE_LINE_LAYER`
   in `map.constants.ts`, one style for all three, the map's own green: a push
@@ -505,5 +504,4 @@ Work top-down — the earlier entries are far more common.
 - [decisions/0028](../decisions/0028-map-overlays-one-schema-one-route-per-source.md) — the overlay schema, the `kind` rules, the ring guarantees
 - [decisions/0029](../decisions/0029-festival-places-and-hours.md) — festival places, hours and the pin ladder
 - [decisions/0030](../decisions/0030-map-layers-and-chips.md) — layer flags, chips and list facets
-- [explanation/map-architecture.md](../explanation/map-architecture.md) — why `src/map/` is shaped this way, and the order to read it in
 - [docs/README.md](../README.md) — writing rules

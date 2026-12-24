@@ -8,7 +8,7 @@
 | D1 | 앱의 API 사용을 기록하지 않음 |
 | D2 | 앱이 맞출 값은 wire schema에 기록 |
 | D3 | 서빙 필드 제거·변경 전 앱의 tag 빌드 확인 |
-| D4 | 모듈 문서에 앱 사용 표 없음, `CONTRACT(skkuverse-app)` 없음 |
+| D4 | 앱 사용 표 없음, `CONTRACT(skkuverse-app)` 없음 |
 | D5 | 로컬 서버 how-to는 서버 쪽만 |
 
 ## 결정
@@ -49,11 +49,9 @@
 - 근거: 운영 OTA가 `main`에서 tag됨, 설치된 빌드를 모두 담은 branch 없음
 - 감수: 어느 빌드가 필드를 읽는지 이 저장소의 문서로는 답할 수 없음
 
-### D4. 모듈 문서에 앱 사용 표 없음, `CONTRACT(skkuverse-app)` 없음
+### D4. 앱 사용 표 없음, `CONTRACT(skkuverse-app)` 없음
 
-- 결정: 모듈 문서는 `Field | App use` 표를 두지 않음
-  - 모듈 문서의 고정 표는 context 표와 glossary 둘 (ADR 0010 D14)
-  - `module-docs` 테스트는 그 표를 요구하지 않음
+- 결정: 어떤 문서에도 `Field | App use` 표를 두지 않음
   - `CONTRACT(skkuverse-app)` 주석을 쓰지 않음
 - 기각: 표를 유지하고 앱에서 재생성
   - 버전별 필드 사용은 앱 소유

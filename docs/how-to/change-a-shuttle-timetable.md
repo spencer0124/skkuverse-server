@@ -16,7 +16,7 @@ audience: internal
 A timetabled service's day comes from the first of these that applies (`src/bus/schedule/bus-schedule.rules.ts`):
 
 1. A `bus_overrides` document for that service and date: `noService` (no runs) or `replace` (its own runs).
-2. A public holiday, a SKKU rest day or a crawled academic-calendar rest day, only for a service with `respectsKoreanHolidays` ([calendar architecture](../explanation/calendar-architecture.md)).
+2. A public holiday, a SKKU rest day or a crawled academic-calendar rest day, only for a service with `respectsKoreanHolidays`.
 3. A `bus_schedules` pattern whose `days` and `effectiveFrom`..`effectiveUntil` cover the date. Once skkuverse-crawler publishes a term record of the service's subject, the term records take this step's place and the stored patterns are never read again ([ADR 0015, D9](../decisions/0015-campus-shuttles.md)).
 4. Otherwise the day is `hidden`: a weekday the timetable has no pattern for is left out of the smart view and served `hidden` in the week.
 
@@ -122,7 +122,6 @@ A new service is code and data. Write each change test first ([ADR 0011](../deci
 
 ## Related
 
-- [Bus architecture](../explanation/bus-architecture.md): the schedule, estimate and config flows and their invariants
 - [edit-runtime-data.md](edit-runtime-data.md): rest days, notices and suspensions with `npm run data`
 - [edit-bus-stops.md](edit-bus-stops.md): stop sequences and the `stopTimes` cross-check
 - [Docs index](../README.md): writing rules

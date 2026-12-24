@@ -55,4 +55,3 @@ After changing `src/notices/dispatch/` (service, poller, internal controller):
 ## Related
 
 - [decisions/0031](../decisions/0031-notice-v2-reads.md): the v2 list, schedule, calendar and places reads
-- [explanation/notices-architecture.md](../explanation/notices-architecture.md): the design behind these checks

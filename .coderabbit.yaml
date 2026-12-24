@@ -17,8 +17,8 @@ reviews:
     - path: "src/bus/**"
       instructions: >-
         Before reporting a TOPIS rejection that lacks `failure.kind`, read `toTopisFailure` in src/bus/bus.rules.ts,
-        `UpstreamError` in src/infra/upstream.error.ts, `UpstreamFailure` in src/infra/types.ts, the TOPIS paragraphs
-        of docs/explanation/bus-architecture.md, and the client's own comments and spec. `failure`
+        `UpstreamError` in src/infra/upstream.error.ts, `UpstreamFailure` in src/infra/types.ts, and the client's
+        own comments and spec. `failure`
         classifies a call that returned no usable TOPIS envelope: a timeout, the quota (code 22 anywhere in the
         answer, or a gateway limit), a refused key, any other failed status, or a body that is not the envelope
         (`shape`). Each client decides which header codes are data and how it treats an empty or malformed answer: "4"

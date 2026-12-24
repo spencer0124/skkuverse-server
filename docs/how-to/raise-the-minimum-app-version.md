@@ -76,6 +76,5 @@ A device the raise gated is let in again at its next cold start, once the replic
 
 ## Related
 
-- [App config architecture](../explanation/app-config-architecture.md): what `/app/config` serves
 - [Edit runtime data](edit-runtime-data.md): pull, push, history and rollback of a dataset
 - `scripts/app-gate-check.js`: the store check
