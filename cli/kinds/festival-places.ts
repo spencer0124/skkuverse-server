@@ -6,12 +6,11 @@ import { refuse } from "../output/answer";
 import { fitProblems } from "./festival-fit";
 import { lostPlaces, type Sheet, sheetFields, toPlaceDocuments, toSheet } from "./festival-place";
 import { collectionKind, type JsonObject, type Problem, type World } from "./kind";
-import { isAhead, type FestivalWindow } from "./festival-window-time";
+import { isShowingOrUpcoming, type FestivalWindow } from "./festival-window-time";
 
 const PLACES = { database: "MONGO_EVENTMAP_DB_NAME", collection: "places" } as const;
 
-/** Written in place of a real account in a sheet that is only an example. */
-const EXAMPLE_HANDLE = /example_club_/i;
+const EXAMPLE_ACCOUNT = /example_club_/i;
 
 async function lossProblems(name: string, world: World): Promise<Problem[]> {
   const lost = lostPlaces(await world.documents<MapPlaceDoc>(PLACES, { layerSetId: name }), name);
@@ -27,14 +26,13 @@ async function miniAppsNamedIn({ places }: Sheet, world: World): Promise<Readonl
   return new Map(stored.filter(([, miniApp]) => miniApp !== null));
 }
 
-/** Nothing when the festival itself is missing or broken: that has its own problem. */
 export async function misfits(sheet: Sheet, festival: { name: string; layers?: JsonObject | null }, world: World): Promise<Problem[]> {
   const layerSet = festival.layers === undefined ? await festivalOf(festival.name, world) : (checkedLayerSet.safeParse(festival.layers).data ?? null);
   return layerSet === null ? [] : fitProblems(sheet, layerSet, await miniAppsNamedIn(sheet, world));
 }
 
 const examples = ({ places }: Sheet): Problem[] =>
-  places.filter((place) => EXAMPLE_HANDLE.test(JSON.stringify(place))).map(({ id }) => ({ path: [`places[${id}]`], message: "names an example_club_ account, which stands for a real one: this is an example sheet, and riders would open that account" }));
+  places.filter((place) => EXAMPLE_ACCOUNT.test(JSON.stringify(place))).map(({ id }) => ({ path: [`places[${id}]`], message: "names an example_club_ account, which stands for a real one: this is an example sheet, and riders would open that account" }));
 
 export default collectionKind<Sheet, MapPlaceDoc>({
   kind: "festival-places",
@@ -67,11 +65,11 @@ export default collectionKind<Sheet, MapPlaceDoc>({
     const lost = before === null ? [] : await lossProblems(name, world);
     if (after === null) {
       const window = (await world.value(`festival-window/${name}`)) as FestivalWindow | null;
-      return isAhead(window, world.now) ? [...lost, { path: [], message: `the festival's window is still on, and its map would be empty: \`remove festival-window/${name}\` first, which is enough to take the festival down` }] : lost;
+      return isShowingOrUpcoming(window, world.now) ? [...lost, { path: [], message: `the festival's window is still on, and its map would be empty: \`remove festival-window/${name}\` first, which is enough to take the festival down` }] : lost;
     }
     if ((await world.value(`festival/${name}`)) === null) return [...lost, { path: [], message: `there is no festival/${name}, so no layer could show them: add it in the same \`edit\`` }];
     if (verb !== "apply") return lost;
     return [...lost, ...(world.target === "production" ? examples(after) : []), ...(await misfits(after, { name }, world))];
   },
-  warnings: (stored, name, world) => misfits(stored, { name }, world),
+  warnings: async (stored, name, world) => [...(await lossProblems(name, world)), ...(await misfits(stored, { name }, world))],
 });

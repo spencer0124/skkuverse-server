@@ -29,7 +29,6 @@ function doMeet([a, b]: Edge, [c, d]: Edge): boolean {
 
 const edgesOf = (ring: readonly Position[]): Edge[] => ring.slice(1).map((end, i) => [ring[i] as Position, end]);
 
-/** Where two edges meet that are not neighbours in one ring. */
 function crossingOf(rings: ReadonlyArray<readonly Position[]>): Position | null {
   const edges = rings.flatMap((ring, ringIndex) => edgesOf(ring).map((edge, i, all) => ({ edge, ringIndex, i, last: all.length - 1 })));
   const areNeighbours = (one: (typeof edges)[number], other: (typeof edges)[number]): boolean =>
@@ -47,8 +46,7 @@ const isClosed = (ring: readonly Position[]): boolean => ring[0]?.[0] === ring.a
 
 const ring = z.array(position).min(4, "a closed ring needs at least 4 positions").refine(isClosed, "is not closed: repeat the first position as the last");
 
-/** MongoDB refuses these too, but only at the write, with the places before it already stored. */
-const rings = z
+const geoIndexableRings = z
   .array(ring)
   .min(1, "needs its outer ring")
   .superRefine((all, ctx) => {
@@ -60,6 +58,6 @@ const rings = z
   });
 
 export const pastedGeometry = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("Polygon"), coordinates: rings.describe("For an area: closed rings of [lng, lat], the outer one first, then holes; either direction") }),
+  z.strictObject({ type: z.literal("Polygon"), coordinates: geoIndexableRings.describe("For an area: closed rings of [lng, lat], the outer one first, then holes; either direction") }),
   z.strictObject({ type: z.literal("LineString"), coordinates: z.array(position).min(2, "a line needs at least 2 positions").describe("For a line: its [lng, lat] positions in order") }),
 ]);

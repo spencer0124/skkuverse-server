@@ -149,12 +149,11 @@ type SheetBlock = NonNullable<SheetDetail["blocks"]>[number];
 
 const isEmpty = (value: unknown): boolean => value === null || value === false || (typeof value === "object" && Object.keys(value as object).length === 0);
 
-/** The file leaves out what a document says with null, false or an empty list. */
-const stated = (value: object): object => Object.fromEntries(Object.entries(value).filter(([, field]) => !isEmpty(field)));
+const withoutUnsetFields = (value: object): object => Object.fromEntries(Object.entries(value).filter(([, field]) => !isEmpty(field)));
 
-const statedDeep = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(statedDeep);
-  return value !== null && typeof value === "object" ? stated(Object.fromEntries(Object.entries(value).map(([key, child]) => [key, statedDeep(child)]))) : value;
+const withoutUnsetFieldsDeep = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutUnsetFieldsDeep);
+  return value !== null && typeof value === "object" ? withoutUnsetFields(Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withoutUnsetFieldsDeep(child)]))) : value;
 };
 
 const idPrefix = (festival: string): string => `${festival}-`;
@@ -168,11 +167,11 @@ function toPlace(document: MapPlaceDoc, festival: string): SheetPlace {
     id,
     category,
     title,
-    ...stated({ subtitle }),
+    ...withoutUnsetFields({ subtitle }),
     ...at,
-    hours: hours.map(({ startAt, endAt, label }) => ({ startAt: toSeoulText(startAt), endAt: endAt && toSeoulText(endAt), ...stated({ label }) })),
+    hours: hours.map(({ startAt, endAt, label }) => ({ startAt: toSeoulText(startAt), endAt: endAt && toSeoulText(endAt), ...withoutUnsetFields({ label }) })),
     order,
-    ...stated({ orderByOption, facets, fields, actions, detail: statedDeep(sheet ?? null) }),
+    ...withoutUnsetFields({ orderByOption, facets, fields, actions, detail: withoutUnsetFieldsDeep(sheet ?? null) }),
   } as SheetPlace;
 }
 
@@ -223,7 +222,6 @@ export const toSheet = (documents: readonly MapPlaceDoc[], festival: string): Sh
 export const toPlaceDocuments = ({ campus: at, places }: Sheet, festival: string, now: Date): MapPlaceDoc[] =>
   places.map((shown) => toDocument(shown, { festival, campus: at, now }));
 
-/** Why a stored place would not come back from the file as it is: null when it would, to the last field. */
 function lossOf(document: MapPlaceDoc, festival: string, at: Sheet["campus"]): string | null {
   const shown = toPlace(document, festival);
   const parsed = place.safeParse(shown);
