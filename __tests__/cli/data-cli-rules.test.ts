@@ -1,7 +1,6 @@
 import fs from "node:fs";
-import { makeCheckout, RELEASE_TAG } from "../helpers/cli/checkout";
+import { DATABASES, makeCheckout, RELEASE_TAG } from "../helpers/cli/checkout";
 import { DataCli, LOGIN, next, type Doc } from "../helpers/cli/data-cli";
-import { DATABASES } from "../helpers/cli/stored-data";
 import { freeLoopbackPort } from "../helpers/mongod";
 
 const cli = DataCli.forThisFile();

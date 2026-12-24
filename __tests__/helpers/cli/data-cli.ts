@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { MongoClient, type Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../mongod";
-import { makeCheckout, type Checkout, type Outside, type Ran } from "./checkout";
-import { DATABASES, storeEveryDataset } from "./stored-data";
+import { DATABASES, makeCheckout, type Checkout, type Outside, type Ran } from "./checkout";
+
+type StoredData = typeof import("./stored-data");
 
 export type Doc = Record<string, any>;
 
@@ -79,6 +80,8 @@ export class DataCli {
     const url = `${this.mongod.uri.replace("mongodb://", `mongodb://${LOGIN.user}:${LOGIN.password}@`)}?authSource=admin`;
     this.client = await MongoClient.connect(url);
     this.env = { ...DATABASES, MONGO_URL: url };
+    // Loaded only now: the fixtures it stores load src/infra/config, which another test file may need to read its own database from.
+    const { storeEveryDataset } = require("./stored-data") as StoredData;
     this.restore = await storeEveryDataset(this.client);
     this.checkout = makeCheckout(OUTSIDE);
   }

@@ -1,7 +1,6 @@
 import fs from "node:fs";
-import { type Ran } from "../helpers/cli/checkout";
+import { DATABASES, type Ran } from "../helpers/cli/checkout";
 import { DataCli, LOGIN, confirming, next, type Doc } from "../helpers/cli/data-cli";
-import { DATABASES } from "../helpers/cli/stored-data";
 
 const PARALLEL_RUNS = 20;
 const SLOW_TEST_MS = 120_000;

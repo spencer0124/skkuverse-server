@@ -5,15 +5,9 @@ import { storedJongroRouteDocuments } from "../bus/bus-registry";
 import { storedJongroRoutePathDocuments } from "../bus/bus-route-path";
 import { registryDoc7800 } from "../bus/topis-7800";
 import { storeSubwayTimetablesFixture } from "../subway/timetables";
+import { DATABASES } from "./checkout";
 
 const NEST = path.join(__dirname, "../../nest");
-
-export const DATABASES = {
-  MONGO_CONTENT_DB_NAME: "content",
-  MONGO_DB_NAME_BUS_CAMPUS: "bus_campus",
-  MONGO_BUILDING_DB_NAME: "buildings",
-  MONGO_EVENTMAP_DB_NAME: "eventmap",
-} as const;
 
 const FIXTURES: Record<string, string> = {
   "app-platform-gates": "app-config",

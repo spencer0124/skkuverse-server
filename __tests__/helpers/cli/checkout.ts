@@ -7,6 +7,13 @@ const REPO = path.join(__dirname, "../../..");
 const CODE = ["bin", "cli", "src", "package.json", "tsconfig.json", ".gitignore"];
 const RUN_TIMEOUT_MS = 60_000;
 
+export const DATABASES = {
+  MONGO_CONTENT_DB_NAME: "content",
+  MONGO_DB_NAME_BUS_CAMPUS: "bus_campus",
+  MONGO_BUILDING_DB_NAME: "buildings",
+  MONGO_EVENTMAP_DB_NAME: "eventmap",
+} as const;
+
 export const RELEASE_TAG = "server/prod/2026-12-25T0900";
 
 export interface Ran {

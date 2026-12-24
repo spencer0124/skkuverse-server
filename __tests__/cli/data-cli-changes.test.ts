@@ -1,7 +1,6 @@
 import fs from "node:fs";
-import { RELEASE_TAG } from "../helpers/cli/checkout";
+import { DATABASES, RELEASE_TAG } from "../helpers/cli/checkout";
 import { DataCli, MEDIA, confirming, next, type Doc } from "../helpers/cli/data-cli";
-import { DATABASES } from "../helpers/cli/stored-data";
 
 const NEW_PHOTO = `${MEDIA}/commute/stops/jeongja-exit3/original-new.jpg`;
 
