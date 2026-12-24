@@ -1,7 +1,7 @@
 import { checkedLayerSet, type LayerSet } from "../../src/map/layer-set/map-layer-set.schema";
 import type { Sheet } from "./festival-place";
 import { misfits } from "./festival-places";
-import { type FestivalWindow, isAhead } from "./festival-window-time";
+import { type FestivalWindow, isShowingOrUpcoming } from "./festival-window-time";
 import { datasetKind, type Json, type JsonObject, type Problem, type World } from "./kind";
 import { nameLabel } from "./labels";
 import { itemsIn } from "./slices";
@@ -20,8 +20,9 @@ async function otherFestivals(name: string, world: World): Promise<Array<{ name:
 
 const idsOf = (festival: JsonObject, field: "layers" | "chips"): string[] => ((festival[field] ?? []) as JsonObject[]).map(({ id }) => String(id));
 
-/** `eskara26_` for `eskara-2026`: a layer's id names its festival. */
-const idPrefixOf = (name: string): string => `${name.replace(/-20(?=\d\d$)/, "").replaceAll("-", "")}_`;
+const CENTURY_OF_FINAL_YEAR = /-20(?=\d\d$)/;
+
+const idPrefixOf = (name: string): string => `${name.replace(CENTURY_OF_FINAL_YEAR, "").replaceAll("-", "")}_`;
 
 function withPrefix(value: Json, from: string, to: string): Json {
   if (typeof value === "string") return value.startsWith(from) ? `${to}${value.slice(from.length)}` : value;
@@ -31,7 +32,6 @@ function withPrefix(value: Json, from: string, to: string): Json {
 
 const EMPTY_NAME = { ko: "" };
 
-/** The newest festival's layers, chips and categories under the new one's ids; its name and its days are left to fill in. */
 async function starter(name: string, world: World): Promise<JsonObject | null> {
   const [newest] = (await otherFestivals(name, world)).sort((a, b) => lastDayOf(b.festival) - lastDayOf(a.festival));
   if (newest === undefined) return null;
@@ -52,7 +52,6 @@ async function sharedIds(name: string, festival: JsonObject, world: World): Prom
   );
 }
 
-/** Problems this change gives the places that are on the map already. */
 async function newMisfits(name: string, { before, after }: { before: JsonObject | null; after: JsonObject }, world: World): Promise<Problem[]> {
   const sheet = (await world.value(`festival-places/${name}`)) as Sheet | null;
   if (sheet === null || before === null) return [];
@@ -63,7 +62,7 @@ async function newMisfits(name: string, { before, after }: { before: JsonObject 
 
 async function stillNeeded(name: string, world: World): Promise<Problem[]> {
   const window = (await world.value(`festival-window/${name}`)) as FestivalWindow | null;
-  if (isAhead(window, world.now)) return [{ path: [], message: `its window is still on, and the festival would leave the map: \`remove festival-window/${name}\` first, which is enough to take the festival down` }];
+  if (isShowingOrUpcoming(window, world.now)) return [{ path: [], message: `its window is still on, and the festival would leave the map: \`remove festival-window/${name}\` first, which is enough to take the festival down` }];
   const places = await world.value(`festival-places/${name}`);
   return places === null ? [] : [{ path: [], message: `its places are still stored, and nothing could show them: \`remove festival-places/${name}\` first` }];
 }
@@ -77,7 +76,6 @@ const covers = ({ start, end }: { start: string; end: string }, minute: number):
 
 const clockText = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
-/** Layers that take turns should meet: together they crowd the map, and between them it opens with neither. */
 function turnWarnings({ layers }: LayerSet): Problem[] {
   const scheduled = layers.flatMap(({ id, defaultVisibleWhen }) => (defaultVisibleWhen.kind === "scheduled" ? [{ id, windows: defaultVisibleWhen.windows }] : []));
   if (scheduled.length < 2) return [];

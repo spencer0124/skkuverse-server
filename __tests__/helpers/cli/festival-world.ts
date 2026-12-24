@@ -18,7 +18,6 @@ export const eskaraSheet = (): Sheet => fixture("festival-places.sheet.json") as
 
 export const eskaraFestival = (): JsonObject => (fixture("map-layer-sets.dataset.json").layerSets as JsonObject[])[0] as JsonObject;
 
-/** The festival of the fixtures under another id, on other days. */
 export function festivalNamed(name: string, prefix: string): JsonObject {
   return JSON.parse(JSON.stringify(eskaraFestival()).replaceAll("eskara26_", prefix).replaceAll('"eskara-2026"', `"${name}"`)) as JsonObject;
 }
@@ -27,7 +26,6 @@ export interface StoredFestivals {
   festivals?: Record<string, JsonObject>;
   sheets?: Record<string, Sheet>;
   windows?: Record<string, FestivalWindow>;
-  /** Stored place documents that differ from what the sheets say. */
   placeDocuments?: MapPlaceDoc[];
   target?: Target;
   now?: string;
@@ -48,3 +46,13 @@ export function festivalWorld({ festivals = {}, sheets = {}, windows = {}, place
     fetch: () => Promise.reject(new Error("no network")),
   };
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FIXTURE_DAYS = ["2026-10-01", "2026-10-02", "2026-10-03"];
+
+const dayAfterToday = (count: number): string => new Date(Date.now() + 9 * 60 * 60 * 1000 + count * DAY_MS).toISOString().slice(0, 10);
+
+export const festivalDaysFromToday = (daysAhead: number): [string, string, string] => [dayAfterToday(daysAhead), dayAfterToday(daysAhead + 1), dayAfterToday(daysAhead + 2)];
+
+export const movedTo = <T>(days: readonly string[], value: T): T =>
+  JSON.parse(FIXTURE_DAYS.reduce((text, day, i) => text.replaceAll(day, days[i] as string), JSON.stringify(value))) as T;
