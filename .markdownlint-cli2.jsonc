@@ -11,17 +11,12 @@
     "extends": ".markdownlint.jsonc"
   },
 
-  // Flagship-first: only documents already migrated to Diataxis are gated.
-  // Legacy flat documents are deferred via `ignores` below, and that list IS
-  // the migration backlog — delete a line from it each time a document is
-  // broken out into the taxonomy.
   "globs": ["docs/**/*.md"],
   "gitignore": true,
   "ignores": [
     "node_modules",
     "**/node_modules",
-    "**/CHANGELOG.md",
-    "docs/archive/**"
+    "**/CHANGELOG.md"
   ]
 
   // The module-doc heading rule (MD043) lives in docs/.markdownlint-cli2.jsonc:

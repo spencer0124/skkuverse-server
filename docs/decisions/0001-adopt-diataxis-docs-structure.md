@@ -8,14 +8,14 @@
 | D1 | `docs/`는 독자의 필요로 Diátaxis 폴더에 나눔 |
 | D2 | 문서는 값을 복사하지 않고 코드를 가리킴 |
 | D3 | markdownlint가 `docs/`를 검사 |
-| D4 | 나눈 옛 문서는 `superseded` 안내 stub으로 남김 |
+| D4 | 옮겼거나 낡은 문서는 삭제 |
 
 ## 결정
 
 ### D1. `docs/`는 독자의 필요로 Diátaxis 폴더에 나눔
 
 - 결정: 주제가 아닌 독자의 필요로 폴더 선택
-  - `how-to`, `reference`, `explanation`, `decisions`, `archive`
+  - `how-to`, `reference`, `explanation`, `decisions`
   - `internal` 폴더 없음, 운영 설정과 데이터는 저장소 밖
   - 코드 구조는 ADR 0010
 - 근거: 2026-07, 큰 문서 2개에 reference·explanation·결정·runbook 혼재
@@ -32,9 +32,11 @@
 ### D3. markdownlint가 `docs/`를 검사
 
 - 결정: markdownlint가 `docs/` 전체를 검사
-  - `archive`만 제외, 지난 시점의 기록
 
-### D4. 나눈 옛 문서는 `superseded` 안내 stub으로 남김
+### D4. 옮겼거나 낡은 문서는 삭제
 
-- 결정: 나눈 옛 문서는 삭제 대신 `superseded` 안내 stub으로 변경
-  - 들어오는 링크와 git 이력 유지
+- 결정: 내용을 옮겼거나 더는 맞지 않는 문서는 삭제
+  - 안내 stub과 보관 폴더 없음
+  - 들어오는 링크는 같은 커밋에서 수정
+- 근거: 검색에 걸린 옛 문서가 현재 사실로 읽힘
+- 감수: 옛 내용은 git 이력에서만 확인
