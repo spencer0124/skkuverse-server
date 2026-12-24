@@ -8,7 +8,7 @@ import { type Answer, refuse, type ThingChange, type ThingProblem } from "../out
 import { commandLine, gitOutput, rulesOf, type Session } from "../session";
 import type { Meta } from "./changes";
 import { judge, putAll } from "./judge";
-import { confirmCode, type Proposal, type ProposedThing, toThingChange } from "./proposal";
+import { confirmCode, type Proposal, type ProposedThing, type ShownBesideValues, toThingChange } from "./proposal";
 import { isDatasetKind, type State } from "./state";
 import { addressOf } from "./things";
 import { withFiles } from "./world";
@@ -64,8 +64,7 @@ async function placeOf(state: State, { things }: Proposal, { kind, name, before,
   return following === undefined ? `last of its list, after ${previous}` : `in its list after ${previous}, before ${following}`;
 }
 
-async function toShown(state: State, proposal: Proposal, thing: ProposedThing): Promise<ThingChange> {
-  const place = await placeOf(state, proposal, thing);
+async function toShown(state: State, thing: ProposedThing, place: string | null): Promise<ThingChange> {
   return { ...toThingChange(await withFiles(state, thing)), ...(place !== null && { place }) };
 }
 
@@ -78,27 +77,27 @@ export async function submit(state: State, propose: Propose, { words, confirm, n
   const preview = { answer: "preview" as const, target, rules: rulesOf(session), unchanged, unfilled, staying };
   if (proposal.things.length === 0) return { ...preview, things: [], warnings: [], confirm: null, next: [] };
 
-  const warnings = await warningsOf(state, proposal, again);
-  const code = confirmCode(target, proposal);
+  const judged = async (at: State, now: Proposal): Promise<ShownBesideValues & { code: string }> => {
+    const warnings = await warningsOf(at, now, again);
+    const places = await Promise.all(now.things.map((thing) => placeOf(at, now, thing)));
+    return { warnings, places, code: confirmCode(target, now, { warnings, places }) };
+  };
+  const { warnings, places, code } = await judged(state, proposal);
   const storing = commandLine(session, ...words, "--confirm", code, "--note", WHY);
   if (confirm === undefined) {
-    const things = await Promise.all(proposal.things.map((thing) => toShown(state, proposal, thing)));
-    return { ...preview, things, warnings, confirm: code, next: [storing] };
+    const things = await Promise.all(proposal.things.map((thing, i) => toShown(state, thing, places[i] ?? null)));
+    return { ...preview, things, warnings: [...warnings], confirm: code, next: [storing] };
   }
 
-  const refuseOtherThan = (now: Proposal): void => {
-    if (confirmCode(target, now) !== confirm) throw refuse({ things: proposal.things.map(addressOf), why: `the code ${confirm} no longer fits: the file or the stored value changed after that preview`, next: [again] });
+  const refuseOtherThan = (now: string): void => {
+    if (now !== confirm) throw refuse({ things: proposal.things.map(addressOf), why: `the code ${confirm} no longer fits: the file, a stored value, a warning or a place in a list changed after that preview`, next: [again] });
   };
-  refuseOtherThan(proposal);
+  refuseOtherThan(code);
   if (target === "production" && session.release === null) throw refuse({ why: "only the code of the live release may write production, and this is the checkout's own", next: [again] });
   const change = await store(state, proposal, {
     meta: metaOf(session, note, storing),
-    async propose(inside) {
-      const now = await propose(inside);
-      refuseOtherThan(now);
-      return now;
-    },
-    judge: (inside, now) => warningsOf(inside, now, again),
+    propose,
+    judge: async (inside, now) => refuseOtherThan((await judged(inside, now)).code),
   });
   const kinds = [...new Set(proposal.things.map(({ kind }) => kind))];
   return {

@@ -3,6 +3,8 @@ const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g;
 const CONNECTION_STRING = /mongodb(?:\+srv)?:\/\/\S*/g;
 const REDACTED = "<redacted>";
 
+export const holdsConnectionString = (text: string): boolean => text.search(CONNECTION_STRING) !== -1;
+
 function decoded(part: string): string {
   try {
     return decodeURIComponent(part);

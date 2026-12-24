@@ -25,7 +25,7 @@ export function launch(checkout: string): void {
   try {
     const release = needsRelease(argv) ? releasedCode(checkout) : null;
     const { main, loaded } = mainOf(release?.dir ?? checkout);
-    if (release !== null) refuseOtherPackages(release, loaded);
+    if (release !== null) refuseOtherPackages(checkout, release, loaded);
     void main({ argv, checkout, release: release && { tag: release.tag, commit: release.commit } });
   } catch (error) {
     printFailure(caller, error);

@@ -45,6 +45,7 @@ export class State {
   database(setting: DatabaseSetting): ReturnType<MongoClient["db"]> {
     const name = databaseName(this.session, setting);
     if (name === null) throw refuse({ why: `${setting} is not set, so the database is unknown; maintainers run \`npm run env:pull\` in the checkout` });
+    if (this.session.target === "production" && this.session.overriddenByShell?.includes(setting)) throw refuse({ why: `the shell sets ${setting} to another database than the .env of the checkout, and only one of them is production's: unset it` });
     return this.client.db(name);
   }
 

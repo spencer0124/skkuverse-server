@@ -26,7 +26,8 @@ Every command takes --dev for the development database and --json for the same a
 function openSession(launch: Launch): Session {
   const file = path.join(launch.checkout, ".env");
   const fromFile = fs.existsSync(file) ? parse(fs.readFileSync(file)) : {};
-  return { ...launch, target: targetOf(launch.argv), env: { ...fromFile, ...process.env }, now: new Date() };
+  const env = { ...fromFile, ...process.env };
+  return { ...launch, target: targetOf(launch.argv), env, overriddenByShell: Object.keys(fromFile).filter((name) => env[name] !== fromFile[name]), now: new Date() };
 }
 
 /** Started by `cli/launch.ts` of any other version of this repository: keep the name, and only add optional fields to `Launch`. */

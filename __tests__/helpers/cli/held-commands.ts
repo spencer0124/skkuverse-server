@@ -32,8 +32,8 @@ export async function runFailing(cli: DataCli, words: string[], { failure, ...co
 }
 
 /** Starts the program once for each list of words, and hands over while every one of them waits at the same database command. */
-export async function whileHeldAt(cli: DataCli, commands: string[][], at: Command, meanwhile: (running: Running[]) => Promise<unknown> = () => Promise.resolve()): Promise<Ran[]> {
-  const { count } = (await failCommand(cli.client, "alwaysOn", failing(at, { blockConnection: true, blockTimeMS: HOLD_MS }))) as { count: number };
+export async function whileHeldAt(cli: DataCli, commands: string[][], at: Command, meanwhile: (running: Running[]) => Promise<unknown> = () => Promise.resolve(), holdMs = HOLD_MS): Promise<Ran[]> {
+  const { count } = (await failCommand(cli.client, "alwaysOn", failing(at, { blockConnection: true, blockTimeMS: holdMs }))) as { count: number };
   const running = commands.map((words) => cli.checkout.start(words, asVictim(cli)));
   try {
     await cli.client.db("admin").command({ waitForFailPoint: "failCommand", timesEntered: count + commands.length, maxTimeMS: HELD_WITHIN_MS });

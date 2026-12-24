@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-const { spawnSync } = require("node:child_process");
 const { enableCompileCache } = require("node:module");
 const path = require("node:path");
 
@@ -12,7 +11,8 @@ const isTraced = process.env.NODE_DEBUG || process.env.NODE_DEBUG_NATIVE || [pro
 if (isTraced) {
   const quiet = { ...process.env, NODE_DEBUG: "", NODE_DEBUG_NATIVE: "", NODE_OPTIONS: (process.env.NODE_OPTIONS ?? "").replace(TLS_TRACE, "") };
   const options = process.execArgv.filter((option) => !option.match(TLS_TRACE));
-  process.exitCode = spawnSync(process.execPath, [...options, __filename, ...process.argv.slice(2)], { env: quiet, stdio: "inherit" }).status ?? 2;
+  // A child process would not do: the debug output that is on by now prints the environment a child is given.
+  process.execve(process.execPath, [process.execPath, ...options, __filename, ...process.argv.slice(2)], quiet);
 } else {
   enableCompileCache();
   const checkout = path.join(__dirname, "..");

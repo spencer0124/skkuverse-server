@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Json, Target } from "../kinds/kind";
 import { canonicalJson } from "../datasets/parts";
-import type { ThingChange } from "../output/answer";
+import type { ThingChange, ThingProblem } from "../output/answer";
 import type { LoggedThing } from "./changes";
 import { thingDifferences } from "./diff";
 import { homeOf } from "./state";
@@ -24,9 +24,15 @@ export interface Proposal {
   staying?: Array<{ thing: string; changes: number[] }>;
 }
 
-export function confirmCode(target: Target, { things }: Proposal): string {
+export interface ShownBesideValues {
+  warnings: readonly ThingProblem[];
+  places: ReadonlyArray<string | null>;
+}
+
+export function confirmCode(target: Target, { things }: Proposal, { warnings, places }: ShownBesideValues = { warnings: [], places: [] }): string {
   const content = things.map((thing) => [addressOf(thing), thing.before, thing.after]);
-  return createHash("sha256").update(canonicalJson([target, ...content])).digest("hex").slice(0, CODE_LENGTH);
+  const inAnyOrder = warnings.map((warning) => canonicalJson(warning)).sort();
+  return createHash("sha256").update(canonicalJson([target, content, inAnyOrder, places])).digest("hex").slice(0, CODE_LENGTH);
 }
 
 export function toThingChange({ kind, name, before, after, asFiles }: ProposedThing): ThingChange {

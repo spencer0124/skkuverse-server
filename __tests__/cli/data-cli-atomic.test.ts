@@ -1,6 +1,8 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import type { Document } from "mongodb";
 import { DATABASES, type Ran } from "../helpers/cli/checkout";
-import { DataCli, LOGIN, type Doc } from "../helpers/cli/data-cli";
+import { DataCli, LOGIN, type Doc, type Fill } from "../helpers/cli/data-cli";
 import { festivalDaysFromToday, festivalNamed, movedTo } from "../helpers/cli/festival-world";
 import { type Command, runFailing, whileHeldAt } from "../helpers/cli/held-commands";
 import { type Sheet, toPlaceDocuments } from "../../cli/kinds/festival-place";
@@ -34,12 +36,13 @@ beforeEach(async () => {
   await places().insertMany([SPRING, AUTUMN].flatMap((festival) => toPlaceDocuments(SHEET, festival, new Date(0))) as Document[] as never[]);
 });
 
+const change = () =>
+  ready({
+    [`festival-places/${SPRING}`]: (sheet) => void (sheet.places = [{ ...sheet.places[0], title: { ko: "새 이름" } }, sheet.places[1], bar("d", 4)]),
+    "taxi-place/hssc": (place) => void (place.label = "명륜"),
+  });
+
 describe("a change over several documents and databases", () => {
-  const change = () =>
-    ready({
-      [`festival-places/${SPRING}`]: (sheet) => void (sheet.places = [{ ...sheet.places[0], title: { ko: "새 이름" } }, sheet.places[1], bar("d", 4)]),
-      "taxi-place/hssc": (place) => void (place.label = "명륜"),
-    });
   const [BEFORE, AFTER] = [
     { titles: ["주점 a", "주점 b", "주점 c"], label: "인사캠", changes: 0 },
     { titles: ["새 이름", "주점 b", "주점 d"], label: "명륜", changes: 1 },
@@ -150,6 +153,59 @@ describe("two agents that confirm at the same moment, each after a preview that 
     expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(why) });
     expect(await logged()).toHaveLength(1);
     await expect(readyToUndo(1)).resolves.toContain("--confirm");
+  });
+});
+
+describe("what a preview showed besides the values", () => {
+  const overrides = () => cli.client.db(DATABASES.MONGO_DB_NAME_BUS_CAMPUS).collection("bus_overrides");
+  const suspendInja = (notice: Doc) => void (notice.suspend = { from: DAY1, until: DAY3 });
+  const storeException = async (): Promise<void> =>
+    void (await overrides().insertOne({ serviceId: "campus-inja", date: DAYS[1], type: "noService", label: null, notices: [{ style: "warning", text: "폭설" }], trips: [], createdAt: new Date(0), updatedAt: new Date(0) }));
+  afterEach(() => overrides().deleteMany({ date: DAYS[1] }));
+
+  it.each<[string, string, Fill, string, Fill]>([
+    ["a warning that only now is true", "shuttle-notice/campus-inja", suspendInja, "stop/jeongja-exit3", (stop) => void (stop.name.en = "Theirs")],
+    ["another place in its list", "taxi-place/bbb", (place) => void (place.label = "나"), "taxi-place/aaa", (place) => void (place.label = "가")],
+  ])("%s refuses the code, before the store and while it waits to store", async (_what, thing, fill, theirThing, theirFill) => {
+    const [words, theirs] = [await ready({ [thing]: fill }), await ready({ [theirThing]: theirFill })];
+
+    const storeTheirs = async (): Promise<number> => {
+      await storeException();
+      return cli.storeBefore(Promise.resolve(theirs));
+    };
+    const [overtaken] = await whileHeldAt(cli, [words], FIRST_WRITE, storeTheirs, 3000);
+    const late = await run(...words);
+
+    for (const refused of [overtaken, late]) expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(/^REFUSED .*no longer fits.*Nothing was written\.\nnext .* apply \S+\n$/) });
+    expect((await logged()).map(({ things }) => things.map((each: Doc) => each.thing))).toEqual([[theirThing]]);
+  });
+});
+
+describe("a change that is stored, whatever fails after its commit", () => {
+  const folderOf = (words: string[]): string => cli.checkout.file(`.data/edits/${words[1]}`);
+
+  it("is told with its number when the folder of its edit is gone by then", async () => {
+    const words = await change();
+    const [stored] = await whileHeldAt(cli, [words], { command: "commitTransaction" }, async () => fs.rmSync(folderOf(words), { recursive: true }));
+    const second = await ready({ "stop/jeongja-exit3": (stop) => void (stop.name.en = "Second") });
+    const [asJson] = await whileHeldAt(cli, [[...second, "--json"]], { command: "commitTransaction" }, async () => fs.rmSync(folderOf(second), { recursive: true }));
+
+    expect(stored).toMatchObject({ code: 0, err: "", out: expect.stringMatching(/^STORED .*change 1:[\s\S]*^warning .*marked/m) });
+    expect(asJson).toMatchObject({ code: 0, err: "" });
+    expect(JSON.parse(asJson!.out)).toMatchObject({ answer: "stored", change: 2 });
+  });
+
+  it("is told on stderr when stdout takes nothing", async () => {
+    const words = await change();
+    const unwritable = fs.openSync("/dev/null", "r");
+
+    const { status, stderr } = spawnSync(cli.checkout.file("bin/skkuverse-server"), words, { env: { ...process.env, NODE_OPTIONS: "", ...cli.env }, stdio: ["ignore", unwritable, "pipe"], encoding: "utf8" });
+    fs.closeSync(unwritable);
+
+    expect(await logged()).toHaveLength(1);
+    expect(stderr).toMatch(/^STORED .*change 1:/);
+    expect(stderr).not.toContain("Nothing was written");
+    expect(status).toBe(0);
   });
 });
 

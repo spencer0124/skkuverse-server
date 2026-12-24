@@ -19,7 +19,7 @@ interface Storing {
   meta: Meta;
   /** Both run inside, on what the transaction reads, and refuse there what no longer holds. */
   propose(inside: State): Promise<Proposal>;
-  judge(inside: State, proposal: Proposal): Promise<unknown>;
+  judge(inside: State, proposal: Proposal): Promise<void>;
 }
 
 export async function store(state: State, proposal: Proposal, { meta, propose, judge }: Storing): Promise<number> {

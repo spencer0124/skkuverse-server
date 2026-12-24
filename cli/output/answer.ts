@@ -84,6 +84,8 @@ export type Answer =
       undo: string;
       /** Commands that prove the change, to run after `unseenSec`. */
       proofs: string[];
+      /** What failed after the change was stored. */
+      warnings?: ThingProblem[];
       next: string[];
     }
   | { answer: "history"; target: Target; changes: LoggedChange[]; next: string[] }

@@ -6,6 +6,7 @@ import path from "node:path";
 const REPO = path.join(__dirname, "../../..");
 const CODE = ["bin", "cli", "src", "package.json", "package-lock.json", "tsconfig.json", ".gitignore"];
 const RUN_TIMEOUT_MS = 60_000;
+const DEPLOYED_REPOSITORY = "https://github.com/spencer0124/skkuverse-server.git";
 
 export const DATABASES = {
   MONGO_CONTENT_DB_NAME: "content",
@@ -14,7 +15,7 @@ export const DATABASES = {
   MONGO_EVENTMAP_DB_NAME: "eventmap",
 } as const;
 
-export const RELEASE_TAG = "server/prod/2026-12-25T0900";
+export const RELEASE_TAG = "server/prod/2026-12-20T0900";
 
 export interface Ran {
   code: number;
@@ -36,10 +37,12 @@ export interface Running {
 
 export interface Checkout {
   dir: string;
+  remote: string;
   run(args: string[], env?: Record<string, string>): Promise<Ran>;
-  start(args: string[], env?: Record<string, string>): Running;
+  start(args: string[], env?: Record<string, string>, input?: string): Running;
   release(tag: string, commit?: string): string;
   withdraw(tag: string): void;
+  hideRemote(): void;
   git(...args: string[]): string;
   file(relativePath: string): string;
   /** Back to how it was made: its files, its one release, nothing unpacked. */
@@ -68,6 +71,10 @@ export function makeCheckout(outside: Outside = {}): Checkout {
   const isCode = (source: string): boolean => !source.endsWith(".spec.ts") && path.basename(source) !== "private";
   fs.mkdirSync(dir);
   for (const each of CODE) fs.cpSync(path.join(REPO, each), path.join(dir, each), { recursive: true, filter: isCode });
+  const release = path.join(dir, "cli/release.ts");
+  const [before, after, ...more] = fs.readFileSync(release, "utf8").split(DEPLOYED_REPOSITORY);
+  if (after === undefined || more.length > 0) throw new Error(`cli/release.ts does not name ${DEPLOYED_REPOSITORY} once`);
+  fs.writeFileSync(release, `${before}${remote}${after}`);
   const linkPackages = (): void => fs.symlinkSync(fs.realpathSync(nodeModules()), path.join(dir, "node_modules"));
   linkPackages();
 
@@ -84,6 +91,8 @@ export function makeCheckout(outside: Outside = {}): Checkout {
   git("config", "user.email", "agent@example.com");
   git("config", "user.name", "Agent");
   git("remote", "add", "origin", remote);
+  const gitConfig = fs.readFileSync(path.join(dir, ".git/config"));
+  const gone = `${remote}.gone`;
 
   const publish = (tag: string): string => gitIn(remote, ["fetch", "--quiet", dir, `refs/tags/${tag}:refs/tags/${tag}`]);
   const dropTags = (folder: string): void => {
@@ -92,6 +101,7 @@ export function makeCheckout(outside: Outside = {}): Checkout {
 
   const checkout: Checkout = {
     dir,
+    remote,
     git,
     file: (relativePath) => path.join(dir, relativePath),
     release(tag, commit = commitAll()) {
@@ -99,8 +109,9 @@ export function makeCheckout(outside: Outside = {}): Checkout {
       publish(tag);
       return commit;
     },
+    hideRemote: () => fs.renameSync(remote, gone),
     withdraw: (tag) => void gitIn(remote, ["tag", "--delete", tag]),
-    start: (args, env = {}) => {
+    start: (args, env = {}, input = "") => {
       const options = {
         cwd: dir,
         timeout: RUN_TIMEOUT_MS,
@@ -112,16 +123,18 @@ export function makeCheckout(outside: Outside = {}): Checkout {
         child = execFile(path.join(dir, "bin/skkuverse-server"), args, options, (error, out, err) => {
           resolve({ code: error === null ? 0 : typeof error.code === "number" ? error.code : -1, out, err });
         });
+        child.stdin?.on("error", () => undefined).end(input);
       });
       return { done, kill: () => void child?.kill("SIGKILL") };
     },
     run: (args, env) => checkout.start(args, env).done,
     restore() {
+      if (fs.existsSync(gone)) fs.renameSync(gone, remote);
+      fs.writeFileSync(path.join(dir, ".git/config"), gitConfig);
       for (const folder of [dir, remote]) dropTags(folder);
-      git("remote", "set-url", "origin", remote);
       publish(RELEASE_TAG);
       git("reset", "--quiet", "--hard", `${RELEASE_TAG}^{commit}`);
-      for (const each of [".data", "node_modules"]) fs.rmSync(path.join(dir, each), { recursive: true, force: true });
+      for (const each of [".data", ".env", "node_modules"]) fs.rmSync(path.join(dir, each), { recursive: true, force: true });
       linkPackages();
     },
     remove: () => fs.rmSync(home, { recursive: true, force: true }),

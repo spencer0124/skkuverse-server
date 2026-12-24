@@ -16,7 +16,12 @@ export default class Apply extends DataCommand<typeof Apply> {
   protected async answer({ args, flags }: Input<typeof Apply>, state: State): Promise<Answer> {
     const edit = readEdit(state.session, args.edit);
     const answer = await submit(state, (now) => proposeEdit(now, edit), { words: ["apply", edit.name], confirm: flags.confirm, note: flags.note });
-    if (answer.answer === "stored") markStored(state.session, edit, answer.change);
+    if (answer.answer !== "stored") return answer;
+    try {
+      markStored(state.session, edit, answer.change);
+    } catch {
+      return { ...answer, warnings: [{ thing: "", path: edit.name, message: "the change is stored, but the folder of this edit could not be marked so: do not apply it again" }] };
+    }
     return answer;
   }
 }

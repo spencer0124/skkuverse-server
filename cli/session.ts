@@ -12,6 +12,7 @@ export interface Launch {
 export interface Session extends Launch {
   target: Target;
   env: Readonly<Record<string, string | undefined>>;
+  overriddenByShell?: readonly string[];
   now: Date;
 }
 
@@ -47,9 +48,12 @@ export function commandLine({ checkout, target }: Pick<Session, "checkout" | "ta
 
 export const quoted = (word: string): string => (/^[\w./@:+=-]+$/.test(word) ? word : `"${word.replace(/(["\\$`])/g, "\\$1")}"`);
 
+/** Git hands these to what a hook starts, and they make it work on another repository or by another configuration. */
+export const withoutGitVariables = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("GIT_")));
+
 export function gitOutput(checkout: string, ...args: string[]): string {
   try {
-    return execFileSync("git", args, { cwd: checkout, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return execFileSync("git", args, { cwd: checkout, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: withoutGitVariables(process.env) }).trim();
   } catch {
     return "";
   }

@@ -110,6 +110,7 @@ function answerLines(answer: Answer): string[] {
         `STORED  ${inTarget(answer.target)}  change ${answer.change}: ${answer.things.join(", ")}. The app shows it within about ${durationText(answer.unseenSec * 1000)}.`,
         `to put it back  ${answer.undo}`,
         ...answer.proofs.map((proof) => `to prove it, once the app shows it  ${proof}`),
+        ...problemLines(answer.warnings ?? []).map((line) => `warning  ${line}`),
       ];
     case "history":
       return answer.changes.length === 0 ? [`No change is recorded ${inTarget(answer.target)}.`] : listedLines(answer.changes);

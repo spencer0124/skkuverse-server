@@ -3,6 +3,7 @@ import { MongoClient } from "mongodb";
 import { State } from "./engine/state";
 import { type Answer, refuse } from "./output/answer";
 import { printAnswer } from "./output/print";
+import { holdsConnectionString } from "./output/redact";
 import type { Session } from "./session";
 
 const SERVER_SELECTION_TIMEOUT_MS = 10_000;
@@ -43,7 +44,11 @@ export abstract class DataCommand<C extends typeof Command> extends Command {
 
   override async run(): Promise<void> {
     const { session } = this.config.options as unknown as SessionOptions;
-    const { args, flags, argv } = await this.parse(this.ctor as unknown as C);
+    const command = this.ctor as unknown as C;
+    // For a word that is missing, oclif would take what stdin holds, such as the rest of the list a loop reads.
+    const givenArgs = Object.fromEntries(Object.entries(command.args).map(([name, arg]) => [name, { ...arg, ignoreStdin: true }]));
+    const { args, flags, argv } = await this.parse({ args: givenArgs, flags: command.flags, baseFlags: command.baseFlags, strict: command.strict });
+    if (argv.some((word) => holdsConnectionString(String(word)))) throw refuse({ why: "a connection string stands where a thing, an edit or a text belongs, and is not repeated here" });
     const isDevelopment = (flags as { dev?: boolean }).dev === true;
     if (isDevelopment !== (session.target === "development")) throw refuse({ why: "write --dev as a word of its own, so that nobody takes one database for the other" });
     const client = clientFor(session.env.MONGO_URL);

@@ -12,11 +12,16 @@ type Caller = Pick<Launch, "argv" | "checkout"> & { env: Readonly<Record<string,
 
 const isJson = ({ argv }: Caller): boolean => flagsIn(argv).has(JSON_FLAG);
 
+let toldAsStored: string | null = null;
+
 export function printAnswer(caller: Caller, answer: Answer): void {
-  process.stdout.write(`${isJson(caller) ? visibleValue(JSON.stringify(answer)) : renderAnswer(answer)}\n`);
+  const text = `${isJson(caller) ? visibleValue(JSON.stringify(answer)) : renderAnswer(answer)}\n`;
+  if (answer.answer === "stored") toldAsStored = text;
+  process.stdout.write(text);
 }
 
 export function printFailure(caller: Caller, thrown: unknown): void {
+  if (toldAsStored !== null) return void process.stderr.write(toldAsStored);
   const { argv, env, checkout } = caller;
   const session = { checkout, target: targetOf(argv) };
   const command = argv.find((word) => /^[a-z]+$/.test(word));

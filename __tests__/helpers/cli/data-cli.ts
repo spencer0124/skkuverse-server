@@ -7,7 +7,7 @@ import { type Doc, type Fill, Shortcut } from "./shortcut";
 type StoredData = typeof import("./stored-data");
 export { confirming, next };
 
-export type { Doc };
+export type { Doc, Fill };
 
 const TEST_TIMEOUT_MS = 120_000;
 
