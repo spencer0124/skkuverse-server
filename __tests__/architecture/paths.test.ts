@@ -110,7 +110,7 @@ function scriptFiles(): string[] {
 
 function docFiles(): string[] {
   return [
-    ...filesUnder("docs").filter((f) => !f.startsWith("docs/archive/")),
+    ...filesUnder("docs"),
     "CLAUDE.md",
     ...filesUnder(".claude/rules"),
   ].filter((f) => f.endsWith(".md"));

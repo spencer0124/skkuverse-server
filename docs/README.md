@@ -3,7 +3,7 @@ title: Docs Index & Conventions
 type: reference
 status: accepted
 owner: spencer0124
-last-updated: 2026-12-20
+last-updated: 2026-12-24
 audience: internal
 ---
 
@@ -19,7 +19,6 @@ This absorbs the rules once scattered through the legacy flat docs. When two doc
 2. **`README.md`**: the current stack, layout and how to run it (it reflects the 2026-05-31 NestJS migration).
 3. **`docs/` (as this index lists it)**: the Diátaxis docs. `status: accepted` is authoritative; `draft` is a draft. An ADR has no status: it holds only the decisions in force (ADR 0032).
 4. **`CLAUDE.md`**: the agent guide: commands and the hard rules, pointing at code and docs instead of copying them. Area-specific agent rules live in `.claude/rules/`.
-5. **Legacy pointer stubs** (`notices-api-architecture.md`, `skku-notice-sources.md`): kept for their inbound links. The least trusted.
 
 ## Folder structure (Diátaxis)
 
@@ -32,7 +31,6 @@ Docs are split by [Diátaxis](https://diataxis.fr/). **A doc is classified by th
 | `explanation/` | Understand it (context) | Why it is the way it is: the design rationale |
 | `decisions/` | — | ADR (`NNNN-kebab-title.md`), in Korean, in the ADR 0032 format |
 | `plans/` | — | No plan files (ADR 0032): only a temporary Multi-phase plan from the pstack `poteto-mode` playbook, deleted when its work is done |
-| `archive/` | — | Historical snapshots (superseded) |
 
 **One doc, one need.** When steps and background mix, split the doc and link the parts to each other.
 
@@ -88,25 +86,6 @@ Production configuration and data are kept outside this repository.
 
 ADRs live in `decisions/` and follow ADR 0032 ([0032-decision-record-format.md](decisions/0032-decision-record-format.md)).
 
-### archive (historical)
-
-| Document | Summary |
-| --- | --- |
-| [api-v2-migration-2026-03.md](archive/api-v2-migration-2026-03.md) | The 2026-03 envelope unification and v2 route cleanup, as a migration record |
-| [flutter-client-guides-2026-03.md](archive/flutter-client-guides-2026-03.md) | The 2026-03 integration guides for the legacy Flutter client |
-| [building-data-2026-03.md](archive/building-data-2026-03.md) | The 2026-03 building data survey and connections guide, from the legacy `project-docs.md` |
-| [transit-route-planner-2026-10.md](archive/transit-route-planner-2026-10.md) | The route planner's implementation plan against ADR 0022: the PR sequence (a) to (h), the `journey-routes` dataset, the doors, the planner and the subway probes, as written |
-| [7800-unified-arrivals-2026-10.md](archive/7800-unified-arrivals-2026-10.md) | The plan that brought 7800 onto `/bus/live` and the stop page and gave timetabled shuttles the same arrival shape, as written |
-
-### Legacy (stubs and docs not yet migrated)
-
-The two pointer stubs are kept for their inbound links.
-
-| Document | Status |
-| --- | --- |
-| [notices-api-architecture.md](notices-api-architecture.md) | superseded: split into the docs above; only a pointer stub is left |
-| [skku-notice-sources.md](skku-notice-sources.md) | deprecated: only a pointer stub is left. The sources' source of truth is `src/notices/sources.json` and the crawler's `sources.json` and coverage |
-
 ## Writing rules
 
 ### 1. Frontmatter (required)
@@ -157,6 +136,6 @@ After the frontmatter, always: one `# H1` per doc, then a `> one-line summary`. 
 
 ### 6. Lifecycle
 
-- When you split a legacy doc into Diátaxis, move the settled knowledge to `explanation/`, an ADR or a how-to and shrink the original to a `status: superseded` stub (a table of pointers). Do not delete it: that keeps its git history and inbound links.
+- Delete a doc whose content has moved or no longer holds, and fix the links to it in the same commit. Git history keeps it: no stub, no archive folder.
 - A decision gets one ADR in `decisions/`, in the ADR 0032 format. A changed decision is edited in place, and a dropped one is deleted.
 - When you find a doc that disagrees with the code, fix it on the spot, or at least leave a `> [!WARNING]` stale banner.
