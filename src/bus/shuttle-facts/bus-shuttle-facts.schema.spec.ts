@@ -1,6 +1,6 @@
 import { shuttleTermVersion } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { COMMUTE_PILOT_TERM } from "../../../__tests__/helpers/bus/shuttle-facts";
-import { parseTermVersion, storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-facts.schema";
+import { storedTermVersion, storedTermVersionIdentity, toRefusedTermVersion } from "./bus-shuttle-facts.schema";
 
 const read = ({ subject, term, version, facts }: Record<string, any>) => ({ subject, term, version, facts });
 const campus = (version = 1) => shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }, version);
@@ -98,25 +98,11 @@ describe("storedTermVersionIdentity", () => {
   });
 });
 
-describe("parseTermVersion", () => {
-  const refused = () => {
-    const doc = campus(3);
-    doc.facts.services[0].timetable[0].runs[0].time = "25:00";
-    return doc;
-  };
-
-  it("answers a readable version whole, with no error", () => {
-    const { term, version, facts } = campus(2);
-
-    expect(parseTermVersion(campus(2))).toEqual({ stored: { term, version, facts }, error: null });
-  });
-
+describe("toRefusedTermVersion", () => {
   it.each([
-    ["keeps the term and number of a version whose facts it refuses", refused(), { term: { year: 2026, kind: "semester2" }, version: 3, facts: null }, ["facts.services.0.timetable.0.runs.0.time"]],
-    ["answers no term for a version that cannot say it", { ...campus(), term: "2026-2" }, { term: null, version: null, facts: null }, ["term"]],
-  ])("%s, and says why", (_name, doc, stored, paths) => {
-    const parsed = parseTermVersion(doc);
-
-    expect([parsed.stored, parsed.error?.issues.map(({ path }) => path.join("."))]).toEqual([stored, paths]);
+    ["keeps the term and number of a version that says them", campus(3), { term: { year: 2026, kind: "semester2" }, version: 3, facts: null }],
+    ["answers no term for a version that cannot say it", { ...campus(), term: "2026-2" }, { term: null, version: null, facts: null }],
+  ])("%s", (_name, doc, stored) => {
+    expect(toRefusedTermVersion(doc)).toEqual(stored);
   });
 });

@@ -8,9 +8,10 @@ import { busScheduleDoc } from "../../src/bus/schedule/bus-schedule.schema";
 import type { DayTimetables, PublishedDay } from "../../src/bus/schedule/bus-schedule.types";
 import type { ScheduleDay } from "../../src/bus/schedule/bus-schedule.wire";
 import { SERVICE_IDS_BY_SUBJECT } from "../../src/bus/shuttle-facts/bus-shuttle-facts.constants";
+import type { StoredTermVersion } from "../../src/bus/shuttle-facts/bus-shuttle-facts.document";
 import { toServiceTimetables } from "../../src/bus/shuttle-facts/bus-shuttle-facts.mapper";
 import { toSubjectFacts } from "../../src/bus/shuttle-facts/bus-shuttle-facts.rules";
-import { parseTermVersion } from "../../src/bus/shuttle-facts/bus-shuttle-facts.schema";
+import { storedTermVersion, toRefusedTermVersion } from "../../src/bus/shuttle-facts/bus-shuttle-facts.schema";
 import type { ContinuousDay, FixedTermDay, SubjectFacts } from "../../src/bus/shuttle-facts/bus-shuttle-facts.types";
 import { toCalendarDay } from "../../src/calendar/calendar.mapper";
 import { toRestDays } from "../../src/calendar/calendar.rules";
@@ -52,11 +53,16 @@ async function calendarDayOf(date: string, world: World): Promise<CalendarDay> {
   }).day;
 }
 
+function toStoredTermVersion(document: unknown): StoredTermVersion {
+  const { success, data } = storedTermVersion.safeParse(document);
+  return success ? { term: data.term, version: data.version, facts: data.facts } : toRefusedTermVersion(document);
+}
+
 async function publishedFacts(world: World): Promise<Map<string, SubjectFacts>> {
   const subjects = Object.keys(SERVICE_IDS_BY_SUBJECT);
   const stored = await world.documents({ database: BUS_DATABASE, collection: "content_terms" }, { subject: { $in: subjects } });
   const newestFirst = [...stored].sort((a, b) => Number(b.version) - Number(a.version));
-  return new Map(subjects.map((subject) => [subject, toSubjectFacts(newestFirst.filter((term) => term.subject === subject).map((term) => parseTermVersion(term).stored))]));
+  return new Map(subjects.map((subject) => [subject, toSubjectFacts(newestFirst.filter((term) => term.subject === subject).map(toStoredTermVersion))]));
 }
 
 const unreadable = (serviceId: string) =>

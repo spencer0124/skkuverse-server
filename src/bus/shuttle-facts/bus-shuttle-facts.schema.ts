@@ -44,9 +44,7 @@ export const storedTermVersion = z.object({ subject: z.string(), term, version: 
 
 export const storedTermVersionIdentity = z.object({ term, version: z.int() });
 
-export function parseTermVersion(doc: unknown): { stored: StoredTermVersion; error: z.ZodError | null } {
-  const parsed = storedTermVersion.safeParse(doc);
-  if (parsed.success) return { stored: { term: parsed.data.term, version: parsed.data.version, facts: parsed.data.facts }, error: null };
+export function toRefusedTermVersion(doc: unknown): StoredTermVersion {
   const identity = storedTermVersionIdentity.safeParse(doc);
-  return { stored: identity.success ? { ...identity.data, facts: null } : { term: null, version: null, facts: null }, error: parsed.error };
+  return identity.success ? { ...identity.data, facts: null } : { term: null, version: null, facts: null };
 }
