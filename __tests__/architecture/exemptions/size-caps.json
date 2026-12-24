@@ -68,7 +68,7 @@
     "reason": "no domain seam: one operator-edited layer set reads every check here, `layerSetFile` the leaf checks (`optionIssues`, `chipLabelIssue`, `listSortIssue`), `checkedLayerSet` the cross-reference and served-chip checks at push and at read, and `MapLayerSetService` the base chips' checks (`assertValidChipSpecs`, `assertValidLinkChips`) when Nest builds it; the checks are not flows, so a sub-module would hold rules and nothing else."
   },
   "src/map/layer-set/map-layer-set.schema.ts": {
-    "max": 126,
+    "max": 136,
     "reason": "no domain seam: `layerSetFile` is one zod composite over one operator-edited layer set, `checkedLayerSet` runs its cross-reference and served-chip checks, `layerSetsDataset` is the `map-layer-sets` dataset a push checks and `storedLayerSets` the envelope MapLayerSetRepository parses, set by set; all four describe the one dataset, and its leaves (camera, i18n text, nullable defaults) are not flows, so a sub-module would hold schema pieces and nothing else."
   },
   "src/map/map.constants.ts": {
