@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { fieldsOf, unknownKeys } from "../kinds/fields";
 import { type Answer, refuse } from "../output/answer";
 import { commandLine, gitOutput, rulesOf, type Session } from "../session";
 import type { Meta } from "./changes";
@@ -41,9 +42,11 @@ export async function submit(state: State, proposal: Proposal, { words, confirm,
   if (problems.length > 0) {
     const { release } = rulesOf(session);
     const count = problems.length === 1 ? "1 problem" : `${problems.length} problems`;
+    const hasUnknownField = proposal.things.some(({ kind, name, after }) => after !== null && unknownKeys(fieldsOf(kind, name), after).length > 0);
+    const wait = hasUnknownField ? "; data for a field it does not know waits until the code that knows it is released" : "";
     throw refuse({
       things: proposal.things.map(addressOf),
-      why: release === null ? count : `${count} by the rules of the live release ${release}; data for a field or value it does not know waits until that code is released`,
+      why: release === null ? count : `${count} by the rules of the live release ${release}${wait}`,
       problems,
       next: [again],
     });

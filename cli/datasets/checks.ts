@@ -217,7 +217,7 @@ export async function readCollections(catalog: Catalog, names: readonly string[]
 async function storedPartIssues(db: Db, catalog: Catalog, name: string, { stored, collections }: Pick<ContentContext, "stored" | "collections">): Promise<Checked> {
   const manifest = stored[name] as FilledManifest;
   const isFilled = manifest.parts.every((entry) => entry.data !== undefined);
-  const found = isFilled ? { parts: manifest.parts, missing: [] } : await readParts(db, manifest);
+  const found: { parts: FilledManifest["parts"]; missing: string[] } = isFilled ? { parts: manifest.parts, missing: [] } : await readParts(db, manifest);
   const files = found.parts.map(({ key, data }) => ({ file: key, data }));
   if (found.missing.length === 0) return checkParts(catalog, name, files, stored, collections);
   const keyById = new Map(manifest.parts.map((entry) => [entry.partId, entry.key]));
