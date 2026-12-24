@@ -153,7 +153,7 @@ describe("bin/skkuverse-server: what may not choose the release", () => {
     fs.rmSync(decoy, { recursive: true, force: true });
     other.git("clone", "--quiet", "--bare", other.dir, decoy);
     other.git("push", "--quiet", decoy, `${loose}:refs/heads/loose`);
-    other.git("--git-dir", decoy, "tag", "-a", "server/prod/2026-12-20T1200", "-m", "never deployed", loose);
+    other.git("--git-dir", decoy, "-c", "user.name=Agent", "-c", "user.email=agent@example.com", "tag", "-a", "server/prod/2026-12-20T1200", "-m", "never deployed", loose);
     const opened = await other.run(["edit", "game/apple-game"], cli.env);
     edited = next(opened)[1]!;
     const file = other.file(`.data/edits/${edited}/game/apple-game.json`);
