@@ -113,9 +113,7 @@ The origin is a trust decision held in code, so the code lands first:
    - The origin has no trailing slash: the app compares it with `new URL(pageUrl).origin`.
    - Add the origin to the spelled-out lists in `src/infra/origins.spec.ts` and
      `__tests__/nest/app-config/app-config.routes.test.ts` ("grants the bridge to exactly these hosts,
-     spelled out" and "maps each first-party mini-app origin to its mini app, spelled out"), and a row
-     to the first-party table in
-     [explanation/web-origins.md](../explanation/web-origins.md).
+     spelled out" and "maps each first-party mini-app origin to its mini app, spelled out").
    - Grant it CORS, a change to the production `ORIGIN_TRUST` implementation ([ADR 0023](../decisions/0023-perimeter-ports.md)), only if the page calls this API from the browser rather than through
      the bridge. None does today.
 2. From that checkout, push the registry entry as for a third-party mini app, `_dev` then `--prod`,
@@ -184,7 +182,7 @@ leaves the tile out for up to 60 seconds and logs `ui.home_layout.item_left_out`
 1. Push every layout without it: the `home-layout` tiles and feed section, and any `miniapp` action
    in `campus-banners` or `transit-layout`.
 2. For a first-party mini app, land the removal of its `origins.ts` entry on `dev` first, with its
-   rows in `src/infra/origins.spec.ts`, `app-config.routes.test.ts` and [explanation/web-origins.md](../explanation/web-origins.md).
+   rows in `src/infra/origins.spec.ts` and `app-config.routes.test.ts`.
    Any checkout that still lists the owner refuses the next step with
    `miniapps  details  first-party origin <origin> belongs to "<id>", which is not registered`.
 3. Push `miniapps` without its index entry and detail, for a first-party mini app from that checkout.
@@ -232,4 +230,3 @@ A `?b=$RANDOM` query skips a shared cache's five-minute copy.
 - [reference/miniapps-api.md](../reference/miniapps-api.md): how a mini app's backend signs a send or a history read
 - [how-to/edit-runtime-data.md](edit-runtime-data.md): `npm run data`, history, rollback and `check`
 - [how-to/configure-home.md](configure-home.md): placing a registered mini app on the home screen
-- [explanation/miniapps-architecture.md](../explanation/miniapps-architecture.md): the registry snapshot and what reads it

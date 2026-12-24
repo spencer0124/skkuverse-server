@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { commentLines, commentsOf } from "../helpers/architecture/comments";
-import { docPathOf, featureModules, parseDoc, rulesPathOf } from "../helpers/architecture/module-docs";
+import { parseDoc } from "../helpers/architecture/markdown";
 import { expectAllowlisted, ROOT } from "../helpers/architecture/ratchet";
 import { escapeRegex } from "../../src/shared/regex.util";
 import { dirsUnder, filesUnder, readSource, sourceFiles } from "../helpers/architecture/tree";
@@ -42,7 +42,7 @@ export function citedPaths(line: string): string[] {
 
 const NAMED_PATH = /(?:<[\w-]+>|\{[\w,-]*\}|[\w.@$*:-])*(?:\/(?:<[\w-]+>|\{[\w,-]*\}|[\w.@$*:-])*)+/g;
 
-export function deadFolders(line: string, home: string | undefined, folders: ReadonlySet<string>): string[] {
+export function deadFolders(line: string, folders: ReadonlySet<string>): string[] {
   const named = line.replace(/<br\s*\/?>/g, " ").match(NAMED_PATH) ?? [];
   return named
     .flatMap((token) => expandBraces(token.replace(/[.,:]+$/, "")))
@@ -53,10 +53,7 @@ export function deadFolders(line: string, home: string | undefined, folders: Rea
       const stop = parents.findIndex((segment) => /[<*$]/.test(segment));
       const literal = parents.slice(0, stop === -1 ? undefined : stop).join("/");
       if (literal === "") return [];
-      const isClaim = folders.has(first) || (home !== undefined && p.endsWith("/"));
-      const isInside = (f: string): boolean => f === `src/${literal}` || (f.startsWith(`${home}/`) && f.endsWith(`/${literal}`));
-      const resolves = folders.has(literal) || (home !== undefined && [...folders].some(isInside));
-      return isClaim && !resolves ? [literal] : [];
+      return folders.has(first) && !folders.has(literal) ? [literal] : [];
     });
 }
 
@@ -181,25 +178,15 @@ describe("path rules apply as specified", () => {
     ["a placeholder, up to its last literal folder", "`__tests__/gone/<module>/` and `__tests__/nest/<module>/fixtures/`", ["__tests__/gone"]],
     ["each branch of a brace", "`src/{bus,gone}/`", ["src/gone"]],
     ["no URL, link, other repository or line break", "`GET /x/:id/:key`, ../how-to/a.md, `skkuverse-app/apps/x/`, up[\"campus<br/>map\"]", []],
-    ["no relative folder where the doc has no module", "a `controller/` folder", []],
-  ])("in any doc, reads %s", (_case, line, expected) => {
-    expect(deadFolders(line, undefined, FOLDERS)).toEqual(expected);
-  });
-
-  it.each([
-    ["a sub-module at any depth", "`eta/` (with `live/`), `eta/live/` and `hssc/`", []],
-    ["a folder written from src/", "no door yet under `bus/eta/`", []],
-    ["a sub-module the module lacks", "`eta/`, `overview/` and `campus/`", ["overview", "campus"]],
-    ["a label inside a flowchart", "|\"live/, smart/: fixed runs\"|", ["smart"]],
-    ["no word pair with a slash", "a `text/html` page in Asia/Seoul", []],
-  ])("in a module doc, reads %s", (_case, line, expected) => {
-    expect(deadFolders(line, "src/bus", FOLDERS)).toEqual(expected);
+    ["no relative folder", "a `controller/` folder", []],
+  ])("reads %s", (_case, line, expected) => {
+    expect(deadFolders(line, FOLDERS)).toEqual(expected);
   });
 
   it.each([
     ["// Why: docs/decisions/0006-building-search-relevance-ranking.md.", ["docs/decisions/0006-building-search-relevance-ranking.md"]],
-    ["/** See docs/explanation/map-architecture.md#campus-shapes */", ["docs/explanation/map-architecture.md"]],
-    ["// apps/web/docs/x.md and map-architecture.md", []],
+    ["/** See docs/reference/logging.md#campus-shapes */", ["docs/reference/logging.md"]],
+    ["// apps/web/docs/x.md and logging.md", []],
   ])("a comment %j cites %j", (comment, expected) => {
     expect(citedDocs(comment)).toEqual(expected);
   });
@@ -207,12 +194,12 @@ describe("path rules apply as specified", () => {
 
 describe("section citations apply as specified", () => {
   it.each([
-    ["// SEE: docs/explanation/map-architecture.md (Caching): an ops change", { doc: "docs/explanation/map-architecture.md", section: "Caching", isAnchor: false }],
-    ['/** SEE: docs/explanation/map-architecture.md ("Campus shapes"): a layer */', { doc: "docs/explanation/map-architecture.md", section: "Campus shapes", isAnchor: false }],
-    ['// field on buildings: docs/explanation/map-architecture.md, "Campus shapes".', { doc: "docs/explanation/map-architecture.md", section: "Campus shapes", isAnchor: false }],
+    ["// SEE: docs/reference/logging.md (Caching): an ops change", { doc: "docs/reference/logging.md", section: "Caching", isAnchor: false }],
+    ['/** SEE: docs/reference/logging.md ("Campus shapes"): a layer */', { doc: "docs/reference/logging.md", section: "Campus shapes", isAnchor: false }],
+    ['// field on buildings: docs/reference/logging.md, "Campus shapes".', { doc: "docs/reference/logging.md", section: "Campus shapes", isAnchor: false }],
     ["// SEE: docs/reference/event-places.md §2 for each field", { doc: "docs/reference/event-places.md", section: "2", isAnchor: false }],
     ['"_about": "docs/reference/map-overlays-api.md, \\"How to author\\""', { doc: "docs/reference/map-overlays-api.md", section: "How to author", isAnchor: false }],
-    ["/** See docs/explanation/map-architecture.md#campus-shapes */", { doc: "docs/explanation/map-architecture.md", section: "campus-shapes", isAnchor: true }],
+    ["/** See docs/reference/logging.md#campus-shapes */", { doc: "docs/reference/logging.md", section: "campus-shapes", isAnchor: true }],
   ])("reads %j", (text, expected) => {
     expect(citedSections(text)).toEqual([expected]);
   });
@@ -289,19 +276,16 @@ describe("docs", () => {
     expectAllowlisted("docs-paths", stale);
   });
 
-  it("name only folders that exist, in the rule files and the module architecture docs", () => {
+  it("name only folders that exist, in the rule files", () => {
     const folders = new Set(dirsUnder("."));
-    const homes = new Map(featureModules().flatMap((m) => [docPathOf(m), rulesPathOf(m)].map((doc) => [doc, `src/${m}`] as const)));
-    const docs = [...filesUnder(".claude/rules"), ...filesUnder("docs/explanation").filter((f) => f.endsWith("-architecture.md"))];
 
-    const dead = docs.flatMap((doc) =>
+    const dead = filesUnder(".claude/rules").flatMap((doc) =>
       readSource(doc)
         .split("\n")
-        .flatMap((line) => deadFolders(line, homes.get(doc), folders))
+        .flatMap((line) => deadFolders(line, folders))
         .map((folder) => `${doc}: ${folder}/`),
     );
 
-    expect(homes.size).toBeGreaterThan(1);
     expectAllowlisted("doc-folders", dead);
   });
 

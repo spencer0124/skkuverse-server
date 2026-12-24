@@ -557,7 +557,7 @@ describe("ADR file names", () => {
     ["docs/decisions/README.md", false],
     ["docs/decisions/42-x.md", false],
     ["docs/decisions/sub/0042-x.md", false],
-    ["docs/explanation/0042-x.md", false],
+    ["docs/reference/0042-x.md", false],
   ])("treats %s as an ADR: %s", (file, expected) => {
     expect(isAdrFile(file)).toBe(expected);
   });

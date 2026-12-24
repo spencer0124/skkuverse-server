@@ -18,10 +18,8 @@
       "CLAUDE.md",
       "README.md",
       "docs/README.md",
-      "docs/_module-template.md",
       "docs/_template.md",
       "docs/cicd-and-branch-protection.md",
-      "docs/explanation",
       "docs/how-to",
       "docs/reference"
     ]
