@@ -8,7 +8,7 @@ import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 const { CATALOG } = require("../../../cli/datasets/catalog");
 const { checkParts } = require("../../../cli/datasets/checks");
 const parts = require("../../../cli/datasets/parts");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -62,11 +62,11 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the subway timetables stored by npm run data", () => {
+describe("the subway timetables stored as parts", () => {
   it("Revision 1: names 18 tables, one part per key, each read back equal to its table", async () => {
     const checked = checkedFixture();
 
-    const result = await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });
+    const result = await store.createParts(content, DATASET, checked, { by: AUTHOR, now: NOW });
 
     expect(result).toMatchObject({ ok: true, revision: 1 });
     const header = await store.readDataset(content, DATASET);
@@ -83,27 +83,28 @@ describe("the subway timetables stored by npm run data", () => {
 
   it("One line rebuilt: revision 2 changing the three 2호선 tables names the same parts as revision 1 for the other 15", async () => {
     const checked = checkedFixture();
-    await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });
+    await store.createParts(content, DATASET, checked, { by: AUTHOR, now: NOW });
+    const first = await store.readDataset(content, DATASET);
     const rebuilt = checked.map((part) =>
       part.data.line === "2" ? { ...part, data: { ...part.data, source: { ...part.data.source, revision: "2026-11-01" } } } : part,
     );
 
-    const result = await parts.push(content, DATASET, rebuilt, { baseRevision: 1, by: AUTHOR, now: NOW });
+    const result = await store.pushParts(content, DATASET, rebuilt, { baseRevision: 1, by: AUTHOR, now: NOW });
 
     expect(result).toMatchObject({ ok: true, revision: 2 });
-    const [first, second] = await Promise.all([store.readRevision(content, DATASET, 1), store.readRevision(content, DATASET, 2)]);
+    const second = await store.readDataset(content, DATASET);
     const idsOf = (entries: ManifestEntry[]) => new Map(entries.map((entry) => [entry.key, entry.partId]));
-    const [before, after] = [idsOf(first.entry.data.parts), idsOf(second.entry.data.parts)];
+    const [before, after] = [idsOf(first.data.parts), idsOf(second.data.parts)];
     const changed = [...after].filter(([key, partId]) => before.get(key) !== partId).map(([key]) => key);
     expect(changed).toEqual(["S1-2-holiday", "S1-2-saturday", "S1-2-weekday"]);
     expect(await content.collection("dataset_parts").countDocuments({ dataset: DATASET })).toBe(21);
   }, ROUND_TRIP_TIMEOUT_MS);
 });
 
-describe("the subway timetables stored by npm run data, read by SubwayTimetableRepository", () => {
+describe("the stored subway timetables, read by SubwayTimetableRepository", () => {
   it("reads revision 1's manifest, then each table by its part id, equal to the table pushed", async () => {
     const checked = checkedFixture();
-    await parts.create(content, DATASET, checked, { by: AUTHOR, now: NOW });
+    await store.createParts(content, DATASET, checked, { by: AUTHOR, now: NOW });
 
     const manifest = await repository.findManifest();
     const tables = await Promise.all((manifest?.data.parts ?? []).map((part) => repository.findTable(part, manifest?.revision ?? 0)));
@@ -116,7 +117,7 @@ describe("the subway timetables stored by npm run data, read by SubwayTimetableR
   it("reads a stored part the schema refuses as null", async () => {
     const checked = checkedFixture();
     const refused = checked.map((part) => (part.key === "KR-1-weekday" ? { ...part, data: { ...part.data, dayType: "sunday" } } : part));
-    await parts.create(content, DATASET, refused, { by: AUTHOR, now: NOW });
+    await store.createParts(content, DATASET, refused, { by: AUTHOR, now: NOW });
     const manifest = await repository.findManifest();
     const entry = manifest!.data.parts.find((part) => part.key === "KR-1-weekday")!;
 
@@ -126,7 +127,7 @@ describe("the subway timetables stored by npm run data, read by SubwayTimetableR
   });
 
   it("reads a part the manifest names but the store lost as null", async () => {
-    await parts.create(content, DATASET, checkedFixture(), { by: AUTHOR, now: NOW });
+    await store.createParts(content, DATASET, checkedFixture(), { by: AUTHOR, now: NOW });
     const manifest = await repository.findManifest();
     const entry = manifest!.data.parts[0]!;
     await content.collection("dataset_parts").deleteOne({ _id: entry.partId as never });

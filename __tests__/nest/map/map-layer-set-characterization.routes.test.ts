@@ -7,12 +7,9 @@ import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, star
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import captured from "./fixtures/map-production.capture.json";
 import festival from "./fixtures/map-festival.expected.json";
-import { srcLoader } from "../../helpers/src-loader";
+import { eskaraPlaceDocuments } from "../../helpers/cli/festival-world";
 
-const store = require("../../../cli/datasets/store");
-const { parseSheet } = require("../../../scripts/import-eventmap-places");
-const { enableActivation, ensureActivation } = require("../../../scripts/lib/eventmap-db");
-const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");
+const store = require("../../helpers/cli/stored-dataset");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type Config = typeof import("../../../src/infra/config");
@@ -55,6 +52,10 @@ function fixtureLayerSets(): Record<string, unknown> {
 const EVENT_CACHE_CONTROL = "public, max-age=60";
 const VARY = "Accept-Language, Origin";
 
+const SERVED_ORDER = festival.event.body.data.overlays.map(({ id }) => id);
+const placesInServedOrder = () => eskaraPlaceDocuments(IMPORTED_AT).sort((a, b) => SERVED_ORDER.indexOf(a._id) - SERVED_ORDER.indexOf(b._id));
+const activation = (id: string, { from, until }: { from: Date; until: Date }) => ({ _id: id as never, enabled: true, activeFrom: from, activeUntil: until, updatedAt: IMPORTED_AT });
+
 let mongod: TestMongod;
 let db: Db;
 let savedStyleId: string | undefined;
@@ -75,13 +76,8 @@ beforeAll(async () => {
   const content = db.getClient().db(config.content.dbName);
   const { fixtureRegistry } = require("../../helpers/miniapps/registry-fixture") as RegistryFixture;
   await store.create(content, "miniapps", fixtureRegistry(), { by: "characterization@example.com", now: IMPORTED_AT });
-  const placesFile = fs.readFileSync(path.join(__dirname, "../../../scripts/data/eskara-2026-places.json"), "utf8");
-  const { docs, errors } = await parseSheet(placesFile, { layerSetId: "eskara-2026", contentDb: content, load: srcLoader });
-  expect(errors).toEqual([]);
-  await upsertChangedDocs(eventmap.collection("places"), docs, IMPORTED_AT);
-  await ensureActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT);
-  await enableActivation(eventmap.collection("activations"), "eskara-2026", IMPORTED_AT, ESKARA_WINDOW.from, ESKARA_WINDOW.until);
-  await enableActivation(eventmap.collection("activations"), "spring-2027", IMPORTED_AT, SPRING_WINDOW.from, SPRING_WINDOW.until);
+  await eventmap.collection("places").insertMany(placesInServedOrder() as never[]);
+  await eventmap.collection("activations").insertMany([activation("eskara-2026", ESKARA_WINDOW), activation("spring-2027", SPRING_WINDOW)]);
   await store.create(content, "map-layer-sets", fixtureLayerSets(), { by: "characterization@example.com", now: IMPORTED_AT });
 }, MONGOD_START_TIMEOUT_MS);
 

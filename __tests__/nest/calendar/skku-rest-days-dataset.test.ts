@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { CalendarRepository } from "../../../src/calendar/calendar.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("rest days stored by npm run data, read by CalendarRepository", () => {
+describe("rest days as stored, read by CalendarRepository", () => {
   it("reads back revision 1 as its two yearly rest days", async () => {
     await store.create(content, "skku-rest-days", fixtureRestDays(), { by: AUTHOR, now: NOW });
 

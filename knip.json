@@ -10,7 +10,7 @@
     "src/**/*.spec.ts"
   ],
   "project": ["**/*.{js,ts}"],
-  "ignoreDependencies": ["pino-pretty"],
+  "ignoreDependencies": ["pino-pretty", "tsx"],
   "rules": {
     "exports": "off",
     "types": "off",

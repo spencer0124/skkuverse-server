@@ -2,7 +2,7 @@ import { MongoClient, type Collection } from "mongodb";
 import { busOverrideDoc } from "../../../src/bus/schedule/bus-schedule.schema";
 import { MONGOD_START_TIMEOUT_MS, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const { BUS_OVERRIDES_VALIDATOR, overrideViolations, assertValidOverrides } = require("../../../scripts/lib/bus-overrides-validator");
+const { BUS_OVERRIDES_VALIDATOR } = require("../../../scripts/lib/bus-overrides-validator");
 
 const REPLACE = {
   serviceId: "campus-inja",
@@ -67,25 +67,5 @@ describe("BUS_OVERRIDES_VALIDATOR", () => {
     const accepted = await isAcceptedByMongod(doc);
 
     expect(accepted).toBe(busOverrideDoc.safeParse(doc).success);
-  });
-});
-
-describe("overrideViolations", () => {
-  it.each(variants())("%s: finds nothing exactly when busOverrideDoc parses it", (_name, doc) => {
-    const violations: string[] = overrideViolations(doc);
-
-    expect(violations.length === 0).toBe(busOverrideDoc.safeParse(doc).success);
-  });
-});
-
-describe("assertValidOverrides", () => {
-  it("passes the documents the seed scripts write", () => {
-    expect(() => assertValidOverrides([REPLACE, NO_SERVICE])).not.toThrow();
-  });
-
-  it("names every bad document and what is wrong with it", () => {
-    expect(() => assertValidOverrides([REPLACE, without(REPLACE, "entries"), { ...NO_SERVICE, type: "closed" }])).toThrow(
-      /campus-inja\/2026-10-21: .*entries[\s\S]*campus-inja\/2026-10-01: .*type/,
-    );
   });
 });

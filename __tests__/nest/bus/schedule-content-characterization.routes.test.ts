@@ -1,6 +1,4 @@
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import type { JongroRouteDocument } from "../../../src/bus/registry/bus-registry.document";
@@ -11,9 +9,9 @@ import { md5EtagOf, withStationStopIds, withoutStationStopIds } from "../../help
 import { withLiveScreen, withoutLiveScreen } from "../../helpers/bus/live-screen";
 import { withLineDirections, withoutLineDirections } from "../../helpers/bus/line-directions";
 import captured from "./fixtures/schedule-production.capture.json";
+import { frozenTimetableDocuments } from "../../helpers/bus/stored-timetables";
 
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BusRegistryHelpers = typeof import("../../helpers/bus/bus-registry");
@@ -82,9 +80,7 @@ function estimatesOf(serviceId: string, days: CapturedDay[]): Array<Record<strin
   );
 }
 
-const FROZEN_PATTERNS = ["campus-schedule.frozen.json", "commute-schedule.frozen.json"].flatMap((file) =>
-  buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", file), "utf8")))),
-);
+const FROZEN_PATTERNS = frozenTimetableDocuments();
 
 let mongod: TestMongod;
 let db: Db;

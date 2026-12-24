@@ -113,7 +113,6 @@ const config = {
     dbName: dbNameFor(process.env.MONGO_CONTENT_DB_NAME),
     collections: {
       datasets: "datasets",
-      datasetRevisions: "dataset_revisions",
       datasetParts: "dataset_parts",
     },
   },

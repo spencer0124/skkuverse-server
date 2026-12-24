@@ -13,8 +13,6 @@
  *   node scripts/build-bus-lane-corridor.js --file <that file>
  *   bin/skkuverse-server apply <that name>
  *
- * A working file of `npm run data -- pull bus-lane-corridor` works too.
- *
  * Sources:
  *   - centerline: OpenStreetMap (ODbL), the ways named 경부고속도로 between
  *     한남IC and 신갈JC (`highway=trunk` north of 양재, `motorway` south of it),
@@ -29,24 +27,21 @@
  * check routes, come from the environment, never from argv):
  *   node scripts/build-bus-lane-corridor.js [options]
  *
- *   --file <file>         the file to rewrite (default .data/dev/bus-lane-corridor.json)
+ *   --file <file>         required: the file to rewrite, as `edit` printed it
  *   --osm <file>          read the Overpass response from a file instead of fetching it
  *   --save-osm <file>     write the fetched Overpass response there
  *   --topis-dir <dir>     read arrive-<routeId>.json (getArrInfoByRouteAll) from <dir>
  *   --dry-run             print the summary, write nothing
  *   --check-probe <dir>   instead of building, project buspos-<routeId>.json
  *                         (getBusPosByRtid) from <dir>, or fetch one snapshot per
- *                         route when <dir> is "live", against the working file's corridor
+ *                         route when <dir> is "live", against that file's corridor
  *   --check-entry-exit    instead of building, route both directions through the
- *                         working file's entry and exit points with NAVER Directions 5
+ *                         that file's entry and exit points with NAVER Directions 5
  *                         (2 calls) and report legs and via-point distances
  */
 const fs = require("node:fs");
 const path = require("node:path");
-const { readWorkingFile, workingFilePath, writeWorkingFile } = require("./lib/datasets/working-file");
 
-const ROOT = path.join(__dirname, "..");
-const DATASET = "bus-lane-corridor";
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const TOPIS_URL = "http://ws.bus.go.kr/api/rest";
 const NAVER_URL = "https://maps.apigw.ntruss.com/map-direction/v1/driving";
@@ -89,8 +84,10 @@ const CORRIDOR_STATIONS = new Set([
   "금토JC", "판교IC", "서울TG", "금곡", "죽전", "신갈JC",
 ]);
 
+const HOW_TO_OPEN = "bin/skkuverse-server edit bus-lane-path prints the file to pass";
+
 function parseArgs(argv) {
-  const args = { file: workingFilePath(ROOT, "dev", DATASET), osm: null, saveOsm: null, topisDir: null, dryRun: false, checkProbe: null, checkEntryExit: false };
+  const args = { file: null, osm: null, saveOsm: null, topisDir: null, dryRun: false, checkProbe: null, checkEntryExit: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--file") args.file = argv[++i];
@@ -102,6 +99,7 @@ function parseArgs(argv) {
     else if (arg === "--check-entry-exit") args.checkEntryExit = true;
     else throw new Error(`unknown argument: ${arg}`);
   }
+  if (!args.file) throw new Error(`--file is required: ${HOW_TO_OPEN}`);
   return args;
 }
 
@@ -300,32 +298,20 @@ async function readOsm(args) {
   return JSON.parse(text);
 }
 
-function readThing(file) {
-  try {
-    const value = JSON.parse(fs.readFileSync(file, "utf8"));
-    return value?.corridor && value.entryExit ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function readCorridorFile(file) {
-  const thing = readThing(file);
-  if (thing !== null) return { data: thing, save: (data) => fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`), next: "store it with bin/skkuverse-server apply <the edit's name>" };
-  const working = readWorkingFile(file);
-  if (working.dataset !== DATASET) throw new Error(`${file} holds ${working.dataset}, not ${DATASET}`);
-  if (!working.data?.entryExit) throw new Error(`${file} has no data.entryExit: pull ${DATASET} again`);
-  const push = `npm run data -- push ${DATASET}${working.target === "prod" ? " --prod" : ""} --file ${file}`;
-  return { data: working.data, save: (data) => writeWorkingFile(file, { ...working, data }), next: `push it with ${push}` };
+function readLane(file) {
+  if (!fs.existsSync(file)) throw new Error(`no file at ${file}: ${HOW_TO_OPEN}`);
+  const lane = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!lane?.corridor || !lane.entryExit) throw new Error(`${file} is no bus-lane-path file: ${HOW_TO_OPEN}`);
+  return lane;
 }
 
 async function build(args) {
-  const working = readCorridorFile(args.file);
+  const lane = readLane(args.file);
   const osm = await readOsm(args);
   const { centerline, carriageways } = buildCenterline(osm);
   const boundaries = buildBoundaries(osm, centerline);
   const probeRoutes = await buildProbeRoutes(args.topisDir);
-  const data = { ...working.data, corridor: { centerline, boundaries }, probeRoutes };
+  const data = { ...lane, corridor: { centerline, boundaries }, probeRoutes };
   const spacing = cumulative(centerline).slice(1).map((a, i, all) => a - (i === 0 ? 0 : all[i - 1]));
   process.stdout.write(
     `  carriageway points: ${JSON.stringify(carriageways)}\n` +
@@ -334,19 +320,19 @@ async function build(args) {
       `  boundaries: ${boundaries.map((b) => `${b.name} ${b.alongM}`).join(", ")}\n`,
   );
   if (args.dryRun) return;
-  working.save(data);
-  process.stdout.write(`  wrote ${args.file}; ${working.next}\n`);
+  fs.writeFileSync(args.file, `${JSON.stringify(data, null, 2)}\n`);
+  process.stdout.write(`  wrote ${args.file}; store it with bin/skkuverse-server apply <the edit's name>\n`);
 }
 
 
-async function checkProbe(lane, source) {
+async function checkProbe(lane, { checkProbe: source, topisDir }) {
   const { centerline, boundaries } = lane.corridor;
   const along = cumulative(centerline);
   const alongOf = new Map(boundaries.map((b) => [b.name, b.alongM]));
   const totals = { inRange: 0, onCorridor: 0, maxDistanceM: 0, wrongSide: 0 };
   for (const route of lane.probeRoutes) {
     const dir = source === "live" ? null : source;
-    const stations = await readOrFetch(args.topisDir, "arrive", "arrive/getArrInfoByRouteAll", route.routeId).catch(() => null);
+    const stations = await readOrFetch(topisDir, "arrive", "arrive/getArrInfoByRouteAll", route.routeId).catch(() => null);
     const nameByOrd = new Map((stations?.msgBody.itemList ?? []).map((s) => [Number(s.staOrd), stationName(s)]));
     const body = await readOrFetch(dir, "buspos", "buspos/getBusPosByRtid", route.routeId);
     for (const bus of body.msgBody.itemList ?? []) {
@@ -431,11 +417,10 @@ async function checkEntryExit(lane) {
   }
 }
 
-const args = parseArgs(process.argv.slice(2));
-
 async function main() {
-  if (args.checkProbe) return checkProbe(readCorridorFile(args.file).data, args.checkProbe);
-  if (args.checkEntryExit) return checkEntryExit(readCorridorFile(args.file).data);
+  const args = parseArgs(process.argv.slice(2));
+  if (args.checkProbe) return checkProbe(readLane(args.file), args);
+  if (args.checkEntryExit) return checkEntryExit(readLane(args.file));
   return build(args);
 }
 

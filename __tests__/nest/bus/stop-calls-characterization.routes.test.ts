@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Db as MongoDb } from "mongodb";
 import request from "supertest";
@@ -19,9 +17,9 @@ import { appModulesUnder } from "../../helpers/nest/app-modules";
 import proposal from "./fixtures/bus-stops-7800-proposal.json";
 import pinned from "./fixtures/stop-calls-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
+import { frozenTimetableDocuments } from "../../helpers/bus/stored-timetables";
 
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BusRegistryHelpers = typeof import("../../helpers/bus/bus-registry");
@@ -72,9 +70,7 @@ const langsOf = (instant: InstantName, routePath: string): Lang[] => (SHUTTLE_ST
 const ESTIMATES_EXPIRE_AT = new Date("2099-01-01T00:00:00.000Z");
 const STORED_BY = { by: "characterization@example.com", now: new Date(INSTANTS["friday 08:30"]) };
 
-const FROZEN_PATTERNS = ["campus-schedule.frozen.json", "commute-schedule.frozen.json"].flatMap((file) =>
-  buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", file), "utf8")))),
-) as Array<{ serviceId: string; entries: Array<Record<string, unknown>> }>;
+const FROZEN_PATTERNS = frozenTimetableDocuments() as Array<{ serviceId: string; entries: Array<Record<string, unknown>> }>;
 
 function lateJamsilOverride(): Record<string, unknown> {
   const { entries } = FROZEN_PATTERNS.find(({ serviceId }) => serviceId === "commute-jamsil")!;

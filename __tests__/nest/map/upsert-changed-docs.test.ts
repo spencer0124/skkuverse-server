@@ -1,13 +1,7 @@
-import fs from "fs";
-import path from "path";
 import { BSON } from "mongodb";
-import { fixtureMiniAppIds } from "../../helpers/miniapps/registry-fixture";
-import { srcLoader } from "../../helpers/src-loader";
+import { eskaraPlaceDocuments } from "../../helpers/cli/festival-world";
 
 const { upsertChangedDocs } = require("../../../scripts/lib/upsert-changed-docs");
-const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
-
-const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
 
 function collectionOf(stored: unknown[]) {
   const bulkWrite = jest.fn().mockResolvedValue({ upsertedCount: 0, modifiedCount: 1 });
@@ -19,12 +13,8 @@ function asStored<T>(doc: T): T {
   return BSON.deserialize(BSON.serialize(doc as object)) as T;
 }
 
-const { docs } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
-  layerSetId: "eskara-2026",
-  miniAppIds: fixtureMiniAppIds(),
-  load: srcLoader,
-});
-const truck = docs.find((d: { detail: unknown }) => d.detail !== null);
+const docs = eskaraPlaceDocuments(new Date());
+const truck = docs.find(({ detail }) => detail !== null)!;
 
 describe("upsertChangedDocs", () => {
   it("writes nothing when the sheet re-imports unchanged", async () => {
@@ -39,7 +29,7 @@ describe("upsertChangedDocs", () => {
   it("writes a place whose ONLY change is its detail", async () => {
     const edited = {
       ...truck,
-      detail: { ...truck.detail, blocks: truck.detail.blocks.slice(0, 1) },
+      detail: { ...truck.detail, blocks: truck.detail!.blocks.slice(0, 1) },
     };
     const { collection, bulkWrite } = collectionOf([asStored(truck)]);
 
@@ -53,8 +43,8 @@ describe("upsertChangedDocs", () => {
   });
 
   it("writes a place stored before `detail` existed, once", async () => {
-    const plain = docs.find((d: { detail: unknown }) => d.detail === null);
-    const before = { ...plain };
+    const plain = docs.find(({ detail }) => detail === null)!;
+    const before: Partial<typeof plain> = { ...plain };
     delete before.detail;
     const { collection, bulkWrite } = collectionOf([asStored(before)]);
 

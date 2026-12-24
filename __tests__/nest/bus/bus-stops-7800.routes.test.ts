@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Db as MongoDb } from "mongodb";
 import request from "supertest";
@@ -11,9 +9,9 @@ import { UPDATED_AT_OUTLIVING_TTL } from "../../helpers/bus/bus-cache-docs";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { appModulesUnder } from "../../helpers/nest/app-modules";
 import proposal from "./fixtures/bus-stops-7800-proposal.json";
+import { frozenTimetableDocuments } from "../../helpers/bus/stored-timetables";
 
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 const { CATALOG } = require("../../../cli/datasets/catalog");
 const { checkStored } = require("../../../cli/datasets/checks");
 
@@ -28,9 +26,7 @@ type Db = typeof import("../../../src/infra/db");
 
 const NOW = new Date("2026-10-24T08:51:10Z");
 const STORED_BY = { by: "proposal@example.com", now: NOW };
-const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
-  buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8")))),
-);
+const FROZEN_PATTERNS = frozenTimetableDocuments();
 
 let mongod: TestMongod;
 let db: Db;
@@ -48,7 +44,7 @@ beforeAll(async () => {
   const { storedJongroRouteDocuments } = require("../../helpers/bus/bus-registry") as BusRegistryHelpers;
   const { storedJongroRoutePathDocuments } = require("../../helpers/bus/bus-route-path") as BusRoutePathHelpers;
   const { arrivalDocs7800, registryDoc7800, routePathDoc7800 } = require("../../helpers/bus/topis-7800") as Topis7800Helpers;
-  await busDb.collection("bus_schedules").insertMany(COMMITTED_PATTERNS);
+  await busDb.collection("bus_schedules").insertMany(FROZEN_PATTERNS);
   await busDb.collection<JongroRouteDocument>(config.mongo.collections.jongroRoutes).insertMany([...storedJongroRouteDocuments(), registryDoc7800()]);
   await busDb.collection<JongroRoutePathDocument>(config.mongo.collections.jongroRoutePaths).insertMany([...storedJongroRoutePathDocuments(), routePathDoc7800()]);
   const cacheDocs = [
@@ -88,7 +84,7 @@ type StopPageRoute = { groupId: string; label: string; towards: string | null; d
 const pageOf = async (stopId: string) => request(app.getHttpServer()).get(`/bus/stops/${stopId}/arrivals`);
 
 describe("the 7800 stops proposed for bus-stops", () => {
-  it("pass every push check npm run data runs, against the stored timetables", async () => {
+  it("pass every check of the dataset, against the stored routes", async () => {
     const readCollection = (key: string) => busDb.collection(CATALOG.collections[key].name).find({}, { projection: CATALOG.collections[key].projection }).toArray();
 
     const result = await checkStored(content, CATALOG, ["bus-stops"], readCollection);

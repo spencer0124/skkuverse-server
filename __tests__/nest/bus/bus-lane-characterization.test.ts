@@ -5,9 +5,9 @@ import type { LanePosition } from "../../../src/bus/eta/probe/bus-eta-probe.type
 import { FakeBusEtaProbeClient } from "../../helpers/fakes/bus/bus-eta-probe.client.fake";
 import { FakeBusEtaTravelClient } from "../../helpers/fakes/bus/bus-eta-travel.client.fake";
 import { APP_BOOT_TIMEOUT_MS, MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
+import { timetableDocuments } from "../../helpers/bus/stored-timetables";
 
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type BuildBusPollerApp = typeof import("../../helpers/bus/bus-poller-app")["buildBusPollerApp"];
 type Config = typeof import("../../../src/infra/config");
@@ -21,9 +21,7 @@ type RestDaysHelpers = typeof import("../../helpers/calendar/rest-days");
 const at = (hhmm: string, seconds = 0): Date => new Date(new Date(`2026-10-23T${hhmm}:00+09:00`).getTime() + seconds * 1000);
 
 const TIMETABLE = {
-  semester: "2026-2",
   effectiveFrom: "2026-08-31",
-  routeTypes: ["regular", "hakbu"],
   patterns: [
     {
       patternId: "friday",
@@ -98,7 +96,7 @@ beforeAll(async () => {
   buildBusPollerApp = (require("../../helpers/bus/bus-poller-app") as { buildBusPollerApp: BuildBusPollerApp }).buildBusPollerApp;
   PollerRegistryService = (require("../../../src/scheduling/poller-registry.service") as { PollerRegistryService: Registry }).PollerRegistryService;
   busDb = db.getClient().db(config.mongo.dbName);
-  await busDb.collection("bus_schedules").insertMany(buildDocuments(parseTimetableFile(TIMETABLE)));
+  await busDb.collection("bus_schedules").insertMany(timetableDocuments(TIMETABLE));
   content = db.getClient().db(config.content.dbName);
   const { serviceNoticesFixture } = require("../../helpers/bus/schedule-content") as ScheduleContentHelpers;
   const { restDaysFixture } = require("../../helpers/calendar/rest-days") as RestDaysHelpers;

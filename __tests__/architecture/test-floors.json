@@ -1,98 +1,102 @@
 {
   "app-config": {
-    "tests": 50,
-    "expects": 103
+    "tests": 59,
+    "expects": 121
   },
   "architecture": {
-    "tests": 429,
-    "expects": 590
+    "tests": 488,
+    "expects": 648
   },
   "building": {
-    "tests": 188,
-    "expects": 357
+    "tests": 307,
+    "expects": 549
   },
   "bus": {
-    "tests": 2044,
-    "expects": 3839
+    "tests": 2159,
+    "expects": 4030
   },
   "calendar": {
-    "tests": 80,
-    "expects": 133
+    "tests": 91,
+    "expects": 145
+  },
+  "cli": {
+    "tests": 76,
+    "expects": 266
   },
   "config": {
-    "tests": 12,
-    "expects": 17
+    "tests": 17,
+    "expects": 23
   },
   "contracts": {
-    "tests": 32,
-    "expects": 47
+    "tests": 66,
+    "expects": 110
   },
   "games": {
     "tests": 70,
-    "expects": 118
+    "expects": 101
   },
   "health": {
     "tests": 5,
     "expects": 13
   },
   "http": {
-    "tests": 42,
-    "expects": 88
+    "tests": 60,
+    "expects": 125
   },
   "infra": {
-    "tests": 477,
-    "expects": 1050
+    "tests": 476,
+    "expects": 872
   },
   "journey": {
-    "tests": 141,
-    "expects": 240
+    "tests": 151,
+    "expects": 253
   },
   "map": {
-    "tests": 465,
-    "expects": 945
+    "tests": 374,
+    "expects": 791
   },
   "meals": {
-    "tests": 54,
-    "expects": 87
+    "tests": 55,
+    "expects": 89
   },
   "miniapps": {
-    "tests": 315,
-    "expects": 559
+    "tests": 324,
+    "expects": 570
   },
   "nest": {
-    "tests": 31,
-    "expects": 65
+    "tests": 32,
+    "expects": 73
   },
   "notices": {
-    "tests": 344,
-    "expects": 724
+    "tests": 595,
+    "expects": 1216
   },
   "perimeter": {
-    "tests": 41,
-    "expects": 64
+    "tests": 44,
+    "expects": 66
   },
   "scheduling": {
     "tests": 30,
     "expects": 74
   },
   "scripts": {
-    "tests": 30,
-    "expects": 59
+    "tests": 42,
+    "expects": 75
   },
   "shared": {
-    "tests": 127,
-    "expects": 170
+    "tests": 144,
+    "expects": 189
   },
   "subway": {
-    "tests": 725,
-    "expects": 1161
+    "tests": 751,
+    "expects": 1198
   },
   "taxi-pool": {
-    "tests": 42,
-    "expects": 68
+    "tests": 39,
+    "expects": 57
   },
   "ui": {
-    "tests": 308,
-    "expects": 542
+    "tests": 340,
+    "expects": 590
   }
 }

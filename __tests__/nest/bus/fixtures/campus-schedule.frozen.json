@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic, never captured: a frozen copy of scripts/data/campus-schedule.json as committed at 5c0ee5a9, 607051df and 90146c04, byte-identical at each, which the characterization route tests (schedule-content, bus-stops, stop-calls) read in place of the live file so that a timetable edit leaves the bytes they pin alone. Not trimmed.",
+  "_about": "Synthetic, never captured: the campus timetable this repository committed at 5c0ee5a9, 607051df and 90146c04, byte-identical at each. The characterization route tests (schedule-content, bus-stops, stop-calls) pin the bytes served from it. Not trimmed.",
   "semester": "2026-2",
   "effectiveFrom": "2026-08-31",
   "routeTypes": ["regular", "hakbu"],

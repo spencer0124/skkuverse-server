@@ -4,7 +4,7 @@ import type { SubwayTopologyRepository } from "../../../src/subway/topology/subw
 import { subwayTopologyFixture } from "../../helpers/subway/topology";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -41,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the subway topology stored by npm run data, read by SubwayTopologyRepository", () => {
+describe("the subway topology as stored, read by SubwayTopologyRepository", () => {
   it("reads back revision 1 equal to the fixture, every platform and neighbor in its order", async () => {
     await store.create(content, "subway-topology", subwayTopologyFixture(), { by: AUTHOR, now: NOW });
 

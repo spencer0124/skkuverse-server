@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { UiHomeRepository } from "../../../src/ui/home/ui-home.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("a home layout stored by npm run data, read by UiHomeRepository", () => {
+describe("a home layout as stored, read by UiHomeRepository", () => {
   it("reads back the pushed layout, equal to the data pushed, at its revision", async () => {
     const first = fixtureLayout();
     const pushed = fixtureLayout() as { sections: Array<Record<string, unknown>> };

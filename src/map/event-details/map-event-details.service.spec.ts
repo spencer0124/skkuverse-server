@@ -1,11 +1,10 @@
 const mockLogger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 jest.mock("../../infra/logger", () => mockLogger);
 
-import fs from "fs";
-import path from "path";
 import type { Clock } from "../../infra/clock";
 import { MEDIA_ORIGIN } from "../../infra/origins";
-import { fixtureMiniAppIds, fixtureMiniappsService } from "../../../__tests__/helpers/miniapps/registry-fixture";
+import { eskaraPlaceDocuments } from "../../../__tests__/helpers/cli/festival-world";
+import { fixtureMiniappsService } from "../../../__tests__/helpers/miniapps/registry-fixture";
 import { MapEventService } from "../event/map-event.service";
 import { MapLayerSetService } from "../layer-set/map-layer-set.service";
 import type { MapLayerSetRepository } from "../layer-set/map-layer-set.repository";
@@ -16,10 +15,7 @@ import { MapEventDetailsService } from "./map-event-details.service";
 import { logText } from "../../../__tests__/helpers/log-text";
 import { FakeMapRepository } from "../../../__tests__/helpers/fakes/map/map.repository.fake";
 import { asReal } from "../../../__tests__/helpers/fakes/public-of";
-import { srcLoader } from "../../../__tests__/helpers/src-loader";
 
-const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
-const REAL_FILE = path.join(__dirname, "../../../scripts/data/eskara-2026-places.json");
 
 const CLOCK: Clock = { now: () => new Date("2026-10-01T03:00:00.000Z") };
 
@@ -306,12 +302,7 @@ describe("MapEventDetailsService.getEventPlaceDetails", () => {
 describe("the committed sheet, importer to wire", () => {
   it("serves every authored detail whole, each on a pin the overlay route taps", async () => {
     jest.clearAllMocks();
-    const { docs, errors } = parsePlacesFile(fs.readFileSync(REAL_FILE, "utf8"), {
-      layerSetId: "eskara-2026",
-      miniAppIds: fixtureMiniAppIds(),
-      load: srcLoader,
-    });
-    expect(errors).toEqual([]);
+    const docs = eskaraPlaceDocuments(new Date());
     mockFindActiveActivation.mockResolvedValue({
       _id: "eskara-2026",
     } as Awaited<ReturnType<typeof findActiveActivation>>);
@@ -320,9 +311,9 @@ describe("the committed sheet, importer to wire", () => {
     const { details } = await getEventPlaceDetails();
     const { overlays } = await getEventOverlays();
 
-    const authored = docs.filter((d: { detail: unknown }) => d.detail !== null);
+    const authored = docs.flatMap(({ _id, detail }) => (detail ? [{ _id, detail }] : []));
     expect(authored.length).toBeGreaterThan(0);
-    expect(Object.keys(details).sort()).toEqual(authored.map((d: { _id: string }) => d._id).sort());
+    expect(Object.keys(details).sort()).toEqual(authored.map((d) => d._id).sort());
     for (const d of authored) {
       expect(details[d._id]!.blocks).toHaveLength(d.detail.blocks.length);
       expect(details[d._id]!.actions).toHaveLength(d.detail.actions.length);

@@ -1,77 +1,8 @@
 import { liveActivation, overlayPlaceDoc, sheetPlaceDoc } from "./map.schema";
-import { fixtureMiniAppIds } from "../../__tests__/helpers/miniapps/registry-fixture";
-import { srcLoader } from "../../__tests__/helpers/src-loader";
-
-const { parsePlacesFile } = require("../../scripts/lib/map-places-file");
 
 type Row = Record<string, unknown>;
 
-const ROW: Row = {
-  id: "booth-01",
-  category: "booth",
-  order: 1,
-  lat: 37.29445,
-  lng: 126.97175,
-  title: "우끼끼친",
-  hours: [{ startAt: "2026-10-01T18:00:00+09:00", endAt: "2026-10-01T23:00:00+09:00" }],
-  fields: [{ label: "운영", value: "학생회" }],
-  actions: [],
-};
-
-function imported(row: Row): unknown[] {
-  const file = JSON.stringify({ layerSetId: "eskara-2026", campus: "nsc", places: [row] });
-  return parsePlacesFile(file, { layerSetId: "eskara-2026", miniAppIds: fixtureMiniAppIds(), load: srcLoader }).docs;
-}
-
-const DOC = imported(ROW)[0] as Row;
-
 const THREE_POSITION_RING = { type: "Polygon", coordinates: [[[126.97, 37.29], [126.971, 37.29], [126.97, 37.29]]] };
-
-const BROKEN: Array<[string, Row, Row]> = [
-  ["a blank title", { ...ROW, title: "  " }, { ...DOC, title: { ko: "  " } }],
-  [
-    "a ring too short to close",
-    { ...ROW, lat: undefined, lng: undefined, geometry: THREE_POSITION_RING },
-    { ...DOC, location: THREE_POSITION_RING },
-  ],
-  ["hours that are not a list", { ...ROW, hours: "always" }, { ...DOC, hours: "always" }],
-  [
-    "a window without a start",
-    { ...ROW, hours: [{ endAt: "2026-10-01T23:00:00+09:00" }] },
-    { ...DOC, hours: [{ endAt: new Date("2026-10-01T14:00:00Z") }] },
-  ],
-  [
-    "an end that is not an instant",
-    { ...ROW, hours: [{ startAt: "2026-10-01T18:00:00+09:00", endAt: "late" }] },
-    { ...DOC, hours: [{ startAt: new Date("2026-10-01T09:00:00Z"), endAt: "late" }] },
-  ],
-  ["fields that are not a list", { ...ROW, fields: { label: "운영" } }, { ...DOC, fields: { label: "운영" } }],
-  ["actions that are not a list", { ...ROW, actions: { id: "x" } }, { ...DOC, actions: { id: "x" } }],
-];
-
-describe("overlayPlaceDoc agrees with the places importer", () => {
-  it("accepts what the importer writes for a valid row", () => {
-    const docs = imported(ROW);
-
-    expect(docs).toHaveLength(1);
-    expect(overlayPlaceDoc.safeParse(docs[0]).success).toBe(true);
-  });
-
-  it.each(BROKEN)("both refuse %s", (_rule, row, doc) => {
-    const written = imported(row);
-    const read = overlayPlaceDoc.safeParse(doc);
-
-    expect(written).toEqual([]);
-    expect(read.success).toBe(false);
-  });
-
-  it("accepts an open-ended window and a title only in Chinese", () => {
-    const doc = { ...DOC, title: { ko: "", zh: "摊位" }, hours: [{ startAt: new Date(), endAt: null }] };
-
-    expect(overlayPlaceDoc.safeParse(doc).success).toBe(true);
-  });
-});
-
 const POINT = { type: "Point", coordinates: [126.97175, 37.29445] };
 const STORED: Row = {
   _id: "eskara-2026-booth-01",
@@ -102,6 +33,7 @@ const UNRENDERABLE: Array<[string, Row]> = [
   ["a window without a start", { ...STORED, hours: [{ endAt: null }] }],
   ["a start that is not a Date", { ...STORED, hours: [{ startAt: "2026-10-01", endAt: null }] }],
   ["an invalid Date", { ...STORED, hours: [{ startAt: new Date("x"), endAt: null }] }],
+  ["an end that is not an instant", { ...STORED, hours: [{ startAt: new Date("2026-10-01T09:00:00Z"), endAt: "late" }] }],
   ["a window without an end", { ...STORED, hours: [{ startAt: new Date("2026-10-01T09:00:00Z") }] }],
   ["no fields", { ...STORED, fields: undefined }],
   ["fields that are not a list", { ...STORED, fields: null }],
@@ -135,6 +67,7 @@ describe("overlayPlaceDoc and sheetPlaceDoc", () => {
     ["a button that is not an object", { ...STORED, actions: [7] }],
     ["a field whose label and value are not text", { ...STORED, fields: [{ label: "운영", value: 7 }] }],
     ["an empty window list, meaning always open", { ...STORED, hours: [] }],
+    ["an open-ended window and a title only in Chinese", { ...STORED, title: { ko: "", zh: "摊位" }, hours: [{ startAt: new Date(), endAt: null }] }],
   ])("accept a renderable place with %s, as before", (_case, doc) => {
     expect(overlayPlaceDoc.safeParse(doc).success).toBe(true);
     expect(sheetPlaceDoc.safeParse(doc).success).toBe(true);
