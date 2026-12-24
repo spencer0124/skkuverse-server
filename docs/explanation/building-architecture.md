@@ -118,4 +118,3 @@ flowchart LR
 - [ADR 0006](../decisions/0006-building-search-relevance-ranking.md): why a `spaceCd` prefix ranks first
 - [Map architecture](map-architecture.md), "Campus shapes": why shapes are a collection of their own
 - SKKU payload fields as sent: skkuverse-crawler's `campusmap` module; the documents it stores, as this server reads them: the `skkumap-*` fixtures in `__tests__/nest/building/fixtures/`
-- [Building data survey](../archive/building-data-2026-03.md): the cross-checks behind the schema, kept as evidence

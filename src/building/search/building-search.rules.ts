@@ -22,6 +22,7 @@ const SPACE_TIERS: readonly RelevanceTier<SpaceDoc>[] = [
   { score: 5, paths: ["name.ko", "name.en"], mode: "substring" },
 ];
 
+// skkuverse-crawler stores `displayNo`, which this match needs; the other reads derive it from `buildNo`.
 const BUILDING_TIERS: readonly RelevanceTier<BuildingDoc>[] = [
   { score: 50, paths: ["displayNo"], mode: "exact" },
   { score: 40, paths: ["displayNo"], mode: "prefix" },
