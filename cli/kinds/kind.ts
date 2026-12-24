@@ -49,6 +49,12 @@ export interface NamedValue<V> {
 export interface Slice {
   /** Whether the kind is one thing, addressed by its kind alone. */
   isWhole: boolean;
+  /** The order of other things: it moves when they come and go. */
+  isOrder?: boolean;
+  /** The only names there can be, where the code fixes them. */
+  names?: readonly string[];
+  /** Where a value repeats its own name. */
+  idPaths?: ReadonlyArray<readonly string[]>;
   /** The things in the data, in its order. */
   list(data: Json): Array<NamedValue<Json>>;
   /** The data with the thing set, or taken out for null. */
@@ -97,7 +103,7 @@ interface KindBase<V> {
   warnings?(stored: V, name: string, world: World): Problem[] | Promise<Problem[]>;
   /** Why the thing can never be removed. */
   alwaysThere?: string;
-  /** The script that writes the file `edit` opened. */
+  /** The script that writes what `edit` opened: `<file>` stands for the file, `<folder>` for the folder of all of them. */
   madeBy?: string;
   /** Stands for the field by field difference of generated data. */
   summarize?(before: V, after: V): string[];

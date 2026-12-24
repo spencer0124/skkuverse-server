@@ -54,6 +54,8 @@ export type Answer =
       target: Target;
       edit: string;
       things: Array<{ thing: string; file: string; isNew: boolean }>;
+      /** What the files alone do not say. */
+      remarks: ThingProblem[];
       kinds: Array<{ kind: string; shows: string; madeBy?: string; fields: Field[] }>;
       next: string[];
     }

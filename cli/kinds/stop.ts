@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ScheduleStop } from "../../src/bus/stops/bus-stops.types";
 import { campus } from "../../src/shared/campus.wire";
-import { datasetKind } from "./kind";
+import { type Change, datasetKind, type Problem } from "./kind";
 import { itemsIn } from "./slices";
 import { coordinates, localized, url } from "./stop-fields";
 
@@ -48,6 +48,15 @@ const stop = z.strictObject({
   campus: campus.optional().describe("The campus the stop is listed under; none for a stop outside both"),
 }) satisfies z.ZodType<ScheduleStop>;
 
+/** The server serves a language's own picture before the original, so a new original alone reaches none of those riders. */
+function leftPictures({ verb, before, after }: Change<ScheduleStop>): Problem[] {
+  const [old, next] = [before?.photo, after?.photo];
+  if (verb !== "apply" || !old || !next || old.original === next.original) return [];
+  return Object.entries(next.localized ?? {})
+    .filter(([lang, picture]) => picture === old.localized?.[lang as keyof typeof old.localized])
+    .map(([lang]) => ({ path: ["photo", "localized", lang], message: "still the old picture, and these riders see it instead of the new original: delete this line, or give it a new picture" }));
+}
+
 export default datasetKind<ScheduleStop>({
   kind: "stop",
   shows: "A shuttle or HSSC stop's page: its name, picture, street view, map pin and walking guide",
@@ -55,4 +64,5 @@ export default datasetKind<ScheduleStop>({
   slice: itemsIn(["stops"]),
   fields: stop,
   label: ({ name }) => name.ko,
+  problems: leftPictures,
 });

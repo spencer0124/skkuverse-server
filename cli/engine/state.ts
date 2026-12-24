@@ -12,21 +12,22 @@ export const isDatasetKind = (kind: Kind): kind is DatasetKind => "dataset" in k
 /** The kinds of one group are stored together: in one dataset document, or in one collection. */
 export const homeOf = (kind: Kind): string => (isDatasetKind(kind) ? kind.dataset : `${kind.documents.database}/${kind.documents.collection}`);
 
-const isParted = (dataset: DatasetName): boolean => CATALOG.datasets[dataset].parts !== undefined;
+export const isParted = (dataset: DatasetName): boolean => CATALOG.datasets[dataset].parts !== undefined;
 
 /** What one command reads of the stored data, each thing once. A write that finds it changed starts over with `reread()`. */
 export class State {
-  readonly #datasets = new Map<string, Promise<DatasetDocument | null>>();
-  readonly #parts = new Map<string, Promise<Json>>();
+  #datasets?: Promise<Map<string, DatasetDocument>>;
   readonly #documents = new Map<string, Promise<Document[]>>();
 
   constructor(
     readonly session: Session,
     readonly client: MongoClient,
+    /** By part id: what a part id names never changes, so these outlive a reread. */
+    readonly parts = new Map<string, Promise<Json>>(),
   ) {}
 
   reread(): State {
-    return new State(this.session, this.client);
+    return new State(this.session, this.client, this.parts);
   }
 
   database(setting: DatabaseSetting): ReturnType<MongoClient["db"]> {
@@ -35,8 +36,17 @@ export class State {
     return this.client.db(name);
   }
 
-  dataset(name: DatasetName): Promise<DatasetDocument | null> {
-    return remembered(this.#datasets, name, async () => (await this.database("MONGO_CONTENT_DB_NAME").collection<DatasetDocument>(DATASETS).findOne({ _id: name })) as DatasetDocument | null);
+  async dataset(name: DatasetName): Promise<DatasetDocument | null> {
+    this.#datasets ??= this.#readDatasets();
+    return (await this.#datasets).get(name) ?? null;
+  }
+
+  async #readDatasets(): Promise<Map<string, DatasetDocument>> {
+    const documents = await this.database("MONGO_CONTENT_DB_NAME")
+      .collection<DatasetDocument>(DATASETS)
+      .find({ _id: { $in: Object.keys(CATALOG.datasets) } })
+      .toArray();
+    return new Map(documents.map((document) => [document._id, document as DatasetDocument]));
   }
 
   /** The dataset as its slices see it. A parted one has only the parts `keys` names, or every one. */
@@ -46,7 +56,7 @@ export class State {
     if (!isParted(name)) return stored.data as Json;
     const manifest = stored.data as Manifest;
     const wanted = manifest.parts.filter(({ key }) => keys === undefined || keys.includes(key));
-    const parts = await Promise.all(wanted.map(async ({ key, partId }) => [key, await remembered(this.#parts, partId, () => this.#part(name, partId))] as const));
+    const parts = await Promise.all(wanted.map(async ({ key, partId }) => [key, await remembered(this.parts, partId, () => this.#part(name, partId))] as const));
     return Object.fromEntries(parts);
   }
 

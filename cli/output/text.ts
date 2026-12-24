@@ -75,6 +75,7 @@ function answerLines(answer: Answer): string[] {
     case "edit":
       return [
         ...answer.things.map(({ thing, file, isNew }) => `${thing}${isNew ? "  (new: not stored yet)" : ""}\n  ${file}`),
+        ...problemLines(answer.remarks).map((line) => `note  ${line}`),
         ...answer.kinds.flatMap(({ kind, shows, madeBy, fields }) => [
           "",
           `${kind}: ${shows}.`,
@@ -83,6 +84,7 @@ function answerLines(answer: Answer): string[] {
           ...indent(fieldLines(fields)),
         ]),
         "",
+        `Change ${answer.things.length === 1 ? "the file" : "the files"} above; then see what that would change:`,
       ];
     case "preview": {
       const unchanged = answer.unchanged.length === 0 ? [] : [`unchanged  ${answer.unchanged.join(", ")}`];

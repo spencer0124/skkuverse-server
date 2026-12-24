@@ -14,6 +14,8 @@ interface AnyError {
   oclif?: unknown;
 }
 
+const DENIED_ACTION = /not allowed to do action \[(\w+)\] on \[[^\].]+\.([\w.-]+)\]/;
+
 const isDriverError = ({ name, code }: AnyError): boolean => /^(?:Mongo|BSON)/.test(name ?? "") || (typeof code === "string" && NETWORK_CODES.test(code));
 
 /** A write stopped after it had begun, so what is stored is not known. */
@@ -26,14 +28,25 @@ export class InterruptedWrite extends Error {
   }
 }
 
+/**
+ * The login lacks a right, which no second try will give it. A hosted cluster reports it under the code it also uses
+ * for a wrong password, so there only the words of the message tell the two apart.
+ */
+export function deniedStop(thrown: unknown): StopDetails | null {
+  const { code, message = "" } = (thrown ?? {}) as AnyError;
+  const isDenied = code === UNAUTHORIZED || (code === ATLAS_ERROR && /not allowed to do action/.test(message));
+  if (!isDenied) return null;
+  const [, action, collection] = DENIED_ACTION.exec(message) ?? [];
+  const what = action === undefined ? "do this operation on this collection" : `do "${action}" on the collection ${collection}`;
+  return { answer: "refused", why: `the database login this command runs with may not ${what}; it takes a login that has that right` };
+}
+
 /** Never the driver's own message: it may name the database's address. */
 function driverStop(error: AnyError): StopDetails {
+  const denied = deniedStop(error);
+  if (denied !== null) return denied;
   const kind = [error.name, typeof error.code === "number" || typeof error.code === "string" ? String(error.code) : ""].filter(Boolean).join(" ");
-  if (error.code === UNAUTHORIZED || (error.code === ATLAS_ERROR && !/auth/i.test(error.message ?? ""))) {
-    return { answer: "refused", why: `the database login in MONGO_URL may not do this (${kind}); start the command with the MONGO_URL of a login that may` };
-  }
   if (error.code === AUTHENTICATION_FAILED || error.code === ATLAS_ERROR) return { answer: "refused", why: `the database refused the login in MONGO_URL (${kind})` };
-  if (/^Mongo(?:Parse|InvalidArgument|API)Error$/.test(error.name ?? "")) return { answer: "refused", why: `MONGO_URL is no usable connection string (${kind})` };
   return { answer: "failed", why: `the database did not answer (${kind}); your files are as they were` };
 }
 

@@ -13,14 +13,25 @@ export interface SessionOptions {
 }
 
 export type Input<C extends typeof Command> = {
+  /** Every word that is no flag, in order. */
+  words: string[];
   args: Interfaces.InferredArgs<C["args"]>;
   flags: Interfaces.InferredFlags<(typeof DataCommand)["baseFlags"] & C["flags"]>;
 };
 
 export const writeFlags = {
-  confirm: Flags.string({ description: "Store the change whose preview printed this code", helpValue: "<code>", dependsOn: ["note"] }),
+  confirm: Flags.string({ description: "Store the change whose preview printed this code", helpValue: "<code>" }),
   note: Flags.string({ description: "Why, for whoever reads the history", helpValue: '"<why>"' }),
 };
+
+function clientFor(url: string | undefined): MongoClient {
+  if (!url) throw refuse({ why: "MONGO_URL is not set, so there is no database to ask; maintainers run `npm run env:pull` in the checkout" });
+  try {
+    return new MongoClient(url, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS });
+  } catch {
+    throw refuse({ why: "MONGO_URL is no usable connection string" });
+  }
+}
 
 /** A command turns its words into an Answer. It prints nothing and ends nothing itself: it returns, or throws a Stop. */
 export abstract class DataCommand<C extends typeof Command> extends Command {
@@ -33,12 +44,10 @@ export abstract class DataCommand<C extends typeof Command> extends Command {
 
   override async run(): Promise<void> {
     const { session } = this.config.options as unknown as SessionOptions;
-    const { args, flags } = await this.parse(this.ctor as unknown as C);
-    const url = session.env.MONGO_URL;
-    if (!url) throw refuse({ why: "MONGO_URL is not set, so there is no database to ask; maintainers run `npm run env:pull` in the checkout" });
-    const client = new MongoClient(url, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS });
+    const { args, flags, argv } = await this.parse(this.ctor as unknown as C);
+    const client = clientFor(session.env.MONGO_URL);
     try {
-      printAnswer(session, await this.answer({ args, flags } as Input<C>, new State(session, client)));
+      printAnswer(session, await this.answer({ args, flags, words: argv } as Input<C>, new State(session, client)));
     } finally {
       await client.close();
     }

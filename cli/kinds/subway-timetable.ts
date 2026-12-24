@@ -8,6 +8,6 @@ export default datasetKind<Timetable>({
   shows: "A subway line's timetable for one kind of day, shown when there is no live arrival",
   dataset: "subway-timetables",
   slice: keysOf([]),
-  madeBy: "python3 -I scripts/subway-timetable/convert.py --out <folder of the files>",
+  madeBy: "python3 -I scripts/subway-timetable/convert.py --out <folder>",
   summarize: trainChanges,
 });
