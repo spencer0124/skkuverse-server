@@ -920,3 +920,31 @@ describe("NoticesDispatchService.sweepPending over a cluster that pushed in an e
     }
   });
 });
+
+describe("NoticesDispatchService.sweepPending with push delivery suppressed", () => {
+  it("marks the claimed notice pushed, so a later sweep never sends it, and does not call its exclusions unconfirmed", async () => {
+    const warn = jest.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const repository = new FakeNoticesDispatchRepository();
+    const pushClient = new FakeNoticesDispatchClient();
+    const sweeper = new NoticesDispatchService(asReal<NoticesDispatchRepository>(repository), asReal<NoticesDispatchClient>(pushClient), clock);
+    const anchor = new ObjectId();
+    const copyOf = (sourceId: string, extra: Partial<NoticeDoc> = {}) => makeNotice({ sourceId, date: "2026-05-24", contentHash: "hash-a", dupOf: anchor, ...extra });
+    const earlier = copyOf("skku-notice02", { _id: anchor, pushedAt: new Date(FIXED_NOW.getTime() - 60_000), pushAttempts: 1 });
+    const claimed = copyOf("skku-notice06");
+    repository.notices = [earlier, claimed];
+    pushClient.response = { sent: 0, failed: 0, cleanedUp: 0, suppressed: true };
+
+    try {
+      const first = await sweeper.sweepPending("test");
+      const second = await sweeper.sweepPending("test");
+
+      expect([first, second]).toMatchObject([{ processed: 1, sent: 1, failed: 0 }, { processed: 0 }]);
+      expect(pushClient.pushes).toHaveLength(1);
+      expect(pushClient.pushes[0]?.excludeTopics).toEqual(["category:academic"]);
+      expect(repository.notices.find((stored) => stored._id.equals(claimed._id))).toMatchObject({ pushedAt: FIXED_NOW, dispatchClaimedAt: null });
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

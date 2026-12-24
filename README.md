@@ -71,7 +71,24 @@ curl http://127.0.0.1:3000/health/ready
 - **A stand-in perimeter.** `local-dev` mode answers authentication, rate limiting and the other access decisions with simple stand-ins that work only on loopback (ADR 0023, [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md)).
 - **Paid and limited APIs off.** Development turns off push delivery, caching and the paid or quota-limited upstream calls (`src/infra/runtime-switches.ts`).
 - **Pollers that fail are reported, not fatal.** A poller whose upstream rejects a placeholder key logs `poller.failing`; the rest of the server keeps serving. Pollers still call the public upstreams that development leaves on, such as the Seoul bus API (TOPIS), with your placeholder key, and get refused.
-- **Simulator and emulator only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. The iOS simulator reaches `http://localhost:3000`, and the Android emulator does after `adb reverse tcp:3000 tcp:3000`. A physical phone needs `overlay` mode, which needs the production configuration ([docs/how-to/run-the-server-locally.md](docs/how-to/run-the-server-locally.md)).
+- **Loopback only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. Any other `Host`, such as the Android emulator's `10.0.2.2` or a LAN address, gets a 403 `LOCAL_DEV_ONLY`.
+
+### Reach it from an app
+
+| Device | Address |
+| --- | --- |
+| iOS simulator | `http://localhost:3000` |
+| Android emulator | `http://localhost:3000`, after `adb reverse tcp:3000 tcp:3000`; run it again after the emulator restarts |
+| Physical phone | None in `local-dev` mode. A phone needs `overlay` mode, which needs the production perimeter configuration |
+
+### What a local run shares with production
+
+With your own `.env`, the server uses no production database or key. Two things stay shared:
+
+- **Firebase.** There is one project. A development build of the app receives real pushes, and the server verifies real sign-ins, with the project id alone.
+- **Web pages.** Web view and mini-app pages load from their production hosts and call the production API, even when native screens use your server.
+
+A maintainer's `.env` shares two more. The `_dev` databases hold data that others use, so never load-test against them. The bus pollers spend the daily quota of a shared key, so stop the server when you are done.
 
 ### What answers on an empty database
 
@@ -96,7 +113,7 @@ npm run typecheck        # Jest does not type-check, so run this after a TypeScr
 npm run lint             # ESLint, then markdownlint over docs/; 0 errors and 0 warnings
 ```
 
-Tests need no network and no database of yours: they start an in-memory `mongod` (mongodb-memory-server, whose install script downloads it during `npm ci`) and fail any connection that leaves loopback. npm 11 runs a dependency's install script only when `allowScripts` in `package.json` lists it, and this one is listed; if a test reports no `mongod` binary, run `npm rebuild mongodb-memory-server`. `npm run check:ci` runs everything CI checks, in CI's order: typecheck, build, the contract and conventions checks, tests, lint and knip. CI runs it on every pull request and every push to `dev` ([docs/cicd-and-branch-protection.md](docs/cicd-and-branch-protection.md)).
+Tests need no network and no database of yours: they start an in-memory `mongod` (mongodb-memory-server, whose install script downloads it during `npm ci`) and fail any connection that leaves loopback. npm 11 runs a dependency's install script only when `allowScripts` in `package.json` lists it, and this one is listed; if a test reports no `mongod` binary, run `npm rebuild mongodb-memory-server`. `npm run check:ci` runs everything CI checks, in CI's order: typecheck, build, the contract and conventions checks, tests, lint and knip. CI runs it on every pull request and every push to `dev`.
 
 ## Architecture
 
@@ -108,7 +125,7 @@ Tests need no network and no database of yours: they start an in-memory `mongod`
 | [docs/decisions/0012-runtime-roles.md](docs/decisions/0012-runtime-roles.md) | One image, three roles: `poller`, `api` replicas, `combined` |
 | [docs/decisions/0013-runtime-data-in-mongodb.md](docs/decisions/0013-runtime-data-in-mongodb.md) | Runtime data lives in MongoDB as datasets, edited with `npm run data` |
 | [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md) | The ports every access decision sits behind |
-| [docs/README.md](docs/README.md) | The docs index and every decision record |
+| [docs/decisions/](docs/decisions/) | Every decision record, in Korean |
 
 In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/`, split into one sub-module per flow. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both.
 

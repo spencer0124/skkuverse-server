@@ -439,3 +439,15 @@ describe("toBusGroupIds per-route facts", () => {
     expect(toBusGroupIds(routes)).toEqual(["hssc", "campus", "fasttrack", "commute", "jongro02", "jongro07"]);
   });
 });
+
+describe("toBusGroups for a newly configured service", () => {
+  it("lists every service the code configures, so none is configured and never shown", () => {
+    expect([...scheduleServicesById().keys()].sort()).toEqual(Object.keys(SERVICE_CONFIG).sort());
+  });
+
+  it.each(["ko", "en", "zh"] as const)("has a %s string for every group, service and badge, never the string's key", (lang) => {
+    const groups = toBusGroups({ lang, stops: { campus: NO_STOPS, commute: NO_STOPS }, hsscStations: HSSC_LINE, aliases: NO_ALIASES, jongroRoutes, webviewOrigin: WEBVIEW_ORIGIN });
+
+    expect(JSON.stringify(groups)).not.toContain("busconfig.");
+  });
+});

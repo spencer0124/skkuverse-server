@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ActivationDoc } from "../../src/map/map.document";
 import { checkedLayerSet } from "../../src/map/layer-set/map-layer-set.schema";
 import { liveActivation } from "../../src/map/map.schema";
-import { type FestivalWindow, isAhead, type Stretch, stretchOf } from "./festival-window-time";
+import { type FestivalWindow, isShowingOrUpcoming, type Stretch, stretchOf } from "./festival-window-time";
 import { collectionKind, type Problem, type World } from "./kind";
 import { instantText, toSeoulText } from "./seoul-time";
 
@@ -24,7 +24,6 @@ const windowFields = z
 const textOf = (at: Date | null | undefined): string | null => (at ? toSeoulText(at) : null);
 const dateOf = (text: string | null): Date | null => (text === null ? null : new Date(text));
 
-/** From the start of the festival's first day to the end of its last. */
 async function daysOf(name: string, world: World): Promise<Stretch | null> {
   const festival = checkedLayerSet.safeParse(await world.value(`festival/${name}`)).data;
   const days = (festival?.facets ?? []).flatMap(({ options }) => options.flatMap(({ window }) => (window === null ? [] : [window])));
@@ -38,7 +37,7 @@ async function overlaps(name: string, window: FestivalWindow, world: World): Pro
   const others = (await world.names("festival-window")).filter((other) => other !== name);
   const windows = await Promise.all(others.map(async (other) => ({ other, its: (await world.value(`festival-window/${other}`)) as FestivalWindow | null })));
   return windows
-    .filter(({ its }) => isAhead(its, world.now) && doOverlap(stretchOf(window), stretchOf(its)))
+    .filter(({ its }) => isShowingOrUpcoming(its, world.now) && doOverlap(stretchOf(window), stretchOf(its)))
     .map(({ other, its }) => ({ path: [], message: `overlaps festival-window/${other} (${its?.from ?? "always"} to ${its?.until ?? "no end"}), and the map shows one festival at a time` }));
 }
 
@@ -75,12 +74,12 @@ export default collectionKind<FestivalWindow, ActivationDoc>({
   toStored: ({ enabled, from, until }) => ({ enabled, from: textOf(dateOf(from)), until: textOf(dateOf(until)) }),
   async problems({ verb, name, after }, world) {
     if (after === null || !after.enabled) return [];
-    if (!isAhead(after, world.now)) return verb === "apply" ? [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toSeoulText(world.now)}` }] : [];
+    if (!isShowingOrUpcoming(after, world.now)) return verb === "apply" ? [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toSeoulText(world.now)}` }] : [];
     return [...(await missing(name, world)), ...(await overlaps(name, after, world))];
   },
   async warnings(stored, name, world) {
     const days = await daysOf(name, world);
-    if (days === null || !isAhead(stored, world.now)) return [];
+    if (days === null || !isShowingOrUpcoming(stored, world.now)) return [];
     const { untilMs } = stretchOf(stored);
     if (!doOverlap(stretchOf(stored), days)) return [{ path: [], message: "is on during none of the festival's days: right for a rehearsal, which on production everyone sees" }];
     if (untilMs < days.untilMs) return [{ path: ["until"], message: `the festival leaves the map before its last day ends, at ${toSeoulText(new Date(days.untilMs))}` }];

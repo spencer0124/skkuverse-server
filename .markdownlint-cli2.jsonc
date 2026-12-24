@@ -1,5 +1,4 @@
 {
-  // markdownlint-cli2 config — the docs convention gate (see docs/README.md)
   "config": {
     // Rules come from .markdownlint.jsonc, vendored from the umbrella by the
     // `conventions.markdownlint` contract and hash-locked in

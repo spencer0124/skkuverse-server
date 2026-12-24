@@ -119,4 +119,3 @@ npm run data -- rollback subway-timetables <revision> --prod
 
 - [edit-runtime-data.md](edit-runtime-data.md#edit-a-parted-dataset): a parted dataset's directory, report, history and rollback in general
 - `scripts/subway-timetable/convert.py`: the sources, the rules it applies and its options
-- [docs/README.md](../README.md): writing rules

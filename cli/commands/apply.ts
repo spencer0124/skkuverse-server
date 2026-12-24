@@ -21,10 +21,12 @@ interface FiledThing extends ProposedThing {
 
 const filedIn = (edit: Edit, thing: Thing): Json => edit.files.get(addressOf(thing)) as Json;
 
-/** A kind that stores less than its file says works on the file, so the file's shape is judged before the kind sees it. */
+/** A kind that stores less than its file says works on the file, so its file's shape is judged before the kind sees it, and with it the others'. */
 function refuseShapes(edit: Edit, things: readonly Thing[], again: string): void {
-  const problems = things.filter(({ kind }) => kind.toStored !== undefined).flatMap((thing) => shapeProblems({ ...thing, before: null, after: filedIn(edit, thing) }));
-  if (problems.length > 0) throw refuse({ things: things.map(addressOf), why: problems.length === 1 ? "1 problem" : `${problems.length} problems`, problems, next: [again] });
+  const found = things.map((thing) => ({ thing, problems: shapeProblems({ ...thing, before: null, after: filedIn(edit, thing) }) }));
+  if (!found.some(({ thing, problems }) => thing.kind.toStored !== undefined && problems.length > 0)) return;
+  const problems = found.flatMap((each) => each.problems);
+  throw refuse({ things: things.map(addressOf), why: problems.length === 1 ? "1 problem" : `${problems.length} problems`, problems, next: [again] });
 }
 
 async function toFiledThing(state: State, edit: Edit, { kind, name }: Thing): Promise<FiledThing> {

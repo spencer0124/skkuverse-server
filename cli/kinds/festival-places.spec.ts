@@ -13,7 +13,6 @@ const STORED: StoredFestivals = { festivals: { [NAME]: eskaraFestival() }, sheet
 
 const told = (problems: Problem[]): string[] => problems.map(({ path, message }) => `${path.join(".")}: ${message}`);
 
-/** The fixture's sheet with one place changed, and without the accounts that make it an example. */
 function changed(id: string, change: (place: SheetPlace) => void): Sheet {
   const sheet = JSON.parse(JSON.stringify(eskaraSheet()).replaceAll("example_club_", "club_")) as Sheet;
   change(sheet.places.find((place) => place.id === id)!);

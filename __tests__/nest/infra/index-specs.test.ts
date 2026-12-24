@@ -83,6 +83,23 @@ describe("the repositories that create indexes", () => {
   });
 });
 
+describe("the crawler's unique index on notices", () => {
+  const INDEX_REMOVAL = /\.(?:dropIndex|dropIndexes|dropSearchIndex)\(|\bcollMod\b/;
+
+  it.each(["await notices.dropIndex(name);", "collection().dropIndexes();", "db.command({ collMod: 'notices', index })"])("reads %s as a change to a stored index", (source) => {
+    expect(INDEX_REMOVAL.test(source)).toBe(true);
+  });
+
+  it("is left alone: no source file drops or alters an index, and none is declared on articleNo", () => {
+    const committed = JSON.parse(fs.readFileSync(INDEXES_FILE, "utf8")) as IndexList;
+    const removers = sourceFiles().filter((file) => INDEX_REMOVAL.test(readSource(file)));
+    const onArticleNo = (committed.MONGO_NOTICES_DB_NAME?.notices ?? []).filter(({ key }) => "articleNo" in key);
+
+    expect(removers).toEqual([]);
+    expect(onArticleNo).toEqual([]);
+  });
+});
+
 describe("config/indexes.json", () => {
   let mongod: TestMongod;
   let generated: IndexList;
