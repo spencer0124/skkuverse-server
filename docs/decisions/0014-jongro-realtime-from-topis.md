@@ -14,6 +14,8 @@
 | D7 | 버스 유형은 차량 단위, TOPIS 코드 그대로 |
 | D8 | 정류장 방면은 TOPIS 값, 노선선과 함께 저장 |
 | D9 | 종로 궤적의 정차·구간 시간은 측정값 기준 |
+| D10 | 폴링 주기는 TOPIS 갱신 주기보다 조금 길게 |
+| D11 | 노선 속성을 읽은 적 없으면 종로 group만 빼고 200 |
 
 ## 결정
 
@@ -49,6 +51,9 @@
   - 도착 행이 모든 정류장과 ord 포함, 추가 호출 없음
   - route-path poller는 `getStaionByRoute`를 부르지만 `jongro_routes`에 쓰지 않음
   - 컬렉션마다 쓰는 주체 하나
+  - 같은 목록이 `OBSERVATIONS_TO_APPLY`회 연속이면 자동 적용
+  - `MAX_CHANGED_SHARE_TO_APPLY` 넘는 변경은 보류, 사람이 TOPIS와 대조 뒤 기록
+- 감수: 큰 노선 개편은 사람이 기록할 때까지 옛 정류장 제공
 - 기각: `busRouteInfo/getStaionByRoute`로 매일 동기화
   - poller가 매 tick 읽는 목록에 호출과 일정 하나 추가
 
@@ -79,3 +84,20 @@
 - 결정: 정차 버스의 출발 예상은 정류장 첫 관측 뒤 `DWELL_SECONDS`
   - 다음 정류장 시각 사이 최소 `MIN_SEGMENT_SECONDS`
 - 근거: 2026-10-18 종로02·08 정차 23회 중앙값 13초, 같은 차 ETA 간격 최소 27초
+
+### D10. 폴링 주기는 TOPIS 갱신 주기보다 조금 길게
+
+- 결정: 노선별 `pollIntervalMs`는 TOPIS의 `dataTm` 갱신 주기보다 조금 길게
+  - `/bus/config`의 `refreshInterval`도 같은 초, 앱은 cache가 바뀌는 주기로만 요청
+  - 버스전용차로 probe는 위치 operation만 호출, 도착 operation은 poller 전용
+- 근거: TOPIS 일일 한도는 key와 operation 단위, 같은 key를 쓰는 모든 호출을 합산
+
+### D11. 노선 속성을 읽은 적 없으면 종로 group만 빼고 200
+
+- 결정: `jongro-route-attributes`를 읽은 적 없으면 `/bus/config`와 홈 교통 화면은 종로 group 없이 200
+  - ADR 0013 D6의 503 대신 정의한 응답
+  - 종로 group 하나와 옛 realtime 경로는 503
+  - 셔틀 group은 이 dataset을 읽지 않음
+- 감수: 그동안 앱에 종로 노선 없음
+- 기각: `bus-stops`를 읽은 적 없을 때도 셔틀 group만 빼고 200
+  - 앱이 저장한 정상 config를 셔틀 없는 config로 덮어씀

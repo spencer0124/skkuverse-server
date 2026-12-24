@@ -47,7 +47,7 @@ import { storedBusRoutePathRepository } from "../../helpers/bus/bus-route-path";
 import { busStopsFixture, storedBusStopsRepository } from "../../helpers/bus/bus-stops";
 import { storedRouteAttributesRepository } from "../../helpers/bus/route-attributes";
 import { serviceNoticesWithSuspension, storedScheduleContentRepository } from "../../helpers/bus/schedule-content";
-import { storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
+import { commuteTermVersions, storedShuttleFactsRepository } from "../../helpers/bus/shuttle-facts";
 import { expectWire } from "../../helpers/contracts/expect-wire";
 import { FakeBusCacheRepository } from "../../helpers/fakes/bus/bus-cache.repository.fake";
 import { FakeBusEtaRepository } from "../../helpers/fakes/bus/bus-eta.repository.fake";
@@ -79,6 +79,7 @@ interface Stores {
   timetable: FakeBusScheduleRepository;
   estimates: FakeBusEtaRepository;
   content: ReturnType<typeof storedScheduleContentRepository>;
+  shuttleFacts: ReturnType<typeof storedShuttleFactsRepository>;
   jongroClient: FakeBusRealtimeJongroClient;
   routePathClient: FakeBusRoutePathClient;
 }
@@ -94,6 +95,7 @@ function freshStores(): Stores {
     timetable,
     estimates: new FakeBusEtaRepository(),
     content: storedScheduleContentRepository(),
+    shuttleFacts: storedShuttleFactsRepository(),
     jongroClient: new FakeBusRealtimeJongroClient(),
     routePathClient: new FakeBusRoutePathClient(),
   };
@@ -140,7 +142,7 @@ async function boot(stores: Stores, now = AT_14_10_KST): Promise<import("http").
       { provide: BusStopsRepository, useValue: stores.stops },
       { provide: BusScheduleRepository, useValue: stores.timetable },
       { provide: BusScheduleContentRepository, useValue: stores.content },
-      { provide: BusShuttleFactsRepository, useValue: storedShuttleFactsRepository() },
+      { provide: BusShuttleFactsRepository, useValue: stores.shuttleFacts },
       { provide: BusEtaRepository, useValue: stores.estimates },
       { provide: CalendarRepository, useValue: storedCalendarRepository() },
       { provide: Clock, useValue: { now: () => new Date(now) } },
@@ -605,6 +607,18 @@ describe("GET /bus/stops/:stopId/arrivals: shuttle entries", () => {
     expect(routesOf(res.body)).toEqual([
       { kind: "timetable", groupId: "commute", label: expect.any(String), serviceId: "commute-jeongja", routeType: "up", action: "board", operation: "noData", vehicles: [], arrivals: [] },
     ]);
+  });
+});
+
+describe("GET /bus/stops/:stopId/arrivals: a stop whose only service has ended", () => {
+  it("answers 200 with the service's entry and no run, so a page a client already links to still opens", async () => {
+    const stores = { ...freshStores(), shuttleFacts: storedShuttleFactsRepository(...commuteTermVersions("jeongja", { endsOn: "2026-12-10" })) };
+    const server = await boot(stores, new Date("2026-12-18T03:00:00.000Z"));
+
+    const res = await request(server).get("/bus/stops/jeongja-exit3/arrivals");
+
+    expect(res.status).toBe(200);
+    expect(routesOf(res.body).map((route) => [route.serviceId, route.operation, route.arrivals])).toEqual([["commute-jeongja", "running", []]]);
   });
 });
 
