@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { MongoClient, type Db } from "mongodb";
-import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../mongod";
+import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod, withLogin } from "../mongod";
 import { confirming, DATABASES, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
 
 type StoredData = typeof import("./stored-data");
@@ -74,8 +74,8 @@ export class DataCli {
   };
 
   private async start(): Promise<void> {
-    this.mongod = await startMongod(undefined, LOGIN);
-    const url = `${this.mongod.uri.replace("mongodb://", `mongodb://${LOGIN.user}:${LOGIN.password}@`)}?authSource=admin`;
+    this.mongod = await startReplicaSet(LOGIN);
+    const url = withLogin(this.mongod.uri, LOGIN);
     this.client = await MongoClient.connect(url);
     this.env = { ...DATABASES, ...this.settings, MONGO_URL: url };
     const { storeEveryDataset } = require("./stored-data") as StoredData;

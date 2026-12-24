@@ -5,7 +5,7 @@ import request from "supertest";
 import { Clock } from "../../src/infra/clock";
 import { confirming, makeCheckout, next, type Checkout, type Ran } from "../helpers/cli/checkout";
 import type { Doc } from "../helpers/cli/data-cli";
-import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../helpers/mongod";
+import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod } from "../helpers/mongod";
 import { appModulesUnder } from "../helpers/nest/app-modules";
 
 type BuildTestApp = typeof import("../helpers/nest/build-test-app")["buildTestApp"];
@@ -102,7 +102,7 @@ async function suspend(serviceId: string, window: { from: string; until: string 
 }
 
 beforeAll(async () => {
-  mongod = await startMongod();
+  mongod = await startReplicaSet();
   db = require("../../src/infra/db") as Db;
   config = require("../../src/infra/config") as Config;
   assertConfigReaches(mongod, config.mongo.url);
