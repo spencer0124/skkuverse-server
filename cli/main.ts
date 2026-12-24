@@ -5,7 +5,7 @@ import { Config, type Interfaces, run, settings } from "@oclif/core";
 import { parse } from "dotenv";
 import type { SessionOptions } from "./command";
 import { COMMANDS } from "./commands";
-import { printFailure } from "./output/print";
+import { printFailure, printUncaught } from "./output/print";
 import { type Launch, type Session, targetOf } from "./session";
 
 export { COMMANDS };
@@ -32,6 +32,7 @@ function openSession(launch: Launch): Session {
 /** Started by `cli/launch.ts` of any other version of this repository: keep the name, and only add optional fields to `Launch`. */
 export async function main(launch: Launch): Promise<void> {
   const session = openSession(launch);
+  printUncaught(session);
   dns.setDefaultResultOrder("ipv4first");
   settings.enableAutoTranspile = false;
   try {

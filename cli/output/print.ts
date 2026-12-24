@@ -3,7 +3,7 @@ import type { Answer, StopDetails } from "./answer";
 import { toStop } from "./failure";
 import { redactorFor } from "./redact";
 import { renderAnswer, renderStop } from "./text";
-import { visible } from "./visible";
+import { visibleValue } from "./visible";
 
 const EXIT_CODE = { refused: 1, failed: 2 } as const;
 const JSON_FLAG = "--json";
@@ -13,7 +13,7 @@ type Caller = Pick<Launch, "argv" | "checkout"> & { env: Readonly<Record<string,
 const isJson = ({ argv }: Caller): boolean => flagsIn(argv).has(JSON_FLAG);
 
 export function printAnswer(caller: Caller, answer: Answer): void {
-  process.stdout.write(`${isJson(caller) ? visible(JSON.stringify(answer)) : renderAnswer(answer)}\n`);
+  process.stdout.write(`${isJson(caller) ? visibleValue(JSON.stringify(answer)) : renderAnswer(answer)}\n`);
 }
 
 export function printFailure(caller: Caller, thrown: unknown): void {
@@ -26,13 +26,13 @@ export function printFailure(caller: Caller, thrown: unknown): void {
     history: commandLine(session, "history"),
     redact: redactorFor(env.MONGO_URL, [env.SEOUL_BUS_SERVICE_KEY]),
   });
-  process.stderr.write(`${isJson(caller) ? visible(JSON.stringify(stop)) : renderStop(stop)}\n`);
+  process.stderr.write(`${isJson(caller) ? visibleValue(JSON.stringify(stop)) : renderStop(stop)}\n`);
   process.exitCode = EXIT_CODE[stop.answer];
 }
 
 /** Node would print an error that nothing caught as it is, a host in its message included. */
 export function printUncaught(caller: Caller): void {
-  process.removeAllListeners("warning");
+  for (const event of ["warning", "uncaughtException"]) process.removeAllListeners(event);
   process.on("uncaughtException", (error) => {
     printFailure(caller, error);
     process.stderr.write("", () => process.exit());

@@ -118,9 +118,9 @@ describe("a note", () => {
 });
 
 describe("the next command", () => {
-  it("runs as it is printed from any folder, and in a checkout whose path has a space", () => {
+  it("runs as it is printed from any folder, and in a checkout whose path has a space and Korean letters", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "data-cli-"));
-    const spaced = path.join(home, "my checkout");
+    const spaced = path.join(home, "내 checkout".normalize("NFD"));
     fs.cpSync(cli.checkout.dir, spaced, { recursive: true, verbatimSymlinks: true });
     const shell = (command: string, cwd: string) => spawnSync("sh", ["-c", command], { cwd, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...cli.env } });
     const nextOf = (out: string): string => /^next {2}(.*)$/m.exec(out)![1]!;

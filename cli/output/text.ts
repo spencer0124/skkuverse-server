@@ -2,7 +2,7 @@ import type { Json, Target } from "../kinds/kind";
 import type { Field } from "../kinds/fields";
 import type { Answer, Difference, LoggedChange, Rules, StopDetails, ThingChange, ThingProblem } from "./answer";
 import { durationText } from "./duration";
-import { visible } from "./visible";
+import { visible, visibleValue } from "./visible";
 
 const INLINE_LIMIT = 100;
 const LINES_IN_A_LIST = 40;
@@ -12,7 +12,7 @@ const WROTE = { nothing: "Nothing was written.", unknown: "The change may have b
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 const indent = (lines: string[], by = "  "): string[] => lines.map((line) => `${by}${line}`);
-const json = (value: Json | undefined): string => JSON.stringify(value ?? null);
+const json = (value: Json | undefined): string => visibleValue(JSON.stringify(value ?? null));
 const inTarget = (target: Target): string => `in ${target}`;
 const nextLines = (next: string[]): string[] => next.map((line) => `next  ${line}`);
 
