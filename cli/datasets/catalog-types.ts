@@ -1,5 +1,4 @@
 import type { z } from "zod";
-import type { BusScheduleDoc } from "../../src/bus/schedule/bus-schedule.document";
 import type { JongroRouteDocument } from "../../src/bus/registry/bus-registry.document";
 import type { RoutePath } from "../../src/bus/route-path/bus-route-path.types";
 import type { BusStopsData } from "../../src/bus/stops/bus-stops.document";
@@ -44,7 +43,6 @@ export interface StoredDatasets {
 
 export interface StoredCollections {
   buildings: Array<{ _id: unknown; location?: { coordinates?: [number, number] } }>;
-  busSchedules: BusScheduleDoc[];
   jongroRoutes: JongroRouteDocument[];
   jongroRoutePaths: Array<RoutePath & { _id: string }>;
 }
@@ -54,17 +52,10 @@ export interface CheckContext {
   collectionOf<N extends keyof StoredCollections>(key: N): StoredCollections[N] | null;
 }
 
-export interface SplitDocuments<D> {
-  served: D[];
-  expired: Array<{ serviceId: string; patternId: string; effectiveUntil: string | undefined; message: string }>;
-}
-
-export interface CollectionSpec<D = never> {
+export interface CollectionSpec {
   database: string;
   name: string;
   projection: Record<string, unknown>;
-  keyOf(doc: D): string;
-  splitExpired?(docs: D[], now: Date): SplitDocuments<D>;
 }
 
 interface EntryBase<T> {
@@ -81,7 +72,6 @@ export interface PartsSpec<P> {
   schema: z.ZodType<P>;
   keyOf(part: P): string;
   summaryOf(part: P): unknown;
-  changesOf?(stored: P, pushed: P): string[];
 }
 
 export interface DocumentEntry<T> extends EntryBase<T> {

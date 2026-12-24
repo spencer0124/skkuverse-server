@@ -22,6 +22,7 @@ import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
 const { CATALOG } = require("../../../cli/datasets/catalog");
 const { checkContent, checkData, checkParts } = require("../../../cli/datasets/checks");
+const { trainChanges } = require("../../../cli/datasets/subway-network");
 
 const SRC = path.join(__dirname, "../../../src");
 const CONFIG = path.join(SRC, "infra/config");
@@ -839,21 +840,19 @@ describe("CATALOG subway-timetables", () => {
   });
 
   it("Seoul Metro changes line 2: describes a changed table by its trains added and removed, a moved train as both", () => {
-    const entry = CATALOG.datasets["subway-timetables"];
     const was = timetableFile.parse(files().find(({ file }) => file === "S1-2-weekday.json")!.data);
     const [moved, dropped, ...kept] = was.trains;
     const is = { ...was, trains: [{ ...moved!, stops: moved!.stops.map((stop) => ({ ...stop, arr: stop.arr && stop.arr + 60 })) }, ...kept] };
 
-    const changes = entry.parts.changesOf(was, is);
+    const changes = trainChanges(was, is);
 
     expect(changes).toEqual([`trains +1 -2 (added ${moved!.trainNo}; removed ${moved!.trainNo}, ${dropped!.trainNo})`]);
   });
 
   it("describes an unchanged train list as no train change", () => {
-    const entry = CATALOG.datasets["subway-timetables"];
     const was = timetableFile.parse(files()[0]!.data);
 
-    const changes = entry.parts.changesOf(was, { ...was, source: { ...was.source, revision: "2026-11-01" } });
+    const changes = trainChanges(was, { ...was, source: { ...was.source, revision: "2026-11-01" } });
 
     expect(changes).toEqual(["trains unchanged"]);
   });
@@ -1054,7 +1053,6 @@ describe("CATALOG bus-stops stop areas against the target's stored TOPIS registr
 
     expect(jongroRoutes).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "jongro_routes" });
     expect(jongroRoutePaths).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "jongro_route_paths" });
-    expect([jongroRoutes.keyOf({ _id: "jongro07" }), jongroRoutePaths.keyOf({ _id: "jongro07" })]).toEqual(["jongro07", "jongro07"]);
   });
 
   it("lets only bus-stops and journey-routes read a collection beside the datasets", () => {

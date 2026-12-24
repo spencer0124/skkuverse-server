@@ -152,10 +152,7 @@ async function storedForChecks(state: State, names: readonly DatasetName[]): Pro
 }
 
 export function collectionsForChecks(state: State, names: readonly DatasetName[]): Promise<CollectionData> {
-  return readCollections(CATALOG, names, async (_key, spec) => {
-    const documents = await state.database(spec.database as DatabaseSetting).collection(spec.name).find({}, { projection: spec.projection }).toArray();
-    return spec.splitExpired === undefined ? documents : spec.splitExpired(documents as never, state.session.now).served;
-  });
+  return readCollections(CATALOG, names, (_key, spec) => state.database(spec.database as DatabaseSetting).collection(spec.name).find({}, { projection: spec.projection }).toArray());
 }
 
 const isThingOf = ({ slice }: DatasetKind, { name, path }: { name: string; path: IssuePath }, data: Json): boolean =>

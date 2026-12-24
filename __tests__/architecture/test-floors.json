@@ -41,7 +41,7 @@
   },
   "infra": {
     "tests": 476,
-    "expects": 872
+    "expects": 871
   },
   "journey": {
     "tests": 141,
