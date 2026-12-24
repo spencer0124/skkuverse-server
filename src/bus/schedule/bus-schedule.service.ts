@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import crypto from "crypto";
 import moment from "moment-timezone";
-import type { CalendarDay } from "../../calendar/calendar.types";
 import { AppError } from "../../http/app.error";
 import { withEtag } from "../../http/etag.interceptor";
 import type { WithEtag } from "../../http/response.types";
@@ -13,12 +12,12 @@ import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import { serviceConfigOf } from "../bus.rules";
 import { BusScheduleContentService } from "../schedule-content/bus-schedule-content.service";
 import type { SuspendDates } from "../schedule-content/bus-schedule-content.types";
-import { toPublishedTimetableDay, toStoredTimetableDay } from "./bus-schedule.mapper";
+import { toServiceDay } from "./bus-schedule.mapper";
 import { BusScheduleRepository } from "./bus-schedule.repository";
-import { firstSelectableDate, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
-import type { BusOverrideDoc } from "./bus-schedule.document";
-import type { TimetableDay, WeekRequest, WeekSources } from "./bus-schedule.types";
-import type { ScheduleDay, ScheduleNotice, ScheduleWeek, SmartSchedule } from "./bus-schedule.wire";
+import { firstSelectableDate, isWeekStartInRange, needsCalendarDay, toResumeDate, toSuspendedDay } from "./bus-schedule.rules";
+import type { BusScheduleDoc } from "./bus-schedule.document";
+import type { DayTimetables, WeekRequest } from "./bus-schedule.types";
+import type { ScheduleDay, ScheduleWeek, SmartSchedule } from "./bus-schedule.wire";
 
 const DATE_FORMAT = "YYYY-MM-DD";
 const HOUR_MS = 60 * 60_000;
@@ -107,8 +106,7 @@ export class BusScheduleService {
 
   async isSuspendedOn(serviceId: string, date: string): Promise<boolean> {
     const content = await this.content.current();
-    const window = toSuspendWindow(content.suspendOf(serviceId), moment.tz(date, DATE_FORMAT, KST_TIME_ZONE));
-    return window !== null && !window.invalid && window.resumeDate !== null;
+    return toResumeDate(content.suspendOf(serviceId), moment.tz(date, DATE_FORMAT, KST_TIME_ZONE)) !== null;
   }
 
   private async publishedToday(serviceId: string) {
@@ -125,9 +123,9 @@ export class BusScheduleService {
   }
 
   private suspendedResult(serviceId: string, suspend: SuspendDates | null, today: moment.Moment): SmartSchedule | null {
-    const window = toSuspendWindow(suspend, today);
-    if (!window || window.invalid || !window.resumeDate) return null;
-    return { serviceId, status: "suspended", resumeDate: window.resumeDate, from: null, selectedDate: null, days: [] };
+    const resumeDate = toResumeDate(suspend, today);
+    if (resumeDate === null) return null;
+    return { serviceId, status: "suspended", resumeDate, from: null, selectedDate: null, days: [] };
   }
 
   private noDataResult(serviceId: string): SmartSchedule {
@@ -164,55 +162,39 @@ export class BusScheduleService {
 
   private async loadWeek({ serviceId, from, serviceConfig, content }: WeekRequest): Promise<ScheduleWeek> {
     const monday = moment.tz(from, DATE_FORMAT, KST_TIME_ZONE);
-    const timetables = content.timetablesOf(serviceId);
+    const served = content.timetablesOf(serviceId);
     const [overrides, patterns] = await Promise.all([
       this.repository.listOverrides(serviceId, from, monday.clone().add(6, "days").format(DATE_FORMAT)),
-      timetables.status === "unpublished" ? this.repository.listPatterns(serviceId) : [],
+      served.status === "unpublished" ? this.repository.listPatterns(serviceId) : [],
     ]);
     const overrideByDate = new Map(overrides.map((o) => [o.date, o]));
-    const serviceNotices = content.noticesOf(serviceId).map((n): ScheduleNotice => ({ ...n, source: "service" }));
-    const sources: WeekSources = { serviceId, serviceConfig, content, timetables, patterns, serviceNotices };
+    const timetables: DayTimetables = served.status === "unpublished" ? { status: "unpublished", patterns } : served;
+    const serviceNotices = content.noticesOf(serviceId);
     const days: ScheduleDay[] = [];
     for (let i = 0; i < 7; i++) {
-      const date = monday.clone().add(i, "days");
-      days.push(await this.dayOn(date, overrideByDate.get(date.format(DATE_FORMAT)), sources));
+      const date = monday.clone().add(i, "days").format(DATE_FORMAT);
+      const known = { serviceConfig, override: overrideByDate.get(date), timetables, serviceNotices };
+      const calendarDay = needsCalendarDay(known) ? await content.dayOf(date) : null;
+      const { day, conflicting } = toServiceDay(date, { ...known, calendarDay });
+      if (conflicting) this.logPatternConflict(serviceId, date, conflicting);
+      days.push(day);
     }
     return { serviceId, requestedFrom: null, from, days };
   }
 
-  private async dayOn(date: moment.Moment, override: BusOverrideDoc | undefined, sources: WeekSources): Promise<ScheduleDay> {
-    const { serviceConfig, content, timetables, serviceNotices } = sources;
-    const needsCalendarDay = !override && (serviceConfig.respectsKoreanHolidays || timetables.status === "published");
-    const calendarDay = needsCalendarDay ? await content.dayOf(date.format(DATE_FORMAT)) : null;
-    const restDayLabel = calendarDay && serviceConfig.respectsKoreanHolidays ? toNonOperatingDayLabel(calendarDay) : null;
-    const timetable = override || restDayLabel ? undefined : this.timetableOn(sources, date, calendarDay);
-    return toDay(date, { override, restDayLabel, timetable, serviceNotices });
-  }
-
-  private timetableOn({ serviceId, timetables, patterns }: WeekSources, date: moment.Moment, calendarDay: CalendarDay | null): TimetableDay | undefined {
-    if (timetables.status === "unpublished") return toStoredTimetableDay(this.patternOn(serviceId, patterns, date));
-    if (calendarDay === null) return undefined;
-    const { academicPeriodName } = calendarDay;
-    return toPublishedTimetableDay(timetables.dayOn({ date: date.format(DATE_FORMAT), weekday: date.isoWeekday(), academicPeriodName }));
-  }
-
-  private patternOn(serviceId: string, patterns: Parameters<typeof pickPattern>[0], date: moment.Moment) {
-    const dateStr = date.format(DATE_FORMAT);
-    const { pattern, conflicting } = pickPattern(patterns, dateStr, date.isoWeekday());
-    const ticket = conflicting ? this.patternConflictThrottle.take(serviceId) : null;
-    if (conflicting && ticket) {
-      logger.error(
-        {
-          event: "bus.schedule.pattern_conflict",
-          serviceId,
-          date: dateStr,
-          patternIds: conflicting.map((p) => p.patternId),
-          served: conflicting[0]?.patternId,
-          suppressed: ticket.suppressed,
-        },
-        "several schedule patterns apply to one date",
-      );
-    }
-    return pattern;
+  private logPatternConflict(serviceId: string, date: string, conflicting: readonly BusScheduleDoc[]): void {
+    const ticket = this.patternConflictThrottle.take(serviceId);
+    if (!ticket) return;
+    logger.error(
+      {
+        event: "bus.schedule.pattern_conflict",
+        serviceId,
+        date,
+        patternIds: conflicting.map((p) => p.patternId),
+        served: conflicting[0]?.patternId,
+        suppressed: ticket.suppressed,
+      },
+      "several schedule patterns apply to one date",
+    );
   }
 }

@@ -1,7 +1,9 @@
 import moment from "moment-timezone";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import { hasPatternEnded, isSelectable, isWeekStartInRange, pickPattern, toDay, toNonOperatingDayLabel, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
+import { hasPatternEnded, isSelectable, isWeekStartInRange, needsCalendarDay, pickPattern, toDay, toNonOperatingDayLabel, toResumeDate, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
+import type { DayTimetables } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
+import type { ServiceConfigEntry } from "../bus.types";
 import type { SchoolRestDay } from "../../calendar/calendar.types";
 
 describe("toNonOperatingDayLabel", () => {
@@ -94,6 +96,38 @@ describe("toSuspendWindow", () => {
     [{ from: "bad-date", until: "2026-08-31" }, { invalid: true }],
   ])("%j → %j", (suspend, expected) => {
     expect(toSuspendWindow(suspend, today)).toEqual(expected);
+  });
+});
+
+describe("toResumeDate", () => {
+  const SUSPEND = { from: "2026-06-21", until: "2026-08-31" };
+
+  it.each([
+    ["the day before from", SUSPEND, "2026-06-20", null],
+    ["from itself", SUSPEND, "2026-06-21", "2026-09-01"],
+    ["until itself", SUSPEND, "2026-08-31", "2026-09-01"],
+    ["the day after until", SUSPEND, "2026-09-01", null],
+    ["no suspension", null, "2026-07-15", null],
+    ["a suspension that ends before it starts", { from: "2026-08-31", until: "2026-06-21" }, "2026-07-15", null],
+  ])("%s", (_name, suspend, date, expected) => {
+    expect(toResumeDate(suspend, moment.tz(date, "Asia/Seoul"))).toBe(expected);
+  });
+});
+
+describe("needsCalendarDay", () => {
+  const OVERRIDE: BusOverrideDoc = { serviceId: "campus-inja", date: "2026-12-21", type: "noService", notices: [] };
+  const KEEPS_HOLIDAYS: ServiceConfigEntry = { operation: "fixed-term", respectsKoreanHolidays: true };
+  const IGNORES_HOLIDAYS: ServiceConfigEntry = { operation: "fixed-term" };
+  const STORED: DayTimetables = { status: "unpublished", patterns: [] };
+  const PUBLISHED: DayTimetables = { status: "published", dayOn: () => ({ kind: "hidden" }) };
+
+  it.each<[string, BusOverrideDoc | undefined, ServiceConfigEntry, DayTimetables, boolean]>([
+    ["a service that keeps holidays needs it", undefined, KEEPS_HOLIDAYS, STORED, true],
+    ["a published term needs it", undefined, IGNORES_HOLIDAYS, PUBLISHED, true],
+    ["a stored pattern of a service that ignores holidays does not", undefined, IGNORES_HOLIDAYS, STORED, false],
+    ["an override does not", OVERRIDE, KEEPS_HOLIDAYS, PUBLISHED, false],
+  ])("%s", (_name, override, serviceConfig, timetables, expected) => {
+    expect(needsCalendarDay({ override, serviceConfig, timetables, serviceNotices: [] })).toBe(expected);
   });
 });
 

@@ -2,7 +2,7 @@ import moment from "moment-timezone";
 import type { CalendarDay } from "../../calendar/calendar.types";
 import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import type { DaySources, PickedPattern, SuspendWindow, TimetableDay } from "./bus-schedule.types";
+import type { DaySources, PickedPattern, ServiceDaySources, SuspendWindow, TimetableDay } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
 
 const DATE_FORMAT = "YYYY-MM-DD";
@@ -42,6 +42,10 @@ export function pickPattern(patterns: readonly BusScheduleDoc[], dateStr: string
   return { pattern: sorted[0], conflicting: sorted };
 }
 
+export function needsCalendarDay({ override, serviceConfig, timetables }: Omit<ServiceDaySources, "calendarDay">): boolean {
+  return !override && (serviceConfig.respectsKoreanHolidays === true || timetables.status === "published");
+}
+
 function overrideDay(override: BusOverrideDoc, serviceNotices: readonly ScheduleNotice[]): Omit<ScheduleDay, "date" | "dayOfWeek"> {
   const notices = override.notices.map((n): ScheduleNotice => ({ ...n, source: "override" }));
   if (override.type === "noService") return { display: "noService", label: override.label, notices, schedule: [] };
@@ -76,12 +80,16 @@ export function toSuspendWindow(suspend: unknown, today: moment.Moment): Suspend
   return { invalid: false, resumeDate };
 }
 
+export function toResumeDate(suspend: unknown, on: moment.Moment): string | null {
+  const window = toSuspendWindow(suspend, on);
+  return !window || window.invalid ? null : window.resumeDate;
+}
+
 export function firstSelectableDate(days: readonly ScheduleDay[], fromIndex: number): string | null {
   return days.slice(fromIndex).find(isSelectable)?.date ?? null;
 }
 
 export function toSuspendedDay(day: ScheduleDay, suspend: unknown): ScheduleDay {
-  const window = toSuspendWindow(suspend, moment.tz(day.date, DATE_FORMAT, KST_TIME_ZONE));
-  if (!window || window.invalid || !window.resumeDate) return day;
+  if (toResumeDate(suspend, moment.tz(day.date, DATE_FORMAT, KST_TIME_ZONE)) === null) return day;
   return { ...day, display: "noService", label: null, notices: [], schedule: [] };
 }

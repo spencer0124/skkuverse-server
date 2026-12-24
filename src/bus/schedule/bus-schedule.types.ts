@@ -1,10 +1,11 @@
 import type { z } from "zod";
+import type { CalendarDay } from "../../calendar/calendar.types";
 import type { ServiceConfigEntry } from "../bus.types";
-import type { ScheduleContent, ServedTimetables } from "../schedule-content/bus-schedule-content.types";
-import type { ContinuousDay, FixedTermDay } from "../shuttle-facts/bus-shuttle-facts.types";
+import type { ScheduleContent, StoredServiceNotice } from "../schedule-content/bus-schedule-content.types";
+import type { ContinuousDay, FixedTermDay, PeriodDate } from "../shuttle-facts/bus-shuttle-facts.types";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
 import type { weekQuery } from "./bus-schedule.schema";
-import type { ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
+import type { ScheduleDay, ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
 
 export type SuspendWindow = { invalid: true } | { invalid: false; resumeDate: string | null };
 
@@ -35,10 +36,19 @@ export interface WeekRequest {
   content: ScheduleContent;
 }
 
-export interface WeekSources extends Omit<WeekRequest, "from"> {
-  timetables: ServedTimetables;
-  patterns: readonly BusScheduleDoc[];
-  serviceNotices: readonly ScheduleNotice[];
+export type DayTimetables = { status: "unpublished"; patterns: readonly BusScheduleDoc[] } | { status: "published"; dayOn(on: PeriodDate): PublishedDay };
+
+export interface ServiceDaySources {
+  serviceConfig: ServiceConfigEntry;
+  override: BusOverrideDoc | undefined;
+  calendarDay: CalendarDay | null;
+  timetables: DayTimetables;
+  serviceNotices: readonly StoredServiceNotice[];
+}
+
+export interface ServiceDay {
+  day: ScheduleDay;
+  conflicting: BusScheduleDoc[] | null;
 }
 
 export type WeekQuery = z.output<typeof weekQuery>;
