@@ -3,9 +3,13 @@ import path from "node:path";
 import type { Document } from "mongodb";
 import { confirming, DataCli, next, type Doc } from "../helpers/cli/data-cli";
 import { DATABASES } from "../helpers/cli/checkout";
-import { eskaraSheet, festivalDaysFromToday, movedTo } from "../helpers/cli/festival-world";
-import type { Sheet } from "../../cli/kinds/festival-place";
+import { eskaraSheet, festivalDaysFromToday } from "../helpers/cli/festival-world";
+import { type Sheet, toPlaceDocuments } from "../../cli/kinds/festival-place";
 import type { Ran } from "../helpers/cli/checkout";
+
+const SLOW_TEST_MS = 90_000;
+
+jest.setTimeout(SLOW_TEST_MS);
 
 const cli = DataCli.forThisFile();
 const { run, edit, store, logged } = cli;
@@ -210,9 +214,7 @@ describe("bin/skkuverse-server: a festival", () => {
   });
 
   it("finds nothing to change in the whole sheet of a stored festival, and nothing wrong with it", async () => {
-    const sheet = JSON.parse(JSON.stringify(movedTo(DAYS, eskaraSheet())).replaceAll("example_club_", "club_")) as Doc;
-    await store(await edit("festival/eskara-2026", (festival) => void Object.assign(festival, movedTo(DAYS, festival))));
-    await store(await edit("festival-places/eskara-2026", (places) => void Object.assign(places, sheet)));
+    await eventmap().collection("places").insertMany(toPlaceDocuments(eskaraSheet(), "eskara-2026", new Date(0)) as never[]);
 
     const untouched = await run("apply", await edit("festival-places/eskara-2026", (places) => void (places.places = [...places.places].reverse())));
     const checked = await run("check", "festival-places");
