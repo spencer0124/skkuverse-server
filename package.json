@@ -105,6 +105,9 @@
     "@jest/reporters": {
       "glob@^10.5.0": "14.0.6"
     },
+    "@nestjs/config": {
+      "es-toolkit": "1.53.1"
+    },
     "@sentry/bundler-plugins": {
       "glob": "14.0.6"
     },
