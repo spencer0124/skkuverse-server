@@ -47,6 +47,21 @@ export interface CalendarDay {
   academicPeriodName: AcademicPeriodName;
 }
 
+export interface PublicHolidayAnswer {
+  name: string | null;
+  ruledYear: number | null;
+}
+
+export interface RuledYear {
+  ruled: "publicHolidays" | "semesters";
+  year: number;
+}
+
+export interface ResolvedCalendarDay {
+  day: CalendarDay;
+  ruledYears: RuledYear[];
+}
+
 export interface CalendarSnapshot {
   revisionKey: string;
   dayOf(dateStr: string): Promise<CalendarDay>;
