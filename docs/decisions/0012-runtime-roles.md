@@ -11,6 +11,7 @@
 | D4 | 필수 config는 role을 따름 |
 | D5 | runtime switch는 writer만 끔 |
 | D6 | 신선도는 TTL로, process 간 신호 없음 |
+| D7 | poller 장애는 tick이 아닌 상태 변화로 보고 |
 
 ## 결정
 
@@ -97,3 +98,16 @@
 - 감수: 짧은 TTL만큼 DB read 증가
 - 기각: reader가 poll하는 공유 version 문서
   - script 포함 모든 writer가 version을 올려야 함
+
+### D7. poller 장애는 tick이 아닌 상태 변화로 보고
+
+- 결정: poller는 resolve나 reject만 하고 registry가 연속 실패로 장애를 선언
+  - 장애 구간마다 Sentry Issue 1건, 나머지 tick은 로그만
+  - 다음 tick이 회복하는 단발 timeout은 장애 아님
+- 결정: `error` 로그 줄은 Sentry Issue가 되지 않음
+  - 예상 밖 오류, poller 장애, 실패한 boot, 죽는 process만 Issue
+  - 예외: 제공 값이 틀려지는 ADR 0010 D2의 `bus_overrides`, 거부된 셔틀 학기 버전
+- 결정: heartbeat는 주기 1분 미만 poller의 장애에만 보류
+- 근거: 실패한 tick마다 Issue면 upstream 장애 하나가 tick 수만큼 event
+- 기각: 느린 poller의 장애에도 heartbeat 보류
+  - 긴 주기 내내 빠른 poller의 장애를 가림

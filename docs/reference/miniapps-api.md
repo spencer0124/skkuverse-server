@@ -21,8 +21,8 @@ Ed25519 key whose public half is registered in its registry entry. The server st
 | `POST /miniapps/:id/notifications` | `push.send` |
 | `GET /miniapps/:id/notifications/history` | `push.history` |
 
-History is not `GET /miniapps/:id/notifications`: that path is the public feed, which a shared
-cache may serve.
+History is not `GET /miniapps/:id/notifications`: that path is the public feed, which takes no
+signature and answers `Cache-Control: private, max-age=3`.
 
 ### Headers
 

@@ -360,4 +360,3 @@ It runs the push checks on the stored data of every dataset, writes nothing, and
 - [update-subway-timetables.md](update-subway-timetables.md): rebuilding and pushing `subway-timetables`, the parted dataset
 - [register-a-miniapp.md](register-a-miniapp.md): the registry a home layout's references resolve against
 - `scripts/data.js`: the command line; `scripts/lib/datasets/`: the catalog, checks, store and working file, and for a parted dataset its parts and working directory
-- [docs/README.md](../README.md): writing rules
