@@ -58,7 +58,8 @@
     "docs/decisions/0029-festival-places-and-hours.md",
     "docs/decisions/0030-map-layers-and-chips.md",
     "docs/decisions/0031-notice-v2-reads.md",
-    "docs/decisions/0032-decision-record-format.md"
+    "docs/decisions/0032-decision-record-format.md",
+    "docs/decisions/0033-first-party-hosts-and-url-checks.md"
   ],
 
   "extraDocFolders": []
