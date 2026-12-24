@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { DATABASES, makeCheckout, type Ran, RELEASE_TAG } from "../helpers/cli/checkout";
+import { type Checkout, DATABASES, makeCheckout, type Ran, RELEASE_TAG } from "../helpers/cli/checkout";
 import { confirming, DataCli, LOGIN, next, type Doc } from "../helpers/cli/data-cli";
 import { freeLoopbackPort } from "../helpers/mongod";
 
@@ -30,103 +30,6 @@ describe("bin/skkuverse-server: whose rules judge", () => {
     }
   });
 
-  it("follows the newest tag name, even when it names an older commit", async () => {
-    const other = makeCheckout();
-    try {
-      const first = other.git("rev-parse", "HEAD");
-      fs.appendFileSync(other.file("cli/main.ts"), "\n");
-      const newer = other.release("server/prod/2026-12-25T1000");
-      await other.run(["list", "game"], cli.env);
-      other.release("server/prod/2026-12-25T1100", first);
-
-      const rolledBack = await other.run(["edit", "game/apple-game"], cli.env);
-      const preview = await other.run(["apply", next(rolledBack)[1]!], cli.env);
-
-      expect(fs.readdirSync(other.file(".data/released")).sort()).toEqual([first, newer].sort());
-      expect(preview.out).toContain("the live release server/prod/2026-12-25T1100, live since 2026-12-25 11:00 KST");
-    } finally {
-      other.remove();
-    }
-  });
-
-  it("takes only a release name for a release, and unpacks one anew when its copy is no longer what the commit holds", async () => {
-    const other = makeCheckout();
-    try {
-      const release = other.git("rev-parse", "HEAD");
-      const schema = "src/games/games.schema.ts";
-      const loosened = fs.readFileSync(other.file(schema), "utf8").replace("minHostProtocol: z.int().positive()", "badge: z.string().optional(),\n    minHostProtocol: z.int().positive()");
-      const applyBadge = async (): Promise<Ran> => {
-        const opened = await other.run(["edit", "game/apple-game"], cli.env);
-        const file = other.file(`.data/edits/${next(opened)[1]}/game/apple-game.json`);
-        fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), badge: "new" }));
-        return other.run(["apply", next(opened)[1]!], cli.env);
-      };
-      fs.writeFileSync(other.file(schema), loosened);
-      for (const tag of ["server/prod/test", "zz/server/prod/2030-01-01T0000", "server/prod/2030-01-01T0000-rc"]) other.release(tag);
-
-      const strayTags = await applyBadge();
-      fs.writeFileSync(other.file(`.data/released/${release}/${schema}`), loosened);
-      const editedCopy = await applyBadge();
-      fs.writeFileSync(other.file(`.data/released/${release}-2/cli/kinds/extra.ts`), "");
-      await other.run(["list", "game"], cli.env);
-
-      for (const refused of [strayTags, editedCopy]) expect(refused).toMatchObject({ code: 1, err: expect.stringMatching(/by the rules of the live release server\/prod\/2026-12-25T0900[\s\S]*"badge" is not a field here/) });
-      expect(fs.readdirSync(other.file(".data/released")).sort()).toEqual([release, `${release}-2`, `${release}-3`]);
-    } finally {
-      other.remove();
-    }
-  });
-
-  it("refuses to judge with other packages than the release was built with, and says how to get those", async () => {
-    const other = makeCheckout();
-    try {
-      const [packages, installed] = [other.file("node_modules"), fs.realpathSync(other.file("node_modules"))];
-      fs.rmSync(packages);
-      fs.mkdirSync(packages);
-      for (const name of fs.readdirSync(installed)) if (name !== "zod") fs.symlinkSync(`${installed}/${name}`, `${packages}/${name}`);
-      fs.cpSync(`${installed}/zod`, `${packages}/zod`, { recursive: true });
-      const manifest = JSON.parse(fs.readFileSync(`${packages}/zod/package.json`, "utf8")) as { version: string };
-      fs.writeFileSync(`${packages}/zod/package.json`, JSON.stringify({ ...manifest, version: "4.0.0" }));
-
-      const [refused, development] = await Promise.all([other.run(["list", "game"], cli.env), other.run(["list", "game", "--dev"], cli.env)]);
-
-      expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringContaining(`zod  4.0.0 is installed, and the release has ${manifest.version}`) });
-      expect(refused.err).toMatch(/^next {2}npm ci --ignore-scripts --prefix \S+\.data\/released\/[0-9a-f]{40}$/m);
-      expect(development.code).toBe(0);
-    } finally {
-      other.remove();
-    }
-  });
-
-  it("starts for eight callers at once that all find the release not unpacked yet", async () => {
-    const other = makeCheckout();
-    try {
-      const runs = await Promise.all(Array.from({ length: 8 }, () => other.run(["list", "game"], cli.env)));
-
-      expect(runs.map((each) => [each.code, each.err])).toEqual(runs.map(() => [0, ""]));
-      expect(fs.readdirSync(other.file(".data/released"))).toEqual([other.git("rev-parse", "HEAD")]);
-    } finally {
-      other.remove();
-    }
-  });
-
-  it("touches no production data without a release tag (exit 1) or without the remote (exit 2)", async () => {
-    const other = makeCheckout();
-    try {
-      other.withdraw(RELEASE_TAG);
-      const untagged = await other.run(["list"], cli.env);
-      other.git("remote", "set-url", "origin", other.file("nowhere.git"));
-      const unreachable = await other.run(["edit", "stop/jeongja-exit3"], cli.env);
-      const development = await other.run(["list", "--dev"], cli.env);
-
-      expect(untagged).toMatchObject({ code: 1, err: expect.stringMatching(/^REFUSED.*server\/prod/) });
-      expect(unreachable).toMatchObject({ code: 2, err: expect.stringMatching(/^FAILED/) });
-      expect(development.code).toBe(0);
-    } finally {
-      other.remove();
-    }
-  });
-
   it("checks what is stored by this checkout's rules and writes nothing", async () => {
     const good = await run("check");
     await content().collection("datasets").updateOne({ _id: "games" as never }, { $set: { "data.games.0.entryUrl": "http://plain.example.com" } });
@@ -140,6 +43,87 @@ describe("bin/skkuverse-server: whose rules judge", () => {
     expect(elsewhere.code).toBe(0);
     expect(open).toMatchObject({ code: 1, err: expect.stringContaining("festival-window/eskara-2026  the map would open on nothing: there is no festival-places/eskara-2026") });
     expect(await logged()).toEqual([]);
+  });
+});
+
+describe("bin/skkuverse-server: which release it finds", () => {
+  let other: Checkout;
+  beforeAll(() => {
+    other = makeCheckout();
+  });
+  beforeEach(() => other.restore());
+  afterAll(() => other.remove());
+
+  it("follows the newest tag name, even when it names an older commit", async () => {
+    const first = other.git("rev-parse", "HEAD");
+    fs.appendFileSync(other.file("cli/main.ts"), "\n");
+    const newer = other.release("server/prod/2026-12-25T1000");
+    await other.run(["list", "game"], cli.env);
+    other.release("server/prod/2026-12-25T1100", first);
+
+    const rolledBack = await other.run(["edit", "game/apple-game"], cli.env);
+    const preview = await other.run(["apply", next(rolledBack)[1]!], cli.env);
+
+    expect(fs.readdirSync(other.file(".data/released")).sort()).toEqual([first, newer].sort());
+    expect(preview.out).toContain("the live release server/prod/2026-12-25T1100, live since 2026-12-25 11:00 KST");
+  });
+
+  it("takes only a release name for a release, and unpacks one anew when its copy is no longer what the commit holds", async () => {
+    const release = other.git("rev-parse", "HEAD");
+    const schema = "src/games/games.schema.ts";
+    const loosened = fs.readFileSync(other.file(schema), "utf8").replace("minHostProtocol: z.int().positive()", "badge: z.string().optional(),\n    minHostProtocol: z.int().positive()");
+    const applyBadge = async (): Promise<Ran> => {
+      const opened = await other.run(["edit", "game/apple-game"], cli.env);
+      const file = other.file(`.data/edits/${next(opened)[1]}/game/apple-game.json`);
+      fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), badge: "new" }));
+      return other.run(["apply", next(opened)[1]!], cli.env);
+    };
+    fs.writeFileSync(other.file(schema), loosened);
+    for (const tag of ["server/prod/test", "zz/server/prod/2030-01-01T0000", "server/prod/2030-01-01T0000-rc"]) other.release(tag);
+
+    const strayTags = await applyBadge();
+    fs.writeFileSync(other.file(`.data/released/${release}/${schema}`), loosened);
+    const editedCopy = await applyBadge();
+    fs.writeFileSync(other.file(`.data/released/${release}-2/cli/kinds/extra.ts`), "");
+    await other.run(["list", "game"], cli.env);
+
+    for (const refused of [strayTags, editedCopy]) expect(refused).toMatchObject({ code: 1, err: expect.stringMatching(/by the rules of the live release server\/prod\/2026-12-25T0900[\s\S]*"badge" is not a field here/) });
+    expect(fs.readdirSync(other.file(".data/released")).sort()).toEqual([release, `${release}-2`, `${release}-3`]);
+  });
+
+  it("refuses to judge with other packages than the release was built with, and says how to get those", async () => {
+    const [packages, installed] = [other.file("node_modules"), fs.realpathSync(other.file("node_modules"))];
+    fs.rmSync(packages);
+    fs.mkdirSync(packages);
+    for (const name of fs.readdirSync(installed)) if (name !== "zod") fs.symlinkSync(`${installed}/${name}`, `${packages}/${name}`);
+    fs.cpSync(`${installed}/zod`, `${packages}/zod`, { recursive: true });
+    const manifest = JSON.parse(fs.readFileSync(`${packages}/zod/package.json`, "utf8")) as { version: string };
+    fs.writeFileSync(`${packages}/zod/package.json`, JSON.stringify({ ...manifest, version: "4.0.0" }));
+
+    const [refused, development] = await Promise.all([other.run(["list", "game"], cli.env), other.run(["list", "game", "--dev"], cli.env)]);
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringContaining(`zod  4.0.0 is installed, and the release has ${manifest.version}`) });
+    expect(refused.err).toMatch(/^next {2}npm ci --ignore-scripts --prefix \S+\.data\/released\/[0-9a-f]{40}$/m);
+    expect(development.code).toBe(0);
+  });
+
+  it("starts for eight callers at once that all find the release not unpacked yet", async () => {
+    const runs = await Promise.all(Array.from({ length: 8 }, () => other.run(["list", "game"], cli.env)));
+
+    expect(runs.map((each) => [each.code, each.err])).toEqual(runs.map(() => [0, ""]));
+    expect(fs.readdirSync(other.file(".data/released"))).toEqual([other.git("rev-parse", "HEAD")]);
+  });
+
+  it("touches no production data without a release tag (exit 1) or without the remote (exit 2)", async () => {
+    other.withdraw(RELEASE_TAG);
+    const untagged = await other.run(["list"], cli.env);
+    other.git("remote", "set-url", "origin", other.file("nowhere.git"));
+    const unreachable = await other.run(["edit", "stop/jeongja-exit3"], cli.env);
+    const development = await other.run(["list", "--dev"], cli.env);
+
+    expect(untagged).toMatchObject({ code: 1, err: expect.stringMatching(/^REFUSED.*server\/prod/) });
+    expect(unreachable).toMatchObject({ code: 2, err: expect.stringMatching(/^FAILED/) });
+    expect(development.code).toBe(0);
   });
 });
 

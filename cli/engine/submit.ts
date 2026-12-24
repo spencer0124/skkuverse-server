@@ -96,9 +96,9 @@ export async function submit(state: State, propose: Propose, { words, confirm, n
     async propose(inside) {
       const now = await propose(inside);
       refuseOtherThan(now);
-      await warningsOf(inside, now, again);
       return now;
     },
+    judge: (inside, now) => warningsOf(inside, now, again),
   });
   const kinds = [...new Set(proposal.things.map(({ kind }) => kind))];
   return {

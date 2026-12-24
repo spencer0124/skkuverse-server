@@ -15,22 +15,33 @@ import { inOneTransaction } from "./transaction";
 /** The database takes no document of 16 MiB, and one change is one document of the log. */
 const LARGEST_CHANGE_BYTES = 15 * 1024 * 1024;
 
-export async function store(state: State, proposal: Proposal, { propose, meta }: { propose: (inside: State) => Promise<Proposal>; meta: Meta }): Promise<number> {
+interface Storing {
+  meta: Meta;
+  /** Both run inside, on what the transaction reads, and refuse there what no longer holds. */
+  propose(inside: State): Promise<Proposal>;
+  judge(inside: State, proposal: Proposal): Promise<unknown>;
+}
+
+export async function store(state: State, proposal: Proposal, { meta, propose, judge }: Storing): Promise<number> {
   await storeNewParts(state, proposal, meta);
   const last = await lastChangeNumber(state);
   return inOneTransaction(
     state,
-    async (inside) => write(inside, await propose(inside), meta),
+    async (inside) => {
+      const now = await propose(inside);
+      const change = await logChange(inside, now, { meta, things: await toLoggedThings(inside, now) });
+      await judge(inside, now);
+      for (const group of byHome(now.things)) await writeHome(inside, group, meta);
+      return change;
+    },
     () => numberOfAttempt(state, meta.attempt, last),
   );
 }
 
-async function write(state: State, proposal: Proposal, meta: Meta): Promise<number> {
+async function toLoggedThings(state: State, proposal: Proposal): Promise<LoggedThing[]> {
   const things = await Promise.all(proposal.things.map((thing) => toLoggedThing(state, thing)));
   if (BSON.calculateObjectSize({ things }) > LARGEST_CHANGE_BYTES) throw refuse({ why: "these things are too large together for one change: open and store fewer of them at a time" });
-  const change = await logChange(state, proposal, { meta, things });
-  for (const group of byHome(proposal.things)) await writeHome(state, group, meta);
-  return change;
+  return things;
 }
 
 async function toLoggedThing(state: State, { kind, name, before, after, listOrder }: ProposedThing): Promise<LoggedThing> {

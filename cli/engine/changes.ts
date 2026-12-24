@@ -43,7 +43,7 @@ export async function lastChangeNumber(state: State): Promise<number> {
   return last?._id ?? 0;
 }
 
-/** Takes the next number. Two changes stored at once would both take the same one, so the database lets only one of them through. */
+/** Of two transactions that insert the same number, the database fails the later one here: ahead of the rules, it has asked nothing in vain. */
 export async function logChange(state: State, { undoes }: Proposal, { meta, things }: { meta: Meta; things: LoggedThing[] }): Promise<number> {
   const { now, target, release } = state.session;
   const change: ChangeDocument = { _id: (await lastChangeNumber(state)) + 1, at: now, ...meta, target, release: release?.tag ?? null, ...(undoes !== undefined && { undoes }), things };

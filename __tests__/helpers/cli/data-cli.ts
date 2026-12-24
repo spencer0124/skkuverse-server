@@ -1,26 +1,13 @@
 import { randomUUID } from "node:crypto";
-import fs from "node:fs";
 import { MongoClient, type Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod, withLogin } from "../mongod";
-import { answering, confirming, DATABASES, makeCheckout, next, RELEASE_TAG, type Checkout, type Outside, type Ran } from "./checkout";
+import { answering, confirming, DATABASES, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
+import { type Doc, type Fill, Shortcut } from "./shortcut";
 
 type StoredData = typeof import("./stored-data");
-type Engine = typeof import("../../../cli/engine/state") &
-  typeof import("../../../cli/engine/edits") &
-  typeof import("../../../cli/engine/open") &
-  typeof import("../../../cli/engine/proposals") &
-  typeof import("../../../cli/engine/submit") &
-  typeof import("../../../cli/engine/things");
-type State = import("../../../cli/engine/state").State;
-type Proposal = import("../../../cli/engine/proposal").Proposal;
-type Session = import("../../../cli/session").Session;
-
-/** Changes a file's value in place, or returns the object to write instead. */
-type Fill = (value: Doc) => unknown;
-
 export { confirming, next };
 
-export type Doc = Record<string, any>;
+export type { Doc };
 
 const TEST_TIMEOUT_MS = 120_000;
 
@@ -66,72 +53,24 @@ export class DataCli {
   logged = (): Promise<Doc[]> => this.content().collection("data_changes").find().sort({ _id: 1 }).toArray();
 
   /** An edit whose file is already changed. */
-  edit = (address: string, change: Fill, ...flags: string[]): Promise<string> => this.opened({ [address]: change }, flags);
+  edit = (address: string, change: Fill, ...flags: string[]): Promise<string> => this.shortcut.open({ [address]: change }, flags);
 
   rename = (stop: string, en: string): Promise<string> =>
     this.edit(`stop/${stop}`, (value) => {
       value.name.en = en;
     });
 
-  store = async (edited: string, note?: string, ...flags: string[]): Promise<Ran> => this.run(...(await this.confirmedEdit(edited, note, flags)), ...flags);
+  store = async (edited: string, note?: string, ...flags: string[]): Promise<Ran> => this.run(...(await this.shortcut.previewed(edited, note, flags)), ...flags);
 
   /** The words that store what the files of a new edit then say, for the program to run. */
-  ready = async (changes: Record<string, Fill>, note?: string): Promise<string[]> => this.confirmedEdit(await this.opened(changes), note);
+  ready = async (changes: Record<string, Fill>, note?: string): Promise<string[]> => this.shortcut.previewed(await this.shortcut.open(changes), note);
 
-  readyToRemove = (address: string, note?: string): Promise<string[]> => {
-    const { proposeRemoval, thingAt } = this.engine();
-    return this.confirmed(["remove", address], (state) => proposeRemoval(state, thingAt(state.session, address)), { note });
-  };
+  readyToRemove = (address: string, note?: string): Promise<string[]> => this.shortcut.previewedRemoval(address, note);
 
-  readyToUndo = (change: number, note?: string): Promise<string[]> => this.confirmed(["undo", String(change)], (state) => this.engine().proposeUndo(state, change), { note });
+  readyToUndo = (change: number, note?: string): Promise<string[]> => this.shortcut.previewedUndo(change, note);
 
-  /** What `edit` and the preview do, without their processes: a test of those runs the program itself. */
-  private async opened(changes: Record<string, Fill>, flags: string[] = []): Promise<string> {
-    const { openThings, fileOf } = this.engine();
-    const state = this.state(flags);
-    const { edit } = await openThings(state, Object.keys(changes));
-    for (const [address, fill] of Object.entries(changes)) {
-      const file = fileOf(state.session, edit, address);
-      const value = JSON.parse(fs.readFileSync(file, "utf8")) as Doc;
-      const given = fill(value);
-      fs.writeFileSync(file, JSON.stringify(typeof given === "object" && given !== null ? given : value, null, 2));
-    }
-    return edit;
-  }
-
-  private confirmedEdit(edited: string, note?: string, flags?: string[]): Promise<string[]> {
-    const { proposeEdit, readEdit } = this.engine();
-    return this.confirmed(["apply", edited], (state) => proposeEdit(state, readEdit(state.session, edited)), { note, flags });
-  }
-
-  private async confirmed(words: string[], propose: (state: State) => Promise<Proposal>, { note = "why it changed", flags }: { note?: string; flags?: string[] }): Promise<string[]> {
-    const answer = await this.engine().submit(this.state(flags), propose, { words, confirm: undefined, note: undefined });
-    if (answer.answer !== "preview" || answer.confirm === null) throw new Error(`${words.join(" ")} would change nothing`);
-    return [...words, "--confirm", answer.confirm, "--note", note];
-  }
-
-  private engine(): Engine {
-    return {
-      ...require("../../../cli/engine/state"),
-      ...require("../../../cli/engine/edits"),
-      ...require("../../../cli/engine/open"),
-      ...require("../../../cli/engine/proposals"),
-      ...require("../../../cli/engine/submit"),
-      ...require("../../../cli/engine/things"),
-    } as Engine;
-  }
-
-  private state(flags: string[] = []): State {
-    const isDevelopment = flags.includes("--dev");
-    const session: Session = {
-      argv: [],
-      checkout: this.checkout.dir,
-      release: isDevelopment ? null : { tag: RELEASE_TAG, commit: "" },
-      target: isDevelopment ? "development" : "production",
-      env: this.env,
-      now: new Date(),
-    };
-    return new (this.engine().State)(session, this.client);
+  private get shortcut(): Shortcut {
+    return new Shortcut({ checkout: this.checkout, client: this.client, env: this.env });
   }
 
   private async start(): Promise<void> {

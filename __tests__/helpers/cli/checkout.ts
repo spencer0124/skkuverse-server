@@ -42,6 +42,8 @@ export interface Checkout {
   withdraw(tag: string): void;
   git(...args: string[]): string;
   file(relativePath: string): string;
+  /** Back to how it was made: its files, its one release, nothing unpacked. */
+  restore(): void;
   remove(): void;
 }
 
@@ -66,7 +68,8 @@ export function makeCheckout(outside: Outside = {}): Checkout {
   const isCode = (source: string): boolean => !source.endsWith(".spec.ts") && path.basename(source) !== "private";
   fs.mkdirSync(dir);
   for (const each of CODE) fs.cpSync(path.join(REPO, each), path.join(dir, each), { recursive: true, filter: isCode });
-  fs.symlinkSync(fs.realpathSync(nodeModules()), path.join(dir, "node_modules"));
+  const linkPackages = (): void => fs.symlinkSync(fs.realpathSync(nodeModules()), path.join(dir, "node_modules"));
+  linkPackages();
 
   const gitIn = (folder: string, args: string[]): string => execFileSync("git", ["-C", folder, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   const git = (...args: string[]): string => gitIn(dir, args);
@@ -82,13 +85,18 @@ export function makeCheckout(outside: Outside = {}): Checkout {
   git("config", "user.name", "Agent");
   git("remote", "add", "origin", remote);
 
+  const publish = (tag: string): string => gitIn(remote, ["fetch", "--quiet", dir, `refs/tags/${tag}:refs/tags/${tag}`]);
+  const dropTags = (folder: string): void => {
+    for (const tag of gitIn(folder, ["tag", "--list"]).split("\n")) if (tag !== "" && tag !== RELEASE_TAG) gitIn(folder, ["tag", "--delete", tag]);
+  };
+
   const checkout: Checkout = {
     dir,
     git,
     file: (relativePath) => path.join(dir, relativePath),
     release(tag, commit = commitAll()) {
       git("tag", "-a", tag, "-m", "release", commit);
-      gitIn(remote, ["fetch", "--quiet", dir, `refs/tags/${tag}:refs/tags/${tag}`]);
+      publish(tag);
       return commit;
     },
     withdraw: (tag) => void gitIn(remote, ["tag", "--delete", tag]),
@@ -108,6 +116,14 @@ export function makeCheckout(outside: Outside = {}): Checkout {
       return { done, kill: () => void child?.kill("SIGKILL") };
     },
     run: (args, env) => checkout.start(args, env).done,
+    restore() {
+      for (const folder of [dir, remote]) dropTags(folder);
+      git("remote", "set-url", "origin", remote);
+      publish(RELEASE_TAG);
+      git("reset", "--quiet", "--hard", `${RELEASE_TAG}^{commit}`);
+      for (const each of [".data", "node_modules"]) fs.rmSync(path.join(dir, each), { recursive: true, force: true });
+      linkPackages();
+    },
     remove: () => fs.rmSync(home, { recursive: true, force: true }),
   };
   checkout.release(RELEASE_TAG);

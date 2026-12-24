@@ -1,10 +1,9 @@
-import fs from "node:fs";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Db as Database, Document } from "mongodb";
 import request from "supertest";
 import { Clock } from "../../src/infra/clock";
 import { confirming, makeCheckout, next, type Checkout, type Ran } from "../helpers/cli/checkout";
-import type { Doc } from "../helpers/cli/data-cli";
+import { type Doc, Shortcut } from "../helpers/cli/shortcut";
 import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod } from "../helpers/mongod";
 import { appModulesUnder } from "../helpers/nest/app-modules";
 
@@ -50,22 +49,31 @@ let overrides: Collection;
 const cli = (...args: string[]): Promise<Ran> => checkout.run(args, env);
 const storedOverrides = (): Promise<Doc[]> => overrides.find({}, { projection: { _id: 0 } }).sort({ serviceId: 1 }).toArray();
 
-async function edit(change: (file: ShuttleDays) => void): Promise<{ edited: string; file: ShuttleDays; opened: Ran }> {
-  const opened = await cli("edit", THING);
-  expect(opened).toMatchObject({ code: 0, err: "" });
-  const at = /^ {2}(\/.*\.json)$/m.exec(opened.out)![1]!;
-  const file = JSON.parse(fs.readFileSync(at, "utf8")) as ShuttleDays;
-  change(file);
-  fs.writeFileSync(at, JSON.stringify(file, null, 2));
-  return { edited: next(opened)[1]!, file, opened };
+const shortcut = (): Shortcut => new Shortcut({ checkout, client: db.getClient(), env, now: NOW });
+
+async function edit(change: (file: ShuttleDays) => void): Promise<{ edited: string; file: ShuttleDays }> {
+  let file: ShuttleDays = {};
+  const edited = await shortcut().open({
+    [THING]: (value) => {
+      file = value as ShuttleDays;
+      change(file);
+    },
+  });
+  return { edited, file };
 }
 
 async function confirm(preview: Ran): Promise<Ran> {
   expect(preview).toMatchObject({ code: 0, err: "" });
-  const stored = await cli(...confirming(preview));
-  expect(stored).toMatchObject({ code: 0, err: "", out: expect.stringContaining("STORED") });
-  return stored;
+  return stored(confirming(preview));
 }
+
+async function stored(words: string[]): Promise<Ran> {
+  const ran = await cli(...words);
+  expect(ran).toMatchObject({ code: 0, err: "", out: expect.stringContaining("STORED") });
+  return ran;
+}
+
+const store = async (change: (file: ShuttleDays) => void): Promise<Ran> => stored(await shortcut().previewed((await edit(change)).edited));
 
 const stopBoth = (file: ShuttleDays): void => void Object.assign(file, { "campus-inja": SNOW, "campus-jain": SNOW });
 
@@ -179,12 +187,12 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
     "takes the exceptions of the date away, and undo puts them back",
     async () => {
       const usual = await servedDay("campus-jain");
-      await confirm(await cli("apply", (await edit(addExtraRuns)).edited));
+      await store(addExtraRuns);
       const [exceptions, served] = [await storedOverrides(), await servedDay("campus-jain")];
 
-      await confirm(await cli("remove", THING));
+      await stored(await shortcut().previewedRemoval(THING));
       const removed = [await storedOverrides(), await servedDay("campus-jain")];
-      await confirm(await cli("undo", "2"));
+      await stored(await shortcut().previewedUndo(2));
 
       expect(removed).toEqual([[], usual]);
       expect([await storedOverrides(), await servedDay("campus-jain")]).toEqual([exceptions, served]);
@@ -196,11 +204,11 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
     "takes one shuttle's exception away when its file goes back to the usual day, and undo puts it back",
     async () => {
       const { file: usual } = await edit(() => {});
-      await confirm(await cli("apply", (await edit(stopBoth)).edited));
+      await store(stopBoth);
 
-      await confirm(await cli("apply", (await edit((file) => void (file["campus-inja"] = usual["campus-inja"]!))).edited));
+      await store((file) => void (file["campus-inja"] = usual["campus-inja"]!));
       const left = await storedOverrides();
-      await confirm(await cli("undo", "2"));
+      await stored(await shortcut().previewedUndo(2));
 
       expect(left.map(({ serviceId }) => serviceId)).toEqual(["campus-jain"]);
       expect((await storedOverrides()).map(({ serviceId }) => serviceId)).toEqual(["campus-inja", "campus-jain"]);
@@ -209,9 +217,9 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
   );
 
   it("undoes a first exception by deleting it", async () => {
-    await confirm(await cli("apply", (await edit(stopBoth)).edited));
+    await store(stopBoth);
 
-    await confirm(await cli("undo", "1"));
+    await stored(await shortcut().previewedUndo(1));
 
     expect(await storedOverrides()).toEqual([]);
   });
@@ -247,10 +255,11 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
 
   it("says a shuttle is suspended, refuses to change it, and still changes the others", async () => {
     await suspend("campus-jain", { from: "2026-12-21", until: "2026-12-31" });
-    const { edited, opened } = await edit(addExtraRuns);
+    const opened = await cli("edit", THING);
+    const { edited } = await edit(addExtraRuns);
 
     const refused = await cli("apply", edited);
-    await confirm(await cli("apply", (await edit((file) => void (file["campus-inja"] = SNOW))).edited));
+    await store((file) => void (file["campus-inja"] = SNOW));
 
     expect(opened.out).toContain("campus-jain: 2026-12-23 is never shown: the service is suspended until it resumes on 2027-01-01");
     expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringContaining("the service is suspended until it resumes on 2027-01-01") });
@@ -258,7 +267,7 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
   });
 
   it("checks the days ahead only, and warns of an exception that a later suspension hides", async () => {
-    await confirm(await cli("apply", (await edit(addExtraRuns)).edited));
+    await store(addExtraRuns);
     await overrides.insertOne({ serviceId: "campus-inja", date: "2026-10-01", type: "noService", label: null, notices: [], entries: [{ index: 1, wrong: true }] });
     await suspend("campus-jain", { from: "2026-12-21", until: "2026-12-31" });
 
