@@ -6,7 +6,7 @@ import { busOverrideDoc, writableBusOverride } from "../../src/bus/schedule/bus-
 import type { OverrideIssue, StopSequences } from "../../src/bus/schedule/bus-schedule.types";
 import type { ScheduleDay, ScheduleEntry } from "../../src/bus/schedule/bus-schedule.wire";
 import { refuse } from "../output/answer";
-import { collectionKind, type Problem, type World } from "./kind";
+import { type Change, collectionKind, type Problem, type World } from "./kind";
 import { contentOf, SERVICE_IDS, shuttleDaysOn } from "./shuttle-days";
 
 const [replacedDay] = writableBusOverride.options;
@@ -87,12 +87,13 @@ async function stopTimesProblems(serviceId: string, date: string, day: ServiceDa
 }
 
 async function dayProblems(serviceId: string, date: string, day: ServiceDay, world: World): Promise<Problem[]> {
-  const suspension = await suspensionOf(serviceId, date, world);
-  if (suspension.length > 0) return suspension;
   const parsed = writableBusOverride.safeParse(toDocument(serviceId, date, day));
   const issues = parsed.success ? [] : parsed.error.issues.map(({ path, message }) => ({ path: path as OverrideIssue["path"], message }));
   return [...inService(serviceId, issues), ...(await stopTimesProblems(serviceId, date, day, world))];
 }
+
+const changedDays = ({ before, after }: Pick<Change<Exceptions>, "before" | "after">): Array<[string, ServiceDay]> =>
+  Object.entries(after ?? {}).filter(([serviceId, day]) => !isDeepStrictEqual(before?.[serviceId], day));
 
 function remarkOf({ display, label, notices }: ScheduleDay): string | null {
   switch (display) {
@@ -136,10 +137,8 @@ export default collectionKind<Exceptions, BusOverrideDoc>({
     return Object.fromEntries(days.map(({ serviceId, shown }) => [serviceId, toServiceDay(shown)]));
   },
   toStored,
-  async problems({ name: date, before, after }, world) {
-    const changed = Object.entries(after ?? {}).filter(([serviceId, day]) => !isDeepStrictEqual(before?.[serviceId], day));
-    return (await Promise.all(changed.map(([serviceId, day]) => dayProblems(serviceId, date, day, world)))).flat();
-  },
+  problems: async ({ name: date, ...change }, world) => (await Promise.all(changedDays(change).map(([serviceId, day]) => dayProblems(serviceId, date, day, world)))).flat(),
+  editProblems: async ({ name: date, ...change }, world) => (await Promise.all(changedDays(change).map(([serviceId]) => suspensionOf(serviceId, date, world)))).flat(),
   async remarks(stored, date, world) {
     const serviceIdsByRemark = new Map<string, string[]>();
     for (const { serviceId, usual } of await shuttleDaysOn(date, toDocuments(stored ?? {}, date), world)) {

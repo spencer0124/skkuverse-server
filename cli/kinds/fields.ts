@@ -34,7 +34,13 @@ export function unknownKeys(schema: z.ZodType, value: Json, at: IssuePath = []):
     return [];
   }
   if (!isObject(value)) return [];
-  if (core instanceof z.ZodRecord) return Object.entries(value).flatMap(([key, child]) => unknownKeys(core.valueType as z.ZodType, child, [...at, key]));
+  if (core instanceof z.ZodRecord) {
+    const names = coreOf(core.keyType as z.ZodType);
+    const known = names instanceof z.ZodEnum ? names.options.map(String) : null;
+    return Object.entries(value).flatMap(([key, child]) =>
+      known === null || known.includes(key) ? unknownKeys(core.valueType as z.ZodType, child, [...at, key]) : [{ path: [...at, key], message: unknownKeyMessage(key, known) }],
+    );
+  }
   const shape: Record<string, z.ZodType> = core instanceof z.ZodObject ? core.shape : {};
   return Object.entries(value).flatMap(([key, child]) =>
     Object.hasOwn(shape, key) ? unknownKeys(shape[key] as z.ZodType, child, [...at, key]) : [{ path: [...at, key], message: unknownKeyMessage(key, Object.keys(shape)) }],

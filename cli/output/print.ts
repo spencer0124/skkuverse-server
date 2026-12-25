@@ -35,11 +35,16 @@ export function printFailure(caller: Caller, thrown: unknown): void {
   process.exitCode = EXIT_CODE[stop.answer];
 }
 
+/** Ends the program although something of it still runs. */
+export function exitOnceTold(): void {
+  process.stdout.write("", () => process.stderr.write("", () => process.exit()));
+}
+
 /** Node would print an error that nothing caught as it is, a host in its message included. */
 export function printUncaught(caller: Caller): void {
   for (const event of ["warning", "uncaughtException"]) process.removeAllListeners(event);
   process.on("uncaughtException", (error) => {
     printFailure(caller, error);
-    process.stderr.write("", () => process.exit());
+    exitOnceTold();
   });
 }

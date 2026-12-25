@@ -129,5 +129,6 @@ export default collectionKind<StopList, JongroRouteDocument>({
     return isHeld ? [{ path: ["stations"], message: `${percent}% of the stops change, and the server follows TOPIS by itself only up to ${FOLLOWED_PERCENT}%: store it only if the operator really moved the route` }] : [];
   },
   summarize,
+  isCopied: true,
   alwaysThere: "the route's live buses are drawn on this list",
 });

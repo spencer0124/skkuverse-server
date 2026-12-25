@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { MongoClient, type Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod, withLogin } from "../mongod";
 import { answering, confirming, DATABASES, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
-import { type Doc, type Fill, Shortcut } from "./shortcut";
+import { type Doc, type Fill, type Preview, Shortcut } from "./shortcut";
 
 type StoredData = typeof import("./stored-data");
+type StopDetails = import("../../../cli/output/answer").StopDetails;
 export { confirming, next };
 
 export type { Doc, Fill };
@@ -70,6 +71,16 @@ export class DataCli {
   readyToRemove = (address: string, note?: string): Promise<string[]> => this.shortcut.previewed("remove", address, { note });
 
   readyToUndo = (change: number, note?: string): Promise<string[]> => this.shortcut.previewed("undo", String(change), { note });
+
+  /** What the preview of a new edit says, whose files then say this. */
+  preview = async (changes: Record<string, Fill>): Promise<Preview> => this.shortcut.preview("apply", await this.shortcut.open(changes));
+
+  previewOf = (verb: "remove" | "undo", what: string | number): Promise<Preview> => this.shortcut.preview(verb, String(what));
+
+  /** Why such an edit is refused. */
+  refusal = async (changes: Record<string, Fill>): Promise<StopDetails> => this.shortcut.refusal("apply", await this.shortcut.open(changes));
+
+  refusalOf = (verb: "remove" | "undo", what: string | number): Promise<StopDetails> => this.shortcut.refusal(verb, String(what));
 
   /** Stores a change that a test only builds on. */
   storeBefore = async (words: Promise<string[]>): Promise<number> => this.shortcut.store(await words);

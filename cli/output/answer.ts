@@ -15,7 +15,10 @@ export interface ThingChange {
   thing: string;
   before: Json | null;
   after: Json | null;
+  /** Everything that changes in what is stored. */
   differences: Difference[];
+  /** The same change in the file `edit` writes, where that shows it otherwise; it never stands for the differences. */
+  inFile?: Difference[];
   /** Sums the differences up; it never stands for them. */
   summary?: string[];
   /** Where in its list a new thing would stand. */
@@ -81,7 +84,8 @@ export type Answer =
       things: string[];
       /** The longest the app can go on showing what was there before. */
       unseenSec: number;
-      undo: string;
+      /** Null when the preview warned that no undo could put everything back. */
+      undo: string | null;
       /** Commands that prove the change, to run after `unseenSec`. */
       proofs: string[];
       /** What failed after the change was stored. */

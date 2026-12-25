@@ -40,9 +40,11 @@ function headOf({ thing, before, after, place }: ThingChange): string {
 }
 
 function changeLines(change: ThingChange): string[] {
-  const { differences, summary } = change;
+  const { differences, summary, inFile } = change;
   const fields = differences.flatMap(differenceLines);
-  return [headOf(change), ...indent(summary === undefined ? fields : [...summary, "field by field", ...indent(fields)])];
+  if (summary === undefined && inFile === undefined) return [headOf(change), ...indent(fields)];
+  const file = inFile === undefined ? [] : ["in its file", ...indent(inFile.length === 0 ? ["no difference"] : inFile.flatMap(differenceLines))];
+  return [headOf(change), ...indent([...(summary ?? []), ...file, inFile === undefined ? "field by field" : "in what is stored", ...indent(fields)])];
 }
 
 const problemLines = (problems: ThingProblem[]): string[] =>
@@ -108,7 +110,7 @@ function answerLines(answer: Answer): string[] {
     case "stored":
       return [
         `STORED  ${inTarget(answer.target)}  change ${answer.change}: ${answer.things.join(", ")}. The app shows it within about ${durationText(answer.unseenSec * 1000)}.`,
-        `to put it back  ${answer.undo}`,
+        answer.undo === null ? "to put it back  there is no command: undo would be refused, as the preview warned" : `to put it back  ${answer.undo}`,
         ...answer.proofs.map((proof) => `to prove it, once the app shows it  ${proof}`),
         ...problemLines(answer.warnings ?? []).map((line) => `warning  ${line}`),
       ];

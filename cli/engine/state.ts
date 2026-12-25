@@ -1,4 +1,4 @@
-import type { ClientSession, Collection, Document, Filter, FindOptions, MongoClient } from "mongodb";
+import { type ClientSession, type Collection, type Document, type Filter, type FindOptions, type MongoClient, ReadConcern } from "mongodb";
 import { CATALOG, type DatasetName } from "../datasets/catalog";
 import { EMPTY_DATA } from "../datasets/empty-data";
 import type { Manifest } from "../datasets/parts";
@@ -42,11 +42,12 @@ export class State {
     return new State({ ...this.session, now: new Date() }, this.client, this.parts, transaction);
   }
 
+  /** What it reads outside a transaction, no failover takes back. A transaction reads by its own rule. */
   database(setting: DatabaseSetting): ReturnType<MongoClient["db"]> {
     const name = databaseName(this.session, setting);
     if (name === null) throw refuse({ why: `${setting} is not set, so the database is unknown; maintainers run \`npm run env:pull\` in the checkout` });
     if (this.session.target === "production" && this.session.overriddenByShell?.includes(setting)) throw refuse({ why: `the shell sets ${setting} to another database than the .env of the checkout, and only one of them is production's: unset it` });
-    return this.client.db(name);
+    return this.client.db(name, { readConcern: new ReadConcern("majority") });
   }
 
   /** A transaction takes one operation at a time, while the rules ask for many at once. */
@@ -107,8 +108,8 @@ export class State {
     return kind.slice.list(data).find((thing) => thing.name === name)?.value ?? null;
   }
 
-  documents(place: Place, filter: Filter<Document>): Promise<Document[]> {
-    return remembered(this.#documents, JSON.stringify([place.database, place.collection, filter]), () => this.find(place, filter));
+  documents(place: Place, filter: Filter<Document>, projection?: Document): Promise<Document[]> {
+    return remembered(this.#documents, JSON.stringify([place.database, place.collection, filter, projection]), () => this.find(place, filter, projection && { projection }));
   }
 
   async #listDocuments({ documents }: CollectionKind): Promise<Array<NamedValue<Json>>> {

@@ -76,6 +76,25 @@ describe("an undo", () => {
     expect(misfit).toMatchObject({ code: 1, err: expect.stringContaining(`festival-places/${SPRING} would no longer fit: places[m].category`) });
   });
 
+  it("names the later changes to undo first, and leaves out those that do not matter or were undone", async () => {
+    await storeSpring();
+    const addPlace = (id: string, i: number) => (sheet: Doc) => void sheet.places.push(bar(id, i, "market"));
+    await storeBefore(ready({ [`festival/${SPRING}`]: ({ itemDefaults }) => void (itemDefaults.byCategory.market = { ...itemDefaults.byCategory.food }) }));
+    await storeBefore(ready({ [`festival-places/${SPRING}`]: addPlace("m", 5) }));
+    await storeBefore(ready({ "stop/jeongja-exit3": (stop) => void (stop.name.en = "Third") }));
+    await storeBefore(ready({ [`festival-places/${SPRING}`]: addPlace("n", 6) }));
+    await storeBefore(ready({ [`festival-places/${SPRING}`]: addPlace("o", 7) }));
+    await storeBefore(readyToUndo(5));
+
+    const refused = await run("undo", "1");
+    const [first] = [next(refused)];
+    for (const change of [4, 2]) await storeBefore(readyToUndo(change));
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(/^REFUSED .*; undo change 4, then change 2 first\. Nothing was written\.$/m) });
+    expect(first).toEqual(["undo", "4"]);
+    await expect(readyToUndo(1)).resolves.toContain("--confirm");
+  });
+
   it("refuses the layer ids another festival took meanwhile", async () => {
     await content()
       .collection("datasets")

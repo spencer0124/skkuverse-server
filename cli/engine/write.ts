@@ -44,14 +44,15 @@ async function toLoggedThings(state: State, proposal: Proposal): Promise<LoggedT
   return things;
 }
 
-async function toLoggedThing(state: State, { kind, name, before, after, listOrder }: ProposedThing): Promise<LoggedThing> {
-  const logged = { thing: addressOf({ kind, name }), before, after };
+async function toLoggedThing(state: State, thing: ProposedThing): Promise<LoggedThing> {
+  const { kind, before, after, listOrder } = thing;
+  const logged = { thing: addressOf(thing), before, after };
   if (isDatasetKind(kind)) {
     if (kind.slice.isList !== true) return logged;
     if (after !== null) return before === null && listOrder !== undefined ? { ...logged, listOrder } : logged;
     return { ...logged, listOrder: kind.slice.list(await state.data(kind.dataset)).map((other) => other.name) };
   }
-  const hiddenFields = (await documentChanges(state, { kind, name, before, after })).flatMap((change) => (change.sign === "-" && change.hiddenFields ? [change.hiddenFields] : []));
+  const hiddenFields = (await documentChanges(state, thing)).flatMap((change) => change.hiddenFields ?? []);
   return hiddenFields.length === 0 ? logged : { ...logged, hiddenFields };
 }
 

@@ -11,6 +11,9 @@ type Engine = typeof import("../../../cli/engine/state") &
 type State = import("../../../cli/engine/state").State;
 type Proposal = import("../../../cli/engine/proposal").Proposal;
 type Session = import("../../../cli/session").Session;
+type StopDetails = import("../../../cli/output/answer").StopDetails;
+type Submitted = Awaited<ReturnType<Engine["submit"]>>;
+export type Preview = Extract<Submitted, { answer: "preview" }>;
 
 export type Doc = Record<string, any>;
 
@@ -44,10 +47,27 @@ export class Shortcut {
     return edit;
   }
 
-  /** The words that store what a preview of `apply <edit>`, `remove <thing>` or `undo <change>` shows. */
-  async previewed(verb: string, what: string, { note = "why it changed", flags }: { note?: string; flags?: string[] } = {}): Promise<string[]> {
+  /** What the preview of `apply <edit>`, `remove <thing>` or `undo <change>` says. */
+  async preview(verb: string, what: string, flags?: string[]): Promise<Preview> {
     const answer = await this.submitted(verb, what, { flags });
-    if (answer.answer !== "preview" || answer.confirm === null) throw new Error(`${verb} ${what} would change nothing`);
+    if (answer.answer !== "preview") throw new Error(`${verb} ${what} stored something`);
+    return answer;
+  }
+
+  /** Why a preview is refused. */
+  async refusal(verb: string, what: string): Promise<StopDetails> {
+    const answer = await this.submitted(verb, what, {}).catch((error: { details?: StopDetails }) => {
+      if (error.details === undefined) throw error;
+      return error.details;
+    });
+    if (answer.answer !== "refused") throw new Error(`${verb} ${what} is not refused`);
+    return answer;
+  }
+
+  /** The words that store what a preview shows. */
+  async previewed(verb: string, what: string, { note = "why it changed", flags }: { note?: string; flags?: string[] } = {}): Promise<string[]> {
+    const answer = await this.preview(verb, what, flags);
+    if (answer.confirm === null) throw new Error(`${verb} ${what} would change nothing`);
     return [verb, what, "--confirm", answer.confirm, "--note", note];
   }
 

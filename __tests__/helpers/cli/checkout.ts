@@ -32,7 +32,7 @@ export const confirming = (preview: Ran, note = "why it changed"): string[] => n
 
 export interface Running {
   done: Promise<Ran>;
-  kill(): void;
+  kill(signal?: NodeJS.Signals): void;
 }
 
 export interface Checkout {
@@ -125,7 +125,7 @@ export function makeCheckout(outside: Outside = {}): Checkout {
         });
         child.stdin?.on("error", () => undefined).end(input);
       });
-      return { done, kill: () => void child?.kill("SIGKILL") };
+      return { done, kill: (signal = "SIGKILL") => void child?.kill(signal) };
     },
     run: (args, env) => checkout.start(args, env).done,
     restore() {

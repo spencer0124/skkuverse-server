@@ -221,9 +221,17 @@ describe("what a shuttle-exception refuses", () => {
     ["a rest day that loses its name", (file: Exceptions) => (file["campus-jain"]!.label = null), { restDays: { "2026-12-23": "휴무" } }, ["campus-jain.notices: must say why: the app skips a closed day with no notice"]],
     ["a time for each stop but one", runs({ ...extra("14:00"), stopTimes: ["14:00", null, null] }), {}, ["campus-jain.runs.1.stopTimes: 3 stop times for a sequence of 2 stops"]],
     ["runs out of order", runs(extra("09:00")), {}, ["campus-jain.runs.1.time: must be in time order: it follows 13:30"]],
-    ["any change to a suspended service", runs(extra("14:00")), SUSPENDED, ["campus-jain: 2026-12-23 is never shown: the service is suspended until it resumes on 2026-12-24"]],
   ] as Array<[string, (file: Exceptions) => unknown, Stored, string[]]>)("is %s", async (_name, change, stored, expected) => {
     expect(await problemsOf(await applied(EXTRA_RUNS_DAY, change, stored), stored)).toEqual(expected);
+  });
+
+  it("is any change an edit makes to a suspended service, while an undo only warns of it", async () => {
+    const change = await applied(EXTRA_RUNS_DAY, runs(extra("14:00")), SUSPENDED);
+    const hidden = { path: ["campus-jain"], message: "2026-12-23 is never shown: the service is suspended until it resumes on 2026-12-24" };
+
+    expect(await kind.editProblems(change, worldOf(SUSPENDED))).toEqual([hidden]);
+    expect(await problemsOf(change, SUSPENDED)).toEqual([]);
+    expect(await kind.warnings(change.after!, EXTRA_RUNS_DAY, worldOf(SUSPENDED))).toEqual([hidden]);
   });
 
   it("is the same whoever stores it, but a removal always goes through, and so does a day that is over by now", async () => {

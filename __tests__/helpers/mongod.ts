@@ -52,10 +52,10 @@ class LoopbackReplicaSet extends MongoMemoryReplSet {
 }
 
 /** `enableTestCommands` allows `failCommand`, with which a test holds or cuts one database command. */
-async function createReplicaSet(port: number, login?: TestLogin): Promise<Server> {
+async function createReplicaSet(ports: readonly number[], login?: TestLogin): Promise<Server> {
   const replicaSet = new LoopbackReplicaSet({
-    instanceOpts: [{ port, launchTimeout: MONGOD_LAUNCH_TIMEOUT_MS }],
-    replSet: { ...authOf(login), count: 1, ip: "127.0.0.1", storageEngine: "wiredTiger", args: [...MONGOD_ARGS, "--setParameter", "enableTestCommands=1"] },
+    instanceOpts: ports.map((port) => ({ port, launchTimeout: MONGOD_LAUNCH_TIMEOUT_MS })),
+    replSet: { ...authOf(login), count: ports.length, ip: "127.0.0.1", storageEngine: "wiredTiger", args: [...MONGOD_ARGS, "--setParameter", "enableTestCommands=1"] },
   });
   await replicaSet.start();
   return replicaSet;
@@ -74,7 +74,17 @@ async function createOnLoopback(create: (port: number) => Promise<Server>, nextP
 export const startMongod = async (nextPort: () => Promise<number> = freeLoopbackPort): Promise<TestMongod> => pointConfigAt(await createOnLoopback(createServer, nextPort));
 
 /** A replica set of one, as a transaction needs; its `uri` names the set, so a login goes in with `withLogin`. */
-export const startReplicaSet = async (login?: TestLogin): Promise<TestMongod> => pointConfigAt(await createOnLoopback((port) => createReplicaSet(port, login), freeLoopbackPort));
+export const startReplicaSet = async (login?: TestLogin): Promise<TestMongod> => pointConfigAt(await createOnLoopback((port) => createReplicaSet([port], login), freeLoopbackPort));
+
+/** Three members, for what only a majority of them can answer. */
+export async function startThreeMembers(): Promise<TestMongod & { ports: number[] }> {
+  let ports: number[] = [];
+  const create = async (port: number): Promise<Server> => {
+    ports = [port, await freeLoopbackPort(), await freeLoopbackPort()];
+    return createReplicaSet(ports);
+  };
+  return { ...pointConfigAt(await createOnLoopback(create, freeLoopbackPort)), ports };
+}
 
 export function withLogin(uri: string, { user, password }: TestLogin): string {
   const url = new URL(uri);

@@ -2,8 +2,10 @@ import { z } from "zod";
 import type { ActivationDoc } from "../../src/map/map.document";
 import { checkedLayerSet } from "../../src/map/layer-set/map-layer-set.schema";
 import { liveActivation } from "../../src/map/map.schema";
+import type { Sheet } from "./festival-place";
+import { misfits } from "./festival-places";
 import { type FestivalWindow, isShowingOrUpcoming, type Stretch, stretchOf } from "./festival-window-time";
-import { collectionKind, type Problem, type World } from "./kind";
+import { type Change, collectionKind, type Problem, type World } from "./kind";
 import { instantText, toSeoulText } from "./seoul-time";
 
 const REHEARSAL_MS = 4 * 60 * 60 * 1000;
@@ -50,6 +52,18 @@ async function missing(name: string, world: World): Promise<Problem[]> {
   return stored.filter(({ value }) => value === null).map(({ address, without }) => ({ path: [], message: `the map would open on nothing: there is no ${address}, so ${without}; add it in the same \`edit\`` }));
 }
 
+async function unfitPlaces(name: string, world: World): Promise<Problem[]> {
+  const sheet = (await world.value(`festival-places/${name}`)) as Sheet | null;
+  const found = sheet === null ? [] : await misfits(sheet, { name }, world);
+  return found.map(({ path, message }) => ({ path: [], message: `festival-places/${name} does not fit: ${path.join(".")} ${message}` }));
+}
+
+async function openingProblems({ name, before, after }: Change<FestivalWindow>, world: World): Promise<Problem[]> {
+  if (!isShowingOrUpcoming(after, world.now)) return [];
+  const isTurnedOn = !isShowingOrUpcoming(before, world.now);
+  return [...(await missing(name, world)), ...(await overlaps(name, after, world)), ...(isTurnedOn ? await unfitPlaces(name, world) : [])];
+}
+
 export default collectionKind<FestivalWindow, ActivationDoc>({
   kind: "festival-window",
   shows: "When a festival is on the map: from, until, and whether it is on; `remove` takes the festival down early, in about a minute",
@@ -72,7 +86,7 @@ export default collectionKind<FestivalWindow, ActivationDoc>({
     return { enabled: true, from: toSeoulText(world.now), until: toSeoulText(new Date(world.now.getTime() + REHEARSAL_MS)) };
   },
   toStored: ({ enabled, from, until }) => ({ enabled, from: textOf(dateOf(from)), until: textOf(dateOf(until)) }),
-  problems: async ({ name, after }, world) => (isShowingOrUpcoming(after, world.now) ? [...(await missing(name, world)), ...(await overlaps(name, after, world))] : []),
+  problems: openingProblems,
   editProblems: ({ after }, { now }) =>
     after === null || !after.enabled || isShowingOrUpcoming(after, now) ? [] : [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toSeoulText(now)}` }],
   async warnings(stored, name, world) {

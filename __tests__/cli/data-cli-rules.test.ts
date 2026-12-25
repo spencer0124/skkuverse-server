@@ -314,6 +314,17 @@ describe("bin/skkuverse-server: what it prints", () => {
     for (const { out, err } of runs) expect([LOGIN.user, LOGIN.password, port, token].filter((secret) => (out + err).includes(secret))).toEqual([]);
   });
 
+  it("refuses a word that is no number where the number of a change belongs", async () => {
+    const [url, word] = [cli.env.MONGO_URL!, "stop/b"];
+
+    const runs = await Promise.all([run("undo", url), run("undo", url, "--json"), run("undo", word), run("undo", "0")]);
+
+    expect(runs.map(({ code, out }) => [code, out])).toEqual(runs.map(() => [1, ""]));
+    for (const { err } of runs) expect([LOGIN.user, LOGIN.password, new URL(cli.mongod.uri).host, "bug in the data CLI"].filter((text) => err.includes(text))).toEqual([]);
+    expect(runs[2]!.err).toMatch(/^REFUSED {2}undo takes the number of a change/);
+    expect(next(runs[2]!)).toEqual(["history"]);
+  });
+
   it("refuses a connection string for a word, and does not repeat it", async () => {
     const url = cli.env.MONGO_URL!;
 

@@ -1,5 +1,6 @@
 import { CATALOG, type DatasetName } from "../datasets/catalog";
 import { checkStored } from "../datasets/checks";
+import { readersOf } from "../datasets/readers";
 import type { Json, Kind, NamedValue, Problem } from "../kinds/kind";
 import { fieldsOf, unknownKeys } from "../kinds/fields";
 import type { ThingProblem } from "../output/answer";
@@ -55,7 +56,8 @@ async function fileProblems(state: State, kind: Kind): Promise<{ count: number; 
 export async function judgeStored(state: State, kinds: readonly Kind[]): Promise<StoredJudged> {
   const files = await Promise.all(kinds.map(async (kind) => ({ kind, ...(await fileProblems(state, kind)) })));
   const datasets = [...new Set(kinds.filter(isDatasetKind).map(({ dataset }) => dataset))];
-  const collections = await collectionsForChecks(state, datasets);
+  const readers = readersOf(CATALOG, { datasets, collections: [] }) as DatasetName[];
+  const collections = await collectionsForChecks(state, [...datasets, ...readers]);
   const found = await checkStored(state.database("MONGO_CONTENT_DB_NAME"), CATALOG, datasets, async (key) => collections[key]);
   const locate = (issue: Parameters<typeof locateIssue>[0]): Promise<ThingProblem> => locateIssue(issue, (dataset: DatasetName) => state.data(dataset));
   const located = await Promise.all(found.issues.map(locate));

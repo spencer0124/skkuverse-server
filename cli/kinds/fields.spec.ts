@@ -31,6 +31,12 @@ describe("unknownKeys", () => {
     ]);
   });
 
+  it("finds a name that a record of fixed names does not have, and says which it has", () => {
+    const byPlatform = z.partialRecord(z.enum(["ios", "android"]), z.strictObject({ floor: z.string() }));
+
+    expect(unknownKeys(byPlatform, { ios: { floor: "1" }, androd: {} })).toEqual([{ path: ["androd"], message: '"androd" is not a field here; the fields are ios, android' }]);
+  });
+
   it("passes the names a record may have, and a value of a wrong type, which the schema itself refuses", () => {
     expect(paths({ id: 1, label: null, places: { anything: { lat: 1 } }, banners: [], path: [[1, 2]] })).toEqual([]);
   });

@@ -114,6 +114,8 @@ interface KindBase<V> {
    * print it and refuse nothing. `before` is what the change replaces, and undefined in `check`, which changes nothing.
    */
   warnings?(stored: V, name: string, world: World, before?: V | null): Problem[] | Promise<Problem[]>;
+  /** Its texts are another system's, which leaves some of them blank. */
+  isCopied?: true;
   /** A command that proves the change on the live server; it is printed for once the app shows the change. */
   proof?: string;
   /** Why the thing can never be removed. */

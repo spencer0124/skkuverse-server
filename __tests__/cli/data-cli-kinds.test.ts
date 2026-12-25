@@ -90,6 +90,19 @@ describe("bin/skkuverse-server: a Jongro stop list the server holds back", () =>
     expect(await routes().findOne({ _id: "jongro08" })).toMatchObject({ stations: route08.stations, turnaroundTopisId: route08.turnaroundTopisId, stationsVersion: route08.stationsVersion });
   });
 
+  it("warns that no undo takes a list away which puts right what another dataset names", async () => {
+    const [near, missing] = ["100900064", "100900169"];
+    await routes().updateOne({ _id: "jongro08" }, { $pull: { stations: { topisId: missing } } } as never);
+    await cli.content().collection("datasets").updateOne({ _id: "bus-stops" as never }, { $set: { "data.stopAreas": [{ id: "pair", name: { ko: "두 정류소" }, stopIds: [near, missing] }] } });
+
+    const repair = await cli.preview({ "jongro-stop-list/jongro08": () => undefined });
+    await cli.storeBefore(cli.ready({ "jongro-stop-list/jongro08": () => undefined }));
+    const refused = await cli.refusalOf("undo", 1);
+
+    expect(repair.warnings.map(({ message }) => message)).toContainEqual(expect.stringMatching(/^undo could not put back .*stop-area\/pair .*"100900169" is neither a stop/));
+    expect(refused.problems).toContainEqual(expect.objectContaining({ thing: "stop-area/pair" }));
+  });
+
   it("cannot be opened without the key, and says which setting is missing", async () => {
     const refused = await cli.checkout.run(["edit", "jongro-stop-list/jongro07"], { ...cli.env, SEOUL_BUS_SERVICE_KEY: "" });
 

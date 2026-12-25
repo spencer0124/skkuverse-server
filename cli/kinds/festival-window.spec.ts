@@ -76,6 +76,21 @@ describe("festival-window", () => {
     expect(await judged(past, STORED, "undo")).toEqual([]);
   });
 
+  it("judges the festival's places when it is turned on, by an edit or an undo, and not when it was on already", async () => {
+    const sheet = eskaraSheet();
+    const [place] = sheet.places;
+    const opensGone = { ...place!, actions: [{ id: "play", label: { ko: "하기" }, actionType: "miniapp" as const, actionValue: "gone-app" }] };
+    const stored: StoredFestivals = { ...STORED, sheets: { [NAME]: { ...sheet, places: [opensGone, ...sheet.places.slice(1)] } } };
+    const turned = async (before: FestivalWindow | null, after: FestivalWindow): Promise<string[]> => told(await kind.problems!({ name: NAME, before, after }, festivalWorld(stored)));
+    const off = { ...DAYS, enabled: false };
+
+    const refusal = [`: festival-places/${NAME} does not fit: places[${place!.id}].actions.0.actionValue "gone-app" names no registered mini app, so the app would leave the button out; \`list mini-app\` prints their ids`];
+    expect(await turned(null, DAYS)).toEqual(refusal);
+    expect(await turned(off, DAYS)).toEqual(refusal);
+    expect(await turned(DAYS, { ...DAYS, until: "2026-10-02T06:00:00+09:00" })).toEqual([]);
+    expect(await turned(DAYS, off)).toEqual([]);
+  });
+
   it("can always be removed", async () => {
     expect(await judged(null, { now: NOW, windows: { [NAME]: DAYS } }, "remove")).toEqual([]);
   });

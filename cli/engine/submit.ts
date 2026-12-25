@@ -4,13 +4,15 @@ import { withDeployOrder } from "../datasets/deploy-order";
 import { fieldsOf, unknownKeys } from "../kinds/fields";
 import { UNSEEN_MS } from "../kinds/freshness";
 import { invisibleIn } from "../output/visible";
-import { type Answer, refuse, type ThingChange, type ThingProblem } from "../output/answer";
+import { type Answer, type Difference, refuse, type ThingChange, type ThingProblem } from "../output/answer";
 import { commandLine, gitOutput, rulesOf, type Session } from "../session";
 import type { Meta } from "./changes";
-import { judge, putAll } from "./judge";
+import { untoldDifferences } from "./documents";
+import { judge, NO_WAY_BACK, putAll } from "./judge";
 import { confirmCode, type Proposal, type ProposedThing, type ShownBesideValues, toThingChange } from "./proposal";
 import { isDatasetKind, type State } from "./state";
-import { addressOf } from "./things";
+import { addressOf, closedBecause } from "./things";
+import { changesToUndoFirst } from "./undo-first";
 import { withFiles } from "./world";
 import { store } from "./write";
 
@@ -40,6 +42,15 @@ function metaOf({ checkout }: Session, note = "", again: string): Meta {
   return { attempt: randomUUID(), by, task: `${path.basename(checkout)}${branch === "" ? "" : `, branch ${branch}`}`, note: note.trim() };
 }
 
+/** The same undo would be refused again, so the way on is another command. */
+async function insteadOfUndo(state: State, proposal: Proposal, undoes: number): Promise<{ first: string; next: string }> {
+  const { session } = state;
+  const [newest, ...older] = await changesToUndoFirst(state, proposal);
+  if (newest !== undefined) return { first: `; undo ${[newest, ...older].map((change) => `change ${change}`).join(", then ")} first`, next: commandLine(session, "undo", String(newest)) };
+  const isOver = proposal.things.some((thing) => closedBecause(thing, session) !== null);
+  return { first: "", next: isOver ? commandLine(session, "history", String(undoes)) : commandLine(session, "edit", ...proposal.things.map(addressOf)) };
+}
+
 async function warningsOf(state: State, proposal: Proposal, again: string): Promise<ThingProblem[]> {
   const { problems, warnings } = await judge(state, proposal);
   if (problems.length === 0) return warnings;
@@ -47,11 +58,12 @@ async function warningsOf(state: State, proposal: Proposal, again: string): Prom
   const count = problems.length === 1 ? "1 problem" : `${problems.length} problems`;
   const hasUnknownField = proposal.things.some(({ kind, name, after }) => after !== null && unknownKeys(fieldsOf(kind, name), after).length > 0);
   const wait = hasUnknownField ? "; data for a field it does not know waits until the code that knows it is released" : "";
+  const { first, next } = proposal.undoes === undefined ? { first: "", next: again } : await insteadOfUndo(state, proposal, proposal.undoes);
   throw refuse({
     things: proposal.things.map(addressOf),
-    why: release === null ? count : `${count} by the rules of the live release ${release}${wait}`,
+    why: `${release === null ? count : `${count} by the rules of the live release ${release}${wait}`}${first}`,
     problems: release === null ? problems : problems.map((problem) => withDeployOrder(problem, "release")),
-    next: [again],
+    next: [next],
   });
 }
 
@@ -64,8 +76,8 @@ async function placeOf(state: State, { things }: Proposal, { kind, name, before,
   return following === undefined ? `last of its list, after ${previous}` : `in its list after ${previous}, before ${following}`;
 }
 
-async function toShown(state: State, thing: ProposedThing, place: string | null): Promise<ThingChange> {
-  return { ...toThingChange(await withFiles(state, thing)), ...(place !== null && { place }) };
+async function toShown(state: State, thing: ProposedThing, { place, untold }: { place: string | null; untold: Difference[] }): Promise<ThingChange> {
+  return { ...toThingChange(await withFiles(state, thing), untold), ...(place !== null && { place }) };
 }
 
 export async function submit(state: State, propose: Propose, { words, confirm, note }: Request): Promise<Answer & { answer: "preview" | "stored" }> {
@@ -77,15 +89,17 @@ export async function submit(state: State, propose: Propose, { words, confirm, n
   const preview = { answer: "preview" as const, target, rules: rulesOf(session), unchanged, unfilled, staying };
   if (proposal.things.length === 0) return { ...preview, things: [], warnings: [], confirm: null, next: [] };
 
-  const judged = async (at: State, now: Proposal): Promise<ShownBesideValues & { code: string }> => {
+  const judged = async (at: State, now: Proposal): Promise<Omit<ShownBesideValues, "untold"> & { untold: Difference[][]; code: string }> => {
     const warnings = await warningsOf(at, now, again);
     const places = await Promise.all(now.things.map((thing) => placeOf(at, now, thing)));
-    return { warnings, places, code: confirmCode(target, now, { warnings, places }) };
+    const untold = await Promise.all(now.things.map((thing) => untoldDifferences(at, thing)));
+    return { warnings, places, untold, code: confirmCode(target, now, { warnings, places, untold: untold.flat() }) };
   };
-  const { warnings, places, code } = await judged(state, proposal);
+  const { warnings, places, untold, code } = await judged(state, proposal);
+  const canUndo = !warnings.some(({ message }) => message.startsWith(NO_WAY_BACK));
   const storing = commandLine(session, ...words, "--confirm", code, "--note", WHY);
   if (confirm === undefined) {
-    const things = await Promise.all(proposal.things.map((thing, i) => toShown(state, thing, places[i] ?? null)));
+    const things = await Promise.all(proposal.things.map((thing, i) => toShown(state, thing, { place: places[i] ?? null, untold: untold[i] ?? [] })));
     return { ...preview, things, warnings: [...warnings], confirm: code, next: [storing] };
   }
 
@@ -106,7 +120,7 @@ export async function submit(state: State, propose: Propose, { words, confirm, n
     change,
     things: proposal.things.map(addressOf),
     unseenSec: Math.max(...kinds.map(({ kind }) => UNSEEN_MS[kind] ?? 0)) / 1000,
-    undo: commandLine(session, "undo", String(change)),
+    undo: canUndo ? commandLine(session, "undo", String(change)) : null,
     proofs: target === "production" ? kinds.flatMap(({ proof }) => proof ?? []) : [],
     next: [],
   };

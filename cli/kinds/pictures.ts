@@ -2,7 +2,7 @@ import { isMediaUrl } from "../../src/infra/media-url";
 import type { IssuePath } from "../datasets/catalog-types";
 import type { Json, Problem, World } from "./kind";
 
-interface FoundText {
+export interface FoundText {
   path: IssuePath;
   text: string;
 }

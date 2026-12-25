@@ -63,6 +63,8 @@ export async function readChange(state: State, change: number): Promise<ChangeDo
 export const listChanges = (state: State, { thing, limit }: { thing?: Thing; limit: number }): Promise<ChangeDocument[]> =>
   state.find<ChangeDocument>(LOG, thing === undefined ? {} : touching(thing), { sort: { _id: -1 }, limit });
 
+export const changesAfter = (state: State, after: number, limit: number): Promise<ChangeDocument[]> => state.find<ChangeDocument>(LOG, { _id: { $gt: after } }, { sort: { _id: -1 }, limit });
+
 export async function changedSince(state: State, thing: Thing, after: number): Promise<{ changes: ChangeDocument[]; isByOthersToo: boolean }> {
   const changes = await state.find<ChangeDocument>(LOG, { $and: [{ _id: { $gt: after } }, touching(thing)] }, { sort: { _id: -1 } });
   const [newest] = changes;

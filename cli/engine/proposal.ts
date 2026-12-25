@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { Json, Target } from "../kinds/kind";
 import { canonicalJson } from "../datasets/parts";
-import type { ThingChange, ThingProblem } from "../output/answer";
+import type { Difference, ThingChange, ThingProblem } from "../output/answer";
 import type { LoggedThing } from "./changes";
 import { thingDifferences } from "./diff";
 import { homeOf } from "./state";
@@ -27,22 +28,27 @@ export interface Proposal {
 export interface ShownBesideValues {
   warnings: readonly ThingProblem[];
   places: ReadonlyArray<string | null>;
+  /** What changes in the stored documents beside the values. */
+  untold?: readonly Difference[];
 }
 
-export function confirmCode(target: Target, { things }: Proposal, { warnings, places }: ShownBesideValues = { warnings: [], places: [] }): string {
+export function confirmCode(target: Target, { things }: Proposal, { warnings, places, untold = [] }: ShownBesideValues = { warnings: [], places: [] }): string {
   const content = things.map((thing) => [addressOf(thing), thing.before, thing.after]);
   const inAnyOrder = warnings.map((warning) => canonicalJson(warning)).sort();
-  return createHash("sha256").update(canonicalJson([target, content, inAnyOrder, places])).digest("hex").slice(0, CODE_LENGTH);
+  return createHash("sha256").update(canonicalJson([target, content, inAnyOrder, places, untold])).digest("hex").slice(0, CODE_LENGTH);
 }
 
-export function toThingChange({ kind, name, before, after, asFiles }: ProposedThing): ThingChange {
+export function toThingChange({ kind, name, before, after, asFiles }: ProposedThing, untold: readonly Difference[] = []): ThingChange {
   const summary = before !== null && after !== null ? kind.summarize?.(before, after) : undefined;
+  const told = thingDifferences(before, after);
+  const inFile = asFiles === undefined ? told : thingDifferences(asFiles.before, asFiles.after);
   return {
     thing: addressOf({ kind, name }),
     before,
     after,
-    differences: asFiles === undefined ? thingDifferences(before, after) : thingDifferences(asFiles.before, asFiles.after),
+    differences: [...told, ...untold],
     ...(summary !== undefined && { summary }),
+    ...(!isDeepStrictEqual(inFile, told) && { inFile }),
   };
 }
 

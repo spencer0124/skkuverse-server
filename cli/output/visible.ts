@@ -12,4 +12,6 @@ export function visibleValue(json: string): string {
   return shown === shown.normalize("NFC") ? shown : shown.replace(COMBINING_PARTS, escaped);
 }
 
+export const isBlank = (text: string): boolean => text.replace(INVISIBLE_OR_CONTROL, "").trim() === "";
+
 export const invisibleIn = (text: string): boolean => visible(text) !== text;

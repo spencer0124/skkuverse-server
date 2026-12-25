@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import type { Interruption } from "./interruption";
 import type { DatabaseSetting, Target } from "./kinds/kind";
 import type { Rules } from "./output/answer";
 
@@ -14,6 +15,7 @@ export interface Session extends Launch {
   env: Readonly<Record<string, string | undefined>>;
   overriddenByShell?: readonly string[];
   now: Date;
+  interruption?: Interruption;
 }
 
 const DEVELOPMENT_FLAG = "--dev";

@@ -54,7 +54,9 @@ function usageStop({ message = "" }: AnyError): StopDetails {
 export function toStop(thrown: unknown, { help, history, redact }: { help: string; history: string; redact: (text: string) => string }): StopDetails {
   if (thrown instanceof Stop) return thrown.details;
   if (thrown instanceof UnansweredCommit) {
-    return { answer: "failed", why: "the connection broke while the change was stored, and the database never said whether it is; the newest change in the history tells", wrote: "unknown", next: [history] };
+    const { cause } = thrown;
+    const what = cause instanceof Stop ? cause.details.why : "the connection broke, or too few members of the database answered,";
+    return { answer: "failed", why: `${what} while the change was stored, and the database never said whether it is; the newest change in the history tells`, wrote: "unknown", next: [history] };
   }
   const error = (thrown ?? {}) as AnyError;
   if (error.oclif !== undefined) return { ...usageStop({ message: redact(error.message ?? "") }), next: [help] };
