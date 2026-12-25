@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://skkuverse.com/schemas/notice-schedule/2.json",
   "title": "noticeSchedule",
-  "description": "The dated items of one notice group (umbrella ADR 0012 D3, D4; skkuverse-ai docs/explanation/notice-schedule-v2.md), stored as `schedule` on every copy of the group by the crawler's notices-schedule job (docs/notice-schedule/README.md). A notice without the field has no schedule yet; an empty `items` means the notice states no dated item. `run` is bookkeeping and is never served. Every date and time is Asia/Seoul wall time.",
+  "description": "The dated items of one notice group (skkuverse-ai docs/explanation/notice-schedule-v2.md), stored as `schedule` on every copy of the group by the crawler's notices-schedule job (docs/notice-schedule/README.md). A notice without the field has no schedule yet; an empty `items` means the notice states no dated item. `run` is bookkeeping and is never served. Every date and time is Asia/Seoul wall time.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "key", "groupId", "items", "run"],
