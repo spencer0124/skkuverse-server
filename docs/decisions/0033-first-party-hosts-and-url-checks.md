@@ -63,7 +63,7 @@
   - 루트 경로와 모든 fragment 거부
   - web view host에만 적용, 외부 host의 URL 형태는 제한 없음
   - 실패는 예외 대신 `null`, 처리는 호출자가 결정
-    - dataset push는 거부, 지도 장소는 그 버튼만 제외
+    - dataset 저장은 거부, 지도 장소는 그 버튼만 제외
 - 근거: 틀린 경로에도 SPA가 HTTP 200으로 응답, 앱 오류 화면과 서버 로그 없음
 - 감수: web view 페이지로 가는 anchor 링크 사용 불가
 - 기각: 문자열 접두 비교
@@ -72,7 +72,7 @@
 ### D6. 작성한 이미지는 media host 하나만
 
 - 결정: 사람이 작성하는 이미지 URL은 `MEDIA_ORIGIN`의 객체만 허용
-  - importer와 서버가 같은 `isMediaUrl` 사용, 사본 금지
+  - data CLI와 서버가 같은 `isMediaUrl` 사용, 사본 금지
   - 객체 key는 내용 해시, 교체한 사진은 새 URL
   - bridge와 CORS 목록에 넣지 않음
 - 근거: 만료되는 서명 링크와 외부 이미지는 기기에서 로그 없이 깨짐

@@ -39,10 +39,10 @@ import { toTransitLayoutIssues, transitLayoutReferences } from "../../src/ui/tra
 import { transitLayoutFile } from "../../src/ui/transit/ui-transit.schema";
 import type { MiniAppRegistry } from "../../src/ui/ui.types";
 import { checkCatalogShape } from "./catalog-shape";
-import type { CheckContext, CollectionSpec, DocumentEntry, IdSource, PartedEntry, StoredCollections } from "./catalog-types";
+import type { CheckContext, DocumentEntry, IdSource, PartedEntry } from "./catalog-types";
 import { journeyRoutesIssues } from "./journey-checks";
 import { busStopsIssues } from "./stop-areas";
-import { CAMPUSLESS_STATION_IDS, SUBWAY_PLATFORM_IDS, SUBWAY_STATION_IDS, timetablesIssues, topologyIssues, trainChanges } from "./subway-network";
+import { CAMPUSLESS_STATION_IDS, SUBWAY_PLATFORM_IDS, SUBWAY_STATION_IDS, timetablesIssues, topologyIssues } from "./subway-network";
 
 const GRAMMAR = { parseTarget: parseMiniAppTarget };
 
@@ -59,31 +59,27 @@ function registryOf({ storedOf }: CheckContext): MiniAppRegistry {
 
 const document = <T>(entry: DocumentEntry<T>): DocumentEntry<T> => entry;
 const parted = <P>(entry: PartedEntry<P>): PartedEntry<P> => entry;
-const collection = <N extends keyof StoredCollections>(spec: CollectionSpec<StoredCollections[N][number]>): CollectionSpec => spec as CollectionSpec;
 
 const BUS_GROUP_IDS = toBusGroupIds(JONGRO_ROUTES);
 const JONGRO_ROUTE_IDS = JONGRO_ROUTES.map((route) => route.id);
 
 export const CATALOG = checkCatalogShape({
   collections: {
-    buildings: collection<"buildings">({
+    buildings: {
       database: "MONGO_BUILDING_DB_NAME",
       name: "buildings",
       projection: { _id: 1, location: 1 },
-      keyOf: (doc) => String(doc._id),
-    }),
-    jongroRoutes: collection<"jongroRoutes">({
+    },
+    jongroRoutes: {
       database: "MONGO_DB_NAME_BUS_CAMPUS",
       name: "jongro_routes",
       projection: { stations: 1, turnaroundTopisId: 1, stationsVersion: 1 },
-      keyOf: (doc) => doc._id,
-    }),
-    jongroRoutePaths: collection<"jongroRoutePaths">({
+    },
+    jongroRoutePaths: {
       database: "MONGO_DB_NAME_BUS_CAMPUS",
       name: "jongro_route_paths",
       projection: { "stations.topisId": 1, "stations.lat": 1, "stations.lng": 1 },
-      keyOf: (doc) => doc._id,
-    }),
+    },
   },
   sources: {
     busGroups: codeHeldSource("src/bus", BUS_GROUP_IDS),
@@ -195,7 +191,6 @@ export const CATALOG = checkCatalogShape({
         schema: timetableFile,
         keyOf: toTimetableKey,
         summaryOf: (table) => ({ source: table.source, trainCount: table.trains.length }),
-        changesOf: trainChanges,
       },
       reads: ["subway-topology"],
       issuesOf: timetablesIssues,

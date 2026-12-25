@@ -1,17 +1,13 @@
-import fs from "fs";
-import path from "path";
-
 import type { Clock } from "../../../src/infra/clock";
-import { fixtureMiniAppIds, fixtureMiniappsService } from "../../helpers/miniapps/registry-fixture";
+import { eskaraPlaceDocuments, eskaraSheet } from "../../helpers/cli/festival-world";
+import { fixtureMiniappsService } from "../../helpers/miniapps/registry-fixture";
 import { MapEventService } from "../../../src/map/event/map-event.service";
 import { MapLayerSetService } from "../../../src/map/layer-set/map-layer-set.service";
 import type { MapLayerSetRepository } from "../../../src/map/layer-set/map-layer-set.repository";
 import { fixtureLayerSetRepository } from "../../helpers/map/layer-sets-fixture";
-import type { MapPlaceDoc } from "../../../src/map/map.document";
 import type { MapRepository } from "../../../src/map/map.repository";
 import { FakeMapRepository } from "../../helpers/fakes/map/map.repository.fake";
 import { asReal } from "../../helpers/fakes/public-of";
-import { srcLoader } from "../../helpers/src-loader";
 
 const CLOCK: Clock = { now: () => new Date("2026-10-01T03:00:00.000Z") };
 
@@ -29,21 +25,13 @@ beforeEach(() => {
   service = new MapEventService(real, layerSet, fixtureMiniappsService());
 });
 
-const { parsePlacesFile } = require("../../../scripts/lib/map-places-file");
-
-const REAL_FILE = path.join(
-  __dirname,
-  "../../../scripts/data/eskara-2026-places.json",
-);
-
 const LAYER_SET_ID = "eskara-2026";
 
 type Authored = { lat?: number; lng?: number; geometry?: WireGeometry };
 
 function sheetCoordsById(): Map<string, Authored> {
-  const raw = JSON.parse(fs.readFileSync(REAL_FILE, "utf8"));
   const out = new Map<string, Authored>();
-  for (const place of raw.places) {
+  for (const place of eskaraSheet().places) {
     out.set(`${LAYER_SET_ID}-${place.id}`, {
       lat: place.lat,
       lng: place.lng,
@@ -74,16 +62,14 @@ function positionsOf(overlay: { geometry: { coordinates: unknown } }): [number, 
 
 describe("event overlay coordinates, end to end from the survey sheet", () => {
   it("emits every place at the coordinates the sheet recorded", async () => {
-    const raw = fs.readFileSync(REAL_FILE, "utf8");
-    const { docs, errors } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
+    const docs = eskaraPlaceDocuments(new Date());
 
-    expect(errors).toEqual([]);
     expect(docs.length).toBeGreaterThan(50);
 
     mockFindActiveActivation.mockResolvedValue({ _id: LAYER_SET_ID } as Awaited<
       ReturnType<MapRepository["findActiveActivation"]>
     >);
-    repository.places = docs as MapPlaceDoc[];
+    repository.places = docs;
 
     const { overlays: markers } = await getEventOverlays();
     const expected = sheetCoordsById();
@@ -105,13 +91,12 @@ describe("event overlay coordinates, end to end from the survey sheet", () => {
   });
 
   it("puts every overlay on the Korean peninsula, not in the ocean", async () => {
-    const raw = fs.readFileSync(REAL_FILE, "utf8");
-    const { docs } = parsePlacesFile(raw, { layerSetId: LAYER_SET_ID, miniAppIds: fixtureMiniAppIds(), load: srcLoader });
+    const docs = eskaraPlaceDocuments(new Date());
 
     mockFindActiveActivation.mockResolvedValue({ _id: LAYER_SET_ID } as Awaited<
       ReturnType<MapRepository["findActiveActivation"]>
     >);
-    repository.places = docs as MapPlaceDoc[];
+    repository.places = docs;
 
     const { overlays: markers } = await getEventOverlays();
 

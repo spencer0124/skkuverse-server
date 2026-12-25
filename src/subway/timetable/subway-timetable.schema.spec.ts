@@ -51,7 +51,7 @@ describe("storedTimetableManifest", () => {
     },
   };
 
-  it("accepts a header as npm run data stores it, keeping each table's key and part id", () => {
+  it("accepts a header as the data CLI stores it, keeping each table's key and part id", () => {
     const parsed = storedTimetableManifest.safeParse(HEADER);
 
     expect(parsed.success && parsed.data).toEqual({

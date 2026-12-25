@@ -16,6 +16,8 @@ function fixture(file: string): JsonObject {
 
 export const eskaraSheet = (): Sheet => fixture("festival-places.sheet.json") as unknown as Sheet;
 
+export const eskaraPlaceDocuments = (savedAt: Date): MapPlaceDoc[] => toPlaceDocuments(eskaraSheet(), "eskara-2026", savedAt);
+
 export const eskaraFestival = (): JsonObject => (fixture("map-layer-sets.dataset.json").layerSets as JsonObject[])[0] as JsonObject;
 
 export function festivalNamed(name: string, prefix: string): JsonObject {

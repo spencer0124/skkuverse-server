@@ -33,7 +33,7 @@ describe("what the data CLI may import", () => {
     "../../src/bus/bus.module",
     "../../src/infra/config",
     "../../src/infra/db",
-    "../../scripts/lib/campus-schedule-file",
+    "../../scripts/lib/campus-shapes-file",
     "../../__tests__/helpers/mongod",
   ])("refuses %s", async (specifier) => {
     expect(await ruleHits("cli/engine/x.ts", importOf(specifier))).toEqual(["src-syntax/cli-imports"]);

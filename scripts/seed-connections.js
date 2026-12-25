@@ -1,24 +1,48 @@
 #!/usr/bin/env node
+/**
+ * Write the building connections of scripts/lib/connections-seed.js into the
+ * building DB's `connections`. It adds and updates; it deletes nothing.
+ *
+ * Usage:
+ *   node scripts/seed-connections.js                  # dry run on the _dev database
+ *   node scripts/seed-connections.js --prod           # dry run on production
+ *   node scripts/seed-connections.js --apply          # write to the _dev database
+ *   node scripts/seed-connections.js --apply --prod   # write to production
+ *
+ * A dry run is the default: it lists the connections and writes nothing.
+ * NODE_ENV does not choose the database.
+ */
 require("dotenv").config();
 const { MongoClient } = require("mongodb");
 const { CONNECTIONS, toConnectionDoc } = require("./lib/connections-seed");
-const { resolveDbName } = require("./lib/db-name");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 
-const MONGO_URL = process.env.MONGO_URL;
-if (!MONGO_URL) {
-  console.error("MONGO_URL not set in .env");
-  process.exit(1);
+function parseArgs(argv) {
+  const args = { prod: false, apply: false };
+  for (const arg of argv) {
+    if (arg === "--prod") args.prod = true;
+    else if (arg === "--apply") args.apply = true;
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  return args;
 }
 
-const DB_NAME = resolveDbName("MONGO_BUILDING_DB_NAME", process.env.NODE_ENV);
-
-
 async function main() {
-  const client = new MongoClient(MONGO_URL);
-  await client.connect();
-  console.log("Connected to MongoDB");
+  const args = parseArgs(process.argv.slice(2));
+  if (!process.env.MONGO_URL) throw new Error("MONGO_URL not set in .env");
+  const dbName = resolveDbName("MONGO_BUILDING_DB_NAME", nodeEnvOf(args.prod));
+  console.log(`database  ${dbName}${args.prod ? "   <- PRODUCTION" : "   (dev — pass --prod for production)"}`);
 
-  const db = client.db(DB_NAME);
+  const client = new MongoClient(process.env.MONGO_URL);
+  await client.connect();
+  try {
+    await seed(client.db(dbName), args);
+  } finally {
+    await client.close();
+  }
+}
+
+async function seed(db, args) {
   const buildingsCol = db.collection("buildings");
   const connectionsCol = db.collection("connections");
 
@@ -56,9 +80,11 @@ async function main() {
   }
 
   if (!ops.length) {
-    console.error("No valid connections to seed");
-    await client.close();
-    process.exit(1);
+    throw new Error("no valid connections to seed");
+  }
+  if (!args.apply) {
+    console.log("\n[DRY RUN] Nothing written. Pass --apply to write.");
+    return;
   }
 
   const result = await connectionsCol.bulkWrite(ops);
@@ -72,12 +98,9 @@ async function main() {
   for (const c of all) {
     console.log(`  [${c.campus}] skkuId ${c.a.skkuId} ${c.a.floor.ko} ↔ skkuId ${c.b.skkuId} ${c.b.floor.ko}`);
   }
-
-  await client.close();
-  console.log("\nDone!");
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error(err.message);
   process.exit(1);
 });

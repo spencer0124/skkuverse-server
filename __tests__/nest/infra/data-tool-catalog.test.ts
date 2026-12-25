@@ -22,8 +22,6 @@ import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
 const { CATALOG } = require("../../../cli/datasets/catalog");
 const { checkContent, checkData, checkParts } = require("../../../cli/datasets/checks");
-const { loadDataCatalog } = require("../../../scripts/lib/data-catalog");
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 
 const SRC = path.join(__dirname, "../../../src");
 const CONFIG = path.join(SRC, "infra/config");
@@ -746,7 +744,7 @@ describe("CATALOG subway-topology", () => {
 
     const lines = [{}, unparsable].map((stored) => issueLines(checkData(catalog, "subway-topology", topology(), stored)));
 
-    const refusal = "subway-topology: subway-timetables: no stored subway-timetables this checkout can read, so the routes were not checked: push subway-timetables first";
+    const refusal = "subway-topology: subway-timetables: no stored subway-timetables this checkout can read, so the routes were not checked: store subway-timetables first";
     expect(lines).toEqual([[refusal], [refusal]]);
   });
 
@@ -838,26 +836,6 @@ describe("CATALOG subway-timetables", () => {
 
     expect(checked.issues).toEqual([]);
     expect(checked.parts.map((part: { key: string }) => part.key)).toEqual(files().map(({ file }) => file.replace(/\.json$/, "")).sort());
-  });
-
-  it("Seoul Metro changes line 2: describes a changed table by its trains added and removed, a moved train as both", () => {
-    const entry = CATALOG.datasets["subway-timetables"];
-    const was = timetableFile.parse(files().find(({ file }) => file === "S1-2-weekday.json")!.data);
-    const [moved, dropped, ...kept] = was.trains;
-    const is = { ...was, trains: [{ ...moved!, stops: moved!.stops.map((stop) => ({ ...stop, arr: stop.arr && stop.arr + 60 })) }, ...kept] };
-
-    const changes = entry.parts.changesOf(was, is);
-
-    expect(changes).toEqual([`trains +1 -2 (added ${moved!.trainNo}; removed ${moved!.trainNo}, ${dropped!.trainNo})`]);
-  });
-
-  it("describes an unchanged train list as no train change", () => {
-    const entry = CATALOG.datasets["subway-timetables"];
-    const was = timetableFile.parse(files()[0]!.data);
-
-    const changes = entry.parts.changesOf(was, { ...was, source: { ...was.source, revision: "2026-11-01" } });
-
-    expect(changes).toEqual(["trains unchanged"]);
   });
 
   it("Missing Saturday table: refuses a push without S1-4-saturday, naming S1-4-420 saturday", () => {
@@ -1045,79 +1023,6 @@ describe("CATALOG bus-stops", () => {
   });
 });
 
-describe("loadDataCatalog bus-stops against the target's stored timetables", () => {
-  const stops = () => datasetFixture("../bus/fixtures/bus-stops.dataset.json") as Record<string, any>;
-  const timetable = (file: string): Array<Record<string, any>> =>
-    buildDocuments(parseTimetableFile(structuredClone(require(path.join(__dirname, "../../../scripts/data", file)))));
-  const storedTimetables = () => ({ busSchedules: [...timetable("campus-schedule.json"), ...timetable("commute-schedule.json")] });
-
-  it("declares bus_campus.bus_schedules, and only journey-routes declares a collection beside it", () => {
-    const catalog = loadDataCatalog();
-
-    const declaring = Object.entries(catalog.datasets).filter(([, entry]) => (entry as { collections?: string[] }).collections);
-
-    expect(declaring.map(([name, entry]) => [name, (entry as { collections: string[] }).collections])).toEqual([
-      ["bus-stops", ["busSchedules", "jongroRoutes", "jongroRoutePaths"]],
-      ["journey-routes", ["buildings", "jongroRoutes", "jongroRoutePaths"]],
-    ]);
-    expect(catalog.collections.busSchedules).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "bus_schedules" });
-  });
-
-  it("accepts revision 1 against both committed timetables, as npm run schedule stores them", () => {
-    const checked = checkContent(loadDataCatalog(), "bus-stops", stops(), {}, storedTimetables());
-
-    expect(checked).toEqual({ issues: [], warnings: [] });
-  });
-
-  it("Stop added to a sequence: refuses a fourth 강남·양재 하교 stop while the stored entries list three times, naming the service, the route type and the entry times", () => {
-    const data = stops();
-    data.sequences["commute-gangnam-yangjae"].down.push({ stopId: "jamsil-exit5", action: "alight", timing: "estimated" });
-
-    const lines = issueLines(checkData(loadDataCatalog(), "bus-stops", data, {}, storedTimetables()));
-
-    const short = (time: string) => `commute-gangnam-yangjae down ${time} (pilot): 3 stop times for a sequence of 4 stops`;
-    expect(lines).toEqual([`bus-stops: sequences.commute-gangnam-yangjae.down: 4 timetable entries do not fit this sequence: ${short("17:00")}; ${short("18:00")}; ${short("19:15")}; and 1 more`]);
-  });
-
-  it("refuses a stored entry with no time at a stop the sequence schedules", () => {
-    const timetables = storedTimetables();
-    const gangnam = timetables.busSchedules.find((doc) => doc.serviceId === "commute-gangnam-yangjae")!;
-    gangnam.entries[0].stopTimes[1] = null;
-
-    const lines = issueLines(checkData(loadDataCatalog(), "bus-stops", stops(), {}, timetables));
-
-    expect(lines).toEqual([
-      "bus-stops: sequences.commute-gangnam-yangjae.up: 1 timetable entry does not fit this sequence: commute-gangnam-yangjae up 07:40 (pilot): no time at stop 1, which the sequence schedules",
-    ]);
-  });
-
-  it("warns, refusing nothing, when the timetables were not read", () => {
-    const checked = checkContent(loadDataCatalog(), "bus-stops", stops(), {});
-
-    expect(checked.issues).toEqual([]);
-    expect(issueLines(checked.warnings)).toEqual(["bus-stops: : bus_schedules was not read, so the sequences were not checked against the timetables"]);
-  });
-
-  it("reads a timetable file for --against as the documents npm run schedule writes from it, keyed by service and pattern", () => {
-    const { busSchedules } = loadDataCatalog().collections;
-    const raw = structuredClone(require("../../../scripts/data/commute-schedule.json"));
-
-    const docs = busSchedules.fromFile(raw);
-
-    expect(docs).toEqual(timetable("commute-schedule.json"));
-    expect(docs.map(busSchedules.keyOf)).toContain("commute-gangnam-yangjae/pilot");
-    expect(busSchedules.applyCommand("scripts/data/commute-schedule.json", true)).toBe("npm run schedule -- --file scripts/data/commute-schedule.json --prod");
-    expect(busSchedules.applyCommand("next.json", false)).toBe("npm run schedule -- --file next.json");
-  });
-
-  it("names --create in the apply command for a file with a pattern the target lacks, and quotes a path with a space", () => {
-    const { busSchedules } = loadDataCatalog().collections;
-
-    expect(busSchedules.applyCommand("next.json", true, { create: true })).toBe("npm run schedule -- --file next.json --create --prod");
-    expect(busSchedules.applyCommand("my timetables/next.json", false)).toBe("npm run schedule -- --file 'my timetables/next.json'");
-  });
-});
-
 describe("CATALOG bus-stops stop areas against the target's stored TOPIS registry and route lines", () => {
   const stops = () => datasetFixture("../bus/fixtures/bus-stops.dataset.json") as Record<string, any>;
   const withAreas = (...stopAreas: Array<{ id: string; stopIds: string[] }>): Record<string, any> => ({ ...stops(), stopAreas: stopAreas.map((area) => ({ name: { ko: "정류장" }, ...area })) });
@@ -1129,7 +1034,15 @@ describe("CATALOG bus-stops stop areas against the target's stored TOPIS registr
 
     expect(jongroRoutes).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "jongro_routes" });
     expect(jongroRoutePaths).toMatchObject({ database: "MONGO_DB_NAME_BUS_CAMPUS", name: "jongro_route_paths" });
-    expect([jongroRoutes.keyOf({ _id: "jongro07" }), jongroRoutePaths.keyOf({ _id: "jongro07" })]).toEqual(["jongro07", "jongro07"]);
+  });
+
+  it("lets only bus-stops and journey-routes read a collection beside the datasets", () => {
+    const declaring = Object.entries(CATALOG.datasets as Record<string, { collections?: string[] }>).filter(([, entry]) => entry.collections);
+
+    expect(declaring.map(([name, entry]) => [name, entry.collections])).toEqual([
+      ["bus-stops", ["jongroRoutes", "jongroRoutePaths"]],
+      ["journey-routes", ["buildings", "jongroRoutes", "jongroRoutePaths"]],
+    ]);
   });
 
   it("accepts an area of a catalog stop and the pole beside it, placing the pole at its stored route line's coordinates", () => {

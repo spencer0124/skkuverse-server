@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { UiCampusRepository } from "../../../src/ui/campus/ui-campus.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("campus banners stored by npm run data, read by UiCampusRepository", () => {
+describe("campus banners as stored, read by UiCampusRepository", () => {
   it("reads back the pushed banners, equal to the data pushed, at its revision", async () => {
     const first = fixtureBanners();
     const pushed = fixtureBanners() as { items: Array<Record<string, unknown>> };

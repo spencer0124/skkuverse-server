@@ -4,7 +4,7 @@ import type { BusEtaLaneRepository } from "../../../src/bus/eta/lane/bus-eta-lan
 import { corridorFixture } from "../../helpers/bus/bus-lane-corridor";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -41,7 +41,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("the bus-lane corridor stored by npm run data, read by BusEtaLaneRepository", () => {
+describe("the bus-lane corridor as stored, read by BusEtaLaneRepository", () => {
   it("reads back revision 1 equal to the fixture, every vertex and probe route in its order", async () => {
     await store.create(content, "bus-lane-corridor", corridorFixture(), { by: AUTHOR, now: NOW });
 

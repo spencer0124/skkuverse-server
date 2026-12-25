@@ -63,7 +63,7 @@
   - dataset에 없으면 수집 행 제목, 괄호 속 수업일수 제거
   - 예: 2025 `공부자탄강일(수업일수 1/4)`
   - `dayOf`가 답한 출처 표시
-  - 운영자는 crawler 변경 없이 `npm run data`로 수정·추가
+  - 운영자는 crawler 변경 없이 dataset에서 수정·추가
   - 운행 없는 날 label: dataset 휴일, 공휴일 이름, 수집 휴일 순서
   - 이 순서는 `toNonOperatingDayLabel`
   - dataset label은 운영자의 의도된 선택, 공휴일보다 우선

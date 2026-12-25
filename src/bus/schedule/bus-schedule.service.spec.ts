@@ -24,6 +24,7 @@ import { BusScheduleContentService } from "../schedule-content/bus-schedule-cont
 import type { BusScheduleDoc } from "./bus-schedule.document";
 import type { BusScheduleRepository } from "./bus-schedule.repository";
 import { BusScheduleService } from "./bus-schedule.service";
+import { frozenCommuteDocuments } from "../../../__tests__/helpers/bus/stored-timetables";
 
 const logger = require("../../infra/logger");
 const { toNonOperatingDayLabel: getNonOperatingDayLabel } = require("./bus-schedule.rules");
@@ -974,15 +975,8 @@ describe("BusScheduleService over the stored schedule content", () => {
   });
 });
 
-describe("자과캠 통학셔틀 resolution (built from scripts/data/commute-schedule.json)", () => {
-  const fs = require("fs");
-  const path = require("path");
-  const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-  const commuteDocs: BusScheduleDoc[] = buildDocuments(
-    parseTimetableFile(
-      JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data/commute-schedule.json"), "utf8")),
-    ),
-  );
+describe("자과캠 통학셔틀 resolution", () => {
+  const commuteDocs = frozenCommuteDocuments();
   const docsFor = (serviceId: string) => commuteDocs.filter((d) => d.serviceId === serviceId);
 
   it("runs Monday to Friday from Monday 2026-10-19 and hides the weekend of the first week", async () => {

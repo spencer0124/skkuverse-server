@@ -3,11 +3,16 @@
  * Import the campus geometry sheet into the building DB's `campus_shapes`.
  *
  * Usage:
- *   node scripts/import-campus-shapes.js [options]
+ *   npm run campus:shapes                       # dry run on the _dev database
+ *   npm run campus:shapes -- --prod             # dry run on production
+ *   npm run campus:shapes -- --apply            # write to the _dev database
+ *   npm run campus:shapes -- --apply --prod     # write to production
  *
  *   --file <path>       default scripts/data/campus-shapes.json
- *   --dry-run           validate and report, write nothing
- *   --delete-missing    delete shapes absent from the sheet
+ *   --delete-missing    with --apply, delete shapes absent from the sheet
+ *
+ * A dry run is the default: it validates the sheet, reports and writes nothing.
+ * NODE_ENV does not choose the database.
  */
 require("dotenv").config();
 const fs = require("fs");
@@ -15,7 +20,7 @@ const path = require("path");
 const { MongoClient } = require("mongodb");
 
 const { parseCampusShapesFile } = require("./lib/campus-shapes-file");
-const { resolveDbName } = require("./lib/db-name");
+const { nodeEnvOf, resolveDbName } = require("./lib/db-name");
 const { upsertChangedDocs } = require("./lib/upsert-changed-docs");
 
 const DEFAULT_FILE = path.join(__dirname, "data", "campus-shapes.json");
@@ -29,10 +34,11 @@ function takeValue(argv, i, flag) {
 }
 
 function parseArgs(argv) {
-  const args = { file: DEFAULT_FILE, dryRun: false, deleteMissing: false };
+  const args = { file: DEFAULT_FILE, prod: false, apply: false, deleteMissing: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--dry-run") args.dryRun = true;
+    if (arg === "--prod") args.prod = true;
+    else if (arg === "--apply") args.apply = true;
     else if (arg === "--delete-missing") args.deleteMissing = true;
     else if (arg === "--file") args.file = takeValue(argv, ++i, "--file");
     else throw new Error(`unknown argument: ${arg}`);
@@ -48,13 +54,13 @@ async function main() {
     console.error("MONGO_URL not set in .env");
     process.exit(1);
   }
-  const dbName = resolveDbName("MONGO_BUILDING_DB_NAME", process.env.NODE_ENV);
+  const dbName = resolveDbName("MONGO_BUILDING_DB_NAME", nodeEnvOf(args.prod));
 
   const text = fs.readFileSync(args.file, "utf8");
   const { docs, errors } = parseCampusShapesFile(text);
 
   console.log(`file      ${args.file}`);
-  console.log(`database  ${dbName}`);
+  console.log(`database  ${dbName}${args.prod ? "   <- PRODUCTION" : "   (dev — pass --prod for production)"}`);
   console.log(`parsed    ${docs.length} shape(s), ${errors.length} problem(s)`);
 
   if (errors.length > 0) {
@@ -73,8 +79,8 @@ async function main() {
       .find({ _id: { $nin: ids } }, { projection: { _id: 1 } })
       .toArray();
 
-    if (args.dryRun) {
-      console.log("\nDRY RUN — no writes performed.");
+    if (!args.apply) {
+      console.log("\n[DRY RUN] Nothing written. Pass --apply to write.");
       reportOrphans(orphans, args.deleteMissing);
       return;
     }
@@ -108,6 +114,6 @@ function reportOrphans(orphans, deleteMissing) {
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error(err.message);
   process.exit(1);
 });

@@ -20,6 +20,7 @@ A thing is <kind>/<name>, such as stop/jeongja-exit3. To change one:
   2. ${PROGRAM} edit <thing>         writes it to a file; change the file
   3. ${PROGRAM} apply <edit>         prints what would change, and a code; stores nothing
   4. the same with --confirm <code> --note "<why>"   stores it
+To add one, \`${PROGRAM} edit <kind>/<new name>\` opens a new thing; the rest is the same.
 remove <thing> and undo <change> go the same way: a preview first, stored with --confirm and --note.
 A line that starts with "next" is the next command to run; without one, you are done. Nothing ever asks a question.
 Every command takes --dev for the development database and --json for the same answer as JSON.`;

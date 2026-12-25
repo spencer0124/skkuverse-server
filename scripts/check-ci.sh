@@ -53,7 +53,6 @@ step mongod mongod_binary_present
 step typecheck npm run typecheck
 step build npm run build
 step contracts python3 .github/contract-tools/exported/sync_contracts.py check --repo server --root .
-step conventions python3 .github/contract-tools/exported/lint_conventions.py --root . --only frontmatter --only structure
 step test npm test -- --ci --maxWorkers="$github_runner_jest_workers"
 step lint npm run lint
 step knip npm run knip

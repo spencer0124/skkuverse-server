@@ -13,8 +13,8 @@ import { commandLine } from "../session";
 
 export default class Edit extends DataCommand<typeof Edit> {
   static override summary = "Write things to files of their own, to change them there; stores nothing";
-  static override description = "Each edit gets a new folder. Several things named together are checked and stored together. A name that does not exist yet starts a new thing.";
-  static override examples = ["<%= config.bin %> edit stop/jeongja-exit3", "<%= config.bin %> edit home-banners app-version/ios"];
+  static override description = "Each edit gets a new folder. Several things named together are checked and stored together. `edit <kind>/<new name>` opens a new thing: a name that is not stored yet, with a file to fill in.";
+  static override examples = ["<%= config.bin %> edit stop/jeongja-exit3", "<%= config.bin %> edit home-banners app-version/ios", "<%= config.bin %> edit rest-day/2027-05-04"];
   static override args = { thing: Args.string({ description: "What to change, as `list` prints it; more than one may follow", required: true }) };
   static override strict = false;
 

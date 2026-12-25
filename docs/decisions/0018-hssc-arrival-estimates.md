@@ -105,7 +105,7 @@
   - `GET /map/overlays/transit`이 자체 opt-in layer `hssc_route`로 제공
   - 색은 HSSC 카드의 SKKU green `003626`
   - 운행 순서대로 저장, 닫힌 고리, 앱 첫 정류장 농구장에서 시작
-  - push 거부: 좌표 범위 밖 점, 10개 미만, 열린 고리, 100m 넘는 구간
+  - 저장 거부: 좌표 범위 밖 점, 10개 미만, 열린 고리, 100m 넘는 구간
   - `bus-stops`와 별도 dataset, 출처·주기·읽는 쪽·크기가 다름
   - 정상 선을 읽은 적 없으면 종로 노선만 제공, 원인은 error 로그 (ADR 0013 D6)
   - 종로 읽기 실패는 그대로 503
@@ -129,7 +129,7 @@
   - `hssc-olympic-hall`, `hssc-hyehwa-post-office`: GPS, 운영사 점 없음
   - `hssc-basketball-court`: 운영사, 방향 검사만 실패한 오탐
     - 정류장에서 약 90° 회전, 선 검사는 통과
-  - 좌표는 `bus-stops` 소유자가 `npm run data`로 기록, 소수 7자리
+  - 좌표는 `bus-stops` dataset에 기록, 소수 7자리
 
 ### D11. 노선선은 NAVER 도로 위에 그리고 GPS로 검사
 

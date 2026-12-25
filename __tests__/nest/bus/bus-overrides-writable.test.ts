@@ -1,10 +1,4 @@
 import { busOverrideDoc, writableBusOverride } from "../../../src/bus/schedule/bus-schedule.schema";
-import { toStopTimesIssues } from "../../../src/bus/schedule/bus-schedule.rules";
-import type { StopSequences } from "../../../src/bus/schedule/bus-schedule.types";
-import { busStopsFixture } from "../../helpers/bus/bus-stops";
-
-const { overrideViolations } = require("../../../scripts/lib/bus-overrides-validator");
-const { parseTimetableFile, stopTimesMismatches } = require("../../../scripts/lib/campus-schedule-file");
 
 type Run = Record<string, unknown>;
 
@@ -32,39 +26,31 @@ function runCases(): Array<[string, Run[]]> {
 
 const overrideOf = (entries: Run[]) => ({ serviceId: "campus-jain", date: "2026-12-23", type: "replace", label: null, notices: [], entries });
 
-function isTimetableAccepted(entries: Run[]): boolean {
-  const pattern = { patternId: "p", days: [3], serviceIds: ["campus-jain"], entries };
-  try {
-    parseTimetableFile({ semester: "s", effectiveFrom: "2026-12-23", routeTypes: ["regular", "x", "9:30", "10:30", "24:00", "10:60"], patterns: [pattern] });
-    return true;
-  } catch {
-    return false;
-  }
-}
+const ACCEPTED = new Set([
+  'with time="10:30"',
+  ...["x", "9:30", "10:30", "24:00", "10:60"].flatMap((text) => [`with routeType="${text}"`, `with notes="${text}"`]),
+  "with notes=null",
+  "with busCount=1",
+  "without stopTimes",
+  'with stopTimes=["10:30",null]',
+  'with stopTimes=["10:30","10:30"]',
+  "in time order",
+  "at one time for two route types",
+]);
 
 describe("writableBusOverride", () => {
-  it.each(runCases())("runs %s: accepts them exactly when the timetable file does, and never one the store refuses", (_name, entries) => {
+  it.each(runCases())("runs %s: accepted or refused as pinned, and never accepted when the server would drop it", (name, entries) => {
     const doc = overrideOf(entries);
 
     const accepted = writableBusOverride.safeParse(doc).success;
 
-    expect(accepted).toBe(isTimetableAccepted(entries));
-    expect(accepted && (overrideViolations(doc).length > 0 || !busOverrideDoc.safeParse(doc).success)).toBe(false);
+    expect(accepted).toBe(ACCEPTED.has(name));
+    expect(accepted && !busOverrideDoc.safeParse(doc).success).toBe(false);
   });
-});
 
-describe("toStopTimesIssues", () => {
-  const sequences = busStopsFixture().sequences as StopSequences;
-  const stopTimes = [undefined, ["10:30", null], ["10:30", "11:30"], ["10:30", null, "11:30"], ["10:30", "10:40", "10:50", "11:00", "11:10"]];
-  const cases = [...Object.keys(sequences), "fasttrack-inja"].flatMap((serviceId) =>
-    ["regular", "hakbu", "up", "down", "x"].flatMap((routeType) => stopTimes.map((times) => [serviceId, routeType, times] as const)),
-  );
+  it("names every accepted case as one of the runs", () => {
+    const names = new Set(runCases().map(([name]) => name));
 
-  it.each(cases)("%s %s %j: finds a mismatch exactly when the timetable check does", (serviceId, routeType, times) => {
-    const entries = [{ time: "10:30", routeType, busCount: 1, notes: null, ...(times && { stopTimes: times }) }];
-
-    const issues = toStopTimesIssues({ serviceId, entries }, sequences);
-
-    expect(issues).toHaveLength(stopTimesMismatches([{ serviceId, patternId: "p", entries }], sequences).length);
+    expect([...ACCEPTED].filter((name) => !names.has(name))).toEqual([]);
   });
 });

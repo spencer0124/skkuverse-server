@@ -10,7 +10,6 @@ const KEPT: readonly RegExp[] = [
   /^docs\/decisions\/(?:\d{4}-[a-z0-9-]+|_template)\.md$/,
   /^docs\/reference\/miniapps-api\.md$/,
   /^perimeter-overlay\.empty\/README\.md$/,
-  /^docs\/how-to\/(?:change-a-shuttle-timetable|configure-home|configure-map-overlays|edit-bus-stops|edit-runtime-data|raise-the-minimum-app-version|register-a-miniapp|resync-the-jongro-registry|run-the-server-locally|update-subway-timetables|verify-notices-changes)\.md$/,
 ];
 
 const isProse = (file: string): boolean => file.startsWith("docs/") || PROSE.test(file);

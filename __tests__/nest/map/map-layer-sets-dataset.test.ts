@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { MapLayerSetRepository } from "../../../src/map/layer-set/map-layer-set.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -54,7 +54,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("map layer sets stored by npm run data, read by MapLayerSetRepository", () => {
+describe("map layer sets as stored, read by MapLayerSetRepository", () => {
   it("reads back the pushed sets, each parsed as the server parses it, at their revision", async () => {
     const pushed = fixtureLayerSets();
     pushed.layerSets.push({ ...structuredClone(pushed.layerSets[0]!), layerSetId: "spring-2027", emoji: "🌸" });

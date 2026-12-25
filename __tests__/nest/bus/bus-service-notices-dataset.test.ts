@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { BusScheduleContentRepository } from "../../../src/bus/schedule-content/bus-schedule-content.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
@@ -48,7 +48,7 @@ beforeEach(async () => {
   await clearCollections(content);
 });
 
-describe("service notices stored by npm run data, read by BusScheduleContentRepository", () => {
+describe("service notices as stored, read by BusScheduleContentRepository", () => {
   it("reads back revision 1 as stored, every service and notice in its order", async () => {
     await store.create(content, "bus-service-notices", fixtureNotices(), { by: AUTHOR, now: NOW });
 

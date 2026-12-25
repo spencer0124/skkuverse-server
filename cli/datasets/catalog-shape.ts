@@ -7,19 +7,9 @@ const names = z.array(z.string());
 
 const source = z.strictObject({ owner: z.string(), has: fn, ids: fn });
 
-const collection = z
-  .strictObject({
-    database: z.string(),
-    name: z.string(),
-    projection: z.record(z.string(), z.unknown()),
-    keyOf: fn,
-    fromFile: fn.optional(),
-    splitExpired: fn.optional(),
-    applyCommand: fn.optional(),
-  })
-  .refine((spec) => spec.fromFile === undefined || spec.applyCommand !== undefined, "fromFile needs applyCommand");
+const collection = z.strictObject({ database: z.string(), name: z.string(), projection: z.record(z.string(), z.unknown()) });
 
-const parts = z.strictObject({ schema: zodSchema, keyOf: fn, summaryOf: fn, changesOf: fn.optional() });
+const parts = z.strictObject({ schema: zodSchema, keyOf: fn, summaryOf: fn });
 
 const dataset = z
   .strictObject({
@@ -60,6 +50,6 @@ function unresolvedNames(catalog: ParsedCatalog): string[] {
 export function checkCatalogShape<C extends Catalog>(catalog: C): C {
   const parsed = catalogShape.safeParse(catalog);
   const lines = parsed.success ? unresolvedNames(parsed.data) : parsed.error.issues.map(issueLine);
-  if (lines.length > 0) throw new Error(`the data tool catalog is malformed:\n  ${lines.join("\n  ")}`);
+  if (lines.length > 0) throw new Error(`the dataset catalog is malformed:\n  ${lines.join("\n  ")}`);
   return catalog;
 }

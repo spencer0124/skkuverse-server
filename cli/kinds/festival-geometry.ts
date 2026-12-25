@@ -78,5 +78,5 @@ const geoIndexableRings = z
 
 export const pastedGeometry = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("Polygon"), coordinates: geoIndexableRings.describe("For an area: closed rings of [lng, lat], the outer one first, then holes; either direction") }),
-  z.strictObject({ type: z.literal("LineString"), coordinates: z.array(position).min(2, "a line needs at least 2 positions").refine(hasLength, "needs 2 positions that differ").describe("For a line: its [lng, lat] positions in order") }),
+  z.strictObject({ type: z.literal("LineString"), coordinates: z.array(position).min(2, { error: "a line needs at least 2 positions", abort: true }).refine(hasLength, "needs 2 positions that differ").describe("For a line: its [lng, lat] positions in order") }),
 ]);

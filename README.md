@@ -98,9 +98,7 @@ An empty database is enough to boot. The production data is not part of this rep
 | --- | --- | --- |
 | `/health`, `/notices/tabs`, `/map/config`, `/map/overlays/campus`, `/map/overlays/transit`, `/map/overlays/event`, `/map/overlays/event/details`, `/subway/stations`, `/ui/home/scroll`, `/bus/realtime/data/hssc`, `/bus/config/fasttrack` | `200` | Built from committed files and code, or empty where they read the database |
 | `/v2/notices?sourceIds=skku-main`, `/building/list`, `/building/search`, `/meals/cafeterias?campus=hssc`, `/meals?campus=hssc` | `200`, empty | Notices, buildings and menus are written by a separate crawler; your collections are empty |
-| `/app/config`, `/ui/home`, `/ui/home/campus`, `/ui/home/transit`, `/ui/home/transitlist`, `/miniapps`, `/games`, `/taxi-pool/places`, the other `/bus/*` routes, `/journey/routes`, `/subway/stations/:stationId/arrivals` | `503` with a `*_UNAVAILABLE` code | They read datasets that live in MongoDB, edited with `npm run data` (ADR 0013), which your database does not have |
-
-`npm run schedule` does not fill the bus timetables on an empty database. It writes `scripts/data/campus-schedule.json` to the `_dev` database (production only with `--prod`), but first checks the stop times against the stored `bus-stops` dataset, and refuses, writing nothing, while that dataset is missing. The dataset is not in this repository.
+| `/app/config`, `/ui/home`, `/ui/home/campus`, `/ui/home/transit`, `/ui/home/transitlist`, `/miniapps`, `/games`, `/taxi-pool/places`, the other `/bus/*` routes, `/journey/routes`, `/subway/stations/:stationId/arrivals` | `503` with a `*_UNAVAILABLE` code | They read runtime data that lives in MongoDB (ADR 0013), which your database does not have |
 
 `npm start` runs the build with whatever `NODE_ENV`, `PERIMETER_MODE`, `HOST` and `ROLE` you set. `local-dev` mode refuses to start unless `NODE_ENV=development` and the host is loopback, and `overlay` mode, which production uses, refuses to start without the production perimeter configuration.
 
@@ -113,7 +111,7 @@ npm run typecheck        # Jest does not type-check, so run this after a TypeScr
 npm run lint             # ESLint, then markdownlint over docs/; 0 errors and 0 warnings
 ```
 
-Tests need no network and no database of yours: they start an in-memory `mongod` (mongodb-memory-server, whose install script downloads it during `npm ci`) and fail any connection that leaves loopback. npm 11 runs a dependency's install script only when `allowScripts` in `package.json` lists it, and this one is listed; if a test reports no `mongod` binary, run `npm rebuild mongodb-memory-server`. `npm run check:ci` runs everything CI checks, in CI's order: typecheck, build, the contract and conventions checks, tests, lint and knip. CI runs it on every pull request and every push to `dev`.
+Tests need no network and no database of yours: they start an in-memory `mongod` (mongodb-memory-server, whose install script downloads it during `npm ci`) and fail any connection that leaves loopback. npm 11 runs a dependency's install script only when `allowScripts` in `package.json` lists it, and this one is listed; if a test reports no `mongod` binary, run `npm rebuild mongodb-memory-server`. `npm run check:ci` runs everything CI checks, in CI's order: typecheck, build, the contract check, tests, lint and knip. CI runs it on every pull request and every push to `dev`.
 
 ## Architecture
 
@@ -123,7 +121,8 @@ Tests need no network and no database of yours: they start an in-memory `mongod`
 | [docs/decisions/0010-server-architecture.md](docs/decisions/0010-server-architecture.md) | Where code goes: one module shape, `src/building/` is the reference module |
 | [docs/decisions/0011-test-strategy.md](docs/decisions/0011-test-strategy.md) | How the code is tested |
 | [docs/decisions/0012-runtime-roles.md](docs/decisions/0012-runtime-roles.md) | One image, three roles: `poller`, `api` replicas, `combined` |
-| [docs/decisions/0013-runtime-data-in-mongodb.md](docs/decisions/0013-runtime-data-in-mongodb.md) | Runtime data lives in MongoDB as datasets, edited with `npm run data` |
+| [docs/decisions/0013-runtime-data-in-mongodb.md](docs/decisions/0013-runtime-data-in-mongodb.md) | Runtime data lives in MongoDB as datasets |
+| [docs/decisions/0034-data-cli.md](docs/decisions/0034-data-cli.md) | Runtime data changes only through `bin/skkuverse-server` |
 | [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md) | The ports every access decision sits behind |
 | [docs/decisions/](docs/decisions/) | Every decision record, in Korean |
 

@@ -29,7 +29,7 @@
   },
   "games": {
     "tests": 70,
-    "expects": 118
+    "expects": 101
   },
   "health": {
     "tests": 5,
@@ -40,16 +40,16 @@
     "expects": 88
   },
   "infra": {
-    "tests": 477,
-    "expects": 1050
+    "tests": 474,
+    "expects": 868
   },
   "journey": {
     "tests": 141,
     "expects": 240
   },
   "map": {
-    "tests": 465,
-    "expects": 945
+    "tests": 374,
+    "expects": 791
   },
   "meals": {
     "tests": 54,
@@ -88,8 +88,8 @@
     "expects": 1161
   },
   "taxi-pool": {
-    "tests": 42,
-    "expects": 68
+    "tests": 39,
+    "expects": 57
   },
   "ui": {
     "tests": 308,

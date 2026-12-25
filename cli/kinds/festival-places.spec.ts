@@ -111,6 +111,53 @@ describe("a festival-places file", () => {
     expect(refusalsOf(change)).toContain(refusal);
   });
 
+  const SAID = { ko: "가" };
+  const PHOTO = "https://media.skkuverse.com/a/b.jpg";
+  const block = (fields: Record<string, unknown>) => ({ detail: { kind: "booth", blocks: [{ id: "b", ...fields }] } });
+  const button = (...actions: Array<Record<string, unknown>>) => ({ detail: { kind: "booth", actions: actions.map((action, i) => ({ id: `a${i}`, label: SAID, ...action })) } });
+  const account = (name: string) => ({ type: "instagram", profileUrl: `https://www.instagram.com/${name}` });
+  const window = { startAt: "2026-10-01T18:00:00+09:00", endAt: null };
+
+  it.each<[string, Record<string, unknown>, string]>([
+    ["hours that are not a list", { hours: "always" }, "places.0.hours"],
+    ["a window without a start", { hours: [{ endAt: null }] }, "places.0.hours.0.startAt"],
+    ["a start that is no time", { hours: [{ ...window, startAt: "soon" }] }, "places.0.hours.0.startAt"],
+    ["an end that is no time", { hours: [{ ...window, endAt: "late" }] }, "places.0.hours.0.endAt"],
+    ["a blank window label", { hours: [{ ...window, label: { ko: " " } }] }, "places.0.hours.0.label.ko"],
+    ["fields that are not a list", { fields: { label: SAID } }, "places.0.fields"],
+    ["buttons that are not a list", { actions: { id: "x" } }, "places.0.actions"],
+    ["a button of an unknown type", { actions: [{ id: "x", label: SAID, actionType: "call", actionValue: "x" }] }, "places.0.actions.0.actionType"],
+    ["no order", { order: undefined }, "places.0.order"],
+    ["a line of one position", { lat: undefined, lng: undefined, geometry: { type: "LineString", coordinates: [[126.97, 37.29]] } }, "places.0.geometry.coordinates"],
+    ["a pasted point", { lat: undefined, lng: undefined, geometry: { type: "Point", coordinates: [126.97, 37.29] } }, "places.0.geometry.type"],
+    ["a filter option that is not in a list", { facets: { org: "council" } }, "places.0.facets.org"],
+    ["an empty list of filter options", { facets: { org: [] } }, "places.0.facets.org"],
+    ["an order for a day that is text", { orderByOption: { day1: "2" } }, "places.0.orderByOption.day1"],
+    ["a sheet of an unknown kind", { detail: { kind: "truck" } }, "places.0.detail.kind"],
+    ["a union written as text", { detail: { kind: "booth", isUnion: "true" } }, "places.0.detail.isUnion"],
+    ["a block of an unknown type", block({ type: "video" }), "places.0.detail.blocks.0.type"],
+    ["a block without an id", block({ type: "text", body: SAID, id: undefined }), "places.0.detail.blocks.0.id"],
+    ["a text without its body", block({ type: "text" }), "places.0.detail.blocks.0.body"],
+    ["an empty table", block({ type: "table", rows: [] }), "places.0.detail.blocks.0.rows"],
+    ["a table row without a value", block({ type: "table", rows: [{ label: SAID }] }), "places.0.detail.blocks.0.rows.0.value"],
+    ["an empty list", block({ type: "list", items: [] }), "places.0.detail.blocks.0.items"],
+    ["a list entry without a title", block({ type: "list", items: [{ emoji: "🎯" }] }), "places.0.detail.blocks.0.items.0.title"],
+    ["a blank emoji", block({ type: "list", items: [{ emoji: " ", title: SAID }] }), "places.0.detail.blocks.0.items.0.emoji"],
+    ["an empty notice", block({ type: "notice", items: [] }), "places.0.detail.blocks.0.items"],
+    ["a picture over http", block({ type: "image", url: PHOTO.replace("https", "http") }), "places.0.detail.blocks.0.url"],
+    ["a picture on a host that only starts like ours", block({ type: "image", url: "https://media.skkuverse.com.evil.com/a.jpg" }), "places.0.detail.blocks.0.url"],
+    ["a picture behind a user name", block({ type: "image", url: "https://media.skkuverse.com@evil.com/a.jpg" }), "places.0.detail.blocks.0.url"],
+    ["a picture with a line break", block({ type: "image", url: `${PHOTO}\n` }), "places.0.detail.blocks.0.url"],
+    ["a picture without a path", block({ type: "image", url: "https://media.skkuverse.com/" }), "places.0.detail.blocks.0.url"],
+    ["a sheet button of an unknown type", button({ type: "call" }), "places.0.detail.actions.0.type"],
+    ["a sheet link without its host", button({ type: "link", url: "/eskara/entry" }), "places.0.detail.actions.0.url"],
+    ["a sheet link over http", button({ type: "link", url: "http://skku.edu/" }), "places.0.detail.actions.0.url"],
+    ["a post link that is an account", button({ ...account("a"), postUrl: "https://www.instagram.com/b" }), "places.0.detail.actions.0.postUrl"],
+    ["two accounts", button(account("a"), account("b")), "places.0.detail.actions"],
+  ])("refuses %s at its field, and nothing else", (_what, change, path) => {
+    expect(refusalsOf(change).map((refusal) => refusal.split(": ")[0])).toEqual([path]);
+  });
+
   it("refuses an end left out, which could be a forgotten one", () => {
     expect(refusalsOf({ hours: [{ startAt: "2026-10-01T18:00:00+09:00" }] })).toEqual([expect.stringMatching(/^places\.0\.hours\.0\.endAt: /)]);
   });

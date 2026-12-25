@@ -82,6 +82,7 @@ export default datasetKind<MiniApp>({
   dataset: "miniapps",
   slice: listedWithDetail,
   label: ({ entry }) => `${String(entry.name)}${entry.hidden === true ? ", hidden" : ""}`,
+  rank: ({ entry }) => Number(entry.order),
   starter,
   problems: (change, world) => (change.after === null ? stillOnFestival(change.name, world) : missingLogos(change, world)),
 });

@@ -29,7 +29,7 @@ dist/
 # The private perimeter overlay, copied in only by a build or a composed gate (perimeter-overlay.empty/README.md)
 /src/private/
 
-# Files the data tools write: edits, and the released code bin/skkuverse-server unpacks; the database is the source of truth
+# What bin/skkuverse-server writes: edits, and the released code it unpacks; the database is the source of truth
 /.data/
 
 # explain-diff plugin output — generated HTML walkthroughs, regenerable

@@ -4,8 +4,7 @@ import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMo
 
 const { checkContent, checkData, checkStored, readCollections, readStored } = require("../../../cli/datasets/checks");
 const { CATALOG } = require("../../../cli/datasets/catalog");
-const parts = require("../../../cli/datasets/parts");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type DbModule = typeof import("../../../src/infra/db");
 
@@ -507,8 +506,7 @@ describe("checkStored", () => {
   const snapshot = async () => ({
     collections: (await db.listCollections().toArray()).map((c) => c.name).sort(),
     datasets: await db.collection("datasets").find().toArray(),
-    revisions: await db.collection("dataset_revisions").find().toArray(),
-    indexes: await db.collection("dataset_revisions").indexes(),
+    parts: await db.collection("dataset_parts").find().toArray(),
   });
 
   it("reports the issues of stored data and writes nothing", async () => {
@@ -533,7 +531,7 @@ describe("checkStored", () => {
   });
 
   it("readStored adds each part's data to the manifest of a dataset a checked one reads, and reads no part for any other", async () => {
-    await parts.create(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
+    await store.createParts(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
     const counted = countingPartReads(db);
 
     const forNotes = await readStored(counted.db, readingCatalog, ["notes"]);
@@ -555,8 +553,8 @@ describe("checkStored", () => {
   it("checks a dataset that reads a parted one against the parts stored in its own database, never another's", async () => {
     const other = dbModule.getClient().db("data_tool_checks_other");
     await other.dropDatabase();
-    await parts.create(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
-    await parts.create(other, "tables", [partOf(line1)], { by: "a@example.com", now: NOW });
+    await store.createParts(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
+    await store.createParts(other, "tables", [partOf(line1)], { by: "a@example.com", now: NOW });
     await store.create(db, "routes", { lines: ["1", "2"] }, { by: "a@example.com", now: NOW });
     await store.create(other, "routes", { lines: ["1", "2"] }, { by: "a@example.com", now: NOW });
 
@@ -618,7 +616,7 @@ describe("checkStored", () => {
         notes: readingCatalog.datasets.notes,
       },
     };
-    await parts.create(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
+    await store.createParts(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
     await store.create(db, "notes", { text: "x" }, { by: "a@example.com", now: NOW });
 
     const { stored } = await readStored(db, partedRecheck, ["notes"]);
@@ -626,6 +624,20 @@ describe("checkStored", () => {
 
     expect(stored.tables.parts.map((entry: { data?: Table }) => entry.data?.line)).toEqual(["1", "2"]);
     expect(issues).toEqual([{ dataset: "tables", path: ["2"], message: "line 2 is stored" }]);
+  });
+
+  it("names a stored part the schema refuses and a part the header names but nobody stored", async () => {
+    await store.createParts(db, "tables", [partOf(line1), partOf(line2)], { by: "a@example.com", now: NOW });
+    const [first, second] = (await store.readDataset(db, "tables")).data.parts as Array<{ partId: string }>;
+    await db.collection("dataset_parts").updateOne({ _id: first!.partId as never }, { $set: { "data.trains": "05:30" } });
+    await db.collection("dataset_parts").deleteOne({ _id: second!.partId as never });
+
+    const { issues } = await checkStored(db, readingCatalog, ["tables"]);
+
+    expect(issues).toEqual([
+      { dataset: "tables", path: ["2"], message: `part ${second!.partId} is not stored` },
+      { dataset: "tables", path: ["1", "trains"], message: expect.stringContaining("expected array") },
+    ]);
   });
 
   it("lists a dataset with nothing stored as missing, not as an issue", async () => {

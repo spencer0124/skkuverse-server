@@ -20,9 +20,9 @@ import { withLineDirections, withoutLineDirections } from "../../helpers/bus/lin
 import { weakEtagOf, withBusItemMarks } from "../../helpers/ui/transit-bus-marks";
 import captured from "./fixtures/bus-stops-production.capture.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
+import { frozenTimetableDocuments } from "../../helpers/bus/stored-timetables";
 
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../cli/datasets/store");
+const store = require("../../helpers/cli/stored-dataset");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BuildBusPollerApp = typeof import("../../helpers/bus/bus-poller-app")["buildBusPollerApp"];
@@ -114,9 +114,7 @@ function estimatesOf(serviceId: string, days: CapturedDay[]): Array<Record<strin
   );
 }
 
-const FROZEN_PATTERNS = ["campus-schedule.frozen.json", "commute-schedule.frozen.json"].flatMap((file) =>
-  buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", file), "utf8")))),
-);
+const FROZEN_PATTERNS = frozenTimetableDocuments();
 
 const SEEDED_HSSC = [
   hsscBusDoc({ line_no: "32149", stop_no: "285688", seq: "6", stop_name: "600주년기념관 앞-하교", get_date: "2026-10-21 오후 10:51:10", sequence: "2", stationName: "600주년기념관", carNumber: "0000", eventDate: "2026-10-21 22:51:10", estimatedTime: 75 }),

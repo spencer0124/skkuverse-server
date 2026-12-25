@@ -11,8 +11,6 @@ const SCRIPT = path.join(ROOT, "scripts/build-bus-lane-corridor.js");
 const SOURCES = path.join(__dirname, "fixtures/bus-lane-corridor-builder");
 const LANE_DIR = path.join(ROOT, "src/bus/eta/lane");
 
-const PULLED = { dataset: "bus-lane-corridor", target: "dev", baseRevision: 3, pulledAt: "2026-10-20T03:00:00.000Z" };
-
 const SYNTHETIC_ENTRY_EXIT = {
   southbound: { entry: { lat: 37.5115, lng: 127.05 }, exit: { lat: 37.2925, lng: 127.05 } },
   northbound: { entry: { lat: 37.2925, lng: 127.0504 }, exit: { lat: 37.5115, lng: 127.0504 } },
@@ -28,9 +26,9 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-function pulledWorkingFile(envelope: Record<string, unknown> = PULLED, data: unknown = { ...corridorFixture(), entryExit: SYNTHETIC_ENTRY_EXIT }): string {
-  const file = path.join(dir, "bus-lane-corridor.json");
-  fs.writeFileSync(file, `${JSON.stringify({ ...envelope, data }, null, 2)}\n`);
+function openedFile(): string {
+  const file = path.join(dir, "bus-lane-path.json");
+  fs.writeFileSync(file, JSON.stringify({ ...corridorFixture(), entryExit: SYNTHETIC_ENTRY_EXIT }));
   return file;
 }
 
@@ -41,20 +39,18 @@ function runBuilder(args: string[]): { status: number | null; stdout: string; st
 
 const buildArgs = (file: string): string[] => ["--file", file, "--osm", path.join(SOURCES, "overpass.json"), "--topis-dir", SOURCES];
 
-describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
-  it("Rebuild from OSM: rewrites data.corridor and data.probeRoutes in place, keeping data.entryExit and the pull's revision", () => {
-    const file = pulledWorkingFile();
+describe("scripts/build-bus-lane-corridor.js on the file an edit opened", () => {
+  it("Rebuild from OSM: rewrites corridor and probeRoutes in place, keeping entryExit, and says how to store it", () => {
+    const file = openedFile();
     const laneFilesBefore = fs.readdirSync(LANE_DIR);
 
     const run = runBuilder(buildArgs(file));
 
     expect(run).toMatchObject({ status: 0, stderr: "" });
     const written = JSON.parse(fs.readFileSync(file, "utf8"));
-    expect(Object.keys(written)).toEqual(["dataset", "target", "baseRevision", "pulledAt", "data"]);
-    expect(written).toMatchObject(PULLED);
-    expect(Object.keys(written.data)).toEqual(["corridor", "entryExit", "probeRoutes"]);
-    expect(written.data.entryExit).toEqual(SYNTHETIC_ENTRY_EXIT);
-    expect(written.data.corridor.boundaries).toEqual([
+    expect(Object.keys(written)).toEqual(["corridor", "entryExit", "probeRoutes"]);
+    expect(written.entryExit).toEqual(SYNTHETIC_ENTRY_EXIT);
+    expect(written.corridor.boundaries).toEqual([
       { name: "한남IC", alongM: 0 },
       { name: "반포IC", alongM: 2224 },
       { name: "서초IC", alongM: 4448 },
@@ -65,20 +61,20 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
       { name: "죽전", alongM: 21127 },
       { name: "신갈JC", alongM: 25575 },
     ]);
-    expect(written.data.corridor.centerline).toHaveLength(129);
-    expect(written.data.probeRoutes).toEqual([
+    expect(written.corridor.centerline).toHaveLength(129);
+    expect(written.probeRoutes).toEqual([
       { routeId: "200000205", name: "8800", sectOrds: { southbound: { from: 2, to: 7 }, northbound: { from: 8, to: 13 } } },
       { routeId: "228000174", name: "5000", sectOrds: { southbound: { from: 12, to: 17 }, northbound: { from: 18, to: 23 } } },
       { routeId: "228000175", name: "5005", sectOrds: { southbound: { from: 22, to: 27 }, northbound: { from: 28, to: 33 } } },
     ]);
-    expect(corridorIssues(laneCorridorDataset.parse(written.data))).toEqual([]);
+    expect(corridorIssues(laneCorridorDataset.parse(written))).toEqual([]);
     expect(fs.readdirSync(LANE_DIR)).toEqual(laneFilesBefore);
     expect(laneFilesBefore.filter((name) => name.endsWith(".json"))).toEqual([]);
-    expect(run.stdout).toContain(`wrote ${file}`);
+    expect(run.stdout).toContain(`wrote ${file}; store it with bin/skkuverse-server apply`);
   });
 
   it("--dry-run prints the summary and writes nothing", () => {
-    const file = pulledWorkingFile();
+    const file = openedFile();
     const before = fs.readFileSync(file, "utf8");
 
     const run = runBuilder([...buildArgs(file), "--dry-run"]);
@@ -88,21 +84,7 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
-  it("rebuilds the file an edit opened, which is the thing with nothing around it", () => {
-    const file = path.join(dir, "bus-lane-path.json");
-    fs.writeFileSync(file, JSON.stringify({ ...corridorFixture(), entryExit: SYNTHETIC_ENTRY_EXIT }));
-
-    const run = runBuilder(buildArgs(file));
-
-    expect(run).toMatchObject({ status: 0, stderr: "" });
-    const written = JSON.parse(fs.readFileSync(file, "utf8"));
-    expect(Object.keys(written)).toEqual(["corridor", "entryExit", "probeRoutes"]);
-    expect(written.corridor.centerline).toHaveLength(129);
-    expect(corridorIssues(laneCorridorDataset.parse(written))).toEqual([]);
-    expect(run.stdout).toContain("bin/skkuverse-server apply");
-  });
-
-  it("refuses a file that is neither a working file nor the thing, writing nothing", () => {
+  it("refuses a file that is no bus-lane-path, writing nothing", () => {
     const file = path.join(dir, "plain.json");
     fs.writeFileSync(file, JSON.stringify({ "09-25": "건학기념일" }));
     const before = fs.readFileSync(file, "utf8");
@@ -110,30 +92,22 @@ describe("scripts/build-bus-lane-corridor.js on a pulled working file", () => {
     const run = runBuilder(buildArgs(file));
 
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain("is not a working file written by `pull`");
+    expect(run.stderr).toContain("is no bus-lane-path file");
     expect(fs.readFileSync(file, "utf8")).toBe(before);
   });
 
-  it("refuses a working file of another dataset, writing nothing", () => {
-    const file = pulledWorkingFile({ ...PULLED, dataset: "skku-rest-days" }, { "09-25": "건학기념일" });
-    const before = fs.readFileSync(file, "utf8");
-
-    const run = runBuilder(buildArgs(file));
-
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain("holds skku-rest-days, not bus-lane-corridor");
-    expect(fs.readFileSync(file, "utf8")).toBe(before);
-  });
-
-  it("refuses a file that does not exist, naming the pull that writes it", () => {
-    const run = runBuilder(buildArgs(path.join(dir, "missing.json")));
+  it.each([
+    ["a file that does not exist", () => buildArgs(path.join(dir, "missing.json"))],
+    ["no --file", () => buildArgs("").slice(2)],
+  ])("refuses %s, naming the command that opens it", (_what, argsOf) => {
+    const run = runBuilder(argsOf());
 
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain("run `pull` first");
+    expect(run.stderr).toContain("bin/skkuverse-server edit bus-lane-path");
   });
 
-  it("--check-probe projects the saved bus positions onto the working file's corridor", () => {
-    const file = pulledWorkingFile();
+  it("--check-probe projects the saved bus positions onto the file's corridor", () => {
+    const file = openedFile();
     runBuilder(buildArgs(file));
     const positions = path.join(dir, "positions");
     fs.mkdirSync(positions);

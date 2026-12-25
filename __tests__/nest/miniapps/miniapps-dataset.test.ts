@@ -1,27 +1,23 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import type { Db as MongoDb } from "mongodb";
 import { Test } from "@nestjs/testing";
 import type { MiniappsRepository } from "../../../src/miniapps/miniapps.repository";
-import { escapeRegex } from "../../../src/shared/regex.util";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../cli/datasets/store");
-const { run } = require("../../../scripts/data");
+const store = require("../../helpers/cli/stored-dataset");
+const { CATALOG } = require("../../../cli/datasets/catalog");
+const { checkContent } = require("../../../cli/datasets/checks");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");
 type RepositoryModule = typeof import("../../../src/miniapps/miniapps.repository");
 type RegistryFixture = typeof import("../../helpers/miniapps/registry-fixture");
 type SchemaModule = typeof import("../../../src/miniapps/miniapps.schema");
-type Registry = ReturnType<RegistryFixture["fixtureRegistry"]>;
 type Layout = { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
 
 const NOW = new Date("2026-10-20T03:00:00.000Z");
 const AUTHOR = "alice@example.com";
-const BASE = "skku_content";
-const DEV = "skku_content_dev";
 
 function fixtureLayout(): Layout {
   const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../ui/fixtures/home-layout.dataset.json"), "utf8")) as Layout & { _about?: string };
@@ -44,32 +40,10 @@ let content: MongoDb;
 let repository: MiniappsRepository;
 let registries: RegistryFixture;
 let schema: SchemaModule;
-let root: string;
 
-async function data(argv: string[]): Promise<{ code: number; out: string; err: string }> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const code = await run(argv, {
-    env: { MONGO_URL: mongod.uri, MONGO_CONTENT_DB_NAME: BASE },
-    root,
-    stdout: { write: (text: string) => out.push(text) },
-    stderr: { write: (text: string) => err.push(text) },
-    isTTY: false,
-    ask: async () => "",
-    now: () => NOW,
-    whoami: () => AUTHOR,
-    serverSelectionTimeoutMS: 1_000,
-  });
-  return { code, out: out.join(""), err: err.join("") };
-}
-
-async function pullEditPush(dataset: string, edit: (data: never) => unknown, flags: string[] = []): Promise<{ code: number; out: string; err: string }> {
-  await data(["pull", dataset, ...flags]);
-  const file = path.join(root, ".data", flags.includes("--prod") ? "prod" : "dev", `${dataset}.json`);
-  const working = JSON.parse(fs.readFileSync(file, "utf8")) as { data: never };
-  working.data = edit(working.data) as never;
-  fs.writeFileSync(file, JSON.stringify(working, null, 2));
-  return data(["push", dataset, ...flags]);
+function refusals(dataset: string, data: unknown, stored: Record<string, unknown> = {}): string[] {
+  const { issues } = checkContent(CATALOG, dataset, data, stored) as { issues: Array<{ dataset: string; path: Array<string | number>; message: string }> };
+  return issues.map(({ dataset: at, path: where, message }) => `${at} ${where.join(".")}: ${message}`);
 }
 
 beforeAll(async () => {
@@ -94,17 +68,10 @@ afterAll(async () => {
 }, MONGOD_STOP_TIMEOUT_MS);
 
 beforeEach(async () => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), "miniapps-dataset-"));
   await clearCollections(content);
-  await db.getClient().db(DEV).dropDatabase();
-  await db.getClient().db(BASE).dropDatabase();
 });
 
-afterEach(() => {
-  fs.rmSync(root, { recursive: true, force: true });
-});
-
-describe("a mini app registry stored by npm run data, read by MiniappsRepository", () => {
+describe("a mini app registry as stored, read by MiniappsRepository", () => {
   it("reads back the pushed registry, parsed as the server parses it, at its revision", async () => {
     const pushed = registries.fixtureRegistryWithWaveRun();
     await store.create(content, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
@@ -116,53 +83,27 @@ describe("a mini app registry stored by npm run data, read by MiniappsRepository
     expect(stored).toEqual({ revision: 2, registry: schema.checkedRegistry.parse(pushed) });
   });
 
-  it("creates revision 1 from the fixture through the tool, which its checks accept", async () => {
-    const file = path.join(root, "miniapps.json");
-    fs.writeFileSync(file, JSON.stringify(registries.fixtureRegistry()));
-
-    const result = await data(["push", "miniapps", "--create", "--file", file, "--note", "import"]);
-
-    expect(result.code).toBe(0);
-    expect(await store.readDataset(db.getClient().db(DEV), "miniapps")).toMatchObject({ revision: 1, data: registries.fixtureRegistry() });
+  it("passes its checks", () => {
+    expect(refusals("miniapps", registries.fixtureRegistry())).toEqual([]);
   });
 });
 
-describe("a miniapps push that drops a mini app the stored home layout names", () => {
-  it("is refused, naming home-layout, the tile's path and the id, and writes nothing", async () => {
-    const dev = db.getClient().db(DEV);
+describe("a mini app the stored home layout names", () => {
+  it("cannot be dropped from the registry, which names home-layout, the tile's path and the id", () => {
     const { layout, tilePath } = layoutWithTile("mukja");
-    await store.create(dev, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
-    await store.create(dev, "home-layout", layout, { by: AUTHOR, now: NOW });
+    const registry = registries.fixtureRegistry();
+    registry.index.miniApps = registry.index.miniApps.filter((entry) => entry.id !== "mukja");
+    delete registry.details.mukja;
 
-    const result = await pullEditPush("miniapps", (registry: Registry) => {
-      registry.index.miniApps = registry.index.miniApps.filter((entry) => entry.id !== "mukja");
-      delete registry.details.mukja;
-      return registry;
-    });
-
-    expect(result.code).toBe(1);
-    expect(result.err).toContain(`home-layout  ${tilePath}  "mukja" is no longer in miniapps`);
-    expect((await store.readDataset(dev, "miniapps")).revision).toBe(1);
+    expect(refusals("miniapps", registry, { miniapps: registries.fixtureRegistry(), "home-layout": layout })).toContain(`home-layout ${tilePath}: "mukja" is no longer in miniapps`);
   });
 });
 
-describe("a home layout pushed to two databases whose registries differ", () => {
-  it("is stored where the registry holds its tile and refused where it does not, naming the tile's path and the id", async () => {
-    const dev = db.getClient().db(DEV);
-    const prod = db.getClient().db(BASE);
-    await store.create(dev, "miniapps", registries.fixtureRegistryWithWaveRun(), { by: AUTHOR, now: NOW });
-    await store.create(prod, "miniapps", registries.fixtureRegistry(), { by: AUTHOR, now: NOW });
-    await store.create(dev, "home-layout", fixtureLayout(), { by: AUTHOR, now: NOW });
-    await store.create(prod, "home-layout", fixtureLayout(), { by: AUTHOR, now: NOW });
+describe("a home layout checked against two registries that differ", () => {
+  it("is accepted where the registry holds its tile and refused where it does not, naming the tile's path and the id", () => {
     const { layout, tilePath } = layoutWithTile("wave-run");
 
-    const toDevelopment = await pullEditPush("home-layout", () => layout);
-    const toProduction = await pullEditPush("home-layout", () => layout, ["--prod", "--yes"]);
-
-    expect(toDevelopment.code).toBe(0);
-    expect((await store.readDataset(dev, "home-layout")).revision).toBe(2);
-    expect(toProduction.code).toBe(1);
-    expect(toProduction.err).toMatch(new RegExp(`home-layout  ${escapeRegex(tilePath)}  .*wave-run`));
-    expect((await store.readDataset(prod, "home-layout")).revision).toBe(1);
+    expect(refusals("home-layout", layout, { miniapps: registries.fixtureRegistryWithWaveRun() })).toEqual([]);
+    expect(refusals("home-layout", layout, { miniapps: registries.fixtureRegistry() })).toEqual([`home-layout ${tilePath}: "wave-run" is not a registered mini app`]);
   });
 });

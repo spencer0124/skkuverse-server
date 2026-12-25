@@ -50,10 +50,9 @@ export function storedSubwayTimetableService({
 export async function storeSubwayTimetablesFixture(content: MongoDb, meta: { by: string; now: Date }): Promise<void> {
   const { CATALOG } = require("../../../cli/datasets/catalog");
   const { checkParts } = require("../../../cli/datasets/checks");
-  const parts = require("../../../cli/datasets/parts");
+  const { createParts } = require("../cli/stored-dataset");
   const files = subwayTimetableFixtureFiles().map(({ file, table }) => ({ file, data: table }));
   const checked = checkParts(CATALOG, "subway-timetables", files, {});
-  if (checked.issues.length > 0) throw new Error(`the subway-timetables fixture fails its push checks: ${JSON.stringify(checked.issues)}`);
-  const result = await parts.create(content, "subway-timetables", checked.parts, meta);
-  if (!result.ok) throw new Error(`the subway-timetables fixture was not stored: ${JSON.stringify(result)}`);
+  if (checked.issues.length > 0) throw new Error(`the subway-timetables fixture fails its checks: ${JSON.stringify(checked.issues)}`);
+  await createParts(content, "subway-timetables", checked.parts, meta);
 }

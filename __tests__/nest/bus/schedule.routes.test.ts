@@ -37,6 +37,7 @@ import { FakeCalendarRepository } from "../../helpers/fakes/calendar/calendar.re
 import { buildTestApp } from "../../helpers/nest/build-test-app";
 import { storedCalendarRepository } from "../../helpers/calendar/rest-days";
 import logger from "../../../src/infra/logger";
+import { frozenTimetableDocuments } from "../../helpers/bus/stored-timetables";
 
 const DO_NOT_FAKE = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask", "nextTick", "performance"] as const;
 const ENTRY = { index: 1, time: "08:00", routeType: "regular", busCount: 1, notes: null };
@@ -492,15 +493,12 @@ describe("GET /bus/schedule/data/:serviceId/week with a from that would hang the
   );
 });
 
-const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const COMMITTED_PATTERNS = ["campus-schedule.json", "commute-schedule.json"].flatMap((file) =>
-  buildDocuments(parseTimetableFile(JSON.parse(fs.readFileSync(path.join(__dirname, "../../../scripts/data", file), "utf8")))),
-);
+const FROZEN_PATTERNS = frozenTimetableDocuments();
 
 describe("GET /bus/schedule/data/:serviceId/week and /smart bodies", () => {
   it.each(Object.keys(SERVICE_CONFIG))("%s parses with the published wire schemas over the committed timetable and an override", async (serviceId) => {
     jest.setSystemTime(new Date("2026-10-21T03:00:00.000Z"));
-    timetable.patterns = COMMITTED_PATTERNS;
+    timetable.patterns = FROZEN_PATTERNS;
     timetable.overrides = [
       {
         serviceId,

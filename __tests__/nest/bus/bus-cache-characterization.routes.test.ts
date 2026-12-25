@@ -119,7 +119,7 @@ beforeAll(async () => {
   PollerRegistryService = (require("../../../src/scheduling/poller-registry.service") as { PollerRegistryService: Registry })
     .PollerRegistryService;
   busCache = db.getClient().db(config.mongo.dbName).collection(config.mongo.collections.busCache);
-  const store = require("../../../cli/datasets/store");
+  const store = require("../../helpers/cli/stored-dataset");
   const { routeAttributesFixture } = require("../../helpers/bus/route-attributes") as RouteAttributesHelpers;
   await store.create(db.getClient().db(config.content.dbName), "jongro-route-attributes", routeAttributesFixture(), { by: "characterization@example.com", now: NOW });
   const { busStopsFixture } = require("../../helpers/bus/bus-stops") as typeof import("../../helpers/bus/bus-stops");
