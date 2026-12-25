@@ -1,17 +1,7 @@
 [
   "docs/decisions/0001-keep-prose-only-code-cannot-hold.md",
 
-  "docs/decisions/0003-fcm-dispatch-cloud-function-claim-lease.md",
-
   "docs/decisions/0004-strict-config-pre-deploy-dry-load.md",
-
-  "docs/decisions/0005-notice-dispatch-content-group.md",
-
-  "docs/decisions/0006-building-search-relevance-ranking.md",
-
-  "docs/decisions/0007-notice-ordering-key.md",
-
-  "docs/decisions/0008-dispatch-age-gate-on-publication-date.md",
 
   "docs/decisions/0009-multi-origin-active-active.md",
 
@@ -35,13 +25,9 @@
 
   "docs/decisions/0020-miniapp-push-link-policy.md",
 
-  "docs/decisions/0021-academic-calendar.md",
-
   "docs/decisions/0022-journey-and-call-spec.md",
 
   "docs/decisions/0023-perimeter-ports.md",
-
-  "docs/decisions/0024-places-same-event-fold.md",
 
   "docs/decisions/0025-building-detail-floor-labels-and-facilities.md",
 
@@ -54,8 +40,6 @@
   "docs/decisions/0029-festival-places-and-hours.md",
 
   "docs/decisions/0030-map-layers-and-chips.md",
-
-  "docs/decisions/0031-notice-v2-reads.md",
 
   "docs/decisions/0033-first-party-hosts-and-url-checks.md",
 
