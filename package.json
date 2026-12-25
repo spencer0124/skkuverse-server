@@ -38,6 +38,8 @@
     "lint:md": "markdownlint-cli2",
     "knip": "knip",
     "check:ci": "bash scripts/check-ci.sh",
+    "verify": "node scripts/verify.js",
+    "verify:data": "node scripts/verify.js data",
     "verify:serve": "node scripts/verify-serve.js up",
     "verify:serve:down": "node scripts/verify-serve.js down",
     "campus:shapes": "NODE_OPTIONS=--dns-result-order=ipv4first node scripts/import-campus-shapes.js",

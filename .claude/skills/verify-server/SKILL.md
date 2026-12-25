@@ -1,0 +1,53 @@
+---
+name: verify-server
+description: Prove that a change to this server broke no other response, with `npm run verify`. Use after changing anything under src/, package.json or a tsconfig, before you commit a refactor or call a change done, and before a release.
+---
+
+# Verify a server change
+
+`npm run verify` builds the code your change started from and the code in this checkout (uncommitted changes
+included), starts each on the same copy of the data with its clock stopped at the same instants, sends every GET
+request in ko, en and zh, and compares status, headers and body.
+
+## Run it
+
+```bash
+npm run verify                                  # against the merge base with origin/dev
+npm run verify -- --base <commit or tag>        # before a release: against what is deployed
+```
+
+It needs macOS. One run goes at a time on a machine: a second one says whose run it waits for. A run can take
+minutes, and longer when it waits, so give it a long timeout or run it in the background. You may stop it at any
+point; the next run clears up what it left. It takes no port from a running `npm run dev` and writes no `dist/`.
+
+The data is a local copy shared by every checkout. A run makes a new one when the copy is over a day old and
+`MONGO_URL` holds a connection string that can read the database (a read-only login is enough). Without one it
+uses the old copy and says so. `npm run verify:data` copies anew. With no copy and no `MONGO_URL` there is
+nothing to compare.
+
+## Read the answer
+
+| First word | Exit | What it means | What you do |
+| --- | --- | --- | --- |
+| `SAME` | 0 | every response is what it was | nothing |
+| `DIFFERENT` | 1, or 0 once accepted | some are not; each change is printed with its route, field, before, after and moments | judge each one, below |
+| `INVALID` | 2 | nothing is concluded: a database read failed, a request errs before and after, or a server did not start | read the reasons. Never treat it as a pass |
+
+For each change under `DIFFERENT`, decide whether you meant it.
+
+- A refactor means none: any difference is your bug.
+- A change you did not mean: fix the code and run again. Look at the moments it names: `monday` is Monday 00:30 in
+  Korea (still Sunday in UTC), `holiday` a weekday public holiday, `no-shuttle` a day a shuttle does not run.
+- Every change intended: run the printed `--accept <digest> --reason "<why>"` command, and put the reason in the
+  commit message. The digest passes those exact differences only. Never accept a list you have not read; a change
+  marked `NEW` is one an earlier run did not print.
+
+## What it does not cover
+
+- Writes, pollers, push and calls to outside services. Tests cover those.
+- What was already wrong before your change.
+- Routes named in `scripts/verify/requests.js` under `LEFT_OUT`, each with its reason.
+- Signed-in behaviour, rate limits and anything only the production perimeter does.
+- Live bus and subway data except at the `copy` moment: at the others it has expired.
+
+A new GET route needs a line in `scripts/verify/requests.js`; a test fails without one.
