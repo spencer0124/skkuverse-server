@@ -183,6 +183,7 @@ describe("scripts/check-ci.sh", () => {
       ["typecheck", "npm run typecheck"],
       ["build", "npm run build"],
       ["contracts", "python3 .github/contract-tools/exported/sync_contracts.py check --repo server --root ."],
+      ["adr", "python3 .github/contract-tools/exported/lint_adr.py --root ."],
       ["test", 'npm test -- --ci --maxWorkers="$github_runner_jest_workers"'],
       ["lint", "npm run lint"],
       ["knip", "npm run knip"],

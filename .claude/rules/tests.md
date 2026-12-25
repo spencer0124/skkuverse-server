@@ -74,7 +74,7 @@ paths:
 ## Guards on the suite
 
 - `test-hygiene`: no `.only`, `fit`, `fdescribe`, `.skip`, `xit`, `xdescribe` or `.todo`, and every test body asserts.
-- `decision-ids`: no tracked text file outside `docs/decisions/` points at a decision, by a record's number, a decision's number or a path to one record. State the fact itself. Vendored files and the tests that need such text as samples are left out.
+- `decision-ids`: no test title, and no comment in a test or a test helper, cites a decision by a record's number, a decision's number or a path to one record. State the fact itself. The `adr` step of `check:ci` refuses a pointer to a record in the other text files.
 - Delete a spec only in the commit that deletes the code it tests.
 - Coverage below `coverageThreshold` in `jest.config.js` fails `npm test`.
 - ts-jest only transpiles: run `npm run typecheck` to catch type errors in tests.

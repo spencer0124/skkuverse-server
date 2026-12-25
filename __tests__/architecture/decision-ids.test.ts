@@ -1,4 +1,4 @@
-import { commentLines, commentsOf, numberedKeys, vendoredSources } from "../helpers/architecture/comments";
+import { commentLines, commentsOf, numberedKeys } from "../helpers/architecture/comments";
 import { filesUnder, readSource } from "../helpers/architecture/tree";
 import { parseTestFile, testFiles } from "../helpers/architecture/tests";
 
@@ -8,19 +8,6 @@ const DECISION_IDS: readonly RegExp[] = [
   /^\W*D\d{1,2}\s*[:,]/,
   /\bdecisions\/\d{4}-/,
 ];
-
-const POINTERS: readonly RegExp[] = [
-  /\bADRs?[\s#:_-]*\d{1,4}\b(?:,?\s*\(?D\d{1,2}\b)?/i,
-  /\b\d{4},?\s+D\d{1,2}\b/,
-  /\bdecisions?\s+(?:D\d{1,2}|0\d{3})\b/i,
-  /\(D\d{1,2}(?:\s*,\s*D\d{1,2})*\)/,
-  /^\W*D\d{1,2}\s*[:,]\s/,
-  /\bdecisions\/\d{4}\b[\w.-]*/,
-  /\b\d{4}-[a-z][a-z0-9-]*\.md\b/,
-];
-
-const DECISIONS = "docs/decisions/";
-const NEEDS_SAMPLES = /^__tests__\/(?:helpers\/)?architecture\/(?:(?:adr-[^/]+|decision-ids\.test|paths\.test)\.ts|allowlists\/adr-[^/]+\.json)$/;
 
 const citesDecision = (text: string): boolean => DECISION_IDS.some((id) => id.test(text));
 
@@ -37,77 +24,6 @@ export function commentViolations(file: string, text: string): string[] {
     .filter((comment) => commentLines(comment).some(citesDecision))
     .map((comment) => `${file}:${comment.line}`);
 }
-
-export function pointerViolations(file: string, text: string): string[] {
-  return text.split(/\r?\n/).flatMap((line, i) => {
-    const found = POINTERS.map((pointer) => pointer.exec(line)?.[0].trim()).find((match) => match !== undefined);
-    return found === undefined ? [] : [`${file}:${i + 1}: "${found}" points at a decision; state the fact itself`];
-  });
-}
-
-export function isChecked(file: string, vendored: ReadonlySet<string>): boolean {
-  return !file.startsWith(DECISIONS) && !NEEDS_SAMPLES.test(file) && !vendored.has(file);
-}
-
-describe("decision pointer rule applies as specified", () => {
-  it.each([
-    ["Pollers write (ADR 0012, D3).", "ADR 0012, D3"],
-    ["see ADR-0011", "ADR-0011"],
-    ["- **Architecture: ADR 0010**", "ADR 0010"],
-    ["ADRs 0010 and 0012", "ADRs 0010"],
-    ["# adr #35 has the merge rules", "adr #35"],
-    ["the test-first rule, 0011 D9", "0011 D9"],
-    ["as decision D4 says", "decision D4"],
-    ['"_about": "headed by its direction (D2, D3)"', "(D2, D3)"],
-    ["# D9: the tiers", "# D9:"],
-    ["[why](docs/decisions/0010-server-architecture.md)", "decisions/0010-server-architecture.md"],
-    ["https://example.org/blob/dev/docs/decisions/0010", "decisions/0010"],
-    ["why: 0013-runtime-data-in-mongodb.md", "0013-runtime-data-in-mongodb.md"],
-  ])("refuses %j", (line, found) => {
-    expect(pointerViolations("x.md", `first\n${line}`)).toEqual([`x.md:2: "${found}" points at a decision; state the fact itself`]);
-  });
-
-  it.each([
-    ["then the decision records in `docs/decisions/`, then this file"],
-    ["start from `docs/decisions/_template.md`"],
-    ['"runId": "D1/2026-10-20/1329", "platformId": "DX-D1-4312"'],
-    ["two lines (D1, K1), both directions"],
-    ['{ id: "D2", start: { date: "2026-11-10" } }'],
-    ['    "D1", "D2",'],
-    ["owner decision 2026-10-25"],
-  ])("passes %j", (line) => {
-    expect(pointerViolations("x.md", line)).toEqual([]);
-  });
-
-  it.each([
-    ["CLAUDE.md", true],
-    ["src/bus/bus.rules.ts", true],
-    ["contracts/produced/fixtures/x.x/a.json", true],
-    ["docs/reference/miniapps-api.md", true],
-    ["__tests__/architecture/naming.test.ts", true],
-    ["contracts/consumed/x.schema.json", false],
-    ["docs/decisions/0042-sample.md", false],
-    ["__tests__/architecture/adr-format.test.ts", false],
-    ["__tests__/helpers/architecture/adr-format.ts", false],
-    ["__tests__/architecture/allowlists/adr-old-format.json", false],
-    ["__tests__/architecture/allowlists/naming.json", true],
-  ])("checks %s: %s", (file, expected) => {
-    expect(isChecked(file, new Set(["contracts/consumed/x.schema.json"]))).toBe(expected);
-  });
-});
-
-describe("every text file outside the decision records", () => {
-  it("points at no decision: state the fact itself", () => {
-    const vendored = vendoredSources();
-    const texts = filesUnder(".")
-      .filter((file) => isChecked(file, vendored))
-      .map((file) => ({ file, text: readSource(file) }))
-      .filter(({ text }) => !text.includes("\0"));
-
-    expect(texts.length).toBeGreaterThan(0);
-    expect(texts.flatMap(({ file, text }) => pointerViolations(file, text))).toEqual([]);
-  });
-});
 
 describe("decision id rule applies as specified", () => {
   it.each([

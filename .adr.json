@@ -1,0 +1,7 @@
+{
+  "_note": "Left out of the pointer check: two tests whose sample input is itself a pointer to a decision record.",
+  "leaveOut": [
+    "__tests__/architecture/decision-ids.test.ts",
+    "__tests__/architecture/paths.test.ts"
+  ]
+}

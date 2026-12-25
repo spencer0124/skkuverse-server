@@ -29,7 +29,7 @@ npm ci
 npm run check:ci
 ```
 
-`npm run check:ci` runs `scripts/check-ci.sh`: typecheck, build, the contract check, tests, lint and knip, in that order, stopping at the first failure. It needs the Node major in `.nvmrc`; `npm run` refuses any other.
+`npm run check:ci` runs `scripts/check-ci.sh`: typecheck, build, the contract check, the decision record check, tests, lint and knip, in that order, stopping at the first failure. It needs the Node major in `.nvmrc`; `npm run` refuses any other.
 
 - Follow [CLAUDE.md](CLAUDE.md). The architecture tests in `__tests__/architecture/` and the ESLint rules enforce most of it.
 - Write the test first. Never weaken, skip or delete an existing test to get green.
