@@ -21,17 +21,9 @@
 
   "docs/decisions/0012-runtime-roles.md",
 
-  "docs/decisions/0013-runtime-data-in-mongodb.md",
-
-  "docs/decisions/0020-miniapp-push-link-policy.md",
-
   "docs/decisions/0021-academic-calendar.md",
 
-  "docs/decisions/0023-perimeter-ports.md",
-
   "docs/decisions/0024-places-same-event-fold.md",
-
-  "docs/decisions/0025-building-detail-floor-labels-and-facilities.md",
 
   "docs/decisions/0026-keep-no-record-of-app-api-use.md",
 
@@ -44,10 +36,6 @@
   "docs/decisions/0030-map-layers-and-chips.md",
 
   "docs/decisions/0031-notice-v2-reads.md",
-
-  "docs/decisions/0033-first-party-hosts-and-url-checks.md",
-
-  "docs/decisions/0034-data-cli.md",
 
   "docs/decisions/0035-main-takes-merges-from-dev.md"
 ]

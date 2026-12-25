@@ -19,8 +19,7 @@ const GOOD = [
   "",
   "### D1. 누가 판단하나",
   "",
-  "- 결정: 사람이 판단한다.",
-  "- 결정: 기계는 `a_b*`만 찾는다.",
+  "- 결정: 사람이 판단한다. 기계는 `a_b*`만 찾는다.",
   "- 이유: 기계는 뜻을 모른다.",
   "- 예: 값이 0이면 사람이 본다.",
   "- 제외: 기계에 맡기기. 실수도 넘어간다.",
@@ -160,7 +159,6 @@ describe("ADR format rules apply as specified", () => {
   describe("the lines of a card", () => {
     it.each([
       ["결정, 이유 and 예", ["- 결정: 한다.", "- 이유: 맞다.", "- 예: 했다."]],
-      ["a label twice in a row", ["- 결정: 한다.", "- 결정: 또 한다.", "- 이유: 맞다.", "- 예: 했다."]],
       ["제외 for the reason", ["- 결정: 한다.", "- 예: 했다.", "- 제외: 안 하기. 느리다."]],
       ["a 이유 column for the reason, the rows for the example", ["| 무엇 | 결정 | 이유 |", "| --- | --- | --- |", "| 코드 | 새것 | 맞다 |"]],
       ["a table that opens the card for 결정", ["| 작업 | 조건 |", "| --- | --- |", "| 정리 | 같다 |", "", "- 이유: 맞다."]],
@@ -189,11 +187,45 @@ describe("ADR format rules apply as specified", () => {
       ["an unknown label", "- 배경: 있다.", "the card label 배경 is not allowed"],
       ["the old label 근거", "- 근거: 있다.", "the card label 근거 is not allowed"],
       ["the old label 기각", "- 기각: 있다.", "the card label 기각 is not allowed"],
-      ["a label with no text", "- 예:", "`- 예:` has no text"],
+      ["a label with no text", "- 한계:", "`- 한계:` has no text"],
       ["a details block", "<details>", 'the card line "<details>" is not a labelled line'],
       ["a code block", "```\n코드\n```", "a code block in a card"],
     ])("fail with %s", (_name, line, problem) => {
       expect(found(oneCard("- 결정: 한다.", "- 이유: 맞다.", "- 예: 했다.", line))).toEqual([`13: ${problem}`]);
+    });
+  });
+
+  describe("the size of a card", () => {
+    const full = ["- 결정: 한다.", "- 이유: 맞다.", "- 예: 했다.", "- 제외: 안 하기. 느리다.", "- 한계: 비싸다."];
+    const table = (rows: number) => ["| 작업 | 이유 |", "| --- | --- |", ...Array.from({ length: rows }, (_, i) => `| 작업 ${i} | 맞다 |`)];
+
+    it.each([0, 1, 2, 3, 4])("holds each label once: line %i repeated fails, on the second line", (index) => {
+      const line = full[index]!;
+      const label = line.slice(2, line.indexOf(":"));
+      const text = oneCard(...full.slice(0, index + 1), line, ...full.slice(index + 1));
+
+      expect(messages(oneCard(...full))).toEqual([]);
+      expect(messages(text)).toEqual([
+        `${FILE}:${11 + index}: a second \`- ${label}:\` in one card. Fix: split the question into two cards, or cut the detail; do not join the two lines into one`,
+      ]);
+    });
+
+    it("counts a third line of a label too", () => {
+      expect(found(oneCard("- 결정: 한다.", "- 결정: 또 한다.", "- 결정: 더 한다.", "- 이유: 맞다.", "- 예: 했다."))).toEqual([
+        "11: a second `- 결정:` in one card",
+        "12: a second `- 결정:` in one card",
+      ]);
+    });
+
+    it("takes seven rows under a table header, and fails the eighth", () => {
+      expect(messages(oneCard(...table(7)))).toEqual([]);
+      expect(messages(oneCard(...table(8)))).toEqual([
+        `${FILE}:10: a table with 8 rows, over 7. Fix: keep the cases that need a different answer and cut the rest; a list of values belongs in the code, and the ADR keeps the principle behind it`,
+      ]);
+    });
+
+    it("counts each table of a card on its own", () => {
+      expect(messages(oneCard(...table(7), "", ...table(7)))).toEqual([]);
     });
   });
 

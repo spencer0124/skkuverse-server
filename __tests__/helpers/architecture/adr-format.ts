@@ -6,6 +6,7 @@ export const ADR_TEMPLATE = `${ADR_DIR}/_template.md`;
 export const HEAD_LABELS = ["문제", "결정"] as const;
 export const CARD_LABELS = ["결정", "이유", "예", "제외", "한계"] as const;
 export const MAX_CARDS = 7;
+export const MAX_TABLE_ROWS = 7;
 export const DECISIONS_HEADING = "결정";
 
 const RETIRED_LABELS: Readonly<Record<string, string>> = { 근거: "이유", 감수: "한계", 기각: "제외" };
@@ -259,8 +260,18 @@ function checkCard(doc: ParsedDoc, card: Card, report: Report): void {
     const rank = (name: string): number => (CARD_LABELS as readonly string[]).indexOf(name);
     const later = seen.find((name) => rank(name) > rank(label));
     if (later !== undefined) report(l.lineNumber, `${label} comes after ${later}`, `order the lines of a card ${CARD_LABELS.join(", ")}`);
+    if (seen.includes(label)) {
+      report(l.lineNumber, `a second \`- ${label}:\` in one card`, "split the question into two cards, or cut the detail; do not join the two lines into one");
+    }
     opening ??= label;
     seen.push(label);
+  }
+  for (const table of tables.filter((t) => t.rows.length > MAX_TABLE_ROWS)) {
+    report(
+      table.line,
+      `a table with ${table.rows.length} rows, over ${MAX_TABLE_ROWS}`,
+      "keep the cases that need a different answer and cut the rest; a list of values belongs in the code, and the ADR keeps the principle behind it",
+    );
   }
   if (!seen.includes("결정") && opening !== "table") {
     report(card.line, `D${card.id} does not open with its answer`, "write `- 결정: …` as the first line, or open the card with a table that answers the question");
