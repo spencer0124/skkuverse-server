@@ -9,12 +9,6 @@
 
   "docs/decisions/0008-dispatch-age-gate-on-publication-date.md",
 
-  "docs/decisions/0010-server-architecture.md",
-
-  "docs/decisions/0011-test-strategy.md",
-
-  "docs/decisions/0012-runtime-roles.md",
-
   "docs/decisions/0013-runtime-data-in-mongodb.md",
 
   "docs/decisions/0014-jongro-realtime-from-topis.md",
