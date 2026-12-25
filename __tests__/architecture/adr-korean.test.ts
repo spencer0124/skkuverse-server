@@ -1,33 +1,32 @@
 import {
   MAX_DISPLAY_WIDTH,
   bannedWords,
-  declarativeEnding,
   displayWidth,
+  endsInDa,
   koreanViolations,
-  leadingConnective,
+  sentencesOf,
 } from "../helpers/architecture/adr-korean";
-import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const FILE = "docs/decisions/0042-sample-decision.md";
 
 const GOOD = [
-  "# 0042. 샘플 결정",
+  "# 0042. 샘플을 정한다",
   "",
-  "- 문제: 샘플 문제가 `버그다`",
-  "- 결정: 샘플 결정",
-  "",
-  "| ID | 결정 |",
-  "| --- | --- |",
-  "| D1 | 첫째 카드 |",
+  "- 문제: 샘플 문제가 `버그`다.",
+  "- 결정: 샘플을 정한다.",
   "",
   "## 결정",
   "",
-  "### D1. 첫째 카드",
+  "### D1. 무엇을 정하나",
   "",
-  "- 결정: 첫째 결정을 함",
-  "  - 세부는 `isReady`",
-  "- 근거: 2026-12-01, 샘플 수치 3개가 있음",
-  "- 감수: 즉시 반영, 비용은 `Status` 열 하나",
+  "- 결정: 첫째를 정한다. 둘째는 두지 않는다.",
+  "- 이유: 수치 3개가 있다 (2026-12-01).",
+  "- 예: `Status` 열 하나를 쓴다.",
+  "- 제외: 둘 다 정하기. 비용이 두 배다.",
+  "",
+  "| 무엇 | 예 |",
+  "| --- | --- |",
+  "| 정리 | 그대로 |",
   "",
 ].join("\n");
 
@@ -45,123 +44,55 @@ describe("ADR Korean prose rules apply as specified", () => {
   });
 
   it("names the file, the line and the fix in every message", () => {
-    const text = swap(GOOD, "- 결정: 샘플 결정", "- 결정: 샘플 결정을 내린다");
+    const text = swap(GOOD, "- 결정: 샘플을 정한다.", "- 결정: 샘플 결정");
 
-    const violations = koreanViolations(text, FILE);
-
-    expect(violations).toEqual([
-      `${FILE}:${lineNo(text, "내린다")}: the line ends in the declarative ending "내린다". Fix: end the line in a noun or in ~함 or ~음, never ~한다, ~이다, ~했다 or ~합니다`,
+    expect(koreanViolations(text, FILE)).toEqual([
+      `${FILE}:${lineNo(text, "샘플 결정")}: 결정 holds a sentence that does not end in ~다. Fix: write full sentences that end in ~다; only the option that opens 제외 may be a phrase`,
     ]);
   });
 
-  describe("a line ends in a noun or in ~함 or ~음", () => {
-    it.each([
-      "결정을 한다",
-      "이 값은 상수이다",
-      "상태가 바뀐다",
-      "필드가 있다",
-      "필드가 없다",
-      "값을 저장했다",
-      "처음에는 `x`였다",
-      "요청을 처리합니다",
-      "읽기 전용입니다",
-      "그렇게 한다.",
-      "그렇게 한다!",
-      "(그것이 맞다)",
-      '"저장한다"',
-      "목록을 비운다 )",
-      "- 결정: 값을 쓴다",
-      "### D1. 값을 쓴다",
-      "| D1 | 값을 쓴다",
-    ])("fails %j", (line) => {
-      expect(declarativeEnding(line)).toBeDefined();
+  describe("a labelled line holds full sentences", () => {
+    it.each(["값을 쓴다", "값을 쓴다.", "값은 `x`다.", "값을 쓴다 (`LiveEtaDeps`).", "값을 쓴다(2026-12-01).", '"값을 쓴다."'])("ends in ~다: %j", (sentence) => {
+      expect(endsInDa(sentence)).toBe(true);
     });
 
-    it.each([
-      "결정을 함",
-      "값이 바뀜",
-      "필드 없음",
-      "처리 결과 저장",
-      "다음",
-      "다시 시도",
-      "다만 값은 그대로",
-      "마지막은 `한다`",
-      "마지막은 `이다` 와 `했다`",
-      "값을 쓴다 `x`",
-      "값을 쓴다 (`LiveEtaDeps`)",
-      "ends in done",
-      "| D1 | 값을 쓴다 |",
-      "",
-    ])("passes %j", (line) => {
-      expect(declarativeEnding(line)).toBeUndefined();
+    it.each(["값을 씀", "값 저장", "값을 쓴다 `x`", "마지막은 `쓴다`", "값을 쓰나?", ""])("does not end in ~다: %j", (sentence) => {
+      expect(endsInDa(sentence)).toBe(false);
     });
 
-    it("names the word the line ends in", () => {
-      expect(declarativeEnding("값을 저장했다")).toBe("저장했다");
-      expect(declarativeEnding("값을 저장했다.")).toBe("저장했다");
+    it.each(["문제", "결정", "이유", "예", "한계"])("checks each sentence of a %s line", (label) => {
+      const problem = `1: ${label} holds a sentence that does not end in ~다`;
+
+      expect(found(`- ${label}: 값을 쓴다. 그래서 값이 남는다.`)).toEqual([]);
+      expect(found(`- ${label}: 값 저장. 값이 남는다.`)).toEqual([problem]);
+      expect(found(`- ${label}: 값이 남는다. 값 저장.`)).toEqual([problem]);
     });
 
-    it("checks headings, head lines, bullets and sub-bullets, and skips fences, comments and frontmatter", () => {
-      const text = [
-        "---",
-        "title: 쓴다",
-        "---",
-        "# 0042. 샘플을 만든다",
-        "",
-        "- 문제: 문제가 있다",
-        "- 결정: 결정이다",
-        "",
-        "## 결정",
-        "",
-        "### D1. 첫째를 한다",
-        "",
-        "- 결정: 결정함",
-        "  - 세부를 쓴다",
-        "",
-        "```",
-        "코드를 쓴다",
-        "```",
-        "<!-- 주석을 쓴다 -->",
-        "",
-      ].join("\n");
+    it("lets the option that opens 제외 be a phrase, and not the reason", () => {
+      expect(found("- 제외: 값을 저장하기. 비용이 두 배다.")).toEqual([]);
+      expect(found("- 제외: 값을 저장하기.")).toEqual(["1: 제외 holds a sentence that does not end in ~다"]);
+    });
 
-      const violations = found(text);
-
-      expect(violations).toEqual([
-        '4: the line ends in the declarative ending "만든다"',
-        '6: the line ends in the declarative ending "있다"',
-        '7: the line ends in the declarative ending "결정이다"',
-        '11: the line ends in the declarative ending "한다"',
-        '14: the line ends in the declarative ending "쓴다"',
-      ]);
+    it("leaves a heading and a table cell free to be a phrase", () => {
+      expect(found("### D1. 무엇을 저장하나\n\n| 무엇 | 예 |\n| --- | --- |\n| 정리 | 그대로 |")).toEqual([]);
     });
   });
 
-  describe("a bullet does not start with a connective", () => {
-    it.each(["그리고", "그래서", "하지만", "따라서", "또한", "그러나", "즉", "그런데"])("fails %s at the start of a bullet and a sub-bullet", (word) => {
-      expect(leadingConnective(`- ${word} 값이 바뀜`)).toBe(word);
-      expect(leadingConnective(`  - ${word} 값이 바뀜`)).toBe(word);
-      expect(leadingConnective(`    * ${word}, 값이 바뀜`)).toBe(word);
-    });
-
-    it.each(["결정", "근거", "감수", "기각", "문제"])("fails a connective after the %s label", (label) => {
-      expect(leadingConnective(`- ${label}: 따라서 값이 바뀜`)).toBe("따라서");
-      expect(leadingConnective(`  - ${label}: 즉, 값이 바뀜`)).toBe("즉");
-    });
-
+  describe("a line or a cell holds at most two sentences", () => {
     it.each([
-      "- 즉시 반영",
-      "- 즉각 응답",
-      "- 따라서는 안 됨",
-      "- `그리고` 접속어",
-      "- 결정: 즉시 반영",
-      "- 값이 바뀜, 그리고 또",
-      "그리고 값이 바뀜",
-      "  그래서 값이 바뀜",
-      "### D1. 그리고 카드",
-      "| D1 | 그리고 |",
-    ])("passes %j", (line) => {
-      expect(leadingConnective(line)).toBeUndefined();
+      ["하나다.", 1],
+      ["하나다. 둘이다.", 2],
+      ["하나다. 둘이다. 셋이다", 3],
+      ["Node.js 26.1을 쓴다. `a. b. c`는 하나다.", 2],
+      ["하나인가? 둘이다! 셋이다.", 3],
+    ])("counts %j as %i", (text, count) => {
+      expect(sentencesOf(text)).toHaveLength(count);
+    });
+
+    it("fails a third sentence, and counts each cell on its own", () => {
+      expect(found("- 결정: 하나다. 둘이다. 셋이다.")).toEqual(["1: 3 sentences in one line"]);
+      expect(found("| 하나다. 둘이다. | 셋이다. 넷이다. |")).toEqual([]);
+      expect(found("| 하나다. 둘이다. 셋이다. | 넷이다. |")).toEqual(["1: 3 sentences in one line"]);
     });
   });
 
@@ -182,7 +113,7 @@ describe("ADR Korean prose rules apply as specified", () => {
     });
 
     it("passes 120 columns and fails 121, whatever the script", () => {
-      const hangul = (n: number) => `- 결정: ${"가".repeat(n)}`;
+      const hangul = (n: number) => `- 결정: ${"가".repeat(n - 1)}다`;
       const exact = "a".repeat(120);
       const mixed = `${"가".repeat(59)}${"a".repeat(2)}`;
 
@@ -197,9 +128,9 @@ describe("ADR Korean prose rules apply as specified", () => {
     });
 
     it("counts a code span in full", () => {
-      const text = `- 결정: \`${"x".repeat(115)}\``;
+      const text = `- 결정: \`${"x".repeat(115)}\`다`;
 
-      expect(found(text)).toEqual(["1: the line is 125 wide, over 120; Hangul counts 2"]);
+      expect(found(text)).toEqual(["1: the line is 127 wide, over 120; Hangul counts 2"]);
     });
 
     it("measures a heading and a table row too, and skips a fenced block", () => {
@@ -261,7 +192,7 @@ describe("ADR Korean prose rules apply as specified", () => {
     });
 
     it("reports each banned word on its line", () => {
-      const text = swap(GOOD, "- 결정: 샘플 결정", "- 결정: 샘플 결정, 후속 작업은 아직");
+      const text = swap(GOOD, "- 결정: 샘플을 정한다.", "- 결정: 후속 작업은 아직 없다.");
 
       expect(found(text)).toEqual([
         `${lineNo(text, "후속")}: the banned word "후속" outside a code span`,
@@ -271,26 +202,12 @@ describe("ADR Korean prose rules apply as specified", () => {
   });
 
   it("reports the rules of one line together, each on its line", () => {
-    const text = swap(GOOD, "- 결정: 첫째 결정을 함", "- 결정: 그래서 예정대로 진행한다");
+    const text = swap(GOOD, "- 결정: 첫째를 정한다. 둘째는 두지 않는다.", "- 결정: 하나다. 둘이다. 예정대로 진행");
 
     expect(found(text)).toEqual([
-      `${lineNo(text, "그래서")}: the line ends in the declarative ending "진행한다"`,
-      `${lineNo(text, "그래서")}: the bullet starts with the connective "그래서"`,
-      `${lineNo(text, "그래서")}: the banned word "예정" outside a code span`,
+      `${lineNo(text, "예정")}: 3 sentences in one line`,
+      `${lineNo(text, "예정")}: 결정 holds a sentence that does not end in ~다`,
+      `${lineNo(text, "예정")}: the banned word "예정" outside a code span`,
     ]);
-  });
-});
-
-describe("the ADRs in docs/decisions are Korean kaejosik prose", () => {
-  const adrs = filesUnder("docs/decisions").filter((f) => /\/\d{4}-[^/]+\.md$/.test(f));
-
-  it("hold at least one ADR", () => {
-    expect(adrs.length).toBeGreaterThan(0);
-  });
-
-  it.each(adrs)("%s", (file) => {
-    const violations = koreanViolations(readSource(file), file);
-
-    expect(violations).toEqual([]);
   });
 });

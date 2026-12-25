@@ -1,94 +1,50 @@
-import {
-  ADR_DIR,
-  ADR_TEMPLATE,
-  adrViolations,
-  expectedIndexTable,
-  isAdrFile,
-  repoPathsIn,
-} from "../helpers/architecture/adr-format";
+import { ADR_DIR, ADR_TEMPLATE, adrViolations, isAdrFile, repoPathsIn } from "../helpers/architecture/adr-format";
+import { koreanViolations } from "../helpers/architecture/adr-korean";
+import { expectAllowlisted, readAllowlist } from "../helpers/architecture/ratchet";
 import { filesUnder, readSource } from "../helpers/architecture/tree";
 
 const FILE = "docs/decisions/0042-sample-decision.md";
 
 const GOOD = [
-  "# 0042. 샘플 결정",
+  "# 0042. 샘플을 정한다",
   "",
-  "- 문제: 샘플 문제",
-  "- 결정: 샘플 결정",
-  "- 측정: 2026-12-01, 샘플 범위",
+  "- 문제: 샘플 문제가 있다.",
+  "- 결정: 샘플을 정한다.",
   "",
-  "| ID | 결정 |",
-  "| --- | --- |",
-  "| D1 | 첫째 카드 |",
-  "| D2 | 둘째 카드 |",
-  "| D3 | 셋째 카드 |",
-  "| D4 | 넷째 카드 |",
+  "```text",
+  "* 시작 → _끝_",
+  "```",
   "",
   "## 결정",
   "",
-  "### D1. 첫째 카드",
+  "### D1. 누가 판단하나",
   "",
-  "- 결정: 첫째 결정",
-  "  - 세부 하나",
-  "- 근거: 수치 한 줄",
-  "- 감수: 비용 하나",
-  "- 기각: 기각한 안",
-  "  - 기각 이유",
+  "- 결정: 사람이 판단한다.",
+  "- 결정: 기계는 `a_b*`만 찾는다.",
+  "- 이유: 기계는 뜻을 모른다.",
+  "- 예: 값이 0이면 사람이 본다.",
+  "- 제외: 기계에 맡기기. 실수도 넘어간다.",
+  "- 한계: 사람도 틀린다.",
   "",
-  "### D2. 둘째 카드",
+  "### D2. 언제 통과하나",
   "",
-  "- 결정: 둘째 결정",
+  "| 작업 | 통과 조건 |",
+  "| --- | --- |",
+  "| 정리 | 모두 똑같다 |",
   "",
-  "### D3. 셋째 카드",
+  "- 이유: 기준이 하나다.",
   "",
-  "- 결정: 셋째 결정",
+  "### D3. 동시에 실행하면",
   "",
-  "### D4. 넷째 카드",
-  "",
-  "- 결정: 넷째 결정",
-  "",
-  "<details><summary>저장소 밖 방법</summary>",
-  "",
-  "짧은 방법",
-  "</details>",
+  "- 결정: 차례로 실행한다.",
+  "- 이유: 메모리가 모자란다.",
+  "- 예: 둘째는 기다린다.",
   "",
 ].join("\n");
 
-const SMALL = [
-  "# 0042. 샘플 결정",
-  "",
-  "- 문제: 샘플 문제",
-  "- 결정: 샘플 결정",
-  "",
-  "## 결정",
-  "",
-  "### D1. 첫째 카드",
-  "",
-  "- 결정: 첫째 결정",
-  "",
-  "### D3. 셋째 카드",
-  "",
-  "- 결정: 셋째 결정",
-  "",
-].join("\n");
-
-const TEMPLATE = [
-  "# NNNN. <결정을 말하는 제목>",
-  "",
-  "- 문제: <문제>",
-  "- 결정: <결정>",
-  "",
-  "| ID | 결정 |",
-  "| --- | --- |",
-  "| D1 | <카드 제목> |",
-  "",
-  "## 결정",
-  "",
-  "### D1. <카드 제목: 결정 한 줄>",
-  "",
-  "- 결정: <필수>",
-  "",
-].join("\n");
+const cardOf = (n: number) => `### D${n}. 무엇을 하나\n\n- 결정: 한다.\n- 이유: 맞다.\n- 예: 했다.\n`;
+const adrOf = (...cards: string[]) => `# 0042. 샘플을 정한다\n\n- 문제: 문제다.\n- 결정: 정한다.\n\n## 결정\n\n${cards.join("\n")}`;
+const oneCard = (...lines: string[]) => adrOf(`### D1. 무엇을 하나\n\n${lines.join("\n")}\n`);
 
 function swap(text: string, from: string, to: string): string {
   if (!text.includes(from)) throw new Error(`fixture lacks ${JSON.stringify(from)}`);
@@ -96,387 +52,211 @@ function swap(text: string, from: string, to: string): string {
 }
 
 const lineNo = (text: string, needle: string) => text.split("\n").findIndex((l) => l.includes(needle)) + 1;
-const lastLineNo = (text: string, needle: string) => text.split("\n").map((l) => l.includes(needle)).lastIndexOf(true) + 1;
 const messages = (text: string, file = FILE, template = false) => adrViolations(text, { file, template });
 const found = (text: string, file = FILE, template = false) =>
   messages(text, file, template).map((m) => m.replace(`${file}:`, "").replace(/\. Fix: [\s\S]*$/, ""));
-const fixOf = (message: string) => /\. Fix: ([\s\S]*)$/.exec(message)?.[1];
 
 describe("ADR format rules apply as specified", () => {
-  it("passes a conforming ADR, with and without an index table", () => {
+  it("passes a conforming ADR, with and without the flow", () => {
+    const flow = "```text\n* 시작 → _끝_\n```\n\n";
+
     expect(messages(GOOD)).toEqual([]);
-    expect(messages(SMALL)).toEqual([]);
+    expect(messages(swap(GOOD, flow, ""))).toEqual([]);
   });
 
-  it("names the file, the line and the fix in every message", () => {
-    const text = swap(GOOD, "- 감수: 비용 하나", "- 배경: 사정");
+  it.each([
+    ["an old label", "- 한계: 사람도 틀린다.", "- 감수: 사람도 틀린다.", "the card label 감수 is not allowed. Fix: write 한계 instead; the labels are 결정, 이유, 예, 제외, 한계"],
+    ["a missing reason", "- 이유: 메모리가 모자란다.\n", "", "D3 gives no reason. Fix: add `- 이유: …`, a table column 이유, or a `- 제외: …` line that says why the other option lost"],
+    ["a pointer to an ADR", "메모리가 모자란다.", "메모리가 모자란다 (ADR 0011).", 'the pointer "ADR 0011" to a decision. Fix: state the fact itself here; an ADR names no other ADR and no card number'],
+    ["bold", "메모리가 모자란다.", "**메모리**가 모자란다.", '"*" outside a code span marks bold or italic. Fix: delete the mark; put a name that holds `*` or `_` in backticks'],
+  ])("names the file, the line and the fix for %s", (_name, from, to, message) => {
+    const text = swap(GOOD, from, to);
+    const line = to === "" ? lineNo(text, "### D3.") : lineNo(text, to);
 
-    const violations = messages(text);
-
-    expect(violations).toEqual([
-      `${FILE}:${lineNo(text, "- 배경")}: the card label 배경 is not allowed. Fix: use only 결정, 근거, 감수, 기각; 측정 belongs to the head`,
-    ]);
-  });
-
-  it("gives every violation below a fix", () => {
-    const mutants = [
-      swap(GOOD, "# 0042.", "# 0043."),
-      swap(GOOD, "- 문제: 샘플 문제\n", ""),
-      swap(GOOD, "## 결정", "## 배경"),
-      swap(GOOD, "### D2.", "### D1."),
-      swap(GOOD, "- 근거: 수치 한 줄", "- 근거: 수치 한 줄\n  - 하위"),
-      swap(GOOD, "| D2 | 둘째 카드 |\n", ""),
-      swap(GOOD, "</details>", "</details>\n- 결정: 뒤"),
-      swap(GOOD, "# 0042. 샘플 결정", "---\ntitle: x\n---\n# 0042. 샘플 결정"),
-      swap(GOOD, "짧은 방법", "[x](y)"),
-    ];
-
-    const all = mutants.flatMap((text) => messages(text));
-
-    expect(all.length).toBeGreaterThanOrEqual(mutants.length);
-    expect(all.filter((m) => (fixOf(m) ?? "").trim() === "")).toEqual([]);
+    expect(messages(text)).toEqual([`${FILE}:${line}: ${message}`]);
   });
 
   describe("the title and the file name", () => {
     it.each([
-      ["a title number that differs from the file name", "# 0042.", "# 0043.", [["1", "the title number 0043 differs from the file name number 0042"]]],
-      ["a title without the number", "# 0042. 샘플 결정", "# 샘플 결정", [["1", 'the title "샘플 결정" lacks the form "NNNN. <title>"']]],
-      ["a title number without the dot", "# 0042. 샘플 결정", "# 0042 샘플 결정", [["1", 'the title "0042 샘플 결정" lacks the form "NNNN. <title>"']]],
-    ])("fails %s", (_name, from, to, expected) => {
-      const text = swap(GOOD, from, to);
-
-      const violations = found(text);
-
-      expect(violations).toEqual(expected.map(([line, problem]) => `${line}: ${problem}`));
+      ["a title number that differs from the file name", "# 0042.", "# 0043.", "the title number 0043 differs from the file name number 0042"],
+      ["a title without the number", "# 0042. 샘플을 정한다", "# 샘플", 'the title "샘플" lacks the form "NNNN. <title>"'],
+    ])("fails %s", (_name, from, to, problem) => {
+      expect(found(swap(GOOD, from, to))).toEqual([`1: ${problem}`]);
     });
 
-    it.each([
-      ["docs/decisions/42-sample.md", "42-sample.md"],
-      ["docs/decisions/0042-Sample.md", "0042-Sample.md"],
-      ["docs/decisions/0042_sample.md", "0042_sample.md"],
-      ["docs/decisions/_template.md", "_template.md"],
-    ])("fails the file name in %s", (file, base) => {
-      const violations = found(GOOD, file);
-
-      expect(violations).toEqual([`1: the file name "${base}" does not follow the ADR file name`]);
+    it.each(["42-sample.md", "0042-Sample.md", "0042_sample.md", "_template.md"])("fails the file name %s", (base) => {
+      expect(found(GOOD, `docs/decisions/${base}`)).toEqual([`1: the file name "${base}" does not follow the ADR file name`]);
     });
 
-    it("fails a second H1 and a title that is not the first line", () => {
-      const second = swap(GOOD, "<details>", "# 또 하나\n\n<details>");
-      const late = swap(GOOD, "# 0042. 샘플 결정\n\n- 문제", "첫 줄\n\n# 0042. 샘플 결정\n\n- 문제");
-
-      expect(found(second)).toEqual([`${lineNo(second, "# 또 하나")}: a second H1 "또 하나"`]);
-      expect(found(late)).toContain(`${lineNo(late, "첫 줄")}: the title is not the first line`);
-    });
-
-    it("fails a file with no title", () => {
-      const text = swap(GOOD, "# 0042. 샘플 결정\n", "");
-
-      expect(found(text)).toContain("1: no H1 title");
+    it("fails no title, a second H1 and frontmatter", () => {
+      expect(found(swap(GOOD, "# 0042. 샘플을 정한다\n", ""))).toEqual(["1: no H1 title"]);
+      expect(found(`${GOOD}\n# 또 하나\n`)).toEqual([`${GOOD.split("\n").length + 1}: a second H1 "또 하나"`]);
+      expect(found(`---\ntitle: x\n---\n${GOOD}`)).toEqual(["1: the file has frontmatter"]);
     });
   });
 
   describe("the head", () => {
     it.each([
-      ["a missing 문제", "- 문제: 샘플 문제\n", "", ["3: the head lacks `- 문제:` before `- 결정:`"]],
-      ["a missing 결정", "- 결정: 샘플 결정\n", "", ["4: the head lacks `- 결정:` before `- 측정:`"]],
-      ["an empty 문제", "- 문제: 샘플 문제", "- 문제:", ["3: the head label 문제 has no text"]],
-      ["a head sub-bullet", "- 결정: 샘플 결정\n", "- 결정: 샘플 결정\n  - 하위\n", ['5: the head line "- 하위" is not a 문제, 결정 or 측정 bullet']],
-      ["a head paragraph", "- 문제: 샘플 문제", "배경 설명\n- 문제: 샘플 문제", ['3: the head line "배경 설명" is not a 문제, 결정 or 측정 bullet']],
-      ["a continuation line", "- 문제: 샘플 문제", "- 문제: 샘플 문제\n  이어지는 줄", ['4: the head line "이어지는 줄" is not a 문제, 결정 or 측정 bullet']],
-      ["another head label", "- 측정: 2026-12-01, 샘플 범위", "- 배경: 사정", ['5: the head line "- 배경: 사정" is not a 문제, 결정 or 측정 bullet']],
+      ["a missing 문제", "- 문제: 샘플 문제가 있다.\n", "", ["1: the head holds 결정, expected 문제, 결정"]],
+      ["a missing 결정", "- 결정: 샘플을 정한다.\n", "", ["1: the head holds 문제, expected 문제, 결정"]],
+      ["a second 결정", "- 결정: 샘플을 정한다.\n", "- 결정: 하나다.\n- 결정: 둘이다.\n", ["1: the head holds 문제, 결정, 결정, expected 문제, 결정"]],
+      ["the wrong order", "- 문제: 샘플 문제가 있다.\n- 결정: 샘플을 정한다.\n", "- 결정: 정한다.\n- 문제: 있다.\n", ["1: the head holds 결정, 문제, expected 문제, 결정"]],
+      ["an empty line of its own", "- 문제: 샘플 문제가 있다.", "- 문제:", ["3: `- 문제:` has no text"]],
+      ["the old 측정 line", "- 결정: 샘플을 정한다.\n", "- 결정: 정한다.\n- 측정: 쟀다.\n", ['5: the head line "- 측정: 쟀다." is not a 문제 or 결정 line']],
+      ["a paragraph", "- 결정: 샘플을 정한다.\n", "- 결정: 정한다.\n이어진다.\n", ['5: the head line "이어진다." is not a 문제 or 결정 line']],
+      ["an index table", "## 결정\n", "| ID | 결정 |\n\n## 결정\n", ['10: the head line "| ID | 결정 |" is not a 문제 or 결정 line']],
+      ["a second flow", "## 결정\n", "```text\n끝\n```\n\n## 결정\n", ["10: a second code block in the head"]],
+      ["a flow above the head", "- 문제: 샘플", "```text\n끝\n```\n\n- 문제: 샘플", ["3: the flow sits above a head line", "10: a second code block in the head"]],
     ])("fails %s", (_name, from, to, expected) => {
-      const text = swap(GOOD, from, to);
-
-      const violations = found(text);
-
-      expect(violations).toEqual(expected);
-    });
-
-    it("fails 결정 before 문제 and a repeated label", () => {
-      const reversed = swap(GOOD, "- 문제: 샘플 문제\n- 결정: 샘플 결정", "- 결정: 샘플 결정\n- 문제: 샘플 문제");
-      const repeated = swap(GOOD, "- 결정: 샘플 결정\n", "- 결정: 샘플 결정\n- 결정: 또\n");
-
-      expect(found(reversed)).toEqual([
-        "3: the head lacks `- 문제:` before `- 결정:`",
-        "4: the head label 문제 repeats or comes out of order",
-      ]);
-      expect(found(repeated)).toEqual(["5: the head label 결정 repeats or comes out of order"]);
-    });
-
-    it("fails a head with neither line", () => {
-      const text = swap(GOOD, "- 문제: 샘플 문제\n- 결정: 샘플 결정\n- 측정: 2026-12-01, 샘플 범위\n", "");
-
-      expect(found(text)).toEqual(["1: the head lacks `- 문제: …` and `- 결정: …`"]);
-    });
-
-    it("passes the optional 측정 line absent and present", () => {
-      const without = swap(GOOD, "- 측정: 2026-12-01, 샘플 범위\n", "");
-
-      expect(messages(without)).toEqual([]);
-      expect(messages(GOOD)).toEqual([]);
-    });
-
-    it("fails text between the index table and the 결정 heading", () => {
-      const text = swap(GOOD, "| D4 | 넷째 카드 |\n", "| D4 | 넷째 카드 |\n\n끼어든 문단\n");
-
-      const violations = found(text);
-
-      expect(violations).toEqual([`${lineNo(text, "끼어든")}: text between the index table and \`## 결정\`: "끼어든 문단"`]);
+      expect([...found(swap(GOOD, from, to))].sort()).toEqual([...expected].sort());
     });
   });
 
   describe("the headings", () => {
-    it("fails an H2 other than 결정", () => {
-      const text = swap(GOOD, "## 결정", "## 배경\n\n## 결정");
-
-      expect(found(text)).toEqual([`${lineNo(text, "## 배경")}: the H2 "배경" is not allowed`]);
-    });
-
-    it("fails a second 결정 heading and a missing one", () => {
-      const twice = swap(GOOD, "### D4.", "## 결정\n\n### D4.");
+    it("fails another H2, a missing 결정 heading and text above the first card", () => {
+      const other = swap(GOOD, "## 결정", "## 배경\n\n## 결정");
       const none = swap(GOOD, "## 결정\n\n", "");
+      const gap = swap(GOOD, "## 결정\n", "## 결정\n\n끼어든 말이다.\n");
 
-      expect(found(twice)).toEqual([`${lastLineNo(twice, "## 결정")}: a second \`## 결정\``]);
+      expect(found(other)).toEqual([`${lineNo(other, "## 배경")}: the H2 "배경" is not allowed`]);
       expect(found(none)).toEqual([`${none.split("\n").length - 1}: no \`## 결정\` heading`]);
+      expect(found(gap)).toEqual([`${lineNo(gap, "끼어든")}: text between \`## 결정\` and the first card: "끼어든 말이다."`]);
     });
 
-    it("fails a card above the 결정 heading", () => {
-      const text = swap(SMALL, "## 결정\n\n### D1. 첫째 카드", "### D1. 첫째 카드\n\n- 결정: 위\n\n## 결정\n\n### D2. 둘째 카드");
+    it.each(["### 누가 판단하나", "### D1 누가 판단하나", "### D0. 누가 판단하나", "#### D1. 누가 판단하나"])("fails the heading %j", (heading) => {
+      const text = swap(GOOD, "### D1. 누가 판단하나", heading);
 
-      expect(found(text)).toEqual([`${lineNo(text, "### D1.")}: D1 sits above \`## 결정\``]);
-    });
-  });
-
-  describe("the cards", () => {
-    it("fails a repeated D number and names the first line", () => {
-      const text = swap(SMALL, "### D3. 셋째 카드", "### D1. 셋째 카드");
-
-      const violations = found(text);
-
-      expect(violations).toEqual([`${lineNo(text, "### D1. 셋째")}: D1 repeats the card on line ${lineNo(text, "### D1. 첫째")}`]);
+      expect(found(text)).toContain(`${lineNo(text, heading)}: the heading ${JSON.stringify(heading)} is not a card`);
     });
 
-    it("passes a gap in the D numbers and any order", () => {
-      const text = swap(swap(SMALL, "### D1.", "### D9."), "### D3.", "### D2.");
+    it.each(["개발용 서버와 무엇이 다른가", "언제 통과하나", "동시에 실행하면", "확인할 수 없는 것은", "누가 하나?", "캐시는 언제", "왜"])("takes the question %j", (title) => {
+      expect(messages(swap(GOOD, "누가 판단하나", title))).toEqual([]);
+    });
 
-      expect(messages(text)).toEqual([]);
+    it.each(["사람이 판단한다", "산문은 세 종류만", "계획 파일 없음", "판단 주체"])("refuses the statement %j", (title) => {
+      const text = swap(GOOD, "누가 판단하나", title);
+
+      expect(found(text)).toEqual([`${lineNo(text, "### D1.")}: the heading "${title}" is not a question`]);
+    });
+
+    it("passes seven cards and fails the eighth", () => {
+      const cards = [1, 2, 3, 4, 5, 6, 7, 8].map(cardOf);
+      const eight = adrOf(...cards);
+
+      expect(messages(adrOf(...cards.slice(0, 7)))).toEqual([]);
+      expect(found(eight)).toEqual([`${lineNo(eight, "### D8.")}: 8 cards, over 7`]);
     });
 
     it.each([
-      ["a number without the dot", "### D3. 셋째 카드", "### D3 셋째 카드", '"### D3 셋째 카드"'],
-      ["a card without a number", "### D3. 셋째 카드", "### 셋째 카드", '"### 셋째 카드"'],
-      ["a lowercase d", "### D3. 셋째 카드", "### d3. 셋째 카드", '"### d3. 셋째 카드"'],
-      ["a zero D number", "### D3. 셋째 카드", "### D0. 셋째 카드", '"### D0. 셋째 카드"'],
-      ["an H4", "- 결정: 셋째 결정", "#### 세부\n\n- 결정: 셋째 결정", '"#### 세부"'],
-    ])("fails %s", (_name, from, to, heading) => {
-      const text = swap(SMALL, from, to);
-
-      const violations = found(text).filter((m) => m.includes("is not a card"));
-
-      expect(violations).toEqual([`${lineNo(text, heading.slice(1, -1))}: the heading ${heading} is not a card`]);
-    });
-
-    it("fails a card heading with no blank line after it", () => {
-      const text = swap(SMALL, "### D1. 첫째 카드\n\n", "### D1. 첫째 카드\n");
-
-      expect(found(text)).toEqual([`${lineNo(text, "### D1.")}: no blank line after "### D1. 첫째 카드"`]);
-    });
-
-    it("fails a card heading that ends the file", () => {
-      const text = swap(SMALL, "### D3. 셋째 카드\n\n- 결정: 셋째 결정\n", "### D3. 셋째 카드");
-
-      expect(found(text)).toEqual([
-        `${lineNo(text, "### D3.")}: no blank line after "### D3. 셋째 카드"`,
-        `${lineNo(text, "### D3.")}: D3 has no \`- 결정:\` bullet`,
-      ]);
+      ["a gap", [1, 3], "card 2 is numbered D3"],
+      ["a repeat", [1, 1], "card 2 is numbered D1"],
+      ["another start", [2, 3], "card 1 is numbered D2"],
+      ["another order", [2, 1], "card 1 is numbered D2"],
+    ])("fails card numbers with %s", (_name, ids, problem) => {
+      expect(found(adrOf(...ids.map(cardOf))).map((m) => m.replace(/^\d+: /, ""))).toEqual([problem]);
     });
   });
 
-  describe("the card bullets", () => {
+  describe("the lines of a card", () => {
     it.each([
-      ["an unknown label", "- 감수: 비용 하나", "- 배경: 사정", "the card label 배경 is not allowed"],
-      ["a 측정 bullet in a card", "- 감수: 비용 하나", "- 측정: 2026-12-01", "the card label 측정 is not allowed"],
-      ["a bullet with no label", "- 감수: 비용 하나", "- 그냥 한 줄", 'the bullet "- 그냥 한 줄" has no label'],
-      ["a label with no space after the colon", "- 감수: 비용 하나", "- 감수:비용", "`- 감수:` is not followed by a space"],
-      ["a label with no text", "- 감수: 비용 하나", "- 감수:", "`- 감수:` has no text"],
-      ["a paragraph", "- 감수: 비용 하나", "문단 한 줄", 'the card line "문단 한 줄" is not a labelled bullet'],
-      ["a numbered item", "- 감수: 비용 하나", "1. 번호 항목", 'the card line "1. 번호 항목" is not a labelled bullet'],
-      ["a continuation line", "- 감수: 비용 하나", "- 감수: 비용 하나\n  이어지는 줄", 'the card line "이어지는 줄" is not a labelled bullet'],
-      ["a table row", "- 감수: 비용 하나", "| 가 | 나 |", 'the card line "| 가 | 나 |" is not a labelled bullet'],
-    ])("fails %s", (_name, from, to, problem) => {
+      ["결정, 이유 and 예", ["- 결정: 한다.", "- 이유: 맞다.", "- 예: 했다."]],
+      ["a label twice in a row", ["- 결정: 한다.", "- 결정: 또 한다.", "- 이유: 맞다.", "- 예: 했다."]],
+      ["제외 for the reason", ["- 결정: 한다.", "- 예: 했다.", "- 제외: 안 하기. 느리다."]],
+      ["a 이유 column for the reason, the rows for the example", ["| 무엇 | 결정 | 이유 |", "| --- | --- | --- |", "| 코드 | 새것 | 맞다 |"]],
+      ["a table that opens the card for 결정", ["| 작업 | 조건 |", "| --- | --- |", "| 정리 | 같다 |", "", "- 이유: 맞다."]],
+      ["a table after 결정 for the example", ["- 결정: 한다.", "- 이유: 맞다.", "", "| 작업 | 조건 |", "| --- | --- |", "| 정리 | 같다 |"]],
+    ])("pass with %s", (_name, lines) => {
+      expect(messages(oneCard(...lines))).toEqual([]);
+    });
+
+    it.each([
+      ["no 결정", ["- 이유: 맞다.", "- 예: 했다."], ["8: D1 does not open with its answer"]],
+      ["a table below 이유 in place of 결정", ["- 이유: 맞다.", "", "| 가 | 나 |", "| --- | --- |", "| 다 | 라 |"], ["8: D1 does not open with its answer"]],
+      ["no 이유", ["- 결정: 한다.", "- 예: 했다."], ["8: D1 gives no reason"]],
+      ["a table with no 이유 column", ["| 가 | 나 |", "| --- | --- |", "| 다 | 라 |"], ["8: D1 gives no reason"]],
+      ["no 예", ["- 결정: 한다.", "- 이유: 맞다."], ["8: D1 gives no example"]],
+      ["이유 above 결정", ["- 이유: 맞다.", "- 결정: 한다.", "- 예: 했다."], ["11: 결정 comes after 이유"]],
+      ["한계 above 제외", ["- 결정: 한다.", "- 이유: 맞다.", "- 예: 했다.", "- 한계: 느리다.", "- 제외: 안 하기. 느리다."], ["14: 제외 comes after 한계"]],
+    ])("fail with %s", (_name, lines, expected) => {
+      expect(found(oneCard(...lines))).toEqual(expected);
+    });
+
+    it.each([
+      ["a paragraph", "문단이다.", 'the card line "문단이다." is not a labelled line'],
+      ["a continuation line", "  이어진다.", 'the card line "이어진다." is not a labelled line'],
+      ["a bullet with no label", "- 그냥 쓴다.", 'the card line "- 그냥 쓴다." is not a labelled line'],
+      ["a sub-bullet", "  - 세부다.", 'the sub-bullet "- 세부다."'],
+      ["an unknown label", "- 배경: 있다.", "the card label 배경 is not allowed"],
+      ["the old label 근거", "- 근거: 있다.", "the card label 근거 is not allowed"],
+      ["the old label 기각", "- 기각: 있다.", "the card label 기각 is not allowed"],
+      ["a label with no text", "- 예:", "`- 예:` has no text"],
+      ["a details block", "<details>", 'the card line "<details>" is not a labelled line'],
+      ["a code block", "```\n코드\n```", "a code block in a card"],
+    ])("fail with %s", (_name, line, problem) => {
+      expect(found(oneCard("- 결정: 한다.", "- 이유: 맞다.", "- 예: 했다.", line))).toEqual([`13: ${problem}`]);
+    });
+  });
+
+  describe("bold and italic", () => {
+    it.each([
+      ["bold in a line", "사람이 판단한다", "**사람**이 판단한다", "*"],
+      ["italic in a line", "사람이 판단한다", "_사람_이 판단한다", "_"],
+      ["bold in a table", "모두 똑같다", "**모두** 똑같다", "*"],
+      ["italic in a heading", "누가 판단하나", "*누가* 판단하나", "*"],
+      ["bold in the title", "샘플을 정한다", "__샘플__을 정한다", "_"],
+      ["a bold tag", "사람이 판단한다", "<b>사람</b>이 판단한다", "<b>"],
+    ])("fail as %s", (_name, from, to, mark) => {
       const text = swap(GOOD, from, to);
 
-      const violations = found(text);
-
-      expect(violations).toEqual([`${lastLineNo(text, to.split("\n").pop()!)}: ${problem}`]);
-    });
-
-    it("requires 결정 in every card", () => {
-      const text = swap(GOOD, "### D2. 둘째 카드\n\n- 결정: 둘째 결정", "### D2. 둘째 카드\n\n- 근거: 한 줄");
-
-      expect(found(text)).toEqual([`${lineNo(text, "### D2.")}: D2 has no \`- 결정:\` bullet`]);
-    });
-
-    it("passes each optional label alone, and several 결정 and 기각 bullets in one card", () => {
-      const many = swap(SMALL, "- 결정: 첫째 결정\n", "- 결정: 첫째 결정\n- 결정: 또 하나\n- 기각: 안 하나\n  - 이유\n- 기각: 안 둘\n  - 이유\n");
-
-      expect(messages(many)).toEqual([]);
-    });
-
-    it("fails a sub-bullet under 근거, at any depth", () => {
-      const one = swap(GOOD, "- 근거: 수치 한 줄", "- 근거: 수치 한 줄\n  - 하위");
-      const deep = swap(GOOD, "- 근거: 수치 한 줄", "- 근거: 수치 한 줄\n    - 깊은 하위");
-
-      expect(found(one)).toEqual([`${lineNo(one, "  - 하위")}: 근거 has a sub-bullet`]);
-      expect(found(deep)).toEqual([`${lineNo(deep, "깊은 하위")}: 근거 has a sub-bullet`]);
-    });
-
-    it("passes sub-bullets under 결정, 감수 and 기각, and a nested one", () => {
-      const text = swap(GOOD, "- 감수: 비용 하나", "- 감수: 비용 하나\n  - 세부\n    - 더 깊은 세부");
-
-      expect(messages(text)).toEqual([]);
-    });
-
-    it("fails a sub-bullet with no label above it", () => {
-      const text = swap(GOOD, "### D2. 둘째 카드\n\n", "### D2. 둘째 카드\n\n  - 떠 있는 하위\n");
-
-      expect(found(text)).toEqual([`${lineNo(text, "떠 있는 하위")}: a sub-bullet with no label above it`]);
+      expect(found(text)).toEqual([`${lineNo(text, to)}: "${mark}" outside a code span marks bold or italic`]);
     });
   });
 
-  describe("the index table", () => {
-    const table = "| ID | 결정 |\n| --- | --- |\n| D1 | 첫째 카드 |\n| D2 | 둘째 카드 |\n| D3 | 셋째 카드 |\n| D4 | 넷째 카드 |";
-
-    it("prints the expected table, with a pipe in a title escaped", () => {
-      const cards = [
-        { id: 1, title: "첫째" },
-        { id: 3, title: "a|b" },
-      ];
-
-      expect(expectedIndexTable(cards)).toBe("| ID | 결정 |\n| --- | --- |\n| D1 | 첫째 |\n| D3 | a\\|b |");
-    });
-
-    it("prints the expected table, with a backslash in a title escaped before a pipe", () => {
-      const cards = [{ id: 2, title: "a\\|b" }];
-
-      expect(expectedIndexTable(cards)).toBe("| ID | 결정 |\n| --- | --- |\n| D2 | a\\\\\\|b |");
-    });
-
-    it("is required from four cards, and the message prints the table to add", () => {
-      const text = swap(GOOD, `${table}\n\n`, "");
-
-      const violations = messages(text);
-
-      expect(violations).toHaveLength(1);
-      expect(violations[0]).toContain(`${FILE}:${lineNo(text, "## 결정")}: 4 cards need an index table, and none sits above \`## 결정\`. Fix: add this above \`## 결정\`:\n${table}`);
-    });
-
-    it("is not allowed below four cards", () => {
-      const withTable = swap(swap(GOOD, "| D4 | 넷째 카드 |\n", ""), "### D4. 넷째 카드\n\n- 결정: 넷째 결정\n\n", "");
-      const withoutTable = swap(withTable, "| ID | 결정 |\n| --- | --- |\n| D1 | 첫째 카드 |\n| D2 | 둘째 카드 |\n| D3 | 셋째 카드 |\n\n", "");
-
-      expect(found(withTable)).toEqual([`${lineNo(withTable, "| ID |")}: an index table with 3 cards; the table appears from 4 cards`]);
-      expect(messages(withoutTable)).toEqual([]);
-    });
-
+  describe("a pointer to a decision", () => {
     it.each([
-      ["a different title", "| D2 | 둘째 카드 |", "| D2 | 둘째 |", "index row 2 is `| D2 | 둘째 |`, expected `| D2 | 둘째 카드 |`"],
-      ["a different id", "| D3 | 셋째 카드 |", "| D5 | 셋째 카드 |", "index row 3 is `| D5 | 셋째 카드 |`, expected `| D3 | 셋째 카드 |`"],
-      ["a missing last row", "| D4 | 넷째 카드 |\n", "", "index row 4 is no row, expected `| D4 | 넷째 카드 |`"],
-      ["an extra row", "| D4 | 넷째 카드 |\n", "| D4 | 넷째 카드 |\n| D5 | 다섯째 |\n", "index row 5 is `| D5 | 다섯째 |`, expected no row"],
-      ["swapped rows", "| D1 | 첫째 카드 |\n| D2 | 둘째 카드 |", "| D2 | 둘째 카드 |\n| D1 | 첫째 카드 |", "index row 1 is `| D2 | 둘째 카드 |`, expected `| D1 | 첫째 카드 |`"],
-      ["a third column", "| D4 | 넷째 카드 |", "| D4 | 넷째 카드 | 군더더기 |", "index row 4 is `| D4 | 넷째 카드 | 군더더기 |`, expected `| D4 | 넷째 카드 |`"],
-    ])("fails %s", (_name, from, to, problem) => {
-      const text = swap(GOOD, from, to);
+      ["ADR 0011", "ADR 0011"],
+      ["ADR 0019 D5", "ADR 0019 D5"],
+      ["ADR 0012, D4", "ADR 0012, D4"],
+      ["`ADR 0019`", "ADR 0019"],
+      ["umbrella ADR 0004", "ADR 0004"],
+      ["ADR-0011", "ADR-0011"],
+      ["0011 D9", "0011 D9"],
+      ["D2", "D2"],
+      ["D2와 같은 까닭", "D2"],
+    ])("fails as %j", (text, pointer) => {
+      const adr = swap(GOOD, "메모리가 모자란다.", `메모리가 모자란다 (${text}).`);
 
-      const violations = messages(text);
-
-      expect(violations).toHaveLength(1);
-      expect(violations[0]).toContain(`: ${problem}. Fix: replace the index table with:\n${table}`);
+      expect(found(adr)).toEqual([`${lineNo(adr, "메모리가")}: the pointer ${JSON.stringify(pointer)} to a decision`]);
     });
 
-    it("compares a title with a pipe in its escaped form", () => {
-      const withPipe = swap(swap(GOOD, "### D2. 둘째 카드", "### D2. 둘째 a|b"), "| D2 | 둘째 카드 |", "| D2 | 둘째 a\\|b |");
+    it("fails in a card heading, a table and the flow", () => {
+      const heading = swap(GOOD, "누가 판단하나", "D3은 누가 판단하나");
+      const cell = swap(GOOD, "모두 똑같다", "D3과 같다");
+      const flow = swap(GOOD, "* 시작", "ADR 0011");
 
-      expect(messages(withPipe)).toEqual([]);
+      expect(found(heading)).toEqual([`${lineNo(heading, "### D1.")}: the pointer "D3" to a decision`]);
+      expect(found(cell)).toEqual([`${lineNo(cell, "D3과")}: the pointer "D3" to a decision`]);
+      expect(found(flow)).toEqual([`${lineNo(flow, "ADR 0011")}: the pointer "ADR 0011" to a decision`]);
     });
 
-    it("fails a second index table", () => {
-      const text = swap(GOOD, "\n## 결정", "\n| ID | 결정 |\n| --- | --- |\n| D1 | 첫째 카드 |\n\n## 결정");
-
-      expect(found(text)).toEqual([`${lastLineNo(text, "| ID | 결정 |")}: a second index table`]);
+    it.each(["ADR 하나", "`D1` 정류장", "HD1 화질", "2026년 12월", "`### D<n>. <질문>`"])("is not %j", (text) => {
+      expect(messages(swap(GOOD, "메모리가 모자란다.", `${text}이 있다.`))).toEqual([]);
     });
   });
 
-  describe("the details block", () => {
-    it("passes a block at the end of a card, with free content, and one in a code span", () => {
-      const free = swap(GOOD, "짧은 방법", "- 라벨 없는 줄\n| 표 | 행 |\n```\n코드\n```");
-      const span = swap(GOOD, "- 근거: 수치 한 줄", "- 근거: `<details>` 블록은 카드 끝");
+  describe("links and paths", () => {
+    it.each(["[이름](0019-x.md)", "![그림](a.png)", "<https://example.com>"])("fails the link %j", (link) => {
+      const text = swap(GOOD, "메모리가 모자란다.", `${link}에 있다.`);
 
-      expect(messages(free)).toEqual([]);
-      expect(messages(span)).toEqual([]);
+      expect(found(text)).toContain(`${lineNo(text, link)}: the markdown link ${JSON.stringify(link)}`);
     });
 
-    it("passes a one-line block", () => {
-      const text = swap(GOOD, "<details><summary>저장소 밖 방법</summary>\n\n짧은 방법\n</details>", "<details><summary>방법</summary>방법</details>");
+    it("reports a path on its line, with the fix", () => {
+      const text = swap(GOOD, "메모리가 모자란다.", "`src/infra/config.ts`가 읽는다.");
 
-      expect(messages(text)).toEqual([]);
-    });
-
-    it("fails text after the block closes", () => {
-      const text = swap(GOOD, "</details>", "</details>\n\n- 감수: 뒤에 붙음");
-
-      expect(found(text)).toEqual([`${lineNo(text, "뒤에 붙음")}: text after </details>: "- 감수: 뒤에 붙음"`]);
-    });
-
-    it("fails a block in the middle of a card", () => {
-      const text = swap(GOOD, "- 근거: 수치 한 줄", "<details><summary>방법</summary>\n\n짧은 방법\n</details>\n\n- 근거: 수치 한 줄");
-
-      expect(found(text)).toEqual([`${lineNo(text, "- 근거: 수치 한 줄")}: text after </details>: "- 근거: 수치 한 줄"`]);
-    });
-
-    it("fails a block that never closes", () => {
-      const text = swap(GOOD, "짧은 방법\n</details>\n", "짧은 방법\n");
-
-      expect(found(text)).toEqual([`${lineNo(text, "<details>")}: <details> never closes`]);
-    });
-
-    it("fails a block in the head or between the table and the first card", () => {
-      const head = swap(GOOD, "- 측정: 2026-12-01, 샘플 범위", "<details><summary>방법</summary>x</details>");
-      const between = swap(GOOD, "## 결정\n\n", "## 결정\n\n<details><summary>방법</summary>x</details>\n\n");
-
-      expect(found(head)).toEqual([`5: the head line "<details><summary>방법</summary>x</details>" is not a 문제, 결정 or 측정 bullet`]);
-      expect(found(between)).toEqual([
-        `${lineNo(between, "<details><summary>방법</summary>x</details>")}: text between \`## 결정\` and the first card: "<details><summary>방법</summary>x</details>"`,
+      expect(messages(text)).toEqual([
+        `${FILE}:${lineNo(text, "src/infra")}: the repository path "src/infra/config.ts". Fix: name what it holds (the module, class or constant) instead of where it lives`,
       ]);
-    });
-  });
-
-  describe("frontmatter, links and paths", () => {
-    it("fails frontmatter", () => {
-      const text = `---\ntitle: x\n---\n${GOOD}`;
-
-      expect(found(text)).toEqual(["1: the file has frontmatter"]);
-    });
-
-    it.each([
-      ["an inline link", "[ADR 0019](0019-bus-live-api.md)"],
-      ["an image", "![그림](a.png)"],
-      ["a reference definition", "[a]: https://example.com"],
-      ["an autolink", "<https://example.com>"],
-    ])("fails %s", (_name, link) => {
-      const text = swap(GOOD, "짧은 방법", link);
-
-      const violations = found(text).filter((m) => m.includes("markdown link"));
-
-      expect(violations).toEqual([`${lineNo(text, link)}: the markdown link ${JSON.stringify(link)}`]);
-    });
-
-    it("passes a link-shaped code span and a bare URL", () => {
-      const text = swap(GOOD, "- 감수: 비용 하나", "- 감수: `[a](b)`와 https://example.com 주소");
-
-      expect(messages(text)).toEqual([]);
     });
 
     it.each([
@@ -510,39 +290,17 @@ describe("ADR format rules apply as specified", () => {
     ])("passes %s", (_name, text) => {
       expect(repoPathsIn(text)).toEqual([]);
     });
-
-    it("reports a path on its line, with the fix", () => {
-      const text = swap(GOOD, "- 감수: 비용 하나", "- 감수: `src/infra/config.ts`가 읽음");
-
-      const violations = messages(text);
-
-      expect(violations).toEqual([
-        `${FILE}:${lineNo(text, "src/infra")}: the repository path "src/infra/config.ts". Fix: name what it holds (the module, class or constant) instead of where it lives`,
-      ]);
-    });
-
-    it("skips a fenced block and an HTML comment", () => {
-      const text = swap(GOOD, "짧은 방법", "```\nsrc/infra/config.ts\n```\n<!-- src/a/b.ts -->");
-
-      expect(messages(text)).toEqual([]);
-    });
   });
 
   describe("the template", () => {
-    it("passes with the placeholder number and one card with its index table", () => {
-      expect(messages(TEMPLATE, ADR_TEMPLATE, true)).toEqual([]);
-    });
+    const template = swap(swap(GOOD, "# 0042.", "# NNNN."), "누가 판단하나", "<독자가 물을 질문>");
 
-    it("fails the template without its index table, or with the wrong id", () => {
-      const without = swap(TEMPLATE, "| ID | 결정 |\n| --- | --- |\n| D1 | <카드 제목> |\n\n", "");
-      const wrong = swap(TEMPLATE, "| D1 |", "| D2 |");
-
-      expect(found(without, ADR_TEMPLATE, true)).toEqual([`${lineNo(without, "## 결정")}: the template shows the index table, and none sits above \`## 결정\``]);
-      expect(found(wrong, ADR_TEMPLATE, true)).toEqual([`${lineNo(wrong, "| D2 |")}: index row 1 is \`| D2 | <카드 제목> |\`, expected \`| D1 | <카드 제목: 결정 한 줄> |\``]);
+    it("passes with the placeholder number and a placeholder question", () => {
+      expect(messages(template, ADR_TEMPLATE, true)).toEqual([]);
     });
 
     it("fails a template filed under a numbered name, and a numbered ADR that keeps NNNN", () => {
-      expect(found(TEMPLATE, FILE, false)).toContain("1: the title number NNNN differs from the file name number 0042");
+      expect(found(template, FILE)).toContain("1: the title number NNNN differs from the file name number 0042");
       expect(found(GOOD, ADR_TEMPLATE, true)).toEqual(["1: the title number 0042 differs from the file name number NNNN"]);
     });
   });
@@ -565,21 +323,21 @@ describe("ADR file names", () => {
 describe("the ADRs in docs/decisions", () => {
   const markdown = filesUnder(ADR_DIR).filter((f) => f.endsWith(".md"));
   const adrs = markdown.filter((f) => f !== ADR_TEMPLATE);
+  const old = new Set(readAllowlist("adr-old-format"));
+  const violationsOf = (file: string) => [...adrViolations(readSource(file), { file }), ...koreanViolations(readSource(file), file)];
 
-  it("hold the template and at least one ADR", () => {
-    expect(markdown).toContain(ADR_TEMPLATE);
-    expect(adrs.length).toBeGreaterThan(0);
+  it.each(adrs.filter((f) => !old.has(f)))("%s follows the format", (file) => {
+    expect(violationsOf(file)).toEqual([]);
   });
 
-  it.each(adrs)("%s follows the format", (file) => {
-    const violations = adrViolations(readSource(file), { file });
+  it("are listed as old exactly while they break the format", () => {
+    const broken = adrs.filter((file) => violationsOf(file).length > 0);
 
-    expect(violations).toEqual([]);
+    expect(() => expectAllowlisted("adr-old-format", broken)).not.toThrow();
   });
 
   it("have the template follow the format", () => {
-    const violations = adrViolations(readSource(ADR_TEMPLATE), { file: ADR_TEMPLATE, template: true });
-
-    expect(violations).toEqual([]);
+    expect(markdown).toContain(ADR_TEMPLATE);
+    expect(adrViolations(readSource(ADR_TEMPLATE), { file: ADR_TEMPLATE, template: true })).toEqual([]);
   });
 });

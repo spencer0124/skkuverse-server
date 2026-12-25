@@ -1,13 +1,12 @@
 import { CODE_SPAN, parseDoc } from "./markdown";
 
 export const MAX_DISPLAY_WIDTH = 120;
+export const MAX_SENTENCES = 2;
 
 const CODE_MASK = "\u0000";
-const ENDING_TAIL = /[\s.!?。)\]"'”’」』]+$/;
-const DECLARATIVE_ENDING = /[가-힣]*다$/;
-const BULLET = /^\s*[-*+]\s+(.*)$/;
-const LABEL = /^[^\s:]+:\s+(.*)$/;
-const CONNECTIVE = /^(?:그리고|그래서|하지만|따라서|또한|그러나|즉|그런데)(?![가-힣])/;
+const LABELLED = /^- (문제|결정|이유|예|제외|한계): (.*)$/;
+const SENTENCE_BREAK = /(?<=[.!?][)"'”’」』]?)\s+/;
+const SENTENCE_TAIL = /(?:[\s.!?"'”’」』]|\([^()]*\))+$/;
 
 const BANNED_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
   ["Status", /(?<![A-Za-z])Status(?![A-Za-z])/],
@@ -60,43 +59,45 @@ export function displayWidth(text: string): number {
 
 export const maskCode = (text: string): string => text.replace(CODE_SPAN, CODE_MASK);
 
-export function declarativeEnding(line: string): string | undefined {
-  return DECLARATIVE_ENDING.exec(maskCode(line).replace(ENDING_TAIL, ""))?.[0];
-}
-
-export function leadingConnective(line: string): string | undefined {
-  const bullet = BULLET.exec(maskCode(line));
-  if (bullet === null) return undefined;
-  const text = bullet[1]!;
-  const labelled = LABEL.exec(text)?.[1];
-  return CONNECTIVE.exec(text)?.[0] ?? (labelled === undefined ? undefined : CONNECTIVE.exec(labelled)?.[0]);
-}
-
 export function bannedWords(line: string): string[] {
   const text = maskCode(line);
   return BANNED_WORDS.filter(([, pattern]) => pattern.test(text)).map(([word]) => word);
 }
 
-export function koreanViolations(text: string, file: string): string[] {
+export const sentencesOf = (text: string): string[] => maskCode(text).trim().split(SENTENCE_BREAK).filter((s) => s !== "");
+
+export const endsInDa = (sentence: string): boolean => maskCode(sentence).replace(SENTENCE_TAIL, "").endsWith("다");
+
+type ReportLine = (problem: string, fix: string) => void;
+
+export function checkEveryLine(text: string, file: string, check: (line: string, report: ReportLine) => void): string[] {
   const out: string[] = [];
   for (const l of parseDoc(text).lines) {
     if (l.kind !== "prose" || l.text.trim() === "") continue;
-    const report = (problem: string, fix: string): number => out.push(`${file}:${l.lineNumber}: ${problem}. Fix: ${fix}`);
-    const ending = declarativeEnding(l.text);
-    if (ending !== undefined) {
-      report(`the line ends in the declarative ending ${JSON.stringify(ending)}`, "end the line in a noun or in ~함 or ~음, never ~한다, ~이다, ~했다 or ~합니다");
-    }
-    const connective = leadingConnective(l.text);
-    if (connective !== undefined) {
-      report(`the bullet starts with the connective ${JSON.stringify(connective)}`, "drop the connective; put a reason in 근거 and keep one fact per line");
-    }
+    const report: ReportLine = (problem, fix) => out.push(`${file}:${l.lineNumber}: ${problem}. Fix: ${fix}`);
+    check(l.text, report);
     const width = displayWidth(l.text);
     if (width > MAX_DISPLAY_WIDTH) {
-      report(`the line is ${width} wide, over ${MAX_DISPLAY_WIDTH}; Hangul counts 2`, "split the fact into sub-bullets or shorten it");
+      report(`the line is ${width} wide, over ${MAX_DISPLAY_WIDTH}; Hangul counts 2`, "shorten it, or split it into two lines");
     }
     for (const word of bannedWords(l.text)) {
       report(`the banned word ${JSON.stringify(word)} outside a code span`, "delete it, or put the term in backticks when it names code");
     }
   }
   return out;
+}
+
+export function koreanViolations(text: string, file: string): string[] {
+  return checkEveryLine(text, file, (line, report) => {
+    const [, label, body] = LABELLED.exec(line) ?? [];
+    const parts = line.startsWith("|") ? line.split(/(?<!\\)\|/) : [body ?? line];
+    const most = Math.max(...parts.map((part) => sentencesOf(part).length));
+    if (most > MAX_SENTENCES) report(`${most} sentences in one line`, `keep a line or a cell to ${MAX_SENTENCES} sentences; cut one, or give it its own line`);
+    if (body === undefined) return;
+    const sentences = sentencesOf(body);
+    const checked = label === "제외" ? sentences.slice(-1) : sentences;
+    if (checked.some((sentence) => !endsInDa(sentence))) {
+      report(`${label} holds a sentence that does not end in ~다`, "write full sentences that end in ~다; only the option that opens 제외 may be a phrase");
+    }
+  });
 }

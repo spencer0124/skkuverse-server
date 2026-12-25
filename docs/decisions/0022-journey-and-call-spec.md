@@ -90,7 +90,7 @@
     - 좌표로 풀리지 않는 인용 장소는 journey 데이터셋이 거부
   - kind 어휘는 link kind 하나
     - 서버 미러는 `PUSH_PLACE_KINDS`, eventmap `PLACE_KINDS`와 무관
-    - kind는 snake_case, link 문법 `^(?:([a-z0-9_]+):)?([a-z0-9-]+)$`이 소문자
+    - kind는 `snake_case`, link 문법 `^(?:([a-z0-9_]+):)?([a-z0-9-]+)$`이 소문자
     - 다른 enum은 camelCase
     - id 있는 장소의 문자열 형식은 `<kind>:<id>`
     - 새 kind는 클라이언트가 라우팅한 뒤에 push·link 목록에 추가
