@@ -1,48 +1,51 @@
-# 0003. 공지 push는 Cloud Function이 보내고 claim lease로 중복 차단
+# 0003. 서버는 푸시할 공지만 고르고, 보내는 일은 Cloud Function이 한다
 
-- 문제: 여러 process가 같은 공지를 sweep, device token은 Firestore에 있음
-- 결정: 서버는 대상만 정하고 Cloud Function이 발송, claim lease로 중복 차단
+- 문제: 기기의 알림 주소는 Firestore에만 있고, 여러 서버가 같은 공지를 동시에 보내려 할 수 있다.
+- 결정: 서버는 공지와 받을 구독만 정해 Cloud Function에 넘기고, 먼저 표시한 서버 하나만 그 공지를 보낸다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | 서버는 공지와 topic만 정하고 Cloud Function이 발송 |
-| D2 | crawler ping이 주 경로, poller cron sweep이 보조 |
-| D3 | 공지 하나는 claim lease로 한 sweep만 처리 |
-| D4 | 실패한 send는 lease를 풀고 횟수 상한까지 재시도 |
+```text
+크롤러가 새 공지 저장 → 서버에 요청 → 서버가 공지에 표시 → Cloud Function 호출 ─┬─ 성공 → 보냈다고 기록
+                                                                                └─ 실패 → 표시를 지우고 다음에 다시
+```
 
 ## 결정
 
-### D1. 서버는 공지와 topic만 정하고 Cloud Function이 발송
+### D1. 푸시는 누가 보내나
 
-- 결정: 서버가 `FCM_FUNCTION_URL`의 Cloud Function을 공지의 topic과 함께 호출
-  - Cloud Function이 Firestore `devices`를 읽고 FCM v1로 발송
-  - Cloud Function은 저장소 밖에서 관리
-- 근거: device token, 구독, 알림 설정은 app이 Firestore에 기록
-- 감수: 발송 경로가 서버, Cloud Function, crawler 3곳에 나뉨
-- 기각: 서버에서 FCM Admin SDK로 직접 발송
-  - token·구독 원본을 MongoDB에 복사, 두 원본 동기화 필요
+- 결정: 서버가 공지와 토픽을 Cloud Function에 넘기고, Cloud Function이 기기를 찾아 보낸다. 토픽은 구독 이름이다.
+- 이유: 기기의 알림 주소와 구독과 알림 설정은 앱이 Firestore에 적는다.
+- 예: 건축학과 공지라면 서버는 `dept:arch`만 넘기고, 그 구독자가 누구인지는 모른다.
+- 제외: 서버가 직접 보내기. 알림 주소와 구독을 MongoDB에 복사하고 두 곳을 계속 맞춰야 한다.
+- 한계: 푸시 하나를 이해하려면 크롤러, 서버, Cloud Function 세 곳을 봐야 한다.
 
-### D2. crawler ping이 주 경로, poller cron sweep이 보조
+### D2. 서버는 보낼 공지를 언제 찾나
 
-- 결정: sweep 시작 경로 2개
-  - 주 경로: crawler의 `POST /internal/notices/dispatch-pending`
-  - crawler는 새 공지를 저장한 crawl 주기 뒤에만 호출
-  - 보조 경로: poller의 cron sweep, `DISPATCH_SWEEP_ENABLED`로 켬
-  - cron sweep은 놓친 ping 보충
+| 언제 | 누가 시작하나 | 이유 |
+| --- | --- | --- |
+| 새 공지를 저장한 수집이 끝났을 때 | 크롤러가 서버에 요청한다 | 새 공지가 생긴 때를 크롤러가 안다 |
+| 일정한 간격마다 | `DISPATCH_SWEEP_ENABLED`를 켠 poller가 찾는다 | 크롤러의 요청이 빠지면 공지가 남는다 |
 
-### D3. 공지 하나는 claim lease로 한 sweep만 처리
+### D3. 여러 서버가 같은 공지를 찾으면 누가 보내나
 
-- 결정: sweep이 후보 공지에 `dispatchClaimedAt`을 원자적으로 기록해 claim
-  - lease보다 어린 claim이 있는 공지는 다른 sweep이 건너뜀
-  - `claimLeaseMs`: Cloud Function timeout보다 길고 몇 분 이내
-  - 느린 Cloud Function 왕복에도 재claim 없음
-  - 죽은 dispatcher의 claim은 몇 분 안에 풀림
-- 근거: api replica 전부와 poller가 같은 공지를 sweep
+- 결정: 공지에 먼저 표시한 서버 하나가 보낸다. 다른 서버는 표시된 공지를 건너뛴다.
+- 이유: 크롤러의 요청은 어느 api 서버로든 갈 수 있고, 그때 poller도 같은 공지를 찾을 수 있다.
+- 예: 서버는 공지의 `dispatchClaimedAt`에 지금 시각을 적어 표시하고, 다 보내면 지운다.
 
-### D4. 실패한 send는 lease를 풀고 횟수 상한까지 재시도
+### D4. 표시한 서버가 보내기 전에 죽으면 어떻게 되나
 
-- 결정: 예외로 끝난 send는 claim 해제, 다음 sweep에서 재시도
-  - 재시도 상한 `maxAttempts`
-  - 한 sweep의 claim 상한 `sweepBatchCap`
-  - 오래된 공지는 age gate로 제외 (ADR 0008)
-- 감수: timeout 뒤 실제로 전달된 send도 재시도, 2회 발송 가능
+- 결정: `claimLeaseMs`가 지나면 표시가 풀려 다른 서버가 보낸다. Cloud Function의 제한 시간보다 길고 몇 분 안이다.
+- 이유: 너무 짧으면 응답을 기다리는 사이 다른 서버가 또 보낸다. 너무 길면 죽은 서버의 공지가 오래 묶인다.
+- 예: 서버가 공지에 표시하고 바로 죽으면, 그 공지는 몇 분 뒤에 다른 서버가 보낸다.
+
+### D5. 보내기에 실패하면 어떻게 하나
+
+- 결정: 표시를 지우고, 다음에 공지를 찾을 때 다시 보낸다. 시도한 횟수가 `maxAttempts`에 이르면 더 보내지 않는다.
+- 이유: 잠깐 난 오류로 푸시가 사라지지 않고, 늘 실패하는 공지를 끝없이 보내지도 않는다.
+- 예: Cloud Function이 오류를 답하면, 서버는 오류 내용을 공지에 적고 표시를 지운다.
+- 한계: 제한 시간을 넘긴 호출이 실제로는 보내졌다면, 다시 보낼 때 같은 푸시가 두 번 간다.
+
+### D6. 한 번에 공지를 몇 개까지 보내나
+
+- 결정: `sweepBatchCap`개까지 보낸다. 남은 공지는 다음에 찾을 때 보낸다.
+- 이유: 무언가 잘못되어 많은 공지가 한꺼번에 골라져도, 한 번에 나가는 푸시가 제한된다.
+- 예: 보낼 공지가 한도보다 많으면, 게시일이 최근인 공지부터 한도만큼만 보낸다.

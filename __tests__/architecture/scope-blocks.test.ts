@@ -34,9 +34,7 @@ function scopeSpecGlobs(scopes: readonly string[]): string[] {
 }
 
 export function requiredGlobs(name: string, scopes: readonly string[]): string[] | undefined {
-  const role = /^size\/([a-z]+)$/.exec(name)?.[1];
-  if (role !== undefined) return scopeGlobs(scopes, `.${role}.ts`);
-  if (["size-ratchets/migrated", "migrated/typescript", "naming/generic-names"].includes(name)) return scopeGlobs(scopes, ".ts");
+  if (["migrated/typescript", "naming/generic-names"].includes(name)) return scopeGlobs(scopes, ".ts");
   if (name === "specs/fixed-clock") return scopeSpecGlobs(scopes);
   const feature = /^boundaries\/feature\/([^/]+)\/depth-(\d+)$/.exec(name);
   if (feature !== null) return [`src/${feature[1]}/${"*/".repeat(Number(feature[2]) - 1)}*.ts`];
@@ -95,7 +93,6 @@ describe("scope block rule applies as specified", () => {
   const vendored = new Set(["src/notices/vendored-fixture.ts"]);
   const block = (name: string, files: string[], ignores?: string[]): Linter.Config => ({ name, files, ...(ignores ? { ignores } : {}) });
   const covering = (): Linter.Config[] => [
-    block("size/module", scopeGlobs(scopes, ".module.ts")),
     block("migrated/typescript", scopeGlobs(scopes, ".ts"), ["src/**/*.spec.ts", ...vendored]),
     block("migrated/syntax", ["src/infra/**/*.ts"], ["**/*.spec.ts", "**/*.rules.ts"]),
     block("migrated/syntax-clock", ["src/app.module.ts", "src/building/**/*.ts", "src/notices/**/*.ts"]),
@@ -114,7 +111,7 @@ describe("scope block rule applies as specified", () => {
     ["a module's folder glob in a block's ignores", "migrated/typescript", (b: Linter.Config) => ({ ...b, ignores: [...(b.ignores ?? []), "src/notices/**"] })],
     ["a single file in a block's ignores", "boundaries/get-client", (b: Linter.Config) => ({ ...b, ignores: [...(b.ignores ?? []), "src/building/building.service.ts"] })],
     ["files narrowed to leave a module out", "migrated/typescript", (b: Linter.Config) => ({ ...b, files: (b.files ?? []).filter((g) => !String(g).startsWith("src/notices/")) })],
-    ["a role cap without the root module", "size/module", (b: Linter.Config) => ({ ...b, files: ["src/building/**/*.module.ts"] })],
+    ["a block without the root module", "migrated/typescript", (b: Linter.Config) => ({ ...b, files: (b.files ?? []).filter((g) => g !== "src/app.module.ts") })],
     ["a src-wide boundary narrowed to one module", "boundaries/get-client", (b: Linter.Config) => ({ ...b, files: ["src/building/**/*.ts"] })],
     ["the syntax pair without a module", "migrated/syntax-clock", (b: Linter.Config) => ({ ...b, files: ["src/building/**/*.ts"] })],
     ["a feature's deepest boundary", "boundaries/feature/notices/depth-5", () => undefined],

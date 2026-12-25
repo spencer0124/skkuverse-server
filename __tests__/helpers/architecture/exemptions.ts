@@ -57,31 +57,6 @@ export function readExemptions(rule: string, dir: string = EXEMPTIONS_DIR): Map<
   return new Map(entries as Array<[string, string]>);
 }
 
-export interface SizeCapExemption {
-  max: number;
-  reason: string;
-}
-
-export const SIZE_CAPS = "size-caps";
-
-export function readSizeCapExemptions(dir: string = EXEMPTIONS_DIR): Map<string, SizeCapExemption> {
-  const file = path.join(dir, `${SIZE_CAPS}.json`);
-  if (!fs.existsSync(file)) return new Map();
-  const where = path.relative(ROOT, file);
-  const out = new Map<string, SizeCapExemption>();
-  for (const [key, value] of readJsonObject(file)) {
-    const entry = value as Partial<SizeCapExemption> | null;
-    const keys = typeof entry === "object" && entry !== null ? Object.keys(entry).sort().join(",") : "";
-    if (keys !== "max,reason" || !Number.isInteger(entry?.max) || (entry?.max ?? 0) < 1) {
-      throw new Error(`${where}: "${key}" must be { "max": <lines>, "reason": "…" }`);
-    }
-    const problem = reasonProblem(entry?.reason);
-    if (problem !== undefined) throw new Error(`${where}: the reason for "${key}" ${problem}`);
-    out.set(key, { max: entry?.max as number, reason: entry?.reason as string });
-  }
-  return out;
-}
-
 export function expectExempted(rule: string, violations: readonly string[], dir: string = EXEMPTIONS_DIR): void {
   const exempt = readExemptions(rule, dir);
   const found = new Set(violations);

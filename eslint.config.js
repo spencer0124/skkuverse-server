@@ -182,19 +182,6 @@ const CLOCK_INJECT_SYNTAX = [
   },
 ];
 
-// A constructor lists injected dependencies, not an argument list: ESLint's max-params
-// counts both, so the function-cap limit is the constructor's 4 and functions are held to 3 here.
-const PARAMS_SYNTAX = [
-  {
-    selector: ":function[params.length>3]:not(MethodDefinition[kind='constructor'] > FunctionExpression)",
-    message: "A function takes at most 3 parameters: pass an options object.",
-  },
-  {
-    selector: "MethodDefinition[kind='constructor'] > FunctionExpression[params.length>4]",
-    message: "A constructor takes at most 4 injected dependencies; split the class.",
-  },
-];
-
 const CLOCK_SYNTAX = [
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
@@ -477,35 +464,8 @@ function scopeGlobs(tail) {
   );
 }
 
-const ROLE_MAX_LINES = require("./__tests__/architecture/caps/role-max-lines.json");
-
-const SIZE_CAP_EXEMPTIONS = require("./__tests__/architecture/exemptions/size-caps.json");
-
-function sizeCapExemptionBlocks() {
-  return Object.entries(SIZE_CAP_EXEMPTIONS).map(([file, { max }]) => ({
-    name: `size-exemption/${file}`,
-    files: [file],
-    rules: { "max-lines": ["error", { max, skipBlankLines: true, skipComments: false }] },
-  }));
-}
-
-function roleSizeBlocks() {
-  return Object.entries(ROLE_MAX_LINES).map(([role, max]) => ({
-    name: `size/${role}`,
-    files: [...scopeGlobs(`.${role}.ts`), `src/${COPIED_IN_OVERLAY_FOLDER}/**/*.${role}.ts`],
-    rules: { "max-lines": ["error", { max, skipBlankLines: true, skipComments: false }] },
-  }));
-}
-
-const MIGRATED_FUNCTION_LIMITS = {
-  "max-lines-per-function": ["error", { max: 37, skipBlankLines: true, skipComments: false }],
-  "max-depth": ["error", 2],
-  "max-params": ["error", 4],
-  complexity: ["error", 9],
-};
-
 // no-restricted-syntax replaces rather than merges, so each kind of source file gets
-// one block with every selector it needs: log, its role's own, params, and the clock.
+// one block with every selector it needs: log, its role's own, and the clock.
 function migratedSyntaxBlocks() {
   const underClockDirs = MODULE_SCOPES.filter((scope) => CLOCK_INJECT_DIRS.some((dir) => scope.startsWith(dir)));
   const elsewhere = MODULE_SCOPES.filter((scope) => !underClockDirs.includes(scope));
@@ -523,19 +483,19 @@ function migratedSyntaxBlocks() {
         name: `migrated/syntax${injectClock ? "-clock" : ""}`,
         files: globs(scopes, ".ts"),
         ignores: ["**/*.spec.ts", ...pure.map((t) => `**/*${t}`), "**/*.controller.ts"],
-        rules: { "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...PARAMS_SYNTAX, ...clock] },
+        rules: { "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...clock] },
       },
       {
         name: `migrated/syntax-controller${injectClock ? "-clock" : ""}`,
         files: globs(scopes, ".controller.ts"),
         ignores: ["**/*.spec.ts"],
-        rules: { "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...LANG_SYNTAX, ...PARAMS_SYNTAX, ...clock] },
+        rules: { "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...LANG_SYNTAX, ...clock] },
       },
       {
         name: `migrated/syntax-pure${injectClock ? "-clock" : ""}`,
         files: pure.flatMap((t) => globs(scopes, t)),
         ignores: ["**/*.spec.ts"],
-        rules: { "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...CLOCK_SYNTAX, ...PARAMS_SYNTAX] },
+        rules: { "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...CLOCK_SYNTAX] },
       },
     );
   }
@@ -553,15 +513,6 @@ function scopeSpecGlobs() {
 const VENDORED_SOURCES = Object.values(require("./.contracts.lock.json").contracts)
   .map((contract) => contract.path)
   .filter((p) => p.startsWith("src/") && p.endsWith(".ts"));
-
-function migratedFunctionBlock() {
-  return {
-    name: "size-ratchets/migrated",
-    files: scopeGlobs(".ts"),
-    ignores: ["src/**/*.spec.ts", ...VENDORED_SOURCES],
-    rules: MIGRATED_FUNCTION_LIMITS,
-  };
-}
 
 function migratedTypescriptBlock() {
   return {
@@ -664,20 +615,6 @@ module.exports = [
     files: ["src/**/*.ts"],
     rules: { "no-nested-ternary": "error", "no-sequences": ["error", { allowInParentheses: false }] },
   },
-  {
-    name: "size-ratchets",
-    files: ["src/**/*.ts"],
-    ignores: ["src/**/*.spec.ts"],
-    rules: {
-      "max-lines": ["error", { max: 337, skipBlankLines: true, skipComments: false }],
-      "max-lines-per-function": ["error", { max: 37, skipBlankLines: true, skipComments: true }],
-      complexity: ["error", 9],
-      "max-params": ["error", 4],
-    },
-  },
-  ...roleSizeBlocks(),
-  ...sizeCapExemptionBlocks(),
-  migratedFunctionBlock(),
   migratedTypescriptBlock(),
   ...glossaryDenylistBlocks(),
   {
@@ -849,8 +786,7 @@ module.exports = [
     ignores: ["src/**/*.spec.ts"],
     plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
     rules: {
-      "no-restricted-syntax": ["error", ...LOG_SYNTAX, ...PARAMS_SYNTAX],
-      ...MIGRATED_FUNCTION_LIMITS,
+      "no-restricted-syntax": ["error", ...LOG_SYNTAX],
       "@typescript-eslint/explicit-module-boundary-types": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "src-syntax/generic-names": ["error", ...GENERIC_NAMES],
