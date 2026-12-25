@@ -160,6 +160,9 @@ const MOMENT_NOW = [
   "CallExpression[callee.object.name='moment'][callee.property.name=/^(?:utc|now)$/][arguments.length=0]",
 ].join(", ");
 
+// `Date()` answers the current time as a string whatever it is given, and every `Temporal.Now` call reads the clock.
+const OTHER_NOW = "MemberExpression[object.name='Temporal'][property.name='Now'], CallExpression[callee.name='Date']";
+
 const CLOCK_INJECT_SYNTAX = [
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
@@ -172,6 +175,10 @@ const CLOCK_INJECT_SYNTAX = [
   {
     selector: MOMENT_NOW,
     message: "Read the time from the injected `Clock` (src/infra/clock.ts) and pass it in: `moment(clock.now())`.",
+  },
+  {
+    selector: OTHER_NOW,
+    message: "Read the time from the injected `Clock` (src/infra/clock.ts), not `Temporal.Now` or `Date()`.",
   },
 ];
 
@@ -200,6 +207,10 @@ const CLOCK_SYNTAX = [
   {
     selector: MOMENT_NOW,
     message: "A pure file does not read the clock: take `now` as an argument and pass it to moment.",
+  },
+  {
+    selector: OTHER_NOW,
+    message: "A pure file does not read the clock: take `now` as an argument.",
   },
 ];
 

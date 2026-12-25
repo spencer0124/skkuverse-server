@@ -312,6 +312,22 @@ describe("migrated/syntax-clock", () => {
     expect(counts).toEqual(reads.map(() => 1));
     expect(reported).toEqual([]);
   });
+
+  it.each([
+    ["migrated/syntax-clock", "src/bus/x/bus-x.service.ts"],
+    ["migrated/syntax-pure-clock", "src/bus/x/bus-x.rules.ts"],
+    ["boundaries/pure", "src/bus/x/bus-x.rules.ts"],
+    ["boundaries/query", "src/bus/x/bus-x.query.ts"],
+  ])("%s rejects Temporal and a bare Date() reading the clock, and passes them over a given instant", (name, file) => {
+    const reads = ["Temporal.Now.instant();", 'Temporal.Now.zonedDateTimeISO("Asia/Seoul");', "Temporal.Now.plainDateISO();", "Date();"];
+    const parses = ["Temporal.Instant.from(at);", "Temporal.PlainDate.from(day);", "Date.parse(day);", "new Date(ms);"];
+
+    const counts = reads.map((source) => lint(name, file, source).length);
+    const reported = parses.filter((source) => lint(name, file, source).length > 0);
+
+    expect(counts).toEqual(reads.map(() => 1));
+    expect(reported).toEqual([]);
+  });
 });
 
 describe("readability/src", () => {
