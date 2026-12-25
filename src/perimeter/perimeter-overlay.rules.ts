@@ -70,7 +70,7 @@ export function overlayEntryErrors(entry: unknown, settings: PerimeterDeps["sett
 }
 
 function requireOverlayEntry(): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the one module load by path (ADR 0023, D4)
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the one module load by path
   return require(OVERLAY_ENTRY);
 }
 

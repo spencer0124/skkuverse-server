@@ -69,7 +69,7 @@ The server refuses, in this order:
 | `400` | `INVALID_IDEMPOTENCY_KEY` | A signed send without `Idempotency-Key`, or one in the wrong format |
 
 These routes take no `X-Internal-Token`: a call with no signature is `401`, whatever token it carries.
-No route under `/internal/miniapps` exists ([ADR 0020](../decisions/0020-miniapp-push-link-policy.md), D6).
+No route under `/internal/miniapps` exists.
 
 ### Signing in Node
 

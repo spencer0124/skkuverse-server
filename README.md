@@ -68,7 +68,7 @@ curl http://127.0.0.1:3000/health/ready
 `npm run dev` sets `NODE_ENV=development`, `PERIMETER_MODE=local-dev` and `HOST=127.0.0.1`:
 
 - **`_dev` databases.** In development every database name gets a `_dev` suffix (`building` becomes `building_dev`).
-- **A stand-in perimeter.** `local-dev` mode answers authentication, rate limiting and the other access decisions with simple stand-ins that work only on loopback (ADR 0023, [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md)).
+- **A stand-in perimeter.** `local-dev` mode answers authentication, rate limiting and the other access decisions with simple stand-ins that work only on loopback.
 - **Paid and limited APIs off.** Development turns off push delivery, caching and the paid or quota-limited upstream calls (`src/infra/runtime-switches.ts`).
 - **Pollers that fail are reported, not fatal.** A poller whose upstream rejects a placeholder key logs `poller.failing`; the rest of the server keeps serving. Pollers still call the public upstreams that development leaves on, such as the Seoul bus API (TOPIS), with your placeholder key, and get refused.
 - **Loopback only.** `local-dev` answers only requests sent straight to a loopback address, from this machine. Any other `Host`, such as the Android emulator's `10.0.2.2` or a LAN address, gets a 403 `LOCAL_DEV_ONLY`.
@@ -98,7 +98,7 @@ An empty database is enough to boot. The production data is not part of this rep
 | --- | --- | --- |
 | `/health`, `/notices/tabs`, `/map/config`, `/map/overlays/campus`, `/map/overlays/transit`, `/map/overlays/event`, `/map/overlays/event/details`, `/subway/stations`, `/ui/home/scroll`, `/bus/realtime/data/hssc`, `/bus/config/fasttrack` | `200` | Built from committed files and code, or empty where they read the database |
 | `/v2/notices?sourceIds=skku-main`, `/building/list`, `/building/search`, `/meals/cafeterias?campus=hssc`, `/meals?campus=hssc` | `200`, empty | Notices, buildings and menus are written by a separate crawler; your collections are empty |
-| `/app/config`, `/ui/home`, `/ui/home/campus`, `/ui/home/transit`, `/ui/home/transitlist`, `/miniapps`, `/games`, `/taxi-pool/places`, the other `/bus/*` routes, `/journey/routes`, `/subway/stations/:stationId/arrivals` | `503` with a `*_UNAVAILABLE` code | They read runtime data that lives in MongoDB (ADR 0013), which your database does not have |
+| `/app/config`, `/ui/home`, `/ui/home/campus`, `/ui/home/transit`, `/ui/home/transitlist`, `/miniapps`, `/games`, `/taxi-pool/places`, the other `/bus/*` routes, `/journey/routes`, `/subway/stations/:stationId/arrivals` | `503` with a `*_UNAVAILABLE` code | They read runtime data that lives in MongoDB, which your database does not have |
 
 `npm start` runs the build with whatever `NODE_ENV`, `PERIMETER_MODE`, `HOST` and `ROLE` you set. `local-dev` mode refuses to start unless `NODE_ENV=development` and the host is loopback, and `overlay` mode, which production uses, refuses to start without the production perimeter configuration.
 
@@ -115,18 +115,9 @@ Tests need no network and no database of yours: they start an in-memory `mongod`
 
 ## Architecture
 
-| Read | For |
-| --- | --- |
-| [CLAUDE.md](CLAUDE.md) | Commands and rules, written for coding agents and humans alike |
-| [docs/decisions/0010-server-architecture.md](docs/decisions/0010-server-architecture.md) | Where code goes: one module shape, `src/building/` is the reference module |
-| [docs/decisions/0011-test-strategy.md](docs/decisions/0011-test-strategy.md) | How the code is tested |
-| [docs/decisions/0012-runtime-roles.md](docs/decisions/0012-runtime-roles.md) | One image, three roles: `poller`, `api` replicas, `combined` |
-| [docs/decisions/0013-runtime-data-in-mongodb.md](docs/decisions/0013-runtime-data-in-mongodb.md) | Runtime data lives in MongoDB as datasets |
-| [docs/decisions/0034-data-cli.md](docs/decisions/0034-data-cli.md) | Runtime data changes only through `bin/skkuverse-server` |
-| [docs/decisions/0023-perimeter-ports.md](docs/decisions/0023-perimeter-ports.md) | The ports every access decision sits behind |
-| [docs/decisions/](docs/decisions/) | Every decision record, in Korean |
+[CLAUDE.md](CLAUDE.md) holds the commands and rules, written for coding agents and humans alike.
 
-In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/`, split into one sub-module per flow. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both.
+In short: NestJS 12 on Node.js 26, TypeScript `strict`, the native MongoDB driver, zod at every boundary, pino for logs. Each feature is a module under `src/`, split into one sub-module per flow; `src/building/` is the reference module. `__tests__/architecture/` and the ESLint rules enforce the layout. The `ROLE` variable picks the boot path: `poller` polls and serves nothing, `api` serves and polls nothing, `combined` (the local default) does both. Runtime data lives in MongoDB as datasets and changes only through `bin/skkuverse-server`. Every access decision sits behind a port in `src/perimeter/`.
 
 Every success is `{ meta: { lang }, data }` and every error `{ error: { code, message } }`. `contracts/produced/` holds a JSON Schema for every shape the server sends to another repository.
 

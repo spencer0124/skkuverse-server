@@ -12,7 +12,7 @@
     "src/notices/exclude-reasons.json"
   ],
 
-  "_language": "ADRs in docs/decisions/ are Korean (ADR 0032 D2), so the language check scans every other path under docs/, plus README.md and CLAUDE.md. A new top-level path under docs/ is scanned only once it is listed here.",
+  "_language": "The decision records are Korean, so the language check scans every other path under docs/, plus README.md and CLAUDE.md. A new top-level path under docs/ is scanned only once it is listed here.",
   "language": {
     "include": [
       "CLAUDE.md",
