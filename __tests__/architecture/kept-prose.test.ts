@@ -7,6 +7,7 @@ const KEPT: readonly RegExp[] = [
   /^(?:README|CLAUDE|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)\.md$/,
   /^\.github\/pull_request_template\.md$/,
   /^\.claude\/rules\/[^/]+\.md$/,
+  /^\.claude\/skills\/[^/]+\/SKILL\.md$/,
   /^docs\/decisions\/(?:\d{4}-[a-z0-9-]+|_template)\.md$/,
   /^docs\/reference\/miniapps-api\.md$/,
   /^perimeter-overlay\.empty\/README\.md$/,
@@ -28,6 +29,13 @@ describe("kept prose rule applies as specified", () => {
     const kept = ["docs/decisions/0042-sample.md", "docs/decisions/_template.md", "README.md", ".claude/rules/tests.md", "docs/reference/miniapps-api.md", "src/bus/bus.rules.ts"];
 
     expect(strayProse(kept)).toEqual([]);
+  });
+
+  it("passes a skill's SKILL.md and no other file under the skills folder", () => {
+    const skill = ".claude/skills/verify-server/SKILL.md";
+    const others = [".claude/skills/verify-server/notes.md", ".claude/skills/SKILL.md", ".claude/skills/verify-server/features/SKILL.md"];
+
+    expect(strayProse([skill, ...others])).toEqual(others);
   });
 
   it.each([
