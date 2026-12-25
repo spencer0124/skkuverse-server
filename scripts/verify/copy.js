@@ -127,6 +127,13 @@ async function copyData({ sourceUrl, env, dir, run }) {
   }
 }
 
+/** A namespace in an agent's words: the collection, and the variable that names its database. */
+function describeNamespace(namespace, dbNames) {
+  const [database, ...collection] = namespace.split(".");
+  const variable = Object.keys(dbNames).find((name) => localName(dbNames[name]) === database);
+  return `the collection ${collection.join(".")} of ${variable ?? "a database the copy does not know"}`;
+}
+
 /** The namespaces a comparison server may read: what this copy holds, which an older list may have made. */
 const namespacesOf = ({ dbNames, counts }) =>
   new Set(
@@ -135,4 +142,4 @@ const namespacesOf = ({ dbNames, counts }) =>
     ),
   );
 
-module.exports = { COLLECTIONS, copyData, localName, namespacesOf, redact };
+module.exports = { copyData, describeNamespace, localName, namespacesOf };

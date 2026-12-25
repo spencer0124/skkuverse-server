@@ -26,15 +26,15 @@ const seen = new Set();
 
 function watch(client) {
   watched.add(client);
-  const namespaces = new Map();
+  const collections = new Map();
   client.on("commandStarted", ({ commandName, databaseName, command, requestId }) => {
     const namespace = `${databaseName}.${command[commandName]}`;
-    namespaces.set(requestId, namespace);
+    collections.set(requestId, command[commandName]);
     if (!READS.has(commandName) || seen.has(namespace)) return;
     seen.add(namespace);
     report({ read: namespace });
   });
-  client.on("commandFailed", ({ commandName, requestId, failure }) => report({ failed: `${commandName} on ${namespaces.get(requestId)}: ${failure.message}` }));
+  client.on("commandFailed", ({ commandName, requestId, failure }) => report({ failed: `${commandName} on ${collections.get(requestId)}: ${failure.message}` }));
   client.on("connectionCheckOutFailed", ({ reason }) => report({ failed: `no database connection (${reason})` }));
 }
 

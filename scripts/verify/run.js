@@ -7,7 +7,7 @@ const { buildCheckout, buildCommit, INPUTS, ROOT } = require("./build");
 const cache = require("./cache");
 const { collect } = require("./collect");
 const { compareMoment, judge, LANGS } = require("./compare");
-const { copyData, localName, namespacesOf } = require("./copy");
+const { copyData, describeNamespace, localName, namespacesOf } = require("./copy");
 const { dayDataOf, momentsFor } = require("./moments");
 const { startMongod, startServer } = require("./processes");
 const { format } = require("./report");
@@ -94,7 +94,9 @@ async function measure(context, { build, moment, plan, side }) {
     const outside = [...server.reads].filter((namespace) => !allowed.has(namespace));
     const failures = [
       ...server.failures,
-      ...outside.map((namespace) => `reads ${namespace}, which the data copy does not hold: add it to scripts/verify/copy.js and run \`npm run verify:data\``),
+      ...outside.map(
+        (namespace) => `reads ${describeNamespace(namespace, copy.dbNames)}, which the data copy does not hold: add it to scripts/verify/copy.js and run \`npm run verify:data\``,
+      ),
     ];
     return { ...answers, failures: failures.map((failure) => `${side} (${moment.name}): ${failure}`) };
   } finally {

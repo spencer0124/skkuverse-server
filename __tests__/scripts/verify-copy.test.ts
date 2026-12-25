@@ -4,7 +4,7 @@ import path from "node:path";
 import { MongoClient } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startMongod, type TestMongod } from "../helpers/mongod";
 
-const { copyData, namespacesOf } = require("../../scripts/verify/copy");
+const { copyData, describeNamespace, namespacesOf } = require("../../scripts/verify/copy");
 const { startMongod: startCopyMongod } = require("../../scripts/verify/processes");
 
 const ENV = {
@@ -80,6 +80,10 @@ describe("copying the data", () => {
     await expect(copy.client.db("campus_dev").listCollections({ name: "unlisted" }).toArray()).resolves.toEqual([]);
     expect(namespacesOf(meta).has("campus_dev.bus_cache")).toBe(true);
     expect(namespacesOf(meta).has("campus_dev.unlisted")).toBe(false);
+  });
+
+  it("names a namespace by its collection and the variable of its database", () => {
+    expect(describeNamespace("campus_dev.unlisted", meta.dbNames)).toBe("the collection unlisted of MONGO_DB_NAME_BUS_CAMPUS");
   });
 
   it("does not let a server read a listed collection the copy was made without", () => {
