@@ -3,18 +3,8 @@ import { readSource } from "./tree";
 
 export interface SourceComment {
   line: number;
-  endLine: number;
-  kind: "line" | "block";
-  ownLine: boolean;
   raw: string;
 }
-
-export interface CommentBlock {
-  line: number;
-  text: string[];
-}
-
-const ESLINT_DIRECTIVE = /^eslint-(?:disable|enable)/;
 
 export function commentsOf(file: string, source: string): SourceComment[] {
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -30,17 +20,10 @@ export function commentsOf(file: string, source: string): SourceComment[] {
   visit(sourceFile);
   return [...ranges.values()]
     .sort((a, b) => a.pos - b.pos)
-    .map((range) => {
-      const start = sourceFile.getLineAndCharacterOfPosition(range.pos);
-      const lineStart = sourceFile.getPositionOfLineAndCharacter(start.line, 0);
-      return {
-        line: start.line + 1,
-        endLine: sourceFile.getLineAndCharacterOfPosition(range.end).line + 1,
-        kind: range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block",
-        ownLine: source.slice(lineStart, range.pos).trim() === "",
-        raw: source.slice(range.pos, range.end),
-      };
-    });
+    .map((range) => ({
+      line: sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1,
+      raw: source.slice(range.pos, range.end),
+    }));
 }
 
 export function commentLines(comment: SourceComment): string[] {
@@ -52,29 +35,6 @@ export function commentLines(comment: SourceComment): string[] {
         .replace(/\*+\/\s*$/, "")
         .trim(),
     );
-}
-
-export function commentBlocks(comments: readonly SourceComment[]): CommentBlock[] {
-  const blocks: CommentBlock[] = [];
-  let previous: SourceComment | undefined;
-  for (const comment of comments) {
-    const text = commentLines(comment).filter((line) => line !== "" && !ESLINT_DIRECTIVE.test(line));
-    const continues =
-      previous !== undefined &&
-      comment.kind === "line" &&
-      previous.kind === "line" &&
-      comment.ownLine &&
-      previous.ownLine &&
-      comment.line === previous.endLine + 1;
-    const last = blocks.at(-1);
-    if (continues && last) {
-      last.text.push(...text);
-    } else {
-      blocks.push({ line: comment.line, text });
-    }
-    previous = comment;
-  }
-  return blocks.filter((block) => block.text.length > 0);
 }
 
 export function numberedKeys(file: string, labels: readonly string[]): string[] {
