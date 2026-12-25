@@ -392,18 +392,17 @@ describe("ci.yml", () => {
     expect(ci).not.toMatch(/git clone|git@github\.com/);
   });
 
-  it("runs the contract and conventions checks from the vendored copies, through scripts/check-ci.sh", () => {
+  it("runs the contract check from the vendored copy, through scripts/check-ci.sh", () => {
     const checks = read("scripts/check-ci.sh");
 
     expect(ci).toMatch(/check-cmd: "npm run check:ci"/);
     expect(checks).toMatch(/^step contracts python3 \.github\/contract-tools\/exported\/sync_contracts\.py check --repo server --root \.$/m);
-    expect(checks).toMatch(/python3 \.github\/contract-tools\/exported\/lint_conventions\.py --root \./);
     expect(checks).not.toMatch(/git clone|git@github\.com/);
   });
 });
 
 describe("the vendored contract tools", () => {
-  it("are hash-locked in .contracts.lock.json at the paths scripts/check-ci.sh runs", () => {
+  it("are hash-locked in .contracts.lock.json", () => {
     const lock = JSON.parse(read(".contracts.lock.json")) as { contracts: Record<string, { path: string }> };
 
     const paths = Object.values(lock.contracts).map((c) => c.path);

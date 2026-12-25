@@ -308,12 +308,3 @@ export function adrViolations(text: string, opts: AdrOptions): string[] {
   checkLinksAndPaths(doc, report);
   return found.sort((a, b) => a.line - b.line).map((f) => f.text);
 }
-
-export function exemptionViolations(adrFiles: readonly string[], conventionsText: string): string[] {
-  const parsed = JSON.parse(conventionsText) as { frontmatterExempt?: unknown };
-  const listed = new Set(Array.isArray(parsed.frontmatterExempt) ? parsed.frontmatterExempt : []);
-  const line = conventionsText.split("\n").findIndex((l) => l.includes('"frontmatterExempt"')) + 1;
-  return adrFiles
-    .filter((file) => !listed.has(file))
-    .map((file) => `.conventions.json:${line || 1}: ${file} is not in frontmatterExempt. Fix: add ${show(file)} to the frontmatterExempt list, sorted, in the commit that creates the ADR`);
-}

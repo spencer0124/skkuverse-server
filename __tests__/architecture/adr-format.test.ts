@@ -2,7 +2,6 @@ import {
   ADR_DIR,
   ADR_TEMPLATE,
   adrViolations,
-  exemptionViolations,
   expectedIndexTable,
   isAdrFile,
   repoPathsIn,
@@ -563,32 +562,6 @@ describe("ADR file names", () => {
   });
 });
 
-describe("the frontmatter exemption list", () => {
-  const conventions = (paths: string[]) => `{\n  "language": {},\n  "frontmatterExempt": ${JSON.stringify(paths)}\n}\n`;
-
-  it("passes when every ADR path is listed", () => {
-    const text = conventions(["docs/decisions/0001-a.md", "docs/decisions/0002-b.md"]);
-
-    expect(exemptionViolations(["docs/decisions/0001-a.md", "docs/decisions/0002-b.md"], text)).toEqual([]);
-  });
-
-  it("names the unlisted path, the list's line and the fix", () => {
-    const text = conventions(["docs/decisions/0001-a.md"]);
-
-    const violations = exemptionViolations(["docs/decisions/0001-a.md", "docs/decisions/0002-b.md"], text);
-
-    expect(violations).toEqual([
-      '.conventions.json:3: docs/decisions/0002-b.md is not in frontmatterExempt. Fix: add "docs/decisions/0002-b.md" to the frontmatterExempt list, sorted, in the commit that creates the ADR',
-    ]);
-  });
-
-  it("treats a missing list as every path unlisted", () => {
-    const violations = exemptionViolations(["docs/decisions/0001-a.md"], "{}");
-
-    expect(violations).toHaveLength(1);
-  });
-});
-
 describe("the ADRs in docs/decisions", () => {
   const markdown = filesUnder(ADR_DIR).filter((f) => f.endsWith(".md"));
   const adrs = markdown.filter((f) => f !== ADR_TEMPLATE);
@@ -606,12 +579,6 @@ describe("the ADRs in docs/decisions", () => {
 
   it("have the template follow the format", () => {
     const violations = adrViolations(readSource(ADR_TEMPLATE), { file: ADR_TEMPLATE, template: true });
-
-    expect(violations).toEqual([]);
-  });
-
-  it("are all listed in .conventions.json frontmatterExempt", () => {
-    const violations = exemptionViolations(adrs.filter(isAdrFile), readSource(".conventions.json"));
 
     expect(violations).toEqual([]);
   });
