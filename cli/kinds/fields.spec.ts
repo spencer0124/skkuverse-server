@@ -37,6 +37,15 @@ describe("unknownKeys", () => {
     expect(unknownKeys(byPlatform, { ios: { floor: "1" }, androd: {} })).toEqual([{ path: ["androd"], message: '"androd" is not a field here; the fields are ios, android' }]);
   });
 
+  it("finds a name that every object has by birth, which the database driver reads back as something else", () => {
+    const value = JSON.parse('{ "id": "x", "label": null, "places": { "constructor": { "lat": 1 }, "__proto__": { "lat": 1 }, "gate": { "lat": 1 } }, "banners": [] }') as Json;
+
+    expect(unknownKeys(file, value).map(({ path, message }) => [path.at(-1), message])).toEqual([
+      ["constructor", '"constructor" cannot be a name: the server would not read it back as it is stored'],
+      ["__proto__", '"__proto__" cannot be a name: the server would not read it back as it is stored'],
+    ]);
+  });
+
   it("passes the names a record may have, and a value of a wrong type, which the schema itself refuses", () => {
     expect(paths({ id: 1, label: null, places: { anything: { lat: 1 } }, banners: [], path: [[1, 2]] })).toEqual([]);
   });
