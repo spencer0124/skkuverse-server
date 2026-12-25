@@ -81,7 +81,7 @@ function formatCoverage(coverage) {
   if (coverage === undefined) return [];
   if (coverage.unknown !== undefined) return ["", `note: which changed lines ran is unknown: ${coverage.unknown}`];
   if (coverage.checked === 0) return [];
-  if (coverage.notRun.length === 0) return ["", "Every changed line of src/ ran."];
+  if (coverage.notRun.length === 0) return ["", "Every changed line of src/ ran. The copied data can still hide a change in one."];
   return [
     "",
     "Code on these changed lines of src/ never ran, so the answer proves nothing about it: a test must.",

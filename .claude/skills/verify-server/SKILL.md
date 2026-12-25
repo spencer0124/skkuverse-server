@@ -1,6 +1,6 @@
 ---
 name: verify-server
-description: Prove that a change to this server broke no other response, with `npm run verify`. Use after changing anything under src/, package.json or a tsconfig, before you commit a refactor or call a change done, and before a release.
+description: Check that a change to this server broke no other response, with `npm run verify`. Use after changing anything under src/, package.json or a tsconfig, before you commit a refactor or call a change done, and before a release.
 ---
 
 # Verify a server change
@@ -29,7 +29,7 @@ nothing to compare.
 
 | First word | Exit | What it means | What you do |
 | --- | --- | --- | --- |
-| `SAME` | 0 | every response is what it was | nothing |
+| `SAME` | 0 | every response it compared is what it was, on the copied data | test what is listed below it |
 | `DIFFERENT` | 1, or 0 once accepted | some are not; each route lists its changed fields with before, after and moments | judge each one, below |
 | `INVALID` | 2 | nothing is concluded: a database read failed, a request errs before and after, or a server did not start | read the reasons. Never treat it as a pass |
 
@@ -42,6 +42,17 @@ For each change under `DIFFERENT`, decide whether you meant it.
   commit message. The digest passes those exact differences only. Never accept a list you have not read; a change
   marked `NEW` is one an earlier run did not print.
 
+## What `SAME` proves
+
+The requests of the list answer as before on the copied data, at those instants. Nothing else.
+
+- `Code on these changed lines of src/ never ran`, under `SAME` or `DIFFERENT`: no request reached that code, so only
+  a test can check it. Pollers and write paths show up here. A line that ran only in part is listed too. A line you
+  removed is listed as the line after it, when that one did not run. Types, comments and imports are never listed.
+- A line that ran can still hide a change, when the copied data holds nothing that shows it. Today, dropping
+  `numeric` from the facility sort changes no response: no building has two facilities it would swap. A rule about
+  order, limits or missing values needs a test.
+
 ## What it does not cover
 
 - Writes, pollers, push and calls to outside services. Tests cover those.
@@ -50,4 +61,5 @@ For each change under `DIFFERENT`, decide whether you meant it.
 - Signed-in behaviour, rate limits and anything only the production perimeter does.
 - Live bus and subway data except at the `copy` moment: at the others it has expired.
 
-A new GET route needs a line in `scripts/verify/requests.js`; a test fails without one.
+A new GET route or query parameter needs a request in `scripts/verify/requests.js`, or its reason for none there; a
+test fails without one.
