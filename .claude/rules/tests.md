@@ -70,7 +70,6 @@ paths:
 
 ## The shape of a spec
 
-- Name a sibling spec's top-level `describe` after what the source next to it exports: the function, `@Decorator` or `Class.method` (`BuildingRepository.listBuildings`), never a wrapper the spec defines. A title that opens with a code name the source does not export, or is one identifier it does not export, fails `spec-titles`; one that opens in prose is not checked. A spec-defined function with a code-shaped name whose whole body calls one export fails too, whatever the title: call the export where the test uses it.
 - Assert on logged fields with `__tests__/helpers/log-text.ts` instead of matching the message alone.
 
 ## Guards on the suite
