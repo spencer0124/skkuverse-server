@@ -21,15 +21,19 @@ Dependabot 보안 PR → main → CI 통과 → 손으로 merge → main을 dev�
 
 | 경우 | 할 일 |
 | --- | --- |
-| major 버전이 아니다 | CI를 통과하면 바로 사람이 merge하고, 이어서 `main`을 `dev`로 merge한다 |
+| major 버전이 아니다 | CI를 통과하면 바로 사람이 `main`에 merge한다. 자동 merge는 켜지 않는다 |
 | major 버전이다 | PR을 닫고 버전 올리기를 따로 진행한다 |
 
-- 결정: 자동으로 merge하는 설정은 켜지 않는다. 새 버전이 나온 지 며칠 됐는지는 따지지 않는다.
-- 이유: GitHub은 `target-branch` 설정과 관계없이 보안 PR을 기본 branch인 `main`에 연다.
-- 이유: `main`을 `dev`로 되돌려 넣지 않으면 다음 출하 PR이 npm lock 파일에서 충돌한다.
+- 이유: GitHub은 `target-branch` 설정과 관계없이 보안 PR을 `main`에 열어서, `dev`를 거치게 할 수 없다.
 - 한계: 보안과 관계없는 npm 버전은 사람이 한 번에 package 하나씩 올려야 한다.
 
-### D3. PR의 CI는 무엇을 가지고 실행하나
+### D3. 보안 PR을 넣은 뒤 dev는 어떻게 맞추나
+
+- 결정: `main`에 넣은 사람이 바로 이어서 `main`을 `dev`로 merge한다.
+- 이유: 그러지 않으면 `dev`에는 옛 버전이 남아서 다음 출하 PR이 npm lock 파일에서 충돌한다.
+- 예: `main`에서 package 하나의 버전이 올라가면, 바로 `dev`의 lock 파일에도 그 버전이 들어간다.
+
+### D4. PR의 CI는 무엇을 가지고 실행하나
 
 - 결정: 읽기만 되는 token과 저장소 안의 파일만 쓴다. secret을 쓰거나 다른 저장소를 clone하지 않는다.
 - 이유: GitHub은 fork와 Dependabot이 연 PR에 secret을 주지 않는다. secret이 필요한 CI는 외부 PR에서 실패한다.
