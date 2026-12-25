@@ -22,7 +22,7 @@
         "repo": "umbrella",
         "path": "exported/adr-template.md",
         "ref": "main",
-        "commit": "41b732925cebac756b63e169fba25aa391ed0702",
+        "commit": "c78c21324f720a0f6f8df50bf5b9448eb39c0ba1",
         "sha256": "a649b32130e021fb698439d62aaf3598d33ef81f7ed93eef2077cc11cc4a96be"
       },
       "syncedAt": "2026-12-25T14:09:50Z"
@@ -113,15 +113,15 @@
     },
     "tooling.lint-adr": {
       "path": ".github/contract-tools/exported/lint_adr.py",
-      "sha256": "e5b9492c1faa346503efc4705cdc00891caba92905278c26a8511b4030cbe3cb",
+      "sha256": "21cc1064a78cea0bef0d587337b31abb4634538f48b1d6b99b13669918282ab4",
       "producer": {
         "repo": "umbrella",
         "path": "exported/lint_adr.py",
         "ref": "main",
-        "commit": "41b732925cebac756b63e169fba25aa391ed0702",
-        "sha256": "e5b9492c1faa346503efc4705cdc00891caba92905278c26a8511b4030cbe3cb"
+        "commit": "c78c21324f720a0f6f8df50bf5b9448eb39c0ba1",
+        "sha256": "21cc1064a78cea0bef0d587337b31abb4634538f48b1d6b99b13669918282ab4"
       },
-      "syncedAt": "2026-12-25T14:29:29Z"
+      "syncedAt": "2026-12-25T14:38:08Z"
     },
     "tooling.lint-conventions": {
       "path": ".github/contract-tools/exported/lint_conventions.py",
@@ -142,7 +142,7 @@
         "repo": "umbrella",
         "path": "contracts/manifest.json",
         "ref": "main",
-        "commit": "41b732925cebac756b63e169fba25aa391ed0702",
+        "commit": "c78c21324f720a0f6f8df50bf5b9448eb39c0ba1",
         "sha256": "9792f96fe90d339c85aa88d9c18eab9c3b547e47a3623ab2e92b91ff577c096b"
       },
       "syncedAt": "2026-12-25T14:09:50Z"
@@ -154,7 +154,7 @@
         "repo": "umbrella",
         "path": "exported/sync_contracts.py",
         "ref": "main",
-        "commit": "41b732925cebac756b63e169fba25aa391ed0702",
+        "commit": "c78c21324f720a0f6f8df50bf5b9448eb39c0ba1",
         "sha256": "41e3d742e6a072e2e6538d5e3f81f6f10e6d9b64b872874a283a63e35700bf89"
       },
       "syncedAt": "2026-12-25T14:09:49Z"

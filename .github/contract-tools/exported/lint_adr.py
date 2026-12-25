@@ -694,10 +694,15 @@ def vendored_copies(root: Path) -> set[str]:
     path = root / LOCK
     if not path.is_file():
         return set()
+    broken = CheckerCannotRun(f"{LOCK} is not a lock file; rewrite it with sync_contracts.py pull")
     try:
-        return {entry["path"] for entry in _json_file(path)["contracts"].values() if "sha256" in entry}
+        entries = _json_file(path)["contracts"].values()
+        vendored = {entry["path"] for entry in entries if entry.get("sha256") is not None}
     except (AttributeError, KeyError, TypeError) as error:
-        raise CheckerCannotRun(f"{LOCK} is not a lock file; rewrite it with sync_contracts.py pull") from error
+        raise broken from error
+    if not all(isinstance(rel, str) for rel in vendored):
+        raise broken
+    return vendored
 
 
 def check_pointers(root: Path, settings: Settings, files: list[str]) -> list[str]:
