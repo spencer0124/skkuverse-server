@@ -5,7 +5,7 @@ paths:
 
 # Naming
 
-A name is how a reader, or an agent, finds code and understands it without a comment (ADR 0010, D4). Rules a test can check are tests; this file holds the rest.
+A name is how a reader, or an agent, finds code and understands it without a comment. Rules a test can check are tests; this file holds the rest.
 
 ## Checked by tests (not restated here)
 
@@ -53,13 +53,13 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 
 ## Glossary
 
-One concept, one name (ADR 0010, D1). ESLint `id-denylist` blocks (`glossary/<module>` in `eslint.config.js`) reject a synonym that a module's own name replaces. This file keeps only the terms every module shares.
+One concept, one name. ESLint `id-denylist` blocks (`glossary/<module>` in `eslint.config.js`) reject a synonym that a module's own name replaces. This file keeps only the terms every module shares.
 
 ### Every module
 
 | Term | Meaning | Not |
 | --- | --- | --- |
 | wire | A shape a deployable of this repository writes to another repository (a response body, a push payload); its zod schema is in `<base>.wire.ts`, its type the `z.input` of that schema | `contract` (the umbrella's contracts), `dto` |
-| dataset | Runtime data the server serves, stored as one document of the content database's `datasets`, keyed by its name (`locker-prices`) and written only by `bin/skkuverse-server` (ADR 0034); a parted dataset's document is its header, a manifest naming its parts; a committed `.config` file is not one | — |
+| dataset | Runtime data the server serves, stored as one document of the content database's `datasets`, keyed by its name (`locker-prices`) and written only by `bin/skkuverse-server`; a parted dataset's document is its header, a manifest naming its parts; a committed `.config` file is not one | — |
 | part | One piece of a parted dataset: a `dataset_parts` document under `<dataset>/<key>@<sha256 prefix>`, whose data never changes once stored, named by every manifest that holds its content | `chunk`, `shard` |
 | revision | A dataset's version number: 1 when created, one more each time it is stored | `version` (a layout's wire format version) |

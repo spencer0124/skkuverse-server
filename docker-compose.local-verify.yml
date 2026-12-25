@@ -19,7 +19,7 @@
 # Databases: in production mode dbNameFor() is a no-op, so every database name
 # the server reads or writes is overridden to its _dev name here — bus_campus,
 # skkumap, skku_notices, eventmap, miniapps, skku_meals, and skku_content, which
-# the api reads the datasets from (docs/decisions/0013-runtime-data-in-mongodb.md).
+# the api reads the datasets from.
 # A new database must be
 # added here too: env_file .env injects the production names, and one left out
 # is read or written in production. __tests__/nest/infra/replica-topology.test.ts
