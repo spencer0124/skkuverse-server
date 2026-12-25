@@ -37,7 +37,9 @@ function stopWithParents() {
   const parent = process.ppid;
   const launcher = Number(process.env.VERIFY_LAUNCHER_PID);
   setInterval(() => {
-    if (process.ppid !== parent || (launcher && !isAlive(launcher))) process.exit(2);
+    if (process.ppid === parent && (!launcher || isAlive(launcher))) return;
+    process.stderr.write("verify: whoever started this run is gone, so it stops\nINVALID: nothing was compared.\n");
+    process.exit(2);
   }, PARENT_CHECK_MS).unref();
 }
 
