@@ -51,9 +51,21 @@ export function entryOf(catalog: Catalog, name: string): DatasetEntry {
   return entry;
 }
 
+const parsedBySchema = new WeakMap<z.ZodType, WeakMap<object, z.ZodSafeParseResult<unknown>>>();
+
+/** Several rules read one dataset, and one judgement parses it before and after the change. */
+function parseOnce<T>(schema: z.ZodType<T>, data: unknown): z.ZodSafeParseResult<T> {
+  if (typeof data !== "object" || data === null) return schema.safeParse(data);
+  const known = parsedBySchema.get(schema) ?? new WeakMap<object, z.ZodSafeParseResult<unknown>>();
+  parsedBySchema.set(schema, known);
+  const result = known.get(data) ?? schema.safeParse(data);
+  known.set(data, result);
+  return result as z.ZodSafeParseResult<T>;
+}
+
 function parsedParts({ schema }: PartsSpec<unknown>, manifest: FilledManifest): unknown[] | null {
   if (!Array.isArray(manifest.parts) || manifest.parts.some((entry) => entry.data === undefined)) return null;
-  const results = [...manifest.parts].sort(byKey).map((entry) => schema.safeParse(entry.data));
+  const results = [...manifest.parts].sort(byKey).map((entry) => parseOnce(schema, entry.data));
   return results.every((result) => result.success) ? results.map((result) => result.data) : null;
 }
 
@@ -61,7 +73,7 @@ function parsedStored(catalog: Catalog, name: string, stored: StoredData): unkno
   if (stored[name] === undefined) return null;
   const entry = entryOf(catalog, name);
   if (entry.parts) return parsedParts(entry.parts, stored[name] as FilledManifest);
-  const result = entry.schema.safeParse(stored[name]);
+  const result = parseOnce(entry.schema as z.ZodType<unknown>, stored[name]);
   return result.success ? result.data : null;
 }
 
@@ -132,7 +144,7 @@ function incomingIssues(catalog: Catalog, { name, parsed, stored }: ContentConte
 export function checkContent(catalog: Catalog, name: string, data: unknown, stored: StoredData, collections: CollectionData = {}): Checked {
   const { schema } = entryOf(catalog, name);
   if (schema === undefined) throw new Error(`${name} is stored in parts: check it with checkParts`);
-  const result = schema.safeParse(data);
+  const result = parseOnce(schema as z.ZodType<unknown>, data);
   if (!result.success) return { issues: zodIssues(name, result.error), warnings: [] };
   return contentIssues(catalog, { name, parsed: result.data, stored, collections });
 }
@@ -169,7 +181,7 @@ function partSchemaIssues(name: string, results: ReadonlyArray<{ file: string; r
 export function checkParts(catalog: Catalog, name: string, files: readonly PartFile[], stored: StoredData, collections: CollectionData = {}): Checked & { parts: Part[] } {
   const { parts: spec } = entryOf(catalog, name);
   if (spec === undefined) throw new Error(`${name} is one document: check it with checkContent`);
-  const results = files.map(({ file, data }) => ({ file, result: spec.schema.safeParse(data) }));
+  const results = files.map(({ file, data }) => ({ file, result: parseOnce(spec.schema as z.ZodType<unknown>, data) }));
   const schemaIssues = partSchemaIssues(name, results);
   if (schemaIssues.length > 0) return { issues: schemaIssues, warnings: [], parts: [] };
   const parsed = results.map(({ file, result }) => ({ file, key: spec.keyOf(result.data), data: result.data as unknown }));

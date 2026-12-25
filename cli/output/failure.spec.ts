@@ -1,8 +1,8 @@
 import { refuse } from "./answer";
-import { InterruptedWrite, toStop } from "./failure";
+import { toStop, UnansweredCommit } from "./failure";
 
-const COMMANDS = { help: "bin/skkuverse-server --help", history: "bin/skkuverse-server history" };
 const HOST = "cluster0-shard-00-01.abcde.example.net";
+const COMMANDS = { help: "bin/skkuverse-server --help", history: "bin/skkuverse-server history", redact: (text: string) => text.replaceAll(HOST, "<redacted>") };
 
 const driverError = (name: string, message: string, code?: number | string): Error => Object.assign(new Error(message), { name, ...(code !== undefined && { code }) });
 
@@ -42,11 +42,17 @@ describe("toStop", () => {
     expect(JSON.stringify(failed)).not.toContain(HOST);
   });
 
-  it("points to the history when a write may have reached the data", () => {
-    const interrupted = stopOf(new InterruptedWrite(57, driverError("MongoNetworkError", `connection to ${HOST} closed`)));
+  it("points to the history when the database never said whether a change is stored", () => {
+    const unanswered = stopOf(new UnansweredCommit(driverError("MongoNetworkError", `connection to ${HOST} closed`)));
 
-    expect(interrupted).toEqual({ answer: "failed", why: expect.stringMatching(/^change 57 stopped on the way/), wrote: "unknown", next: [COMMANDS.history] });
-    expect(JSON.stringify(interrupted)).not.toContain(HOST);
+    expect(unanswered).toEqual({ answer: "failed", why: expect.stringContaining("never said whether it is"), wrote: "unknown", next: [COMMANDS.history] });
+    expect(JSON.stringify(unanswered)).not.toContain(HOST);
+  });
+
+  it("shows the trace of an error nobody expected without a host in it", () => {
+    const bug = stopOf(new TypeError(`cannot read ${HOST}`));
+
+    expect(bug.problems?.[0]?.message).toBe("TypeError: cannot read <redacted>");
   });
 
   it("passes a refusal on as it is, and calls anything else a bug", () => {

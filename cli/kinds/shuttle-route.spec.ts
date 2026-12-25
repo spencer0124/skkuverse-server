@@ -19,7 +19,7 @@ const [first] = ROUTE_TYPES as [string];
 const DURING_THE_PILOT = "2026-10-20T03:00:00Z";
 const worldWith = (terms: unknown[], now = DURING_THE_PILOT) => kindWorld({ now, documents: { content_terms: terms } });
 const longer = { ...fitting, [first]: [...fitting[first]!, stop("one-more", "estimated")] };
-const refusals = (before: Route | null, after: Route | null, world = worldWith([pilot])) => Promise.resolve(kind.problems({ verb: "apply", name: JEONGJA, before, after }, world)).then(said);
+const refusals = (before: Route | null, after: Route | null, world = worldWith([pilot])) => Promise.resolve(kind.problems({ name: JEONGJA, before, after }, world)).then(said);
 const warnings = (route: Route, world = worldWith([pilot])) => Promise.resolve(kind.warnings(route, JEONGJA, world)).then(said);
 
 describe("shuttle-route", () => {

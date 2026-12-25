@@ -2,12 +2,12 @@ import { isMediaUrl } from "../../src/infra/media-url";
 import type { IssuePath } from "../datasets/catalog-types";
 import type { Json, Problem, World } from "./kind";
 
-interface FoundText {
+export interface FoundText {
   path: IssuePath;
   text: string;
 }
 
-function textsIn(value: Json | null, path: IssuePath = []): FoundText[] {
+export function textsIn(value: Json | null, path: IssuePath = []): FoundText[] {
   if (typeof value === "string") return [{ path, text: value }];
   if (value === null || typeof value !== "object") return [];
   if (Array.isArray(value)) return value.flatMap((item, i) => textsIn(item, [...path, i]));

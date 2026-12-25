@@ -19,12 +19,20 @@ describe("differencesOf", () => {
     expect(differencesOf(before, after)).toEqual([
       { sign: "-", path: "items[b]", before: { id: "b", n: 2 } },
       { sign: "~", path: "items[c].n", before: 3, after: 4 },
-      { sign: "+", path: "items[d]", after: { id: "d", n: 5 } },
+      { sign: "+", path: "items[d]", after: { id: "d", n: 5 }, place: "last, after c" },
     ]);
   });
 
   it("tells a new order of the same items", () => {
     expect(differencesOf([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "a" }], "items")).toEqual([{ sign: "~", path: "items (order)", before: ["a", "b"], after: ["b", "a"] }]);
+  });
+
+  it("says where a new item stands, and shows a swap as a move, whatever field names the items", () => {
+    const [bus, subway] = [{ kind: "bus", groupId: "hssc" }, { kind: "subway", stationId: "hyehwa" }];
+
+    expect(differencesOf([bus], [subway, bus], "items")).toEqual([{ sign: "+", path: "items[hyehwa]", after: subway, place: "first" }]);
+    expect(differencesOf([bus, subway], [subway, bus], "items")).toEqual([{ sign: "~", path: "items (order)", before: ["hssc", "hyehwa"], after: ["hyehwa", "hssc"] }]);
+    expect(differencesOf(["a", "b"], ["b", "a"])).toEqual([{ sign: "~", path: "(order)", before: ["a", "b"], after: ["b", "a"] }]);
   });
 
   it("shows only the points put into a list without ids, and element by element when its length stays", () => {
@@ -34,6 +42,11 @@ describe("differencesOf", () => {
 
   it("ignores the order of an object's keys", () => {
     expect(differencesOf({ a: 1, b: 2 }, { b: 2, a: 1 })).toEqual([]);
+  });
+
+  it("tells a key that every object has by birth as added or removed, not as changed", () => {
+    expect(differencesOf({ regular: 1 }, { regular: 1, constructor: 2 })).toEqual([{ sign: "+", path: "constructor", after: 2 }]);
+    expect(differencesOf({ toString: 2 }, {})).toEqual([{ sign: "-", path: "toString", before: 2 }]);
   });
 });
 

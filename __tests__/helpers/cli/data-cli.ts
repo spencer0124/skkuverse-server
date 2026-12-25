@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
-import fs from "node:fs";
 import { MongoClient, type Db } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod, withLogin } from "../mongod";
-import { confirming, DATABASES, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
+import { answering, confirming, DATABASES, makeCheckout, next, type Checkout, type Outside, type Ran } from "./checkout";
+import { type Doc, type Fill, type Preview, Shortcut } from "./shortcut";
 
 type StoredData = typeof import("./stored-data");
-
+type StopDetails = import("../../../cli/output/answer").StopDetails;
 export { confirming, next };
 
-export type Doc = Record<string, any>;
+export type { Doc, Fill };
 
 const TEST_TIMEOUT_MS = 120_000;
 
@@ -27,6 +27,7 @@ export class DataCli {
   checkout!: Checkout;
   env!: Record<string, string>;
   private restore!: () => Promise<void>;
+  private realFetch?: typeof fetch;
 
   private constructor(
     private readonly outside: Outside,
@@ -52,26 +53,41 @@ export class DataCli {
 
   logged = (): Promise<Doc[]> => this.content().collection("data_changes").find().sort({ _id: 1 }).toArray();
 
-  edit = async (address: string, change: (value: Doc) => unknown, ...flags: string[]): Promise<string> => {
-    const opened = await this.run("edit", address, ...flags);
-    const file = /^ {2}(\/.*\.json)$/m.exec(opened.out)?.[1];
-    if (opened.code !== 0 || file === undefined) throw new Error(`edit ${address} failed: ${opened.err}`);
-    const value = JSON.parse(fs.readFileSync(file, "utf8")) as Doc;
-    change(value);
-    fs.writeFileSync(file, JSON.stringify(value, null, 2));
-    return next(opened)[1] as string;
-  };
+  /** An edit whose file is already changed. */
+  edit = (address: string, change: Fill, ...flags: string[]): Promise<string> => this.shortcut.open({ [address]: change }, flags);
 
   rename = (stop: string, en: string): Promise<string> =>
     this.edit(`stop/${stop}`, (value) => {
       value.name.en = en;
     });
 
-  store = async (edited: string, note?: string, ...flags: string[]): Promise<Ran> => {
-    const preview = await this.run("apply", edited, ...flags);
-    if (preview.code !== 0) throw new Error(`the preview of ${edited} failed: ${preview.err}`);
-    return this.run(...confirming(preview, note));
-  };
+  words = (edited: string, note?: string, ...flags: string[]): Promise<string[]> => this.shortcut.previewed("apply", edited, { note, flags });
+
+  store = async (edited: string, note?: string, ...flags: string[]): Promise<Ran> => this.run(...(await this.words(edited, note, ...flags)), ...flags);
+
+  /** The words that store what the files of a new edit then say, for the program to run. */
+  ready = async (changes: Record<string, Fill>, note?: string): Promise<string[]> => this.words(await this.shortcut.open(changes), note);
+
+  readyToRemove = (address: string, note?: string): Promise<string[]> => this.shortcut.previewed("remove", address, { note });
+
+  readyToUndo = (change: number, note?: string): Promise<string[]> => this.shortcut.previewed("undo", String(change), { note });
+
+  /** What the preview of a new edit says, whose files then say this. */
+  preview = async (changes: Record<string, Fill>): Promise<Preview> => this.shortcut.preview("apply", await this.shortcut.open(changes));
+
+  previewOf = (verb: "remove" | "undo", what: string | number): Promise<Preview> => this.shortcut.preview(verb, String(what));
+
+  /** Why such an edit is refused. */
+  refusal = async (changes: Record<string, Fill>): Promise<StopDetails> => this.shortcut.refusal("apply", await this.shortcut.open(changes));
+
+  refusalOf = (verb: "remove" | "undo", what: string | number): Promise<StopDetails> => this.shortcut.refusal(verb, String(what));
+
+  /** Stores a change that a test only builds on. */
+  storeBefore = async (words: Promise<string[]>): Promise<number> => this.shortcut.store(await words);
+
+  private get shortcut(): Shortcut {
+    return new Shortcut({ checkout: this.checkout, client: this.client, env: this.env });
+  }
 
   private async start(): Promise<void> {
     this.mongod = await startReplicaSet(LOGIN);
@@ -80,10 +96,14 @@ export class DataCli {
     this.env = { ...DATABASES, ...this.settings, MONGO_URL: url };
     const { storeEveryDataset } = require("./stored-data") as StoredData;
     this.restore = await storeEveryDataset(this.client);
-    this.checkout = makeCheckout({ ...OUTSIDE, ...this.outside });
+    const outside = { ...OUTSIDE, ...this.outside };
+    this.checkout = makeCheckout(outside);
+    this.realFetch = globalThis.fetch;
+    globalThis.fetch = answering(outside);
   }
 
   private async stop(): Promise<void> {
+    if (this.realFetch !== undefined) globalThis.fetch = this.realFetch;
     this.checkout?.remove();
     await this.client?.close();
     await this.mongod?.stop();

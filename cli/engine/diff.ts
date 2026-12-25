@@ -13,21 +13,36 @@ export function pathText(path: IssuePath): string {
 
 const inside = (path: string, key: string): string => (path === "" ? key : `${path}.${key}`);
 
-function idsOf(items: Json[]): string[] | null {
-  const ids = items.map((item) => (isObject(item) && typeof item.id === "string" ? item.id : null));
-  return ids.every((id) => id !== null) && new Set(ids).size === ids.length ? ids : null;
+const NAMING_FIELDS = ["id", "trainNo", "topisId", "groupId", "stationId", "station", "stopId"] as const;
+
+const ID = /^[\w.:/-]{1,60}$/;
+
+const nameOf = (item: Json): string | null => {
+  if (typeof item === "string") return ID.test(item) ? item : null;
+  const names = isObject(item) ? NAMING_FIELDS.map((field) => item[field]) : [];
+  return names.find((name) => typeof name === "string") ?? null;
+};
+
+function namesOf(items: Json[]): string[] | null {
+  const names = items.map(nameOf);
+  return names.every((name) => name !== null) && new Set(names).size === names.length ? names : null;
 }
 
-function listById(path: string, before: Json[], after: Json[], [oldIds, newIds]: [string[], string[]]): Difference[] {
-  const oldById = new Map(oldIds.map((id, i) => [id, before[i] as Json]));
-  const newById = new Map(newIds.map((id, i) => [id, after[i] as Json]));
-  const [keptBefore, keptAfter] = [oldIds.filter((id) => newById.has(id)), newIds.filter((id) => oldById.has(id))];
-  const moved: Difference[] = isDeepStrictEqual(keptBefore, keptAfter) ? [] : [{ sign: "~", path: `${path} (order)`, before: oldIds, after: newIds }];
-  const removed = oldIds.filter((id) => !newById.has(id)).map((id): Difference => ({ sign: "-", path: `${path}[${id}]`, before: oldById.get(id) }));
-  const rest = newIds.flatMap((id): Difference[] => {
-    const [was, is] = [oldById.get(id), newById.get(id) as Json];
-    return was === undefined ? [{ sign: "+", path: `${path}[${id}]`, after: is }] : differencesOf(was, is, `${path}[${id}]`);
-  });
+function placeIn(names: readonly string[], name: string): string {
+  const at = names.indexOf(name);
+  if (at === 0) return names.length === 1 ? "the only one" : "first";
+  return `${at === names.length - 1 ? "last, " : ""}after ${names[at - 1]}`;
+}
+
+function listByName(path: string, before: Json[], after: Json[], [oldNames, newNames]: [string[], string[]]): Difference[] {
+  const was = new Map(oldNames.map((name, i) => [name, before[i] as Json]));
+  const is = new Map(newNames.map((name, i) => [name, after[i] as Json]));
+  const [keptBefore, keptAfter] = [oldNames.filter((name) => is.has(name)), newNames.filter((name) => was.has(name))];
+  const moved: Difference[] = isDeepStrictEqual(keptBefore, keptAfter) ? [] : [{ sign: "~", path: `${path} (order)`.trim(), before: oldNames, after: newNames }];
+  const removed = oldNames.filter((name) => !is.has(name)).map((name): Difference => ({ sign: "-", path: `${path}[${name}]`, before: was.get(name) }));
+  const rest = newNames.flatMap((name): Difference[] =>
+    was.has(name) ? differencesOf(was.get(name) as Json, is.get(name) as Json, `${path}[${name}]`) : [{ sign: "+", path: `${path}[${name}]`, after: is.get(name), place: placeIn(newNames, name) }],
+  );
   return [...moved, ...removed, ...rest];
 }
 
@@ -48,12 +63,12 @@ function listByPlace(path: string, before: Json[], after: Json[]): Difference[] 
 export function differencesOf(before: Json, after: Json, path = ""): Difference[] {
   if (isSame(before, after)) return [];
   if (Array.isArray(before) && Array.isArray(after)) {
-    const ids = [idsOf(before), idsOf(after)] as const;
-    return ids[0] && ids[1] ? listById(path, before, after, [ids[0], ids[1]]) : listByPlace(path, before, after);
+    const [oldNames, newNames] = [namesOf(before), namesOf(after)];
+    return oldNames && newNames ? listByName(path, before, after, [oldNames, newNames]) : listByPlace(path, before, after);
   }
   if (!isObject(before) || !isObject(after)) return [{ sign: "~", path, before, after }];
   return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key): Difference[] => {
-    const [was, is] = [before[key], after[key]];
+    const [was, is] = [before, after].map((value) => (Object.hasOwn(value, key) ? value[key] : undefined));
     if (is === undefined) return [{ sign: "-", path: inside(path, key), before: was }];
     if (was === undefined) return [{ sign: "+", path: inside(path, key), after: is }];
     return differencesOf(was, is, inside(path, key));

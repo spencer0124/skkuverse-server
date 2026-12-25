@@ -3,6 +3,8 @@ const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g;
 const CONNECTION_STRING = /mongodb(?:\+srv)?:\/\/\S*/g;
 const REDACTED = "<redacted>";
 
+export const holdsConnectionString = (text: string): boolean => text.search(CONNECTION_STRING) !== -1;
+
 function decoded(part: string): string {
   try {
     return decodeURIComponent(part);
@@ -15,8 +17,8 @@ function decoded(part: string): string {
  * Takes a connection string's user, password and hosts out of a text. With `mongodb+srv` a driver error names the
  * replica hosts the SRV record resolved to, so every host under the SRV host's parent domain goes too.
  */
-export function redactorFor(url: string | undefined): (text: string) => string {
-  const secrets = new Set<string>(url ? [url] : []);
+export function redactorFor(url: string | undefined, keys: ReadonlyArray<string | undefined> = []): (text: string) => string {
+  const secrets = new Set<string>([url, ...keys, ...keys.map((key) => key && decoded(key))].filter((secret) => secret !== undefined));
   const patterns: RegExp[] = [];
   const match = /^mongodb(\+srv)?:\/\/(?:([^@/]*)@)?([^/?#]*)/.exec(url ?? "");
   if (match) {

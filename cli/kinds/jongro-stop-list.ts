@@ -120,16 +120,15 @@ export default collectionKind<StopList, JongroRouteDocument>({
     return listed;
   },
   remarks: async (stored, name, world) => [{ path: [], message: remarkOf(stored, await listedNow(name, stored, world)) }],
-  async problems({ verb, name, after }, world) {
-    if (after === null) return [];
-    if (!isOnList(after, after.turnaroundTopisId)) return [{ path: ["turnaroundTopisId"], message: "is not one of the stops below, so the screen could not tell the two directions apart" }];
-    return verb === "apply" ? notWhatTopisLists(name, after, world) : [];
-  },
+  problems: ({ after }) =>
+    after === null || isOnList(after, after.turnaroundTopisId) ? [] : [{ path: ["turnaroundTopisId"], message: "is not one of the stops below, so the screen could not tell the two directions apart" }],
+  editProblems: ({ name, after }, world) => (after === null || !isOnList(after, after.turnaroundTopisId) ? [] : notWhatTopisLists(name, after, world)),
   warnings(stored, _name, _world, before) {
     if (!before) return [];
     const { percent, isHeld } = percentText(before, stored);
     return isHeld ? [{ path: ["stations"], message: `${percent}% of the stops change, and the server follows TOPIS by itself only up to ${FOLLOWED_PERCENT}%: store it only if the operator really moved the route` }] : [];
   },
   summarize,
+  isCopied: true,
   alwaysThere: "the route's live buses are drawn on this list",
 });

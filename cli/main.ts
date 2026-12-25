@@ -5,8 +5,9 @@ import { Config, type Interfaces, run, settings } from "@oclif/core";
 import { parse } from "dotenv";
 import type { SessionOptions } from "./command";
 import { COMMANDS } from "./commands";
-import { printFailure } from "./output/print";
-import { type Launch, type Session, targetOf } from "./session";
+import { Interruption } from "./interruption";
+import { exitOnceTold, printFailure, printUncaught } from "./output/print";
+import { type Launch, targetOf } from "./session";
 
 export { COMMANDS };
 
@@ -23,15 +24,17 @@ remove <thing> and undo <change> go the same way: a preview first, stored with -
 A line that starts with "next" is the next command to run; without one, you are done. Nothing ever asks a question.
 Every command takes --dev for the development database and --json for the same answer as JSON.`;
 
-function openSession(launch: Launch): Session {
+function openSession(launch: Launch): SessionOptions["session"] {
   const file = path.join(launch.checkout, ".env");
   const fromFile = fs.existsSync(file) ? parse(fs.readFileSync(file)) : {};
-  return { ...launch, target: targetOf(launch.argv), env: { ...fromFile, ...process.env }, now: new Date() };
+  const env = { ...fromFile, ...process.env };
+  return { ...launch, target: targetOf(launch.argv), env, overriddenByShell: Object.keys(fromFile).filter((name) => env[name] !== fromFile[name]), now: new Date(), interruption: new Interruption() };
 }
 
 /** Started by `cli/launch.ts` of any other version of this repository: keep the name, and only add optional fields to `Launch`. */
 export async function main(launch: Launch): Promise<void> {
   const session = openSession(launch);
+  printUncaught(session);
   dns.setDefaultResultOrder("ipv4first");
   settings.enableAutoTranspile = false;
   try {
@@ -48,4 +51,5 @@ export async function main(launch: Launch): Promise<void> {
   } catch (error) {
     printFailure(session, error);
   }
+  if (session.interruption.stop !== null) exitOnceTold();
 }

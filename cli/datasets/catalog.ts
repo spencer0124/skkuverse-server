@@ -92,6 +92,7 @@ export const CATALOG = checkCatalogShape({
     miniapps: document({
       owner: "src/miniapps",
       schema: checkedRegistry,
+      reads: ["games"],
       issuesOf: (registry, { storedOf }) => [
         ...toRegistryIssues(registry, { owners: MINIAPP_ID_BY_FIRST_PARTY_ORIGIN, webviewOrigin: WEBVIEW_ORIGIN }),
         ...toTakenIdIssues(
@@ -106,6 +107,7 @@ export const CATALOG = checkCatalogShape({
     games: document({
       owner: "src/games",
       schema: gamesFile,
+      reads: ["miniapps"],
       issuesOf: (games, { storedOf }) => [
         ...toTakenIdIssues(
           gameIdsOf(games),
@@ -122,18 +124,21 @@ export const CATALOG = checkCatalogShape({
     "home-layout": document({
       owner: "src/ui/home",
       schema: homeLayoutFile,
+      reads: ["miniapps"],
       issuesOf: (layout, context) => toHomeLayoutIssues(layout, registryOf(context)),
       referencesOf: (layout) => homeLayoutReferences(layout, GRAMMAR),
     }),
     "campus-banners": document({
       owner: "src/ui/campus",
       schema: campusBannersFile,
+      reads: ["miniapps"],
       issuesOf: (banners, context) => toCampusBannerIssues(banners, registryOf(context)),
       referencesOf: (banners) => campusBannerReferences(banners, GRAMMAR),
     }),
     "transit-layout": document({
       owner: "src/ui/transit",
       schema: transitLayoutFile,
+      reads: ["miniapps"],
       issuesOf: (layout, context) =>
         toTransitLayoutIssues(layout, {
           busGroupIds: BUS_GROUP_IDS,
@@ -187,13 +192,14 @@ export const CATALOG = checkCatalogShape({
         keyOf: toTimetableKey,
         summaryOf: (table) => ({ source: table.source, trainCount: table.trains.length }),
       },
+      reads: ["subway-topology"],
       issuesOf: timetablesIssues,
       referencesOf: () => [],
     }),
     "journey-routes": document({
       owner: "src/journey",
       schema: journeyRoutesDataset,
-      reads: ["subway-timetables"],
+      reads: ["bus-stops", "subway-station-coords", "subway-timetables"],
       collections: ["buildings", "jongroRoutes", "jongroRoutePaths"],
       recheckTriggers: ["bus-stops"],
       issuesOf: journeyRoutesIssues,

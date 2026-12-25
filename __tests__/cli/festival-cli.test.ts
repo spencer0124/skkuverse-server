@@ -42,14 +42,12 @@ function change(file: string, fill: (value: Doc) => Doc | void): void {
   fs.writeFileSync(file, JSON.stringify(fill(value) ?? value, null, 2));
 }
 
-function fillFestival(file: string): void {
-  change(file, (festival) => {
-    const filled = JSON.parse(JSON.stringify(festival).replaceAll('"ko":""', '"ko":"봄 축제"')) as Doc;
-    const [day1, day2] = filled.facets[0].options;
-    Object.assign(day1, { from: `${DAY1}T06:00:00+09:00`, until: `${DAY2}T06:00:00+09:00` });
-    Object.assign(day2, { from: `${DAY2}T06:00:00+09:00`, until: `${DAY3}T06:00:00+09:00` });
-    return filled;
-  });
+function filledFestival(festival: Doc): Doc {
+  const filled = JSON.parse(JSON.stringify(festival).replaceAll('"ko":""', '"ko":"봄 축제"')) as Doc;
+  const [day1, day2] = filled.facets[0].options;
+  Object.assign(day1, { from: `${DAY1}T06:00:00+09:00`, until: `${DAY2}T06:00:00+09:00` });
+  Object.assign(day2, { from: `${DAY2}T06:00:00+09:00`, until: `${DAY3}T06:00:00+09:00` });
+  return filled;
 }
 
 const openWindow = (window: Doc): void => void Object.assign(window, { enabled: true, from: `${DAY1}T06:00:00+09:00`, until: `${DAY3}T06:00:00+09:00` });
@@ -57,13 +55,16 @@ const openWindow = (window: Doc): void => void Object.assign(window, { enabled: 
 async function openSpring(...flags: string[]): Promise<{ opened: Ran; edited: string }> {
   const opened = await run("edit", ...ALL_THREE, ...flags);
   const [festival, places, window] = filesOf(opened) as [string, string, string];
-  fillFestival(festival);
+  change(festival, filledFestival);
   change(places, () => PLACES as unknown as Doc);
   change(window, openWindow);
   return { opened, edited: next(opened)[1] as string };
 }
 
-const storeSpring = async (): Promise<Ran> => store((await openSpring()).edited, "the spring festival");
+const storeSpring = (): Promise<number> => {
+  const [layers, places, window] = ALL_THREE as [string, string, string];
+  return cli.storeBefore(cli.ready({ [layers]: filledFestival, [places]: () => PLACES, [window]: openWindow }, "the spring festival"));
+};
 
 beforeEach(async () => {
   await Promise.all(["", "_dev"].flatMap((suffix) => [eventmap(suffix).collection("places").deleteMany({}), eventmap(suffix).collection("activations").deleteMany({})]));
@@ -89,7 +90,7 @@ describe("bin/skkuverse-server: a festival", () => {
 
     expect(undone).toMatchObject({ code: 0, err: "" });
     expect([await festivalIds(), await placesOf(SPRING), await windowOf(SPRING)]).toEqual([["eskara-2026"], [], null]);
-    expect((await logged()).map(({ state, undoes }) => [state, undoes])).toEqual([["stored", undefined], ["stored", 1]]);
+    expect((await logged()).map(({ undoes }) => undoes)).toEqual([undefined, 1]);
   });
 
   it("refuses the starting files as they are, and says all that is missing at once", async () => {
@@ -111,7 +112,7 @@ describe("bin/skkuverse-server: a festival", () => {
     const preview = await run("apply", edited);
     await run(...confirming(preview));
     const after = await placesOf(SPRING);
-    await run(...confirming(await run("undo", "2")));
+    await run(...(await cli.readyToUndo(2)));
 
     expect(preview.out).toContain('~ places[bar-harbor].title.ko  "항구 주점" -> "새 항구 주점"');
     expect(after[0]).toEqual({ ...before[0], title: { ko: "새 항구 주점" }, updatedAt: expect.any(Date) });
@@ -127,7 +128,7 @@ describe("bin/skkuverse-server: a festival", () => {
     const preview = await run("apply", edited);
     await run(...confirming(preview, "two bars cancelled"));
     const after = await placesOf(SPRING);
-    await run(...confirming(await run("undo", "2")));
+    await run(...(await cli.readyToUndo(2)));
 
     expect(preview.out).toMatch(/^ *- places\[bar-harbor\]/m);
     expect(preview.out).toMatch(/^ *- places\[bar-lighthouse\]/m);
@@ -141,7 +142,7 @@ describe("bin/skkuverse-server: a festival", () => {
 
     const removed = await run(...confirming(await run("remove", `festival-window/${SPRING}`), "rain"));
     const closed = await windowOf(SPRING);
-    await run(...confirming(await run("undo", "2"), "sun"));
+    await run(...(await cli.readyToUndo(2, "sun")));
 
     expect(removed).toMatchObject({ code: 0, err: "" });
     expect(closed).toBeNull();
@@ -171,7 +172,7 @@ describe("bin/skkuverse-server: a festival", () => {
     await eventmap().collection("places").insertOne({ _id: "eskara-2026-a" as never, layerSetId: "eskara-2026", campus: "nsc", category: "bar", location: { type: "Point", coordinates: [126.97, 37.29] }, title: { ko: "가" }, subtitle: null, hours: [], fields: [], actions: [], order: 1, facets: {}, orderByOption: {}, detail: null, updatedAt: new Date(0) });
     const both = await run("edit", ...ALL_THREE, "festival-window/eskara-2026");
     const files = filesOf(both);
-    fillFestival(files[0] as string);
+    change(files[0] as string, filledFestival);
     change(files[1] as string, () => PLACES as unknown as Doc);
     for (const file of files.slice(2)) change(file, openWindow);
 

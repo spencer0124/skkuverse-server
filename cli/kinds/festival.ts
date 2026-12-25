@@ -94,9 +94,8 @@ export default datasetKind<JsonObject>({
   slice: itemsIn(["layerSets"], { id: "layerSetId" }),
   label: nameLabel,
   starter,
-  async problems({ verb, name, before, after }, world) {
+  async problems({ name, before, after }, world) {
     if (after === null) return stillNeeded(name, world);
-    if (verb !== "apply") return [];
     return [...(await sharedIds(name, after, world)), ...(await newMisfits(name, { before, after }, world))];
   },
   warnings(stored) {

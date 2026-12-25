@@ -34,7 +34,6 @@ export interface Problem {
 }
 
 export interface Change<V> {
-  verb: "apply" | "remove" | "undo";
   name: string;
   /** Null when the thing is not stored. */
   before: V | null;
@@ -47,8 +46,16 @@ export interface NamedValue<V> {
   value: V;
 }
 
+/** A thing to put into a dataset; null takes it out. */
+export interface PutThing extends NamedValue<Json | null> {
+  /** The names of the list the thing once left, in their order: it comes back to its place among those still there. */
+  listOrder?: readonly string[];
+}
+
 export interface Slice {
   isWhole: boolean;
+  /** The things stand in a list whose order the app follows. */
+  isList?: boolean;
   /** The order of other things: it moves when they come and go. */
   isOrder?: boolean;
   /** The only names there can be, where the code fixes them. */
@@ -56,8 +63,7 @@ export interface Slice {
   /** Where a value repeats its own name. */
   idPaths?: ReadonlyArray<readonly string[]>;
   list(data: Json): Array<NamedValue<Json>>;
-  /** The data with the thing set, or taken out for null. */
-  put(data: Json, thing: NamedValue<Json | null>): Json;
+  put(data: Json, thing: PutThing): Json;
   locate(data: Json, path: IssuePath): { name: string; path: IssuePath } | null;
   schemaOf(dataset: z.ZodType, name: string): z.ZodType;
 }
@@ -92,8 +98,13 @@ interface KindBase<V> {
   draft?(stored: V | null, name: string, world: World): V | Promise<V>;
   /** What is stored for a file, when that is less than the file says; null stores nothing. */
   toStored?(file: V, name: string, world: World): V | null | Promise<V | null>;
-  /** Refusals the server's own checks do not make. */
+  /** Refusals the server's own checks do not make, of whatever would be stored: by `apply`, `remove` and `undo` alike. */
   problems?(change: Change<V>, world: World): Problem[] | Promise<Problem[]>;
+  /**
+   * Refusals of an edit alone, for what nobody should type in now. What `undo` puts back was right, or there already,
+   * when it was replaced; today or another system may say otherwise since, and a mistake could not be taken back.
+   */
+  editProblems?(change: Change<V>, world: World): Problem[] | Promise<Problem[]>;
   /** Why the thing can no longer be edited, or never could: `edit` and `apply` refuse with it, `check` passes over the thing. */
   closed?(name: string, now: Date): string | null;
   /** What `edit` says beside the file about the thing as it is now. */
@@ -103,13 +114,15 @@ interface KindBase<V> {
    * print it and refuse nothing. `before` is what the change replaces, and undefined in `check`, which changes nothing.
    */
   warnings?(stored: V, name: string, world: World, before?: V | null): Problem[] | Promise<Problem[]>;
+  /** Its texts are another system's, which leaves some of them blank. */
+  isCopied?: true;
   /** A command that proves the change on the live server; it is printed for once the app shows the change. */
   proof?: string;
   /** Why the thing can never be removed. */
   alwaysThere?: string;
   /** The script that writes what `edit` opened: `<file>` stands for the file, `<folder>` for the folder of all of them. */
   madeBy?: string;
-  /** Stands for the field by field difference of generated data. */
+  /** A few lines that sum up a change of many fields; the preview prints them above the fields. */
   summarize?(before: V, after: V): string[];
 }
 

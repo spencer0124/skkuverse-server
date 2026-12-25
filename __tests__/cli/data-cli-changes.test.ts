@@ -46,7 +46,7 @@ describe("bin/skkuverse-server: changing a thing", () => {
     const stored = await run(...confirming(preview, "shorter name"));
 
     expect(preview.out).toMatch(/^PREVIEW {2}in production {2}1 thing would change\. Nothing was written\.$/m);
-    expect(preview.out).toContain(`the live release ${RELEASE_TAG}, live since 2026-12-25 09:00 KST`);
+    expect(preview.out).toContain(`the live release ${RELEASE_TAG}, live since 2026-12-20 09:00 KST`);
     expect(preview.out).toContain('~ name.en  "Jeongja Stn. Exit 3" -> "Jeongja Exit 3"');
     expect(untouched).toEqual(before);
     expect(stored).toMatchObject({ code: 0, out: expect.stringMatching(/^STORED {2}in production {2}change 1: stop\/jeongja-exit3\./) });
@@ -58,7 +58,6 @@ describe("bin/skkuverse-server: changing a thing", () => {
     expect(await logged()).toEqual([
       expect.objectContaining({
         _id: 1,
-        state: "stored",
         by: "agent@example.com",
         note: "shorter name",
         target: "production",

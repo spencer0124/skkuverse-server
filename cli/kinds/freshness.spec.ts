@@ -1,4 +1,5 @@
-import { durationText, UNSEEN_MS } from "./freshness";
+import { durationText } from "../output/duration";
+import { UNSEEN_MS } from "./freshness";
 import { KINDS } from "./index";
 
 describe("UNSEEN_MS", () => {

@@ -8,7 +8,7 @@ const gate = (minVersion: string, minOsVersion = "16.4"): JsonObject => ({ minVe
 const STORED = gate("3.6.2");
 const inStore = (version: string, minimumOsVersion: string) => kindWorld({ answers: { [LOOKUP]: { results: [{ version, minimumOsVersion }] } } });
 
-const refusals = (after: JsonObject, world = inStore("3.7.0", "16.4"), name = "ios") => Promise.resolve(kind.problems({ verb: "apply", name, before: STORED, after }, world)).then(said);
+const refusals = (after: JsonObject, world = inStore("3.7.0", "16.4"), name = "ios") => Promise.resolve(kind.editProblems({ name, before: STORED, after }, world)).then(said);
 
 describe("app-version", () => {
   it("takes a version the App Store has, with the system it needs", async () => {

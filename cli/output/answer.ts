@@ -3,18 +3,26 @@ import type { Field } from "../kinds/fields";
 
 export interface Difference {
   sign: "+" | "-" | "~";
-  /** As `photo.original`; `items[3]` or `items[spring-sale]` inside a list; empty for the whole thing. */
+  /** As `photo.original`; inside a list `items[3]`, or `items[spring-sale]` where the items have names; empty for the whole thing. */
   path: string;
   before?: Json;
   after?: Json;
+  /** Where in its list a new item stands. */
+  place?: string;
 }
 
 export interface ThingChange {
   thing: string;
   before: Json | null;
   after: Json | null;
+  /** Everything that changes in what is stored. */
   differences: Difference[];
+  /** The same change in the file `edit` writes, where that shows it otherwise; it never stands for the differences. */
+  inFile?: Difference[];
+  /** Sums the differences up; it never stands for them. */
   summary?: string[];
+  /** Where in its list a new thing would stand. */
+  place?: string;
 }
 
 export interface ThingProblem {
@@ -33,9 +41,7 @@ export interface LoggedChange {
   note: string;
   undoes?: number;
   undoneBy?: number;
-  /** `partly` and `unfinished` are writes that stopped on the way; `refused` ones never touched the data. */
-  state: "stored" | "partly" | "unfinished" | "refused";
-  things: Array<ThingChange & { isStored: boolean }>;
+  things: ThingChange[];
 }
 
 /** Whose schemas and rules judged the change: a release's tag, or null for this checkout's own code. */
@@ -57,7 +63,20 @@ export type Answer =
       kinds: Array<{ kind: string; shows: string; madeBy?: string; fields: Field[] }>;
       next: string[];
     }
-  | { answer: "preview"; target: Target; rules: Rules; things: ThingChange[]; unchanged: string[]; warnings: ThingProblem[]; confirm: string | null; next: string[] }
+  | {
+      answer: "preview";
+      target: Target;
+      rules: Rules;
+      things: ThingChange[];
+      unchanged: string[];
+      /** New things whose file still waits for these fields. */
+      unfilled: Array<{ thing: string; fields: string[] }>;
+      /** For an undo: things of the same name that changed since, by these changes, and stay as they are. */
+      staying: Array<{ thing: string; changes: number[] }>;
+      warnings: ThingProblem[];
+      confirm: string | null;
+      next: string[];
+    }
   | {
       answer: "stored";
       target: Target;
@@ -65,9 +84,12 @@ export type Answer =
       things: string[];
       /** The longest the app can go on showing what was there before. */
       unseenSec: number;
-      undo: string;
+      /** Null when the preview warned that no undo could put everything back. */
+      undo: string | null;
       /** Commands that prove the change, to run after `unseenSec`. */
       proofs: string[];
+      /** What failed after the change was stored. */
+      warnings?: ThingProblem[];
       next: string[];
     }
   | { answer: "history"; target: Target; changes: LoggedChange[]; next: string[] }
@@ -81,7 +103,7 @@ export interface StopDetails {
   problems?: ThingProblem[];
   changes?: LoggedChange[];
   yours?: ThingChange[];
-  wrote?: "nothing" | "unknown" | "some";
+  wrote?: "nothing" | "unknown";
   next?: string[];
 }
 

@@ -1,140 +1,117 @@
-import type { Document } from "mongodb";
+import { type AnyBulkWriteOperation, BSON } from "mongodb";
 import { CATALOG } from "../datasets/catalog";
-import { type Manifest, storeParts, toManifest, toStoredPart } from "../datasets/parts";
-import { DATASETS, type DatasetDocument, isDuplicateKey } from "../datasets/store";
-import type { CollectionKind, DatasetKind, Json } from "../kinds/kind";
-import { refuse, Stop } from "../output/answer";
-import { deniedStop, InterruptedWrite } from "../output/failure";
-import { closeChange, laterChanges, type Meta, openChange, pause, toLoggedChange } from "./changes";
-import { judge, putAll } from "./judge";
-import { byHome, isSameValue, type Proposal, type ProposedThing } from "./proposal";
-import { isDatasetKind, isParted, type State } from "./state";
+import { type Manifest, type StoredPart, storeParts, toManifest, toStoredPart } from "../datasets/parts";
+import type { DatasetDocument } from "../datasets/store";
+import type { CollectionKind, DatasetKind } from "../kinds/kind";
+import { refuse } from "../output/answer";
+import { lastChangeNumber, logChange, type LoggedThing, type Meta, numberOfAttempt } from "./changes";
+import { type DocumentChange, documentChanges } from "./documents";
+import { putAll } from "./judge";
+import { byHome, type Proposal, type ProposedThing } from "./proposal";
+import { DATASETS_AT, isDatasetKind, isParted, type State } from "./state";
 import { addressOf } from "./things";
+import { inOneTransaction } from "./transaction";
 
-const WRITE_ATTEMPTS = 100;
-const RETRY_PAUSE_MS = 50;
+/** The database takes no document of 16 MiB, and one change is one document of the log. */
+const LARGEST_CHANGE_BYTES = 15 * 1024 * 1024;
 
-interface Write {
-  proposal: Proposal;
-  change: number;
+interface Storing {
   meta: Meta;
+  /** Both run inside, on what the transaction reads, and refuse there what no longer holds. */
+  propose(inside: State): Promise<Proposal>;
+  judge(inside: State, proposal: Proposal): Promise<void>;
 }
 
-export async function store(state: State, proposal: Proposal, meta: Meta): Promise<number> {
-  const change = await openChange(state, proposal, meta);
-  let homesWritten = 0;
-  try {
-    for (const things of byHome(proposal.things)) {
-      await writeHome(state, things, { proposal, change, meta });
-      homesWritten += 1;
-    }
-    await closeChange(state, change, "stored");
-    return change;
-  } catch (thrown) {
-    const denied = deniedStop(thrown);
-    const error = denied === null ? thrown : new Stop(denied);
-    if (!(error instanceof Stop)) throw new InterruptedWrite(change, error);
-    if (homesWritten > 0) throw new Stop({ ...error.details, why: `change ${change} stopped on the way: ${error.details.why}`, wrote: "some" });
-    await closeChange(state, change, "refused");
-    throw error;
+export async function store(state: State, proposal: Proposal, { meta, propose, judge }: Storing): Promise<number> {
+  await storeNewParts(state, proposal, meta);
+  const last = await lastChangeNumber(state);
+  return inOneTransaction(
+    state,
+    async (inside) => {
+      const now = await propose(inside);
+      const change = await logChange(inside, now, { meta, things: await toLoggedThings(inside, now) });
+      await judge(inside, now);
+      for (const group of byHome(now.things)) await writeHome(inside, group, meta);
+      return change;
+    },
+    () => numberOfAttempt(state, meta.attempt, last),
+  );
+}
+
+async function toLoggedThings(state: State, proposal: Proposal): Promise<LoggedThing[]> {
+  const things = await Promise.all(proposal.things.map((thing) => toLoggedThing(state, thing)));
+  if (BSON.calculateObjectSize({ things }) > LARGEST_CHANGE_BYTES) throw refuse({ why: "these things are too large together for one change: open and store fewer of them at a time" });
+  return things;
+}
+
+async function toLoggedThing(state: State, thing: ProposedThing): Promise<LoggedThing> {
+  const { kind, before, after, listOrder } = thing;
+  const logged = { thing: addressOf(thing), before, after };
+  if (isDatasetKind(kind)) {
+    if (kind.slice.isList !== true) return logged;
+    if (after !== null) return before === null && listOrder !== undefined ? { ...logged, listOrder } : logged;
+    return { ...logged, listOrder: kind.slice.list(await state.data(kind.dataset)).map((other) => other.name) };
   }
+  const hiddenFields = (await documentChanges(state, thing)).flatMap((change) => change.hiddenFields ?? []);
+  return hiddenFields.length === 0 ? logged : { ...logged, hiddenFields };
 }
 
-function writeHome(state: State, things: ProposedThing[], write: Write): Promise<void> {
-  const kind = things[0]?.kind;
-  if (kind === undefined) return Promise.resolve();
-  return isDatasetKind(kind) ? writeDataset(state, things, write) : writeDocuments(state, things, write);
+async function writeHome(state: State, things: ProposedThing[], meta: Meta): Promise<void> {
+  const { kind } = things[0] as ProposedThing;
+  if (isDatasetKind(kind)) return writeDataset(state, kind, { things, meta });
+  const changes = (await Promise.all(things.map((thing) => documentChanges(state, thing as ProposedThing & { kind: CollectionKind })))).flat();
+  return writeDocuments(state, kind, changes);
 }
 
-async function writeDataset(first: State, things: ProposedThing[], write: Write): Promise<void> {
-  const { dataset } = (things[0] as ProposedThing).kind as DatasetKind;
-  for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
-    const state = attempt === 0 ? first : first.reread();
-    if (attempt > 0) {
-      await refuseIfMoved(state, things, write);
-      const { problems } = await judge(state, write.proposal);
-      if (problems.length > 0) throw refuse({ why: "another change was stored meanwhile, and with it this one breaks a rule", problems });
-    }
-    const current = await state.dataset(dataset);
-    const data = isParted(dataset) ? await nextManifest(state, things, write) : putAll(await state.data(dataset), things);
-    if (await replaceDataset(state, { id: dataset, current, data, meta: write.meta })) return;
-    await pause(RETRY_PAUSE_MS * Math.min(attempt + 1, 10));
-  }
-  throw new Stop({ answer: "failed", why: `other changes to the same document kept coming first, ${WRITE_ATTEMPTS} times` });
-}
-
-async function replaceDataset(state: State, { id, current, data, meta }: { id: string; current: DatasetDocument | null; data: unknown; meta: Meta }): Promise<boolean> {
-  const datasets = state.database("MONGO_CONTENT_DB_NAME").collection<DatasetDocument>(DATASETS);
-  const saved = { data, updatedAt: state.session.now, updatedBy: meta.by };
+async function writeDataset(state: State, { dataset }: DatasetKind, { things, meta }: { things: ProposedThing[]; meta: Meta }): Promise<void> {
+  const current = await state.dataset(dataset);
+  const saved = {
+    data: isParted(dataset) ? nextManifest(current, things) : putAll(await state.data(dataset), things),
+    updatedAt: state.session.now,
+    updatedBy: meta.by,
+  };
   if (current === null) {
-    try {
-      await datasets.insertOne({ _id: id, revision: 1, ...saved });
-      return true;
-    } catch (error) {
-      if (isDuplicateKey(error)) return false;
-      throw error;
-    }
+    await state.ask<unknown, DatasetDocument>(DATASETS_AT, (datasets, options) => datasets.insertOne({ _id: dataset, revision: 1, ...saved }, options));
+    return;
   }
-  const { matchedCount } = await datasets.updateOne({ _id: id, revision: current.revision }, { $set: { revision: current.revision + 1, ...saved } });
-  return matchedCount === 1;
+  const { revision } = current;
+  const { matchedCount } = await state.ask(DATASETS_AT, (datasets, options) => datasets.updateOne({ _id: dataset as never, revision }, { $set: { ...saved, revision: revision + 1 } }, options));
+  if (matchedCount !== 1) throw new Error(`the dataset ${dataset} is not the one this transaction read`);
 }
 
-async function nextManifest(state: State, things: readonly ProposedThing[], { meta }: Write): Promise<Manifest> {
-  const { dataset } = (things[0] as ProposedThing).kind as DatasetKind;
-  const summaryOf = CATALOG.datasets[dataset].parts?.summaryOf;
-  const parts = things.flatMap(({ name, after }) => (after === null ? [] : [toStoredPart(dataset, { key: name, data: after, summary: summaryOf?.(after as never) })]));
-  const stored = await storeParts(state.database("MONGO_CONTENT_DB_NAME"), dataset, parts, { by: meta.by, now: state.session.now });
-  if (!stored.ok) throw refuse({ why: `the part ${stored.partId} is stored with other content under the same id` });
+function partsOf(things: readonly ProposedThing[]): StoredPart[] {
+  return things.flatMap(({ kind, name, after }) => {
+    if (after === null || !isDatasetKind(kind) || !isParted(kind.dataset)) return [];
+    return [toStoredPart(kind.dataset, { key: name, data: after, summary: CATALOG.datasets[kind.dataset].parts?.summaryOf(after as never) })];
+  });
+}
+
+/** Parts never change once stored and nobody reads one that no manifest names, so they need no place in the transaction. */
+async function storeNewParts(state: State, { things }: Proposal, { by }: Meta): Promise<void> {
+  for (const group of byHome(things)) {
+    const { kind } = group[0] as ProposedThing;
+    const parts = partsOf(group);
+    if (!isDatasetKind(kind) || parts.length === 0) continue;
+    const stored = await storeParts(state.database("MONGO_CONTENT_DB_NAME"), kind.dataset, parts, { by, now: state.session.now });
+    if (!stored.ok) throw refuse({ why: `the part ${stored.partId} is stored with other content under the same id` });
+  }
+}
+
+function nextManifest(current: DatasetDocument | null, things: readonly ProposedThing[]): Manifest {
   const changed = new Set(things.map(({ name }) => name));
-  const kept = ((await state.dataset(dataset))?.data as Manifest | undefined)?.parts.filter(({ key }) => !changed.has(key)) ?? [];
-  return toManifest([...kept, ...parts]);
+  const kept = ((current?.data as Manifest | undefined)?.parts ?? []).filter(({ key }) => !changed.has(key));
+  return toManifest([...kept, ...partsOf(things)]);
 }
 
-async function refuseIfMoved(state: State, things: readonly ProposedThing[], { change }: Write): Promise<void> {
-  for (const thing of things) {
-    if (isSameValue(await state.read(thing.kind, thing.name), thing.before)) continue;
-    const address = addressOf(thing);
-    const [later] = (await laterChanges(state, [address], 0)).filter(({ _id }) => _id !== change);
-    throw refuse({
-      things: [address],
-      why: later === undefined ? "something else changed it at the same moment" : `change ${later._id} replaced it at the same moment`,
-      ...(later !== undefined && { changes: [await toLoggedChange(state, later)] }),
-    });
-  }
+async function writeDocuments(state: State, { documents }: CollectionKind, changes: DocumentChange[]): Promise<void> {
+  const operations = changes.map((change): AnyBulkWriteOperation => {
+    if (change.sign === "-") return { deleteOne: { filter: { _id: change.stored._id } } };
+    if (change.sign === "+") return { insertOne: { document: change.document } };
+    return { replaceOne: { filter: { _id: change.stored._id }, replacement: change.document } };
+  });
+  const goneFirst = [...operations].sort((a, b) => Number("deleteOne" in b) - Number("deleteOne" in a));
+  if (goneFirst.length === 0) return;
+  const { insertedCount, matchedCount, deletedCount } = await state.ask(documents, (collection, options) => collection.bulkWrite(goneFirst, { ...options, ordered: true }));
+  if (insertedCount + matchedCount + deletedCount !== operations.length) throw new Error(`${documents.collection} is not as this transaction read it`);
 }
 
-const unchanged = (stored: Document): Document => ({ _id: stored._id, $expr: { $eq: ["$$ROOT", { $literal: stored }] } });
-
-async function writeDocuments(state: State, things: ProposedThing[], write: Write): Promise<void> {
-  const current = state.reread();
-  await refuseIfMoved(current, things, write);
-  for (const thing of things) await writeThingDocuments(current, thing);
-}
-
-async function writeThingDocuments(state: State, { kind, name, before, after }: ProposedThing): Promise<void> {
-  const { documents } = kind as CollectionKind;
-  const collection = state.database(documents.database).collection(documents.collection);
-  const keyOf = (document: Document): string => JSON.stringify(documents.key.map((field) => document[field]));
-  const byKey = (list: Document[]): Map<string, Document> => new Map(list.map((document) => [keyOf(document), document]));
-  const toDocuments = (value: Json | null): Map<string, Document> => byKey(value === null ? [] : documents.toDocuments(value, name, state.session.now));
-  const stored = byKey(await state.documents(documents, documents.filter(name)));
-  const [old, wanted] = [toDocuments(before), toDocuments(after)];
-  const moved = (): Stop => refuse({ things: [addressOf({ kind, name })], why: "something else changed it at the same moment" });
-
-  for (const [key, document] of wanted) {
-    const existing = stored.get(key);
-    if (existing === undefined) {
-      await collection.insertOne({ ...document }).catch((error: unknown) => {
-        throw isDuplicateKey(error) ? moved() : error;
-      });
-    } else if (!isSameValue(old.get(key) as never, document as never)) {
-      const { matchedCount } = await collection.replaceOne(unchanged(existing), { ...document, _id: existing._id });
-      if (matchedCount === 0) throw moved();
-    }
-  }
-  for (const [key, existing] of stored) {
-    if (wanted.has(key)) continue;
-    const { deletedCount } = await collection.deleteOne(unchanged(existing));
-    if (deletedCount === 0) throw moved();
-  }
-}

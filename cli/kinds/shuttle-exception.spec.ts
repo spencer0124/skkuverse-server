@@ -71,7 +71,7 @@ async function fileOf(date: string, stored: Stored = {}): Promise<Exceptions> {
 async function applied(date: string, change: (file: Exceptions) => void, stored: Stored = {}): Promise<Change<Exceptions>> {
   const file = await fileOf(date, stored);
   change(file);
-  return { verb: "apply", name: date, before: valueOf(stored.overrides ?? [], date), after: await kind.toStored(file, date, worldOf(stored)) };
+  return { name: date, before: valueOf(stored.overrides ?? [], date), after: await kind.toStored(file, date, worldOf(stored)) };
 }
 
 const problemsOf = async (change: Change<Exceptions>, stored: Stored = {}) => (await kind.problems(change, worldOf(stored))).map(({ path, message }) => `${path.join(".")}: ${message}`);
@@ -172,7 +172,6 @@ describe("what is stored of a shuttle-exception", () => {
 
   it.each([
     ["keeps the other service's exception when one goes back to its timetable", { "campus-jain": { label: null, notices: [], runs: [REGULAR_RUN] } }, ["campus-inja"]],
-    ["keeps the exception of a service left out of the file", { "campus-jain": undefined }, ["campus-inja", "campus-jain"]],
     ["is nothing once every service is back", { "campus-jain": { label: null, notices: [], runs: [REGULAR_RUN] }, "campus-inja": { label: null, notices: [], runs: [extra("10:00")] } }, []],
   ])("%s", async (_name, change, services) => {
     const overrides: BusOverrideDoc[] = [{ serviceId: "campus-inja", date: EXTRA_RUNS_DAY, type: "noService", label: null, notices: [REASON] }, RECORDED];
@@ -191,6 +190,12 @@ describe("what is stored of a shuttle-exception", () => {
     expect(change.after).toMatchObject({ "campus-inja": CLOSED, "campus-jain": { runs: RECORDED.entries } });
     expect(await problemsOf(change, stored)).toEqual([]);
     expect(warnings).toEqual([{ path: ["campus-jain"], message: "2026-12-23 is never shown: the service is suspended until it resumes on 2027-01-01" }]);
+  });
+
+  it("refuses a file that leaves a service out, which could mean either that its exception goes or that it stays", async () => {
+    const leaveOut = applied(EXTRA_RUNS_DAY, (file) => void delete file["campus-jain"], { overrides: [RECORDED] });
+
+    await expect(leaveOut).rejects.toMatchObject({ details: { answer: "refused", problems: [{ path: "campus-jain" }] } });
   });
 
   it("passes on a service it does not know, for the fields to refuse", async () => {
@@ -216,16 +221,26 @@ describe("what a shuttle-exception refuses", () => {
     ["a rest day that loses its name", (file: Exceptions) => (file["campus-jain"]!.label = null), { restDays: { "2026-12-23": "휴무" } }, ["campus-jain.notices: must say why: the app skips a closed day with no notice"]],
     ["a time for each stop but one", runs({ ...extra("14:00"), stopTimes: ["14:00", null, null] }), {}, ["campus-jain.runs.1.stopTimes: 3 stop times for a sequence of 2 stops"]],
     ["runs out of order", runs(extra("09:00")), {}, ["campus-jain.runs.1.time: must be in time order: it follows 13:30"]],
-    ["any change to a suspended service", runs(extra("14:00")), SUSPENDED, ["campus-jain: 2026-12-23 is never shown: the service is suspended until it resumes on 2026-12-24"]],
   ] as Array<[string, (file: Exceptions) => unknown, Stored, string[]]>)("is %s", async (_name, change, stored, expected) => {
     expect(await problemsOf(await applied(EXTRA_RUNS_DAY, change, stored), stored)).toEqual(expected);
   });
 
-  it("is judged on apply only, so a removal and an undo always go through", async () => {
-    const silent = { "campus-jain": NO_SERVICE_DAY };
+  it("is any change an edit makes to a suspended service, while an undo only warns of it", async () => {
+    const change = await applied(EXTRA_RUNS_DAY, runs(extra("14:00")), SUSPENDED);
+    const hidden = { path: ["campus-jain"], message: "2026-12-23 is never shown: the service is suspended until it resumes on 2026-12-24" };
 
-    expect(await problemsOf({ verb: "undo", name: EXTRA_RUNS_DAY, before: null, after: silent })).toEqual([]);
-    expect(await problemsOf({ verb: "remove", name: EXTRA_RUNS_DAY, before: silent, after: null })).toEqual([]);
+    expect(await kind.editProblems(change, worldOf(SUSPENDED))).toEqual([hidden]);
+    expect(await problemsOf(change, SUSPENDED)).toEqual([]);
+    expect(await kind.warnings(change.after!, EXTRA_RUNS_DAY, worldOf(SUSPENDED))).toEqual([hidden]);
+  });
+
+  it("is the same whoever stores it, but a removal always goes through, and so does a day that is over by now", async () => {
+    const silent = { "campus-jain": NO_SERVICE_DAY };
+    const past = "2026-12-01";
+
+    expect(await problemsOf({ name: EXTRA_RUNS_DAY, before: null, after: silent })).toEqual(["campus-jain.notices: must say why: the app skips a closed day with no notice"]);
+    expect(await problemsOf({ name: EXTRA_RUNS_DAY, before: silent, after: null })).toEqual([]);
+    expect(await problemsOf({ name: past, before: null, after: { "campus-jain": CLOSED } })).toEqual([]);
   });
 
   it.each([

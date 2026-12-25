@@ -1,10 +1,9 @@
-import fs from "node:fs";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { Collection, Db as Database, Document } from "mongodb";
 import request from "supertest";
 import { Clock } from "../../src/infra/clock";
 import { confirming, makeCheckout, next, type Checkout, type Ran } from "../helpers/cli/checkout";
-import type { Doc } from "../helpers/cli/data-cli";
+import { type Doc, type Preview, Shortcut } from "../helpers/cli/shortcut";
 import { APP_BOOT_TIMEOUT_MS, assertConfigReaches, MONGOD_START_TIMEOUT_MS, MONGOD_STOP_TIMEOUT_MS, startReplicaSet, type TestMongod } from "../helpers/mongod";
 import { appModulesUnder } from "../helpers/nest/app-modules";
 
@@ -50,22 +49,31 @@ let overrides: Collection;
 const cli = (...args: string[]): Promise<Ran> => checkout.run(args, env);
 const storedOverrides = (): Promise<Doc[]> => overrides.find({}, { projection: { _id: 0 } }).sort({ serviceId: 1 }).toArray();
 
-async function edit(change: (file: ShuttleDays) => void): Promise<{ edited: string; file: ShuttleDays; opened: Ran }> {
-  const opened = await cli("edit", THING);
-  expect(opened).toMatchObject({ code: 0, err: "" });
-  const at = /^ {2}(\/.*\.json)$/m.exec(opened.out)![1]!;
-  const file = JSON.parse(fs.readFileSync(at, "utf8")) as ShuttleDays;
-  change(file);
-  fs.writeFileSync(at, JSON.stringify(file, null, 2));
-  return { edited: next(opened)[1]!, file, opened };
+const shortcut = (): Shortcut => new Shortcut({ checkout, client: db.getClient(), env, now: NOW });
+
+async function edit(change: (file: ShuttleDays) => void): Promise<{ edited: string; file: ShuttleDays }> {
+  let file: ShuttleDays = {};
+  const edited = await shortcut().open({
+    [THING]: (value) => {
+      file = value as ShuttleDays;
+      change(file);
+    },
+  });
+  return { edited, file };
 }
 
 async function confirm(preview: Ran): Promise<Ran> {
   expect(preview).toMatchObject({ code: 0, err: "" });
-  const stored = await cli(...confirming(preview));
-  expect(stored).toMatchObject({ code: 0, err: "", out: expect.stringContaining("STORED") });
-  return stored;
+  return stored(confirming(preview));
 }
+
+async function stored(words: string[]): Promise<Ran> {
+  const ran = await cli(...words);
+  expect(ran).toMatchObject({ code: 0, err: "", out: expect.stringContaining("STORED") });
+  return ran;
+}
+
+const store = async (change: (file: ShuttleDays) => void): Promise<Ran> => stored(await shortcut().previewed("apply", (await edit(change)).edited));
 
 const stopBoth = (file: ShuttleDays): void => void Object.assign(file, { "campus-inja": SNOW, "campus-jain": SNOW });
 
@@ -179,12 +187,12 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
     "takes the exceptions of the date away, and undo puts them back",
     async () => {
       const usual = await servedDay("campus-jain");
-      await confirm(await cli("apply", (await edit(addExtraRuns)).edited));
+      await store(addExtraRuns);
       const [exceptions, served] = [await storedOverrides(), await servedDay("campus-jain")];
 
-      await confirm(await cli("remove", THING));
+      await stored(await shortcut().previewed("remove", THING));
       const removed = [await storedOverrides(), await servedDay("campus-jain")];
-      await confirm(await cli("undo", "2"));
+      await stored(await shortcut().previewed("undo", "2"));
 
       expect(removed).toEqual([[], usual]);
       expect([await storedOverrides(), await servedDay("campus-jain")]).toEqual([exceptions, served]);
@@ -196,11 +204,11 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
     "takes one shuttle's exception away when its file goes back to the usual day, and undo puts it back",
     async () => {
       const { file: usual } = await edit(() => {});
-      await confirm(await cli("apply", (await edit(stopBoth)).edited));
+      await store(stopBoth);
 
-      await confirm(await cli("apply", (await edit((file) => void (file["campus-inja"] = usual["campus-inja"]!))).edited));
+      await store((file) => void (file["campus-inja"] = usual["campus-inja"]!));
       const left = await storedOverrides();
-      await confirm(await cli("undo", "2"));
+      await stored(await shortcut().previewed("undo", "2"));
 
       expect(left.map(({ serviceId }) => serviceId)).toEqual(["campus-jain"]);
       expect((await storedOverrides()).map(({ serviceId }) => serviceId)).toEqual(["campus-inja", "campus-jain"]);
@@ -209,9 +217,9 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
   );
 
   it("undoes a first exception by deleting it", async () => {
-    await confirm(await cli("apply", (await edit(stopBoth)).edited));
+    await store(stopBoth);
 
-    await confirm(await cli("undo", "1"));
+    await stored(await shortcut().previewed("undo", "1"));
 
     expect(await storedOverrides()).toEqual([]);
   });
@@ -247,10 +255,11 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
 
   it("says a shuttle is suspended, refuses to change it, and still changes the others", async () => {
     await suspend("campus-jain", { from: "2026-12-21", until: "2026-12-31" });
-    const { edited, opened } = await edit(addExtraRuns);
+    const opened = await cli("edit", THING);
+    const { edited } = await edit(addExtraRuns);
 
     const refused = await cli("apply", edited);
-    await confirm(await cli("apply", (await edit((file) => void (file["campus-inja"] = SNOW))).edited));
+    await store((file) => void (file["campus-inja"] = SNOW));
 
     expect(opened.out).toContain("campus-jain: 2026-12-23 is never shown: the service is suspended until it resumes on 2027-01-01");
     expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringContaining("the service is suspended until it resumes on 2027-01-01") });
@@ -258,7 +267,7 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
   });
 
   it("checks the days ahead only, and warns of an exception that a later suspension hides", async () => {
-    await confirm(await cli("apply", (await edit(addExtraRuns)).edited));
+    await store(addExtraRuns);
     await overrides.insertOne({ serviceId: "campus-inja", date: "2026-10-01", type: "noService", label: null, notices: [], entries: [{ index: 1, wrong: true }] });
     await suspend("campus-jain", { from: "2026-12-21", until: "2026-12-31" });
 
@@ -267,5 +276,146 @@ describe("bin/skkuverse-server: one day of shuttles", () => {
     expect(checked).toMatchObject({ code: 0, err: "" });
     expect(checked.out).toMatch(/^warning {2}shuttle-exception\/2026-12-23 {2}campus-jain {2}2026-12-23 is never shown/m);
     expect(checked.out).not.toContain("2026-10-01");
+  });
+});
+
+describe("what a preview tells of the stored days of a date", () => {
+  const BREAK = { from: "2026-12-21", until: "2026-12-31" };
+  const stopped = (serviceId: string, more: Doc = {}): Doc => ({ serviceId, date: DAY, type: "noService", label: null, notices: SNOW.notices, ...more });
+  const running = (serviceId: string, runs: Doc[], more: Doc = {}): Doc => ({ serviceId, date: DAY, type: "replace", label: null, notices: [], entries: runs, ...more });
+  const storeDays = (...days: Doc[]): Promise<unknown> => overrides.insertMany(days.map((day) => ({ ...day })));
+  const linesOf = ({ things }: Preview): string[] => things.flatMap(({ differences }) => differences.map(({ sign, path }) => `${sign} ${path}`));
+  const warningsOf = ({ warnings }: Preview): string => warnings.map(({ path, message }) => `${path} ${message}`).join("\n");
+
+  it("shows a day that riders do not see, because the service is suspended, when a removal deletes it", async () => {
+    await storeDays(stopped("campus-inja"), running("campus-jain", [REGULAR_RUN]));
+    await suspend("campus-inja", BREAK);
+
+    const one = await cli("remove", THING);
+    await suspend("campus-jain", BREAK);
+    const both = await cli("remove", THING);
+
+    for (const { out } of [one, both]) {
+      expect(out).toMatch(/^ +- campus-inja {2}\{.*폭설/m);
+      expect(out).toMatch(/^ +- campus-jain {2}\{.*13:30/m);
+      expect(out).toContain("\n2 differences. Read them all");
+    }
+  });
+
+  it("shows it when an undo deletes it", async () => {
+    await store(stopBoth);
+    await suspend("campus-inja", BREAK);
+
+    const undo = await shortcut().preview("undo", "1");
+
+    expect(linesOf(undo)).toEqual(["- campus-inja", "- campus-jain"]);
+  });
+
+  it("shows the day of a service that is gone from the code, and says that no undo brings it back", async () => {
+    await storeDays(stopped("campus-retired"), running("campus-jain", [REGULAR_RUN]));
+    const { edited } = await edit((file) => void (file["campus-jain"]!.label = "행사"));
+
+    const preview = await shortcut().preview("apply", edited);
+
+    expect(linesOf(preview)).toEqual(["- campus-retired", "~ campus-jain.label"]);
+    expect(warningsOf(preview)).toMatch(/undo could not .*campus-retired/);
+  });
+
+  it("shows a field of a run that no file holds when the change loses it, and an undo shows it and brings it back", async () => {
+    await storeDays(running("campus-jain", [{ ...REGULAR_RUN, eta: "by hand" }], { memo: "ask the office" }));
+    const { edited } = await edit((file) => void (file["campus-jain"]!.label = "행사"));
+    const before = await storedOverrides();
+
+    const preview = await shortcut().preview("apply", edited);
+    await stored(await shortcut().previewed("apply", edited));
+    const left = await storedOverrides();
+    const undo = await shortcut().preview("undo", "1");
+    await stored(await shortcut().previewed("undo", "1"));
+
+    expect(preview.things[0]!.differences).toContainEqual({ sign: "-", path: `stored document campus-jain ${DAY}: entries[0].eta`, before: "by hand" });
+    expect(left).toEqual([running("campus-jain", [REGULAR_RUN], { memo: "ask the office", label: "행사" })]);
+    expect(undo.things[0]!.differences).toContainEqual({ sign: "+", path: `stored document campus-jain ${DAY}: entries[0].eta`, after: "by hand" });
+    expect(await storedOverrides()).toEqual(before);
+  });
+
+  it("refuses the code when such a field changed after the preview", async () => {
+    await storeDays(running("campus-jain", [{ ...REGULAR_RUN, eta: "by hand" }]));
+    const words = await shortcut().previewed("remove", THING);
+    await overrides.updateOne({ serviceId: "campus-jain" }, { $set: { "entries.0.eta": "by another hand" } });
+
+    const refused = await cli(...words);
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringContaining("no longer fits") });
+    expect(await storedOverrides()).toHaveLength(1);
+  });
+
+  it("refuses to change a date that holds two documents for one service, of which a file shows one", async () => {
+    await overrides.dropIndexes();
+    await storeDays(running("campus-jain", [REGULAR_RUN], { label: "one" }), running("campus-jain", [REGULAR_RUN], { label: "two" }));
+
+    const refused = await shortcut().refusal("remove", THING);
+    await overrides.deleteMany({});
+    await overrides.createIndex({ serviceId: 1, date: 1 }, { unique: true });
+
+    expect(refused).toMatchObject({ problems: [{ thing: THING, message: expect.stringMatching(/2 stored documents .*campus-jain/) }] });
+  });
+
+  it("shows what riders see beside what is stored, when the two differ", async () => {
+    const preview = await cli("apply", (await edit((file) => void (file["campus-jain"] = SNOW))).edited);
+
+    expect(preview.out).toMatch(/^ +- campus-jain\.runs\[0\] {2}\{"time":"13:30"/m);
+    expect(preview.out).toMatch(/^ +\+ campus-jain {2}\{"label":null,"notices":\[/m);
+  });
+
+  it("puts a day back under a suspension, with a warning, as the removal said it would", async () => {
+    await storeDays(stopped("campus-inja"), running("campus-jain", [REGULAR_RUN]));
+    for (const serviceId of ["campus-inja", "campus-jain"]) await suspend(serviceId, BREAK);
+    const before = await storedOverrides();
+
+    const removal = await shortcut().preview("remove", THING);
+    await stored(await shortcut().previewed("remove", THING));
+    const undo = await cli("undo", "1");
+    await confirm(undo);
+
+    expect(warningsOf(removal)).not.toContain("undo could not");
+    expect(undo.out).toMatch(/^warning .*campus-inja {2}2026-12-23 is never shown: the service is suspended/m);
+    expect(await storedOverrides()).toEqual(before);
+  });
+
+  it.each<[string, Doc, RegExp]>([
+    ["a run without its stop times", running("campus-jain", [{ time: "13:30", routeType: "regular", busCount: 1, notes: null }]), /no stop times for a sequence of 2 stops/],
+    ["a day without runs that does not say why", stopped("campus-jain", { label: "축제", notices: [], entries: [] }), /must say why/],
+    ["a run with a field nobody knows", running("campus-jain", [{ ...REGULAR_RUN, dispatchedBy: "office" }]), /"dispatchedBy" is not a field here/],
+  ])("warns before a change that no undo could take back, for %s, and never points back to the refused undo", async (_what, day, reason) => {
+    await storeDays(day);
+
+    const removal = await shortcut().preview("remove", THING);
+    const removed = await cli(...(await shortcut().previewed("remove", THING)));
+    const refused = await cli("undo", "1");
+
+    expect(warningsOf(removal)).toMatch(new RegExp(`undo could not put back .*${reason.source}`));
+    expect(warningsOf(removal)).not.toContain("undo brings it back");
+    expect(removed.out).toContain("STORED");
+    expect(removed.out).not.toMatch(/ undo 1$/m);
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(reason) });
+    expect(next(refused)).toEqual(["edit", THING]);
+  });
+
+  it("warns about the days that another number of stops makes wrong", async () => {
+    await storeDays(running("campus-inja", [REGULAR_RUN, run("14:30")]), stopped("campus-jain"));
+    const edited = await shortcut().open({ "shuttle-route/campus-inja": (route) => void route.regular.splice(1, 0, { stopId: "hssc-600th", action: "board", timing: "estimated" }) });
+
+    const preview = await shortcut().preview("apply", edited);
+
+    expect(warningsOf(preview)).toMatch(new RegExp(`^regular ${THING} would no longer fit: 2 stop times for a sequence of 3 stops \\(13:30, 14:30\\)`, "m"));
+    expect(warningsOf(preview)).not.toContain("campus-jain");
+  });
+
+  it("refuses a service the server does not have, and names those it has", async () => {
+    const { edited } = await edit((file) => void (file["campus-injaa"] = {} as ServiceDay));
+
+    const refused = await cli("apply", edited);
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(/campus-injaa {2}"campus-injaa" is not .*campus-inja, campus-jain/) });
   });
 });

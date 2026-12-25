@@ -1,30 +1,15 @@
 import path from "node:path";
 import { Args } from "@oclif/core";
 import { DataCommand, type Input } from "../command";
-import { lastChangeNumber } from "../engine/changes";
-import { fileOf, openEdit, type OpenedThing } from "../engine/edits";
-import type { State } from "../engine/state";
+import { fileOf } from "../engine/edits";
 import { toThingProblem } from "../engine/judge";
-import { addressOf, closedBecause, inKindOrder, isWhole, kindNamed, refuseClosed, type Thing, thingAt } from "../engine/things";
-import { toFile, worldOf } from "../engine/world";
-import { fieldsOf, listFields, startOf } from "../kinds/fields";
+import { openThings } from "../engine/open";
+import type { State } from "../engine/state";
+import { addressOf, inKindOrder } from "../engine/things";
+import { worldOf } from "../engine/world";
+import { fieldsOf, listFields } from "../kinds/fields";
 import type { Answer } from "../output/answer";
 import { commandLine } from "../session";
-
-async function openThing(state: State, { kind, name }: Thing): Promise<OpenedThing> {
-  const stored = await state.read(kind, name);
-  const world = worldOf(state, { things: [] });
-  if (kind.draft !== undefined) return { kind, name, stored, file: stored, draft: await kind.draft(stored, name, world) };
-  const file = stored === null && kind.starter !== undefined ? await kind.starter(name, world) : await toFile(kind, name, stored, world);
-  return { kind, name, stored, file: file ?? startOf(kind, name) };
-}
-
-async function thingsAt(state: State, address: string): Promise<Thing[]> {
-  const kind = kindNamed(address);
-  if (kind === null || isWhole(kind)) return [thingAt(state.session, address)];
-  const things = (await state.list(kind)).map(({ name }) => ({ kind, name })).filter((thing) => closedBecause(thing, state.session) === null);
-  return things.length === 0 ? [thingAt(state.session, address)] : things;
-}
 
 export default class Edit extends DataCommand<typeof Edit> {
   static override summary = "Write things to files of their own, to change them there; stores nothing";
@@ -35,12 +20,7 @@ export default class Edit extends DataCommand<typeof Edit> {
 
   protected async answer({ words }: Input<typeof Edit>, state: State): Promise<Answer> {
     const { session } = state;
-    const named = (await Promise.all(words.map((address) => thingsAt(state, address)))).flat();
-    const things = inKindOrder([...new Map(named.map((thing) => [addressOf(thing), thing])).values()]);
-    refuseClosed(session, things);
-    const lastChange = await lastChangeNumber(state);
-    const opened = await Promise.all(things.map((thing) => openThing(state, thing)));
-    const edit = openEdit(session, opened, lastChange);
+    const { edit, opened } = await openThings(state, words);
     const world = worldOf(state, { things: [] });
     const remarks = await Promise.all(opened.map(async (thing) => ((await thing.kind.remarks?.(thing.stored, thing.name, world)) ?? []).map((remark) => toThingProblem({ ...thing, after: null }, remark))));
     const firstOfKind = new Map([...opened].reverse().map((thing) => [thing.kind, thing]));

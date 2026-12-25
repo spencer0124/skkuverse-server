@@ -61,15 +61,15 @@ export default collectionKind<Sheet, MapPlaceDoc>({
     return { campus: festival?.campus ?? "nsc", places: [{ id: "", category, title: { ko: "" }, lat: 0, lng: 0, hours: [{ startAt: "", endAt: "" }], order: 10 }] };
   },
   toStored: (file, name, world) => toSheet(toPlaceDocuments(file, name, world.now), name),
-  async problems({ verb, name, before, after }, world) {
+  async problems({ name, before, after }, world) {
     const lost = before === null ? [] : await lossProblems(name, world);
     if (after === null) {
       const window = (await world.value(`festival-window/${name}`)) as FestivalWindow | null;
       return isShowingOrUpcoming(window, world.now) ? [...lost, { path: [], message: `the festival's window is still on, and its map would be empty: \`remove festival-window/${name}\` first, which is enough to take the festival down` }] : lost;
     }
     if ((await world.value(`festival/${name}`)) === null) return [...lost, { path: [], message: `there is no festival/${name}, so no layer could show them: add it in the same \`edit\`` }];
-    if (verb !== "apply") return lost;
-    return [...lost, ...(world.target === "production" ? examples(after) : []), ...(await misfits(after, { name }, world))];
+    return [...lost, ...(await misfits(after, { name }, world))];
   },
+  editProblems: ({ after }, { target }) => (after === null || target !== "production" ? [] : examples(after)),
   warnings: async (stored, name, world) => [...(await lossProblems(name, world)), ...(await misfits(stored, { name }, world))],
 });
