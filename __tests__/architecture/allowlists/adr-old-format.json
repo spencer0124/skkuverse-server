@@ -1,9 +1,5 @@
 [
-  "docs/decisions/0001-keep-prose-only-code-cannot-hold.md",
-
   "docs/decisions/0003-fcm-dispatch-cloud-function-claim-lease.md",
-
-  "docs/decisions/0004-strict-config-pre-deploy-dry-load.md",
 
   "docs/decisions/0005-notice-dispatch-content-group.md",
 
@@ -12,8 +8,6 @@
   "docs/decisions/0007-notice-ordering-key.md",
 
   "docs/decisions/0008-dispatch-age-gate-on-publication-date.md",
-
-  "docs/decisions/0009-multi-origin-active-active.md",
 
   "docs/decisions/0010-server-architecture.md",
 
@@ -45,10 +39,6 @@
 
   "docs/decisions/0025-building-detail-floor-labels-and-facilities.md",
 
-  "docs/decisions/0026-keep-no-record-of-app-api-use.md",
-
-  "docs/decisions/0027-adopt-pstack-comment-rule.md",
-
   "docs/decisions/0028-map-overlays-one-schema-one-route-per-source.md",
 
   "docs/decisions/0029-festival-places-and-hours.md",
@@ -59,7 +49,5 @@
 
   "docs/decisions/0033-first-party-hosts-and-url-checks.md",
 
-  "docs/decisions/0034-data-cli.md",
-
-  "docs/decisions/0035-main-takes-merges-from-dev.md"
+  "docs/decisions/0034-data-cli.md"
 ]
