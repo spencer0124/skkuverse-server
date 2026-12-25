@@ -31,8 +31,8 @@ npm run check:ci
 
 `npm run check:ci` runs `scripts/check-ci.sh`: typecheck, build, the contract check, tests, lint and knip, in that order, stopping at the first failure. It needs the Node major in `.nvmrc`; `npm run` refuses any other.
 
-- Follow [CLAUDE.md](CLAUDE.md) and the architecture decision ([docs/decisions/0010-server-architecture.md](docs/decisions/0010-server-architecture.md)). The architecture tests in `__tests__/architecture/` and the ESLint rules enforce most of it.
-- Write the test first ([docs/decisions/0011-test-strategy.md](docs/decisions/0011-test-strategy.md)). Never weaken, skip or delete an existing test to get green.
+- Follow [CLAUDE.md](CLAUDE.md). The architecture tests in `__tests__/architecture/` and the ESLint rules enforce most of it.
+- Write the test first. Never weaken, skip or delete an existing test to get green.
 - Do not edit a vendored file listed in `.contracts.lock.json` by hand: its owner changes it, and the scheduled contract sync brings it here in a pull request. The vendored checker only checks; updating the lock is a maintainer's step.
 - Write code, comments, docs and commit messages in English. Use conventional commit subjects, such as `fix(bus): …`.
 

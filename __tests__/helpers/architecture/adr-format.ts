@@ -1,24 +1,23 @@
 import path from "path";
-import { CODE_SPAN, parseDoc, withoutCodeSpans, type DocLine, type ParsedDoc, type Table } from "./markdown";
+import { CODE_SPAN, parseDoc, withoutCodeSpans, type DocLine, type ParsedDoc } from "./markdown";
 
 export const ADR_DIR = "docs/decisions";
 export const ADR_TEMPLATE = `${ADR_DIR}/_template.md`;
-export const CARD_LABELS = ["결정", "근거", "감수", "기각"] as const;
-export const INDEX_MIN_CARDS = 4;
+export const HEAD_LABELS = ["문제", "결정"] as const;
+export const CARD_LABELS = ["결정", "이유", "예", "제외", "한계"] as const;
+export const MAX_CARDS = 7;
+export const MAX_TABLE_ROWS = 7;
+export const DECISIONS_HEADING = "결정";
 
-const HEAD_LABELS = ["문제", "결정", "측정"] as const;
-const REQUIRED_HEAD_LABELS = 2;
-const DECISIONS_HEADING = "결정";
-const INDEX_HEADER = "ID | 결정";
+const RETIRED_LABELS: Readonly<Record<string, string>> = { 근거: "이유", 감수: "한계", 기각: "제외" };
+const QUESTION_ENDING = /(?:[가까나면은는지]|언제|어디|무엇|누구|얼마|왜|어떻게)\??$/;
 const ADR_FILE = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const TITLE = /^(\d{4}|NNNN)\. (\S.*)$/;
 const CARD_HEADING = /^D([1-9]\d*)\. (\S.*)$/;
-const HEAD_BULLET = /^- (문제|결정|측정):\s*(.*)$/;
-const CARD_BULLET = /^- (결정|근거|감수|기각):(?: (\S.*))?$/;
-const OTHER_LABEL = /^- ([^\s:]+):/;
-const SUB_BULLET = /^\s+[-*+] /;
-const DETAILS_OPEN = /^\s*<details\b/;
-const DETAILS_CLOSE = /<\/details>/;
+const LABELLED = /^- ([^\s:]+):(?: (\S.*))?$/;
+const EMPHASIS = /[*_]|<\/?(?:b|i|em|strong)\b[^>]*>/i;
+const ADR_POINTER = /(?<![A-Za-z])ADRs?[\s-]*\d+(?:\s*,?\s*D\d+)?|(?<!\d)\d{4}\s+D\d+/i;
+const CARD_POINTER = /(?<![A-Za-z0-9-])D\d+(?![A-Za-z0-9])/;
 const MARKDOWN_LINK = /!?\[[^\]]*\]\([^)]*\)/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]]+\]:\s*\S.*$/;
 const AUTOLINK = /<[a-z][a-z+.-]*:[^>\s]*>/i;
@@ -45,14 +44,9 @@ interface Finding {
   text: string;
 }
 
-type Report = (line: number, problem: string, fix: string) => void;
+export type Report = (line: number, problem: string, fix: string) => void;
 
-const escapeCell = (text: string): string => text.replace(/[\\|]/g, "\\$&");
-const show = (value: string): string => JSON.stringify(value);
-
-export function expectedIndexTable(cards: ReadonlyArray<Pick<Card, "id" | "title">>): string {
-  return ["| ID | 결정 |", "| --- | --- |", ...cards.map((card) => `| D${card.id} | ${escapeCell(card.title)} |`)].join("\n");
-}
+export const show = (value: string): string => JSON.stringify(value);
 
 export const isAdrFile = (rel: string): boolean => path.posix.dirname(rel) === ADR_DIR && ADR_FILE.test(path.posix.basename(rel));
 
@@ -108,7 +102,6 @@ function checkFrontmatter(doc: ParsedDoc, report: Report): void {
 function checkHeadings(doc: ParsedDoc, report: Report): { decisions: number | undefined; cards: Card[] } {
   let decisions: number | undefined;
   const cards: Card[] = [];
-  const seen = new Map<number, number>();
   for (const [index, h] of doc.headings.entries()) {
     if (h.level === 1) continue;
     const end = (doc.headings[index + 1]?.line ?? doc.lines.length + 1) - 1;
@@ -125,9 +118,6 @@ function checkHeadings(doc: ParsedDoc, report: Report): { decisions: number | un
       continue;
     }
     const id = Number(card[1]);
-    const earlier = seen.get(id);
-    if (earlier === undefined) seen.set(id, h.line);
-    else report(h.line, `D${id} repeats the card on line ${earlier}`, "give the card a D number no card uses, and never renumber an existing card");
     cards.push({ id, title: card[2]!, line: h.line, end });
     const next = doc.lines[h.line];
     if (next === undefined || next.text.trim() !== "") {
@@ -144,48 +134,6 @@ function checkHeadings(doc: ParsedDoc, report: Report): { decisions: number | un
   return { decisions, cards };
 }
 
-function indexTables(doc: ParsedDoc, firstSection: number): Table[] {
-  return doc.tables.filter((t) => t.header === INDEX_HEADER && t.line < firstSection);
-}
-
-function tableLines(table: Table): number[] {
-  return Array.from({ length: table.rows.length + 2 }, (_, i) => table.line + i);
-}
-
-function checkHead(doc: ParsedDoc, titleLine: number, firstSection: number, report: Report): void {
-  const tables = doc.tables.filter((t) => t.line > titleLine && t.line < firstSection);
-  const inTable = new Set(tables.flatMap(tableLines));
-  const firstTable = Math.min(...tables.map((t) => t.line), firstSection);
-  const loose = doc.lines.filter((l) => l.kind === "prose" && l.lineNumber > titleLine && l.lineNumber < firstSection && l.text.trim() !== "" && !inTable.has(l.lineNumber));
-  const head = loose.filter((l) => l.lineNumber < firstTable);
-  for (const l of loose.filter((line) => line.lineNumber > firstTable)) {
-    report(l.lineNumber, `text between the index table and \`## 결정\`: ${show(l.text.trim())}`, "delete it; only the index table sits there");
-  }
-  let next = 0;
-  for (const l of head) {
-    const bullet = HEAD_BULLET.exec(l.text);
-    if (bullet === null) {
-      report(l.lineNumber, `the head line ${show(l.text.trim())} is not a 문제, 결정 or 측정 bullet`, "keep the head to `- 문제: …`, `- 결정: …` and an optional `- 측정: …`, one line each");
-      continue;
-    }
-    const label = bullet[1]!;
-    const index = HEAD_LABELS.indexOf(label as (typeof HEAD_LABELS)[number]);
-    if (index < next) {
-      report(l.lineNumber, `the head label ${label} repeats or comes out of order`, "order the head 문제, 결정, 측정, each at most once");
-      continue;
-    }
-    if (index > next && next < REQUIRED_HEAD_LABELS) {
-      report(l.lineNumber, `the head lacks \`- ${HEAD_LABELS[next]}:\` before \`- ${label}:\``, `add \`- ${HEAD_LABELS[next]}: …\` above this line`);
-    }
-    next = index + 1;
-    if (bullet[2]!.trim() === "") report(l.lineNumber, `the head label ${label} has no text`, "write the text after the colon, on the same line");
-  }
-  if (next < REQUIRED_HEAD_LABELS) {
-    const missing = HEAD_LABELS.slice(next, REQUIRED_HEAD_LABELS).map((label) => `\`- ${label}: …\``);
-    report(head[head.length - 1]?.lineNumber ?? titleLine, `the head lacks ${missing.join(" and ")}`, `add ${missing.join(" and ")} under the title`);
-  }
-}
-
 function checkGap(doc: ParsedDoc, decisions: number | undefined, cards: readonly Card[], report: Report): void {
   if (decisions === undefined) return;
   const firstCard = Math.min(...cards.filter((c) => c.line > decisions).map((c) => c.line), doc.lines.length + 1);
@@ -194,117 +142,162 @@ function checkGap(doc: ParsedDoc, decisions: number | undefined, cards: readonly
   }
 }
 
-function checkIndex(doc: ParsedDoc, cards: readonly Card[], firstSection: number, opts: AdrOptions, report: Report): void {
-  const tables = indexTables(doc, firstSection);
-  const template = opts.template === true;
-  const wanted = template || cards.length >= INDEX_MIN_CARDS;
-  const [table, ...extra] = tables;
-  for (const t of extra) report(t.line, "a second index table", "keep one `| ID | 결정 |` table");
-  if (table === undefined) {
-    if (wanted) {
-      const at = doc.headings.find((h) => h.level === 2 && h.text === DECISIONS_HEADING)?.line ?? 1;
-      const why = template ? "the template shows the index table" : `${cards.length} cards need an index table`;
-      report(at, `${why}, and none sits above \`## 결정\``, `add this above \`## 결정\`:\n${expectedIndexTable(cards)}`);
-    }
-    return;
-  }
-  if (!wanted) {
-    report(table.line, `an index table with ${cards.length} cards; the table appears from ${INDEX_MIN_CARDS} cards`, "delete the index table");
-    return;
-  }
-  const expected = cards.map((card) => [`D${card.id}`, escapeCell(card.title)]);
-  const same = (row: readonly string[] | undefined, want: readonly string[] | undefined): boolean => {
-    if (row === undefined || want === undefined) return row === want;
-    return row.length === want.length && row.every((cell, i) => (template && i === 1 ? true : cell === want[i]));
-  };
-  const rows = table.rows.map((row) => row.map((cell) => cell.trim()));
-  const length = Math.max(rows.length, expected.length);
-  for (let i = 0; i < length; i++) {
-    if (same(rows[i], expected[i])) continue;
-    const found = rows[i] === undefined ? "no row" : `\`| ${rows[i]!.join(" | ")} |\``;
-    const want = expected[i] === undefined ? "no row" : `\`| ${expected[i]!.join(" | ")} |\``;
-    report(
-      table.line + 2 + Math.min(i, table.rows.length - 1),
-      `index row ${i + 1} is ${found}, expected ${want}`,
-      `replace the index table with:\n${expectedIndexTable(cards)}`,
-    );
-    return;
-  }
-}
-
-function checkCard(doc: ParsedDoc, card: Card, report: Report): void {
-  const seen = new Set<string>();
-  let label: string | undefined;
-  let details: "none" | "open" | "closed" = "none";
-  let opened = card.line;
-  for (const l of doc.lines.slice(card.line, card.end)) {
-    if (l.kind !== "prose" || l.text.trim() === "") continue;
-    if (details === "open") {
-      if (DETAILS_CLOSE.test(l.text)) details = "closed";
-      continue;
-    }
-    if (details === "closed") {
-      report(l.lineNumber, `text after </details>: ${show(l.text.trim())}`, "move the line above `<details>`; the block ends the card");
-      details = "none";
-    }
-    if (DETAILS_OPEN.test(l.text)) {
-      details = DETAILS_CLOSE.test(l.text) ? "closed" : "open";
-      opened = l.lineNumber;
-      continue;
-    }
-    const bullet = CARD_BULLET.exec(l.text);
-    if (bullet !== null) {
-      label = bullet[1]!;
-      seen.add(label);
-      if (bullet[2] === undefined) report(l.lineNumber, `\`- ${label}:\` has no text`, "write the text after the colon, on the same line");
-      continue;
-    }
-    if (/^- /.test(l.text)) {
-      const other = OTHER_LABEL.exec(l.text)?.[1];
-      const known = CARD_LABELS.find((name) => l.text.startsWith(`- ${name}:`));
-      if (known !== undefined) {
-        const empty = l.text.slice(`- ${known}:`.length).trim() === "";
-        if (empty) report(l.lineNumber, `\`- ${known}:\` has no text`, "write the text after the colon, on the same line");
-        else report(l.lineNumber, `\`- ${known}:\` is not followed by a space`, "put one space after the colon");
-      } else if (other !== undefined) report(l.lineNumber, `the card label ${other} is not allowed`, `use only ${CARD_LABELS.join(", ")}; 측정 belongs to the head`);
-      else report(l.lineNumber, `the bullet ${show(l.text.trim())} has no label`, `start it with ${CARD_LABELS.map((name) => `\`- ${name}:\``).join(", ")}`);
-      label = undefined;
-      continue;
-    }
-    if (SUB_BULLET.test(l.text)) {
-      if (label === "근거") report(l.lineNumber, "근거 has a sub-bullet", "write 근거 as one line; move the extra facts to 결정 sub-bullets");
-      else if (label === undefined) report(l.lineNumber, "a sub-bullet with no label above it", "put it under a `- 결정:`, `- 감수:` or `- 기각:` bullet");
-      continue;
-    }
-    report(l.lineNumber, `the card line ${show(l.text.trim())} is not a labelled bullet`, "write one fact per line as a card bullet or its sub-bullet");
-  }
-  if (details === "open") report(opened, "<details> never closes", "close it with </details> at the end of the card");
-  if (!seen.has("결정")) report(card.line, `D${card.id} has no \`- 결정:\` bullet`, "add `- 결정: …`, the one required card field");
-}
-
 function checkLinksAndPaths(doc: ParsedDoc, report: Report): void {
   for (const l of doc.lines.filter((line): line is DocLine => line.kind === "prose")) {
     const prose = withoutCodeSpans(l.text);
     const link = MARKDOWN_LINK.exec(prose)?.[0] ?? LINK_DEFINITION.exec(prose)?.[0] ?? AUTOLINK.exec(prose)?.[0];
-    if (link !== undefined) report(l.lineNumber, `the markdown link ${show(link.trim())}`, "write the name as plain text; cite another decision as `ADR 0019 D5`, with no link");
+    if (link !== undefined) report(l.lineNumber, `the markdown link ${show(link.trim())}`, "write what the reader needs from it as plain text, with no link");
     for (const token of repoPathsIn(l.text.replace(CODE_SPAN, (span) => span.replace(/^`+|`+$/g, " ")))) {
       report(l.lineNumber, `the repository path ${show(token)}`, "name what it holds (the module, class or constant) instead of where it lives");
     }
   }
 }
 
-export function adrViolations(text: string, opts: AdrOptions): string[] {
-  const doc = parseDoc(text);
-  const found: Finding[] = [];
-  const report: Report = (line, problem, fix) => found.push({ line, text: `${opts.file}:${line}: ${problem}. Fix: ${fix}` });
+function checkEmphasis(doc: ParsedDoc, report: Report): void {
+  for (const l of doc.lines.filter((line) => line.kind === "prose")) {
+    const mark = EMPHASIS.exec(withoutCodeSpans(l.text))?.[0];
+    if (mark !== undefined) {
+      report(l.lineNumber, `${show(mark)} outside a code span marks bold or italic`, "delete the mark; put a name that holds `*` or `_` in backticks");
+    }
+  }
+}
+
+export interface CommonParts {
+  titleLine: number | undefined;
+  cards: Card[];
+  firstSection: number;
+}
+
+export function checkCommon(doc: ParsedDoc, opts: AdrOptions, report: Report): CommonParts {
   checkFrontmatter(doc, report);
   const titleLine = checkTitle(doc, opts, report);
   const { decisions, cards } = checkHeadings(doc, report);
-  const firstSection = doc.headings.find((h) => h.level > 1)?.line ?? doc.lines.length + 1;
-  if (titleLine !== undefined) checkHead(doc, titleLine, firstSection, report);
   checkGap(doc, decisions, cards, report);
-  checkIndex(doc, cards, firstSection, opts, report);
-  for (const card of cards) checkCard(doc, card, report);
   checkLinksAndPaths(doc, report);
+  checkEmphasis(doc, report);
+  return { titleLine, cards, firstSection: doc.headings.find((h) => h.level > 1)?.line ?? doc.lines.length + 1 };
+}
+
+export function collect(file: string, check: (report: Report) => void): string[] {
+  const found: Finding[] = [];
+  check((line, problem, fix) => found.push({ line, text: `${file}:${line}: ${problem}. Fix: ${fix}` }));
   return found.sort((a, b) => a.line - b.line).map((f) => f.text);
+}
+
+function checkPointers(doc: ParsedDoc, titleLine: number | undefined, cards: readonly Card[], report: Report): void {
+  const titles = new Map(cards.map((card) => [card.line, card.title]));
+  for (const l of doc.lines.filter((line) => line.lineNumber !== titleLine)) {
+    const text = titles.get(l.lineNumber) ?? l.text;
+    const pointer = ADR_POINTER.exec(text)?.[0] ?? CARD_POINTER.exec(l.kind === "prose" ? withoutCodeSpans(text) : text)?.[0];
+    if (pointer !== undefined) report(l.lineNumber, `the pointer ${show(pointer)} to a decision`, "state the fact itself here; an ADR names no other ADR and no card number");
+  }
+}
+
+function checkCardNumbers(cards: readonly Card[], report: Report): void {
+  const wrong = cards.findIndex((card, i) => card.id !== i + 1);
+  if (wrong >= 0) report(cards[wrong]!.line, `card ${wrong + 1} is numbered D${cards[wrong]!.id}`, "number the cards D1, D2, D3 in their order, with no gap");
+}
+
+const isLabel = (label: string | undefined, labels: readonly string[]): label is string => label !== undefined && labels.includes(label);
+
+function checkHead(doc: ParsedDoc, titleLine: number, firstSection: number, report: Report): void {
+  const lines = doc.lines.filter((l) => l.lineNumber > titleLine && l.lineNumber < firstSection);
+  const labels: string[] = [];
+  let lastBullet = titleLine;
+  for (const l of lines.filter((line) => line.kind === "prose" && line.text.trim() !== "")) {
+    const [, label, text] = LABELLED.exec(l.text) ?? [];
+    if (!isLabel(label, HEAD_LABELS)) {
+      report(l.lineNumber, `the head line ${show(l.text.trim())} is not a 문제 or 결정 line`, "keep the head to `- 문제: …` and `- 결정: …`, one line each, then an optional flow in one code block; move the rest into a card");
+      continue;
+    }
+    if (text === undefined) report(l.lineNumber, `\`- ${label}:\` has no text`, "write the text after the colon and one space, on the same line");
+    labels.push(label);
+    lastBullet = l.lineNumber;
+  }
+  if (labels.join() !== HEAD_LABELS.join()) {
+    report(titleLine, `the head holds ${labels.length === 0 ? "no label" : labels.join(", ")}, expected 문제, 결정`, "write `- 문제: …` and then `- 결정: …` under the title, each once");
+  }
+  const blocks = lines.filter((l) => l.kind === "fence" && doc.lines[l.lineNumber - 2]?.kind !== "fence");
+  for (const block of blocks.slice(1)) report(block.lineNumber, "a second code block in the head", "keep one flow; move the rest into a card or delete it");
+  if (blocks[0] !== undefined && blocks[0].lineNumber < lastBullet) report(blocks[0].lineNumber, "the flow sits above a head line", "move the code block below `- 결정: …`");
+}
+
+function strayLine(text: string): readonly [string, string] {
+  const label = LABELLED.exec(text)?.[1];
+  const labels = CARD_LABELS.join(", ");
+  if (label !== undefined) {
+    const now = RETIRED_LABELS[label];
+    return [`the card label ${label} is not allowed`, now === undefined ? `use only ${labels}` : `write ${now} instead; the labels are ${labels}`];
+  }
+  const shown = show(text.trim());
+  if (/^\s+[-*+] /.test(text)) return [`the sub-bullet ${shown}`, "write it as its own labelled line, or put the cases in a table"];
+  return [`the card line ${shown} is not a labelled line`, `start it with one of ${labels} as \`- 결정: …\`, or put the cases in a table`];
+}
+
+function checkCard(doc: ParsedDoc, card: Card, report: Report): void {
+  const within = (line: number): boolean => line > card.line && line <= card.end;
+  const tables = doc.tables.filter((t) => within(t.line));
+  const inTable = (line: number): boolean => tables.some((t) => line >= t.line && line <= t.line + t.rows.length + 1);
+  const columns = new Set(tables.flatMap((t) => t.header.split(" | ")));
+  const seen: string[] = [];
+  let opening: string | undefined;
+  for (const l of doc.lines.slice(card.line, card.end)) {
+    if (l.kind === "comment" || l.text.trim() === "") continue;
+    if (inTable(l.lineNumber)) {
+      opening ??= "table";
+      continue;
+    }
+    if (l.kind === "fence") {
+      if (doc.lines[l.lineNumber - 2]?.kind !== "fence") report(l.lineNumber, "a code block in a card", "keep a card to labelled lines and tables; the one flow belongs under the head");
+      continue;
+    }
+    const [, label, text] = LABELLED.exec(l.text) ?? [];
+    if (!isLabel(label, CARD_LABELS)) {
+      report(l.lineNumber, ...strayLine(l.text));
+      continue;
+    }
+    if (text === undefined) report(l.lineNumber, `\`- ${label}:\` has no text`, "write the text after the colon and one space, on the same line");
+    const rank = (name: string): number => (CARD_LABELS as readonly string[]).indexOf(name);
+    const later = seen.find((name) => rank(name) > rank(label));
+    if (later !== undefined) report(l.lineNumber, `${label} comes after ${later}`, `order the lines of a card ${CARD_LABELS.join(", ")}`);
+    if (seen.includes(label)) {
+      report(l.lineNumber, `a second \`- ${label}:\` in one card`, "split the question into two cards, or cut the detail; do not join the two lines into one");
+    }
+    opening ??= label;
+    seen.push(label);
+  }
+  for (const table of tables.filter((t) => t.rows.length > MAX_TABLE_ROWS)) {
+    report(
+      table.line,
+      `a table with ${table.rows.length} rows, over ${MAX_TABLE_ROWS}`,
+      "keep the cases that need a different answer and cut the rest; a list of values belongs in the code, and the ADR keeps the principle behind it",
+    );
+  }
+  if (!seen.includes("결정") && opening !== "table") {
+    report(card.line, `D${card.id} does not open with its answer`, "write `- 결정: …` as the first line, or open the card with a table that answers the question");
+  }
+  if (!seen.includes("이유") && !seen.includes("제외") && !columns.has("이유")) {
+    report(card.line, `D${card.id} gives no reason`, "add `- 이유: …`, a table column 이유, or a `- 제외: …` line that says why the other option lost");
+  }
+  if (!seen.includes("예") && tables.length === 0) {
+    report(card.line, `D${card.id} gives no example`, "add `- 예: …` with one concrete case, or a table of the cases");
+  }
+}
+
+export function adrViolations(text: string, opts: AdrOptions): string[] {
+  return collect(opts.file, (report) => {
+    const doc = parseDoc(text);
+    const { titleLine, cards, firstSection } = checkCommon(doc, opts, report);
+    if (titleLine !== undefined) checkHead(doc, titleLine, firstSection, report);
+    checkCardNumbers(cards, report);
+    checkPointers(doc, titleLine, cards, report);
+    const extra = cards[MAX_CARDS];
+    if (extra !== undefined) report(extra.line, `${cards.length} cards, over ${MAX_CARDS}`, "merge the cards that answer one question, and cut what the code shows");
+    for (const card of cards) {
+      if (opts.template !== true && !QUESTION_ENDING.test(withoutCodeSpans(card.title).trim())) {
+        report(card.line, `the heading ${show(card.title)} is not a question`, "write the question a reader would ask, such as `누가 판단하나`; the first line of the card answers it");
+      }
+      checkCard(doc, card, report);
+    }
+  });
 }

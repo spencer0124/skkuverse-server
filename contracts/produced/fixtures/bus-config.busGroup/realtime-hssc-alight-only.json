@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic, never captured: GET /bus/config/hssc in en as the server serves bus-stops revision 2 (production's on 2026-10-23, no HSSC subtitles) with isAlightOnly true at 올림픽기념국민생활관 and 혜화동우체국 (indexes 3 and 4), the push planned after the field deploys; built by hand from realtime-hssc-stop-ids.json, stations cut to indexes 3-5. The names keep their [하차전용] marker until the app reads the flag and a later push removes it. Each realtime screen's directions (right after stations) and each station's directionId (right after stationNumber) are added by hand, as the server serves them since 2026-10-23 (ADR 0019, D16).",
+  "_about": "Synthetic, never captured: GET /bus/config/hssc in en as the server serves bus-stops revision 2 (production's on 2026-10-23, no HSSC subtitles) with isAlightOnly true at 올림픽기념국민생활관 and 혜화동우체국 (indexes 3 and 4), the push planned after the field deploys; built by hand from realtime-hssc-stop-ids.json, stations cut to indexes 3-5. The names keep their [하차전용] marker until the app reads the flag and a later push removes it. Each realtime screen's directions (right after stations) and each station's directionId (right after stationNumber) are added by hand, as the server serves them since 2026-10-23.",
   "data": {
     "id": "hssc",
     "screenType": "realtime",
