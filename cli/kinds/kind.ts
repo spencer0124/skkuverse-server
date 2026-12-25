@@ -90,6 +90,8 @@ interface KindBase<V> {
   shows: string;
   /** What `list` prints beside the name, and finds the thing by. */
   label?(value: V, name: string): string;
+  /** What the app sorts the things by, lowest first, where that is not their place in the stored list. */
+  rank?(value: V): number;
   /** What `edit` writes to the file, when the stored value alone is not enough to start from. */
   toFile?(stored: V | null, name: string, world: World): V | Promise<V>;
   /** What `edit` writes for a thing that is not stored yet, or null for the empty fields; only a proposal, so it is never compared for a conflict. */

@@ -298,7 +298,9 @@ describe("what a preview tells of the stored days of a date", () => {
     for (const { out } of [one, both]) {
       expect(out).toMatch(/^ +- campus-inja {2}\{.*폭설/m);
       expect(out).toMatch(/^ +- campus-jain {2}\{.*13:30/m);
-      expect(out).toContain("\n2 differences. Read them all");
+      expect(out).toMatch(/^ +in its file, which holds what `edit` shows$/m);
+      expect(out).toMatch(/^ +in what is stored, which holds what the server reads$/m);
+      expect(out).toContain("\n2 differences in what is stored, 0 in its file. Read them all");
     }
   });
 
@@ -365,6 +367,9 @@ describe("what a preview tells of the stored days of a date", () => {
 
     expect(preview.out).toMatch(/^ +- campus-jain\.runs\[0\] {2}\{"time":"13:30"/m);
     expect(preview.out).toMatch(/^ +\+ campus-jain {2}\{"label":null,"notices":\[/m);
+    const [, inStore, inFile] = /^(\d+) differences? in what is stored, (\d+) in its file\. Read them all/m.exec(preview.out) ?? [];
+    expect(Number(inFile)).toBeGreaterThan(0);
+    expect(Number(inStore) + Number(inFile)).toBe(preview.out.match(/^ +[+~-] /gm)!.length);
   });
 
   it("puts a day back under a suspension, with a warning, as the removal said it would", async () => {

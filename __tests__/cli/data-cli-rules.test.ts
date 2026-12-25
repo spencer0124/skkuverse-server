@@ -32,14 +32,15 @@ describe("bin/skkuverse-server: whose rules judge", () => {
   });
 
   it("checks what is stored by this checkout's rules and writes nothing", async () => {
-    const good = await run("check");
+    const [good, rehearsed] = await Promise.all([run("check"), run("check", "stop", "--dev")]);
     await content().collection("datasets").updateOne({ _id: "games" as never }, { $set: { "data.games.0.entryUrl": "http://plain.example.com" } });
     const windows = cli.client.db(DATABASES.MONGO_EVENTMAP_DB_NAME).collection("activations");
     await windows.insertOne({ _id: "eskara-2026" as never, enabled: true, activeFrom: new Date(), activeUntil: new Date(Date.now() + 60_000), updatedAt: new Date() });
     const [bad, elsewhere, open] = await Promise.all([run("check"), run("check", "stop"), run("check", "festival-window")]);
 
     expect(good).toMatchObject({ code: 0, err: "" });
-    expect(good.out).toMatch(/^OK /m);
+    expect(good.out).toMatch(/^OK {2}everything stored in production passes the rules of this checkout; `apply` judges by those of the live release\.$/m);
+    expect(rehearsed.out).toMatch(/^OK {2}everything stored in development passes the rules of this checkout, by which `apply --dev` judges too\.$/m);
     expect(bad).toMatchObject({ code: 1, err: expect.stringContaining("game/apple-game  entryUrl") });
     expect(elsewhere.code).toBe(0);
     expect(open).toMatchObject({ code: 1, err: expect.stringContaining("festival-window/eskara-2026  the map would open on nothing: there is no festival-places/eskara-2026") });
@@ -347,6 +348,7 @@ describe("bin/skkuverse-server: what it prints", () => {
     const each = await Promise.all(["list", "edit", "apply", "remove", "history", "undo", "check"].map((command) => run(command, "--help")));
 
     expect(help.out).toMatch(/list[\s\S]*edit[\s\S]*apply[\s\S]*--confirm/);
+    for (const { out } of [help, each[1]!]) expect(out.replace(/\s+/g, " ")).toContain("edit <kind>/<new name>` opens a new thing");
     expect(each.map(({ code, out }) => [code, /EXAMPLES/.test(out)])).toEqual(each.map(() => [0, true]));
   });
 });

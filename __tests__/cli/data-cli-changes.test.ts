@@ -18,6 +18,17 @@ describe("bin/skkuverse-server: finding a thing", () => {
     expect(found.out).not.toContain("stop/hssc-600th");
   });
 
+  it("lists the mini apps as the app sorts them, not as they are stored", async () => {
+    const { data } = await datasetOf("miniapps");
+    const stored: Array<{ id: string; order: number }> = data.index.miniApps;
+    const reversed = stored.map(({ id }, i) => ({ id, order: stored.length - i }));
+    for (const [i, { order }] of reversed.entries()) await content().collection("datasets").updateOne({ _id: "miniapps" as never }, { $set: { [`data.index.miniApps.${i}.order`]: order } });
+
+    const listed = await run("list", "mini-app");
+
+    expect([...listed.out.matchAll(/^mini-app\/(\S+)/gm)].map(([, id]) => id)).toEqual(stored.map(({ id }) => id).reverse());
+  });
+
   it("finds a thing by a text inside its value when no name matches", async () => {
     const found = await run("list", "apple-game.game.skkuverse.com");
 

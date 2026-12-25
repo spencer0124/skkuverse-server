@@ -13,7 +13,9 @@ interface Listed extends Thing {
 }
 
 async function listThings(state: State, kind: Kind): Promise<Listed[]> {
-  const things = await state.list(kind);
+  const { rank } = kind;
+  const stored = await state.list(kind);
+  const things = rank === undefined ? stored : [...stored].sort((a, b) => rank(a.value) - rank(b.value));
   return things.map(({ name, value }) => ({ kind, name, value, label: labelOf(kind, value, name) }));
 }
 

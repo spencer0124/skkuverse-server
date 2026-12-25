@@ -39,12 +39,15 @@ function headOf({ thing, before, after, place }: ThingChange): string {
   return after === null ? `${thing}  (removed)` : thing;
 }
 
+const IN_ITS_FILE = "in its file, which holds what `edit` shows";
+const IN_WHAT_IS_STORED = "in what is stored, which holds what the server reads";
+
 function changeLines(change: ThingChange): string[] {
   const { differences, summary, inFile } = change;
   const fields = differences.flatMap(differenceLines);
   if (summary === undefined && inFile === undefined) return [headOf(change), ...indent(fields)];
-  const file = inFile === undefined ? [] : ["in its file", ...indent(inFile.length === 0 ? ["no difference"] : inFile.flatMap(differenceLines))];
-  return [headOf(change), ...indent([...(summary ?? []), ...file, inFile === undefined ? "field by field" : "in what is stored", ...indent(fields)])];
+  const file = inFile === undefined ? [] : [IN_ITS_FILE, ...indent(inFile.length === 0 ? ["no difference"] : inFile.flatMap(differenceLines))];
+  return [headOf(change), ...indent([...(summary ?? []), ...file, inFile === undefined ? "field by field" : IN_WHAT_IS_STORED, ...indent(fields)])];
 }
 
 const problemLines = (problems: ThingProblem[]): string[] =>
@@ -68,7 +71,12 @@ function rulesLine({ release, releasedAt }: Rules): string {
   return `judged by  the rules of the live release ${release}${releasedAt === null ? "" : `, live since ${releasedAt}`}`;
 }
 
-const differenceCount = (things: ThingChange[]): number => things.reduce((sum, { differences }) => sum + differences.length, 0);
+function differenceCount(things: ThingChange[]): string {
+  const stored = plural(things.reduce((sum, { differences }) => sum + differences.length, 0), "difference");
+  const inFiles = things.flatMap(({ inFile }) => (inFile === undefined ? [] : [inFile.length]));
+  if (inFiles.length === 0) return stored;
+  return `${stored} in what is stored, ${inFiles.reduce((sum, count) => sum + count, 0)} in ${inFiles.length === 1 ? "its file" : "their files"}`;
+}
 
 function answerLines(answer: Answer): string[] {
   switch (answer.answer) {
@@ -104,7 +112,7 @@ function answerLines(answer: Answer): string[] {
         rulesLine(answer.rules),
         ...answer.things.flatMap(changeLines),
         ...besides,
-        `${plural(differenceCount(answer.things), "difference")}. Read them all before you confirm.`,
+        `${differenceCount(answer.things)}. Read them all before you confirm.`,
       ];
     }
     case "stored":
@@ -122,7 +130,7 @@ function answerLines(answer: Answer): string[] {
         ...answer.missing.map((each) => `skipped  ${each}: nothing is stored`),
         ...answer.over.map((each) => `skipped  ${each}: everything stored is over, and nobody reads it again`),
         ...problemLines(answer.warnings).map((line) => `warning  ${line}`),
-        `OK  everything stored ${inTarget(answer.target)} passes this checkout's checks.`,
+        `OK  everything stored ${inTarget(answer.target)} passes the rules of this checkout${answer.target === "production" ? "; `apply` judges by those of the live release" : ", by which `apply --dev` judges too"}.`,
       ];
   }
 }
