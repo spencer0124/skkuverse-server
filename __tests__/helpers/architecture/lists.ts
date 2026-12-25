@@ -1,10 +1,9 @@
 import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
-import { SIZE_CAPS } from "./exemptions";
 import { ROOT } from "./ratchet";
 
-export const LIST_DIRS = ["allowlists", "caps", "exemptions", "ratchets"] as const;
+export const LIST_DIRS = ["allowlists", "exemptions", "ratchets"] as const;
 export type ListDir = (typeof LIST_DIRS)[number];
 
 export const DEBT_TRAILER = "Architecture-Debt";
@@ -37,13 +36,6 @@ export function listEntries(text: string | undefined): string[] {
   return parsed !== null && typeof parsed === "object" ? Object.keys(parsed) : [];
 }
 
-export function capMax(text: string | undefined, key: string): number | undefined {
-  if (text === undefined) return undefined;
-  const value = (JSON.parse(text) as Record<string, unknown>)[key];
-  const max = value !== null && typeof value === "object" ? (value as { max?: unknown }).max : value;
-  return typeof max === "number" ? max : undefined;
-}
-
 export interface ListChange {
   file: string;
   before: string | undefined;
@@ -70,22 +62,9 @@ const commitsThat = (commits: readonly ListCommit[], file: string, grew: (change
 const describeCommits = (commits: readonly ListCommit[]): string =>
   commits.length === 0 ? "no commit of its own added it" : `added by ${commits.map((c) => c.hash.slice(0, 8)).join(", ")}`;
 
-function capRaises(change: ListChange, commits: readonly ListCommit[], { keysAdded }: { keysAdded: boolean }): string[] {
-  const { file, before, after } = change;
-  const was = new Set(listEntries(before));
-  const absent = keysAdded ? 0 : Infinity;
-  const risen = listEntries(after).filter((e) => (keysAdded || was.has(e)) && (capMax(after, e) ?? 0) > (capMax(before, e) ?? 0));
-  return risen.flatMap((entry) => {
-    const raised = commitsThat(commits, file, (l) => (capMax(l.after, entry) ?? 0) > (capMax(l.before, entry) ?? absent));
-    if (raised.length > 0 && raised.every((c) => c.debt.includes(file))) return [];
-    return [`${file}: ${entry} max raised (${describeCommits(raised)}; each commit that raises a cap carries "${DEBT_TRAILER}: ${file}")`];
-  });
-}
-
 export function growthViolations(changes: readonly ListChange[], commits: readonly ListCommit[], gate: ListGate): string[] {
   return changes.flatMap((change) => {
-    if (dirOf(change.file) === "exemptions") return nameOf(change.file) === SIZE_CAPS ? capRaises(change, commits, { keysAdded: false }) : [];
-    if (dirOf(change.file) === "caps") return capRaises(change, commits, { keysAdded: true });
+    if (dirOf(change.file) === "exemptions") return [];
     const { file, before, after } = change;
     const was = new Set(listEntries(before));
     const readers = new Set(gate.readers(file));

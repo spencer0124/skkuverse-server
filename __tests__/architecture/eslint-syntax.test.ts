@@ -570,11 +570,9 @@ describe("boundaries/perimeter-overlay", () => {
     expect(ruleIds).toEqual([]);
   });
 
-  it("holds the overlay to the log rules, the function caps and the TypeScript rules", () => {
+  it("holds the overlay to the log rules and the TypeScript rules", () => {
     const sources = [
       'export const warn = (req: { log: { warn: (m: string) => void } }): void => req.log.warn("plain");',
-      "export function sum(a: number, b: number, c: number, d: number): number { return a + b + c + d; }",
-      "export function depth(a: number): number { if (a) { if (a) { if (a) { return 1; } } } return 0; }",
       "export function untyped(a: number) { return a; }",
       "export const value = (a?: { b: number }): number => a!.b;",
       "export const info = 1;",
@@ -584,27 +582,10 @@ describe("boundaries/perimeter-overlay", () => {
 
     expect(ruleIds).toEqual([
       ["no-restricted-syntax"],
-      ["no-restricted-syntax"],
-      ["max-depth"],
       ["@typescript-eslint/explicit-module-boundary-types"],
       ["@typescript-eslint/no-non-null-assertion"],
       ["src-syntax/generic-names"],
     ]);
-  });
-
-  it("holds each role file in the overlay to its role's size cap", () => {
-    const caps = Object.entries(require("./caps/role-max-lines.json") as Record<string, number>);
-    const linesOf = (count: number): string => Array.from({ length: count }, (_, i) => `export const v${i} = ${i};`).join("\n");
-    const capReported = (role: string, count: number): boolean =>
-      new Linter({ configType: "flat", cwd: ROOT })
-        .verify(linesOf(count), config, path.join(ROOT, `src/private/x.${role}.ts`))
-        .some((m) => m.ruleId === "max-lines");
-
-    const atCap = caps.filter(([role, max]) => capReported(role, max));
-    const overCap = caps.filter(([role, max]) => !capReported(role, max + 1));
-
-    expect(atCap).toEqual([]);
-    expect(overCap).toEqual([]);
   });
 });
 

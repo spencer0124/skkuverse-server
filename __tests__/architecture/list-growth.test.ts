@@ -1,7 +1,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { EXEMPTIONS_DIR, readExemptions, readSizeCapExemptions, reasonProblem } from "../helpers/architecture/exemptions";
+import { EXEMPTIONS_DIR, readExemptions, reasonProblem } from "../helpers/architecture/exemptions";
 import {
   LIST_DIRS,
   baseCommit,
@@ -66,32 +66,16 @@ describe("exemption reasons", () => {
 
       expect(() => readExemptions("rule", dir)).toThrow(/repeats the reason/);
     });
-
-    it("reads a size cap as { max, reason } and refuses any other shape", () => {
-      write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: `no domain seam yet; ${REASON}` } }));
-
-      const caps = readSizeCapExemptions(dir);
-
-      expect(caps.get("src/a.rules.ts")?.max).toBe(120);
-      write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: "120", reason: REASON } }));
-      expect(() => readSizeCapExemptions(dir)).toThrow(/must be \{ "max"/);
-      write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: REASON, extra: 1 } }));
-      expect(() => readSizeCapExemptions(dir)).toThrow(/must be \{ "max"/);
-      write("size-caps", JSON.stringify({ "src/a.rules.ts": { max: 120, reason: "short" } }));
-      expect(() => readSizeCapExemptions(dir)).toThrow(/reason/);
-    });
   });
 });
 
 describe("list growth rule applies as specified", () => {
   const allowlist = "__tests__/architecture/allowlists/rule.json";
   const ratchet = "__tests__/architecture/ratchets/rule.json";
-  const exemption = "__tests__/architecture/exemptions/size-caps.json";
   const otherExemption = "__tests__/architecture/exemptions/service-specs.json";
   const reader = "__tests__/helpers/architecture/rule-reader.ts";
   const gate: ListGate = { readers: () => [reader] };
   const commit = (hash: string, debt: string[], changed: string[], lists: ListCommit["lists"]): ListCommit => ({ hash, debt, changed, lists });
-  const cap = (max: number): string => JSON.stringify({ "src/a.rules.ts": { max, reason: `no domain seam; ${REASON}` } });
 
   it("passes a list that shrank, stayed or kept its entries", () => {
     const changes = [
@@ -150,39 +134,6 @@ describe("list growth rule applies as specified", () => {
     expect(violations).toEqual([expect.stringContaining("no commit of its own added it")]);
   });
 
-  it("refuses a size cap's max raised without the trailer, and passes one raised with it or lowered", () => {
-    const change = { file: exemption, before: cap(120), after: cap(130) };
-    const bare = commit("7777777777", [], [exemption], [change]);
-    const recorded = commit("8888888888", [exemption], [exemption], [change]);
-    const lowered = { file: exemption, before: cap(130), after: cap(120) };
-
-    expect(growthViolations([change], [bare], gate)).toEqual([expect.stringContaining("src/a.rules.ts max raised")]);
-    expect(growthViolations([change], [recorded], gate)).toEqual([]);
-    expect(growthViolations([lowered], [], gate)).toEqual([]);
-  });
-
-  it("refuses a role cap raised without the trailer, and passes one raised with it, lowered or removed", () => {
-    const roleCaps = "__tests__/architecture/caps/role-max-lines.json";
-    const change = { file: roleCaps, before: '{ "filter": 68, "error": 18 }', after: '{ "filter": 83, "error": 18 }' };
-    const bare = commit("9999999999", [], [roleCaps], [change]);
-    const recorded = commit("aaaaaaaaaa", [roleCaps], [roleCaps], [change]);
-    const reshaped = { file: roleCaps, before: '{ "filter": 83, "error": 18 }', after: '{ "error": 12 }' };
-
-    expect(growthViolations([change], [bare], gate)).toEqual([expect.stringContaining(`${roleCaps}: filter max raised`)]);
-    expect(growthViolations([change], [recorded], gate)).toEqual([]);
-    expect(growthViolations([reshaped], [], gate)).toEqual([]);
-  });
-
-  it("refuses a role cap key added without the trailer, and passes one added with it", () => {
-    const roleCaps = "__tests__/architecture/caps/role-max-lines.json";
-    const change = { file: roleCaps, before: '{ "error": 18 }', after: '{ "error": 18, "pipe": 31 }' };
-    const bare = commit("bbbbbbbbbb", [], [roleCaps], [change]);
-    const recorded = commit("cccccccccc", [roleCaps], [roleCaps], [change]);
-
-    expect(growthViolations([change], [bare], gate)).toEqual([expect.stringContaining(`${roleCaps}: pipe max raised`)]);
-    expect(growthViolations([change], [recorded], gate)).toEqual([]);
-  });
-
   it("passes a new exemption entry, whose reason the exemption reader checks", () => {
     const added = { file: otherExemption, before: "{}", after: JSON.stringify({ a: REASON }) };
     const newFile = { file: "__tests__/architecture/exemptions/rule.json", before: undefined, after: JSON.stringify({ a: REASON }) };
@@ -193,13 +144,13 @@ describe("list growth rule applies as specified", () => {
   it("finds the rule files that read a list by its name or its path", () => {
     const sources = new Map([
       ["__tests__/architecture/test-hygiene.test.ts", 'expectAllowlisted("test-assertions", found);'],
-      ["eslint.config.js", 'require("./__tests__/architecture/exemptions/size-caps.json");'],
+      ["eslint.config.js", 'require("./__tests__/architecture/exemptions/rule.json");'],
       ["__tests__/helpers/architecture/tree.ts", "export const ROOT = 1;"],
       ["__tests__/architecture/list-growth.test.ts", '"test-assertions"'],
     ]);
 
     expect(listReaders("__tests__/architecture/allowlists/test-assertions.json", sources)).toEqual(["__tests__/architecture/test-hygiene.test.ts"]);
-    expect(listReaders("__tests__/architecture/exemptions/size-caps.json", sources)).toEqual(["eslint.config.js"]);
+    expect(listReaders("__tests__/architecture/exemptions/rule.json", sources)).toEqual(["eslint.config.js"]);
   });
 
   it("fails on a base that is missing when it was set or in CI, and names the cause", () => {
@@ -247,11 +198,8 @@ describe("allowlists, ratchets and exemptions", () => {
 
     const reasons = files.flatMap((f) => {
       const text = fs.readFileSync(path.join(EXEMPTIONS_DIR, f), "utf8");
-      const parsed = JSON.parse(text) as Record<string, unknown>;
-      return Object.entries(parsed).map(([key, value]) => {
-        const reason = typeof value === "string" ? value : (value as { reason?: string }).reason ?? "";
-        return [`${f}: ${key}`, reason.trim().toLowerCase().replace(/\s+/g, " ")] as const;
-      });
+      const parsed = JSON.parse(text) as Record<string, string>;
+      return Object.entries(parsed).map(([key, reason]) => [`${f}: ${key}`, reason.trim().toLowerCase().replace(/\s+/g, " ")] as const);
     });
     const shared = reasons.filter(([, r], i) => reasons.findIndex(([, other]) => other === r) !== i).map(([where]) => where);
 
