@@ -43,6 +43,11 @@ describe("differencesOf", () => {
   it("ignores the order of an object's keys", () => {
     expect(differencesOf({ a: 1, b: 2 }, { b: 2, a: 1 })).toEqual([]);
   });
+
+  it("tells a key that every object has by birth as added or removed, not as changed", () => {
+    expect(differencesOf({ regular: 1 }, { regular: 1, constructor: 2 })).toEqual([{ sign: "+", path: "constructor", after: 2 }]);
+    expect(differencesOf({ toString: 2 }, {})).toEqual([{ sign: "-", path: "toString", before: 2 }]);
+  });
 });
 
 describe("thingDifferences", () => {

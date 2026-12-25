@@ -68,7 +68,7 @@ export function differencesOf(before: Json, after: Json, path = ""): Difference[
   }
   if (!isObject(before) || !isObject(after)) return [{ sign: "~", path, before, after }];
   return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key): Difference[] => {
-    const [was, is] = [before[key], after[key]];
+    const [was, is] = [before, after].map((value) => (Object.hasOwn(value, key) ? value[key] : undefined));
     if (is === undefined) return [{ sign: "-", path: inside(path, key), before: was }];
     if (was === undefined) return [{ sign: "+", path: inside(path, key), after: is }];
     return differencesOf(was, is, inside(path, key));
