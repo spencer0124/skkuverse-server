@@ -9,11 +9,11 @@ paths:
 
 # Test conventions
 
-ADR 0011 (`docs/decisions/0011-test-strategy.md`) is the decision and its why; `src/building/` is the template module. A rule below that names a test is enforced by it. Never edit, skip or delete an existing test, a floor or an allowlist entry to get green: if a test looks wrong, stop and tell the user.
+`src/building/` is the template module. A rule below that names a test is enforced by it. Never edit, skip or delete an existing test, a floor or an allowlist entry to get green: if a test looks wrong, stop and tell the user.
 
 ## Write a test first
 
-1. Pick the level from ADR 0011 D1: unit (`src/**/<name>.spec.ts`), boundary (a repository or client spec), route (`__tests__/nest/<module>/*.routes.test.ts`), structural (`__tests__/architecture/`, `__tests__/contracts/`, `__tests__/nest/{config,infra}/`).
+1. Pick the level: unit (`src/**/<name>.spec.ts`), boundary (a repository or client spec), route (`__tests__/nest/<module>/*.routes.test.ts`), structural (`__tests__/architecture/`, `__tests__/contracts/`, `__tests__/nest/{config,infra}/`).
 2. Write the test from the requested behavior, not from the implementation.
 3. Run it and watch it fail for the expected reason, on its assertion, not on an import or a `TypeError`.
 4. Implement without editing that test.
@@ -28,7 +28,7 @@ ADR 0011 (`docs/decisions/0011-test-strategy.md`) is the decision and its why; `
 - A unit test sits next to its source as `src/<path>/<name>.spec.ts`. Specs are type-checked by `npm run typecheck` (`tsconfig.json`) and left out of the build (a compiled spec in `dist/` fails it), of coverage and of the size caps.
 - Route tests and infrastructure tests (compose topology, config, `scripts/`) stay in `__tests__/nest/<module>/`.
 - `__tests__/helpers/` is shared infrastructure, never collected or counted in coverage. `__tests__/architecture/` holds the architecture rules.
-- Each role has one kind of test (ADR 0011 D1): `.rules` table-driven at each threshold (one below, at, one above); `.mapper` input → output with optional fields missing; `.schema` a captured document passes and a copy missing each `schema.shape` field fails; `.query` a structure pin; `.client` captured fixtures; `.service` over fakes; `.poller` registration and a rejecting failure; no spec for a controller or module.
+- Each role has one kind of test: `.rules` table-driven at each threshold (one below, at, one above); `.mapper` input → output with optional fields missing; `.schema` a captured document passes and a copy missing each `schema.shape` field fails; `.query` a structure pin; `.client` captured fixtures; `.service` over fakes; `.poller` registration and a rejecting failure; no spec for a controller or module.
 - Every `.service.ts` has its `.service.spec.ts`, unless it only delegates; then it is listed in `__tests__/architecture/exemptions/service-specs.json` with the reason (`service-specs`), and it keeps the delegation shape: no branch or loop in a method and at most two statements each, or it fails until it gets its spec.
 - An exemption is not an allowlist: allowlists record debt and only shrink, and nothing under `src/` or a module's `__tests__/nest/<module>/` may be on one (`scope-entries`); an exemption is a decision that holds under a strict rule, so it sits apart in `exemptions/` as `{ "<path>": "<reason>" }`, keys sorted and written once. Each reason is its own sentence: at least 40 characters, 6 different words, no word filling a quarter of it, not pasted from another entry, and naming its evidence (a file, a backticked name, or a `src/` or `docs/` path). An entry whose file stops violating fails until deleted (helpers/architecture/exemptions.ts).
 - A ratchet list is debt that only shrinks, as an allowlist is, and counts as an allowlist in `scope-entries` (none today). A list file no rule reads fails `list-growth`.
@@ -76,7 +76,7 @@ ADR 0011 (`docs/decisions/0011-test-strategy.md`) is the decision and its why; `
 ## Guards on the suite
 
 - `test-hygiene`: no `.only`, `fit`, `fdescribe`, `.skip`, `xit`, `xdescribe` or `.todo`, and every test body asserts.
-- `decision-ids`: no ADR or decision id (`ADR 0010`, `0011 D9`, a `D9:` prefix, a `docs/decisions/` path) in a test title or in a comment under `__tests__/` or in a spec. A string a test parses or compares is neither, so a fixture may hold one.
+- `decision-ids`: no tracked text file outside `docs/decisions/` points at a decision, by a record's number, a decision's number or a path to one record. State the fact itself. Vendored files and the tests that need such text as samples are left out.
 - `test-floors`: a module's test and `expect(` counts never drop below `__tests__/architecture/test-floors.json`. Delete a spec only in the commit that deletes the code it tests, and lower the floor in that diff; a rise passes (`TEST_FLOORS_WRITE=1` regenerates the file).
 - Coverage below `coverageThreshold` in `jest.config.js` fails `npm test`.
 - ts-jest only transpiles: run `npm run typecheck` to catch type errors in tests.
