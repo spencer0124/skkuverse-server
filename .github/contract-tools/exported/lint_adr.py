@@ -601,7 +601,7 @@ def load_settings(root: Path) -> Settings:
     if unknown:
         raise CheckerCannotRun(f"{SETTINGS} has unknown keys {unknown}; it takes recordNames and leaveOut")
     style = value.get("recordNames", "NNNN")
-    if style not in NAME_STYLES:
+    if not isinstance(style, str) or style not in NAME_STYLES:
         raise CheckerCannotRun(f"{SETTINGS}: recordNames is one of {sorted(NAME_STYLES)}, not {style!r}")
     leave_out = value.get("leaveOut", [])
     if not isinstance(leave_out, list) or not all(isinstance(p, str) for p in leave_out):
@@ -690,9 +690,18 @@ def check_records(root: Path, settings: Settings, files: list[str], base: str | 
     return found
 
 
+def vendored_copies(root: Path) -> set[str]:
+    path = root / LOCK
+    if not path.is_file():
+        return set()
+    try:
+        return {entry["path"] for entry in _json_file(path)["contracts"].values() if "sha256" in entry}
+    except (AttributeError, KeyError, TypeError) as error:
+        raise CheckerCannotRun(f"{LOCK} is not a lock file; rewrite it with sync_contracts.py pull") from error
+
+
 def check_pointers(root: Path, settings: Settings, files: list[str]) -> list[str]:
-    lock = _json_file(root / LOCK) if (root / LOCK).is_file() else {}
-    vendored = {entry["path"] for entry in lock.get("contracts", {}).values() if "sha256" in entry}
+    vendored = vendored_copies(root)
     found: list[str] = []
     for rel in files:
         if rel.startswith(f"{ADR_DIR}/") or rel in vendored or settings.leaves_out(rel):
@@ -722,7 +731,7 @@ def run(argv: list[str] | None = None) -> int:
             "pointers": lambda: check_pointers(root, settings, files),
         }
         results = {name: check() for name, check in checks.items() if args.only in (None, name)}
-    except CheckerCannotRun as error:
+    except (CheckerCannotRun, OSError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2
 
