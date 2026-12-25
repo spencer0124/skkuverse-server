@@ -23,3 +23,9 @@ export interface AcademicCalendarDoc {
   semesters: Semester[];
   restDays: Array<{ date: string; title: string }>;
 }
+
+export interface StoredCalendar {
+  restDays: RestDays;
+  academicYears: readonly AcademicCalendarDoc[];
+  publicHolidayYears: readonly PublicHolidaysDoc[];
+}

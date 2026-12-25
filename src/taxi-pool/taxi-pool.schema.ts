@@ -9,12 +9,14 @@ const placeFile = place
     id: z
       .string()
       .regex(TAXI_POOL_PLACE_ID_RE)
-      .refine((id) => id !== TAXI_POOL_APP_PLACE_ID, `must not be "${TAXI_POOL_APP_PLACE_ID}", which the app adds itself`),
+      .refine((id) => id !== TAXI_POOL_APP_PLACE_ID, `must not be "${TAXI_POOL_APP_PLACE_ID}", which the app adds itself`)
+      .describe("Never changes, and is never given to another place later: posts are stored under it"),
     label: z
       .string()
       .refine((label) => label === label.trim(), "must have no leading or trailing whitespace")
       .refine((label) => [...label].length >= 1 && [...label].length <= MAX_TAXI_POOL_PLACE_LABEL_CODE_POINTS, `must be 1 to ${MAX_TAXI_POOL_PLACE_LABEL_CODE_POINTS} code points`)
-      .refine((label) => !/[\r\n\u2028\u2029]/.test(label), "must be one line"),
+      .refine((label) => !/[\r\n\u2028\u2029]/.test(label), "must be one line")
+      .describe("The place's name in Korean, the one language this list has"),
   })
   .strict();
 

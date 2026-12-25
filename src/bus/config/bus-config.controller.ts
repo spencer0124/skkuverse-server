@@ -5,10 +5,9 @@ import { EtagInterceptor, withEtag } from "../../http/etag.interceptor";
 import { Lang } from "../../http/lang.decorator";
 import type { WithEtag } from "../../http/response.types";
 import type { SupportedLang } from "../../infra/types";
+import { CONFIG_CACHE_CONTROL } from "./bus-config.constants";
 import { BusConfigService } from "./bus-config.service";
 import type { BusConfig, BusGroup } from "./bus-config.wire";
-
-const CONFIG_CACHE_CONTROL = "private, max-age=300";
 
 @Controller("bus/config")
 export class BusConfigController {

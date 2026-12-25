@@ -1,0 +1,4774 @@
+{
+ "_about": "The places of eskara-2026 as `edit festival-places/eskara-2026` writes them, taken on 2026-12-25 from the committed sheet scripts/data/eskara-2026-places.json. The places are the festival's own; the Instagram accounts are Synthetic (example_club_NN), because this repository names no student group's account. Nothing trimmed.",
+ "campus": "nsc",
+ "places": [
+  {
+   "id": "bar-72min-sogaeting",
+   "category": "bar",
+   "title": {
+    "ko": "72분 소개팅: 수원편"
+   },
+   "subtitle": {
+    "ko": "제76대 국어국문학과 학생회 다움 X 제13대 전자전기공학부 학생회 시그널"
+   },
+   "lat": 37.295467886144934,
+   "lng": 126.970935894275,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 70,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제76대 국어국문학과 학생회 다움 X 제13대 전자전기공학부 학생회 시그널"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "1번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_06/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🍗",
+        "title": {
+         "ko": "왕갈비 통닭인 척 하는 치킨텐더"
+        }
+       },
+       {
+        "emoji": "🍝",
+        "title": {
+         "ko": "퍼스트 러브 하츠코이' 나폴리탄 파스타"
+        }
+       },
+       {
+        "emoji": "🫕",
+        "title": {
+         "ko": "치즈퐁듀에 빠진 감자빵"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-72min-sogaeting/01-a71f5a06.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-back-to-00-10",
+   "category": "bar",
+   "title": {
+    "ko": "BACK TO 00-10"
+   },
+   "subtitle": {
+    "ko": "제51대 식품생명공학과 학생회 푸렌즈 X 제57대 행정학과 학생회 PA:stel"
+   },
+   "lat": 37.295454438801244,
+   "lng": 126.97121503661282,
+   "hours": [
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 77,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제51대 식품생명공학과 학생회 푸렌즈 X 제57대 행정학과 학생회 PA:stel"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "2번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_11/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "⚡",
+        "title": {
+         "ko": "피카츄돈가스"
+        },
+        "description": {
+         "ko": "야 너 피..!카츄ㅎㅎ"
+        }
+       },
+       {
+        "emoji": "🌽",
+        "title": {
+         "ko": "마약옥수수"
+        },
+        "description": {
+         "ko": "중독돼도 책임 안져요"
+        }
+       },
+       {
+        "emoji": "🍜",
+        "title": {
+         "ko": "꼬꼬면"
+        },
+        "description": {
+         "ko": "국물 먹어야겠지..? 얼큰 해야겠지..?"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-back-to-00-10/01-f4c42ae1.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-bullyang-seongdae",
+   "category": "bar",
+   "title": {
+    "ko": "불량성대"
+   },
+   "subtitle": {
+    "ko": "제11대 화학공학부 학생회 C:ODE X 제37대 융합생명공학과 학생회 위드융"
+   },
+   "lat": 37.2953261,
+   "lng": 126.9713659,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 72,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제11대 화학공학부 학생회 C:ODE X 제37대 융합생명공학과 학생회 위드융"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "3~4번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_18/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🥖",
+        "title": {
+         "ko": "불닭이랑 바람났소바"
+        },
+        "description": {
+         "ko": "불닭 야끼소바빵"
+        }
+       },
+       {
+        "emoji": "🍙",
+        "title": {
+         "ko": "불량정식"
+        },
+        "description": {
+         "ko": "오뎅탕+주먹밥"
+        }
+       },
+       {
+        "emoji": "🥓",
+        "title": {
+         "ko": "숙주야 나랑 삼겹 볼래?"
+        },
+        "description": {
+         "ko": "삼겹숙주볶음"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-bullyang-seongdae/01-72881835.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-chamgyoyuk",
+   "category": "bar",
+   "title": {
+    "ko": "참교육: 酒권보호국 성균관대학교 특별파견본부"
+   },
+   "subtitle": {
+    "ko": "제56대 사범대학 학생회 나래"
+   },
+   "lat": 37.29518190444774,
+   "lng": 126.97133638141378,
+   "hours": [
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 79,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제56대 사범대학 학생회 나래"
+    },
+    "locationLabel": {
+     "ko": "5번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_17/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🧀",
+        "title": {
+         "ko": "\"공포는 경험으로 생기는 거야\""
+        },
+        "description": {
+         "ko": "불닭볶음면 + 체다 치즈"
+        }
+       },
+       {
+        "emoji": "🍢",
+        "title": {
+         "ko": "\"어묵꼬치 하나로 끝날 것 같아?\""
+        },
+        "description": {
+         "ko": "어묵탕"
+        }
+       },
+       {
+        "emoji": "🍗",
+        "title": {
+         "ko": "\"저 날 수 있습니다. 고공 강하 준비!\""
+        },
+        "description": {
+         "ko": "가라아게"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-chamgyoyuk/01-07bdbc9c.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-goal-in-love",
+   "category": "bar",
+   "title": {
+    "ko": "그대 마음에 골인럽"
+   },
+   "subtitle": {
+    "ko": "플러렌"
+   },
+   "lat": 37.294427192177515,
+   "lng": 126.9709532118222,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 85,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "플러렌"
+    },
+    "locationLabel": {
+     "ko": "양4번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_16/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🥓",
+        "title": {
+         "ko": "대패삼겹살&파채"
+        }
+       },
+       {
+        "emoji": "🍜",
+        "title": {
+         "ko": "김치어묵우동"
+        }
+       },
+       {
+        "emoji": "🥣",
+        "title": {
+         "ko": "묵사발"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-goal-in-love/01-f356c403.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-golden-apple",
+   "category": "bar",
+   "title": {
+    "ko": "황금사과 스캔들"
+   },
+   "subtitle": {
+    "ko": "학생사회공헌단 다소미"
+   },
+   "lat": 37.294420451674384,
+   "lng": 126.97102370263194,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 84,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "학생사회공헌단 다소미"
+    },
+    "locationLabel": {
+     "ko": "양3번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_03/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🌹",
+        "title": {
+         "ko": "아프로디테의 장미 떡볶이"
+        }
+       },
+       {
+        "emoji": "🍢",
+        "title": {
+         "ko": "포세이돈의 심해 어묵탕"
+        }
+       },
+       {
+        "emoji": "🐷",
+        "title": {
+         "ko": "키르케의 저주 제육볶음"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-golden-apple/01-6469e003.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-gonggyeong-rodang",
+   "category": "bar",
+   "title": {
+    "ko": "공경로당(工經老堂)"
+   },
+   "subtitle": {
+    "ko": "제41대 공과대학 학생회 BETWE:EN X 제26대 경영대학 학생회 Be:hind"
+   },
+   "lat": 37.295467886144934,
+   "lng": 126.970935894275,
+   "hours": [
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 76,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제41대 공과대학 학생회 BETWE:EN X 제26대 경영대학 학생회 Be:hind"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "1번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_15/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🍢",
+        "title": {
+         "ko": "오뎅탕&두부김치"
+        }
+       },
+       {
+        "emoji": "🥞",
+        "title": {
+         "ko": "삼색전"
+        }
+       },
+       {
+        "emoji": "🐷",
+        "title": {
+         "ko": "제육볶음"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-gonggyeong-rodang/01-ed45ad26.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-harry-potter",
+   "category": "bar",
+   "title": {
+    "ko": "해리포터와 초록의 파도"
+   },
+   "subtitle": {
+    "ko": "제49대 한문교육과 학생회 개화(開花)"
+   },
+   "lat": 37.294992679096445,
+   "lng": 126.97130543815885,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 74,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제49대 한문교육과 학생회 개화(開花)"
+    },
+    "locationLabel": {
+     "ko": "6번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_07/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🌭",
+        "title": {
+         "ko": "바실리스크 소세지"
+        },
+        "description": {
+         "ko": "소세지"
+        }
+       },
+       {
+        "emoji": "🍜",
+        "title": {
+         "ko": "해그리드의 악성곱슬"
+        },
+        "description": {
+         "ko": "짜계치"
+        }
+       },
+       {
+        "emoji": "🍗",
+        "title": {
+         "ko": "불사조 닭강정"
+        },
+        "description": {
+         "ko": "닭강정"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-harry-potter/01-fede12c8.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-haus-cosmo",
+   "category": "bar",
+   "title": {
+    "ko": "zl존건축 ♡ 오ビ소글융 | 일촌공개"
+   },
+   "subtitle": {
+    "ko": "제23대 건축학과 학생회 HAUS23 X 제8대 글로벌융합학부 학생회 COSMO"
+   },
+   "lat": 37.2953261,
+   "lng": 126.9713659,
+   "hours": [
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 78,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제23대 건축학과 학생회 HAUS23 X 제8대 글로벌융합학부 학생회 COSMO"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "3~4번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_08/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🍚",
+        "title": {
+         "ko": "야채볶음밥+소세지"
+        }
+       },
+       {
+        "emoji": "🌶️",
+        "title": {
+         "ko": "떡볶이"
+        }
+       },
+       {
+        "emoji": "🍢",
+        "title": {
+         "ko": "오뎅탕"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-haus-cosmo/01-4e479d52.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-homecoming-night",
+   "category": "bar",
+   "title": {
+    "ko": "SKKU HOMECOMING NIGHT"
+   },
+   "subtitle": {
+    "ko": "향실"
+   },
+   "lat": 37.29440472755858,
+   "lng": 126.9712041584638,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 82,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "향실"
+    },
+    "locationLabel": {
+     "ko": "양1번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_09/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🌯",
+        "title": {
+         "ko": "미국에서 레시피 훔쳐온 마르코의 부리또볼"
+        }
+       },
+       {
+        "emoji": "🌭",
+        "title": {
+         "ko": "홈커밍 퀸을 꿈꾸는 줄리아의 소세지"
+        }
+       },
+       {
+        "emoji": "🍗",
+        "title": {
+         "ko": "마이클이 일하다가 훔쳐먹는 치킨"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-homecoming-night/01-543be974.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-jikuro-laksil",
+   "category": "bar",
+   "title": {
+    "ko": "지쿠로락실: 에스카라 특별편"
+   },
+   "subtitle": {
+    "ko": "쿠사 X 로타랙트"
+   },
+   "lat": 37.295454438801244,
+   "lng": 126.97121503661282,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 71,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "쿠사 X 로타랙트"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "2번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_10/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🐙",
+        "title": {
+         "ko": "네기 타코야끼"
+        }
+       },
+       {
+        "emoji": "🌶️",
+        "title": {
+         "ko": "우삼겹 가래떡 떡볶이"
+        }
+       },
+       {
+        "emoji": "🍲",
+        "title": {
+         "ko": "어묵 버섯 전골"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-jikuro-laksil/01-197071b8.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-jujeongbaengi",
+   "category": "bar",
+   "title": {
+    "ko": "酒情뱅이"
+   },
+   "subtitle": {
+    "ko": "제42대 자연과학대학 학생회 SCeNe X 제40대 생명공학대학 학생회 Blink"
+   },
+   "lat": 37.2949454,
+   "lng": 126.9712984,
+   "hours": [
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 80,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제42대 자연과학대학 학생회 SCeNe X 제40대 생명공학대학 학생회 Blink"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "6~7번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_12/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🥣",
+        "title": {
+         "ko": "묵사발"
+        }
+       },
+       {
+        "emoji": "🥞",
+        "title": {
+         "ko": "김치전"
+        }
+       },
+       {
+        "emoji": "🐷",
+        "title": {
+         "ko": "제육볶음"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-jujeongbaengi/01-df20b0cd.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-lemon-kung",
+   "category": "bar",
+   "title": {
+    "ko": "레몬 쿵! 신(New & Sour) 에너지연구소"
+   },
+   "subtitle": {
+    "ko": "에너지학과 제3대 학생회 효율 X 배터리학과 제1대 학생회 BATTON"
+   },
+   "lat": 37.29441596922926,
+   "lng": 126.97111674879359,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 83,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "에너지학과 제3대 학생회 효율 X 배터리학과 제1대 학생회 BATTON"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "양2번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_04/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🌶️",
+        "title": {
+         "ko": "마라샹궈"
+        }
+       },
+       {
+        "emoji": "🍤",
+        "title": {
+         "ko": "레몬크림새우"
+        }
+       },
+       {
+        "emoji": "🍳",
+        "title": {
+         "ko": "계란볶음밥"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-lemon-kung/01-89d38d18.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-s-angel",
+   "category": "bar",
+   "title": {
+    "ko": "S♡ANGEL.NET에 접속하시겠습니까?"
+   },
+   "subtitle": {
+    "ko": "성균관대학교 공식 학교발전홍보대사 S-ANGEL"
+   },
+   "lat": 37.29518190444774,
+   "lng": 126.97133638141378,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 73,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "성균관대학교 공식 학교발전홍보대사 S-ANGEL"
+    },
+    "locationLabel": {
+     "ko": "5번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_01/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🌽",
+        "title": {
+         "ko": "콘치즈불닭을 낋여오너라"
+        }
+       },
+       {
+        "emoji": "🌶️",
+        "title": {
+         "ko": "완소 떡볶이♡"
+        }
+       },
+       {
+        "emoji": "🍢",
+        "title": {
+         "ko": "오늘 시간 오뎅?"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-s-angel/01-d1da2083.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-seonggyun-theater",
+   "category": "bar",
+   "title": {
+    "ko": "성균 시어터"
+   },
+   "subtitle": {
+    "ko": "성균극회 X 영상촌"
+   },
+   "lat": 37.29477642192593,
+   "lng": 126.97127168579507,
+   "hours": [
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 81,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "성균극회 X 영상촌"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "8번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_05/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🍜",
+        "title": {
+         "ko": "다송이가 좋아하는 짜파구리"
+        }
+       },
+       {
+        "emoji": "🥬",
+        "title": {
+         "ko": "너나 잘하세요 두부김치"
+        }
+       },
+       {
+        "emoji": "🍚",
+        "title": {
+         "ko": "볶음밥과 안 헤어질 결심"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-seonggyun-theater/01-56c9043a.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-spha-man",
+   "category": "bar",
+   "title": {
+    "ko": "스 PHA×의 더맨: SKKU MULTIVERSE"
+   },
+   "subtitle": {
+    "ko": "의과대학 제28대 학생회 Smile X 약학대학 제42대 학생회 PHA:DO"
+   },
+   "lat": 37.2944519,
+   "lng": 126.9706501,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 87,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "의과대학 제28대 학생회 Smile X 약학대학 제42대 학생회 PHA:DO"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "양7~8번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_13/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🐙",
+        "title": {
+         "ko": "닥터옥토퍼스 소시지 볶음"
+        }
+       },
+       {
+        "emoji": "🍢",
+        "title": {
+         "ko": "까칠한 MJ도 좋아하는 오뎅탕"
+        }
+       },
+       {
+        "emoji": "🍤",
+        "title": {
+         "ko": "가수 거미가 부추기는 새우전"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-spha-man/01-80043f3a.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-sync",
+   "category": "bar",
+   "title": {
+    "ko": "SYNC는 못말려"
+   },
+   "subtitle": {
+    "ko": "제3대 성균융합원 학생회 SYNC X 제44대 자연과학캠퍼스 동아리연합회 SYNC"
+   },
+   "lat": 37.2944395,
+   "lng": 126.9707967,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T18:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 86,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제3대 성균융합원 학생회 SYNC X 제44대 자연과학캠퍼스 동아리연합회 SYNC"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "양5~6번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_02/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🥓",
+        "title": {
+         "ko": "삼겹살"
+        }
+       },
+       {
+        "emoji": "🍜",
+        "title": {
+         "ko": "불닭 냉면"
+        }
+       },
+       {
+        "emoji": "🥬",
+        "title": {
+         "ko": "두부 김치"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-sync/01-4bd50cd8.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bar-yes-some-noise",
+   "category": "bar",
+   "title": {
+    "ko": "YES~ SOME NOISE"
+   },
+   "subtitle": {
+    "ko": "제58대 스포츠과학대학 학생회 SP:HERE X 제28대 예술대학 학생회 <예너지>"
+   },
+   "lat": 37.2948372,
+   "lng": 126.9712815,
+   "hours": [
+    {
+     "startAt": "2026-10-01T18:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 75,
+   "detail": {
+    "kind": "pub",
+    "org": {
+     "ko": "제58대 스포츠과학대학 학생회 SP:HERE X 제28대 예술대학 학생회 <예너지>"
+    },
+    "isUnion": true,
+    "locationLabel": {
+     "ko": "7~8번 주점"
+    },
+    "actions": [
+     {
+      "type": "instagram",
+      "id": "instagram",
+      "label": {
+       "ko": "인스타그램"
+      },
+      "profileUrl": "https://www.instagram.com/example_club_14/"
+     }
+    ],
+    "blocks": [
+     {
+      "type": "list",
+      "id": "menu",
+      "title": {
+       "ko": "대표 메뉴"
+      },
+      "items": [
+       {
+        "emoji": "🔥",
+        "title": {
+         "ko": "불닭볶음면&맥앤치즈"
+        }
+       },
+       {
+        "emoji": "🍟",
+        "title": {
+         "ko": "감자튀김"
+        }
+       },
+       {
+        "emoji": "🥘",
+        "title": {
+         "ko": "칠리콘카르네"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "poster",
+      "url": "https://media.skkuverse.com/eskara-2026/pubs/bar-yes-some-noise/01-9fe00567.jpg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-alimi-worry",
+   "category": "booth",
+   "title": {
+    "ko": "알리미의 곰인(형)상담소ʕ•ᴥ•ʔ ♥"
+   },
+   "subtitle": {
+    "ko": "알리미"
+   },
+   "lat": 37.294866,
+   "lng": 126.971287,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 45,
+   "orderByOption": {
+    "day1": 6
+   },
+   "facets": {
+    "org": [
+     "club"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "알리미"
+    },
+    "locationLabel": {
+     "ko": "6번 부스"
+    },
+    "blocks": [
+     {
+      "type": "text",
+      "id": "intro",
+      "title": {
+       "ko": "단체 소개"
+      },
+      "body": {
+       "ko": "최고의 대학에서 만나는 최고의 인연! 성균관대학교 입학처 산하 공식 홍보대사 학생단체 알리미입니다."
+      }
+     },
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🧸",
+        "title": {
+         "ko": "워리스톤 만들기"
+        },
+        "description": {
+         "ko": "알곰이의 곰인형과 ‘고민’형 언어유희를 활용한 부스\n학우들의 소소한 고민(전공, 연애, 진로, 학교생활 등)을 해소할 워리스톤의 제작 체험을 할 수 있는 체험형 부스."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-angel-rabbit",
+   "category": "booth",
+   "title": {
+    "ko": "하늘에서 내려온 토끼가 하는 말!"
+   },
+   "subtitle": {
+    "ko": "에스엔젤"
+   },
+   "lat": 37.29477642192593,
+   "lng": 126.97127168579507,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 47,
+   "orderByOption": {
+    "day1": 8
+   },
+   "facets": {
+    "org": [
+     "club"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "에스엔젤"
+    },
+    "locationLabel": {
+     "ko": "8번 부스"
+    },
+    "blocks": [
+     {
+      "type": "text",
+      "id": "intro",
+      "title": {
+       "ko": "단체 소개"
+      },
+      "body": {
+       "ko": "성균관대학교 공식 학교발전 홍보대사로, 재학생과 동문 선배님을 잇는 가교 역할을 하고 있습니다."
+      }
+     },
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🏓",
+        "title": {
+         "ko": "성균관에 마음을 쏙!"
+        },
+        "description": {
+         "ko": "1분동안 탁구공을 테이블에 한 번 튀겨 컵에 넣는 게임입니다. 공은 ‘학교를 사랑하는 마음’, 컵은 ‘성균관’을 상징하며, 학교에 마음을 전한다는 의미를 담았습니다."
+        }
+       },
+       {
+        "emoji": "🎰",
+        "title": {
+         "ko": "엔젤들의 이심전심"
+        },
+        "description": {
+         "ko": "참여자의 구호에 맞춰 세 명의 엔젤이 각자 고른 인형을 동시에 공개하고, 모두 같은 인형이면 성공하는 인간 슬롯머신 게임입니다."
+        }
+       },
+       {
+        "emoji": "📸",
+        "title": {
+         "ko": "학교를 찾아라!"
+        },
+        "description": {
+         "ko": "성균관대학교 캠퍼스 사진의 일부를 보고 해당 장소를 맞히는 퀴즈입니다. 익숙한 캠퍼스를 새롭게 바라보고, 잘 몰랐던 공간을 알아가며 학교에 대한 관심을 높이는 활동입니다."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-apple-ten",
+   "category": "booth",
+   "title": {
+    "ko": "사과의 정석"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294835,
+   "lng": 126.971281,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 52,
+   "orderByOption": {
+    "day2": 4
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "4번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🍎",
+        "title": {
+         "ko": "합이 10인 사과 찾기"
+        },
+        "description": {
+         "ko": "누구보다 빠르게 합이 10이 되는 사과를 찾아보세요."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-cheongrang-dolphin",
+   "category": "booth",
+   "title": {
+    "ko": "명륜당 앞바다에 돌고래가 산다!"
+   },
+   "subtitle": {
+    "ko": "청랑"
+   },
+   "lat": 37.294725,
+   "lng": 126.971266,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 48,
+   "orderByOption": {
+    "day1": 9
+   },
+   "facets": {
+    "org": [
+     "club"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "청랑"
+    },
+    "locationLabel": {
+     "ko": "9번 부스"
+    },
+    "blocks": [
+     {
+      "type": "text",
+      "id": "intro",
+      "title": {
+       "ko": "단체 소개"
+      },
+      "body": {
+       "ko": "성균관의 역사와 전통을 재현하는 유생문화기획단 청랑"
+      }
+     },
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "👂",
+        "title": {
+         "ko": "삑삐빅삐-익"
+        },
+        "description": {
+         "ko": "소리를 잘 듣고 돌랑이가 명륜당에 오게 된 이유를 알아내라!"
+        }
+       },
+       {
+        "emoji": "🎣",
+        "title": {
+         "ko": "돌랑이 구출 대작전!"
+        },
+        "description": {
+         "ko": "돌랑이가 바다로 돌아갈 수 있도록 힘을 합쳐 구출해보자! 다른 해양 동물들에게 낚이지 말고 낚싯대를 이용해 돌랑이를 정확히 찾아라!"
+        }
+       },
+       {
+        "emoji": "🐟",
+        "title": {
+         "ko": "마님은 왜 돌고래에게 물고기를 줬을까?"
+        },
+        "description": {
+         "ko": "돌고래를 구출했으니 이제 바다로 돌려보내야 하는데… 잠깐, 배가 고프다고? 집 가기도 식후경! 의지의 한국인답게 돌고래에게 맛있는 물고기를 먹여주자"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-destiny-matching",
+   "category": "booth",
+   "title": {
+    "ko": "너는 내 운미야옹"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294968,
+   "lng": 126.971302,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 41,
+   "orderByOption": {
+    "day1": 2
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "2번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "💘",
+        "title": {
+         "ko": "운명 매칭"
+        },
+        "description": {
+         "ko": "포스트잇 속 설명에 맞는 사람을 찾아 인연을 연결해보는 운명 매칭 부스 새로운 인연의 조건을 적어 박스에 넣고, 함께 운명을 완성해보세요!"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-fg-chick",
+   "category": "booth",
+   "title": {
+    "ko": "우당탕탕 병아리의 모험일지!"
+   },
+   "subtitle": {
+    "ko": "FG"
+   },
+   "lat": 37.294835,
+   "lng": 126.971281,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 46,
+   "orderByOption": {
+    "day1": 7
+   },
+   "facets": {
+    "org": [
+     "club"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "FG"
+    },
+    "locationLabel": {
+     "ko": "7번 부스"
+    },
+    "blocks": [
+     {
+      "type": "text",
+      "id": "intro",
+      "title": {
+       "ko": "단체 소개"
+      },
+      "body": {
+       "ko": "FG는 대계열제 신입생들의 원활한 학교 생활을 지원하는 단체입니다."
+      }
+     },
+     {
+      "type": "text",
+      "id": "story",
+      "title": {
+       "ko": "부스 스토리"
+      },
+      "body": {
+       "ko": "병아리 같은 새내기가 알을 깨고 나와 성장하는 스토리."
+      }
+     },
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🥚",
+        "title": {
+         "ko": "알을 깨고 나와라!"
+        },
+        "description": {
+         "ko": "두 손가락만을 이용해 13.98초 내에 111번 터치하면 성공!"
+        }
+       },
+       {
+        "emoji": "🐤",
+        "title": {
+         "ko": "병아리는 삐약삐약"
+        },
+        "description": {
+         "ko": "특정 동물의 울음소리를 듣고 어떤 동물인지 정답을 맞힙니다. 총 3문제 중 2문제 이상을 맞히면 성공!"
+        }
+       },
+       {
+        "emoji": "✈️",
+        "title": {
+         "ko": "날아올라! 병아리!"
+        },
+        "description": {
+         "ko": "종이비행기를 날려 일정 거리 이상 성공하면 성공!"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-freeze",
+   "category": "booth",
+   "title": {
+    "ko": "그대로 멈춰라!"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294898066757476,
+   "lng": 126.97129137636254,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 51,
+   "orderByOption": {
+    "day2": 3
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "3번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🐘",
+        "title": {
+         "ko": "코끼리 코 돌고 중심 잡기"
+        },
+        "description": {
+         "ko": "이 정도 포즈는 쉽게 따라할 수 있겠죠?! 코끼리 코를 돈 뒤 중심을 잡아보세요."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-hammer",
+   "category": "booth",
+   "title": {
+    "ko": "집 나와라 뚝딱!"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294746,
+   "lng": 126.971269,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 55,
+   "orderByOption": {
+    "day2": 7
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "7번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🔨",
+        "title": {
+         "ko": "망치질 실력 뽐내기"
+        },
+        "description": {
+         "ko": "뚝 딱 뚝 딱~! 숨겨진 망치질 실력을 뽐내 보세요."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-kingo-cheer",
+   "category": "booth",
+   "title": {
+    "ko": "용감하게 고하리라"
+   },
+   "subtitle": {
+    "ko": "킹고응원단"
+   },
+   "lat": 37.294898066757476,
+   "lng": 126.97129137636254,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 44,
+   "orderByOption": {
+    "day1": 5
+   },
+   "facets": {
+    "org": [
+     "club"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "킹고응원단"
+    },
+    "locationLabel": {
+     "ko": "5번 부스"
+    },
+    "blocks": [
+     {
+      "type": "text",
+      "id": "intro",
+      "title": {
+       "ko": "단체 소개"
+      },
+      "body": {
+       "ko": "성균의 이름으로 하나 되어, 뜨거운 응원으로 성균인들의 청춘을 빛내는 성균관대학교 킹고응원단입니다."
+      }
+     },
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "📣",
+        "title": {
+         "ko": "응원법 챌린지"
+        },
+        "description": {
+         "ko": "참여자는 도전할 응원가 난이도를 선택하고 시범 영상을 시청한 후, 응원가에 맞춰 응원 구호를 정확한 타이밍에 외치면 성공!"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-kkokkal-corn",
+   "category": "booth",
+   "title": {
+    "ko": "KKOKKAL - CORN"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294725,
+   "lng": 126.971266,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 56,
+   "orderByOption": {
+    "day2": 8
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "8번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🔤",
+        "title": {
+         "ko": "영어 단어 찾기"
+        },
+        "description": {
+         "ko": "꼬깔을 쓰고 좁아진 시야 속에서 올바른 영어 단어를 찾아보세요!"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-leaflet-pass",
+   "category": "booth",
+   "title": {
+    "ko": "리플렛(도장판) 배부"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294992679096445,
+   "lng": 126.97130543815885,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 49,
+   "orderByOption": {
+    "day2": 1
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "1번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🎁",
+        "title": {
+         "ko": "PASS 모아 응모"
+        },
+        "description": {
+         "ko": "부스를 돌며 5개 이상의 과목에서 PASS를 획득하면 응모 부스에서 상품 추첨에 응모할 수 있습니다."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-leaflet-stamp",
+   "category": "booth",
+   "title": {
+    "ko": "리플렛(도장판) 배부"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294992679096445,
+   "lng": 126.97130543815885,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 40,
+   "orderByOption": {
+    "day1": 1
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "1번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🎁",
+        "title": {
+         "ko": "도장판 이벤트 응모"
+        },
+        "description": {
+         "ko": "도장판을 모두 채우고 이벤트에 응모해 보세요! 추첨을 통해 10만 원권 / 7만 원권 / 3만 원권 상품을 드립니다."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-lucky-day",
+   "category": "booth",
+   "title": {
+    "ko": "운수 좋은 날"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.29477642192593,
+   "lng": 126.97127168579507,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 54,
+   "orderByOption": {
+    "day2": 6
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "6번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🍀",
+        "title": {
+         "ko": "심리전 잭팟"
+        },
+        "description": {
+         "ko": "운이 아니라 실력이야~ 상대방의 심리를 읽고 잭팟을 터뜨려 보세요!"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-panda-timer",
+   "category": "booth",
+   "title": {
+    "ko": "몇 초인지 판다 내봐"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294922,
+   "lng": 126.971296,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 43,
+   "orderByOption": {
+    "day1": 4
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "4번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "⏱️",
+        "title": {
+         "ko": "13.98초 맞히기"
+        },
+        "description": {
+         "ko": "눈을 감고 13.98초를 맞춰라! 오차범위 0.5초 내 시간 측정 슬랩버튼 게임에 도전해보세요."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-shoe-race",
+   "category": "booth",
+   "title": {
+    "ko": "게 섰거라!"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294946,
+   "lng": 126.971296,
+   "hours": [
+    {
+     "startAt": "2026-10-01T12:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    }
+   ],
+   "order": 42,
+   "orderByOption": {
+    "day1": 3
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "3번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "👟",
+        "title": {
+         "ko": "이색 신발 레이스"
+        },
+        "description": {
+         "ko": "룰렛을 돌려 5종의 이색 신발 중 하나를 랜덤으로 뽑고, 선택된 신발을 신고 달리는 이색 레이스!"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-tekken",
+   "category": "booth",
+   "title": {
+    "ko": "주먹이 운다"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.29481,
+   "lng": 126.971276,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 53,
+   "orderByOption": {
+    "day2": 5
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "5번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🥊",
+        "title": {
+         "ko": "철권 대결"
+        },
+        "description": {
+         "ko": "나비처럼 날아서 벌처럼 쏜다! 철권 게임에서 승리를 쟁취해 보세요."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "booth-world-shooting",
+   "category": "booth",
+   "title": {
+    "ko": "걸어서 세계속으로"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294946,
+   "lng": 126.971296,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T16:00:00+09:00"
+    }
+   ],
+   "order": 50,
+   "orderByOption": {
+    "day2": 2
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "booth",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "2번 부스"
+    },
+    "blocks": [
+     {
+      "type": "list",
+      "id": "content",
+      "title": {
+       "ko": "대표 콘텐츠"
+      },
+      "items": [
+       {
+        "emoji": "🎯",
+        "title": {
+         "ko": "에어건 사격"
+        },
+        "description": {
+         "ko": "탕! 탕! 탕! 에어건으로 세계 지도 속 목표 시장을 저격해 보세요."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "control-entry",
+   "category": "control_entry",
+   "title": {
+    "ko": "진입 통제구역",
+    "en": "Restricted entry zone"
+   },
+   "subtitle": {
+    "ko": "기숙사 사생 외 전관 출입 금지",
+    "en": "Dormitories closed to non-residents"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       126.97147536130258,
+       37.293005932339945
+      ],
+      [
+       126.9715879285493,
+       37.29356910796036
+      ],
+      [
+       126.97236050031655,
+       37.293488197503216
+      ],
+      [
+       126.97252939227461,
+       37.29425186617639
+      ],
+      [
+       126.97154818922115,
+       37.294276412911906
+      ],
+      [
+       126.97057259036363,
+       37.29438880406379
+      ],
+      [
+       126.97080033213791,
+       37.29604451664774
+      ],
+      [
+       126.9715052582971,
+       37.29596810029006
+      ],
+      [
+       126.97157287157368,
+       37.29611904028839
+      ],
+      [
+       126.9705436608196,
+       37.29627196494881
+      ],
+      [
+       126.97030480699236,
+       37.2942062770862
+      ],
+      [
+       126.97151723816175,
+       37.29410746092993
+      ],
+      [
+       126.97132028415456,
+       37.29302166302564
+      ],
+      [
+       126.97147536130258,
+       37.293005932339945
+      ]
+     ]
+    ]
+   },
+   "hours": [],
+   "order": 200,
+   "fields": [
+    {
+     "label": {
+      "ko": "안내"
+     },
+     "value": {
+      "ko": "통제선 안쪽은 진입이 제한됩니다."
+     }
+    },
+    {
+     "label": {
+      "ko": "기숙사"
+     },
+     "value": {
+      "ko": "기숙사 사생 외 모든 인원의 기숙사 전관 출입이 금지됩니다."
+     }
+    }
+   ]
+  },
+  {
+   "id": "control-entry-label",
+   "category": "control_entry_label",
+   "title": {
+    "ko": "진입 통제",
+    "en": "Restricted entry"
+   },
+   "lat": 37.2938986,
+   "lng": 126.9719732,
+   "hours": [],
+   "order": 202
+  },
+  {
+   "id": "control-vehicle",
+   "category": "control_vehicle",
+   "title": {
+    "ko": "차량 통제구역",
+    "en": "Vehicle restricted zone"
+   },
+   "subtitle": {
+    "ko": "축제 기간 차량 통행 통제",
+    "en": "Closed to vehicles during the festival"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       126.97062824436703,
+       37.29628324893438
+      ],
+      [
+       126.97067892281298,
+       37.29647473190478
+      ],
+      [
+       126.97263020139258,
+       37.29616659396774
+      ],
+      [
+       126.97257669861975,
+       37.295975111167664
+      ],
+      [
+       126.97062824436703,
+       37.29628324893438
+      ]
+     ]
+    ]
+   },
+   "hours": [],
+   "order": 201,
+   "fields": [
+    {
+     "label": {
+      "ko": "안내"
+     },
+     "value": {
+      "ko": "축제 기간 해당 구간의 차량 통행이 통제됩니다."
+     }
+    }
+   ]
+  },
+  {
+   "id": "control-vehicle-label",
+   "category": "control_vehicle_label",
+   "title": {
+    "ko": "차량 통제",
+    "en": "Road closed"
+   },
+   "lat": 37.2962298,
+   "lng": 126.9716456,
+   "hours": [],
+   "order": 203
+  },
+  {
+   "id": "food-zone",
+   "category": "food_zone",
+   "title": {
+    "ko": "푸드트럭 구역",
+    "en": "Food truck zone"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       126.97062824436703,
+       37.29628324893438
+      ],
+      [
+       126.97067892281298,
+       37.29647473190478
+      ],
+      [
+       126.97263020139258,
+       37.29616659396774
+      ],
+      [
+       126.97257669861975,
+       37.295975111167664
+      ],
+      [
+       126.97062824436703,
+       37.29628324893438
+      ]
+     ]
+    ]
+   },
+   "hours": [],
+   "order": 18
+  },
+  {
+   "id": "food-zone-pin",
+   "category": "food_zone_pin",
+   "title": {
+    "ko": "푸드트럭",
+    "en": "Food trucks"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 19
+  },
+  {
+   "id": "goods-kungya-collab",
+   "category": "booth",
+   "title": {
+    "ko": "쿵야 레스토랑즈 콜라보 굿즈"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.295036,
+   "lng": 126.971404,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T14:00:00+09:00",
+     "endAt": "2026-10-02T19:00:00+09:00"
+    }
+   ],
+   "order": 58,
+   "orderByOption": {
+    "day1": 11,
+    "day2": 10
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "goods",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "B번 부스"
+    }
+   }
+  },
+  {
+   "id": "goods-musinsa",
+   "category": "booth",
+   "title": {
+    "ko": "유니폼 & 굿즈 현장 판매 부스 (with MUSINSA)"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.294951,
+   "lng": 126.971393,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T14:00:00+09:00",
+     "endAt": "2026-10-02T19:00:00+09:00"
+    }
+   ],
+   "order": 60,
+   "orderByOption": {
+    "day1": 13,
+    "day2": 12
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "goods",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "D번 부스"
+    }
+   }
+  },
+  {
+   "id": "goods-preorder-pickup",
+   "category": "booth",
+   "title": {
+    "ko": "프리오더 현장 수령"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.295058,
+   "lng": 126.971404,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T14:00:00+09:00",
+     "endAt": "2026-10-02T19:00:00+09:00"
+    }
+   ],
+   "order": 57,
+   "orderByOption": {
+    "day1": 10,
+    "day2": 9
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "goods",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "A번 부스"
+    }
+   }
+  },
+  {
+   "id": "goods-uniform-store",
+   "category": "booth",
+   "title": {
+    "ko": "ESKARA: 초록의 파도 유니폼 & 굿즈 스토어"
+   },
+   "subtitle": {
+    "ko": "총학생회 S'PEAK"
+   },
+   "lat": 37.295008,
+   "lng": 126.9714,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T16:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T14:00:00+09:00",
+     "endAt": "2026-10-02T19:00:00+09:00"
+    }
+   ],
+   "order": 59,
+   "orderByOption": {
+    "day1": 12,
+    "day2": 11
+   },
+   "facets": {
+    "org": [
+     "council"
+    ]
+   },
+   "detail": {
+    "kind": "goods",
+    "org": {
+     "ko": "총학생회 S'PEAK"
+    },
+    "locationLabel": {
+     "ko": "C번 부스"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "야구 유니폼"
+        },
+        "value": {
+         "ko": "45,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "하키 유니폼"
+        },
+        "value": {
+         "ko": "43,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "농구 유니폼"
+        },
+        "value": {
+         "ko": "36,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "크롭 유니폼"
+        },
+        "value": {
+         "ko": "39,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "원피스 유니폼"
+        },
+        "value": {
+         "ko": "45,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "저고리 유니폼"
+        },
+        "value": {
+         "ko": "40,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "반다나"
+        },
+        "value": {
+         "ko": "6,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "타투스티커"
+        },
+        "value": {
+         "ko": "4,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "반창고 굿즈"
+        },
+        "value": {
+         "ko": "3,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/01-31f10adc.jpg",
+      "caption": {
+       "ko": "야구 유니폼 · 디자인 1종 · S / M / L / XL / 2XL / 3XL"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/02-fafd9e16.jpg",
+      "caption": {
+       "ko": "하키 유니폼 · 디자인 2종 · XS / S / M / L / XL / 2XL / 3XL / 4XL"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/03-845864a8.jpg",
+      "caption": {
+       "ko": "농구 유니폼 · 디자인 1종 · XS / S / M / L / XL / 2XL / 3XL / 4XL"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-4",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/04-af587ae0.jpg",
+      "caption": {
+       "ko": "크롭 유니폼 · 디자인 2종 · XS / S / M / L"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-5",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/05-66ce0990.jpg",
+      "caption": {
+       "ko": "원피스 유니폼 · 디자인 1종 · FREE"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-6",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/06-c2987b07.jpg",
+      "caption": {
+       "ko": "저고리 유니폼 · 디자인 1종 · FREE"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-7",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/07-edda012d.jpg",
+      "caption": {
+       "ko": "반다나 · 55×55cm"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-8",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/08-e9cd42d6.jpg",
+      "caption": {
+       "ko": "타투스티커"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-9",
+      "url": "https://media.skkuverse.com/eskara-2026/goods/goods-uniform-store/09-2d56cdbc.jpg",
+      "caption": {
+       "ko": "반창고 굿즈"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "main-stage",
+   "category": "main_stage",
+   "title": {
+    "ko": "메인 스테이지",
+    "en": "Main stage"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       126.970561215,
+       37.29510494
+      ],
+      [
+       126.970695978,
+       37.295093672
+      ],
+      [
+       126.970724306,
+       37.295308086
+      ],
+      [
+       126.970589544,
+       37.295319354
+      ],
+      [
+       126.970561215,
+       37.29510494
+      ]
+     ]
+    ]
+   },
+   "hours": [],
+   "order": 204
+  },
+  {
+   "id": "main-stage-label",
+   "category": "main_stage_label",
+   "title": {
+    "ko": "메인 스테이지",
+    "en": "Main stage"
+   },
+   "lat": 37.29520651296672,
+   "lng": 126.97064276079352,
+   "hours": [],
+   "order": 205
+  },
+  {
+   "id": "shuttle-queue-welfare",
+   "category": "facility",
+   "title": {
+    "ko": "야간 자인셔틀 대기 (복지회관 앞)",
+    "en": "Night JAIN shuttle queue (Welfare Hall)",
+    "zh": "夜间自仁班车候车处（福利会馆）"
+   },
+   "subtitle": {
+    "ko": "자과캠 → 인사캠",
+    "en": "NSC → HSSC",
+    "zh": "自然校区 → 人文校区"
+   },
+   "lat": 37.293968,
+   "lng": 126.972981,
+   "hours": [],
+   "order": 112
+  },
+  {
+   "id": "toilet-bar",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (주점 구역)",
+    "en": "Restroom (bar zone)",
+    "zh": "洗手间（酒馆区）"
+   },
+   "lat": 37.29463,
+   "lng": 126.970496,
+   "hours": [],
+   "order": 102
+  },
+  {
+   "id": "toilet-basic",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (기초학문관)",
+    "en": "Restroom (Basic Studies Hall)",
+    "zh": "洗手间（基础学问馆）"
+   },
+   "lat": 37.295323,
+   "lng": 126.974204,
+   "hours": [],
+   "order": 107
+  },
+  {
+   "id": "toilet-bioeng",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (생명공학관)",
+    "en": "Restroom (Bioengineering Hall)",
+    "zh": "洗手间（生命工学馆）"
+   },
+   "lat": 37.295796,
+   "lng": 126.973764,
+   "hours": [],
+   "order": 106
+  },
+  {
+   "id": "toilet-newgate",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (신관게이트)",
+    "en": "Restroom (Singwan Gate)",
+    "zh": "洗手间（新馆门）"
+   },
+   "lat": 37.295897,
+   "lng": 126.971446,
+   "hours": [],
+   "order": 101
+  },
+  {
+   "id": "toilet-rotc",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (학군단 건물 내)",
+    "en": "Restroom (inside the ROTC building)",
+    "zh": "洗手间（学军团楼内）"
+   },
+   "lat": 37.294445,
+   "lng": 126.971788,
+   "hours": [],
+   "order": 103
+  },
+  {
+   "id": "toilet-sci1",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (제1과학관)",
+    "en": "Restroom (Science Hall 1)",
+    "zh": "洗手间（第一科学馆）"
+   },
+   "lat": 37.294436,
+   "lng": 126.974565,
+   "hours": [],
+   "order": 109
+  },
+  {
+   "id": "toilet-sci2",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (제2과학관)",
+    "en": "Restroom (Science Hall 2)",
+    "zh": "洗手间（第二科学馆）"
+   },
+   "lat": 37.294846,
+   "lng": 126.974593,
+   "hours": [],
+   "order": 108
+  },
+  {
+   "id": "toilet-union",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (학생회관)",
+    "en": "Restroom (Student Union Hall)",
+    "zh": "洗手间（学生会馆）"
+   },
+   "lat": 37.294073,
+   "lng": 126.973604,
+   "hours": [],
+   "order": 105
+  },
+  {
+   "id": "toilet-welfare",
+   "category": "facility",
+   "title": {
+    "ko": "화장실 (복지회관)",
+    "en": "Restroom (Welfare Hall)",
+    "zh": "洗手间（福利会馆）"
+   },
+   "lat": 37.294007,
+   "lng": 126.972575,
+   "hours": [],
+   "order": 104
+  },
+  {
+   "id": "truck-bossdak",
+   "category": "food",
+   "title": {
+    "ko": "보스닭"
+   },
+   "subtitle": {
+    "ko": "닭강정"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 22,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "닭강정 (후라이드/양념/마늘간장)"
+        },
+        "value": {
+         "ko": "10,000원 / 15,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-bossdak/01-25343d3b.jpg",
+      "caption": {
+       "ko": "닭강정 (후라이드)"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-bossdak/02-96c2e608.jpg",
+      "caption": {
+       "ko": "닭강정 (양념)"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-bossdak/03-4e11b96a.jpg",
+      "caption": {
+       "ko": "닭강정 (마늘간장)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-damoa-food",
+   "category": "food",
+   "title": {
+    "ko": "다모아푸드"
+   },
+   "subtitle": {
+    "ko": "야채곱창 · 순대곱창"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    }
+   ],
+   "order": 35,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "야채곱창 싱글"
+        },
+        "value": {
+         "ko": "13,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "야채곱창 더블"
+        },
+        "value": {
+         "ko": "20,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "순대곱창 싱글"
+        },
+        "value": {
+         "ko": "13,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "순대곱창 더블"
+        },
+        "value": {
+         "ko": "20,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-damoa-food/01-22f3917a.jpg",
+      "caption": {
+       "ko": "곱창볶음 싱글"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-damoa-food/02-6331edc0.jpg",
+      "caption": {
+       "ko": "곱창볶음 더블"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-geongang-gajok",
+   "category": "food",
+   "title": {
+    "ko": "건강가족"
+   },
+   "subtitle": {
+    "ko": "족발 · 닭발"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 29,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "족발덮밥"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "왕족발"
+        },
+        "value": {
+         "ko": "15,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "순살불족"
+        },
+        "value": {
+         "ko": "15,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "무뼈닭발"
+        },
+        "value": {
+         "ko": "12,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "껍데기볶음"
+        },
+        "value": {
+         "ko": "8,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-geongang-gajok/01-0cbab862.jpg",
+      "caption": {
+       "ko": "족발덮밥"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-geongang-gajok/02-50deebc8.jpg",
+      "caption": {
+       "ko": "왕족발"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-geongang-gajok/03-cd857f8a.jpg",
+      "caption": {
+       "ko": "순살불족"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-4",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-geongang-gajok/04-fa4d065b.jpg",
+      "caption": {
+       "ko": "무뼈닭발"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-5",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-geongang-gajok/05-f4599ca2.jpg",
+      "caption": {
+       "ko": "껍데기볶음"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-huimang-churros",
+   "category": "food",
+   "title": {
+    "ko": "희망츄러스"
+   },
+   "subtitle": {
+    "ko": "츄러스 · 아이스크림"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 27,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "츄러스"
+        },
+        "value": {
+         "ko": "4,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "회오리감자"
+        },
+        "value": {
+         "ko": "5,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "소프트아이스크림"
+        },
+        "value": {
+         "ko": "4,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "젤라또아이스크림"
+        },
+        "value": {
+         "ko": "5,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "소프트아츄"
+        },
+        "value": {
+         "ko": "6,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "젤라또아츄"
+        },
+        "value": {
+         "ko": "7,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-huimang-churros/01-5f0c04e5.jpg",
+      "caption": {
+       "ko": "츄러스"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-huimang-churros/02-ca1eb0c8.jpg",
+      "caption": {
+       "ko": "회오리감자"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-huimang-churros/03-a88048b4.jpg",
+      "caption": {
+       "ko": "아이스크림 츄러스"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-4",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-huimang-churros/04-538b4de3.jpg",
+      "caption": {
+       "ko": "젤라또 아이스크림"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-jfood",
+   "category": "food",
+   "title": {
+    "ko": "제이푸드"
+   },
+   "subtitle": {
+    "ko": "크레페"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 30,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "딸기크레페"
+        },
+        "value": {
+         "ko": "7,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "바나나딸기크레페"
+        },
+        "value": {
+         "ko": "8,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "바나나딸기블루베리크레페"
+        },
+        "value": {
+         "ko": "9,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "망고크레페"
+        },
+        "value": {
+         "ko": "9,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "두바이크레페"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "딸기두바이크레페"
+        },
+        "value": {
+         "ko": "12,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "생크림&아이스크림 추가"
+        },
+        "value": {
+         "ko": "2,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-jfood/01-9a00efc8.jpg",
+      "caption": {
+       "ko": "크레페"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-jungwoo-kkochi",
+   "category": "food",
+   "title": {
+    "ko": "정우꼬치 맛있는꼬치"
+   },
+   "subtitle": {
+    "ko": "닭꼬치"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 24,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "닭꼬치 (소금/데리야끼/스파이시)"
+        },
+        "value": {
+         "ko": "5,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-jungwoo-kkochi/01-a36e06ff.jpg",
+      "caption": {
+       "ko": "닭꼬치"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-myeongpum-hanip",
+   "category": "food",
+   "title": {
+    "ko": "명품한입"
+   },
+   "subtitle": {
+    "ko": "타코야끼 · 소떡소떡"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 25,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "타코야끼 (오리지날/치즈/갈릭/명란/청양)"
+        },
+        "value": {
+         "ko": "5,000~6,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "불닭세트"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "소떡소떡"
+        },
+        "value": {
+         "ko": "4,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-myeongpum-hanip/01-970ace35.jpg",
+      "caption": {
+       "ko": "타코야끼"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-myeongpum-hanip/02-159b5d93.jpg",
+      "caption": {
+       "ko": "불닭세트"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-myeongpum-hanip/03-ce1fb53a.jpg",
+      "caption": {
+       "ko": "소떡소떡"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-nyamnyam",
+   "category": "food",
+   "title": {
+    "ko": "냠냠쩝쩝"
+   },
+   "subtitle": {
+    "ko": "타코 · 나초"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 34,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "비프타코"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "쉬림프타코"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "나초"
+        },
+        "value": {
+         "ko": "8,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "프라이"
+        },
+        "value": {
+         "ko": "12,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "비프콤보"
+        },
+        "value": {
+         "ko": "20,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "쉬림프콤보"
+        },
+        "value": {
+         "ko": "20,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "멕시코인 모듬세트"
+        },
+        "value": {
+         "ko": "25,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-nyamnyam/01-e3c2bee9.jpg",
+      "caption": {
+       "ko": "비프타코"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-nyamnyam/02-d3f681b3.jpg",
+      "caption": {
+       "ko": "쉬림프타코"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-nyamnyam/03-a0ff1938.jpg",
+      "caption": {
+       "ko": "나초"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-4",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-nyamnyam/04-8b45e2e3.jpg",
+      "caption": {
+       "ko": "프라이"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-5",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-nyamnyam/05-a64d8c58.jpg",
+      "caption": {
+       "ko": "타코 콤보"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-6",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-nyamnyam/06-3fdcadf1.jpg",
+      "caption": {
+       "ko": "멕시코인 모듬세트"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-oyabong",
+   "category": "food",
+   "title": {
+    "ko": "오야붕"
+   },
+   "subtitle": {
+    "ko": "야끼소바 · 오꼬노미야끼"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 20,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "소고기 야끼소바"
+        },
+        "value": {
+         "ko": "11,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "소고기 불 야끼소바"
+        },
+        "value": {
+         "ko": "12,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "해물 오꼬노미야끼"
+        },
+        "value": {
+         "ko": "11,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-oyabong/01-9961d281.jpg",
+      "caption": {
+       "ko": "소고기 야끼소바"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-oyabong/02-187b17a7.jpg",
+      "caption": {
+       "ko": "소고기 불 야끼소바"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-oyabong/03-cbe048ee.jpg",
+      "caption": {
+       "ko": "해물 오꼬노미야끼"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-panpan-mala",
+   "category": "food",
+   "title": {
+    "ko": "팬팬마라"
+   },
+   "subtitle": {
+    "ko": "마라꼬치"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 36,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "마라꼬치 A SET"
+        },
+        "value": {
+         "ko": "12,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "마라꼬치 B SET"
+        },
+        "value": {
+         "ko": "16,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "마라꼬치 C SET"
+        },
+        "value": {
+         "ko": "27,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-panpan-mala/01-4168ee91.jpg",
+      "caption": {
+       "ko": "마라꼬치"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-paradise-coffee",
+   "category": "food",
+   "title": {
+    "ko": "파라다이스 커피"
+   },
+   "subtitle": {
+    "ko": "커피 · 음료"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 23,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "커피 & 음료"
+        },
+        "value": {
+         "ko": "3,500~7,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-paradise-coffee/01-8c2a408f.jpg",
+      "caption": {
+       "ko": "아메리카노"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-paradise-coffee/02-27b643d9.jpg",
+      "caption": {
+       "ko": "음료"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-pikkoboro",
+   "category": "food",
+   "title": {
+    "ko": "피꼬브로"
+   },
+   "subtitle": {
+    "ko": "피자"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 32,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "콤비네이션 피자"
+        },
+        "value": {
+         "ko": "13,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "페퍼로니 피자"
+        },
+        "value": {
+         "ko": "13,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "치즈 피자"
+        },
+        "value": {
+         "ko": "13,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-pikkoboro/01-3ec61da3.jpg",
+      "caption": {
+       "ko": "콤비네이션 피자"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-pikkoboro/02-8321c3b8.jpg",
+      "caption": {
+       "ko": "페퍼로니 피자"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-pikkoboro/03-ff529832.jpg",
+      "caption": {
+       "ko": "치즈 피자"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-prime-factory",
+   "category": "food",
+   "title": {
+    "ko": "프라임팩토리"
+   },
+   "subtitle": {
+    "ko": "스테이크"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 33,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "스테이크 싱글"
+        },
+        "value": {
+         "ko": "13,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "스테이크 더블"
+        },
+        "value": {
+         "ko": "24,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "볶음밥 추가"
+        },
+        "value": {
+         "ko": "3,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-prime-factory/01-f27262f9.jpg",
+      "caption": {
+       "ko": "스테이크 싱글"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-prime-factory/02-9640b75d.jpg",
+      "caption": {
+       "ko": "스테이크 더블"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-prime-factory/03-47f50cf7.jpg",
+      "caption": {
+       "ko": "볶음밥 추가"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-staking",
+   "category": "food",
+   "title": {
+    "ko": "스테이킹"
+   },
+   "subtitle": {
+    "ko": "팟타이"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 31,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "새우 팟타이"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "치킨 팟타이"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "삼겹살 팟타이"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-staking/01-c1f5a79d.jpg",
+      "caption": {
+       "ko": "새우 팟타이"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-staking/02-d7da4e0c.jpg",
+      "caption": {
+       "ko": "치킨 팟타이"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-staking/03-dd4c56ac.jpg",
+      "caption": {
+       "ko": "삼겹살 팟타이"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-sunnycook",
+   "category": "food",
+   "title": {
+    "ko": "써니플"
+   },
+   "subtitle": {
+    "ko": "칠리새우 · 크림새우"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 28,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "칠리새우"
+        },
+        "value": {
+         "ko": "10,000~15,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "크림새우"
+        },
+        "value": {
+         "ko": "10,000~15,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-sunnycook/01-b9b28d5a.jpg",
+      "caption": {
+       "ko": "칠리새우"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-sunnycook/02-355bb613.jpg",
+      "caption": {
+       "ko": "크림새우"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-toktok-pangpang",
+   "category": "food",
+   "title": {
+    "ko": "톡톡팡팡"
+   },
+   "subtitle": {
+    "ko": "구슬아이스크림"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 26,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "구슬아이스크림 싱글"
+        },
+        "value": {
+         "ko": "4,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "구슬아이스크림 더블"
+        },
+        "value": {
+         "ko": "7,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "구슬아이스크림 전체"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-toktok-pangpang/01-03e30884.jpg",
+      "caption": {
+       "ko": "구슬아이스크림 싱글"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-toktok-pangpang/02-08b355aa.jpg",
+      "caption": {
+       "ko": "구슬아이스크림 더블"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-3",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-toktok-pangpang/03-ffabfa4d.jpg",
+      "caption": {
+       "ko": "구슬아이스크림 전체"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "truck-umai",
+   "category": "food",
+   "title": {
+    "ko": "우마이식당"
+   },
+   "subtitle": {
+    "ko": "불초밥 · 연어초밥"
+   },
+   "lat": 37.296337486038695,
+   "lng": 126.97134158214834,
+   "hours": [
+    {
+     "startAt": "2026-10-01T11:00:00+09:00",
+     "endAt": "2026-10-01T23:00:00+09:00"
+    },
+    {
+     "startAt": "2026-10-02T11:00:00+09:00",
+     "endAt": "2026-10-02T23:00:00+09:00"
+    }
+   ],
+   "order": 21,
+   "detail": {
+    "kind": "foodTruck",
+    "locationLabel": {
+     "ko": "신관A 앞길"
+    },
+    "blocks": [
+     {
+      "type": "table",
+      "id": "menu",
+      "rows": [
+       {
+        "label": {
+         "ko": "소고기 불초밥 (8pcs)"
+        },
+        "value": {
+         "ko": "10,000원"
+        }
+       },
+       {
+        "label": {
+         "ko": "생연어초밥 (8pcs)"
+        },
+        "value": {
+         "ko": "12,000원"
+        }
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "id": "photo-1",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-umai/01-09e23406.jpg",
+      "caption": {
+       "ko": "소고기 불초밥"
+      }
+     },
+     {
+      "type": "image",
+      "id": "photo-2",
+      "url": "https://media.skkuverse.com/eskara-2026/food-trucks/truck-umai/02-fd8ddc99.jpg",
+      "caption": {
+       "ko": "생연어초밥"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "wristband-alumni",
+   "category": "entry",
+   "title": {
+    "ko": "동문 팔찌 배부 부스",
+    "en": "Wristband pickup — alumni"
+   },
+   "subtitle": {
+    "ko": "신분증 지참 필수 · 동문 전용"
+   },
+   "lat": 37.29356082909974,
+   "lng": 126.9748190748319,
+   "hours": [
+    {
+     "startAt": "2026-10-02T14:00:00+09:00",
+     "endAt": null
+    }
+   ],
+   "order": 95,
+   "actions": [
+    {
+     "id": "wristband",
+     "label": {
+      "ko": "팔찌 배부 안내"
+     },
+     "actionType": "miniapp",
+     "actionValue": "eskara-2026/eskara/wristband"
+    }
+   ],
+   "detail": {
+    "kind": "etc",
+    "blocks": [
+     {
+      "type": "notice",
+      "id": "closing",
+      "title": {
+       "ko": "운영 안내"
+      },
+      "items": [
+       {
+        "ko": "입장 팔찌 배부가 끝나면 총학생회 인스타그램 스토리로 알려 드려요."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "wristband-guest",
+   "category": "entry",
+   "title": {
+    "ko": "외부인 팔찌 배부 부스",
+    "en": "Wristband pickup — guests"
+   },
+   "subtitle": {
+    "ko": "티켓 확인 후 팔찌 교환"
+   },
+   "lat": 37.293322079868375,
+   "lng": 126.9749403923806,
+   "hours": [
+    {
+     "startAt": "2026-10-02T17:00:00+09:00",
+     "endAt": null
+    }
+   ],
+   "order": 96,
+   "actions": [
+    {
+     "id": "wristband",
+     "label": {
+      "ko": "팔찌 배부 안내"
+     },
+     "actionType": "miniapp",
+     "actionValue": "eskara-2026/eskara/wristband"
+    }
+   ],
+   "detail": {
+    "kind": "etc",
+    "blocks": [
+     {
+      "type": "notice",
+      "id": "closing",
+      "title": {
+       "ko": "운영 안내"
+      },
+      "items": [
+       {
+        "ko": "입장 팔찌 배부가 끝나면 총학생회 인스타그램 스토리로 알려 드려요."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "wristband-skku",
+   "category": "entry",
+   "title": {
+    "ko": "성균인 팔찌 배부 부스",
+    "en": "Wristband pickup — SKKU"
+   },
+   "subtitle": {
+    "ko": "학생증·신분증 지참 필수"
+   },
+   "lat": 37.29334676628425,
+   "lng": 126.97450900242458,
+   "hours": [
+    {
+     "startAt": "2026-10-02T12:00:00+09:00",
+     "endAt": "2026-10-02T14:00:00+09:00",
+     "label": {
+      "ko": "단체 입장",
+      "en": "Group entry"
+     }
+    },
+    {
+     "startAt": "2026-10-02T14:00:00+09:00",
+     "endAt": null,
+     "label": {
+      "ko": "개별 입장",
+      "en": "Individual entry"
+     }
+    }
+   ],
+   "order": 94,
+   "actions": [
+    {
+     "id": "wristband",
+     "label": {
+      "ko": "팔찌 배부 안내"
+     },
+     "actionType": "miniapp",
+     "actionValue": "eskara-2026/eskara/wristband"
+    }
+   ],
+   "detail": {
+    "kind": "etc",
+    "blocks": [
+     {
+      "type": "notice",
+      "id": "closing",
+      "title": {
+       "ko": "운영 안내"
+      },
+      "items": [
+       {
+        "ko": "입장 팔찌 배부가 끝나면 총학생회 인스타그램 스토리로 알려 드려요."
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

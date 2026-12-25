@@ -6,13 +6,12 @@ import { busStopsFixture } from "../../helpers/bus/bus-stops";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, freeLoopbackPort, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
 const { run } = require("../../../scripts/data");
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
 
 type DbModule = typeof import("../../../src/infra/db");
 
 const REPO = path.join(__dirname, "../../..");
-const srcLoader = (relativePath: string): unknown => require(path.join(REPO, "src", relativePath));
 
 const fixture = require("../ui/fixtures/home-layout.dataset.json") as Record<string, unknown>;
 const { _about, ...homeLayout } = fixture;
@@ -40,13 +39,13 @@ let root: string;
 const devDb = (): Db => client.db(DEV);
 const prodDb = (): Db => client.db(BASE);
 
-async function data(argv: string[], options: { isTTY?: boolean; answer?: string; env?: Record<string, string>; load?: unknown } = {}): Promise<Ran> {
+async function data(argv: string[], options: { isTTY?: boolean; answer?: string; env?: Record<string, string>; loadCatalog?: () => unknown } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const code = await run(argv, {
     env: options.env ?? { MONGO_URL: mongoUrl, MONGO_CONTENT_DB_NAME: BASE },
     root,
-    load: "load" in options ? options.load : srcLoader,
+    loadCatalog: options.loadCatalog,
     stdout: { write: (text: string) => out.push(text) },
     stderr: { write: (text: string) => err.push(text) },
     isTTY: options.isTTY ?? false,
@@ -324,13 +323,6 @@ describe("npm run data", () => {
     expect(result.err).toContain("colour");
   });
 
-  it("refuses to run without dist/src, naming npm run build", async () => {
-    const result = await data(["history", "home-layout"], { load: undefined });
-
-    expect(result.code).toBe(1);
-    expect(result.err).toContain("npm run build");
-  });
-
   it("never prints MONGO_URL or any part of it", async () => {
     const file = path.join(root, "home-layout.json");
     fs.writeFileSync(file, JSON.stringify(homeLayout));
@@ -378,7 +370,7 @@ describe("npm run data", () => {
       "read ECONNRESET from 52.79.1.2",
     ];
 
-    const runs = await Promise.all(messages.map((message) => data(["history", "home-layout"], { env, load: failingWith(message) })));
+    const runs = await Promise.all(messages.map((message) => data(["history", "home-layout"], { env, loadCatalog: failingWith(message) })));
 
     expect(runs.map((r) => r.code)).toEqual([1, 1, 1]);
     expect(runs[0]!.err).toContain("connection 3 to");

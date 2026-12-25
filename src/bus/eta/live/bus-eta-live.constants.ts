@@ -1,0 +1,1 @@
+export const LIVE_ESTIMATE_INTERVAL_MS = 60_000;

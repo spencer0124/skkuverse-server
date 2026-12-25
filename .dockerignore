@@ -15,6 +15,9 @@ perimeter-overlay.empty
 coverage/
 __tests__/
 __fixtures__/
+bin/
+cli/
+.data/
 jest.config.js
 eslint.config.js
 *.md

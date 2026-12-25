@@ -9,7 +9,7 @@ import captured from "./fixtures/subway-arrivals-production.capture.json";
 import night from "./fixtures/subway-arrivals-night.golden.json";
 import seeded from "./fixtures/subway-arrivals-seed.json";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type Config = typeof import("../../../src/infra/config");

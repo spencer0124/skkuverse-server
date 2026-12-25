@@ -17,9 +17,6 @@
     "include": [
       "CLAUDE.md",
       "README.md",
-      "docs/README.md",
-      "docs/_template.md",
-      "docs/cicd-and-branch-protection.md",
       "docs/how-to",
       "docs/reference"
     ]
@@ -27,7 +24,7 @@
 
   "_frontmatterExempt": "ADRs carry no frontmatter (ADR 0032 D7). The check takes exact paths, so a new ADR is added here in the commit that creates it.",
   "frontmatterExempt": [
-    "docs/decisions/0001-adopt-diataxis-docs-structure.md",
+    "docs/decisions/0001-keep-prose-only-code-cannot-hold.md",
     "docs/decisions/0003-fcm-dispatch-cloud-function-claim-lease.md",
     "docs/decisions/0004-strict-config-pre-deploy-dry-load.md",
     "docs/decisions/0005-notice-dispatch-content-group.md",
@@ -57,7 +54,8 @@
     "docs/decisions/0030-map-layers-and-chips.md",
     "docs/decisions/0031-notice-v2-reads.md",
     "docs/decisions/0032-decision-record-format.md",
-    "docs/decisions/0033-first-party-hosts-and-url-checks.md"
+    "docs/decisions/0033-first-party-hosts-and-url-checks.md",
+    "docs/decisions/0035-main-takes-merges-from-dev.md"
   ],
 
   "extraDocFolders": []

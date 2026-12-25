@@ -8,7 +8,7 @@ import { srcLoader } from "../../helpers/src-loader";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
 const { run } = require("../../../scripts/set-campus-schedule");
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type DbModule = typeof import("../../../src/infra/db");
 

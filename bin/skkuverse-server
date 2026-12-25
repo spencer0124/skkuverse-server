@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+const { enableCompileCache } = require("node:module");
+const path = require("node:path");
+
+const TLS_TRACE = /--trace-tls\b/g;
+
+// Each of these makes Node or a package print hosts, and Node reads its own before this line runs.
+for (const name of Object.keys(process.env)) if (/^(?:DEBUG|MONGODB_LOG_\w+)$/.test(name)) delete process.env[name];
+const isTraced = process.env.NODE_DEBUG || process.env.NODE_DEBUG_NATIVE || [process.env.NODE_OPTIONS ?? "", ...process.execArgv].some((option) => option.match(TLS_TRACE));
+
+if (isTraced) {
+  const quiet = { ...process.env, NODE_DEBUG: "", NODE_DEBUG_NATIVE: "", NODE_OPTIONS: (process.env.NODE_OPTIONS ?? "").replace(TLS_TRACE, "") };
+  const options = process.execArgv.filter((option) => !option.match(TLS_TRACE));
+  // A child process would not do: the debug output that is on by now prints the environment a child is given.
+  process.execve(process.execPath, [process.execPath, ...options, __filename, ...process.argv.slice(2)], quiet);
+} else {
+  enableCompileCache();
+  const checkout = path.join(__dirname, "..");
+  process.env.TSX_TSCONFIG_PATH = path.join(checkout, "tsconfig.json");
+  require("tsx/cjs");
+  require("../cli/launch.ts").launch(checkout);
+}

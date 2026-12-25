@@ -26,6 +26,7 @@
   "include": [
     "__tests__/**/*.test.ts",
     "src/**/*.spec.ts",
+    "cli/**/*.spec.ts",
     "jest.setup.ts",
     "__tests__/helpers/nest/build-bus-app.ts",
     "src/types.d.ts"

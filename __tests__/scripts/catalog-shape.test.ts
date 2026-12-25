@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const { checkCatalogShape } = require("../../scripts/lib/datasets/catalog-shape");
+const { checkCatalogShape } = require("../../cli/datasets/catalog-shape");
 
 const fn = () => undefined;
 

@@ -54,7 +54,7 @@ export class BusRegistryService {
       if (ticket) {
         logger.error(
           { event: "bus.jongro.registry_missing", routeId, suppressed: ticket.suppressed },
-          "Jongro registry route missing — see docs/how-to/resync-the-jongro-registry.md",
+          "Jongro registry route missing: run `bin/skkuverse-server edit jongro-stop-list/<routeId>`",
         );
       }
       throw err;
@@ -128,7 +128,7 @@ export class BusRegistryService {
     }
     logger.warn(
       { event: "bus.jongro.registry_bootstrapped", ...fields, turnaroundTopisId: observation.turnaroundTopisId, stationCount: observation.stations.length },
-      "Bootstrapped a missing Jongro registry route from TOPIS — see docs/how-to/resync-the-jongro-registry.md",
+      "Bootstrapped a missing Jongro registry route from TOPIS: nothing to do, `bin/skkuverse-server list jongro-stop-list` shows it",
     );
   }
 
@@ -138,8 +138,8 @@ export class BusRegistryService {
     if (this.heldVersions.has(heldKey)) return;
     this.heldVersions.add(heldKey);
     logger.error(
-      { event: "bus.jongro.registry_change_held", code: route.code, fromVersion: route.stationsVersion, toVersion: observation.stationsVersion, observed: observation.stations, ...toStationDiff(route.registryStations, observation.stations) },
-      "Held a Jongro stop list change over 30% of the stops — see docs/how-to/resync-the-jongro-registry.md",
+      { event: "bus.jongro.registry_change_held", routeId: route.id, code: route.code, fromVersion: route.stationsVersion, toVersion: observation.stationsVersion, observed: observation.stations, ...toStationDiff(route.registryStations, observation.stations) },
+      "Held a Jongro stop list change over 30% of the stops: run `bin/skkuverse-server edit jongro-stop-list/<routeId>` to compare and store it",
     );
   }
 

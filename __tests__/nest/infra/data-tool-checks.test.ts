@@ -1,17 +1,14 @@
-import path from "node:path";
 import type { Db } from "mongodb";
 import { z } from "zod";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const { checkContent, checkData, checkStored, readCollections, readStored } = require("../../../scripts/lib/datasets/checks");
-const { loadCatalog } = require("../../../scripts/lib/datasets/catalog");
-const parts = require("../../../scripts/lib/datasets/parts");
-const store = require("../../../scripts/lib/datasets/store");
+const { checkContent, checkData, checkStored, readCollections, readStored } = require("../../../cli/datasets/checks");
+const { CATALOG } = require("../../../cli/datasets/catalog");
+const parts = require("../../../cli/datasets/parts");
+const store = require("../../../cli/datasets/store");
 
 type DbModule = typeof import("../../../src/infra/db");
 
-const SRC = path.join(__dirname, "../../../src");
-const srcLoader = (relativePath: string): unknown => require(path.join(SRC, relativePath));
 
 const fixture = require("../ui/fixtures/home-layout.dataset.json") as Record<string, unknown>;
 const { _about, ...homeLayout } = fixture;
@@ -242,7 +239,7 @@ describe("checkData", () => {
   });
 
   it("refuses a home layout tile whose mini app is not registered, naming the tile's path and the id", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const layout = structuredClone(homeLayout) as { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
     const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
     layout.sections[grid]!.tiles!.push({ kind: "miniapp", id: "no-such-miniapp" });
@@ -256,7 +253,7 @@ describe("checkData", () => {
   });
 
   it("refuses a home layout that places a tile twice, naming the second placement", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const layout = structuredClone(homeLayout) as { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
     const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
     const tiles = layout.sections[grid]!.tiles!;
@@ -270,7 +267,7 @@ describe("checkData", () => {
   });
 
   it("refuses a home layout link tile whose icon is two emoji, naming the icon's path", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
     const layout = structuredClone(homeLayout) as { sections: Array<{ type: string; tiles?: Array<Record<string, unknown>> }> };
     const grid = layout.sections.findIndex((section) => section.type === "tile_grid");
     const tile = layout.sections[grid]!.tiles![0]!;
@@ -284,7 +281,7 @@ describe("checkData", () => {
   });
 
   it("accepts revision 1 of the stored home layout", () => {
-    const catalog = loadCatalog(srcLoader);
+    const catalog = CATALOG;
 
     const issues = checkData(catalog, "home-layout", homeLayout, {});
 

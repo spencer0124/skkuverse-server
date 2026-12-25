@@ -4,7 +4,7 @@ import type { SubwayTopologyRepository } from "../../../src/subway/topology/subw
 import { subwayTopologyFixture } from "../../helpers/subway/topology";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type Config = typeof import("../../../src/infra/config");
 type Db = typeof import("../../../src/infra/db");

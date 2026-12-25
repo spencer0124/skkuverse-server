@@ -4,7 +4,7 @@ import type { Db as MongoDb } from "mongodb";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 import { srcLoader } from "../../helpers/src-loader";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 const { parseSheet } = require("../../../scripts/import-eventmap-places");
 const { resolveDbName } = require("../../../scripts/lib/db-name");
 

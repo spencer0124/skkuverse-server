@@ -2,19 +2,18 @@
 /**
  * Build the 경부고속도로 bus-lane corridor of the `bus-lane-corridor` dataset:
  * the centerline with its named boundaries, and
- * each probe route's `sectOrd` ranges. It rewrites `data.corridor` and
- * `data.probeRoutes` of a working file `npm run data -- pull` wrote, in place,
- * keeping `data.entryExit` and the pulled revision, and writes nothing under
- * src/.
+ * each probe route's `sectOrd` ranges. It rewrites `corridor` and
+ * `probeRoutes` of the file an edit opened, in place, keeping `entryExit`, and
+ * writes nothing under src/.
  *
- * The result reaches the server only through a push, which runs the server's
+ * The result reaches the server only through an apply, which runs the server's
  * own corridor checks:
  *
- *   npm run data -- pull bus-lane-corridor
- *   node scripts/build-bus-lane-corridor.js
- *   npm run data -- push bus-lane-corridor
+ *   bin/skkuverse-server edit bus-lane-path      prints the file and the edit's name
+ *   node scripts/build-bus-lane-corridor.js --file <that file>
+ *   bin/skkuverse-server apply <that name>
  *
- * and the same with --prod and `--file .data/prod/bus-lane-corridor.json`.
+ * A working file of `npm run data -- pull bus-lane-corridor` works too.
  *
  * Sources:
  *   - centerline: OpenStreetMap (ODbL), the ways named 경부고속도로 between
@@ -30,7 +29,7 @@
  * check routes, come from the environment, never from argv):
  *   node scripts/build-bus-lane-corridor.js [options]
  *
- *   --file <file>         the pulled working file (default .data/dev/bus-lane-corridor.json)
+ *   --file <file>         the file to rewrite (default .data/dev/bus-lane-corridor.json)
  *   --osm <file>          read the Overpass response from a file instead of fetching it
  *   --save-osm <file>     write the fetched Overpass response there
  *   --topis-dir <dir>     read arrive-<routeId>.json (getArrInfoByRouteAll) from <dir>
@@ -301,11 +300,23 @@ async function readOsm(args) {
   return JSON.parse(text);
 }
 
+function readThing(file) {
+  try {
+    const value = JSON.parse(fs.readFileSync(file, "utf8"));
+    return value?.corridor && value.entryExit ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 function readCorridorFile(file) {
+  const thing = readThing(file);
+  if (thing !== null) return { data: thing, save: (data) => fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`), next: "store it with bin/skkuverse-server apply <the edit's name>" };
   const working = readWorkingFile(file);
   if (working.dataset !== DATASET) throw new Error(`${file} holds ${working.dataset}, not ${DATASET}`);
   if (!working.data?.entryExit) throw new Error(`${file} has no data.entryExit: pull ${DATASET} again`);
-  return working;
+  const push = `npm run data -- push ${DATASET}${working.target === "prod" ? " --prod" : ""} --file ${file}`;
+  return { data: working.data, save: (data) => writeWorkingFile(file, { ...working, data }), next: `push it with ${push}` };
 }
 
 async function build(args) {
@@ -323,8 +334,8 @@ async function build(args) {
       `  boundaries: ${boundaries.map((b) => `${b.name} ${b.alongM}`).join(", ")}\n`,
   );
   if (args.dryRun) return;
-  writeWorkingFile(args.file, { ...working, data });
-  process.stdout.write(`  wrote ${args.file}; push it with npm run data -- push ${DATASET}${working.target === "prod" ? " --prod" : ""} --file ${args.file}\n`);
+  working.save(data);
+  process.stdout.write(`  wrote ${args.file}; ${working.next}\n`);
 }
 
 

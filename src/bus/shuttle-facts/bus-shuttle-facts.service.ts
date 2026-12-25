@@ -1,16 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { Clock } from "../../infra/clock";
 import { createDatasetLoader, type DatasetLoader } from "../../infra/dataset-loader";
-import { serviceConfigOf } from "../bus.rules";
 import { SERVICE_IDS_BY_SUBJECT, SHUTTLE_FACTS_LOG_INTERVAL_MS } from "./bus-shuttle-facts.constants";
 import { BusShuttleFactsReadError, BusShuttleFactsUnavailableError } from "./bus-shuttle-facts.error";
+import { toServiceTimetables } from "./bus-shuttle-facts.mapper";
 import { BusShuttleFactsRepository } from "./bus-shuttle-facts.repository";
-import { isTermNotPosted, toContinuousDay, toFixedTermDay, toServedKey, toSubjectFacts } from "./bus-shuttle-facts.rules";
-import type { ServiceRecords, ServiceTimetables, ShuttleFactsSnapshot, SubjectFacts } from "./bus-shuttle-facts.types";
+import { toServedKey, toSubjectFacts } from "./bus-shuttle-facts.rules";
+import type { ShuttleFactsSnapshot, SubjectFacts } from "./bus-shuttle-facts.types";
 
 @Injectable()
 export class BusShuttleFactsService {
-  private readonly subjectIdByServiceId = new Map(Object.entries(SERVICE_IDS_BY_SUBJECT).flatMap(([subject, serviceIds]) => serviceIds.map((id) => [id, subject] as const)));
   private readonly subjects: DatasetLoader<ReadonlyMap<string, SubjectFacts>>;
 
   constructor(
@@ -32,28 +31,7 @@ export class BusShuttleFactsService {
     const subjects = await this.subjects.get();
     return {
       revisionKey: [...subjects].map(([subject, facts]) => `${subject}@${toServedKey(facts)}`).join("|"),
-      timetablesOf: (serviceId) => this.timetablesOf(subjects, serviceId),
-    };
-  }
-
-  private timetablesOf(subjects: ReadonlyMap<string, SubjectFacts>, serviceId: string): ServiceTimetables {
-    const subject = this.subjectIdByServiceId.get(serviceId);
-    const facts = subject === undefined ? undefined : subjects.get(subject);
-    if (facts === undefined || facts.status !== "published") return facts ?? { status: "unpublished" };
-    const config = serviceConfigOf(serviceId);
-    if (config === undefined) throw new Error(`${subject} publishes ${serviceId}, which the service config does not define`);
-    const records: ServiceRecords = {
-      terms: facts.terms.flatMap(({ term, facts: served }) =>
-        served.services.filter(({ id }) => id === serviceId).map(({ timetable }) => ({ term, dates: served.dates, patterns: timetable })),
-      ),
-      refusedTerms: facts.refusedTerms,
-    };
-    if (config.operation === "fixed-term") return { status: "published", operation: "fixed-term", dayOn: (on) => toFixedTermDay(records, on) };
-    return {
-      status: "published",
-      operation: "continuous",
-      dayOn: (on) => toContinuousDay(records, config.usualWeekdays, on),
-      isNotPosted: (term) => isTermNotPosted(records, term),
+      timetablesOf: (serviceId) => toServiceTimetables(serviceId, subjects),
     };
   }
 

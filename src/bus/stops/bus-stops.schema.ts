@@ -17,30 +17,30 @@ const stopId = z
 const stop = z.looseObject({ id: stopId, arsIds: z.array(arsId).optional(), topisIds: z.array(topisStationId).optional(), campus: campus.optional() }).transform((checked: unknown) => checked as ScheduleStop);
 
 const hsscStation = z.strictObject({
-  stopId: stopId.nullable(),
-  name: z.string().min(1),
-  subtitle: z.string().min(1).optional(),
-  isFirstStation: z.boolean(),
-  isLastStation: z.boolean(),
-  isRotationStation: z.boolean(),
-  isAlightOnly: z.boolean().optional(),
-  transferLines: z.array(z.strictObject({ line: z.string().min(1), color: z.string().min(1) })),
+  stopId: stopId.nullable().describe("The stop's id in `list stop`; null exactly at the two places the bus passes without stopping, the 6th and the 8th"),
+  name: z.string().min(1).describe("Korean, shown in every language. Keep a mark in brackets, such as [하차전용], until every installed version reads isAlightOnly"),
+  subtitle: z.string().min(1).optional().describe("Leave it out: one text would be shown in every language"),
+  isFirstStation: z.boolean().describe("true at the first position only"),
+  isLastStation: z.boolean().describe("true at the last position only"),
+  isRotationStation: z.boolean().describe("true where the line turns back"),
+  isAlightOnly: z.boolean().optional().describe("true at a stop where riders may only get off; not where stopId is null"),
+  transferLines: z.array(z.strictObject({ line: z.string().min(1).describe("The subway line's short name, such as 4"), color: z.string().min(1).describe("The line's color, six hex digits with no #") })).describe("Subway lines a rider can change to here"),
 }).refine((station) => !(station.stopId === null && station.isAlightOnly), {
   path: ["isAlightOnly"],
   message: "a position with no stop is passed without stopping, so it cannot be drop-off only",
 });
 
 const topisOverlay = z.strictObject({
-  name: z.strictObject({ en: z.string().min(1).optional(), zh: z.string().min(1).optional() }).optional(),
-  subwayStationId: z.string().min(1).optional(),
+  name: z.strictObject({ en: z.string().min(1).optional().describe("In English; the Korean when left out"), zh: z.string().min(1).optional().describe("In Chinese; the English, or the Korean, when left out") }).optional().describe("Its name in other languages; the Korean one comes from TOPIS"),
+  subwayStationId: z.string().min(1).optional().describe("The subway station the stop's page links to, as `list station-pin` names it"),
 });
 
 const nonBlankText = z.string().regex(/\S/, "must not be blank");
 
 const stopArea = z.strictObject({
-  id: stopId,
-  name: z.strictObject({ ko: nonBlankText, en: nonBlankText.optional(), zh: nonBlankText.optional() }),
-  stopIds: z.array(z.string().regex(STOP_ID_PATTERN, "must be a stop id")).min(2, "must list at least two stops"),
+  id: stopId.describe("Never changes, and is no stop's id"),
+  name: z.strictObject({ ko: nonBlankText.describe("In Korean"), en: nonBlankText.optional().describe("In English; the Korean when left out"), zh: nonBlankText.optional().describe("In Chinese; the English, or the Korean, when left out") }).describe("What riders call the place"),
+  stopIds: z.array(z.string().regex(STOP_ID_PATTERN, "must be a stop id")).min(2, "must list at least two stops").describe("The ids of our own stops, and the nine-digit TOPIS ids of city bus poles; all within 150 m of their middle, each in one area only"),
 }) satisfies z.ZodType<StopArea>;
 
 function addStopAreaIdIssues({ stops, stopAreas = [] }: BusStopsData, context: z.RefinementCtx): void {

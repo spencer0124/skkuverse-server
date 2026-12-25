@@ -120,7 +120,7 @@ The origin is a trust decision held in code, so the code lands first:
    with `startUrl` on the new origin and no `shell`: the page declares its shell in
    `public/skkuverse.json`, which the manifest poller stores and every `GET /miniapps/:id` merges over
    the registry's (`src/miniapps/manifest/`).
-3. Land `dev` → `main` ([cicd-and-branch-protection.md](../cicd-and-branch-protection.md)) and deploy it. Deploying is the maintainer's step, documented outside this repository.
+3. Land `dev` → `main` and deploy it. Deploying is the maintainer's step, documented outside this repository.
 
 Between the push and the deploy, the running replicas list the mini app but give it no bridge, no
 manifest and no shell ownership. Keep it `hidden` and off every layout until the deploy is live.

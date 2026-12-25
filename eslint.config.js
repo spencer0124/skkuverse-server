@@ -33,7 +33,7 @@ const sharedGlobals = {
 };
 
 const LOG_CALL =
-  ":matches(CallExpression[callee.object.name='logger'], CallExpression[callee.object.property.name='log'])" +
+  ":matches(CallExpression[callee.object.name='logger'], CallExpression[callee.object.property.name=/^(?:log|logger)$/])" +
   "[callee.property.name=/^(trace|debug|info|warn|error|fatal)$/]";
 
 const LOG_SYNTAX = [
@@ -56,6 +56,54 @@ const LOG_SYNTAX = [
       "Pass the Error itself as `err` (`{ err }`), not its message — the serializer keeps the type and stack and strips request config.",
   },
 ];
+
+const EVENT_NAME = "/^[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*){1,2}$/";
+const LOG_EVENT_SYNTAX = {
+  selector: `${LOG_CALL} > ObjectExpression.arguments:first-child > Property[key.name='event'] > Literal.value[value!=${EVENT_NAME}]`,
+  message: "Name an event `domain.subject.verb`: two or three lower-case snake_case words joined by dots.",
+};
+
+const isText = (node) => {
+  switch (node?.type) {
+    case "Literal":
+      return typeof node.value === "string";
+    case "TemplateLiteral":
+      return true;
+    case "BinaryExpression":
+      return node.operator === "+";
+    case "ConditionalExpression":
+      return isText(node.consequent) || isText(node.alternate);
+    case "LogicalExpression":
+      return isText(node.left) || isText(node.right);
+    case "ChainExpression":
+      return isText(node.expression);
+    case "MemberExpression":
+      return node.property.name === "message";
+    case "CallExpression":
+      return node.callee.name === "String" || node.callee.property?.name === "toString";
+    default:
+      return false;
+  }
+};
+
+const isTextDefinition = ({ type, name, node }) => {
+  if (name.typeAnnotation?.typeAnnotation.type === "TSStringKeyword") return true;
+  if (type !== "Variable") return false;
+  if (node.id.type === "ObjectPattern") return node.id.properties.some((p) => p.value === name && p.key.name === "message");
+  return isText(node.init);
+};
+
+const LOG_ERROR_RULE = {
+  meta: { type: "problem", schema: [], messages: { text: "Log the Error itself as `err`: `{{name}}` holds its text, which has no type, stack or cause." } },
+  create: (context) => ({
+    [`${LOG_CALL} > ObjectExpression.arguments:first-child > Property[key.name='err'] > Identifier.value`](node) {
+      let scope = context.sourceCode.getScope(node);
+      while (scope && !scope.set.has(node.name)) scope = scope.upper;
+      const defs = scope?.set.get(node.name).defs ?? [];
+      if (defs.some(isTextDefinition)) context.report({ node, messageId: "text", data: { name: node.name } });
+    },
+  }),
+};
 
 const PURE_IMPORT_PATTERNS = [
   {
@@ -174,12 +222,23 @@ const SRC_SYNTAX_PLUGIN = {
     "firebase-calls": CORE_RESTRICTED_SYNTAX,
     "import-paths": CORE_RULES.get("no-restricted-imports"),
     "test-imports": CORE_RULES.get("no-restricted-imports"),
+    "cli-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-implementation-imports": CORE_RULES.get("no-restricted-imports"),
     "perimeter-calls": CORE_RESTRICTED_SYNTAX,
     "generic-names": CORE_RULES.get("id-denylist"),
+    "log-events": CORE_RESTRICTED_SYNTAX,
+    "log-errors": LOG_ERROR_RULE,
   },
 };
+
+const CLI_SRC_IMPORT = "^(?:\\.\\./)+src/(?!(?:.+\\.(?:schema|rules|mapper|constants|util|types|document|wire)|infra/(?:origins|media-url))$)";
+
+const CLI_PRINTER = "cli/output/print.ts";
+
+const CLI_LOADER = "cli/launch.ts";
+
+const PRINT_MESSAGE = `Return an Answer or throw a Stop: only ${CLI_PRINTER} prints, so every answer has one form, one redactor and one exit code.`;
 
 const GENERIC_NAMES = ["info", "obj", "tmp", "helper", "manager"];
 
@@ -543,7 +602,7 @@ const jestGlobals = {
 module.exports = [
   js.configs.recommended,
   {
-    files: ["**/*.js"],
+    files: ["**/*.js", "bin/*"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "commonjs",
@@ -581,6 +640,13 @@ module.exports = [
       "no-console": "error",
       "no-restricted-syntax": ["error", ...LOG_SYNTAX],
     },
+  },
+  {
+    name: "logging/lines",
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.spec.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: { "src-syntax/log-events": ["error", LOG_EVENT_SYNTAX], "src-syntax/log-errors": "error" },
   },
   {
     name: "readability/src",
@@ -940,6 +1006,62 @@ module.exports = [
     },
   },
   {
+    name: "boundaries/cli",
+    files: ["src/**/*.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/cli-imports": [
+        "error",
+        { patterns: [{ regex: "^(?:\\.\\./)+cli(?:/|$)", message: "The data CLI is not in the production image: the server never imports from cli/." }] },
+      ],
+    },
+  },
+  {
+    name: "cli/imports",
+    files: ["cli/**/*.ts"],
+    ignores: ["cli/**/*.spec.ts"],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/cli-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: CLI_SRC_IMPORT,
+              message: "The data CLI takes only schemas, rules, mappers, constants, utils and types from the server: a service or the config would start the server's own setup.",
+            },
+            { regex: "^(?:\\.\\./)+(?:scripts|__tests__)(?:/|$)", message: "The data CLI runs from a released copy that holds only cli/ and src/." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "cli/module-loads",
+    files: ["cli/**/*.ts"],
+    ignores: ["cli/**/*.spec.ts", CLI_LOADER],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "@typescript-eslint/no-require-imports": "error",
+      "src-syntax/module-loads": ["error", { selector: "ImportExpression", message: "Import the module at the top of the file: the import rule does not read an `import()` call." }],
+    },
+  },
+  {
+    name: "cli/printing",
+    files: ["cli/**/*.ts"],
+    ignores: ["cli/**/*.spec.ts", CLI_PRINTER],
+    rules: {
+      "no-console": "error",
+      "no-restricted-syntax": [
+        "error",
+        { selector: "MemberExpression[object.name='process'][property.name=/^(?:stdout|stderr|exit|exitCode|abort)$/]", message: PRINT_MESSAGE },
+        { selector: "MemberExpression[object.type='ThisExpression'][property.name=/^(?:log|logJson|logToStderr|warn|error|exit)$/]", message: PRINT_MESSAGE },
+        { selector: "ImportDeclaration[source.value=/^(?:node:)?process$/]", message: PRINT_MESSAGE },
+        { selector: "ImportDeclaration[source.value='@oclif/core'] > ImportSpecifier[imported.name=/^(?:ux|handle|execute|flush)$/]", message: PRINT_MESSAGE },
+      ],
+    },
+  },
+  {
     name: "zod/issue-path",
     files: ["src/**/*.ts"],
     ignores: ["src/**/*.spec.ts"],
@@ -996,6 +1118,7 @@ module.exports = [
       "coverage/",
       "dist/",
       ".claude/worktrees/",
+      ".data/",
       "swagger/swagger-output.json",
       "src/**/*.generated.ts",
     ],

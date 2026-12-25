@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isCalendarDate } from "../../shared/calendar-date.util";
-import type { TermVersionDoc } from "./bus-shuttle-facts.document";
+import type { StoredTermVersion, TermVersionDoc } from "./bus-shuttle-facts.document";
 
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isCalendarDate, { error: "must be a calendar date" });
@@ -43,3 +43,8 @@ const term = z.object({ year: z.int(), kind: z.enum(["semester1", "summer", "sem
 export const storedTermVersion = z.object({ subject: z.string(), term, version: z.int(), facts: termFacts }) satisfies z.ZodType<TermVersionDoc>;
 
 export const storedTermVersionIdentity = z.object({ term, version: z.int() });
+
+export function toRefusedTermVersion(doc: unknown): StoredTermVersion {
+  const identity = storedTermVersionIdentity.safeParse(doc);
+  return identity.success ? { ...identity.data, facts: null } : { term: null, version: null, facts: null };
+}

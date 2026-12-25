@@ -1,6 +1,6 @@
 import { shuttleTermVersion } from "../../../__tests__/helpers/bus/shuttle-facts";
 import { COMMUTE_PILOT_TERM } from "../../../__tests__/helpers/bus/shuttle-facts";
-import { storedTermVersion, storedTermVersionIdentity } from "./bus-shuttle-facts.schema";
+import { storedTermVersion, storedTermVersionIdentity, toRefusedTermVersion } from "./bus-shuttle-facts.schema";
 
 const read = ({ subject, term, version, facts }: Record<string, any>) => ({ subject, term, version, facts });
 const campus = (version = 1) => shuttleTermVersion("shuttle.campus", { year: 2026, kind: "semester2" }, version);
@@ -95,5 +95,14 @@ describe("storedTermVersionIdentity", () => {
     const identity = storedTermVersionIdentity.safeParse(read(doc));
 
     expect(identity.success && identity.data).toEqual({ term: { year: 2026, kind: "semester2" }, version: 3 });
+  });
+});
+
+describe("toRefusedTermVersion", () => {
+  it.each([
+    ["keeps the term and number of a version that says them", campus(3), { term: { year: 2026, kind: "semester2" }, version: 3, facts: null }],
+    ["answers no term for a version that cannot say it", { ...campus(), term: "2026-2" }, { term: null, version: null, facts: null }],
+  ])("%s", (_name, doc, stored) => {
+    expect(toRefusedTermVersion(doc)).toEqual(stored);
   });
 });

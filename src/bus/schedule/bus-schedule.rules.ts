@@ -1,9 +1,12 @@
 import moment from "moment-timezone";
 import type { CalendarDay } from "../../calendar/calendar.types";
+import { isCalendarDate } from "../../shared/calendar-date.util";
+import { toKstDate } from "../../shared/kst-date.util";
 import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import type { SequenceStop } from "../stops/bus-stops.types";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
-import type { DaySources, PickedPattern, SuspendWindow, TimetableDay } from "./bus-schedule.types";
-import type { ScheduleDay, ScheduleNotice } from "./bus-schedule.wire";
+import type { DaySources, OverrideIssue, PickedPattern, ServiceDaySources, StopSequences, SuspendWindow, TimetableDay } from "./bus-schedule.types";
+import type { ScheduleDay, ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
 
 const DATE_FORMAT = "YYYY-MM-DD";
 
@@ -42,6 +45,10 @@ export function pickPattern(patterns: readonly BusScheduleDoc[], dateStr: string
   return { pattern: sorted[0], conflicting: sorted };
 }
 
+export function needsCalendarDay({ override, serviceConfig, timetables }: Omit<ServiceDaySources, "calendarDay">): boolean {
+  return !override && (serviceConfig.respectsKoreanHolidays === true || timetables.status === "published");
+}
+
 function overrideDay(override: BusOverrideDoc, serviceNotices: readonly ScheduleNotice[]): Omit<ScheduleDay, "date" | "dayOfWeek"> {
   const notices = override.notices.map((n): ScheduleNotice => ({ ...n, source: "override" }));
   if (override.type === "noService") return { display: "noService", label: override.label, notices, schedule: [] };
@@ -76,12 +83,47 @@ export function toSuspendWindow(suspend: unknown, today: moment.Moment): Suspend
   return { invalid: false, resumeDate };
 }
 
+export function toResumeDate(suspend: unknown, on: moment.Moment): string | null {
+  const window = toSuspendWindow(suspend, on);
+  return !window || window.invalid ? null : window.resumeDate;
+}
+
 export function firstSelectableDate(days: readonly ScheduleDay[], fromIndex: number): string | null {
   return days.slice(fromIndex).find(isSelectable)?.date ?? null;
 }
 
 export function toSuspendedDay(day: ScheduleDay, suspend: unknown): ScheduleDay {
-  const window = toSuspendWindow(suspend, moment.tz(day.date, DATE_FORMAT, KST_TIME_ZONE));
-  if (!window || window.invalid || !window.resumeDate) return day;
+  if (toResumeDate(suspend, moment.tz(day.date, DATE_FORMAT, KST_TIME_ZONE)) === null) return day;
   return { ...day, display: "noService", label: null, notices: [], schedule: [] };
+}
+
+export function toOverrideDateIssues(date: string, { now, suspend }: { now: Date; suspend: unknown }): OverrideIssue[] {
+  if (!isCalendarDate(date)) return [{ path: ["date"], message: `${date} is not a calendar date, YYYY-MM-DD` }];
+  const today = toKstDate(now);
+  const resumeDate = toResumeDate(suspend, moment.tz(date, DATE_FORMAT, KST_TIME_ZONE));
+  const messages = [
+    ...(date < today ? [`${date} is before today ${today} (KST)`] : []),
+    ...(resumeDate === null ? [] : [`${date} is never shown: the service is suspended until it resumes on ${resumeDate}`]),
+  ];
+  return messages.map((message) => ({ path: ["date"], message }));
+}
+
+export function needsStopTimes(serviceId: string, sequences: StopSequences): boolean {
+  return Object.hasOwn(sequences, serviceId);
+}
+
+export function toStopTimesIssues({ serviceId, entries = [] }: Pick<BusOverrideDoc, "serviceId" | "entries">, sequences: StopSequences): OverrideIssue[] {
+  const byRouteType = needsStopTimes(serviceId, sequences) ? sequences[serviceId] : undefined;
+  return entries.flatMap(({ routeType = "", stopTimes }, position) => {
+    if (byRouteType === undefined && stopTimes === undefined) return [];
+    const sequence = byRouteType && Object.hasOwn(byRouteType, routeType) ? byRouteType[routeType] : undefined;
+    const message = sequence ? toStopTimesMismatch(stopTimes, sequence) : `bus-stops holds no stop sequence for ${byRouteType ? `route type ${routeType}` : serviceId}`;
+    return message === null ? [] : [{ path: ["entries", position, "stopTimes"], message }];
+  });
+}
+
+function toStopTimesMismatch(stopTimes: ScheduleEntry["stopTimes"], sequence: readonly SequenceStop[]): string | null {
+  if (stopTimes?.length !== sequence.length) return `${stopTimes?.length ?? "no"} stop times for a sequence of ${sequence.length} stops`;
+  const untimed = sequence.findIndex(({ timing }, i) => stopTimes[i] === null && timing !== "estimated");
+  return untimed === -1 ? null : `no time at stop ${untimed + 1} of ${sequence.length}, which the sequence schedules`;
 }

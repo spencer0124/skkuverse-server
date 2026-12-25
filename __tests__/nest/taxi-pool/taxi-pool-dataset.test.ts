@@ -6,7 +6,7 @@ import { Test } from "@nestjs/testing";
 import type { TaxiPoolRepository } from "../../../src/taxi-pool/taxi-pool.repository";
 import { MONGOD_START_TIMEOUT_MS, assertConfigReaches, clearCollections, startMongod, type TestMongod, MONGOD_STOP_TIMEOUT_MS } from "../../helpers/mongod";
 
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 const { run } = require("../../../scripts/data");
 
 type Config = typeof import("../../../src/infra/config");
@@ -18,8 +18,6 @@ const NOW = new Date("2026-12-22T03:00:00.000Z");
 const AUTHOR = "alice@example.com";
 const BASE = "skku_content";
 const DEV = "skku_content_dev";
-const REPO = path.join(__dirname, "../../..");
-const srcLoader = (relativePath: string): unknown => require(path.join(REPO, "src", relativePath));
 
 let mongod: TestMongod;
 let db: Db;
@@ -34,7 +32,6 @@ async function data(argv: string[]): Promise<{ code: number; out: string; err: s
   const code = await run(argv, {
     env: { MONGO_URL: mongod.uri, MONGO_CONTENT_DB_NAME: BASE },
     root,
-    load: srcLoader,
     stdout: { write: (text: string) => out.push(text) },
     stderr: { write: (text: string) => err.push(text) },
     isTTY: false,

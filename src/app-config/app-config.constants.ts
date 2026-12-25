@@ -1,5 +1,7 @@
 export const APP_PLATFORM_GATES_DATASET = "app-platform-gates";
 
+export const APP_CONFIG_CACHE_CONTROL = "public, max-age=60";
+
 export const APP_PLATFORM_GATES_LOG_INTERVAL_MS = 60_000;
 
 export const APP_VERSION_PATTERN = /^\d+\.\d+\.\d+$/;

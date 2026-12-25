@@ -21,7 +21,7 @@ import pinned from "./fixtures/stop-calls-pinned.json";
 import storedRoutes from "./fixtures/jongro-registry-routes.json";
 
 const { buildDocuments, parseTimetableFile } = require("../../../scripts/lib/campus-schedule-file");
-const store = require("../../../scripts/lib/datasets/store");
+const store = require("../../../cli/datasets/store");
 
 type BuildTestApp = typeof import("../../helpers/nest/build-test-app")["buildTestApp"];
 type BusRegistryHelpers = typeof import("../../helpers/bus/bus-registry");

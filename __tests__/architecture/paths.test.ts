@@ -102,7 +102,7 @@ function missingSections(file: string, texts: readonly string[]): string[] {
 }
 
 function scriptFiles(): string[] {
-  return filesUnder("scripts").filter((f) => !f.startsWith("scripts/archive/") && /\.(?:js|json|py|sh|md)$/.test(f));
+  return filesUnder("scripts").filter((f) => /\.(?:js|json|py|sh|md)$/.test(f));
 }
 
 function docFiles(): string[] {

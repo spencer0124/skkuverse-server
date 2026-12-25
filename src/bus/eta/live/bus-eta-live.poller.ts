@@ -6,9 +6,8 @@ import { PollerRegistryService } from "../../../scheduling/poller-registry.servi
 import { DailyCap } from "../../../shared/daily-cap.util";
 import { BusEtaService } from "../bus-eta.service";
 import { BusEtaTravelService } from "../travel/bus-eta-travel.service";
+import { LIVE_ESTIMATE_INTERVAL_MS } from "./bus-eta-live.constants";
 import { BusEtaLiveService } from "./bus-eta-live.service";
-
-const POLL_INTERVAL_MS = 60_000;
 
 @Injectable()
 export class BusEtaLivePoller implements OnModuleInit {
@@ -29,6 +28,6 @@ export class BusEtaLivePoller implements OnModuleInit {
       writeEtas: (docs) => this.eta.upsertFitting(docs),
       cap: new DailyCap("naver", config.shuttleEta.naverDailyCap),
     });
-    this.registry.registerPoller(() => live.tick(this.clock.now()), POLL_INTERVAL_MS, "shuttle-eta-live");
+    this.registry.registerPoller(() => live.tick(this.clock.now()), LIVE_ESTIMATE_INTERVAL_MS, "shuttle-eta-live");
   }
 }

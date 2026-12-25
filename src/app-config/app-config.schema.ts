@@ -11,9 +11,9 @@ const storeUpdateUrl = (platform: GatePlatform) => z.string().refine((value) => 
 const storedPlatformGate = (osVersionPattern: RegExp, updateUrl: z.ZodType<string | null>) =>
   z.strictObject({
     ...appClientConfig.shape.ios.shape,
-    minVersion: z.string().regex(APP_VERSION_PATTERN),
-    updateUrl,
-    minOsVersion: z.string().regex(osVersionPattern),
+    minVersion: z.string().regex(APP_VERSION_PATTERN).describe("Every older version must update at its next start; raise it only once the store release is live for everyone: a phased App Store release has finished, Google Play is at 100%"),
+    updateUrl: updateUrl.describe("The app's own store page; leave it as it is"),
+    minOsVersion: z.string().regex(osVersionPattern).describe("The oldest system the store release installs on (iOS version, Android API level); a phone below it is let through"),
   });
 
 const platformGatesDataset = (updateUrl: (platform: GatePlatform) => z.ZodType<string | null>) =>
