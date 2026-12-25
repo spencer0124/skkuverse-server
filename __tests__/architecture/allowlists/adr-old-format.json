@@ -21,8 +21,6 @@
 
   "docs/decisions/0012-runtime-roles.md",
 
-  "docs/decisions/0013-runtime-data-in-mongodb.md",
-
   "docs/decisions/0014-jongro-realtime-from-topis.md",
 
   "docs/decisions/0015-campus-shuttles.md",
@@ -58,8 +56,6 @@
   "docs/decisions/0031-notice-v2-reads.md",
 
   "docs/decisions/0033-first-party-hosts-and-url-checks.md",
-
-  "docs/decisions/0034-data-cli.md",
 
   "docs/decisions/0035-main-takes-merges-from-dev.md"
 ]
