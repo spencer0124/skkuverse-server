@@ -22,7 +22,6 @@ import { subwayTimetableFixtureFiles } from "../../helpers/subway/timetables";
 
 const { CATALOG } = require("../../../cli/datasets/catalog");
 const { checkContent, checkData, checkParts } = require("../../../cli/datasets/checks");
-const { trainChanges } = require("../../../cli/datasets/subway-network");
 
 const SRC = path.join(__dirname, "../../../src");
 const CONFIG = path.join(SRC, "infra/config");
@@ -837,24 +836,6 @@ describe("CATALOG subway-timetables", () => {
 
     expect(checked.issues).toEqual([]);
     expect(checked.parts.map((part: { key: string }) => part.key)).toEqual(files().map(({ file }) => file.replace(/\.json$/, "")).sort());
-  });
-
-  it("Seoul Metro changes line 2: describes a changed table by its trains added and removed, a moved train as both", () => {
-    const was = timetableFile.parse(files().find(({ file }) => file === "S1-2-weekday.json")!.data);
-    const [moved, dropped, ...kept] = was.trains;
-    const is = { ...was, trains: [{ ...moved!, stops: moved!.stops.map((stop) => ({ ...stop, arr: stop.arr && stop.arr + 60 })) }, ...kept] };
-
-    const changes = trainChanges(was, is);
-
-    expect(changes).toEqual([`trains +1 -2 (added ${moved!.trainNo}; removed ${moved!.trainNo}, ${dropped!.trainNo})`]);
-  });
-
-  it("describes an unchanged train list as no train change", () => {
-    const was = timetableFile.parse(files()[0]!.data);
-
-    const changes = trainChanges(was, { ...was, source: { ...was.source, revision: "2026-11-01" } });
-
-    expect(changes).toEqual(["trains unchanged"]);
   });
 
   it("Missing Saturday table: refuses a push without S1-4-saturday, naming S1-4-420 saturday", () => {

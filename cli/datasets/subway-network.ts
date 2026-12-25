@@ -14,8 +14,6 @@ import {
 import type { LineRoutes, Timetable } from "../../src/subway/timetable/subway-timetable.types";
 import type { CheckContext, Issue, IssuePath } from "./catalog-types";
 
-const SHOWN_TRAIN_NUMBERS = 8;
-
 const servedStations = SUBWAY_STATIONS.map((station) => toServedStation(station, toSubwayLine));
 const servedPlatforms = SUBWAY_STATIONS.flatMap((station) => station.platforms);
 
@@ -66,20 +64,4 @@ export function timetablesIssues(tables: Timetable[], { storedOf }: CheckContext
     ...timetableRouteWarnings(tables, storedOf("subway-topology")),
     ...asWarnings(toTrackedStopIssues(tables, servedPlatforms)),
   ];
-}
-
-export function trainChanges(stored: Timetable, pushed: Timetable): string[] {
-  const rowsOf = (table: Timetable) => table.trains.map((train) => ({ trainNo: train.trainNo, row: JSON.stringify(train) }));
-  type Row = ReturnType<typeof rowsOf>[number];
-  const [before, after] = [rowsOf(stored), rowsOf(pushed)];
-  const missingFrom = (rows: Row[]) => (each: Row) => !rows.some((other) => other.row === each.row);
-  const [added, removed] = [after.filter(missingFrom(before)), before.filter(missingFrom(after))];
-  if (added.length === 0 && removed.length === 0) return ["trains unchanged"];
-  const numbers = (rows: Row[]): string =>
-    rows
-      .slice(0, SHOWN_TRAIN_NUMBERS)
-      .map((each) => each.trainNo)
-      .join(", ") + (rows.length > SHOWN_TRAIN_NUMBERS ? ", ..." : "");
-  const named = [added.length > 0 && `added ${numbers(added)}`, removed.length > 0 && `removed ${numbers(removed)}`].filter(Boolean);
-  return [`trains +${added.length} -${removed.length} (${named.join("; ")})`];
 }
