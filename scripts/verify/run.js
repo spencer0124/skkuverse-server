@@ -16,7 +16,8 @@ const { parseArgs, nextCommand } = require("./args");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PARENT_CHECK_MS = 500;
-const HARNESS = ["../compare-responses.js", "build.js", "collect.js", "compare.js", "preload.js", "processes.js", "requests.js"];
+// The files that decide what a server is asked and what is kept of its answers.
+const HARNESS = ["../compare-responses.js", "build.js", "collect.js", "compare.js", "preload.js", "processes.js", "requests.js", "run.js"];
 
 const say = (text) => process.stdout.write(`${text}\n`);
 const git = (...args) => execFileSync("git", ["-C", ROOT, ...args], { encoding: "utf8" }).trim();
@@ -107,7 +108,7 @@ async function measure(context, { build, moment, plan, side }) {
 // The base answers each request twice before its answers are kept: what differs between two runs of the same code
 // would later be read as the change.
 async function baseAnswers(context, moment) {
-  const file = path.join(cache.layout.answers, `${context.base.commit}-${context.copy.id}-${context.harness}-${moment.name}.json`);
+  const file = path.join(cache.layout.answers, `${context.base.commit}-${context.copy.id}-${context.harness}-${Date.parse(moment.at)}.json`);
   const kept = cache.readJson(file);
   if (kept !== undefined) return { ...kept, failures: [] };
   const build = context.baseBuild;
@@ -193,7 +194,7 @@ async function main(argv) {
   const started = Date.now();
   stopWithParents();
   const stopped = cache.sweepRuns();
-  if (stopped.length > 0) say(`note: stopped ${stopped.length} processes a dead run left behind`);
+  if (stopped.length > 0) say(`note: stopped what a dead run left behind (pid ${stopped.join(", ")})`);
   cache.prune();
   const run = cache.newRun();
   cache.writeWhole(cache.layout.holder, JSON.stringify({ pid: process.pid, checkout: ROOT, since: new Date().toISOString() }));

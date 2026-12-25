@@ -14,6 +14,7 @@ function change({ kind, before, after }) {
   return `${preview(before)} -> ${preview(after)}`;
 }
 
+const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
 const line = (d) => `${d.moment} ${d.lang} /${d.path} ${d.at}: ${change(d)}`;
 const reportFile = (digest, kind) => path.join(layout.reports, `${digest}.${kind}`);
 
@@ -51,9 +52,9 @@ function formatRoute({ route, groups, paths }, added) {
   const shown = ordered.slice(0, Math.max(SHOWN_FIELDS, ordered.filter(isNew).length));
   const hidden = ordered.length - shown.length;
   return [
-    `GET ${route}  ${paths.length === 1 ? "1 request" : `${paths.length} requests`}, e.g. /${paths[0]}`,
+    `GET ${route}  ${count(paths.length, "request")}, e.g. /${paths[0]}`,
     ...shown.map((group) => formatField(group, isNew(group))),
-    ...(hidden > 0 ? [`  ... and ${hidden} more fields`] : []),
+    ...(hidden > 0 ? [`  ... and ${count(hidden, "more field")}`] : []),
   ];
 }
 
@@ -74,7 +75,7 @@ function formatDifferent({ verdict, differences, accept, command }) {
   const ordered = [...routes.filter(hasNew), ...routes.filter((route) => !hasNew(route))];
   const fields = routes.reduce((sum, route) => sum + route.groups.length, 0);
   const body = [
-    `DIFFERENT: ${routes.length} routes, ${fields} fields, ${differences.length} values`,
+    `DIFFERENT: ${count(routes.length, "route")}, ${count(fields, "field")}, ${count(differences.length, "value")}`,
     "",
     ...ordered.flatMap((route) => formatRoute(route, added)),
     "",

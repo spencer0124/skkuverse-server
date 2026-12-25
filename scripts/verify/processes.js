@@ -113,7 +113,7 @@ function startServer({ build, mongoUri, dbNames, at, run }) {
       if (message.failed !== undefined) failures.add(message.failed);
       if (message.port === undefined) return;
       clearTimeout(timer);
-      resolve({ baseUrl: `http://${HOST}:${message.port}`, reads, failures, stop, isRunning: () => child.exitCode === null && child.signalCode === null });
+      resolve({ baseUrl: `http://${HOST}:${message.port}`, reads, failures, stop });
     });
   });
 }

@@ -57,17 +57,34 @@ function isStartedIn(pid, dir) {
   return stdout.split("\n").includes(`n${fs.realpathSync(dir)}`);
 }
 
-/** Stops what a run that died left behind. Only the holder of the lock may call it: then no other run is alive. */
+// The processes of a run that just died are ending by themselves, so one may be gone by now.
+function stopProcess(pid) {
+  try {
+    process.kill(pid, "SIGKILL");
+    return true;
+  } catch (err) {
+    if (err.code === "ESRCH") return false;
+    throw err;
+  }
+}
+
+// A run that is still ending may write into its folder as it is removed. What is left is removed by a later run.
+function removeLeftover(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+  } catch (err) {
+    if (err.code !== "ENOTEMPTY") throw err;
+  }
+}
+
+/** Stops what a run that died left behind. Only the holder of the lock may call it: then no other run is working. */
 function sweepRuns() {
   const stopped = [];
   for (const dir of entries(layout.runs)) {
     const file = path.join(dir, "pids");
     const pids = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map(Number) : [];
-    for (const pid of pids.filter((recorded) => isStartedIn(recorded, dir))) {
-      process.kill(pid, "SIGKILL");
-      stopped.push(pid);
-    }
-    remove(dir);
+    stopped.push(...pids.filter((recorded) => isStartedIn(recorded, dir) && stopProcess(recorded)));
+    removeLeftover(dir);
   }
   return stopped;
 }
@@ -84,7 +101,7 @@ const newestFirst = (files) => files.sort((a, b) => age(a) - age(b));
 /** Drops half-made folders, then what is old. The newest copy stays however old it is: it may be the only one. */
 function prune() {
   for (const dir of [layout.copies, layout.builds, layout.reports, layout.answers]) {
-    for (const file of entries(dir).filter((name) => name.includes(".tmp-"))) remove(file);
+    for (const file of entries(dir).filter((name) => name.includes(".tmp-"))) removeLeftover(file);
   }
   const old = (file) => age(file) > KEPT_DAYS * DAY_MS;
   for (const copy of newestFirst(entries(layout.copies)).slice(1).filter(old)) remove(copy);

@@ -58,6 +58,27 @@ describe("sweeping what a dead run left", () => {
     expect(stranger.signalCode).toBeNull();
     expect(fs.existsSync(run.dir)).toBe(false);
   });
+
+  it("goes on when a process of the dead run ends between the proof and the kill", () => {
+    const cache = loadCache();
+    cache.ensureRoot();
+    const run = cache.newRun();
+    const ending = sleeper(run.dir);
+    run.record(ending.pid!);
+    const kill = jest.spyOn(process, "kill").mockImplementation(() => {
+      throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+    });
+
+    let stopped: number[];
+    try {
+      stopped = cache.sweepRuns();
+    } finally {
+      kill.mockRestore();
+    }
+
+    expect(stopped).toEqual([]);
+    expect(fs.existsSync(run.dir)).toBe(false);
+  });
 });
 
 describe("the comparison server's environment", () => {
