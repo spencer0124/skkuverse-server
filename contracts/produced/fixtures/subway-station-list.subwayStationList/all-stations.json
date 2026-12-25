@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic: GET /subway/stations, Accept-Language ko, as the route answers it 2026-11-10, each station with its campus or, for 사당, 금정, 종로5가 (ADR 0022 D7), 미금, 복정, 가락시장 and 송파, null: the served stations of SUBWAY_STATIONS mapped by toListedStation in src/subway/station-list/subway-station-list.mapper.ts, each joined to its coords from revision 3 of subway-station-coords (__tests__/nest/subway/fixtures/subway-station-coords.dataset.json). Never captured from a running server, since the route is new; not trimmed.",
+  "_about": "Synthetic: GET /subway/stations, Accept-Language ko, as the route answers it 2026-11-10, each station with its campus or, for 사당, 금정, 종로5가, 미금, 복정, 가락시장 and 송파, null: the served stations of SUBWAY_STATIONS mapped by toListedStation in src/subway/station-list/subway-station-list.mapper.ts, each joined to its coords from revision 3 of subway-station-coords (__tests__/nest/subway/fixtures/subway-station-coords.dataset.json). Never captured from a running server, since the route is new; not trimmed.",
   "data": {
     "stations": [
       {

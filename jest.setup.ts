@@ -35,8 +35,8 @@ const defaults: Record<string, string> = {
   TMAP_APP_KEY: "test-tmap-app-key",
   SEOUL_SUBWAY_API_KEY: "test-seoul-subway-key",
   DATA_GO_KR_SERVICE_KEY: "test-data-go-kr-key",
-  // Set, so the required-config checks pass: "e30" is base64url for {}. Their shape belongs to the overlay
-  // (ADR 0023, D4), which supplies its own test settings; the composed gate exports them before Jest.
+  // Set, so the required-config checks pass: "e30" is base64url for {}. Their shape belongs to the overlay,
+  // which supplies its own test settings; the composed gate exports them before Jest.
   PERIMETER_SETTINGS: "e30",
   PERIMETER_SETTINGS_QUOTAS: "e30",
   PERIMETER_SETTINGS_ACCESS: "e30",
@@ -50,7 +50,7 @@ for (const [key, value] of Object.entries(defaults)) {
   }
 }
 
-// Set per execution context, like NODE_ENV (docs/decisions/0023-perimeter-ports.md), and always, not
+// Set per execution context, like NODE_ENV, and always, not
 // only when unset: a shell export of either would otherwise fail every config import. Jest runs the
 // `test` perimeter mode, and a server it starts listens on loopback.
 process.env.PERIMETER_MODE = "test";

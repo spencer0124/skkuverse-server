@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic, never captured: a timetabled 인자셔틀 run as GET /bus/stops/nsc-n-center/arrivals serves it in __tests__/nest/bus/bus-stop-arrivals.routes.test.ts at 14:10 KST on 2026-10-20 (the 14:30 run stored with 15:15 at the drop-off and a live estimate of 15:20): the estimate in the expected pair beside the timetable's time in the scheduled pair (ADR 0022, D2), its run id, and the stop page's runDepartureAt left out, which the call does not carry.",
+  "_about": "Synthetic, never captured: a timetabled 인자셔틀 run as GET /bus/stops/nsc-n-center/arrivals serves it in __tests__/nest/bus/bus-stop-arrivals.routes.test.ts at 14:10 KST on 2026-10-20 (the 14:30 run stored with 15:15 at the drop-off and a live estimate of 15:20): the estimate in the expected pair beside the timetable's time in the scheduled pair, its run id, and the stop page's runDepartureAt left out, which the call does not carry.",
   "data": {
     "status": "scheduled",
     "expectedArrivalAt": "2026-10-20T15:20:00+09:00",
