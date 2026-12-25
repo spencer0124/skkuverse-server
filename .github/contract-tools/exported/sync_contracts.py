@@ -101,8 +101,13 @@ def relation_symbol(name: str) -> str:
 
 
 def _load_generators() -> dict[str, Callable[[bytes], bytes]]:
-    from generators.consumer_manifest import miniapp_manifest, server_manifest
-    return {"miniapp_manifest": miniapp_manifest, "server_manifest": server_manifest}
+    from generators.consumer_manifest import app_manifest, crawler_manifest, miniapp_manifest, server_manifest
+    return {
+        "app_manifest": app_manifest,
+        "crawler_manifest": crawler_manifest,
+        "miniapp_manifest": miniapp_manifest,
+        "server_manifest": server_manifest,
+    }
 
 
 def run_generator(name: str, producer_bytes: bytes) -> bytes:
@@ -965,7 +970,8 @@ def cmd_validate_manifest(manifest: dict[str, Any]) -> int:
             where = f"{cid}/{consumer.get('repo')}"
             if consumer.get("repo") not in repos:
                 errors.append(f"{where}: repo not in repos")
-            if consumer.get("repo") == producer.get("repo"):
+            own_export = producer.get("repo") == "umbrella" and consumer.get("path") != producer.get("path")
+            if consumer.get("repo") == producer.get("repo") and not own_export:
                 errors.append(f"{where}: producer and consumer are the same repo")
             if not consumer.get("path"):
                 errors.append(f"{where}: no path")
