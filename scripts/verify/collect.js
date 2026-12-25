@@ -25,18 +25,25 @@ async function collect(baseUrl, plan) {
     if (!answered.has(route)) throw new Error(`${route} is used for ids before the request list asks it`);
     return answered.get(route);
   };
-  for (const request of REQUESTS) {
-    const paths = plan ? plan.filter((entry) => entry.route === request.route).map((entry) => entry.path) : pathsOf(request, found);
-    const bodies = [];
+  /** Asks each path in every language and returns what it answered in Korean. */
+  async function askAll(route, paths) {
+    const pages = [];
     for (const path of paths) {
-      asked.push({ route: request.route, path });
+      asked.push({ route, path });
       for (const lang of LANGS) {
         const record = await ask(baseUrl, path, lang);
         records[`${lang} ${path}`] = record;
-        if (lang === "ko" && record.status === 200 && record.bodyType === "json") bodies.push(record.body.data);
+        if (lang === "ko" && record.status === 200 && record.bodyType === "json") pages.push({ path, data: record.body.data });
       }
     }
-    answered.set(request.route, bodies);
+    return pages;
+  }
+
+  for (const request of REQUESTS) {
+    const paths = plan ? plan.filter((entry) => entry.route === request.route).map((entry) => entry.path) : pathsOf(request, found);
+    const pages = await askAll(request.route, paths);
+    if (!plan && request.follow) await askAll(request.route, request.follow(pages));
+    answered.set(request.route, pages.map((page) => page.data));
   }
   return { plan: asked, records };
 }
