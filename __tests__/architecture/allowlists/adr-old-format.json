@@ -35,12 +35,6 @@
 
   "docs/decisions/0027-adopt-pstack-comment-rule.md",
 
-  "docs/decisions/0028-map-overlays-one-schema-one-route-per-source.md",
-
-  "docs/decisions/0029-festival-places-and-hours.md",
-
-  "docs/decisions/0030-map-layers-and-chips.md",
-
   "docs/decisions/0033-first-party-hosts-and-url-checks.md",
 
   "docs/decisions/0034-data-cli.md",
