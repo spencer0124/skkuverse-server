@@ -51,11 +51,21 @@ function readJson(file) {
 const entries = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).map((name) => path.join(dir, name)) : []);
 const remove = (file) => fs.rmSync(file, { recursive: true, force: true });
 
-// A recorded PID may belong to another program by now. A process of a run was started in that run's folder.
-function isStartedIn(pid, dir) {
-  const { stdout } = spawnSync("/usr/sbin/lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], { encoding: "utf8" });
-  return stdout.split("\n").includes(`n${fs.realpathSync(dir)}`);
+// macOS, where the command runs, has no /proc; Linux, where CI runs these tests, has no lsof to count on.
+function workingDirectoryOf(pid) {
+  if (!fs.existsSync("/proc/self/cwd")) {
+    const { stdout } = spawnSync("/usr/sbin/lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], { encoding: "utf8" });
+    return stdout.split("\n").find((line) => line.startsWith("n"))?.slice(1);
+  }
+  try {
+    return fs.readlinkSync(`/proc/${pid}/cwd`);
+  } catch {
+    return undefined;
+  }
 }
+
+// A recorded PID may belong to another program by now. A process of a run was started in that run's folder.
+const isStartedIn = (pid, dir) => workingDirectoryOf(pid) === fs.realpathSync(dir);
 
 // The processes of a run that just died are ending by themselves, so one may be gone by now.
 function stopProcess(pid) {
