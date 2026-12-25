@@ -21,19 +21,7 @@
 
   "docs/decisions/0012-runtime-roles.md",
 
-  "docs/decisions/0014-jongro-realtime-from-topis.md",
-
-  "docs/decisions/0015-campus-shuttles.md",
-
-  "docs/decisions/0017-subway-arrivals.md",
-
-  "docs/decisions/0018-hssc-arrival-estimates.md",
-
-  "docs/decisions/0019-bus-live-api.md",
-
   "docs/decisions/0021-academic-calendar.md",
-
-  "docs/decisions/0022-journey-and-call-spec.md",
 
   "docs/decisions/0024-places-same-event-fold.md",
 
