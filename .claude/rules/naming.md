@@ -49,7 +49,6 @@ Asked to name the same thing, two developers pick the same name about 7% of the 
 - A name says only what is true: nothing called `All` filters (`listLockers(hallId?)`, not `getAllLockers`).
 - `data`, `info`, `item`, `result`, `value`, `obj`, `tmp`, `helper`, `manager` never stand alone. Add the domain noun: `LockerSearchResult`, `toFormValue`. ESLint `naming/generic-names` bans `info`, `obj`, `tmp`, `helper` and `manager` in `src/`; the others are also wire property names, so they stay judgment.
 - Abbreviations: `id`, `url`, `ms`, `db`, `api`, and an upstream's own field names (`lockerCd`, `rentNo`). Nothing else.
-- A one-letter name only inside a callback of three lines or fewer: `(r) => r.hallId`. A `for (let i = …)` counter and an index signature's key are allowed too. Checked by `short-names.test.ts` in `src/`.
 
 ## Glossary
 
