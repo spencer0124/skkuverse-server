@@ -4,7 +4,7 @@ const { preview } = require("../compare-responses");
 const { layout, readJson, writeWhole } = require("./cache");
 const { groupDifferences } = require("./compare");
 
-const SHOWN_GROUPS = 30;
+const SHOWN_FIELDS = 6;
 const SHOWN_REASONS = 15;
 
 function change({ kind, before, after }) {
@@ -23,45 +23,68 @@ function save(digest, differences) {
   writeWhole(reportFile(digest, "json"), JSON.stringify(lines));
 }
 
-function formatGroup(group, index, isNew) {
-  const [first, ...rest] = group.examples;
-  const others = rest.length === 0 ? "" : ` (and ${rest.length} other before/after pairs)`;
-  return [
-    `${index + 1}. ${isNew ? "NEW " : ""}GET ${group.route}  ${group.field}`,
-    `     ${change({ kind: group.kind, ...first })}${others}`,
-    `     ${group.values} values in ${group.requests} requests · ${group.moments.join(" ")} · ${group.langs.join(" ")} · e.g. /${group.sample}`,
-  ];
-}
+const identity = (group) => `${group.route} ${group.field} ${group.kind}`;
 
 // The groups that hold a difference an earlier run did not print, when an accept names that run.
 function newGroups(differences, accept) {
   const known = accept === undefined ? undefined : readJson(reportFile(accept.digest, "json"));
-  if (known === undefined) return () => false;
+  if (known === undefined) return new Set();
   const before = new Set(known);
-  const added = groupDifferences(differences.filter((d) => !before.has(line(d))));
-  const keys = new Set(added.map((group) => `${group.route} ${group.field} ${group.kind}`));
-  return (group) => keys.has(`${group.route} ${group.field} ${group.kind}`);
+  return new Set(groupDifferences(differences.filter((d) => !before.has(line(d)))).map(identity));
+}
+
+// Status and headers first, then the fields nearest the top of the body.
+const depth = (field) => field.split(/[.[]/).length;
+const byWeight = (a, b) => depth(a.field) - depth(b.field) || a.field.localeCompare(b.field);
+
+function formatField(group, isNew) {
+  const [first, ...rest] = group.examples;
+  const others = rest.length === 0 ? "" : ` (+${rest.length} other pairs)`;
+  const mark = isNew ? "NEW " : "";
+  return `  ${mark}${group.field}: ${change({ kind: group.kind, ...first })}${others} · ${group.moments.join(" ")} · ${group.langs.join(" ")}`;
+}
+
+// New fields are never among the ones cut.
+function formatRoute({ route, groups, paths }, added) {
+  const isNew = (group) => added.has(identity(group));
+  const ordered = [...groups].sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || byWeight(a, b));
+  const shown = ordered.slice(0, Math.max(SHOWN_FIELDS, ordered.filter(isNew).length));
+  const hidden = ordered.length - shown.length;
+  return [
+    `GET ${route}  ${paths.length === 1 ? "1 request" : `${paths.length} requests`}, e.g. /${paths[0]}`,
+    ...shown.map((group) => formatField(group, isNew(group))),
+    ...(hidden > 0 ? [`  ... and ${hidden} more fields`] : []),
+  ];
+}
+
+function byRoute(differences) {
+  const groups = groupDifferences(differences);
+  return [...new Set(differences.map((d) => d.route))].map((route) => ({
+    route,
+    groups: groups.filter((group) => group.route === route),
+    paths: [...new Set(differences.filter((d) => d.route === route).map((d) => d.path))],
+  }));
 }
 
 function formatDifferent({ verdict, differences, accept, command }) {
   save(verdict.digest, differences);
-  const groups = groupDifferences(differences);
-  const isNew = newGroups(differences, accept);
-  const ordered = [...groups.filter(isNew), ...groups.filter((group) => !isNew(group))];
-  const shown = ordered.slice(0, SHOWN_GROUPS).flatMap((group, index) => formatGroup(group, index, isNew(group)));
-  const hidden = ordered.length - SHOWN_GROUPS;
-  const tail = [...(hidden > 0 ? [`... and ${hidden} more changes`] : []), `Every value: ${reportFile(verdict.digest, "txt")}`];
-  const head = [`DIFFERENT: ${groups.length} changes, ${differences.length} values`, ""];
-  if (verdict.accepted !== undefined) {
-    return [...head, ...shown, ...tail, "", `Passed as intended: ${verdict.accepted}`, "Say so in the commit message too."];
-  }
-  const refused = accept === undefined ? [] : [`These are not the differences --accept ${accept.digest} named, so nothing is accepted.`];
-  return [
-    ...head,
-    ...shown,
-    ...tail,
+  const added = newGroups(differences, accept);
+  const routes = byRoute(differences);
+  const hasNew = ({ groups }) => groups.some((group) => added.has(identity(group)));
+  const ordered = [...routes.filter(hasNew), ...routes.filter((route) => !hasNew(route))];
+  const fields = routes.reduce((sum, route) => sum + route.groups.length, 0);
+  const body = [
+    `DIFFERENT: ${routes.length} routes, ${fields} fields, ${differences.length} values`,
     "",
-    ...refused,
+    ...ordered.flatMap((route) => formatRoute(route, added)),
+    "",
+    `Every value: ${reportFile(verdict.digest, "txt")}`,
+    "",
+  ];
+  if (verdict.accepted !== undefined) return [...body, `Passed as intended: ${verdict.accepted}`, "Say so in the commit message too."];
+  return [
+    ...body,
+    ...(accept === undefined ? [] : [`These are not the differences --accept ${accept.digest} named, so nothing is accepted.`]),
     "A change you did not mean is a bug: fix it and run again.",
     "If every change above is intended, this passes exactly these and no others:",
     `  ${command} --accept ${verdict.digest} --reason "<why they are intended>"`,

@@ -16,8 +16,8 @@ npm run verify                                  # against the merge base with or
 npm run verify -- --base <commit or tag>        # before a release: against what is deployed
 ```
 
-It needs macOS. One run goes at a time on a machine: a second one says whose run it waits for. A run can take
-minutes, and longer when it waits, so give it a long timeout or run it in the background. You may stop it at any
+It needs macOS. One run goes at a time on a machine: a second one says whose run it waits for. A run takes a
+minute or more, and longer when it waits, so give it a long timeout or run it in the background. You may stop it at any
 point; the next run clears up what it left. It takes no port from a running `npm run dev` and writes no `dist/`.
 
 The data is a local copy shared by every checkout. A run makes a new one when the copy is over a day old and
@@ -30,7 +30,7 @@ nothing to compare.
 | First word | Exit | What it means | What you do |
 | --- | --- | --- | --- |
 | `SAME` | 0 | every response is what it was | nothing |
-| `DIFFERENT` | 1, or 0 once accepted | some are not; each change is printed with its route, field, before, after and moments | judge each one, below |
+| `DIFFERENT` | 1, or 0 once accepted | some are not; each route lists its changed fields with before, after and moments | judge each one, below |
 | `INVALID` | 2 | nothing is concluded: a database read failed, a request errs before and after, or a server did not start | read the reasons. Never treat it as a pass |
 
 For each change under `DIFFERENT`, decide whether you meant it.
