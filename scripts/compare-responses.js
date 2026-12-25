@@ -158,26 +158,39 @@ function typedPreview(value) {
   return value === null ? "null" : `${kindOf(value)} ${preview(value)}`;
 }
 
-function diffValues(expected, actual, at = "body", out = []) {
+function walkValues(expected, actual, at = "body", out = []) {
   const ke = kindOf(expected);
   const ka = kindOf(actual);
   if (ke !== ka) {
-    out.push(`${at}: ${typedPreview(expected)} -> ${typedPreview(actual)}`);
+    out.push({ at, kind: "type", before: expected, after: actual });
   } else if (ke === "array") {
-    if (expected.length !== actual.length) out.push(`${at}: array length ${expected.length} -> ${actual.length}`);
+    if (expected.length !== actual.length) out.push({ at, kind: "length", before: expected.length, after: actual.length });
     for (let i = 0; i < Math.min(expected.length, actual.length); i++) {
-      diffValues(expected[i], actual[i], `${at}[${i}]`, out);
+      walkValues(expected[i], actual[i], `${at}[${i}]`, out);
     }
   } else if (ke === "object") {
     for (const key of [...new Set([...Object.keys(expected), ...Object.keys(actual)])].sort()) {
       const p = childPath(at, key);
-      if (!Object.hasOwn(actual, key)) out.push(`${p}: key removed (was ${preview(expected[key])})`);
-      else if (!Object.hasOwn(expected, key)) out.push(`${p}: key added (${preview(actual[key])})`);
-      else diffValues(expected[key], actual[key], p, out);
+      if (!Object.hasOwn(actual, key)) out.push({ at: p, kind: "removed", before: expected[key] });
+      else if (!Object.hasOwn(expected, key)) out.push({ at: p, kind: "added", after: actual[key] });
+      else walkValues(expected[key], actual[key], p, out);
     }
   } else if (expected !== actual) {
-    out.push(`${at}: ${preview(expected)} -> ${preview(actual)}`);
+    out.push({ at, kind: "changed", before: expected, after: actual });
   }
+  return out;
+}
+
+function describeDifference({ at, kind, before, after }) {
+  if (kind === "type") return `${at}: ${typedPreview(before)} -> ${typedPreview(after)}`;
+  if (kind === "length") return `${at}: array length ${before} -> ${after}`;
+  if (kind === "removed") return `${at}: key removed (was ${preview(before)})`;
+  if (kind === "added") return `${at}: key added (${preview(after)})`;
+  return `${at}: ${preview(before)} -> ${preview(after)}`;
+}
+
+function diffValues(expected, actual, at = "body", out = []) {
+  out.push(...walkValues(expected, actual, at).map(describeDifference));
   return out;
 }
 
@@ -402,7 +415,9 @@ module.exports = {
   mergeShapes,
   parseArgs,
   parseUrlList,
+  preview,
   shapeOf,
+  walkValues,
 };
 
 if (require.main === module) {

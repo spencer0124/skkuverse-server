@@ -20,7 +20,7 @@ const POINTERS: readonly RegExp[] = [
 ];
 
 const DECISIONS = "docs/decisions/";
-const NEEDS_SAMPLES = /^__tests__\/(?:helpers\/)?architecture\/(?:(?:adr-[^/]+|decision-ids\.test|kept-prose\.test|paths\.test)\.ts|allowlists\/adr-[^/]+\.json)$/;
+const NEEDS_SAMPLES = /^__tests__\/(?:helpers\/)?architecture\/(?:(?:adr-[^/]+|decision-ids\.test|paths\.test)\.ts|allowlists\/adr-[^/]+\.json)$/;
 
 const citesDecision = (text: string): boolean => DECISION_IDS.some((id) => id.test(text));
 

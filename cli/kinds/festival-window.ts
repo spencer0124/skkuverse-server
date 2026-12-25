@@ -13,7 +13,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const windowFields = z
   .strictObject({
-    enabled: z.boolean().describe("true shows the festival from `from` until `until`, to every installed app within about a minute; false hides it and keeps the times"),
+    enabled: z.boolean().describe("true shows the festival from `from` until `until`, to every installed app: its places within about a minute, its layers and chips within about five; false hides it and keeps the times"),
     from: instantText.nullable().describe("When the map starts to show the festival, as 2027-05-20T06:00:00+09:00"),
     until: instantText.nullable().describe("When the festival leaves the map by itself; a window that is on must have one"),
   })
@@ -66,7 +66,7 @@ async function openingProblems({ name, before, after }: Change<FestivalWindow>, 
 
 export default collectionKind<FestivalWindow, ActivationDoc>({
   kind: "festival-window",
-  shows: "When a festival is on the map: from, until, and whether it is on; `remove` takes the festival down early, in about a minute",
+  shows: "When a festival is on the map: from, until, and whether it is on; `remove` takes the festival down early: its places leave an open app within about a minute, its layers and chips within about five",
   fields: windowFields,
   documents: {
     database: "MONGO_EVENTMAP_DB_NAME",

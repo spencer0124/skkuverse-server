@@ -211,6 +211,14 @@ describe("toBuildingSearch facility hits", () => {
     expect(meta.facilityCount).toBe(1);
   });
 
+  it("orders numbers in a name by value", () => {
+    const rows = [facility({ _id: "ten", name: { ko: "10호기", en: "#10" } }), facility({ _id: "two", name: { ko: "2호기", en: "#2" } })];
+
+    const { data } = toBuildingSearch(facilitySearch(rows), ALL_BUILDINGS, "ko");
+
+    expect(data.facilities.map((hit) => hit.id)).toEqual(["two", "ten"]);
+  });
+
   it("orders hits by kind, then floor, then name, then id", () => {
     const vending = { ko: "자판기", en: "Vending machine" };
     const rows = [
