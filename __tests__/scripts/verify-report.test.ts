@@ -84,3 +84,36 @@ describe("the report of a difference", () => {
     expect(text).not.toContain("--accept");
   });
 });
+
+describe("the changed lines no request ran", () => {
+  const same = (coverage?: unknown) => ({ compared: { responses: 3, routes: 1, moments: 1 }, coverage, verdict: { outcome: "same", exitCode: 0 } });
+  const notRun = [
+    { file: "src/a.poller.ts", lines: [3, 4, 5, 9] },
+    { file: "src/b.ts", lines: [12] },
+  ];
+
+  it("lists them by file as ranges, and says the answer proves nothing about them", () => {
+    const text = loadReport().format(same({ checked: 9, notRun }));
+
+    expect(text).toMatch(/SAME: [^]*proves nothing[^]*a test must[^]*\n {2}src\/a\.poller\.ts:3-5,9\n {2}src\/b\.ts:12\n/);
+  });
+
+  it("lists them under a difference too, ahead of the accept command", () => {
+    const text = loadReport().format({ ...different(), coverage: { checked: 9, notRun } });
+
+    expect(text.indexOf("src/b.ts:12")).toBeGreaterThan(-1);
+    expect(text.indexOf("src/b.ts:12")).toBeLessThan(text.indexOf("--accept"));
+  });
+
+  it("says so when every changed line ran, and nothing when no line with code changed", () => {
+    expect(loadReport().format(same({ checked: 9, notRun: [] }))).toContain("Every changed line of src/ ran");
+    expect(loadReport().format(same({ checked: 0, notRun: [] }))).not.toContain("changed line");
+  });
+
+  it("says that it does not know, rather than list nothing", () => {
+    const text = loadReport().format(same({ unknown: "no coverage was written" }));
+
+    expect(text).toContain("which changed lines ran is unknown");
+    expect(text).toContain("no coverage was written");
+  });
+});

@@ -67,7 +67,29 @@ function byRoute(differences) {
   }));
 }
 
-function formatDifferent({ verdict, differences, accept, command }) {
+function toRanges(lines) {
+  const ranges = [];
+  for (const number of lines) {
+    const last = ranges.at(-1);
+    if (last !== undefined && number === last[1] + 1) last[1] = number;
+    else ranges.push([number, number]);
+  }
+  return ranges.map(([first, last]) => (first === last ? `${first}` : `${first}-${last}`)).join(",");
+}
+
+function formatCoverage(coverage) {
+  if (coverage === undefined) return [];
+  if (coverage.unknown !== undefined) return ["", `note: which changed lines ran is unknown: ${coverage.unknown}`];
+  if (coverage.checked === 0) return [];
+  if (coverage.notRun.length === 0) return ["", "Every changed line of src/ ran."];
+  return [
+    "",
+    "Code on these changed lines of src/ never ran, so the answer proves nothing about it: a test must.",
+    ...coverage.notRun.map(({ file, lines }) => `  ${file}:${toRanges(lines)}`),
+  ];
+}
+
+function formatDifferent({ verdict, differences, accept, command, coverage }) {
   save(verdict.digest, differences);
   const added = newGroups(differences, accept);
   const routes = byRoute(differences);
@@ -80,6 +102,7 @@ function formatDifferent({ verdict, differences, accept, command }) {
     ...ordered.flatMap((route) => formatRoute(route, added)),
     "",
     `Every value: ${reportFile(verdict.digest, "txt")}`,
+    ...formatCoverage(coverage),
     "",
   ];
   if (verdict.accepted !== undefined) return [...body, `Passed as intended: ${verdict.accepted}`, "Say so in the commit message too."];
@@ -103,8 +126,8 @@ function formatInvalid({ verdict }) {
   ];
 }
 
-function formatSame({ compared }) {
-  return [`SAME: ${compared.responses} responses of ${compared.routes} routes answer alike at ${compared.moments} moments in ko, en and zh.`];
+function formatSame({ compared, coverage }) {
+  return [`SAME: ${compared.responses} responses of ${compared.routes} routes answer alike at ${compared.moments} moments in ko, en and zh.`, ...formatCoverage(coverage)];
 }
 
 function format(result) {

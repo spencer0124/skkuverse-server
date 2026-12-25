@@ -32,8 +32,7 @@ describe("the request list of npm run verify", () => {
   });
 });
 
-// The least an answer must hold for the list to make its next paths from it, by the path that gives it.
-const ANSWERS: [RegExp, unknown][] = [
+const MINIMAL_ANSWERS: [RegExp, unknown][] = [
   [/^games$/, { games: [{ id: "game" }] }],
   [/^building\/list/, { buildings: [{ _id: 1, name: { ko: "building" } }] }],
   [/^building\/1$/, { building: { _id: 1 }, facilities: [{ kind: "printer", label: { ko: "프린터" } }] }],
@@ -52,7 +51,7 @@ const ANSWERS: [RegExp, unknown][] = [
 
 async function answer(url: unknown): Promise<Response> {
   const path = new URL(String(url)).href.split("http://server/")[1]!;
-  const data = ANSWERS.find(([pattern]) => pattern.test(decodeURIComponent(path)))?.[1] ?? {};
+  const data = MINIMAL_ANSWERS.find(([pattern]) => pattern.test(decodeURIComponent(path)))?.[1] ?? {};
   return new Response(JSON.stringify({ meta: {}, data }), { headers: { "content-type": "application/json" } });
 }
 

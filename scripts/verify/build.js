@@ -9,9 +9,9 @@ const INPUTS = ["package.json", "package-lock.json", "tsconfig.json", "tsconfig.
 
 const run = (command, args, options) => execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...options });
 
-function compile(dir) {
+function compile(dir, flags = []) {
   try {
-    run(path.join(dir, "node_modules/.bin/tsc"), ["-p", "tsconfig.build.json"], { cwd: dir });
+    run(path.join(dir, "node_modules/.bin/tsc"), ["-p", "tsconfig.build.json", ...flags], { cwd: dir });
     run(process.execPath, ["scripts/copy-build-assets.js"], { cwd: dir });
   } catch (err) {
     throw new Error(`the build failed:\n${err.stdout}${err.stderr}`, { cause: err });
@@ -50,7 +50,8 @@ async function buildCommit(commit) {
 function buildCheckout(dir) {
   for (const input of INPUTS) fs.cpSync(path.join(ROOT, input), path.join(dir, input), { recursive: true });
   fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"));
-  compile(dir);
+  // Coverage is read back through the source maps, and a comment left in would map like code.
+  compile(dir, ["--sourceMap", "--removeComments"]);
   return dir;
 }
 

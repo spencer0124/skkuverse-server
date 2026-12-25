@@ -7,6 +7,7 @@ const { buildCheckout, buildCommit, INPUTS, ROOT } = require("./build");
 const cache = require("./cache");
 const { collect } = require("./collect");
 const { compareMoment, judge, LANGS } = require("./compare");
+const { changedLines, linesNotRun } = require("./coverage");
 const { copyData, describeNamespace, localName, namespacesOf } = require("./copy");
 const { dayDataOf, momentsFor } = require("./moments");
 const { startMongod, startServer } = require("./processes");
@@ -88,9 +89,9 @@ function harnessHash() {
 }
 
 /** One server start at one moment. In-process caches keep real time, so each moment gets its own. */
-async function measure(context, { build, moment, plan, side }) {
+async function measure(context, { build, moment, plan, side, coverageDir }) {
   const { database, copy, run } = context;
-  const server = await startServer({ build, mongoUri: database.uri, dbNames: copy.dbNames, at: moment.at, run });
+  const server = await startServer({ build, mongoUri: database.uri, dbNames: copy.dbNames, at: moment.at, run, coverageDir });
   try {
     const answers = await collect(server.baseUrl, plan);
     const allowed = namespacesOf(copy);
@@ -132,7 +133,7 @@ async function compareAll(context, moments) {
   for (const moment of moments) {
     say(`  ${moment.name.padEnd(10)} ${moment.at}`);
     const base = await baseAnswers(context, moment);
-    const current = await measure(context, { build: context.currentBuild, moment, plan: base.plan, side: "current code" });
+    const current = await measure(context, { build: context.currentBuild, moment, plan: base.plan, side: "current code", coverageDir: context.coverageDir });
     const compared = compareMoment({ moment: moment.name, plan: base.plan, base: base.records, current: current.records });
     differences.push(...compared.differences);
     unchecked.push(...compared.unchecked);
@@ -159,6 +160,7 @@ async function openDatabase(copy, run) {
 }
 
 async function attempt(context) {
+  fs.rmSync(context.coverageDir, { recursive: true, force: true });
   const database = await openDatabase(context.copy, context.run);
   try {
     const days = await dayDataOf((variable) => database.client.db(localName(context.copy.dbNames[variable])));
@@ -173,6 +175,14 @@ async function attempt(context) {
   }
 }
 
+function coverageOf({ base, currentBuild, coverageDir }) {
+  try {
+    return linesNotRun({ changed: changedLines(ROOT, base.commit), buildDir: currentBuild, coverageDir });
+  } catch (err) {
+    return { unknown: err.message };
+  }
+}
+
 async function verify(args, run) {
   const copy = await ensureCopy(run);
   const base = resolveBase(args.base);
@@ -181,13 +191,15 @@ async function verify(args, run) {
   say("building...");
   const baseBuild = await buildCommit(base.commit);
   const currentBuild = buildCheckout(path.join(run.dir, "current"));
-  const context = { copy, base, baseBuild, currentBuild, run, accept: args.accept, harness: harnessHash() };
+  const coverageDir = path.join(run.dir, "coverage");
+  const context = { copy, base, baseBuild, currentBuild, coverageDir, run, accept: args.accept, harness: harnessHash() };
   let result = await attempt(context);
   if (result.verdict.outcome === "invalid") {
     say(`invalid (${result.verdict.reasons[0].split("\n")[0]}); running once more...`);
     result = await attempt(context);
   }
-  process.stdout.write(`\n${format({ ...result, accept: args.accept, command: nextCommand(args) })}`);
+  const coverage = result.verdict.outcome === "invalid" ? undefined : coverageOf(context);
+  process.stdout.write(`\n${format({ ...result, coverage, accept: args.accept, command: nextCommand(args) })}`);
   return result.verdict.exitCode;
 }
 

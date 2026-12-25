@@ -19,7 +19,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (date, days) => new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 const withQuery = (path, query) => `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams(query)}`;
 
-// The first answer that holds what `queries` needs, asked again with each of them.
 const after = (holds, queries) => (pages) => {
   const page = pages.find(({ data }) => holds(data));
   return page === undefined ? [] : queries(page.data).map((query) => withQuery(page.path, query));
@@ -61,7 +60,6 @@ function commonestKind(facilities) {
   return { label, count };
 }
 
-// Inside one building, for the kind of facility it has most of, so that there are hits to put in order.
 function inBuildingPaths(found) {
   const buildings = found("building/:skkuId")
     .map(({ building, facilities }) => ({ id: building._id, ...commonestKind(facilities) }))

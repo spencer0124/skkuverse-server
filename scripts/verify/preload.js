@@ -55,6 +55,15 @@ function reportPort() {
   };
 }
 
+// V8 writes coverage as a process exits, and the run ends this one with SIGKILL, so it asks first.
+function giveCoverage() {
+  process.on("message", (message) => {
+    if (message.takeCoverage !== true) return;
+    require("node:v8").takeCoverage();
+    report({ coverageTaken: true });
+  });
+}
+
 // Node hands -r to worker threads too, such as the logger's, which have nothing to change.
 if (isMainThread) {
   const fromBuild = createRequire(process.argv[1]);
@@ -62,6 +71,7 @@ if (isMainThread) {
   liftRateLimit(fromBuild);
   watchDatabase(fromBuild);
   reportPort();
+  giveCoverage();
   // The run that started this server is gone.
   process.on("disconnect", () => process.exit(1));
 }

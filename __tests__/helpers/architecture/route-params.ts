@@ -1,4 +1,3 @@
-// The query parameters each GET route declares, read from what its decorators tell Nest and the zod schema of its pipe.
 import "reflect-metadata";
 import path from "node:path";
 import { CUSTOM_ROUTE_ARGS_METADATA, ROUTE_ARGS_METADATA } from "@nestjs/common/constants.js";
@@ -35,7 +34,6 @@ function enumValuesOf(schema: Schema | undefined): string[] {
   return enumValuesOf(type === "pipe" ? out : innerType);
 }
 
-// A decorator of our own reads the query only through a pipe: @Lang() takes none and reads a header.
 function readsQuery(key: string, { pipes }: RouteArg): boolean {
   const type = key.split(":")[0]!;
   if (type.includes(CUSTOM_ROUTE_ARGS_METADATA)) return pipes.length > 0;
@@ -52,7 +50,6 @@ function queryParamsOfArg(where: string, arg: RouteArg): QueryParam[] {
 function queryParams(file: string, controller: string, handler: string, routePath: string): QueryParam[] {
   const type = require(path.join(ROOT, file))[controller];
   const args: Record<string, RouteArg> = Reflect.getMetadata(ROUTE_ARGS_METADATA, type, handler) ?? {};
-  // A schema of the whole request names the path parameters too.
   const inPath = new Set(routePath.split("/").filter((part) => part.startsWith(":")).map((part) => part.slice(1)));
   return Object.entries(args)
     .filter(([key, arg]) => readsQuery(key, arg))

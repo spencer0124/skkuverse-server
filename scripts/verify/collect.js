@@ -25,7 +25,6 @@ async function collect(baseUrl, plan) {
     if (!answered.has(route)) throw new Error(`${route} is used for ids before the request list asks it`);
     return answered.get(route);
   };
-  /** Asks each path in every language and returns what it answered in Korean. */
   async function askAll(route, paths) {
     const pages = [];
     for (const path of paths) {

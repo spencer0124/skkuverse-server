@@ -6,6 +6,7 @@ const net = require("node:net");
 const path = require("node:path");
 
 const START_TIMEOUT_MS = 90_000;
+const COVERAGE_TIMEOUT_MS = 30_000;
 const HOST = "127.0.0.1";
 
 const exited = (child) => new Promise((resolve) => (child.exitCode !== null || child.signalCode !== null ? resolve() : child.once("exit", resolve)));
@@ -81,13 +82,26 @@ function serverEnv({ mongoUri, dbNames, at }) {
 
 const tail = (file) => fs.readFileSync(file, "utf8").trimEnd().split("\n").slice(-15).join("\n");
 
-/** Starts the build's server with its clock at `at`. It reports the port, the collections it read and what failed. */
-function startServer({ build, mongoUri, dbNames, at, run }) {
+function takeCoverage(child) {
+  let timer;
+  const taken = new Promise((resolve) => {
+    timer = setTimeout(resolve, COVERAGE_TIMEOUT_MS);
+    child.on("message", (message) => message.coverageTaken && resolve());
+    child.send({ takeCoverage: true }, (err) => err && resolve());
+  });
+  return Promise.race([taken, exited(child)]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Starts the build's server with its clock at `at`. It reports the port, the collections it read and what failed.
+ * With `coverageDir`, `stop` leaves there what V8 saw it run.
+ */
+function startServer({ build, mongoUri, dbNames, at, run, coverageDir }) {
   const log = path.join(run.dir, "server.log");
   const out = fs.openSync(log, "w");
   const child = spawn(process.execPath, ["-r", path.join(__dirname, "preload.js"), path.join(build, "dist/src/main.js")], {
     cwd: run.dir,
-    env: serverEnv({ mongoUri, dbNames, at }),
+    env: { ...serverEnv({ mongoUri, dbNames, at }), ...(coverageDir !== undefined && { NODE_V8_COVERAGE: coverageDir }) },
     stdio: ["ignore", out, out, "ipc"],
   });
   fs.closeSync(out);
@@ -95,6 +109,7 @@ function startServer({ build, mongoUri, dbNames, at, run }) {
   const reads = new Set();
   const failures = new Set();
   const stop = async () => {
+    if (coverageDir !== undefined) await takeCoverage(child);
     child.kill("SIGKILL");
     await exited(child);
   };
