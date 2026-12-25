@@ -31,13 +31,9 @@
 
   "docs/decisions/0019-bus-live-api.md",
 
-  "docs/decisions/0020-miniapp-push-link-policy.md",
-
   "docs/decisions/0021-academic-calendar.md",
 
   "docs/decisions/0022-journey-and-call-spec.md",
-
-  "docs/decisions/0023-perimeter-ports.md",
 
   "docs/decisions/0024-places-same-event-fold.md",
 
