@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic, never captured: taken from bus-live.liveGroup/jongro07.json: the first arrival at station index 0, TOPIS's prediction headed by the station's direction (ADR 0022, D2). It replaces bus.arrival/jongro-en-route.json, which the call replaced.",
+  "_about": "Synthetic, never captured: taken from bus-live.liveGroup/jongro07.json: the first arrival at station index 0, TOPIS's prediction headed by the station's direction. It replaces bus.arrival/jongro-en-route.json, which the call replaced.",
   "data": {
     "status": "enRoute",
     "expectedArrivalAt": "2026-10-20T10:02:00+09:00",

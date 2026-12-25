@@ -1,4 +1,4 @@
-// Every worker runs in UTC, as CI does (ADR 0011, D5): a test
+// Every worker runs in UTC, as CI does: a test
 // that leans on the host zone fails on a KST laptop too, instead of passing by
 // coincidence with production. Workers inherit this env; Node re-reads TZ on assignment.
 process.env.TZ = "UTC";
@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 // WHY: a checkout without the perimeter overlay answers overlay-mode cases from a stand-in entry; the composed
-// gate's real entry at src/private/ wins (ADR 0023, D4).
+// gate's real entry at src/private/ wins.
 const HAS_OVERLAY = fs.existsSync(path.join(__dirname, "src/private/perimeter.overlay.ts"));
 
 module.exports = {

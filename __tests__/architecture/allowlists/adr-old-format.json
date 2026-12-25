@@ -11,8 +11,6 @@
 
   "docs/decisions/0012-runtime-roles.md",
 
-  "docs/decisions/0013-runtime-data-in-mongodb.md",
-
   "docs/decisions/0014-jongro-realtime-from-topis.md",
 
   "docs/decisions/0015-campus-shuttles.md",
@@ -23,21 +21,11 @@
 
   "docs/decisions/0019-bus-live-api.md",
 
-  "docs/decisions/0020-miniapp-push-link-policy.md",
-
   "docs/decisions/0022-journey-and-call-spec.md",
-
-  "docs/decisions/0023-perimeter-ports.md",
-
-  "docs/decisions/0025-building-detail-floor-labels-and-facilities.md",
 
   "docs/decisions/0026-keep-no-record-of-app-api-use.md",
 
   "docs/decisions/0027-adopt-pstack-comment-rule.md",
-
-  "docs/decisions/0033-first-party-hosts-and-url-checks.md",
-
-  "docs/decisions/0034-data-cli.md",
 
   "docs/decisions/0035-main-takes-merges-from-dev.md"
 ]

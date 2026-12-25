@@ -377,7 +377,7 @@ const PERIMETER_IMPLEMENTATION_PATTERNS = [
   },
   {
     regex: "(?:^|/)private/",
-    message: "Nothing imports the overlay's private build output: the registry loads it by path (ADR 0023, D4).",
+    message: "Nothing imports the overlay's private build output: the registry loads it by path.",
   },
 ];
 

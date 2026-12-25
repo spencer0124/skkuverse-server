@@ -1,144 +1,63 @@
-# 0013. runtime data는 MongoDB dataset, data CLI만 씀
+# 0013. 사람이 고치는 데이터는 코드가 아니라 MongoDB에 둔다
 
-- 문제: 편집·reference data가 commit된 JSON, 편집마다 PR과 배포, 잘못된 편집이 모든 replica boot 실패
-- 결정: content DB의 dataset으로 이전, server의 schema와 규칙으로 저장 전 검사, 정한 한도 안에 모든 replica가 읽음
+- 문제: 배너나 정류장 이름이 저장소의 JSON이라 고칠 때마다 배포했고, 잘못 고치면 서버가 켜지지 않았다.
+- 결정: 그런 데이터를 MongoDB의 dataset으로 옮기고, 배포하지 않고 고친다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | dataset이 source of truth |
-| D2 | identity는 코드에 |
-| D3 | data CLI만 writer |
-| D4 | 저장마다 revision 증가, 옛 part는 유지 |
-| D5 | 검증은 server의 schema와 규칙, 참조는 dataset마다 선언 |
-| D6 | read 계약 |
-| D7 | schema 강화나 identity 제거 전 `check` |
-| D8 | 코드에 남는 것 |
+```text
+편집 → 데이터 CLI가 서버의 규칙으로 검사 ─┬─ 어긋남 → 저장하지 않음
+                                          └─ 통과 → DB에 저장 → 배포하지 않아도 서버가 새 값을 읽음
+```
 
 ## 결정
 
-### D1. dataset이 source of truth
+### D1. 데이터를 어디에 저장하나
 
-- 결정: dataset은 content DB `datasets` collection의 문서 하나
-  - `{ _id: <dataset>, revision, data, updatedAt, updatedBy }`
-  - `data`는 server schema가 parse하는 그대로
-  - DB 이름은 `MONGO_CONTENT_DB_NAME`, scope `all`, `_dev`·`_test` suffix
-  - 통째로 읽고, 한 단위로 편집하고, 1 MB보다 훨씬 작으면 문서 하나
-- 결정: 개체 단위로 읽거나 쓰는 dataset, 너무 큰 dataset은 parted
-  - `datasets` 문서는 header, `data`는 part manifest
-  - manifest는 part마다 key와 내용 파생 id
-  - part는 불변 `dataset_parts` 문서 하나, `_id`로 읽음
-- 결정: module별 DB 아닌 content DB 하나
-  - ui, app-config는 자기 DB 없음
-  - 이력 하나, cross-dataset 참조를 해석하는 곳 하나
-- 결정: 같은 종류 item 묶음은 배열을 담은 dataset 하나 (`map-layer-sets`)
-- 결정: SKKU 휴일은 `skku-rest-days` dataset, `bus_overrides` 문서 아님
-  - override는 service 하나의 정확한 날짜, `(serviceId, date)` unique
-  - 휴일은 공휴일과 같은 순위, override보다 아래
-- 결정: 저장한 dataset의 사본은 저장소에 없음
-  - commit 파일 없음, image 안 fallback 없음
-- 기각: poller의 hot collection이 있는 기존 bus DB
-  - hot collection과 편집 데이터 혼재
-- 기각: revision별 part id
-  - revision마다 모든 part 재기록
-- 기각: GridFS나 blob 하나
-  - table 하나만 읽거나 parse 불가
+- 결정: 모든 dataset을 content DB 하나에 둔다. 저장소와 이미지에는 사본을 두지 않는다.
+- 이유: DB가 하나면 변경 기록도, dataset끼리 서로 맞는지 확인하는 곳도 하나다.
+- 예: 홈 배너, 미니앱 목록, 정류장이 각각 dataset 하나다.
+- 제외: 기존 버스 DB에 함께 두기. 서버가 쉬지 않고 쓰는 실시간 데이터와 섞인다.
 
-### D2. identity는 코드에
+### D2. 큰 데이터는 어떻게 나누나
 
-- 결정: 코드가 분기하는 identity는 코드에 둠
-  - route id, service id, enum, UI label 번역, hash-locked notice contract 파일
-  - first-party origin과 그 소유자
-  - 저장은 origin 소유자와 일치 필수, 불일치 read는 log
-- 결정: dataset은 identity를 이름으로 참조하는 데이터만, identity 자체 금지
-- 결정: dataset별 경계
-  - mini app: registry는 `miniapps` dataset
-  - ui dataset의 mini app 참조는 저장할 DB의 사본으로 해석
-  - subway: 노선, 역, 승강장과 그 이름·색·marker는 코드
-  - subway: 승강장 방향과 이웃 역은 `subway-topology`
-  - subway: 역 camera 지점은 `subway-station-coords`
-  - Jongno: route id는 코드
-  - Jongno: route 속성(색, icon, 갱신 주기, 좌석 수, 환승 노선)은 `jongro-route-attributes`
-  - bus lane: 전략과 운영 시간은 코드, 실행마다 추정 model을 정함
-  - bus lane: corridor geometry는 `bus-lane-corridor`
-  - 정류장: TOPIS pole id(`seoul-<arsId>`)는 읽을 때 Jongno registry에서 파생, 저장 안 함
-  - 정류장: 로컬 정류장, shuttle 순서, HSSC 노선 label과 정류장 id는 `bus-stops`
-  - HSSC 노선의 위치 수, upstream 이름 매칭, 회차는 코드
-  - HSSC poller가 그 값으로 버스 배치, `bus-stops` 노선은 위치 수와 일치
-  - HSSC route line: GPS로 잰 loop는 `hssc-route-line` (ADR 0018 D9)
-  - HSSC route line의 layer, 색, 이름은 코드
+| 데이터 | 저장하는 모양 | 예 |
+| --- | --- | --- |
+| 통째로 읽고 1MB보다 훨씬 작다 | 문서 하나 | 홈 배너 |
+| 같은 종류가 여럿이다 | 배열을 담은 문서 하나 | 축제마다 있는 지도 설정 |
+| 일부만 읽거나 너무 크다 | 목록 문서 하나와 조각 문서 여럿 | 지하철 시간표 |
 
-### D3. data CLI만 writer
+- 결정: 고친 조각만 새로 저장하고 옛 조각은 지우지 않는다.
+- 이유: 옛 목록을 읽은 서버가 옛 조각을 찾는다. 모든 조각을 새로 쓰면 시간표 하나를 고쳐도 전체를 저장한다.
+- 제외: 파일 하나로 통째로 넣기. 시간표 하나만 꺼내 읽을 수 없다.
 
-- 결정: content DB는 ADR 0034의 CLI로만 씀
-  - server는 읽기만, admin API·app 편집 없음
-- 결정: generator는 CLI의 `edit`가 연 파일만 고침, MongoDB 직접 쓰기 금지
-  - 직접 쓰면 schema 재서술, 변경 기록·충돌 검사·dry run 우회
-  - 직접 쓰면 `MONGO_URL`과 driver 필요
+### D3. 무엇을 코드에 남기나
 
-### D4. 저장마다 revision 증가, 옛 part는 유지
+| 코드에 남는 것 | dataset에 두는 것 | 이유 |
+| --- | --- | --- |
+| 버스 노선의 id | 노선의 색과 아이콘 | 코드가 id를 보고 다르게 동작한다 |
+| 지하철 노선과 역 | 옆 역, 지도에서 비출 위치 | 코드가 id를 보고 다르게 동작한다 |
+| HSSC 노선의 정류장 수와 회차 지점 | 정류장 이름과 id | 버스 위치를 이 값으로 정한다 |
+| 버스 전용차로의 계산 방법과 운영 시간 | 차로의 좌표 | 어떤 예상 방법을 쓸지 정한다 |
+| 미니앱이 쓰는 도메인의 주인 | 미니앱 이름과 시작 주소 | 앱이 믿을 주소를 정한다 |
+| 검사 규칙과 응답의 모양 | 없음 | 데이터를 읽는 코드와 함께 바뀐다 |
 
-- 결정: 저장마다 dataset의 `revision`을 1 올림
-  - server의 cache와 ETag가 revision을 key로 사용 (D6)
-  - 읽은 revision에서 바뀌지 않았을 때만 저장, 충돌 판정은 ADR 0034 D7
-- 결정: 바뀐 table은 새 part로 저장, 옛 part는 지우지 않음
-  - 옛 manifest를 읽은 replica가 그 part를 계속 찾음
-- 결정: 변경 기록과 되돌리기는 ADR 0034 D8
+- 결정: dataset은 코드에 있는 id를 가리킬 수만 있고, 새 id를 만들 수 없다.
+- 예: 새 종로 노선은 코드를 배포해야 생기고, 그 노선의 색은 배포하지 않고 바꾼다.
+- 한계: 다른 저장소가 쓰는 데이터와 외부 API에서 받아 오는 데이터는 이 규칙을 따르지 않는다.
 
-### D5. 검증은 server의 schema와 규칙, 참조는 dataset마다 선언
+### D4. 학교 휴일은 왜 하루짜리 셔틀 변경과 따로 두나
 
-- 결정: server가 parse하는 zod schema와 같은 순수 `.rules` 함수로 저장 전 검사
-  - 사본 검증기 금지
-  - 어느 commit의 schema와 규칙인지는 ADR 0034 D5
-- 결정: dataset catalog entry마다 선언
-  - schema, schema로 담을 수 없는 issue
-  - 참조하는 identity와 보유한 identity
-  - content DB 밖에서 검사에 읽는 collection
-  - 밖의 collection은 저장할 환경에서만 읽음
-  - 예: `bus-stops`의 정류장 area는 그 환경의 Jongno registry와 대조
-- 결정: 저장은 선언한 검사 전부와 그 dataset을 참조하는 모든 저장 dataset의 참조 검사
-  - issue 하나면 거부
-- 결정: `check`는 저장 데이터에 같은 검사, 쓰기 없음
+- 결정: 학교 휴일은 `skku-rest-days` dataset에 둔다. 하루짜리 변경은 셔틀과 날짜마다 문서 하나다.
+- 이유: 매년 쉬는 날을 하루짜리 변경으로 적으면 해마다 셔틀 수만큼 문서를 만들어야 한다.
+- 예: 휴일에 특별 운행을 넣으면 특별 운행이 이긴다. 학교 휴일은 공휴일과 순위가 같다.
 
-### D6. read 계약
+### D5. 누가 데이터를 쓰나
 
-- 결정: dataset의 모든 reader는 읽는 모든 role에서 같은 계약 (poller 포함)
-- 결정: 신선도 한도는 `DATASET_CACHE_TTL_MS`(60초) TTL의 cached loader
-  - `serveStale: "on-reload-failure"`
-  - DB가 응답하는 동안 모든 replica가 1분 안에 저장 반영
-- 결정: 정상 read 뒤 reload 실패는 `DATASET_STALE_WINDOW_MS`(24시간) 동안 마지막 정상 값
-  - `cache.reload_failed` log
-  - 하루 지난 편집 데이터도 제공 가능, 503은 화면 전체 손실
-- 결정: 정상 값이 없으면 빈 값 아닌 unavailable
-  - dataset 없음, read 실패는 error body와 503, `Cache-Control` 없음
-  - 빈 값, commit된 값 제공 금지
-  - 그 module의 ADR이 dataset 없는 응답을 정의하면 그 응답 제공, error log
-  - 예: `/map/config`는 festival layer set 없이 base map 제공
-- 결정: 잘못된 문서는 제공 안 함
-  - repository가 dataset schema로 parse
-  - 실패 문서는 revision, issue와 함께 error log
-  - window 안 마지막 정상 값 제공
-- 결정: 끊긴 참조는 제외
-  - 참조가 해석 안 되는 item은 빼고 revision마다 1회 log
-  - 나머지는 200으로 제공
-- 결정: 파생 cache는 한도를 지키거나 자기 한도 명시
-  - dataset 파생 cache는 dataset revision을 key로 사용
-  - 아니면 그 module의 ADR에 더 긴 한도 명시
-  - cached ETag는 body가 쓰는 모든 dataset의 revision을 key로, 또는 body에서 계산
-  - 안 읽는 dataset의 저장은 그 route ETag 불변
+- 결정: 데이터 CLI만 쓴다. 서버는 읽기만 하고, 관리자 API나 앱에서 고치는 화면은 없다.
+- 이유: DB에 직접 쓰면 검사, 변경 기록, 충돌 확인을 모두 건너뛴다.
+- 예: 지하철 시간표를 만드는 스크립트는 CLI가 꺼낸 파일을 채운다. 저장은 CLI가 한다.
 
-### D7. schema 강화나 identity 제거 전 `check`
+### D6. 저장하기 전에 무엇을 검사하나
 
-- 결정: dataset schema를 조이거나 dataset이 참조할 identity를 지우는 변경은 merge 전 검사
-  - 그 변경이 있는 checkout에서 `check`, 저장된 운영 값을 그 checkout의 규칙으로 검사
-  - issue가 나오면 데이터를 먼저 고쳐 저장
-- 근거: 배포가 모든 replica를 빈 cache로 재시작, stale window가 새 코드가 거부한 schema를 못 덮음
-- 감수: 수동 검사
-
-### D8. 코드에 남는 것
-
-- 결정: 코드에 남는 것
-  - D2의 identity
-  - schema, rules, reader
-  - response shape (`.wire`)
-  - 다른 저장소가 쓰는 데이터, shape는 writer 소유 (ADR 0010 D13)
-  - poller가 upstream에서 가져와 쓰는 데이터는 poller 소유 (ADR 0012 D1)
+- 결정: 서버가 읽을 때 쓰는 검사를 그대로 하고, 서로 가리키는 데이터도 맞춰 본다. 어긋나면 저장하지 않는다.
+- 이유: 검사 코드를 따로 만들면 서버와 판단이 달라진다.
+- 예: 홈 화면이 여는 미니앱을 지우려고 하면, 홈 화면이 그 미니앱을 쓴다며 거부한다.
