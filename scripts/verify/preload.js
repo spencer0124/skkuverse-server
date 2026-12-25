@@ -2,7 +2,9 @@
 // src/ does not offer, in the built output, so that a build of an older commit takes it too.
 const net = require("node:net");
 const { createRequire } = require("node:module");
+const path = require("node:path");
 const { isMainThread } = require("node:worker_threads");
+const { watchFunctions } = require("./coverage");
 
 const report = (message) => process.send?.(message);
 
@@ -55,23 +57,22 @@ function reportPort() {
   };
 }
 
-// V8 writes coverage as a process exits, and the run ends this one with SIGKILL, so it asks first.
-function giveCoverage() {
-  process.on("message", (message) => {
-    if (message.takeCoverage !== true) return;
-    require("node:v8").takeCoverage();
-    report({ coverageTaken: true });
+function reportWhatRan() {
+  const take = watchFunctions(path.dirname(process.argv[1]));
+  process.on("message", async (message) => {
+    if (message.takeRan === true) report({ ran: await take() });
   });
 }
 
 // Node hands -r to worker threads too, such as the logger's, which have nothing to change.
 if (isMainThread) {
+  // Ahead of the first module of the build, or what loads now reads as never run.
+  if (process.env.VERIFY_WHAT_RAN === "on") reportWhatRan();
   const fromBuild = createRequire(process.argv[1]);
   stopClock(fromBuild);
   liftRateLimit(fromBuild);
   watchDatabase(fromBuild);
   reportPort();
-  giveCoverage();
   // The run that started this server is gone.
   process.on("disconnect", () => process.exit(1));
 }

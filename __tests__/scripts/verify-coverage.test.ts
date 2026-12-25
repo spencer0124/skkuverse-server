@@ -23,26 +23,27 @@ const SHELF: Fixture = [
   ["export function called(x: number): number {"],
   ["  if (x > 0) return 1;"],
   ["  // a comment in a function"],
-  ["  return 2;", "not run"],
+  ["  return 2;"],
   ["}"],
   ["export function uncalled(a: string): Unit {", "not run"],
   ["  const unit: Unit = {", "not run"],
   ["    a,", "not run"],
-  ["  };"],
+  ["  };", "not run"],
   ["  return unit;", "not run"],
-  ["}"],
+  ["}", "not run"],
   ["export const arrow = (y: number) => y + 1;", "not run"],
   ["export class Shelf {"],
   ["  constructor(private readonly dir: string) {}"],
   ["  @mark"],
   ['  list(q: string = "d") {', "not run"],
   ["    return join(q, this.dir);", "not run"],
-  ["  }"],
+  ["  }", "not run"],
   ["}"],
   ["function mark(..._parts: unknown[]) {}"],
   ["export function guard(x: number) {"],
   ["  if (x < 0) {"],
-  ['    throw new Error("negative");', "not run"],
+  ['    const reason = () => "negative";', "not run"],
+  ["    throw new Error(reason());"],
   ["  }"],
   ["  return x;"],
   ["}"],
@@ -56,17 +57,27 @@ const IDLE: Fixture = [
   ["export interface Idle { a: string }"],
   ["export function idle(dir: string) {", "not run"],
   ["  return join(dir);", "not run"],
-  ["}"],
+  ["}", "not run"],
 ];
 
 const codeOf = (fixture: Fixture) => fixture.map(([code]) => code);
 const everyLine = (fixture: Fixture) => fixture.map((_, index) => index + 1);
 const markedLines = (fixture: Fixture) => everyLine(fixture).filter((line) => fixture[line - 1]![1] === "not run");
 
-/** A build of the two files, and the coverage of a process that loads only the first. */
-function runShelf(): { buildDir: string; coverageDir: string } {
+const COVERAGE = path.join(__dirname, "../../scripts/verify/coverage.js");
+
+/** The functions a process of the build saw run, watched as the comparison server watches its own. */
+function functionsRunBy(buildDir: string, call = ""): unknown {
+  const script = `const take = require(${JSON.stringify(COVERAGE)}).watchFunctions(${JSON.stringify(path.join(buildDir, "dist"))});
+    const shelf = require(${JSON.stringify(path.join(buildDir, "dist/src/shelf.js"))});
+    ${call}
+    take().then((functions) => process.stdout.write(JSON.stringify(functions)));`;
+  return JSON.parse(execFileSync(process.execPath, ["-e", script], { env: {}, encoding: "utf8" }));
+}
+
+/** A build of the two files, of which a process loads only the first. */
+function buildShelf(): string {
   const buildDir = path.join(root, "build");
-  const coverageDir = path.join(root, "coverage");
   for (const [file, lines] of Object.entries({ "src/shelf.ts": codeOf(SHELF), "src/idle.ts": codeOf(IDLE) })) {
     write(buildDir, file, lines);
     const { outputText, sourceMapText } = ts.transpileModule(`${lines.join("\n")}\n`, {
@@ -83,21 +94,22 @@ function runShelf(): { buildDir: string; coverageDir: string } {
     write(buildDir, output, [outputText]);
     write(buildDir, `${output}.map`, [sourceMapText!]);
   }
-  execFileSync(process.execPath, [path.join(buildDir, "dist/src/shelf.js")], { env: { NODE_V8_COVERAGE: coverageDir } });
-  return { buildDir, coverageDir };
+  return buildDir;
 }
 
 describe("linesNotRun", () => {
-  let build: { buildDir: string; coverageDir: string };
+  let buildDir: string;
+  let ran: unknown[];
 
   beforeAll(() => {
-    build = runShelf();
+    buildDir = buildShelf();
+    ran = [functionsRunBy(buildDir)];
   });
 
-  it("names each changed line that holds code no run reached, and no comment, type or import", () => {
+  it("names the changed lines of the functions that never ran, and no comment, type or import", () => {
     const changed = new Map([["src/shelf.ts", everyLine(SHELF)]]);
 
-    const { notRun } = linesNotRun({ ...build, changed });
+    const { notRun } = linesNotRun({ changed, buildDir, ran });
 
     expect(notRun).toEqual([{ file: "src/shelf.ts", lines: markedLines(SHELF) }]);
   });
@@ -105,29 +117,26 @@ describe("linesNotRun", () => {
   it("names the code of a module that was never loaded", () => {
     const changed = new Map([["src/idle.ts", everyLine(IDLE)]]);
 
-    expect(linesNotRun({ ...build, changed }).notRun).toEqual([{ file: "src/idle.ts", lines: markedLines(IDLE) }]);
+    expect(linesNotRun({ changed, buildDir, ran }).notRun).toEqual([{ file: "src/idle.ts", lines: markedLines(IDLE) }]);
   });
 
   it("looks only at the changed lines, and counts the ones that hold code", () => {
-    const changed = new Map([["src/shelf.ts", [1, 2, 5, 7]]]);
+    const changed = new Map([["src/shelf.ts", [1, 2, 5, 9]]]);
 
-    expect(linesNotRun({ ...build, changed })).toEqual({ checked: 2, notRun: [{ file: "src/shelf.ts", lines: [7] }] });
+    expect(linesNotRun({ changed, buildDir, ran })).toEqual({ checked: 2, notRun: [{ file: "src/shelf.ts", lines: [9] }] });
   });
 
-  it("takes a line that any of several runs reached as run", () => {
-    const other = path.join(root, "coverage-both");
-    const script = `const shelf = require(${JSON.stringify(path.join(build.buildDir, "dist/src/shelf.js"))}); shelf.uncalled("a");`;
-    fs.cpSync(build.coverageDir, other, { recursive: true });
-    execFileSync(process.execPath, ["-e", script], { env: { NODE_V8_COVERAGE: other } });
-    const changed = new Map([["src/shelf.ts", [7, 13]]]);
+  it("takes a function that any of several processes ran as run", () => {
+    const both = [...ran, functionsRunBy(buildDir, 'shelf.uncalled("a");')];
+    const changed = new Map([["src/shelf.ts", [9, 13, 15]]]);
 
-    expect(linesNotRun({ buildDir: build.buildDir, coverageDir: other, changed }).notRun).toEqual([{ file: "src/shelf.ts", lines: [7] }]);
+    expect(linesNotRun({ changed, buildDir, ran: both }).notRun).toEqual([{ file: "src/shelf.ts", lines: [15] }]);
   });
 
-  it("refuses to answer when no coverage was written", () => {
-    const changed = new Map([["src/shelf.ts", [7]]]);
+  it("refuses to answer when no process said what ran", () => {
+    const changed = new Map([["src/shelf.ts", [9]]]);
 
-    expect(() => linesNotRun({ buildDir: build.buildDir, coverageDir: path.join(root, "none"), changed })).toThrow(/coverage/);
+    expect(() => linesNotRun({ changed, buildDir, ran: [] })).toThrow(/ran/);
   });
 });
 

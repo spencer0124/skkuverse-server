@@ -81,10 +81,10 @@ function formatCoverage(coverage) {
   if (coverage === undefined) return [];
   if (coverage.unknown !== undefined) return ["", `note: which changed lines ran is unknown: ${coverage.unknown}`];
   if (coverage.checked === 0) return [];
-  if (coverage.notRun.length === 0) return ["", "Every changed line of src/ ran. The copied data can still hide a change in one."];
+  if (coverage.notRun.length === 0) return ["", "Every function with a changed line ran. A branch in one, or the copied data, can still hide a change."];
   return [
     "",
-    "Code on these changed lines of src/ never ran, so the answer proves nothing about it: a test must.",
+    "These changed lines of src/ are in functions that never ran, so the answer proves nothing about them: a test must.",
     ...coverage.notRun.map(({ file, lines }) => `  ${file}:${toRanges(lines)}`),
   ];
 }

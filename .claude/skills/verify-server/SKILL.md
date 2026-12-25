@@ -46,12 +46,14 @@ For each change under `DIFFERENT`, decide whether you meant it.
 
 The requests of the list answer as before on the copied data, at those instants. Nothing else.
 
-- `Code on these changed lines of src/ never ran`, under `SAME` or `DIFFERENT`: no request reached that code, so only
-  a test can check it. Pollers and write paths show up here. A line that ran only in part is listed too. A line you
-  removed is listed as the line after it, when that one did not run. Types, comments and imports are never listed.
-- A line that ran can still hide a change, when the copied data holds nothing that shows it. Today, dropping
-  `numeric` from the facility sort changes no response: no building has two facilities it would swap. A rule about
-  order, limits or missing values needs a test.
+- `These changed lines of src/ are in functions that never ran`, under `SAME` or `DIFFERENT`: only a test can check
+  them. Pollers and write paths show up here. A line you removed is listed as the line after it, when that one did not
+  run. Types, comments and imports are never listed. If the note says which lines ran is unknown, treat every changed
+  line as not run.
+- Only whole functions are told apart. A branch no request took, inside a function that ran, is not listed.
+- A line that ran can still hide a change, when the copied data holds nothing that shows it. A sort that stops reading
+  numbers by value answers alike until two names it would swap are in one list. A rule about order, limits or missing
+  values needs a test.
 
 ## What it does not cover
 

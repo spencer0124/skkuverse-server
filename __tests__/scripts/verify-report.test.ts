@@ -105,8 +105,8 @@ describe("the changed lines no request ran", () => {
     expect(text.indexOf("src/b.ts:12")).toBeLessThan(text.indexOf("--accept"));
   });
 
-  it("says so when every changed line ran, and nothing when no line with code changed", () => {
-    expect(loadReport().format(same({ checked: 9, notRun: [] }))).toContain("Every changed line of src/ ran");
+  it("says so when every function with a changed line ran, and nothing when no line with code changed", () => {
+    expect(loadReport().format(same({ checked: 9, notRun: [] }))).toContain("Every function with a changed line ran");
     expect(loadReport().format(same({ checked: 0, notRun: [] }))).not.toContain("changed line");
   });
 
