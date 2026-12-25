@@ -9,6 +9,8 @@ const SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
 const LOG_ENTRY: Command = { command: "insert", namespace: "content.data_changes" };
 /** Far below the minute after which the database gives up a transaction nobody ended. */
 const SOON_MS = 20_000;
+/** Before a stopped command gives up on the answer to its commit. */
+const ANSWERED_AFTER_MS = 600;
 
 const renameTo = (en: string) => (stop: Doc) => void (stop.name.en = en);
 const nameNow = async (): Promise<string> => (await stopOf("jeongja-exit3")).name.en;
@@ -33,7 +35,7 @@ describe("a command that a signal stops", () => {
   it("looks up what became of the commit once that was sent, and tells it", async () => {
     const words = await ready({ "stop/jeongja-exit3": renameTo("Mine") });
 
-    const stored = await signalledAt(words, { command: "commitTransaction" }, "SIGTERM");
+    const stored = await signalledAt(words, { command: "commitTransaction" }, "SIGTERM", ANSWERED_AFTER_MS);
 
     expect(stored).toMatchObject({ code: 0, err: "", out: expect.stringMatching(/^STORED .*change 1:/) });
     expect(await logged()).toHaveLength(1);

@@ -193,6 +193,38 @@
           "generator": "server_manifest"
         }
       ]
+    },
+    {
+      "id": "conventions.adr-template",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/adr-template.md"
+      },
+      "consumers": [
+        {
+          "repo": "server",
+          "path": "docs/decisions/_template.md",
+          "mode": "copy"
+        }
+      ]
+    },
+    {
+      "id": "tooling.lint-adr",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/lint_adr.py"
+      },
+      "consumers": [
+        {
+          "repo": "server",
+          "path": ".github/contract-tools/exported/lint_adr.py",
+          "mode": "copy"
+        }
+      ]
     }
   ]
 }

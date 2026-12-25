@@ -5,7 +5,7 @@
 # because dependencies are bumped one package per change by hand (CLAUDE.md).
 # The nestjs group exists because the four @nestjs/* packages must move
 # together: a lone @nestjs/platform-express bump failed with ERESOLVE.
-# ADR 0035 has the merge rules.
+# CLAUDE.md has the merge rules.
 # __tests__/nest/infra/workflow-pins.test.ts pins this file.
 version: 2
 updates:

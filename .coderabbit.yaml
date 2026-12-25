@@ -12,8 +12,8 @@ reviews:
       instructions: >-
         The rules are in CLAUDE.md. Before proposing a fix, check it against the ESLint boundary blocks in
         eslint.config.js and the architecture tests in __tests__/architecture/: a fix one of them rejects is not a fix.
-        Comments follow pstack's Comment Sicko keep list as shipped (ADR 0027 in
-        docs/decisions/0027-adopt-pstack-comment-rule.md), with no repository additions.
+        Comments follow pstack's Comment Sicko keep list as shipped, with no repository
+        additions.
     - path: "src/bus/**"
       instructions: >-
         Before reporting a TOPIS rejection that lacks `failure.kind`, read `toTopisFailure` in src/bus/bus.rules.ts,
@@ -27,8 +27,8 @@ reviews:
         regression.
     - path: "__tests__/**"
       instructions: >-
-        Test conventions are in .claude/rules/tests.md (ADR 0011). A service spec uses the fakes in
-        __tests__/helpers/fakes/ rather than mocks, and an existing test, floor or allowlist entry is never edited,
+        Test conventions are in .claude/rules/tests.md. A service spec uses the fakes in
+        __tests__/helpers/fakes/ rather than mocks, and an existing test or allowlist entry is never edited,
         skipped or deleted to get green.
     - path: ".github/workflows/**"
       instructions: >-

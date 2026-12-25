@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://skkuverse.com/schemas/content/shuttle-revision/2.json",
   "title": "shuttleRevision",
-  "description": "One version of a subject's term record, never changed or deleted once written. `_id` is `<subject>:<term>:<version>`, so two writers of the same number collide instead of both winning. The newest version of a term is the one readers serve. One document of `content_terms` in the bus database, written only by skkuverse-crawler (ops ADR 0038, D23): a version of the term record of one subject and term, appended once and never changed or deleted. The highest `version` of a term is the one served. `publishedAt` and `source.fetchedAt` are BSON dates; this schema validates their JSON form, an ISO 8601 string.",
+  "description": "One version of a subject's term record, never changed or deleted once written. `_id` is `<subject>:<term>:<version>`, so two writers of the same number collide instead of both winning. The newest version of a term is the one readers serve. One document of `content_terms` in the bus database, written only by skkuverse-crawler: a version of the term record of one subject and term, appended once and never changed or deleted. The highest `version` of a term is the one served. `publishedAt` and `source.fetchedAt` are BSON dates; this schema validates their JSON form, an ISO 8601 string.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -71,7 +71,7 @@
   },
   "$defs": {
     "AcademicPeriod": {
-      "description": "A term: the academic year (March-based) and kind. The label of a posting's title gives it, and the academic calendar gives each date its term (D23). Its dates come from the academic calendar.",
+      "description": "A term: the academic year (March-based) and kind. The label of a posting's title gives it, and the academic calendar gives each date its term. Its dates come from the academic calendar.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -93,7 +93,7 @@
       }
     },
     "TermFacts": {
-      "description": "What one school posting states for its term (D23): the posting's `title`, the `dates` when it states them, the term's services with their timetables, the contacts and the notes.",
+      "description": "What one school posting states for its term: the posting's `title`, the `dates` when it states them, the term's services with their timetables, the contacts and the notes.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -138,7 +138,7 @@
       }
     },
     "Dates": {
-      "description": "Inclusive dates, only when the posting states them, as the commute pages do (D23).",
+      "description": "Inclusive dates, only when the posting states them, as the commute pages do.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -159,7 +159,7 @@
       }
     },
     "Service": {
-      "description": "A shuttle service, by skkuverse-server's serviceId, in one term: its timetable by day pattern, boarding places, fare, hours and notes as the school states them (D23). A service that runs no timetable, such as the HSSC loop, has an empty `timetable`.",
+      "description": "A shuttle service, by skkuverse-server's serviceId, in one term: its timetable by day pattern, boarding places, fare, hours and notes as the school states them. A service that runs no timetable, such as the HSSC loop, has an empty `timetable`.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -276,7 +276,7 @@
       }
     },
     "Run": {
-      "description": "One departure: its time at the first stop and at each stop, with null where it does not stop. The school states a time and a place. No run states where it comes from: no timetable is served from another term (D21).",
+      "description": "One departure: its time at the first stop and at each stop, with null where it does not stop. The school states a time and a place. No run states where it comes from: no timetable is served from another term.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -333,7 +333,7 @@
       }
     },
     "SourceRef": {
-      "description": "The posting a version was read from (D23): its url, the school's id of it (`srId`) and when it was fetched. A version that a person proposed has none.",
+      "description": "The posting a version was read from: its url, the school's id of it (`srId`) and when it was fetched. A version that a person proposed has none.",
       "type": "object",
       "additionalProperties": false,
       "required": [

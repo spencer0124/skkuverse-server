@@ -1,126 +1,67 @@
-# 0012. poller가 쓰고 api replica는 읽음
+# 0012. 외부 데이터는 poller가 저장하고 api는 읽어서 답한다
 
-- 문제: role이 poller timer만 나눔, api가 boot에서 쓰고 poller key를 요구, local과 production 응답 차이
-- 결정: role마다 upstream 호출, MongoDB 쓰기, 필수 config, 신선도 한도를 고정
+- 문제: `api`도 시작할 때 DB에 쓰고 수집용 키를 요구했으며, 로컬 서버와 운영 서버의 응답이 달랐다.
+- 결정: `poller`만 외부 데이터를 받아 MongoDB에 저장하고, `api`는 저장된 데이터를 읽어 답한다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | poller가 쓰고 api replica는 읽음 |
-| D2 | api의 upstream 호출은 처리 중인 요청을 위한 것만 |
-| D3 | api는 boot에서 쓰지 않음 |
-| D4 | 필수 config는 role을 따름 |
-| D5 | runtime switch는 writer만 끔 |
-| D6 | 신선도는 TTL로, process 간 신호 없음 |
-| D7 | poller 장애는 tick이 아닌 상태 변화로 보고 |
-| D8 | development는 밖으로 나가는 호출을 기본으로 끔 |
+```text
+외부 API → poller → MongoDB → api 여러 개 → 앱
+```
 
 ## 결정
 
-### D1. poller가 쓰고 api replica는 읽음
+### D1. 역할마다 무엇을 하나
 
-- 결정: poller를 돌리는 process(`poller`, `combined`)만 upstream data API 호출과 MongoDB 쓰기
-  - api replica는 cache를 거쳐 MongoDB만 읽음
-  - api replica는 boot와 serving 중 upstream data API 호출 없음
-  - script와 다른 저장소(skkuverse-crawler)도 writer
-- 결정: client에 주는 read는 MongoDB에서만
-  - 같은 process poller의 메모리 값 사용 금지
-  - `combined`와 `api`가 같은 저장 데이터에 같은 응답
-  - tick 사이 poller 상태는 메모리, client에는 쓴 값으로만 도달
-- 근거: `api-role-boot` 테스트가 api boot의 upstream fetch 0회 고정
-- 감수: poller는 하나라는 가정
-  - daily cap, registry pending count, shuttle 추정 동결이 의존
-  - poller 2개는 leader election 선행 필요
+| 역할 | 외부 데이터를 받아 저장 | 앱의 요청에 응답 |
+| --- | --- | --- |
+| `poller` | 한다 | 하지 않는다 |
+| `api` | 하지 않는다 | 한다 |
+| `combined`(로컬 기본값) | 한다 | 한다 |
 
-### D2. api의 upstream 호출은 처리 중인 요청을 위한 것만
+- 이유: 외부 API가 느려지거나 멈춰도 `api`는 시작할 수 있고, 저장된 데이터로 답한다.
+- 예: 버스 위치는 `poller`가 정해진 간격으로 받아 저장하고, 앱이 물으면 `api`가 저장된 위치를 보낸다.
 
-- 결정: api replica는 처리 중인 요청을 위해서만 upstream 호출
-  - notice 첨부 proxy
-  - notice dispatch와 mini-app push의 FCM Cloud Function
-  - Firebase ID token 검증
-- 결정: 그 밖의 upstream 호출은 poller
+### D2. api가 외부를 부르는 때는 언제인가
 
-### D3. api는 boot에서 쓰지 않음
+| 외부 호출 | 언제 |
+| --- | --- |
+| 공지 첨부 파일 내려받기 | 앱이 첨부 파일을 요청할 때 |
+| push를 보내는 Cloud Function | 공지나 미니앱의 push를 보내라는 요청이 올 때 |
+| Firebase 로그인 확인 | 로그인한 사용자의 요청이 올 때 |
 
-- 결정: api replica는 boot 중 insert, update, delete 없음
-  - index와 collection 생성 없음 (`api-role-boot`)
-  - `ensureIndexesAtBoot`는 poller가 도는 곳에서만
-- 결정: api의 read·write가 의존하는 새 index는 그 코드보다 한 배포 먼저 출하
-  - 배포 중 새 api replica가 옛 poller와 공존
-- 결정: 문서가 있어야 제공 가능한 collection은 writer가 채움, commit한 snapshot 금지
-  - Jongro poller가 빠진 registry route를 TOPIS에서 bootstrap
-  - 매일 route-line sync가 빠진 line 작성
-- 감수: 새 `_dev`·`_test` DB는 모든 Jongro route bootstrap 전까지 bus config 없음
-  - bootstrap은 버스 운행 필요, 밤에는 아침까지 대기
-  - `/bus/config`와 ui transit route는 마지막 route 저장 전까지 503
-- 감수: index는 poller boot 뒤에만 존재
-- 기각: index DDL용 별도 `ROLE=migrate` job
-  - poller가 어차피 하는 idempotent `createIndex`에 배포 단계 추가
-- 기각: 모든 role이 boot에서 Jongro registry와 route line seed
-  - poller는 모든 배포에 포함
+- 결정: 지금 처리하는 요청에 꼭 필요한 이 세 가지만 부른다. 그 밖의 외부 호출은 `poller`에 만든다.
+- 이유: 여러 `api` 서버가 스스로 외부 데이터를 받으면 같은 데이터를 서버 수만큼 받는다.
 
-### D4. 필수 config는 role을 따름
+### D3. 같은 프로세스의 poller가 가진 값을 바로 보내도 되나
 
-- 결정: 필수 값마다 필요한 role scope 지정
-  - `poller`: poller만 쓰는 upstream key
-  - `api`: serving만 쓰는 값 (NAVER map style, 내부 dispatch token, notice 시작일)
-  - `all`: 둘 다 (MongoDB, FCM function)
-- 결정: process는 boot에서 자기 role의 빠진 값을 모두 이름과 함께 exit
-  - 다른 role의 값은 무시
-- 결정: 요구하지 않는 role에서 읽은 값은 첫 read에서 throw
-  - 잘못된 scope가 URL 속 `undefined` 대신 크게 실패
-  - 그런 값을 담은 `config` section의 spread 금지
-  - spread는 모든 getter를 읽어 그 값이 없는 role에서 throw
-- 결정: scope는 값의 존재 여부 아닌 boot 필수 조건
+- 결정: 안 된다. 앱에 보내는 값은 항상 MongoDB에 저장된 것을 읽는다.
+- 이유: 메모리의 값을 쓰면 `combined`에서만 보이고, `api`가 따로 도는 운영에서는 보이지 않는다.
+- 예: 버스를 처음 본 시각은 `poller`의 메모리에 있다. 앱에는 `poller`가 그것으로 계산해 저장한 결과만 간다.
 
-### D5. runtime switch는 writer만 끔
+### D4. api는 시작할 때 DB에 무엇을 쓰나
 
-- 결정: poller를 끄는 switch(`SUBWAY`, `SHUTTLE_ETA`, `GBIS`)는 upstream 호출과 쓰기만 중단
-  - api replica의 read는 그대로
-  - 새로 쓴 값이 없으면 각 read의 missing data 규칙대로 제공
-- 결정: upstream 비용 없이 자기 환경 DB에만 쓰는 poller는 switch 없음
-  - mini-app manifest poller는 development에서도 production origin 조회
-  - mini app에는 development origin 없음
+- 결정: 아무것도 쓰지 않는다. index를 만드는 일도 `poller`가 시작할 때 한다.
+- 이유: `poller`는 배포할 때마다 함께 시작하므로 거기서 만들면 충분하다.
+- 예: 빈 DB로 `api`만 시작하면 collection이 하나도 생기지 않는다.
+- 제외: index만 만드는 배포 단계 추가하기. `poller`가 이미 하는 일을 위해 단계가 하나 는다.
+- 한계: `poller`가 한 번도 시작하지 않은 DB에는 index가 없다.
 
-### D6. 신선도는 TTL로, process 간 신호 없음
+### D5. 새 index가 필요한 코드는 언제 배포하나
 
-- 결정: 다른 process의 쓰기는 cache entry 만료 때 보임
-  - writer의 알림, reader 재시작 없음
-  - writer는 쓴 뒤 자기 process cache를 비울 수 있음
-- 결정: cache의 지연 한도
-  - stale window 없음 또는 `serveStale: "on-reload-failure"`: TTL
-  - TTL이 지나면 read가 만료 값 대신 reload를 기다림
-  - 기본 mode(reload 중에도 stale 제공): TTL + reload 1회
-  - 위에 얹은 cache는 자기 TTL을 더함
-  - 이 결정을 인용한 reader spec이 한도 고정
-- 결정: DB 장애에도 살아야 할 reference data는 reload 실패에만 stale window
-  - bus 시간표와 override, 저장된 공휴일, route line, dataset, mini-app manifest
-  - 마지막 정상 값 제공, `cache.reload_failed` log
-- 감수: DB 불통 중 TTL마다 첫 read가 `serverSelectionTimeoutMS`까지 지연
-- 감수: 짧은 TTL만큼 DB read 증가
-- 기각: reader가 poll하는 공유 version 문서
-  - script 포함 모든 writer가 version을 올려야 함
+- 결정: index를 먼저 배포하고, 그 index를 쓰는 `api` 코드는 다음 배포에 넣는다.
+- 이유: 배포하는 동안 새 `api`와 옛 `poller`가 함께 돈다. 옛 `poller`는 새 index를 만들지 않는다.
+- 예: 공지를 새 순서로 읽으려면 그 순서의 index가 만들어진 다음 배포에서 읽는 코드를 바꾼다.
 
-### D7. poller 장애는 tick이 아닌 상태 변화로 보고
+### D6. 빈 DB의 첫 데이터는 누가 넣나
 
-- 결정: poller는 resolve나 reject만 하고 registry가 연속 실패로 장애를 선언
-  - 장애 구간마다 Sentry Issue 1건, 나머지 tick은 로그만
-  - 다음 tick이 회복하는 단발 timeout은 장애 아님
-- 결정: `error` 로그 줄은 Sentry Issue가 되지 않음
-  - 예상 밖 오류, poller 장애, 실패한 boot, 죽는 process만 Issue
-  - 예외: 제공 값이 틀려지는 ADR 0010 D2의 `bus_overrides`, 거부된 셔틀 학기 버전
-- 결정: heartbeat는 주기 1분 미만 poller의 장애에만 보류
-- 근거: 실패한 tick마다 Issue면 upstream 장애 하나가 tick 수만큼 event
-- 기각: 느린 poller의 장애에도 heartbeat 보류
-  - 긴 주기 내내 빠른 poller의 장애를 가림
+- 결정: 데이터를 쓰는 `poller`가 외부 API에서 받아 넣는다. 저장소에 커밋한 사본으로 채우지 않는다.
+- 이유: 사본은 실제 노선이 바뀌어도 옛 내용 그대로 남는다.
+- 예: 종로 버스 노선이 DB에 없으면 `poller`가 서울시 버스 API(TOPIS)에서 받아 저장한다.
+- 제외: 모든 서버가 시작할 때 커밋한 노선을 넣기. `poller`가 배포마다 함께 있어서 필요 없다.
+- 한계: 버스가 다녀야 받을 수 있다. 밤에 새 DB로 시작하면 아침까지 버스 설정 요청이 503으로 실패한다.
 
-### D8. development는 밖으로 나가는 호출을 기본으로 끔
+### D7. 수집을 끄면 api의 응답은 어떻게 되나
 
-- 결정: push와 유료·할당량 upstream 호출의 switch 기본값은 development에서 off
-  - `PUSH_DELIVERY=live`는 development에서 boot 거부
-  - 버스 poller는 계속 실행, 버스 route가 그 poller가 쓴 값을 제공
-- 결정: production에서 switch는 밖으로 나가는 호출을 줄이는 방향으로만 변경
-  - `CACHE=off`는 production에서 boot 거부
-- 근거: 로컬 서버도 실제 기기에 push를 보내고 공유 할당량을 쓸 수 있음
-- 근거: development의 `CACHE=off`는 `_dev` 변경을 다음 요청에 보여 줌
-- 감수: `PUSH_DELIVERY=suppressed`는 push를 미루지 않고 버림
-  - notice는 보낸 것으로 기록되어 나중에도 보내지 않음
+- 결정: `SUBWAY=off` 같은 스위치는 `poller`의 외부 호출과 저장만 멈춘다. `api`가 읽는 방법은 바뀌지 않는다.
+- 이유: 읽는 쪽도 바꾸면 데이터가 없을 때의 응답이 스위치를 껐을 때와 수집이 실패했을 때 서로 달라진다.
+- 예: 지하철 수집을 끄면 새 도착 정보가 없으므로, `api`는 도착 정보가 없을 때 하던 대로 답한다.
+- 한계: 돈이 들지 않고 자기 환경의 DB에만 쓰는 수집은 끌 수 없다. 로컬도 미니앱 정보를 운영 주소에서 받아 저장한다.

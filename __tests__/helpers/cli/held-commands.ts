@@ -2,9 +2,8 @@ import type { Document, MongoClient } from "mongodb";
 import type { DataCli } from "./data-cli";
 import type { Ran, Running } from "./checkout";
 
-const HOLD_MS = 600;
-/** On a busy machine one program starts seconds after another, and would meet a change that is stored already. */
-const HOLD_TOGETHER_MS = 6_000;
+/** On a busy machine the test acts, or a second program arrives, seconds after the first one is held, and would meet a change that is stored already. */
+const HOLD_MS = 6_000;
 const HELD_WITHIN_MS = 30_000;
 
 /** The program whose commands a failure is meant for: MongoDB tells programs apart by the appName of their URL. */
@@ -34,7 +33,7 @@ export async function runFailing(cli: DataCli, words: string[], { failure, ...co
 }
 
 /** Starts the program once for each list of words, and hands over while every one of them waits at the same database command. */
-export async function whileHeldAt(cli: DataCli, commands: string[][], at: Command, meanwhile: (running: Running[]) => Promise<unknown> = () => Promise.resolve(), holdMs = commands.length > 1 ? HOLD_TOGETHER_MS : HOLD_MS): Promise<Ran[]> {
+export async function whileHeldAt(cli: DataCli, commands: string[][], at: Command, meanwhile: (running: Running[]) => Promise<unknown> = () => Promise.resolve(), holdMs = HOLD_MS): Promise<Ran[]> {
   const { count } = (await failCommand(cli.client, "alwaysOn", failing(at, { blockConnection: true, blockTimeMS: holdMs }))) as { count: number };
   const running = commands.map((words) => cli.checkout.start(words, asVictim(cli)));
   try {

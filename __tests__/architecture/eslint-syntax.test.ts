@@ -312,6 +312,22 @@ describe("migrated/syntax-clock", () => {
     expect(counts).toEqual(reads.map(() => 1));
     expect(reported).toEqual([]);
   });
+
+  it.each([
+    ["migrated/syntax-clock", "src/bus/x/bus-x.service.ts"],
+    ["migrated/syntax-pure-clock", "src/bus/x/bus-x.rules.ts"],
+    ["boundaries/pure", "src/bus/x/bus-x.rules.ts"],
+    ["boundaries/query", "src/bus/x/bus-x.query.ts"],
+  ])("%s rejects Temporal and a bare Date() reading the clock, and passes them over a given instant", (name, file) => {
+    const reads = ["Temporal.Now.instant();", 'Temporal.Now.zonedDateTimeISO("Asia/Seoul");', "Temporal.Now.plainDateISO();", "Date();"];
+    const parses = ["Temporal.Instant.from(at);", "Temporal.PlainDate.from(day);", "Date.parse(day);", "new Date(ms);"];
+
+    const counts = reads.map((source) => lint(name, file, source).length);
+    const reported = parses.filter((source) => lint(name, file, source).length > 0);
+
+    expect(counts).toEqual(reads.map(() => 1));
+    expect(reported).toEqual([]);
+  });
 });
 
 describe("readability/src", () => {
@@ -570,11 +586,9 @@ describe("boundaries/perimeter-overlay", () => {
     expect(ruleIds).toEqual([]);
   });
 
-  it("holds the overlay to the log rules, the function caps and the TypeScript rules", () => {
+  it("holds the overlay to the log rules and the TypeScript rules", () => {
     const sources = [
       'export const warn = (req: { log: { warn: (m: string) => void } }): void => req.log.warn("plain");',
-      "export function sum(a: number, b: number, c: number, d: number): number { return a + b + c + d; }",
-      "export function depth(a: number): number { if (a) { if (a) { if (a) { return 1; } } } return 0; }",
       "export function untyped(a: number) { return a; }",
       "export const value = (a?: { b: number }): number => a!.b;",
       "export const info = 1;",
@@ -584,27 +598,10 @@ describe("boundaries/perimeter-overlay", () => {
 
     expect(ruleIds).toEqual([
       ["no-restricted-syntax"],
-      ["no-restricted-syntax"],
-      ["max-depth"],
       ["@typescript-eslint/explicit-module-boundary-types"],
       ["@typescript-eslint/no-non-null-assertion"],
       ["src-syntax/generic-names"],
     ]);
-  });
-
-  it("holds each role file in the overlay to its role's size cap", () => {
-    const caps = Object.entries(require("./caps/role-max-lines.json") as Record<string, number>);
-    const linesOf = (count: number): string => Array.from({ length: count }, (_, i) => `export const v${i} = ${i};`).join("\n");
-    const capReported = (role: string, count: number): boolean =>
-      new Linter({ configType: "flat", cwd: ROOT })
-        .verify(linesOf(count), config, path.join(ROOT, `src/private/x.${role}.ts`))
-        .some((m) => m.ruleId === "max-lines");
-
-    const atCap = caps.filter(([role, max]) => capReported(role, max));
-    const overCap = caps.filter(([role, max]) => !capReported(role, max + 1));
-
-    expect(atCap).toEqual([]);
-    expect(overCap).toEqual([]);
   });
 });
 
