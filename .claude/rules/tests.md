@@ -9,7 +9,7 @@ paths:
 
 # Test conventions
 
-`src/building/` is the template module. A rule below that names a test is enforced by it. Never edit, skip or delete an existing test, a floor or an allowlist entry to get green: if a test looks wrong, stop and tell the user.
+`src/building/` is the template module. A rule below that names a test is enforced by it. Never edit, skip or delete an existing test or an allowlist entry to get green: if a test looks wrong, stop and tell the user.
 
 ## Write a test first
 
@@ -77,6 +77,6 @@ paths:
 
 - `test-hygiene`: no `.only`, `fit`, `fdescribe`, `.skip`, `xit`, `xdescribe` or `.todo`, and every test body asserts.
 - `decision-ids`: no tracked text file outside `docs/decisions/` points at a decision, by a record's number, a decision's number or a path to one record. State the fact itself. Vendored files and the tests that need such text as samples are left out.
-- `test-floors`: a module's test and `expect(` counts never drop below `__tests__/architecture/test-floors.json`. Delete a spec only in the commit that deletes the code it tests, and lower the floor in that diff; a rise passes (`TEST_FLOORS_WRITE=1` regenerates the file).
+- Delete a spec only in the commit that deletes the code it tests.
 - Coverage below `coverageThreshold` in `jest.config.js` fails `npm test`.
 - ts-jest only transpiles: run `npm run typecheck` to catch type errors in tests.

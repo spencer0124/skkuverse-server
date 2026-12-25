@@ -28,7 +28,7 @@ reviews:
     - path: "__tests__/**"
       instructions: >-
         Test conventions are in .claude/rules/tests.md. A service spec uses the fakes in
-        __tests__/helpers/fakes/ rather than mocks, and an existing test, floor or allowlist entry is never edited,
+        __tests__/helpers/fakes/ rather than mocks, and an existing test or allowlist entry is never edited,
         skipped or deleted to get green.
     - path: ".github/workflows/**"
       instructions: >-

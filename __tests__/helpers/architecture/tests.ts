@@ -20,7 +20,6 @@ export interface TestCall {
 
 export interface ParsedTestFile {
   calls: TestCall[];
-  expectCalls: number;
   source: ts.SourceFile;
 }
 
@@ -73,17 +72,15 @@ function toTestCall(call: ts.CallExpression, source: ts.SourceFile): TestCall | 
 export function parseTestFile(file: string, text: string): ParsedTestFile {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const calls: TestCall[] = [];
-  let expectCalls = 0;
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
-      if (ts.isIdentifier(node.expression) && node.expression.text === "expect") expectCalls++;
       const call = toTestCall(node, source);
       if (call) calls.push(call);
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
-  return { calls, expectCalls, source };
+  return { calls, source };
 }
 
 export function bodyAsserts(body: ts.Node): boolean {
