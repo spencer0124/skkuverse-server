@@ -1,6 +1,6 @@
-import moment from "moment-timezone";
 import { BusEtaDirectionsError } from "../bus-eta.error";
 import { etaDocId } from "../bus-eta.mapper";
+import { toCalendarDate, toDayNumber } from "../../../shared/calendar-date.util";
 import type { Position } from "../../../shared/geojson.types";
 import type { LatLng } from "../../../shared/lat-lng.types";
 import type { FixedEstimate } from "../bus-eta.document";
@@ -64,14 +64,12 @@ export function toTmapOffsets(res: TmapPredictionResponse, stops: readonly LatLn
 }
 
 const WEEK_DAYS = 7;
-const DATE_FORMAT = "YYYY-MM-DD";
 
 export function reusableFixedDates(runDate: string, today: string): string[] {
-  const run = moment.utc(runDate, DATE_FORMAT, true);
-  const latest = moment.min(moment.utc(today, DATE_FORMAT, true), run.clone().subtract(1, "day"));
-  const weeksBack = Math.ceil(run.diff(latest, "days") / WEEK_DAYS);
-  const first = run.clone().subtract(weeksBack * WEEK_DAYS, "days");
-  return [first, first.clone().subtract(WEEK_DAYS, "days")].map((date) => date.format(DATE_FORMAT));
+  const runDay = toDayNumber(runDate);
+  const latestDay = Math.min(toDayNumber(today), runDay - 1);
+  const firstDay = runDay - Math.ceil((runDay - latestDay) / WEEK_DAYS) * WEEK_DAYS;
+  return [firstDay, firstDay - WEEK_DAYS].map(toCalendarDate);
 }
 
 export function toReusableFixedByRun(runs: readonly EtaRun[], fixed: readonly FixedEstimate[], today: string): Map<string, FixedEstimate> {

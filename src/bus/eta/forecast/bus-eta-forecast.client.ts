@@ -1,9 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import axios from "axios";
-import moment from "moment-timezone";
 import type { LatLng } from "../../../shared/lat-lng.types";
 import { BusEtaClient } from "../bus-eta.client";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
+import { formatKstStamp } from "../../../shared/kst-date.util";
 import { toTmapOffsets } from "./bus-eta-forecast.rules";
 import type { TmapCall, TmapPredictionResponse } from "./bus-eta-forecast.types";
 
@@ -23,7 +22,7 @@ export class BusEtaForecastClient extends BusEtaClient {
       departure: this.place("stop0", first),
       destination: this.place(`stop${stops.length - 1}`, last),
       predictionType: "arrival",
-      predictionTime: moment(departAt).tz(KST_TIME_ZONE).format("YYYY-MM-DDTHH:mm:ssZZ"),
+      predictionTime: formatKstStamp(departAt, "YYYY-MM-DDTHH:mm:ssZZ"),
       searchOption: "00",
       trafficInfo: "N",
     };

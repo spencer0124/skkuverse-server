@@ -1,5 +1,4 @@
-import moment from "moment-timezone";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
+import { toKstDateTime } from "../../../shared/kst-date.util";
 import type { ShuttleEtaDoc } from "../bus-eta.document";
 import type { RunKey } from "../bus-eta.types";
 import type { EtaSource, ServedEstimate, ShuttleRun } from "./bus-eta-smart.types";
@@ -65,7 +64,7 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export function toTimetableAt(date: string, time: string): Date {
-  return moment.tz(`${date} ${time}`, "YYYY-MM-DD HH:mm", KST_TIME_ZONE).toDate();
+  return toKstDateTime(date, time);
 }
 
 export function toStopAt(departureAt: Date, date: string, time: string): Date {

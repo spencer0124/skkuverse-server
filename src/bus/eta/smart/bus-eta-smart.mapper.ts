@@ -1,7 +1,6 @@
-import moment from "moment-timezone";
 import { t } from "../../../infra/i18n";
 import type { SupportedLang } from "../../../infra/types";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
+import { toKstTimeOfDay } from "../../../shared/kst-date.util";
 import type { ScheduleDay, ScheduleEntry, SmartSchedule } from "../../schedule/bus-schedule.wire";
 import type { SequenceStop } from "../../stops/bus-stops.types";
 import { floorAtScheduledStops, runKey, toStopAt, toTimetableAt } from "./bus-eta-smart.rules";
@@ -49,15 +48,13 @@ export function toDayRuns(serviceId: string, { date, schedule: entries }: Pick<S
   });
 }
 
-const toTimetableTime = (at: Date): string => moment(at).tz(KST_TIME_ZONE).format("HH:mm");
-
 function withRunTimes(entry: ScheduleEntry, run: ShuttleRun | null): ScheduleEntry {
   if (!run?.estimate || !Array.isArray(entry.stopTimes)) return entry;
   return {
     ...entry,
     stopTimes: entry.stopTimes.map((stored, index) => {
       const stopTime = run.stopTimes[index];
-      return stopTime?.isEstimated && stopTime.shownAt ? toTimetableTime(stopTime.shownAt) : stored;
+      return stopTime?.isEstimated && stopTime.shownAt ? toKstTimeOfDay(stopTime.shownAt) : stored;
     }),
     eta: { source: run.estimate.source, updatedAt: run.estimate.updatedAt.toISOString() },
   };
