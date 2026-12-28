@@ -1,4 +1,4 @@
-import moment from "moment-timezone";
+import { requireCalendarDate } from "../../shared/calendar-date.util";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
 import { hasPatternEnded, isSelectable, isWeekStartInRange, needsCalendarDay, needsStopTimes, toOverrideDateIssues, pickPattern, toStopTimesIssues, toDay, toNonOperatingDayLabel, toResumeDate, toSuspendedDay, toSuspendWindow } from "./bus-schedule.rules";
 import type { DayTimetables, StopSequences } from "./bus-schedule.types";
@@ -85,7 +85,7 @@ describe("hasPatternEnded", () => {
 });
 
 describe("toSuspendWindow", () => {
-  const today = moment.tz("2026-07-15", "YYYY-MM-DD", "Asia/Seoul");
+  const today = requireCalendarDate("2026-07-15");
 
   it.each([
     [null, null],
@@ -110,7 +110,7 @@ describe("toResumeDate", () => {
     ["no suspension", null, "2026-07-15", null],
     ["a suspension that ends before it starts", { from: "2026-08-31", until: "2026-06-21" }, "2026-07-15", null],
   ])("%s", (_name, suspend, date, expected) => {
-    expect(toResumeDate(suspend, moment.tz(date, "Asia/Seoul"))).toBe(expected);
+    expect(toResumeDate(suspend, requireCalendarDate(date))).toBe(expected);
   });
 });
 
@@ -195,7 +195,7 @@ type OverrideEntries = NonNullable<BusOverrideDoc["entries"]>;
 describe("toDay", () => {
   const override = (entries: OverrideEntries): BusOverrideDoc => ({ serviceId: "campus-inja", date: "2026-12-21", type: "replace", label: "방학", notices: [], entries });
   const dayOf = (entries: OverrideEntries) =>
-    toDay(moment.tz("2026-12-21", "Asia/Seoul"), { override: override(entries), restDayLabel: null, timetable: undefined, serviceNotices: [] });
+    toDay(requireCalendarDate("2026-12-21"), { override: override(entries), restDayLabel: null, timetable: undefined, serviceNotices: [] });
 
   it("numbers an override's entries stored without an index by their position", () => {
     const day = dayOf([
@@ -220,7 +220,7 @@ describe("toDay", () => {
 });
 
 describe("toDay by timetable state", () => {
-  const MONDAY = moment.tz("2026-12-21", "Asia/Seoul");
+  const MONDAY = requireCalendarDate("2026-12-21");
   const SERVICE_NOTICE: ScheduleNotice = { style: "info", text: "무료 · 킹고M QR 탑승", source: "service" };
   const STATE_NOTICE: ScheduleNotice = { style: "info", text: "상태 안내", source: "service" };
   const RUN = { index: 1, time: "07:45", routeType: "regular", busCount: 1, notes: null, stopTimes: ["07:45", null] };

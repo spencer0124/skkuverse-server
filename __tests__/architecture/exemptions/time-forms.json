@@ -17,9 +17,6 @@
   "src/bus/realtime/hssc/bus-realtime-hssc.rules.ts": "HSSC stamps are read with `moment` and its ko locale, leniently in places, so reachable values decide each move to `parseKstStamp`",
   "src/bus/realtime/hssc/bus-realtime-hssc.types.ts": "`HsscBusTiming.firstSeenAt` is typed as a `moment` value, so it changes together with bus-realtime-hssc.rules.ts and its mapper",
   "src/bus/realtime/jongro/bus-realtime-jongro.rules.ts": "`toObservedAt` appends the offset to digits never checked as a date, and stores that text, which `withKstOffset` keeps",
-  "src/bus/schedule/bus-schedule.mapper.ts": "`toServiceDay` and `toUpcomingText` hand `moment` values on, so they move with the signature of `toDay`",
-  "src/bus/schedule/bus-schedule.rules.ts": "`toDay`, `toSuspendWindow` and `toOverrideDateIssues` still take or build `moment` values over a local date format",
-  "src/bus/schedule/bus-schedule.service.ts": "the week view finds its Monday and steps through days with `moment`, which `toMonday` and `addCalendarDays` replace",
 
   "src/meals/menus/meals-menus.schema.ts": "`calendarDate` refines a string with a strict `moment` parse, the very test `isCalendarDate` runs",
   "src/subway/timetable/subway-timetable.rules.ts": "`toServiceInstant` takes the midnight of a service date from `moment.tz`, which `toKstDateTime` at 00:00 answers"

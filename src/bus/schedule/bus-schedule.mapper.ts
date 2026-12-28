@@ -1,6 +1,8 @@
-import moment from "moment-timezone";
 import type { AcademicPeriodName, CalendarDay } from "../../calendar/calendar.types";
 import { t } from "../../infra/i18n";
+import type { CalendarDate } from "../../shared/brand.types";
+import { requireCalendarDate, toIsoWeekday } from "../../shared/calendar-date.util";
+import { formatKstStamp, toKstDateTime } from "../../shared/kst-date.util";
 import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { PublishedRun } from "../shuttle-facts/bus-shuttle-facts.document";
 import { SCHOOL_SHUTTLE_POSTING_URL } from "./bus-schedule.constants";
@@ -9,12 +11,11 @@ import { pickPattern, toDay, toNonOperatingDayLabel } from "./bus-schedule.rules
 import type { PublishedDay, ServiceDay, ServiceDaySources, TimetableDay } from "./bus-schedule.types";
 import type { ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
 
-const DATE_FORMAT = "YYYY-MM-DD";
 const WEEK_LANG = "ko";
 
 export function toServiceDay(dateStr: string, sources: ServiceDaySources): ServiceDay {
   const { serviceConfig, override } = sources;
-  const date = moment.tz(dateStr, DATE_FORMAT, KST_TIME_ZONE);
+  const date = requireCalendarDate(dateStr);
   const restDayLabel = !override && serviceConfig.respectsKoreanHolidays ? toNonOperatingDayLabel(knownCalendarDay(sources)) : null;
   const { timetable, conflicting } = override || restDayLabel ? { timetable: undefined, conflicting: null } : timetableOn(date, sources);
   const serviceNotices = sources.serviceNotices.map((n): ScheduleNotice => ({ ...n, source: "service" }));
@@ -26,15 +27,15 @@ function knownCalendarDay({ calendarDay }: ServiceDaySources): CalendarDay {
   return calendarDay;
 }
 
-function timetableOn(date: moment.Moment, sources: ServiceDaySources): Pick<ServiceDay, "conflicting"> & { timetable: TimetableDay | undefined } {
+function timetableOn(date: CalendarDate, sources: ServiceDaySources): Pick<ServiceDay, "conflicting"> & { timetable: TimetableDay | undefined } {
   const { timetables } = sources;
-  const [dateStr, weekday] = [date.format(DATE_FORMAT), date.isoWeekday()];
+  const weekday = toIsoWeekday(date);
   if (timetables.status === "unpublished") {
-    const { pattern, conflicting } = pickPattern(timetables.patterns, dateStr, weekday);
+    const { pattern, conflicting } = pickPattern(timetables.patterns, date, weekday);
     return { timetable: toStoredTimetableDay(pattern), conflicting };
   }
   const { academicPeriodName } = knownCalendarDay(sources);
-  return { timetable: toPublishedTimetableDay(timetables.dayOn({ date: dateStr, weekday, academicPeriodName })), conflicting: null };
+  return { timetable: toPublishedTimetableDay(timetables.dayOn({ date, weekday, academicPeriodName })), conflicting: null };
 }
 
 export function toStoredTimetableDay(pattern: BusScheduleDoc | undefined): TimetableDay | undefined {
@@ -68,9 +69,9 @@ function toNotPostedNotice(term: AcademicPeriodName): ScheduleNotice {
 }
 
 function toUpcomingText(start: string): string {
-  const startDay = moment.tz(start, DATE_FORMAT, KST_TIME_ZONE);
+  const startsAt = toKstDateTime(start, "00:00");
   return t("schedule.upcoming", WEEK_LANG)
-    .replace("{month}", String(startDay.month() + 1))
-    .replace("{day}", String(startDay.date()))
-    .replace("{weekday}", startDay.toDate().toLocaleDateString("ko-KR", { weekday: "short", timeZone: KST_TIME_ZONE }));
+    .replace("{month}", formatKstStamp(startsAt, "M"))
+    .replace("{day}", formatKstStamp(startsAt, "D"))
+    .replace("{weekday}", startsAt.toLocaleDateString("ko-KR", { weekday: "short", timeZone: KST_TIME_ZONE }));
 }

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { CalendarDay } from "../../calendar/calendar.types";
+import type { CalendarDate } from "../../shared/brand.types";
 import type { ServiceConfigEntry } from "../bus.types";
 import type { ScheduleContent, StoredServiceNotice } from "../schedule-content/bus-schedule-content.types";
 import type { ContinuousDay, FixedTermDay, PeriodDate } from "../shuttle-facts/bus-shuttle-facts.types";
@@ -32,7 +33,7 @@ export interface DaySources {
 
 export interface WeekRequest {
   serviceId: string;
-  from: string;
+  from: CalendarDate;
   serviceConfig: ServiceConfigEntry;
   content: ScheduleContent;
 }
