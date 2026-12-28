@@ -204,6 +204,59 @@ const CLOCK_SYNTAX = [
 const FIREBASE_MODULE = "/^firebase-admin$/";
 const FIREBASE_REEXPORT = "/^firebase-admin(?:$|\\/)/";
 
+const literalText = (value) => `Literal[value='${value}'], TemplateLiteral[quasis.length=1] > TemplateElement[value.raw='${value}']`;
+
+// an offset that follows a computed value: the text after it is at most a time of day.
+const APPENDED_OFFSET = "/^[T0-9:. -]*\\+09:00/";
+const ANY_OFFSET = "/\\+09:00/";
+const APPEND = ":matches(BinaryExpression[operator='+'], AssignmentExpression[operator='+='])";
+const TEXT_REWRITE = "CallExpression[callee.property.name=/^(?:concat|replace|replaceAll)$/]";
+
+const NINE_HOUR_PRODUCTS = [
+  "[left.value=9][right.value=3600]",
+  "[left.value=9][right.value=3600000]",
+  "[left.value=9][right.name=/HOUR/]",
+  "[right.value=9][left.name=/HOUR/]",
+  "[left.left.value=9][left.right.value=60][right.value=60]",
+  "[left.left.value=9][left.right.value=60][right.value=60000]",
+  "[left.left.value=9][left.right.value=60][right.name=/MINUTE/]",
+].map((operands) => `BinaryExpression[operator='*']${operands}`);
+
+const TIME_FORM_SYNTAX = [
+  {
+    selector: literalText("YYYY-MM-DD"),
+    message: "Write no date format: call src/shared/calendar-date.util.ts or kst-date.util.ts, or name CALENDAR_DATE_FORMAT (src/shared/calendar-date.constants.ts).",
+  },
+  {
+    selector: literalText("Asia/Seoul"),
+    message: "Name the zone with KST_TIME_ZONE (src/shared/time-zone.constants.ts), or call a helper in src/shared/kst-date.util.ts.",
+  },
+  {
+    selector: [
+      `TemplateLiteral > TemplateElement:not(:first-child)[value.raw=${APPENDED_OFFSET}]`,
+      `${APPEND} > Literal.right[value=${APPENDED_OFFSET}]`,
+      `${APPEND} > TemplateLiteral.right[expressions.length=0] > TemplateElement[value.raw=${APPENDED_OFFSET}]`,
+      `${TEXT_REWRITE} > Literal.arguments[value=${ANY_OFFSET}]`,
+      `${TEXT_REWRITE} > TemplateLiteral.arguments[expressions.length=0] > TemplateElement[value.raw=${ANY_OFFSET}]`,
+    ].join(", "),
+    message: "Do not append +09:00 by hand: withKstOffset, toKstDateTime or toKstDayBounds (src/shared/kst-date.util.ts).",
+  },
+  {
+    selector: [...NINE_HOUR_PRODUCTS, "Literal[value=32400000]", "Literal[value=32400]"].join(", "),
+    message: "A nine-hour offset is hand-written KST math: toKstDate, toKstDateTime, toKstDayStart or formatKstStamp (src/shared/kst-date.util.ts).",
+  },
+];
+
+const TIME_IMPORT_PATTERNS = [
+  {
+    regex: "^moment(?:-timezone)?(?:$|/)",
+    message: "Only src/shared/ uses moment: src/shared/kst-date.util.ts reads and writes KST, src/shared/calendar-date.util.ts does calendar arithmetic.",
+  },
+];
+
+// Files not yet moved to the helpers. time-forms.test.ts fails an entry that no longer offends.
+const TIME_FORM_EXEMPTIONS = Object.keys(require("./__tests__/architecture/exemptions/time-forms.json"));
+
 // no-restricted-syntax replaces rather than merges across blocks, and the role blocks above each
 // set it for their files. The rules below run beside them under their own names: the same core
 // rule, registered again by a local plugin, so a block that sets one leaves the others alone.
@@ -227,6 +280,8 @@ const SRC_SYNTAX_PLUGIN = {
     "generic-names": CORE_RULES.get("id-denylist"),
     "log-events": CORE_RESTRICTED_SYNTAX,
     "log-errors": LOG_ERROR_RULE,
+    "time-forms": CORE_RESTRICTED_SYNTAX,
+    "time-imports": CORE_RULES.get("no-restricted-imports"),
   },
 };
 
@@ -1052,6 +1107,16 @@ module.exports = [
     ignores: ["src/**/*.spec.ts", "src/**/*.constants.ts"],
     plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
     rules: { "src-syntax/literals": ["error", ...LITERAL_SYNTAX] },
+  },
+  {
+    name: "time/forms",
+    files: ["src/**/*.ts", "cli/**/*.ts"],
+    ignores: ["src/**/*.spec.ts", "cli/**/*.spec.ts", "src/shared/**", ...VENDORED_SOURCES, ...TIME_FORM_EXEMPTIONS],
+    plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
+    rules: {
+      "src-syntax/time-forms": ["error", ...TIME_FORM_SYNTAX],
+      "src-syntax/time-imports": ["error", { patterns: TIME_IMPORT_PATTERNS }],
+    },
   },
   {
     files: ["__tests__/**/*.{js,ts}"],

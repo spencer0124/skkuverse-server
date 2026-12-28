@@ -1,0 +1,26 @@
+{
+  "cli/kinds/seoul-time.ts": "`toSeoulText` shifts by a nine-hour constant and swaps the Z suffix for the offset, which `formatKstStamp` can write",
+  "cli/kinds/shuttle-exception.ts": "`suspensionOf` appends the offset to a date to reach its midnight, an instant `toKstDayBounds` answers",
+  "cli/output/text.ts": "`kst` adds a hand-written nine hours before slicing the ISO text that every printed time comes from",
+  "cli/release.ts": "`liveSince` appends the offset to the time in a release tag, which `withKstOffset` or `toKstDateTime` says instead",
+
+  "src/bus/departures/topis/bus-departures-topis.rules.ts": "`kstDayStartMs` asks `moment` where a TOPIS service day starts, and `toKstDayStart` keeps its NaN for a bad time",
+  "src/bus/eta/baseline/bus-eta-baseline.rules.ts": "`refreshCutoff` builds the latest 04:00 with `moment`, counting from what `toKstDayStart` would answer",
+  "src/bus/eta/bus-eta.rules.ts": "`runsOfDay` joins the date and time of each run with `moment`, the read that `toKstDateTime` holds",
+  "src/bus/eta/forecast/bus-eta-forecast.client.ts": "TMAP's `predictionTime` is formatted with `moment`, and `formatKstStamp` takes that upstream format unchanged",
+  "src/bus/eta/forecast/bus-eta-forecast.rules.ts": "`reusableFixedDates` counts whole weeks back with `moment.utc` over its own date format, which `addCalendarDays` covers",
+  "src/bus/eta/probe/bus-eta-probe.schema.ts": "`kstDataTm` checks and then converts a TOPIS dataTm with two `moment` reads, both of them one `parseKstStamp`",
+  "src/bus/eta/smart/bus-eta-smart.mapper.ts": "`toTimetableTime` formats an estimate as hours and minutes with `moment`, which `toKstTimeOfDay` already answers",
+  "src/bus/eta/smart/bus-eta-smart.rules.ts": "`toTimetableAt` is the lenient date-and-time read that now lives in `toKstDateTime` for every caller",
+  "src/bus/realtime/gbis/bus-realtime-gbis.rules.ts": "`isInServiceWindow` takes the minute of the KST day from a `moment` value, digits `toKstTimeOfDay` also gives",
+  "src/bus/realtime/group/bus-realtime-group.rules.ts": "`toMadeAtMs` appends the offset before `Date.parse`, which rolls 30 February over where a strict parse refuses it",
+  "src/bus/realtime/hssc/bus-realtime-hssc.rules.ts": "HSSC stamps are read with `moment` and its ko locale, leniently in places, so reachable values decide each move to `parseKstStamp`",
+  "src/bus/realtime/hssc/bus-realtime-hssc.types.ts": "`HsscBusTiming.firstSeenAt` is typed as a `moment` value, so it changes together with bus-realtime-hssc.rules.ts and its mapper",
+  "src/bus/realtime/jongro/bus-realtime-jongro.rules.ts": "`toObservedAt` appends the offset to digits never checked as a date, and stores that text, which `withKstOffset` keeps",
+  "src/bus/schedule/bus-schedule.mapper.ts": "`toServiceDay` and `toUpcomingText` hand `moment` values on, so they move with the signature of `toDay`",
+  "src/bus/schedule/bus-schedule.rules.ts": "`toDay`, `toSuspendWindow` and `toOverrideDateIssues` still take or build `moment` values over a local date format",
+  "src/bus/schedule/bus-schedule.service.ts": "the week view finds its Monday and steps through days with `moment`, which `toMonday` and `addCalendarDays` replace",
+
+  "src/meals/menus/meals-menus.schema.ts": "`calendarDate` refines a string with a strict `moment` parse, the very test `isCalendarDate` runs",
+  "src/subway/timetable/subway-timetable.rules.ts": "`toServiceInstant` takes the midnight of a service date from `moment.tz`, which `toKstDateTime` at 00:00 answers"
+}

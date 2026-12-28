@@ -664,6 +664,90 @@ describe("perimeter/calls", () => {
   });
 });
 
+describe("time/forms", () => {
+  const messagesAt = (file: string, source: string): string[] =>
+    new Linter({ configType: "flat", cwd: ROOT })
+      .verify(source, config, path.join(ROOT, file))
+      .filter((m) => m.fatal || m.ruleId?.startsWith("src-syntax/time-"))
+      .map((m) => m.message);
+
+  const BANNED: ReadonlyArray<readonly [string, string]> = [
+    ['import moment from "moment-timezone";', "kst-date.util"],
+    ['import type moment from "moment-timezone";', "kst-date.util"],
+    ['import moment from "moment";', "kst-date.util"],
+    ['import "moment/locale/ko";', "kst-date.util"],
+    ['export * from "moment-timezone";', "calendar-date.util"],
+    ['export const format = "YYYY-MM-DD";', "CALENDAR_DATE_FORMAT"],
+    ["export const format = `YYYY-MM-DD`;", "CALENDAR_DATE_FORMAT"],
+    ['export const zone = "Asia/Seoul";', "KST_TIME_ZONE"],
+    ["export const options = { timeZone: `Asia/Seoul` };", "KST_TIME_ZONE"],
+    ["export const at = (day: string) => new Date(`${day}T00:00:00+09:00`);", "withKstOffset"],
+    ["export const at = (day: string, time: string) => `${day}T${time}+09:00`;", "withKstOffset"],
+    ['export const at = (day: string) => day + "T23:59:59+09:00";', "withKstOffset"],
+    ['export const at = (utc: string) => utc.replace(/Z$/, "+09:00");', "withKstOffset"],
+    ['export const at = (tag: string) => tag.replace(/(\\d{2})$/, ":$1+09:00");', "withKstOffset"],
+    ["export const OFFSET_MS = 9 * 60 * 60 * 1000;", "kst-date.util"],
+    ["export const OFFSET_MS = 9 * 60 * 60_000;", "kst-date.util"],
+    ["export const OFFSET_MS = 9 * 3_600_000;", "kst-date.util"],
+    ["export const OFFSET_MS = 9 * HOUR_MS;", "kst-date.util"],
+    ["export const OFFSET_MS = 9 * 60 * MINUTE_MS;", "kst-date.util"],
+    ["export const OFFSET_MS = 32_400_000;", "kst-date.util"],
+  ];
+
+  it.each([
+    "src/bus/x/bus-x.rules.ts",
+    "src/bus/x/bus-x.mapper.ts",
+    "src/bus/x/bus-x.query.ts",
+    "src/bus/x/bus-x.service.ts",
+    "src/bus/x/bus-x.controller.ts",
+    "src/bus/x/bus-x.repository.ts",
+    "src/bus/x/bus-x.client.ts",
+    "src/bus/x/bus-x.poller.ts",
+    "src/bus/x/bus-x.schema.ts",
+    "src/bus/x/bus-x.wire.ts",
+    "src/bus/x/bus-x.types.ts",
+    "src/bus/x/bus-x.constants.ts",
+    "src/bus/x/bus-x.config.ts",
+    "src/main.ts",
+    "src/infra/x.ts",
+    "src/http/x.middleware.ts",
+    "src/perimeter/local-dev/x.ts",
+    "src/private/x.ts",
+    "cli/kinds/x.ts",
+    "cli/output/print.ts",
+    "cli/launch.ts",
+  ])("refuses every hand-written KST and calendar-date form in %s, naming what to use", (file) => {
+    const messages = BANNED.map(([source]) => messagesAt(file, source));
+
+    expect(messages).toEqual(BANNED.map(([, named]) => [expect.stringContaining(named)]));
+  });
+
+  it("passes a sentence, an upstream's format, an example in a text, a written instant and an hour that is no offset", () => {
+    const sources = [
+      'export const message = "from must be YYYY-MM-DD";',
+      'export const FEED_FORMAT = "YYYY-MM-DD HH:mm:ss";',
+      'export const startAt = z.string().describe("Opens, as 2027-05-20T18:00:00+09:00");',
+      "export const message = `must carry an explicit offset (e.g. +09:00)`;",
+      "export const message = (name: string) => `${name} opens, as 2027-05-20T18:00:00+09:00`;",
+      'export const CUTOFF = "2026-10-01T00:00:00+09:00";',
+      'export const label = "Asia/Seoul is nine hours ahead";',
+      "export const OPENS_AT_MINUTE = 9 * 60;",
+      "export const CLOSES_AT_SEC = 29 * 3600;",
+      'import Holidays from "date-holidays";',
+    ];
+
+    const messages = sources.map((source) => messagesAt("src/bus/x/bus-x.rules.ts", source));
+
+    expect(messages).toEqual(sources.map(() => []));
+  });
+
+  it.each(["src/shared/x.util.ts", "src/bus/x/bus-x.rules.spec.ts", "cli/kinds/x.spec.ts"])("leaves %s out", (file) => {
+    const messages = BANNED.flatMap(([source]) => messagesAt(file, source));
+
+    expect(messages).toEqual([]);
+  });
+});
+
 describe("the one require in src/", () => {
   const LOADER = "src/perimeter/perimeter-overlay.rules.ts";
 
