@@ -48,8 +48,7 @@ export function parseKstStamp(text: string, format: string): Date | null {
   return stamp.isValid() ? stamp.toDate() : null;
 }
 
-// moment's non-strict read, for upstream text parseKstStamp would refuse: unpadded or trailing text, a
-// missing time. An Invalid Date where even that finds no date.
+// Non-strict: unpadded or trailing text still reads. Text with no date is an Invalid Date.
 export function parseKstStampLeniently(text: string, format: string): Date {
   return moment.tz(text, format, STAMP_LOCALE, KST_TIME_ZONE).toDate();
 }
