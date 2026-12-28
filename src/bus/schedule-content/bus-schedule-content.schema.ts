@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { SERVICE_NOTICE_STYLES } from "./bus-schedule-content.constants";
-import { isCalendarDate } from "../../shared/calendar-date.util";
+import { isCalendarDate } from "../../shared/calendar-date.rules";
 import type { StoredServiceNotices } from "./bus-schedule-content.document";
 
 const calendarDate = z.string().refine(isCalendarDate, { error: "must be a calendar date, YYYY-MM-DD" });

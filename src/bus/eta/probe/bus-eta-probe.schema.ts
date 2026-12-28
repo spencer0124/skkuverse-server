@@ -1,14 +1,15 @@
-import moment from "moment-timezone";
 import { z } from "zod";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
+import { parseKstStamp } from "../../../shared/kst-date.util";
 
 const decimal = z.string().regex(/^-?\d+(?:\.\d+)?$/, "must be a decimal").transform(Number);
 
 const DATA_TM_FORMAT = "YYYYMMDDHHmmss";
-const kstDataTm = z
-  .string()
-  .refine((value) => moment.tz(value, DATA_TM_FORMAT, true, KST_TIME_ZONE).isValid(), "must be yyyyMMddHHmmss")
-  .transform((value) => moment.tz(value, DATA_TM_FORMAT, true, KST_TIME_ZONE).toDate());
+const kstDataTm = z.string().transform((value, ctx) => {
+  const sentAt = parseKstStamp(value, DATA_TM_FORMAT);
+  if (sentAt !== null) return sentAt;
+  ctx.addIssue({ code: "custom", path: [], message: "must be yyyyMMddHHmmss" });
+  return z.NEVER;
+});
 
 export const topisPosition = z.object({
   vehId: z.string().min(1),

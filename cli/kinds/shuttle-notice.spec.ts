@@ -9,7 +9,7 @@ const world = kindWorld({
   now: "2026-12-24T16:30:00Z",
   documents: { bus_overrides: [exception("campus-inja", "2027-01-05"), exception("campus-inja", "2026-12-24"), exception("campus-inja", "2026-12-30"), exception("campus-inja", "2027-03-02"), exception("campus-jain", "2026-12-31")] },
 });
-const suspended = (from: string, until: string): ServiceContent => ({ notices: [], suspend: { from, until } });
+const suspended = (from: string, until: string): ServiceContent => ({ notices: [], suspend: { from, until } as ServiceContent["suspend"] });
 const RUNNING: ServiceContent = { notices: [], suspend: null };
 
 const warnings = async (after: ServiceContent, before?: ServiceContent | null): Promise<string[]> => said(await kind.warnings(after, "campus-inja", world, before));

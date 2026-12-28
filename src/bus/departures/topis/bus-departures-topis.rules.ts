@@ -1,8 +1,7 @@
-import moment from "moment-timezone";
 import type { StopCall } from "../../../shared/call.types";
 import { toCallTime } from "../../../shared/call.util";
 import type { Departure, DepartureBoard, DepartureContinuation, DepartureQuery } from "../../../shared/departure.types";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
+import { toKstDayStart } from "../../../shared/kst-date.util";
 import type { JongroArrivalDoc } from "../../cache/bus-cache.document";
 import type { LiveGroup, LiveStation } from "../../live/bus-live.wire";
 import type { IndexedStop } from "../../stop-index/bus-stop-index.types";
@@ -37,7 +36,6 @@ export function toTopisRideIssue(stopOf: (stopId: string) => Pick<IndexedStop, "
   return toLegStations(boardIndexes, alightIndexes) === null ? `${lineId} does not call at ${boardStopId} and then at ${alightStopId}` : null;
 }
 
-const kstDayStartMs = (ms: number): number => moment(ms).tz(KST_TIME_ZONE).startOf("day").valueOf();
 const toLaterSpan = ({ startsAt, endsAt }: ServiceSpan, days: number): ServiceSpan => ({ startsAt: new Date(startsAt.getTime() + days * DAY_MS), endsAt: new Date(endsAt.getTime() + days * DAY_MS) });
 
 // firstTm and lastTm carry the date of TOPIS's own service day, which may lag the rider's, so only their
@@ -45,8 +43,8 @@ const toLaterSpan = ({ startsAt, endsAt }: ServiceSpan, days: number): ServiceSp
 export function toServiceSpan({ firstTm, lastTm }: Pick<JongroArrivalDoc, "firstTm" | "lastTm">, at: Date): ServiceSpan | null {
   if (firstTm === undefined || lastTm === undefined) return null;
   const [firstMs, lastMs] = [Date.parse(firstTm), Date.parse(lastTm)];
-  const firstDayMs = kstDayStartMs(firstMs);
-  const dayBeforeMs = kstDayStartMs(at.getTime()) - DAY_MS;
+  const firstDayMs = toKstDayStart(new Date(firstMs)).getTime();
+  const dayBeforeMs = toKstDayStart(at).getTime() - DAY_MS;
   const dayBefore = { startsAt: new Date(dayBeforeMs + firstMs - firstDayMs), endsAt: new Date(dayBeforeMs + lastMs - firstDayMs + (lastMs < firstMs ? DAY_MS : 0)) };
   const days = [0, 1, 2].find((offset) => toLaterSpan(dayBefore, offset).endsAt.getTime() >= at.getTime()) ?? 2;
   return toLaterSpan(dayBefore, days);

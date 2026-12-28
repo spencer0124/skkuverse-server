@@ -1,6 +1,5 @@
-import moment from "moment-timezone";
 import { haversineM } from "../../shared/distance.util";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import { toKstDateTime } from "../../shared/kst-date.util";
 import type { ScheduleDay } from "../schedule/bus-schedule.wire";
 import type { EtaOptIns, ScheduleStopCatalog } from "../stops/bus-stops.types";
 import type { LatLng } from "../../shared/lat-lng.types";
@@ -15,8 +14,7 @@ export function runsOfDay(day: ScheduleDay, { serviceId, routeType, sequenceLeng
     if (entry.routeType !== routeType || typeof entry.time !== "string") return [];
     if (!Array.isArray(entry.stopTimes) || entry.stopTimes.length !== sequenceLength || seen.has(entry.time)) return [];
     seen.add(entry.time);
-    const departAt = moment.tz(`${day.date} ${entry.time}`, "YYYY-MM-DD HH:mm", KST_TIME_ZONE).toDate();
-    return [{ serviceId, routeType, date: day.date, time: entry.time, departAt }];
+    return [{ serviceId, routeType, date: day.date, time: entry.time, departAt: toKstDateTime(day.date, entry.time) }];
   });
 }
 

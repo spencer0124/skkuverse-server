@@ -248,3 +248,9 @@ describe("toServiceHours", () => {
     expect(toServiceHours({ firstTm: "2026102500", lastTm: "2026102500" })).toEqual({});
   });
 });
+
+describe("toObservedAt on digits that name no instant", () => {
+  it("writes them out as they came, unchecked", () => {
+    expect(toObservedAt("20261340256161")).toBe("2026-13-40T25:61:61+09:00");
+  });
+});

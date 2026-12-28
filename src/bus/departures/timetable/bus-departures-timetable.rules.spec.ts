@@ -1,6 +1,6 @@
 import type { SequenceStop } from "../../stops/bus-stops.types";
 import type { RunStopTime, ShuttleRun } from "../../eta/smart/bus-eta-smart.types";
-import { toKstDayStart, toLegStopIds, toLegStops, toTimetableBoard } from "./bus-departures-timetable.rules";
+import { toLegStopIds, toLegStops, toTimetableBoard } from "./bus-departures-timetable.rules";
 
 const kst = (date: string, time: string) => new Date(`${date}T${time}:00+09:00`);
 const timetable = (at: Date | null): RunStopTime => ({ shownAt: at, isEstimated: false, latestEstimateAt: null, timetableAt: at });
@@ -138,14 +138,5 @@ describe("toTimetableBoard", () => {
     const board = toTimetableBoard([run("2026-10-20", "14:30")], query(AT_14_10_KST), { legStops: LEG, headsign: HEADSIGN });
 
     expect(board.nextServiceAt).toBeNull();
-  });
-});
-
-describe("toKstDayStart", () => {
-  it("is midnight in Asia/Seoul, where the UTC date is still the day before", () => {
-    const start = toKstDayStart(new Date("2026-10-19T16:30:00.000Z"));
-
-    expect(start.toISOString()).toBe("2026-10-19T15:00:00.000Z");
-    expect(start.toISOString()).not.toBe("2026-10-19T00:00:00.000Z");
   });
 });

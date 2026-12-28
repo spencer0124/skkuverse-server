@@ -59,6 +59,7 @@
 - 이유: 다른 기능은 service만 import할 수 있어서, 할 일이 전달뿐이어도 service가 있어야 한다.
 - 예: `BuildingService`는 다른 기능에 건물을 내주려고 있다. 건물 목록의 service는 `BuildingRepository`를 바로 쓴다.
 - 제외: 모든 module에 전달용 service 두기. 하는 일이 없는 파일이라 에이전트가 건너뛴다.
+- 한계: `BusCacheService`와 `UiScrollService`는 예외다. 같은 기능 안에서만 쓰는데도 전달만 한다.
 
 ### D6. 필요한 class나 함수는 어떻게 건네받나
 
@@ -73,6 +74,6 @@
 ### D7. 두 module이 서로 필요하면 어떻게 하나
 
 - 결정: 둘을 합치는 코드를 한쪽으로 옮겨서 한 방향으로만 쓰게 한다.
-- 이유: 옮기고 나면 서로 import할 일이 없어져서 `forwardRef` 같은 우회가 필요 없다.
+- 이유: 알 수 없다.
 - 예: 도착 예상 시각을 붙인 셔틀 시간표는 `eta` 쪽에 있다. 그래서 `eta`만 `schedule`을 쓰고 반대는 없다.
-- 제외: Nest의 `forwardRef`로 서로 부르게 두기. 두 module이 서로 필요한 구조가 그대로 남는다.
+- 제외: Nest의 `forwardRef`로 서로 부르게 두기. 고르지 않은 이유는 알 수 없다.

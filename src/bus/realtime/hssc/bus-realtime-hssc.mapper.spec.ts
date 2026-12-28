@@ -1,8 +1,7 @@
-import moment from "moment-timezone";
 import { toHsscBus, toHsscFeedEventDoc } from "./bus-realtime-hssc.mapper";
 
 const ROW = { line_no: "1", inout: "LEFT", stop_no: "3", seq: "6", stop_name: "농구장정류소", get_date: "2026-10-20 오전 9:59:30" };
-const firstSeenAt = moment.tz("2026-10-20 09:59:30", "YYYY-MM-DD HH:mm:ss", "Asia/Seoul");
+const firstSeenAt = new Date("2026-10-20T09:59:30+09:00");
 
 describe("toHsscBus", () => {
   it("keeps the row and adds the served fields", () => {

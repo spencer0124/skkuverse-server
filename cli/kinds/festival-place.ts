@@ -9,8 +9,9 @@ import { campus } from "../../src/shared/campus.wire";
 import type { Position } from "../../src/shared/geojson.types";
 import { linkActionType } from "../../src/shared/link-action.wire";
 import { isAbsoluteHttpsUrl } from "../../src/shared/link-target.util";
+import { toKstOffsetText } from "../../src/shared/kst-offset.util";
 import { latitude, longitude, pastedGeometry } from "./festival-geometry";
-import { instantText, toSeoulText } from "./seoul-time";
+import { instantText } from "./seoul-time";
 
 const shownText = z.string().regex(/\S/, "must not be blank");
 const spoken = z.strictObject({ ko: shownText, en: shownText.optional(), zh: shownText.optional() });
@@ -169,7 +170,7 @@ function toPlace(document: MapPlaceDoc, festival: string): SheetPlace {
     title,
     ...withoutUnsetFields({ subtitle }),
     ...at,
-    hours: hours.map(({ startAt, endAt, label }) => ({ startAt: toSeoulText(startAt), endAt: endAt && toSeoulText(endAt), ...withoutUnsetFields({ label }) })),
+    hours: hours.map(({ startAt, endAt, label }) => ({ startAt: toKstOffsetText(startAt), endAt: endAt && toKstOffsetText(endAt), ...withoutUnsetFields({ label }) })),
     order,
     ...withoutUnsetFields({ orderByOption, facets, fields, actions, detail: withoutUnsetFieldsDeep(sheet ?? null) }),
   } as SheetPlace;

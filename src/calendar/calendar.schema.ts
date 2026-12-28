@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AcademicCalendarDoc, PublicHolidaysDoc, StoredRestDays } from "./calendar.document";
-import { isCalendarDate } from "../shared/calendar-date.util";
+import { isCalendarDate } from "../shared/calendar-date.rules";
 import { isRestDayKey, isSemesterPair, toRestDays } from "./calendar.rules";
 
 export const skkuRestDaysDataset = z

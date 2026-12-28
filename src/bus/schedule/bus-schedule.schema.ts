@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isCalendarDate } from "../../shared/calendar-date.util";
+import { isCalendarDate } from "../../shared/calendar-date.rules";
 import { isRecord } from "../../shared/object.util";
 import { serviceConfigOf } from "../bus.rules";
 import type { BusOverrideDoc, BusScheduleDoc, OverrideNotice } from "./bus-schedule.document";

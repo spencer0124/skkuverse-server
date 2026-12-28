@@ -192,6 +192,12 @@ describe("toTrainEvents", () => {
     expect(event?.stateChangedAt).not.toEqual(new Date("2026-10-17T00:05:00Z"));
   });
 
+  it("keeps a recptnDt that names no real time as an invalid instant", () => {
+    const [event] = toTrainEvents([row({ recptnDt: "2026-13-40 20:44:10" })], LINE_1, "timetable");
+
+    expect(event?.stateChangedAt.getTime()).toBeNaN();
+  });
+
   it("leaves out a row at a station the table does not hold", () => {
     const events = toTrainEvents([row({ statnId: "1001000128", statnNm: "동대문" })], LINE_1, "timetable");
 

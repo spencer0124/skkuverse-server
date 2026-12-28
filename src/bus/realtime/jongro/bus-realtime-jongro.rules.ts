@@ -1,3 +1,4 @@
+import { withKstOffset } from "../../../shared/kst-offset.util";
 import type { BusCacheKey, JongroArrivalDoc, JongroBusType } from "../../cache/bus-cache.document";
 import { BUS_TYPE_BY_CODE, DWELL_RESET_MINUTES, MAX_STATIONARY_MOVE_METERS } from "./bus-realtime-jongro.constants";
 import type { JongroBusDwell, JongroBusSighting, JongroVehicleObservation } from "./bus-realtime-jongro.types";
@@ -44,7 +45,7 @@ export function toObservedAt(dataTm: string | null | undefined): string | null {
   const match = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(dataTm?.trim() ?? "");
   if (!match) return null;
   const [, year, month, day, hour, minute, second] = match;
-  return `${year}-${month}-${day}T${hour}:${minute}:${second}+09:00`;
+  return withKstOffset(`${year}-${month}-${day}T${hour}:${minute}:${second}`);
 }
 
 export function toServiceHours(row: { term?: string; firstTm?: string; lastTm?: string }): Pick<JongroArrivalDoc, "term" | "firstTm" | "lastTm"> {

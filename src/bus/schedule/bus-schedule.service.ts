@@ -1,14 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import crypto from "crypto";
-import moment from "moment-timezone";
 import { AppError } from "../../http/app.error";
 import { withEtag } from "../../http/etag.interceptor";
 import type { WithEtag } from "../../http/response.types";
 import { createCachedLoader, type CachedLoader } from "../../infra/cached-loader";
 import { Clock } from "../../infra/clock";
 import logger from "../../infra/logger";
+import type { CalendarDate } from "../../shared/brand.types";
+import { addCalendarDays, requireCalendarDate, toIsoWeekday, toMonday } from "../../shared/calendar-date.util";
+import { toKstDate } from "../../shared/kst-date.util";
 import { createLogThrottle } from "../../shared/log-throttle.util";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import { serviceConfigOf } from "../bus.rules";
 import { BusScheduleContentService } from "../schedule-content/bus-schedule-content.service";
 import type { SuspendDates } from "../schedule-content/bus-schedule-content.types";
@@ -20,7 +21,6 @@ import type { BusScheduleDoc } from "./bus-schedule.document";
 import type { DayTimetables, WeekRequest } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleWeek, SmartSchedule } from "./bus-schedule.wire";
 
-const DATE_FORMAT = "YYYY-MM-DD";
 const HOUR_MS = 60 * 60_000;
 const WEEK_STALE_WINDOW_MS = HOUR_MS;
 
@@ -55,8 +55,7 @@ export class BusScheduleService {
   async resolveWeek(serviceId: string, fromDate?: string): Promise<ScheduleWeek | null> {
     const serviceConfig = serviceConfigOf(serviceId);
     if (!serviceConfig) return null;
-    const ref = fromDate ? moment.tz(fromDate, DATE_FORMAT, KST_TIME_ZONE) : moment(this.clock.now()).tz(KST_TIME_ZONE);
-    const from = ref.clone().isoWeekday(1).startOf("day").format(DATE_FORMAT);
+    const from = toMonday(fromDate ? requireCalendarDate(fromDate) : toKstDate(this.clock.now()));
     const content = await this.content.current();
     const week = await this.weekLoader({ serviceId, from, serviceConfig, content }).get();
     return { ...week, requestedFrom: fromDate || null };
@@ -66,21 +65,21 @@ export class BusScheduleService {
     const serviceConfig = serviceConfigOf(serviceId);
     if (!serviceConfig) return null;
     const content = await this.content.current();
-    const today = moment(this.clock.now()).tz(KST_TIME_ZONE);
+    const today = toKstDate(this.clock.now());
     const suspend = content.suspendOf(serviceId);
     const suspended = this.suspendedResult(serviceId, suspend, today);
     if (suspended) return suspended;
 
-    const thisMonday = today.clone().isoWeekday(1).startOf("day");
-    const thisWeek = await this.weekLoader({ serviceId, from: thisMonday.format(DATE_FORMAT), serviceConfig, content }).get();
-    let selectedDate = firstSelectableDate(thisWeek.days, today.isoWeekday() - 1);
+    const thisMonday = toMonday(today);
+    const thisWeek = await this.weekLoader({ serviceId, from: thisMonday, serviceConfig, content }).get();
+    let selectedDate = firstSelectableDate(thisWeek.days, toIsoWeekday(today) - 1);
     let shown = thisWeek;
     if (!selectedDate) {
-      shown = await this.weekLoader({ serviceId, from: thisMonday.clone().add(1, "week").format(DATE_FORMAT), serviceConfig, content }).get();
+      shown = await this.weekLoader({ serviceId, from: addCalendarDays(thisMonday, 7), serviceConfig, content }).get();
       selectedDate = firstSelectableDate(shown.days, 0);
     }
     if (!selectedDate) return this.noDataResult(serviceId);
-    const suspendedFromOpening = this.suspendedResult(serviceId, suspend, moment.tz(selectedDate, DATE_FORMAT, KST_TIME_ZONE));
+    const suspendedFromOpening = this.suspendedResult(serviceId, suspend, requireCalendarDate(selectedDate));
     if (suspendedFromOpening) return suspendedFromOpening;
     return { serviceId, status: "active", from: shown.from, selectedDate, days: this.toShownDays(shown.days, suspend) };
   }
@@ -89,7 +88,7 @@ export class BusScheduleService {
     const serviceConfig = serviceConfigOf(serviceId);
     if (!serviceConfig) return null;
     const content = await this.content.current();
-    const nextMonday = moment.tz(from, DATE_FORMAT, KST_TIME_ZONE).add(1, "week").format(DATE_FORMAT);
+    const nextMonday = addCalendarDays(requireCalendarDate(from), 7);
     const week = await this.weekLoader({ serviceId, from: nextMonday, serviceConfig, content }).get();
     return this.toShownDays(week.days, content.suspendOf(serviceId));
   }
@@ -106,23 +105,22 @@ export class BusScheduleService {
 
   async isSuspendedOn(serviceId: string, date: string): Promise<boolean> {
     const content = await this.content.current();
-    return toResumeDate(content.suspendOf(serviceId), moment.tz(date, DATE_FORMAT, KST_TIME_ZONE)) !== null;
+    return toResumeDate(content.suspendOf(serviceId), requireCalendarDate(date)) !== null;
   }
 
   private async publishedToday(serviceId: string) {
     const content = await this.content.current();
     const timetables = content.timetablesOf(serviceId);
     if (timetables.status !== "published") return null;
-    const now = moment(this.clock.now()).tz(KST_TIME_ZONE);
-    const date = now.format(DATE_FORMAT);
-    return { timetables, period: { date, weekday: now.isoWeekday(), academicPeriodName: (await content.dayOf(date)).academicPeriodName } };
+    const date = toKstDate(this.clock.now());
+    return { timetables, period: { date, weekday: toIsoWeekday(date), academicPeriodName: (await content.dayOf(date)).academicPeriodName } };
   }
 
   private toShownDays(days: readonly ScheduleDay[], suspend: SuspendDates | null): ScheduleDay[] {
     return days.filter((d) => d.display !== "hidden").map((d) => toSuspendedDay(d, suspend));
   }
 
-  private suspendedResult(serviceId: string, suspend: SuspendDates | null, today: moment.Moment): SmartSchedule | null {
+  private suspendedResult(serviceId: string, suspend: SuspendDates | null, today: CalendarDate): SmartSchedule | null {
     const resumeDate = toResumeDate(suspend, today);
     if (resumeDate === null) return null;
     return { serviceId, status: "suspended", resumeDate, from: null, selectedDate: null, days: [] };
@@ -161,10 +159,9 @@ export class BusScheduleService {
   }
 
   private async loadWeek({ serviceId, from, serviceConfig, content }: WeekRequest): Promise<ScheduleWeek> {
-    const monday = moment.tz(from, DATE_FORMAT, KST_TIME_ZONE);
     const served = content.timetablesOf(serviceId);
     const [overrides, patterns] = await Promise.all([
-      this.repository.listOverrides(serviceId, from, monday.clone().add(6, "days").format(DATE_FORMAT)),
+      this.repository.listOverrides(serviceId, from, addCalendarDays(from, 6)),
       served.status === "unpublished" ? this.repository.listPatterns(serviceId) : [],
     ]);
     const overrideByDate = new Map(overrides.map((o) => [o.date, o]));
@@ -172,7 +169,7 @@ export class BusScheduleService {
     const serviceNotices = content.noticesOf(serviceId);
     const days: ScheduleDay[] = [];
     for (let i = 0; i < 7; i++) {
-      const date = monday.clone().add(i, "days").format(DATE_FORMAT);
+      const date = addCalendarDays(from, i);
       const known = { serviceConfig, override: overrideByDate.get(date), timetables, serviceNotices };
       const calendarDay = needsCalendarDay(known) ? await content.dayOf(date) : null;
       const { day, conflicting } = toServiceDay(date, { ...known, calendarDay });

@@ -1,9 +1,15 @@
 import moment from "moment-timezone";
+import type { CalendarDate } from "./brand.types";
+import { CALENDAR_DATE_FORMAT } from "./calendar-date.constants";
+import { isCalendarDate } from "./calendar-date.rules";
 
-const DATE_FORMAT = "YYYY-MM-DD";
+export function parseCalendarDate(text: string): CalendarDate | null {
+  return isCalendarDate(text) ? text : null;
+}
 
-export function isCalendarDate(value: string): boolean {
-  return moment(value, DATE_FORMAT, true).isValid();
+export function requireCalendarDate(text: string): CalendarDate {
+  if (!isCalendarDate(text)) throw new RangeError(`${text} is not a calendar date`);
+  return text;
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -17,6 +23,16 @@ export function toCalendarDate(dayNumber: number): string {
 }
 
 export const toWeekdayIndex = (dayNumber: number): number => (((dayNumber + 3) % 7) + 7) % 7;
+
+export const toIsoWeekday = (date: CalendarDate): number => toWeekdayIndex(toDayNumber(date)) + 1;
+
+export const addCalendarDays = (date: CalendarDate, days: number): CalendarDate => requireCalendarDate(toCalendarDate(toDayNumber(date) + days));
+
+export function addCalendarYears(date: CalendarDate, years: number): CalendarDate {
+  return requireCalendarDate(moment.utc(date, CALENDAR_DATE_FORMAT, true).add(years, "years").format(CALENDAR_DATE_FORMAT));
+}
+
+export const toMonday = (date: CalendarDate): CalendarDate => addCalendarDays(date, 1 - toIsoWeekday(date));
 
 export function countWeekdays(firstDay: number, lastDay: number, weekdays: ReadonlySet<number>): number {
   const toDaysUntil = (weekday: number): number => (weekday - toWeekdayIndex(firstDay) + 7) % 7;

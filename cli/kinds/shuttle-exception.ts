@@ -5,6 +5,7 @@ import { toOverrideDateIssues, toStopTimesIssues } from "../../src/bus/schedule/
 import { busOverrideDoc, writableBusOverride } from "../../src/bus/schedule/bus-schedule.schema";
 import type { OverrideIssue, StopSequences } from "../../src/bus/schedule/bus-schedule.types";
 import type { ScheduleDay, ScheduleEntry } from "../../src/bus/schedule/bus-schedule.wire";
+import { toKstDayBounds } from "../../src/shared/kst-date.util";
 import { refuse } from "../output/answer";
 import { type Change, collectionKind, type Problem, type World } from "./kind";
 import { contentOf, SERVICE_IDS, shuttleDaysOn } from "./shuttle-days";
@@ -78,7 +79,7 @@ const inService = (serviceId: string, issues: readonly OverrideIssue[]): Problem
 
 async function suspensionOf(serviceId: string, date: string, world: World): Promise<Problem[]> {
   const { suspend } = await contentOf(serviceId, world);
-  return inService(serviceId, toOverrideDateIssues(date, { now: new Date(`${date}T00:00:00+09:00`), suspend }));
+  return inService(serviceId, toOverrideDateIssues(date, { now: toKstDayBounds(date).startsAt, suspend }));
 }
 
 async function stopTimesProblems(serviceId: string, date: string, day: ServiceDay, world: World): Promise<Problem[]> {

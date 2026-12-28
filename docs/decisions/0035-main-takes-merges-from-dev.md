@@ -22,9 +22,9 @@ Dependabot 보안 PR → main → CI 통과 → 손으로 merge → main을 dev�
 | 경우 | 할 일 |
 | --- | --- |
 | major 버전이 아니다 | CI를 통과하면 바로 사람이 `main`에 merge한다. 자동 merge는 켜지 않는다 |
-| major 버전이라 쓰던 방법이 바뀔 수 있다 | PR을 닫고, 버전을 올리는 일을 따로 계획한다 |
+| major 버전이다 | PR을 닫고, 버전을 올리는 일을 따로 계획한다 |
 
-- 이유: GitHub은 `target-branch` 설정과 관계없이 보안 PR을 `main`에 열어서, `dev`를 거치게 할 수 없다.
+- 이유: GitHub은 `target-branch` 설정과 관계없이 보안 PR을 `main`에 연다. major 버전을 닫는 이유는 알 수 없다.
 - 한계: Dependabot은 npm의 보안 PR만 연다. 보안과 관계없는 npm 버전은 사람이 package를 하나씩 올려야 한다.
 
 ### D3. 보안 PR을 넣은 뒤 dev는 어떻게 맞추나

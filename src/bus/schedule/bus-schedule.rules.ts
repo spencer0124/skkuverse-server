@@ -1,20 +1,19 @@
-import moment from "moment-timezone";
 import type { CalendarDay } from "../../calendar/calendar.types";
-import { isCalendarDate } from "../../shared/calendar-date.util";
-import { toKstDate } from "../../shared/kst-date.util";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import type { CalendarDate } from "../../shared/brand.types";
+import { CALENDAR_DATE_FORMAT } from "../../shared/calendar-date.constants";
+import { isCalendarDate } from "../../shared/calendar-date.rules";
+import { addCalendarYears, parseCalendarDate, requireCalendarDate, toIsoWeekday } from "../../shared/calendar-date.util";
+import { formatKstStamp, toKstDate, toKstDayBounds } from "../../shared/kst-date.util";
 import type { SequenceStop } from "../stops/bus-stops.types";
 import type { BusOverrideDoc, BusScheduleDoc } from "./bus-schedule.document";
 import type { DaySources, OverrideIssue, PickedPattern, ServiceDaySources, StopSequences, SuspendWindow, TimetableDay } from "./bus-schedule.types";
 import type { ScheduleDay, ScheduleEntry, ScheduleNotice } from "./bus-schedule.wire";
 
-const DATE_FORMAT = "YYYY-MM-DD";
-
 // date-holidays hangs on an invalid date or a far year, so the week view answers a real date within a year of today (KST).
 export function isWeekStartInRange(from: string, now: Date): boolean {
-  const day = moment.tz(from, DATE_FORMAT, true, KST_TIME_ZONE);
-  const today = moment(now).tz(KST_TIME_ZONE).startOf("day");
-  return day.isValid() && !day.isBefore(today.clone().subtract(1, "year")) && !day.isAfter(today.clone().add(1, "year"));
+  const day = parseCalendarDate(from);
+  const today = toKstDate(now);
+  return day !== null && day >= addCalendarYears(today, -1) && day <= addCalendarYears(today, 1);
 }
 
 export function toNonOperatingDayLabel({ schoolRestDay, publicHoliday }: Pick<CalendarDay, "schoolRestDay" | "publicHoliday">): string | null {
@@ -56,9 +55,9 @@ function overrideDay(override: BusOverrideDoc, serviceNotices: readonly Schedule
   return { display: "schedule", label: override.label, notices: [...serviceNotices, ...notices], schedule };
 }
 
-export function toDay(date: moment.Moment, sources: DaySources): ScheduleDay {
+export function toDay(date: CalendarDate, sources: DaySources): ScheduleDay {
   const { override, restDayLabel, timetable, serviceNotices } = sources;
-  const head = { date: date.format(DATE_FORMAT), dayOfWeek: date.isoWeekday() };
+  const head = { date, dayOfWeek: toIsoWeekday(date) };
   if (override) {
     const { display, label, notices, schedule } = overrideDay(override, serviceNotices);
     return { ...head, display, label, notices, schedule };
@@ -72,18 +71,20 @@ function toTimetableNotices({ display, notices }: TimetableDay, serviceNotices: 
   return display === "schedule" || display === "upcoming" ? [...serviceNotices, ...notices] : notices;
 }
 
-export function toSuspendWindow(suspend: unknown, today: moment.Moment): SuspendWindow | null {
+// Not addCalendarDays: a break until 9999-12-31 resumes in the year 10000, which no CalendarDate holds.
+const toNextDate = (date: CalendarDate): string => formatKstStamp(toKstDayBounds(date).endsAt, CALENDAR_DATE_FORMAT);
+
+export function toSuspendWindow(suspend: unknown, today: CalendarDate): SuspendWindow | null {
   if (!suspend || typeof suspend !== "object") return null;
   const { from, until } = suspend as { from?: string; until?: string };
   if (!from || !until) return null;
-  const fromDay = moment(from, DATE_FORMAT, true);
-  const untilDay = moment(until, DATE_FORMAT, true);
-  if (!fromDay.isValid() || !untilDay.isValid() || fromDay.isAfter(untilDay)) return { invalid: true };
-  const resumeDate = today.isBetween(fromDay, untilDay, "day", "[]") ? untilDay.clone().add(1, "day").format(DATE_FORMAT) : null;
-  return { invalid: false, resumeDate };
+  const [fromDate, untilDate] = [parseCalendarDate(from), parseCalendarDate(until)];
+  if (fromDate === null || untilDate === null || fromDate > untilDate) return { invalid: true };
+  const isSuspended = fromDate <= today && today <= untilDate;
+  return { invalid: false, resumeDate: isSuspended ? toNextDate(untilDate) : null };
 }
 
-export function toResumeDate(suspend: unknown, on: moment.Moment): string | null {
+export function toResumeDate(suspend: unknown, on: CalendarDate): string | null {
   const window = toSuspendWindow(suspend, on);
   return !window || window.invalid ? null : window.resumeDate;
 }
@@ -93,14 +94,14 @@ export function firstSelectableDate(days: readonly ScheduleDay[], fromIndex: num
 }
 
 export function toSuspendedDay(day: ScheduleDay, suspend: unknown): ScheduleDay {
-  if (toResumeDate(suspend, moment.tz(day.date, DATE_FORMAT, KST_TIME_ZONE)) === null) return day;
+  if (toResumeDate(suspend, requireCalendarDate(day.date)) === null) return day;
   return { ...day, display: "noService", label: null, notices: [], schedule: [] };
 }
 
 export function toOverrideDateIssues(date: string, { now, suspend }: { now: Date; suspend: unknown }): OverrideIssue[] {
   if (!isCalendarDate(date)) return [{ path: ["date"], message: `${date} is not a calendar date, YYYY-MM-DD` }];
   const today = toKstDate(now);
-  const resumeDate = toResumeDate(suspend, moment.tz(date, DATE_FORMAT, KST_TIME_ZONE));
+  const resumeDate = toResumeDate(suspend, date);
   const messages = [
     ...(date < today ? [`${date} is before today ${today} (KST)`] : []),
     ...(resumeDate === null ? [] : [`${date} is never shown: the service is suspended until it resumes on ${resumeDate}`]),

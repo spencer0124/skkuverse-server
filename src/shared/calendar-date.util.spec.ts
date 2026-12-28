@@ -1,21 +1,78 @@
-import { countWeekdays, isCalendarDate, toCalendarDate, toDayNumber, toLastWeekday, toWeekdayIndex } from "./calendar-date.util";
+import { isCalendarDate } from "./calendar-date.rules";
+import { addCalendarDays, addCalendarYears, countWeekdays, parseCalendarDate, toCalendarDate, toDayNumber, toIsoWeekday, toLastWeekday, toMonday, toWeekdayIndex } from "./calendar-date.util";
+import type { CalendarDate } from "./brand.types";
 
-describe("isCalendarDate", () => {
+const calendarDay = (text: string): CalendarDate => {
+  if (!isCalendarDate(text)) throw new Error(`not a calendar date: ${text}`);
+  return text;
+};
+
+describe("parseCalendarDate", () => {
   it.each([
-    ["2026-12-21", true],
-    ["2028-02-29", true],
-    ["2027-02-29", false],
-    ["2026-02-28", true],
-    ["2026-12-31", true],
-    ["2026-12-32", false],
-    ["2026-13-01", false],
-    ["2026-00-10", false],
-    ["2026-12-1", false],
-    ["26-12-21", false],
-    ["2026-12-21T00:00", false],
-    ["", false],
-  ])("%j is a calendar date: %s", (value, expected) => {
-    expect(isCalendarDate(value)).toBe(expected);
+    ["2026-12-21", "2026-12-21"],
+    ["2028-02-29", "2028-02-29"],
+    ["2027-02-29", null],
+    ["2026-12-1", null],
+    ["2026-12-21 09:00", null],
+    ["Invalid date", null],
+    ["", null],
+  ])("reads %j as %j", (text, expected) => {
+    expect(parseCalendarDate(text)).toBe(expected);
+  });
+});
+
+describe("addCalendarDays", () => {
+  it.each([
+    ["2026-11-30", 1, "2026-12-01"],
+    ["2026-12-31", 1, "2027-01-01"],
+    ["2028-02-28", 1, "2028-02-29"],
+    ["2026-10-20", -14, "2026-10-06"],
+    ["2026-03-02", 111, "2026-06-21"],
+    ["2026-10-20", 0, "2026-10-20"],
+  ])("moves %s by %d days to %s", (from, days, expected) => {
+    expect(addCalendarDays(calendarDay(from), days)).toBe(expected);
+  });
+
+  it("refuses to leave the four-digit years", () => {
+    expect(() => addCalendarDays(calendarDay("9999-12-31"), 1)).toThrow(RangeError);
+  });
+});
+
+describe("addCalendarYears", () => {
+  it.each([
+    ["2026-03-10", -1, "2025-03-10"],
+    ["2026-03-10", 1, "2027-03-10"],
+    ["2028-02-29", -1, "2027-02-28"],
+    ["2028-02-29", 1, "2029-02-28"],
+    ["2028-02-29", 4, "2032-02-29"],
+    ["2027-02-28", 1, "2028-02-28"],
+  ])("moves %s by %d years to %s", (from, years, expected) => {
+    expect(addCalendarYears(calendarDay(from), years)).toBe(expected);
+  });
+});
+
+describe("toMonday", () => {
+  it.each([
+    ["2026-10-19", "2026-10-19"],
+    ["2026-10-20", "2026-10-19"],
+    ["2026-10-25", "2026-10-19"],
+    ["2026-10-26", "2026-10-26"],
+    ["2027-01-01", "2026-12-28"],
+    ["1969-12-28", "1969-12-22"],
+  ])("answers for %s the Monday %s", (from, monday) => {
+    expect(toMonday(calendarDay(from))).toBe(monday);
+  });
+});
+
+describe("toIsoWeekday", () => {
+  it.each([
+    ["2026-10-19", 1],
+    ["2026-10-23", 5],
+    ["2026-10-24", 6],
+    ["2026-10-25", 7],
+    ["1969-12-28", 7],
+  ])("numbers %s as %d, Monday being 1", (from, weekday) => {
+    expect(toIsoWeekday(calendarDay(from))).toBe(weekday);
   });
 });
 

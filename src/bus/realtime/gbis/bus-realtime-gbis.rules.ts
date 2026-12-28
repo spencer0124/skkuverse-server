@@ -1,5 +1,4 @@
-import moment from "moment-timezone";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
+import { toKstTimeOfDay } from "../../../shared/kst-date.util";
 import { MAX_SEATS_AGE_MS, SERVICE_WINDOW_END_MINUTE, SERVICE_WINDOW_START_MINUTE } from "./bus-realtime-gbis.constants";
 import type { GatewayRefusal } from "./bus-realtime-gbis.types";
 
@@ -8,8 +7,8 @@ const QUOTA_EXCEEDED_PATTERN = /LIMITED[ _]NUMBER[ _]OF[ _]SERVICE[ _]REQUESTS[ 
 const GENERIC_ERR_MSG = "SERVICE ERROR";
 
 export function isInServiceWindow(now: Date): boolean {
-  const kst = moment.tz(now, KST_TIME_ZONE);
-  const minuteOfDay = kst.hours() * 60 + kst.minutes();
+  const time = toKstTimeOfDay(now);
+  const minuteOfDay = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   return minuteOfDay >= SERVICE_WINDOW_START_MINUTE || minuteOfDay < SERVICE_WINDOW_END_MINUTE;
 }
 
