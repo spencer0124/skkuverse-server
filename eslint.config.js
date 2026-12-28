@@ -206,7 +206,6 @@ const FIREBASE_REEXPORT = "/^firebase-admin(?:$|\\/)/";
 
 const literalText = (value) => `Literal[value='${value}'], TemplateLiteral[quasis.length=1] > TemplateElement[value.raw='${value}']`;
 
-// an offset that follows a computed value: the text after it is at most a time of day.
 const APPENDED_OFFSET = "/^[T0-9:. -]*\\+09:00/";
 const ANY_OFFSET = "/\\+09:00/";
 const APPEND = ":matches(BinaryExpression[operator='+'], AssignmentExpression[operator='+='])";
@@ -254,8 +253,7 @@ const TIME_IMPORT_PATTERNS = [
   },
 ];
 
-// Files not yet moved to the helpers. time-forms.test.ts fails an entry that no longer offends.
-const TIME_FORM_EXEMPTIONS = Object.keys(require("./__tests__/architecture/exemptions/time-forms.json"));
+const UNMIGRATED_TIME_FORM_FILES = Object.keys(require("./__tests__/architecture/exemptions/time-forms.json"));
 
 // no-restricted-syntax replaces rather than merges across blocks, and the role blocks above each
 // set it for their files. The rules below run beside them under their own names: the same core
@@ -1111,7 +1109,7 @@ module.exports = [
   {
     name: "time/forms",
     files: ["src/**/*.ts", "cli/**/*.ts"],
-    ignores: ["src/**/*.spec.ts", "cli/**/*.spec.ts", "src/shared/**", ...VENDORED_SOURCES, ...TIME_FORM_EXEMPTIONS],
+    ignores: ["src/**/*.spec.ts", "cli/**/*.spec.ts", "src/shared/**", ...VENDORED_SOURCES, ...UNMIGRATED_TIME_FORM_FILES],
     plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
     rules: {
       "src-syntax/time-forms": ["error", ...TIME_FORM_SYNTAX],

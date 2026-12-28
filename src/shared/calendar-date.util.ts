@@ -28,7 +28,6 @@ export const toIsoWeekday = (date: CalendarDate): number => toWeekdayIndex(toDay
 
 export const addCalendarDays = (date: CalendarDate, days: number): CalendarDate => requireCalendarDate(toCalendarDate(toDayNumber(date) + days));
 
-// 29 February moves to 28 February in a year without one.
 export function addCalendarYears(date: CalendarDate, years: number): CalendarDate {
   return requireCalendarDate(moment.utc(date, CALENDAR_DATE_FORMAT, true).add(years, "years").format(CALENDAR_DATE_FORMAT));
 }
