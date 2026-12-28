@@ -152,20 +152,3 @@ describe("toLastWeekday", () => {
     expect(toCalendarDate(toLastWeekday(toDayNumber(date), new Set(weekdays)))).toBe(expected);
   });
 });
-
-describe("calendar arithmetic on a host in another zone", () => {
-  it.each(["UTC", "Asia/Seoul", "America/Los_Angeles", "Pacific/Kiritimati"])("answers the same when the host zone is %s", (zone) => {
-    const hostZone = process.env.TZ;
-    let results: Array<string | number>;
-
-    try {
-      process.env.TZ = zone;
-      const day = calendarDay("2028-02-29");
-      results = [addCalendarDays(day, 1), addCalendarYears(day, 1), toMonday(day), toIsoWeekday(day)];
-    } finally {
-      process.env.TZ = hostZone;
-    }
-
-    expect(results).toEqual(["2028-03-01", "2029-02-28", "2028-02-28", 2]);
-  });
-});

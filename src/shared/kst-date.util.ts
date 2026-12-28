@@ -5,8 +5,6 @@ import { CALENDAR_DATE_FORMAT } from "./calendar-date.constants";
 import { requireCalendarDate } from "./calendar-date.util";
 import { KST_TIME_ZONE } from "./time-zone.constants";
 
-export { withKstOffset } from "./kst-offset.util";
-
 const SATURDAY_ISO_WEEKDAY = 6;
 const STAMP_LOCALE = "ko";
 const WALL_CLOCK_FORMAT = `${CALENDAR_DATE_FORMAT} HH:mm`;

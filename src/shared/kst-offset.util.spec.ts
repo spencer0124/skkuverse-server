@@ -1,4 +1,16 @@
-import { toKstOffsetText } from "./kst-offset.util";
+import { toKstOffsetText, withKstOffset } from "./kst-offset.util";
+
+describe("withKstOffset", () => {
+  it.each([
+    ["2026-10-20T01:30", "2026-10-20T01:30+09:00", "2026-10-19T16:30:00.000Z"],
+    ["2026-10-20T23:59:59", "2026-10-20T23:59:59+09:00", "2026-10-20T14:59:59.000Z"],
+  ])("reads the wall clock %s as %s", (localDateTime, text, instant) => {
+    const written = withKstOffset(localDateTime);
+
+    expect(written).toBe(text);
+    expect(new Date(written).toISOString()).toBe(instant);
+  });
+});
 
 describe("toKstOffsetText", () => {
   it.each([

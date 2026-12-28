@@ -238,7 +238,7 @@ const TIME_FORM_SYNTAX = [
       `${TEXT_REWRITE} > Literal.arguments[value=${ANY_OFFSET}]`,
       `${TEXT_REWRITE} > TemplateLiteral.arguments[expressions.length=0] > TemplateElement[value.raw=${ANY_OFFSET}]`,
     ].join(", "),
-    message: "Do not append +09:00 by hand: withKstOffset, toKstDateTime or toKstDayBounds (src/shared/kst-date.util.ts).",
+    message: "Do not append +09:00 by hand: toKstDateTime or toKstDayBounds (src/shared/kst-date.util.ts), or withKstOffset (src/shared/kst-offset.util.ts).",
   },
   {
     selector: [...NINE_HOUR_PRODUCTS, "Literal[value=32400000]", "Literal[value=32400]"].join(", "),
@@ -252,8 +252,6 @@ const TIME_IMPORT_PATTERNS = [
     message: "Only src/shared/ uses moment: src/shared/kst-date.util.ts reads and writes KST, src/shared/calendar-date.util.ts does calendar arithmetic.",
   },
 ];
-
-const UNMIGRATED_TIME_FORM_FILES = Object.keys(require("./__tests__/architecture/exemptions/time-forms.json"));
 
 // no-restricted-syntax replaces rather than merges across blocks, and the role blocks above each
 // set it for their files. The rules below run beside them under their own names: the same core
@@ -1109,7 +1107,7 @@ module.exports = [
   {
     name: "time/forms",
     files: ["src/**/*.ts", "cli/**/*.ts"],
-    ignores: ["src/**/*.spec.ts", "cli/**/*.spec.ts", "src/shared/**", ...VENDORED_SOURCES, ...UNMIGRATED_TIME_FORM_FILES],
+    ignores: ["src/**/*.spec.ts", "cli/**/*.spec.ts", "src/shared/**", ...VENDORED_SOURCES],
     plugins: { "src-syntax": SRC_SYNTAX_PLUGIN },
     rules: {
       "src-syntax/time-forms": ["error", ...TIME_FORM_SYNTAX],

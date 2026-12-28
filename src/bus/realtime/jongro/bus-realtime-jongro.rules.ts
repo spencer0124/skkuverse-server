@@ -1,4 +1,4 @@
-import { withKstOffset } from "../../../shared/kst-date.util";
+import { withKstOffset } from "../../../shared/kst-offset.util";
 import type { BusCacheKey, JongroArrivalDoc, JongroBusType } from "../../cache/bus-cache.document";
 import { BUS_TYPE_BY_CODE, DWELL_RESET_MINUTES, MAX_STATIONARY_MOVE_METERS } from "./bus-realtime-jongro.constants";
 import type { JongroBusDwell, JongroBusSighting, JongroVehicleObservation } from "./bus-realtime-jongro.types";

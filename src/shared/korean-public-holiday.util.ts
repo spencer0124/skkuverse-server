@@ -1,7 +1,7 @@
 import Holidays from "date-holidays";
 import moment from "moment-timezone";
 import { CALENDAR_DATE_FORMAT } from "./calendar-date.constants";
-import { withKstOffset } from "./kst-date.util";
+import { withKstOffset } from "./kst-offset.util";
 import { KST_TIME_ZONE } from "./time-zone.constants";
 
 // date-holidays computes KR public and substitute holidays for any year, but cannot predict temporary holidays

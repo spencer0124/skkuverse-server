@@ -1,6 +1,6 @@
 import { toCalendarDate, toDayNumber } from "../../shared/calendar-date.util";
 import { toEscapedText, toICalendarText, toUtcStamp } from "../../shared/icalendar.util";
-import { withKstOffset } from "../../shared/kst-date.util";
+import { withKstOffset } from "../../shared/kst-offset.util";
 import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";

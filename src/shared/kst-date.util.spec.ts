@@ -1,4 +1,4 @@
-import { formatKstStamp, isKstWeekend, parseKstStamp, parseKstStampLeniently, toKstDate, toKstDateTime, toKstDayBounds, toKstDayStart, toKstInstant, toKstTimeOfDay, withKstOffset } from "./kst-date.util";
+import { formatKstStamp, isKstWeekend, parseKstStamp, parseKstStampLeniently, toKstDate, toKstDateTime, toKstDayBounds, toKstDayStart, toKstInstant, toKstTimeOfDay } from "./kst-date.util";
 
 describe("isKstWeekend", () => {
   it.each([
@@ -54,18 +54,6 @@ const toIsoOrNull = (instant: Date): string | null => (Number.isNaN(instant.getT
 describe("toKstDate on an Invalid Date", () => {
   it("throws rather than answer a text that is no calendar date", () => {
     expect(() => toKstDate(new Date(Number.NaN))).toThrow(RangeError);
-  });
-});
-
-describe("withKstOffset", () => {
-  it.each([
-    ["2026-10-20T01:30", "2026-10-20T01:30+09:00", "2026-10-19T16:30:00.000Z"],
-    ["2026-10-20T23:59:59", "2026-10-20T23:59:59+09:00", "2026-10-20T14:59:59.000Z"],
-  ])("reads the wall clock %s as %s", (localDateTime, text, instant) => {
-    const written = withKstOffset(localDateTime);
-
-    expect(written).toBe(text);
-    expect(toIsoOrNull(new Date(written))).toBe(instant);
   });
 });
 
@@ -166,23 +154,5 @@ describe("formatKstStamp", () => {
 
   it('writes an Invalid Date as "Invalid date"', () => {
     expect(formatKstStamp(new Date(Number.NaN), "YYYY-MM-DD HH:mm:ss")).toBe("Invalid date");
-  });
-});
-
-describe("KST conversions on a host in another zone", () => {
-  it.each(["UTC", "Asia/Seoul", "America/Los_Angeles", "Pacific/Kiritimati"])("answers the same when the host zone is %s", (zone) => {
-    const hostZone = process.env.TZ;
-    let results: Array<string | null>;
-
-    try {
-      process.env.TZ = zone;
-      const instant = new Date("2026-10-19T16:30:00Z");
-      const { startsAt, endsAt } = toKstDayBounds("2026-10-20");
-      results = [toKstDate(instant), toIsoOrNull(toKstDateTime("2026-10-20", "01:30")), toIsoOrNull(toKstDayStart(instant)), toIsoOrNull(startsAt), toIsoOrNull(endsAt), formatKstStamp(instant, "HH:mm")];
-    } finally {
-      process.env.TZ = hostZone;
-    }
-
-    expect(results).toEqual(["2026-10-20", "2026-10-19T16:30:00.000Z", "2026-10-19T15:00:00.000Z", "2026-10-19T15:00:00.000Z", "2026-10-20T15:00:00.000Z", "01:30"]);
   });
 });

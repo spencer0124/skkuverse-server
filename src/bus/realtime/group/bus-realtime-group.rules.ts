@@ -1,4 +1,4 @@
-import { withKstOffset } from "../../../shared/kst-date.util";
+import { withKstOffset } from "../../../shared/kst-offset.util";
 import type { JongroArrivalDoc, JongroBusPositionDoc } from "../../cache/bus-cache.document";
 import {
   ASSUMED_SPEED_METERS_PER_SECOND,
