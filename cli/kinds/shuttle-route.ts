@@ -3,27 +3,18 @@ import type { BusOverrideDoc } from "../../src/bus/schedule/bus-schedule.documen
 import { toStopTimesIssues } from "../../src/bus/schedule/bus-schedule.rules";
 import type { ScheduleEntry } from "../../src/bus/schedule/bus-schedule.wire";
 import type { PublishedRun } from "../../src/bus/shuttle-facts/bus-shuttle-facts.document";
+import { sequenceStopFields } from "../../src/bus/stops/bus-stops.schema";
 import type { SequenceStop } from "../../src/bus/stops/bus-stops.types";
 import { toKstDate } from "../../src/shared/kst-date.util";
 import { datasetKind, type Problem, type World } from "./kind";
 import { type PublishedTerm, publishedTermsOf } from "./shuttle-days";
 import { keysOf } from "./slices";
-import { localized } from "./stop-fields";
 
 type Route = Record<string, SequenceStop[]>;
 
 const SHOWN_TIMES = 3;
 
 const OVERRIDES = { database: "MONGO_DB_NAME_BUS_CAMPUS", collection: "bus_overrides" } as const;
-
-const sequenceStop = z.strictObject({
-  stopId: z.string().optional().describe("The stop's id; a place that is no stop has a label instead"),
-  label: localized.optional().describe("The name of a place that is no stop; not together with stopId"),
-  note: localized.optional().describe("Small text beside the stop"),
-  detail: localized.optional().describe("Where exactly to stand, on this route only"),
-  action: z.enum(["board", "alight"]).describe("What riders do here"),
-  timing: z.enum(["scheduled", "estimated"]).describe("Whether the timetable gives a time here or the server estimates one"),
-}) satisfies z.ZodType<SequenceStop>;
 
 interface Misfit extends Problem {
   /** The school's timetable follows the stored stops, so a new number of stops is stored before the timetable that has it. */
@@ -90,7 +81,7 @@ export default datasetKind<Route>({
   shows: "The stops a shuttle service calls at, in order, for each of its route types; a new service gets its stops right after the deploy that adds it, and its arrival estimates with the deploy after that",
   dataset: "bus-stops",
   slice: keysOf(["sequences"]),
-  fields: z.record(z.string(), z.array(sequenceStop)) satisfies z.ZodType<Route>,
+  fields: z.record(z.string(), z.array(sequenceStopFields)) satisfies z.ZodType<Route>,
   label: (route) =>
     Object.entries(route)
       .map(([routeType, stops]) => `${routeType} ${stops.length} stops`)

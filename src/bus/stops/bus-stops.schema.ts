@@ -14,7 +14,82 @@ const stopId = z
   .regex(SLUG_LETTER_PATTERN, "must hold a letter, so it is never a TOPIS pole's numeric stop id")
   .refine((id) => !id.startsWith(LEGACY_POLE_ID_PREFIX), `must not start with "${LEGACY_POLE_ID_PREFIX}", which a TOPIS pole's stop id takes`);
 
-const stop = z.looseObject({ id: stopId, arsIds: z.array(arsId).optional(), topisIds: z.array(topisStationId).optional(), campus: campus.optional() }).transform((checked: unknown) => checked as ScheduleStop);
+const localized = z.strictObject({
+  ko: z.string().describe("In Korean"),
+  en: z.string().optional().describe("In English; the Korean when left out"),
+  zh: z.string().optional().describe("In Chinese; the English, or the Korean, when left out"),
+});
+
+const coordinates = z.strictObject({ lat: z.number().describe("Latitude, as 37.587893"), lng: z.number().describe("Longitude, as 126.994075") });
+
+/** Every field of a stop. The data CLI reads a stop by this, strictly; the server reads one loosely, by `stop`, which checks only the fields it names. */
+export const stopFields = z.strictObject({
+  id: z.string().describe("Never changes: the app and saved links hold it"),
+  name: localized.describe("Name on the stop's page and in every list"),
+  detail: localized.optional().describe("Where exactly to stand, under the name"),
+  coords: coordinates.optional().describe("Where the pin is on the map"),
+  photo: z
+    .strictObject({
+      original: z.string().describe("The picture for a language that has none of its own below"),
+      localized: z
+        .strictObject({
+          ko: z.string().optional().describe("Korean riders see this one, not the original"),
+          en: z.string().optional().describe("English riders see this one, not the original"),
+          zh: z.string().optional().describe("Chinese riders see this one, not the original"),
+        })
+        .optional()
+        .describe("Pictures with text in them, one per language; leave all of it out when one picture serves everyone"),
+    })
+    .optional(),
+  panorama: z
+    .strictObject({
+      panoId: z.string().describe("The 22-character id of a NAVER street view"),
+      pan: z.int().describe("Direction the view faces, -180 to 180"),
+      tilt: z.int().describe("Up or down, -90 to 90"),
+      fov: z.int().describe("Zoom, 25 (close) to 80 (wide)"),
+    })
+    .optional(),
+  guide: z
+    .strictObject({
+      places: z
+        .array(z.strictObject({
+            id: z.string().describe("A name of your own that walks below use, such as exit4; not \"stop\""),
+            kind: z.literal("subwayExit"),
+            number: z.int().describe("The exit's number, drawn in the marker"),
+            name: localized.describe("Its name, such as 4번 출구"),
+            coords: coordinates.describe("Where the exit is"),
+          }))
+        .optional()
+        .describe("Subway exits drawn on the stop's small map; the stop itself needs coords"),
+      walks: z
+        .array(z.strictObject({
+            from: z.string().describe("The id of a place above where riders board here; \"stop\" where they get off"),
+            to: z.string().describe("\"stop\" where riders board here; the id of a place above where they get off"),
+            path: z.array(coordinates).describe("The way on foot, 500 m at most; its first and last points are exactly the coords of from and to. Take the points between from a map's walking route: two points alone draw a straight line, through buildings too"),
+          }))
+        .optional()
+        .describe('Walking lines on that map; "stop" is the stop itself, any other end a place\'s id'),
+    })
+    .optional(),
+  subwayStationId: z.string().optional().describe("The subway station the page links to"),
+  arsIds: z.array(z.string()).optional().describe("Five-digit numbers of the city bus poles that are this stop, only when someone saw on site that it is one pole: the two pages become one. Prefer topisIds, which are never reused"),
+  topisIds: z.array(z.string()).optional().describe("Nine-digit TOPIS ids of the city bus poles that are this stop, as `jongro-stop-list` holds them; the same rule as arsIds"),
+  campus: campus.optional().describe("The campus the stop is listed under; none for a stop outside both"),
+} satisfies Record<keyof ScheduleStop, z.ZodType>) satisfies z.ZodType<ScheduleStop>;
+
+/** Every field of one stop in a sequence, read by the data CLI; the server takes a sequence stop as stored. */
+export const sequenceStopFields = z.strictObject({
+  stopId: z.string().optional().describe("The stop's id; a place that is no stop has a label instead"),
+  label: localized.optional().describe("The name of a place that is no stop; not together with stopId"),
+  note: localized.optional().describe("Small text beside the stop"),
+  detail: localized.optional().describe("Where exactly to stand, on this route only"),
+  action: z.enum(["board", "alight"]).describe("What riders do here"),
+  timing: z.enum(["scheduled", "estimated"]).describe("Whether the timetable gives a time here or the server estimates one"),
+} satisfies Record<keyof SequenceStop, z.ZodType>) satisfies z.ZodType<SequenceStop>;
+
+const stop = z
+  .looseObject({ id: stopId, arsIds: z.array(arsId).optional(), topisIds: z.array(topisStationId).optional(), campus: campus.optional() } satisfies Partial<Record<keyof ScheduleStop, z.ZodType>>)
+  .transform((checked: unknown) => checked as ScheduleStop);
 
 const hsscStation = z.strictObject({
   stopId: stopId.nullable().describe("The stop's id in `list stop`; null exactly at the two places the bus passes without stopping, the 6th and the 8th"),

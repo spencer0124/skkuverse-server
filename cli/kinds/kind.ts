@@ -131,7 +131,7 @@ interface KindBase<V> {
 export interface DatasetKind<V = Json> extends KindBase<V> {
   dataset: DatasetName;
   slice: Slice;
-  /** Only where the server's schema does not spell the thing's fields out. */
+  /** Only where the server's schema does not spell the thing's fields out: the list its `.schema` file exports. */
   fields?: z.ZodType;
 }
 
