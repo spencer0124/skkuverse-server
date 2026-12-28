@@ -1,3 +1,4 @@
+import { withKstOffset } from "../../../shared/kst-date.util";
 import type { JongroArrivalDoc, JongroBusPositionDoc } from "../../cache/bus-cache.document";
 import {
   ASSUMED_SPEED_METERS_PER_SECOND,
@@ -76,7 +77,7 @@ export function toProgress(sectDist: number, fullSectDist: number): number {
 
 export function toMadeAtMs(mkTm: string): number | null {
   const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(mkTm.trim());
-  return match ? Date.parse(`${match[1]}T${match[2]}+09:00`) : null;
+  return match ? Date.parse(withKstOffset(`${match[1]}T${match[2]}`)) : null;
 }
 
 export function toNextStopInSec(nextStop: NextStopBus | undefined, observedAt: string): number | null {

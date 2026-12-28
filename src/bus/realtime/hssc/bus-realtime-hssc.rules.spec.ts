@@ -41,7 +41,7 @@ describe("toFirstSeenAt", () => {
 
 describe("toDwellSeconds", () => {
   it("counts whole seconds since the sighting", () => {
-    expect(toDwellSeconds(moment(NOW).subtract(90, "seconds"), NOW)).toBe(90);
+    expect(toDwellSeconds(new Date(NOW.getTime() - 90_000), NOW)).toBe(90);
   });
 });
 

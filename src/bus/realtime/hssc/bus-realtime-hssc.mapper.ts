@@ -1,3 +1,4 @@
+import { formatKstStamp } from "../../../shared/kst-date.util";
 import type { HsscAnchorRow, HsscApiBus, HsscBusDoc } from "../../cache/bus-cache.document";
 import { HSSC_EVENT_DATE_FORMAT, STATION_NAME_BY_HSSC_NAME } from "./bus-realtime-hssc.constants";
 import type { HsscFeedEventDoc } from "./bus-realtime-hssc.document";
@@ -9,7 +10,7 @@ export function toHsscBus(item: HsscApiBus, { sequence, firstSeenAt, dwellSecond
     sequence: sequence.toString(),
     stationName: STATION_NAME_BY_HSSC_NAME.get(item.stop_name) ?? item.stop_name,
     carNumber: "0000",
-    eventDate: firstSeenAt.format(HSSC_EVENT_DATE_FORMAT),
+    eventDate: formatKstStamp(firstSeenAt, HSSC_EVENT_DATE_FORMAT),
     estimatedTime: dwellSeconds,
     isLastBus: false,
   };
