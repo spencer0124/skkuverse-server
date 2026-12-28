@@ -140,6 +140,21 @@ describe("busStopsDataset", () => {
   });
 });
 
+describe("busStopsDataset reading stored stops", () => {
+  it("leaves a stop's value it does not check, and a field it does not know, as stored", () => {
+    const stored = withStop(0, { name: { ko: "정문", ja: "正門" }, panorama: "none", addedLater: { any: true } });
+
+    expect(busStopsDataset.parse(stored).stops[0]).toEqual(stored.stops[0]);
+  });
+
+  it("leaves a sequence stop as stored, checking none of it", () => {
+    const stored = fixture();
+    stored.sequences = { "campus-inja": { regular: [{ action: "wait", addedLater: true }] } };
+
+    expect(busStopsDataset.parse(stored).sequences).toEqual(stored.sequences);
+  });
+});
+
 describe("busStopsDataset isAlightOnly on an HSSC position", () => {
   const revision2 = (): Record<string, any> => {
     const data = fixture();

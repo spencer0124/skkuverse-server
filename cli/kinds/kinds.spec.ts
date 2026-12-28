@@ -1,5 +1,9 @@
+import fs from "node:fs";
+import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { z } from "zod";
 import { DATA } from "../../__tests__/helpers/cli/dataset-fixtures";
+import { sequenceStopFields, stopFields } from "../../src/bus/stops/bus-stops.schema";
 import { CATALOG, type DatasetName } from "../datasets/catalog";
 import { EMPTY_DATA } from "../datasets/empty-data";
 import { fieldsOf, listFields, opaqueFields, unknownKeys } from "./fields";
@@ -133,5 +137,36 @@ describe("the fields of each kind", () => {
     });
 
     expect(silent).toEqual([]);
+  });
+});
+
+describe("the fields a dataset kind declares", () => {
+  const objectsIn = (schema: z.ZodType): unknown[] => {
+    const found: unknown[] = [];
+    z.toJSONSchema(schema, { io: "input", unrepresentable: "any", override: ({ zodSchema }) => void (zodSchema._zod.def.type === "object" && found.push(zodSchema)) });
+    return found;
+  };
+
+  const ownLists = (dataset: DatasetName, fields: z.ZodType): unknown[] => {
+    const folder = path.resolve(__dirname, "../..", CATALOG.datasets[dataset].owner);
+    const exported = fs
+      .readdirSync(folder)
+      .filter((file) => file.endsWith(".schema.ts"))
+      .flatMap((file) => Object.values(require(path.join(folder, file)) as Record<string, unknown>));
+    const servers = new Set(exported.filter((each) => each instanceof z.ZodType).flatMap(objectsIn));
+    return objectsIn(fields).filter((each) => !servers.has(each));
+  };
+
+  it("are lists that the dataset's .schema files export, never one the kind writes itself", () => {
+    const declaring = KINDS.filter(isDatasetKind).flatMap(({ kind, dataset, fields }) => (fields === undefined ? [] : [{ kind, dataset, fields }]));
+
+    expect(declaring.length).toBeGreaterThan(0);
+    expect(declaring.filter(({ dataset, fields }) => ownLists(dataset, fields).length > 0).map(({ kind }) => kind)).toEqual([]);
+  });
+
+  it("are told apart by the schema object, not by the names in it", () => {
+    expect(ownLists("bus-stops", z.record(z.string(), z.array(sequenceStopFields)))).toEqual([]);
+    expect(ownLists("bus-stops", z.strictObject(stopFields.shape))).toHaveLength(1);
+    expect(ownLists("bus-stops", z.record(z.string(), z.strictObject({ other: z.string() })))).toHaveLength(1);
   });
 });
