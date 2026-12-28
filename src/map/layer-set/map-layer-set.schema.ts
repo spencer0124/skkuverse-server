@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isHex6 } from "../../infra/color";
 import { isRecord } from "../../shared/object.util";
+import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import { BASE_LAYERS, LOCATION_ACCURACIES } from "../map.constants";
 import type { DailyWindow } from "../map.types";
 import type { StoredLayerSets } from "./map-layer-set.document";
@@ -107,7 +108,7 @@ export const layerSetFile = z
     campus: z.enum(["hssc", "nsc"]).describe("Where it is: hssc for Seoul, nsc for Suwon"),
     name: i18nTextFile.describe("On the first chip, which shows the whole festival again"),
     emoji: text.describe("On the first chip"),
-    timezone: z.enum(["Asia/Seoul"]),
+    timezone: z.enum([KST_TIME_ZONE]),
   });
 
 export type LayerSet = z.output<typeof layerSetFile>;

@@ -3,12 +3,13 @@ import { t } from "../../../infra/i18n";
 import type { SupportedLang } from "../../../infra/types";
 import { DepartureUnavailableError } from "../../../shared/departure.error";
 import type { DepartureBoard, DepartureQuery, DepartureSource } from "../../../shared/departure.types";
+import { toKstDayStart } from "../../../shared/kst-date.util";
 import type { Place } from "../../../shared/place.wire";
 import { BusEtaSmartService } from "../../eta/smart/bus-eta-smart.service";
 import { BusStopsService } from "../../stops/bus-stops.service";
 import type { BusStopsSnapshot } from "../../stops/bus-stops.types";
 import { toStopPlace } from "../bus-departures.mapper";
-import { toKstDayStart, toLegStopIds, toLegStops, toTimetableBoard } from "./bus-departures-timetable.rules";
+import { toLegStopIds, toLegStops, toTimetableBoard } from "./bus-departures-timetable.rules";
 import type { LegStopsByRouteType } from "./bus-departures-timetable.types";
 
 @Injectable()

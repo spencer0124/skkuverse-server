@@ -1,5 +1,6 @@
-import moment from "moment-timezone";
-import { isCalendarDate } from "../shared/calendar-date.util";
+import type { CalendarDate } from "../shared/brand.types";
+import { isCalendarDate } from "../shared/calendar-date.rules";
+import { addCalendarDays, requireCalendarDate, toIsoWeekday, toMonday } from "../shared/calendar-date.util";
 import {
   ACADEMIC_YEAR_FIRST_DAY,
   DAYS_BACK_TO_NEAREST_MONDAY,
@@ -11,7 +12,6 @@ import {
 } from "./calendar.constants";
 import type { AcademicPeriod, AcademicPeriodKind, AcademicPeriodName, RestDays, Semester, Term } from "./calendar.types";
 
-const DATE_FORMAT = "YYYY-MM-DD";
 const LAST_WEEKDAY = 5;
 const DAYS_PER_WEEK = 7;
 
@@ -72,23 +72,23 @@ export function toAcademicPeriodName(dateStr: string, semesters: readonly Semest
   return { year, kind: dateStr <= begun.end ? during : after };
 }
 
-const isWeekend = (day: moment.Moment): boolean => day.isoWeekday() > LAST_WEEKDAY;
+const isWeekend = (date: CalendarDate): boolean => toIsoWeekday(date) > LAST_WEEKDAY;
 
-function toTermOneStart(year: number, isPublicHoliday: (dateStr: string) => boolean): moment.Moment {
-  const day = moment.utc(`${year}-${TERM_ONE_EARLIEST_DAY}`, DATE_FORMAT, true);
+function toTermOneStart(year: number, isPublicHoliday: (dateStr: string) => boolean): CalendarDate {
+  let day = requireCalendarDate(`${year}-${TERM_ONE_EARLIEST_DAY}`);
   if (!isWeekend(day)) return day;
-  while (isWeekend(day) || isPublicHoliday(day.format(DATE_FORMAT))) day.add(1, "day");
+  while (isWeekend(day) || isPublicHoliday(day)) day = addCalendarDays(day, 1);
   return day;
 }
 
-function toTermTwoStart(year: number): moment.Moment {
-  const anchor = moment.utc(`${year}-${TERM_TWO_ANCHOR_DAY}`, DATE_FORMAT, true);
-  const daysSinceMonday = anchor.isoWeekday() - 1;
-  return daysSinceMonday <= DAYS_BACK_TO_NEAREST_MONDAY ? anchor.subtract(daysSinceMonday, "days") : anchor.add(DAYS_PER_WEEK - daysSinceMonday, "days");
+function toTermTwoStart(year: number): CalendarDate {
+  const anchor = requireCalendarDate(`${year}-${TERM_TWO_ANCHOR_DAY}`);
+  const monday = toMonday(anchor);
+  return toIsoWeekday(anchor) - 1 <= DAYS_BACK_TO_NEAREST_MONDAY ? monday : addCalendarDays(monday, DAYS_PER_WEEK);
 }
 
-function toRuleSemester(term: Term, start: moment.Moment): Semester {
-  const end = start.clone().add(TERM_WEEKS, "weeks").subtract(1, "day");
-  while (isWeekend(end)) end.subtract(1, "day");
-  return { term, start: start.format(DATE_FORMAT), end: end.format(DATE_FORMAT) };
+function toRuleSemester(term: Term, start: CalendarDate): Semester {
+  let end = addCalendarDays(start, TERM_WEEKS * DAYS_PER_WEEK - 1);
+  while (isWeekend(end)) end = addCalendarDays(end, -1);
+  return { term, start, end };
 }

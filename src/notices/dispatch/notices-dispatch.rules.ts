@@ -1,5 +1,5 @@
-import moment from "moment-timezone";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import { addCalendarDays } from "../../shared/calendar-date.util";
+import { toKstDate } from "../../shared/kst-date.util";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
 import type { CategoryConfig } from "../notices.types";
@@ -10,7 +10,7 @@ const MAX_PUSH_ERROR_LENGTH = 500;
 
 export function toClaimWindow(now: Date, policy: Pick<DispatchPolicy, "maxAgeDays" | "claimLeaseMs" | "maxAttempts">): ClaimWindow {
   return {
-    dateFloor: moment(now).tz(KST_TIME_ZONE).subtract(policy.maxAgeDays, "days").format("YYYY-MM-DD"),
+    dateFloor: addCalendarDays(toKstDate(now), -policy.maxAgeDays),
     leaseExpiredBefore: new Date(now.getTime() - policy.claimLeaseMs),
     maxAttempts: policy.maxAttempts,
   };

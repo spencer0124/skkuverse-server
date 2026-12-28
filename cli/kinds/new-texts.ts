@@ -1,4 +1,4 @@
-import { isCalendarDate } from "../../src/shared/calendar-date.util";
+import { isCalendarDate } from "../../src/shared/calendar-date.rules";
 import { isBlank } from "../output/visible";
 import type { Json, Problem } from "./kind";
 import { type FoundText, textsIn } from "./pictures";

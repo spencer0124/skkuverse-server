@@ -1,5 +1,7 @@
 import { toCalendarDate, toDayNumber } from "../../shared/calendar-date.util";
 import { toEscapedText, toICalendarText, toUtcStamp } from "../../shared/icalendar.util";
+import { withKstOffset } from "../../shared/kst-date.util";
+import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { NoticeDoc } from "../notices.document";
 import { clusterKeyOf } from "../notices.rules";
 import type { NoticeScheduleItemV2 } from "../notices.wire";
@@ -9,10 +11,9 @@ type Entry = Omit<NoticeScheduleItemV2, "parts">;
 type Point = NonNullable<Entry["start"]>;
 interface Stretch { start?: Point; end?: Point }
 
-const KST_TZID = "Asia/Seoul";
 const LOCATION_SEPARATOR = " / ";
 // Korea has kept +09:00 all year since 1988.
-const KST_TIMEZONE = ["BEGIN:VTIMEZONE", `TZID:${KST_TZID}`, "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"];
+const KST_TIMEZONE = ["BEGIN:VTIMEZONE", `TZID:${KST_TIME_ZONE}`, "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"];
 // RFC 5545 has no suspended status.
 const EVENT_STATUS: Readonly<Record<NoticeScheduleItemV2["status"], string>> = { scheduled: "CONFIRMED", rescheduled: "CONFIRMED", tentative: "TENTATIVE", cancelled: "CANCELLED", suspended: "CANCELLED" };
 
@@ -64,12 +65,12 @@ function toRecurrence({ start, rrule, exdate = [], rdate = [] }: Entry, isTimed:
 
 // RFC 5545 section 3.3.10: UNTIL is a UTC instant when DTSTART has a zoned time.
 function toRule({ freq, byDay, until }: NonNullable<Entry["rrule"]>, isTimed: boolean): string {
-  const last = until && (isTimed ? toUtcStamp(new Date(`${until}T23:59:59+09:00`)) : toDateValue(until));
+  const last = until && (isTimed ? toUtcStamp(new Date(withKstOffset(`${until}T23:59:59`))) : toDateValue(until));
   return [`FREQ=${freq.toUpperCase()}`, ...(byDay ? [`BYDAY=${byDay.join(",")}`] : []), ...(last ? [`UNTIL=${last}`] : [])].join(";");
 }
 
 const toTimedExtra = ({ start, end }: { start: Point; end?: Point }): string =>
-  end ? `RDATE;TZID=${KST_TZID};VALUE=PERIOD:${toDateTimeValue(start, "start")}/${toDateTimeValue(end, "end")}` : `RDATE;TZID=${KST_TZID}:${toDateTimeValue(start, "start")}`;
+  end ? `RDATE;TZID=${KST_TIME_ZONE};VALUE=PERIOD:${toDateTimeValue(start, "start")}/${toDateTimeValue(end, "end")}` : `RDATE;TZID=${KST_TIME_ZONE}:${toDateTimeValue(start, "start")}`;
 
 // RFC 5545 section 3.8.5.1: EXDATE removes only occurrences of a recurrence.
 function toDescription({ rrule, exdate = [], gaps = [], parts = [] }: NoticeScheduleItemV2, firstDate: string): string[] {
@@ -84,7 +85,7 @@ const toStretchText = ({ start, end }: Stretch, firstDate: string): string => {
   return end ? `${startText}~${toPointText(end, start?.date ?? firstDate)}` : startText;
 };
 
-const toDateParam = (isTimed: boolean): string => (isTimed ? `;TZID=${KST_TZID}` : ";VALUE=DATE");
+const toDateParam = (isTimed: boolean): string => (isTimed ? `;TZID=${KST_TIME_ZONE}` : ";VALUE=DATE");
 const toNextDate = (date: string): string => toCalendarDate(toDayNumber(date) + 1);
 const toDateValue = (date: string): string => date.replaceAll("-", "");
 

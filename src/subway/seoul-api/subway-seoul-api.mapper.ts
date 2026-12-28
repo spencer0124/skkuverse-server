@@ -1,5 +1,4 @@
-import moment from "moment-timezone";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import { parseKstStamp } from "../../shared/kst-date.util";
 import type { CountdownRow, SubwayDirection, TrainEvent, TrainNumbering, TrainState } from "../subway.types";
 import { isArrivalRowInWindow, toTimetableTrainNo } from "./subway-seoul-api.rules";
 import type { SeoulArrivalRow, SeoulPositionRow } from "./subway-seoul-api.schema";
@@ -47,5 +46,5 @@ export function toCountdownRows(
 }
 
 function toKstInstant(recptnDt: string): Date {
-  return moment.tz(recptnDt, RECPTN_DT_FORMAT, true, KST_TIME_ZONE).toDate();
+  return parseKstStamp(recptnDt, RECPTN_DT_FORMAT) ?? new Date(Number.NaN);
 }

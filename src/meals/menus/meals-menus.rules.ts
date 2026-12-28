@@ -1,5 +1,5 @@
-import moment from "moment-timezone";
 import type { ConspaceCd } from "../../building/building.types";
+import { parseCalendarDate, toIsoWeekday } from "../../shared/calendar-date.util";
 import { MEAL_CODES, WEEKDAYS } from "./meals-menus.constants";
 import type { MealCode, MenuCell, MenuItem, Weekday } from "./meals-menus.document";
 
@@ -12,7 +12,8 @@ export function toMenuIds(cafeteriaIds: readonly ConspaceCd[], date: string): st
 }
 
 export function toWeekday(date: string): Weekday {
-  const weekday = WEEKDAYS[moment.utc(date, "YYYY-MM-DD", true).isoWeekday() - 1];
+  const day = parseCalendarDate(date);
+  const weekday = day === null ? undefined : WEEKDAYS[toIsoWeekday(day) - 1];
   if (!weekday) throw new Error(`not a calendar date: ${date}`);
   return weekday;
 }

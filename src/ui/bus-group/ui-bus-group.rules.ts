@@ -1,25 +1,20 @@
-import moment from "moment-timezone";
 import type { BusGroupVisibility } from "../../bus/config/bus-config.types";
 import type { BusGroup } from "../../bus/config/bus-config.wire";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import { formatKstStamp, toKstDateTime, toKstDayBounds } from "../../shared/kst-date.util";
 
 const FIRST_DAY_OPENING_FORMAT = "YYYY-MM-DD HH:mm";
 
-// a strict parse still takes "24:00" as the next midnight, so the parse is compared back to the input.
-function toFirstDayOpening(from: string, fromTime: string): moment.Moment {
-  const written = `${from} ${fromTime}`;
-  const opensAt = moment.tz(written, FIRST_DAY_OPENING_FORMAT, true, KST_TIME_ZONE);
-  if (opensAt.isValid() && opensAt.format(FIRST_DAY_OPENING_FORMAT) === written) return opensAt;
+// the read takes "24:00" as the next midnight and "11:5" as 11:05, so the instant is compared back to the input.
+function toFirstDayOpening(from: string, fromTime: string): Date {
+  const opensAt = toKstDateTime(from, fromTime);
+  if (formatKstStamp(opensAt, FIRST_DAY_OPENING_FORMAT) === `${from} ${fromTime}`) return opensAt;
   throw new Error(`bus group fromTime "${fromTime}" on ${from} is not a KST time from 00:00 to 23:59`);
 }
 
 export function isBusGroupVisible(visibility: BusGroupVisibility, now: Date): boolean {
   if (visibility.type === "always") return true;
-  const from = visibility.fromTime
-    ? toFirstDayOpening(visibility.from, visibility.fromTime)
-    : moment.tz(visibility.from, "YYYY-MM-DD", KST_TIME_ZONE).startOf("day");
-  const until = moment.tz(visibility.until, "YYYY-MM-DD", KST_TIME_ZONE).endOf("day");
-  return moment(now).isBetween(from, until, null, "[]");
+  const opensAt = visibility.fromTime ? toFirstDayOpening(visibility.from, visibility.fromTime) : toKstDayBounds(visibility.from).startsAt;
+  return now >= opensAt && now < toKstDayBounds(visibility.until).endsAt;
 }
 
 type BusGroupScreen = Pick<BusGroup, "screen">;

@@ -1,6 +1,7 @@
 import moment from "moment-timezone";
 import type { CalendarDay } from "../../calendar/calendar.types";
-import { isCalendarDate } from "../../shared/calendar-date.util";
+import { isCalendarDate } from "../../shared/calendar-date.rules";
+import { addCalendarYears, parseCalendarDate } from "../../shared/calendar-date.util";
 import { toKstDate } from "../../shared/kst-date.util";
 import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
 import type { SequenceStop } from "../stops/bus-stops.types";
@@ -12,9 +13,9 @@ const DATE_FORMAT = "YYYY-MM-DD";
 
 // date-holidays hangs on an invalid date or a far year, so the week view answers a real date within a year of today (KST).
 export function isWeekStartInRange(from: string, now: Date): boolean {
-  const day = moment.tz(from, DATE_FORMAT, true, KST_TIME_ZONE);
-  const today = moment(now).tz(KST_TIME_ZONE).startOf("day");
-  return day.isValid() && !day.isBefore(today.clone().subtract(1, "year")) && !day.isAfter(today.clone().add(1, "year"));
+  const day = parseCalendarDate(from);
+  const today = toKstDate(now);
+  return day !== null && day >= addCalendarYears(today, -1) && day <= addCalendarYears(today, 1);
 }
 
 export function toNonOperatingDayLabel({ schoolRestDay, publicHoliday }: Pick<CalendarDay, "schoolRestDay" | "publicHoliday">): string | null {

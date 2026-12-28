@@ -1,8 +1,6 @@
-import moment from "moment-timezone";
 import type { RunIdentity, StopCall } from "../../../shared/call.types";
 import { toCallTime, toTimetabledCall } from "../../../shared/call.util";
 import type { Departure, DepartureBoard, DepartureQuery } from "../../../shared/departure.types";
-import { KST_TIME_ZONE } from "../../../shared/time-zone.constants";
 import type { RunStopTime, ShuttleRun } from "../../eta/smart/bus-eta-smart.types";
 import type { SequenceStop } from "../../stops/bus-stops.types";
 import { toStopsBetween } from "../bus-departures.rules";
@@ -40,10 +38,6 @@ export function toLegStopIds(sequences: Sequences | undefined, legStops: LegStop
   const [first] = idLists;
   const isAgreed = first != null && idLists.every((ids) => ids !== null && ids.join("|") === first.join("|"));
   return isAgreed && first.every((id): id is string => id !== null) ? first : null;
-}
-
-export function toKstDayStart(at: Date): Date {
-  return moment(at).tz(KST_TIME_ZONE).startOf("day").toDate();
 }
 
 function toDayEnds(runs: readonly ShuttleRun[]): ReadonlyMap<string, DayEnds> {

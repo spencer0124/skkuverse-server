@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isCalendarDate } from "../../shared/calendar-date.util";
+import { isCalendarDate } from "../../shared/calendar-date.rules";
 import type { StoredTermVersion, TermVersionDoc } from "./bus-shuttle-facts.document";
 
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;

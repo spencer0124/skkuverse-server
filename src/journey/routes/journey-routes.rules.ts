@@ -80,7 +80,7 @@ function toConnectionWarnings({ board, waitSec }: PlannedRide, arrivingUncertain
 }
 
 function toNoService(nextServiceAt: Date | null, now: Date): PlannedOption {
-  const [nextDate, nowDate] = [nextServiceAt, now].map((at) => at && toKstDate(new Date(at.getTime() - SERVICE_DAY_START_MS)));
+  const [nextDate, nowDate] = [nextServiceAt, now].map((at) => (at && !Number.isNaN(at.getTime()) ? toKstDate(new Date(at.getTime() - SERVICE_DAY_START_MS)) : null));
   return { status: "notRunning", reason: nextDate !== null && nextDate === nowDate ? "notStarted" : "ended", nextServiceAt };
 }
 
