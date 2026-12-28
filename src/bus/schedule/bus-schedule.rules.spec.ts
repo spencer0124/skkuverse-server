@@ -179,6 +179,17 @@ describe("isWeekStartInRange", () => {
   });
 });
 
+describe("isWeekStartInRange on 29 February", () => {
+  it.each([
+    ["2027-02-27", false],
+    ["2027-02-28", true],
+    ["2029-02-28", true],
+    ["2029-03-01", false],
+  ])("counts a year either way as ending on 28 February: %s → %s", (from, expected) => {
+    expect(isWeekStartInRange(from, new Date("2028-02-28T16:30:00Z"))).toBe(expected);
+  });
+});
+
 type OverrideEntries = NonNullable<BusOverrideDoc["entries"]>;
 
 describe("toDay", () => {

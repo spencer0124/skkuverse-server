@@ -211,6 +211,12 @@ describe("planOption", () => {
     expect(planned).toEqual({ status: "notRunning", reason, nextServiceAt: new Date(nextAt) });
   });
 
+  it("Not started: is ended when the next service time cannot be read", () => {
+    const planned = planOption(OPTION, context(kst("08:30"), board([], { nextServiceAt: new Date(Number.NaN) })));
+
+    expect(planned).toMatchObject({ status: "notRunning", reason: "ended" });
+  });
+
   it("Not started: is ended with no next service known", () => {
     const planned = planOption(OPTION, context(kst("08:30"), board([])));
 
