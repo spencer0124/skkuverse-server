@@ -358,6 +358,17 @@ describe("planOption", () => {
 
       expect([rideOf(planned).waitSec, running(planned).warnings]).toEqual([60, []]);
     });
+
+    it("Unreadable alight time: still plans a headway ride after it, with no readable time and no warning", () => {
+      const first = board([departure("14:10", call(at("14:40:00"), { scheduledDepartureAt: null, scheduledArrivalAt: new Date(Number.NaN) }))]);
+      const headway = board([], { continuation: { kind: "headway", headwaySec: 600, serviceEndsAt: kst("23:00") } });
+
+      const planned = plan(first, headway);
+
+      const second = running(planned).legs[3] as PlannedRide;
+      expect([second.board.expectedArrivalAt, second.alight.expectedArrivalAt, running(planned).arriveAt].map((each) => each?.getTime())).toEqual([Number.NaN, Number.NaN, Number.NaN]);
+      expect([second.alight.basis, warningsOf(planned)]).toEqual(["estimate", []]);
+    });
   });
 });
 

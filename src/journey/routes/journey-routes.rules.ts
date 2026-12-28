@@ -31,7 +31,8 @@ function toHeadwayDeparture({ continuation, departures }: DepartureBoard, readyA
 
 function toAlight({ board, alight }: Departure, { rideMinutes, rideMinutesBands }: RideLeg, { boardAt, publicHolidays }: { boardAt: Date } & Pick<PlanContext, "publicHolidays">): StopCall {
   if (alight) return alight;
-  const dayType = isKstWeekend(boardAt) || publicHolidays.has(toKstDate(boardAt)) ? "weekend" : "weekday";
+  const isHoliday = !Number.isNaN(boardAt.getTime()) && publicHolidays.has(toKstDate(boardAt));
+  const dayType = isKstWeekend(boardAt) || isHoliday ? "weekend" : "weekday";
   const minutes = rideMinutesBands?.[dayType]?.filter((band) => band.from <= toKstTimeOfDay(boardAt)).at(-1)?.minutes ?? rideMinutes;
   return { ...board, status: "unknown", ...NO_INSTANTS, expectedArrivalAt: new Date(boardAt.getTime() + minutes * MINUTE_MS), basis: "estimate", stopsAway: null, providerText: null };
 }
