@@ -1,6 +1,5 @@
-import moment from "moment-timezone";
-import { toKstDate } from "../../shared/kst-date.util";
-import { KST_TIME_ZONE } from "../../shared/time-zone.constants";
+import { toDayNumber, toWeekdayIndex } from "../../shared/calendar-date.util";
+import { toKstDate, toKstDateTime } from "../../shared/kst-date.util";
 import { SUBWAY_STATIONS } from "../subway.constants";
 import type { NetworkIssue, NetworkPlatform, SubwayDirection } from "../subway.types";
 import {
@@ -18,8 +17,8 @@ import type { DayType, LineRoutes, ScheduledTrain, Timetable, TimetableSource, T
 
 const HOUR_MS = 3_600_000;
 const SECOND_MS = 1000;
-const SUNDAY = 0;
-const SATURDAY = 6;
+const SATURDAY_INDEX = 5;
+const SUNDAY_INDEX = 6;
 const SHOWN_TRAIN_COUNT = 3;
 
 export function listSubwayPlatforms(): NetworkPlatform[] {
@@ -35,14 +34,14 @@ export function toServiceDate(instant: Date): string {
 }
 
 export function toDayType(source: TimetableSource, serviceDate: string, isPublicHoliday: boolean): DayType {
-  const weekday = new Date(`${serviceDate}T00:00:00Z`).getUTCDay();
-  if (isPublicHoliday || weekday === SUNDAY) return "holiday";
-  if (weekday !== SATURDAY) return "weekday";
+  const weekdayIndex = toWeekdayIndex(toDayNumber(serviceDate));
+  if (isPublicHoliday || weekdayIndex === SUNDAY_INDEX) return "holiday";
+  if (weekdayIndex !== SATURDAY_INDEX) return "weekday";
   return TIMETABLE_DAY_TYPES[source].includes("saturday") ? "saturday" : "holiday";
 }
 
 export function toServiceInstant(serviceDate: string, secondsOfServiceDay: number): Date {
-  return new Date(moment.tz(serviceDate, KST_TIME_ZONE).valueOf() + secondsOfServiceDay * SECOND_MS);
+  return new Date(toKstDateTime(serviceDate, "00:00").getTime() + secondsOfServiceDay * SECOND_MS);
 }
 
 export function toTimetableKey({ operator, line, dayType }: Pick<Timetable, "operator" | "line" | "dayType">): string {

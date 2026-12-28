@@ -1,5 +1,5 @@
-import moment from "moment-timezone";
 import { z } from "zod";
+import { isCalendarDate } from "../../shared/calendar-date.rules";
 import { cafeteriaCampus } from "../meals.schema";
 import { MEAL_CODES, PARSE_STATUSES, WEEKDAYS } from "./meals-menus.constants";
 import type { MenuDoc } from "./meals-menus.document";
@@ -8,7 +8,7 @@ const INVALID_DATE_MESSAGE = "date must be a calendar date, YYYY-MM-DD";
 
 const calendarDate = z
   .string({ error: INVALID_DATE_MESSAGE })
-  .refine((date) => moment(date, "YYYY-MM-DD", true).isValid(), { error: INVALID_DATE_MESSAGE });
+  .refine(isCalendarDate, { error: INVALID_DATE_MESSAGE });
 
 export const dailyMealsQuery = z.object({ campus: cafeteriaCampus, date: calendarDate.optional() });
 export type DailyMealsQuery = z.output<typeof dailyMealsQuery>;
