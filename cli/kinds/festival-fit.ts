@@ -4,9 +4,9 @@ import { presentationFor } from "../../src/map/map.rules";
 import { facetsOf, isValidActionValue, orderByOptionOf } from "../../src/map/event/map-event.rules";
 import { sheetlessReason } from "../../src/map/event-details/map-event-details.rules";
 import { isKnownMiniAppTarget } from "../../src/miniapps/miniapps.rules";
+import { toKstOffsetText } from "../../src/shared/kst-offset.util";
 import { type Sheet, toPlaceDocuments } from "./festival-place";
 import type { Problem } from "./kind";
-import { toSeoulText } from "./seoul-time";
 
 type Hours = MapPlaceDoc["hours"];
 type Window = Hours[number];
@@ -50,7 +50,7 @@ function dayProblems(places: Places): Problem[] {
   return dayFacets(places.festival).flatMap(({ options }) => {
     const isInADay = ({ startAt }: Window): boolean => options.some(({ window }) => window !== null && startAt >= window.from && startAt < window.until);
     return places.documents.flatMap((document) =>
-      document.hours.flatMap((window, i) => (isInADay(window) ? [] : [places.problem(document, ["hours", i, "startAt"], `${toSeoulText(window.startAt)} is in no day of festival/${places.festival.layerSetId} (${list(options.map(({ id }) => id))}), so no day tab would show it`)])),
+      document.hours.flatMap((window, i) => (isInADay(window) ? [] : [places.problem(document, ["hours", i, "startAt"], `${toKstOffsetText(window.startAt)} is in no day of festival/${places.festival.layerSetId} (${list(options.map(({ id }) => id))}), so no day tab would show it`)])),
     );
   });
 }

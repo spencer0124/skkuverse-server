@@ -2,11 +2,12 @@ import { z } from "zod";
 import type { ActivationDoc } from "../../src/map/map.document";
 import { checkedLayerSet } from "../../src/map/layer-set/map-layer-set.schema";
 import { liveActivation } from "../../src/map/map.schema";
+import { toKstOffsetText } from "../../src/shared/kst-offset.util";
 import type { Sheet } from "./festival-place";
 import { misfits } from "./festival-places";
 import { type FestivalWindow, isShowingOrUpcoming, type Stretch, stretchOf } from "./festival-window-time";
 import { type Change, collectionKind, type Problem, type World } from "./kind";
-import { instantText, toSeoulText } from "./seoul-time";
+import { instantText } from "./seoul-time";
 
 const REHEARSAL_MS = 4 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,7 +24,7 @@ const windowFields = z
     if (from !== null && until !== null && Date.parse(until) <= Date.parse(from)) ctx.addIssue({ code: "custom", path: ["until"], message: "is not after from" });
   });
 
-const textOf = (at: Date | null | undefined): string | null => (at ? toSeoulText(at) : null);
+const textOf = (at: Date | null | undefined): string | null => (at ? toKstOffsetText(at) : null);
 const dateOf = (text: string | null): Date | null => (text === null ? null : new Date(text));
 
 async function daysOf(name: string, world: World): Promise<Stretch | null> {
@@ -81,20 +82,20 @@ export default collectionKind<FestivalWindow, ActivationDoc>({
   label: ({ enabled, from, until }) => `${enabled ? "on" : "off"}, ${from ?? "any time"} to ${until ?? "no end"}`,
   async starter(name, world) {
     const days = await daysOf(name, world);
-    if (days !== null && days.untilMs > world.now.getTime()) return { enabled: true, from: toSeoulText(new Date(days.fromMs)), until: toSeoulText(new Date(days.untilMs)) };
+    if (days !== null && days.untilMs > world.now.getTime()) return { enabled: true, from: toKstOffsetText(new Date(days.fromMs)), until: toKstOffsetText(new Date(days.untilMs)) };
     if (world.target === "production") return { enabled: true, from: "", until: "" };
-    return { enabled: true, from: toSeoulText(world.now), until: toSeoulText(new Date(world.now.getTime() + REHEARSAL_MS)) };
+    return { enabled: true, from: toKstOffsetText(world.now), until: toKstOffsetText(new Date(world.now.getTime() + REHEARSAL_MS)) };
   },
   toStored: ({ enabled, from, until }) => ({ enabled, from: textOf(dateOf(from)), until: textOf(dateOf(until)) }),
   problems: openingProblems,
   editProblems: ({ after }, { now }) =>
-    after === null || !after.enabled || isShowingOrUpcoming(after, now) ? [] : [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toSeoulText(now)}` }],
+    after === null || !after.enabled || isShowingOrUpcoming(after, now) ? [] : [{ path: ["until"], message: `is already past, so nobody would see the festival; now is ${toKstOffsetText(now)}` }],
   async warnings(stored, name, world) {
     const days = await daysOf(name, world);
     if (days === null || !isShowingOrUpcoming(stored, world.now)) return [];
     const { untilMs } = stretchOf(stored);
     if (!doOverlap(stretchOf(stored), days)) return [{ path: [], message: "is on during none of the festival's days: right for a rehearsal, which on production everyone sees" }];
-    if (untilMs < days.untilMs) return [{ path: ["until"], message: `the festival leaves the map before its last day ends, at ${toSeoulText(new Date(days.untilMs))}` }];
+    if (untilMs < days.untilMs) return [{ path: ["until"], message: `the festival leaves the map before its last day ends, at ${toKstOffsetText(new Date(days.untilMs))}` }];
     const daysAfter = Math.floor((untilMs - days.untilMs) / DAY_MS);
     return daysAfter < 2 ? [] : [{ path: ["until"], message: `the festival stays on the map ${daysAfter} days after its last day` }];
   },

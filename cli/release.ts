@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { findPackageJSON } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { withKstOffset } from "../src/shared/kst-offset.util";
 import { refuse, Stop } from "./output/answer";
 import { type Launch, quoted, withoutGitVariables } from "./session";
 
@@ -43,7 +44,7 @@ function fromRemote(checkout: string, args: string[]): string {
   }
 }
 
-const liveSince = (tag: string): number => Date.parse(tag.slice(TAGS.length).replace(/(\d{2})$/, ":$1+09:00"));
+const liveSince = (tag: string): number => Date.parse(withKstOffset(tag.slice(TAGS.length).replace(/(\d{2})$/, ":$1")));
 
 function latestRelease(checkout: string): Release {
   if (fromRemote(checkout, ["ls-remote", "--get-url", DEPLOYED_REPOSITORY]).trim() !== DEPLOYED_REPOSITORY) {

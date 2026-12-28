@@ -109,6 +109,20 @@ describe("bin/skkuverse-server: which release it finds", () => {
     expect(development.code).toBe(0);
   });
 
+  it("checks the version of the package that reads the time too, so nothing loads it before the check", async () => {
+    const [packages, installed] = [other.file("node_modules"), fs.realpathSync(other.file("node_modules"))];
+    fs.rmSync(packages);
+    fs.mkdirSync(packages);
+    for (const name of fs.readdirSync(installed)) if (name !== "moment-timezone") fs.symlinkSync(`${installed}/${name}`, `${packages}/${name}`);
+    fs.cpSync(`${installed}/moment-timezone`, `${packages}/moment-timezone`, { recursive: true });
+    const manifest = JSON.parse(fs.readFileSync(`${packages}/moment-timezone/package.json`, "utf8")) as { version: string };
+    fs.writeFileSync(`${packages}/moment-timezone/package.json`, JSON.stringify({ ...manifest, version: "0.5.0" }));
+
+    const refused = await other.run(["list", "game"], cli.env);
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringContaining(`moment-timezone  0.5.0 is installed, and the release has ${manifest.version}`) });
+  });
+
   it("starts for eight callers at once that all find the release not unpacked yet", async () => {
     const runs = await Promise.all(Array.from({ length: 8 }, () => other.run(["list", "game"], cli.env)));
 
@@ -221,6 +235,14 @@ describe("bin/skkuverse-server: what may not choose the release", () => {
 
     expect(early).toMatchObject({ code: 0, err: "" });
     expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(new RegExp(`^REFUSED .*${mistyped}`)) });
+  });
+
+  it("is a tag whose digits name no time, which refuses as one still to come", async () => {
+    other.release("server/prod/2026-99-99T9999");
+
+    const refused = await other.run(["list", "game"], cli.env);
+
+    expect(refused).toMatchObject({ code: 1, out: "", err: expect.stringMatching(/^REFUSED .*server\/prod\/2026-99-99T9999 names a time still to come/) });
   });
 
   it("is a database that the shell names and .env does not", async () => {

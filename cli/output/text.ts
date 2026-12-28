@@ -1,3 +1,4 @@
+import { toKstOffsetText } from "../../src/shared/kst-offset.util";
 import type { Json, Target } from "../kinds/kind";
 import type { Field } from "../kinds/fields";
 import type { Answer, Difference, LoggedChange, Rules, StopDetails, ThingChange, ThingProblem } from "./answer";
@@ -6,7 +7,6 @@ import { visible, visibleValue } from "./visible";
 
 const INLINE_LIMIT = 100;
 const LINES_IN_A_LIST = 40;
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 const WROTE = { nothing: "Nothing was written.", unknown: "The change may have been stored." } as const;
 
@@ -22,8 +22,8 @@ const columns = (rows: string[][]): string[] => {
 };
 
 export function kst(iso: string): string {
-  const shifted = new Date(new Date(iso).getTime() + KST_OFFSET_MS).toISOString();
-  return `${shifted.slice(0, 10)} ${shifted.slice(11, 16)} KST`;
+  const inKst = toKstOffsetText(new Date(iso));
+  return `${inKst.slice(0, 10)} ${inKst.slice(11, 16)} KST`;
 }
 
 function differenceLines({ sign, path, before, after, place }: Difference): string[] {

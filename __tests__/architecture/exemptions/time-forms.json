@@ -1,9 +1,4 @@
 {
-  "cli/kinds/seoul-time.ts": "`toSeoulText` shifts by a nine-hour constant and swaps the Z suffix for the offset, which `formatKstStamp` can write",
-  "cli/kinds/shuttle-exception.ts": "`suspensionOf` appends the offset to a date to reach its midnight, an instant `toKstDayBounds` answers",
-  "cli/output/text.ts": "`kst` adds a hand-written nine hours before slicing the ISO text that every printed time comes from",
-  "cli/release.ts": "`liveSince` appends the offset to the time in a release tag, which `withKstOffset` or `toKstDateTime` says instead",
-
   "src/bus/departures/topis/bus-departures-topis.rules.ts": "`kstDayStartMs` asks `moment` where a TOPIS service day starts, and `toKstDayStart` keeps its NaN for a bad time",
   "src/bus/eta/baseline/bus-eta-baseline.rules.ts": "`refreshCutoff` builds the latest 04:00 with `moment`, counting from what `toKstDayStart` would answer",
   "src/bus/eta/bus-eta.rules.ts": "`runsOfDay` joins the date and time of each run with `moment`, the read that `toKstDateTime` holds",

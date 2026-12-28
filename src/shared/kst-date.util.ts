@@ -5,6 +5,8 @@ import { CALENDAR_DATE_FORMAT } from "./calendar-date.constants";
 import { requireCalendarDate } from "./calendar-date.util";
 import { KST_TIME_ZONE } from "./time-zone.constants";
 
+export { withKstOffset } from "./kst-offset.util";
+
 const SATURDAY_ISO_WEEKDAY = 6;
 const STAMP_LOCALE = "ko";
 const WALL_CLOCK_FORMAT = `${CALENDAR_DATE_FORMAT} HH:mm`;
@@ -23,10 +25,6 @@ export function toKstTimeOfDay(instant: Date): string {
 
 export function isKstWeekend(instant: Date): boolean {
   return moment(instant).tz(KST_TIME_ZONE).isoWeekday() >= SATURDAY_ISO_WEEKDAY;
-}
-
-export function withKstOffset(localDateTime: string): string {
-  return `${localDateTime}+09:00`;
 }
 
 // Reads the time as moment's lenient HH:mm does: "9:05" is 09:05 and "24:00" the next midnight.
