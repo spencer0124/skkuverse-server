@@ -221,3 +221,15 @@ describe("isUnparsedFeed", () => {
     expect(isUnparsedFeed(rows)).toBe(expected);
   });
 });
+
+describe("isFresh on a stored eventDate in another shape", () => {
+  it.each([
+    ["Invalid date", true],
+    ["", true],
+    ["2026-10-20T09:50:00", true],
+    ["2026-10-20T09:49:00", false],
+    ["2026-10-20 9:49", false],
+  ])("%j → %s", (eventDate, expected) => {
+    expect(isFresh({ stationName: "혜화동로터리 [미정차]", eventDate }, NOW)).toBe(expected);
+  });
+});

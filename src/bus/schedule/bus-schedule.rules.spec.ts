@@ -340,3 +340,11 @@ describe("toStopTimesIssues", () => {
     expect(toStopTimesIssues({ serviceId: "campus-jain", entries: undefined }, SEQUENCES)).toEqual([]);
   });
 });
+
+describe("toOverrideDateIssues in a break until the last date a calendar holds", () => {
+  it("names the day after it, in the year 10000", () => {
+    const issues = toOverrideDateIssues("2026-12-28", { now: new Date("2026-12-23T16:30:00Z"), suspend: { from: "2026-12-28", until: "9999-12-31" } });
+
+    expect(issues).toEqual([{ path: ["date"], message: expect.stringContaining("until it resumes on 10000-01-01") }]);
+  });
+});
