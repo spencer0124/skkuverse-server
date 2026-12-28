@@ -222,3 +222,11 @@ describe("toTopisRideIssue", () => {
     expect(toTopisRideIssue(stopOf, { lineId: "gyeonggi7800", boardStopId: "200000159", alightStopId: "119000302" })).toBe("gyeonggi7800 does not call at 200000159 and then at 119000302");
   });
 });
+
+describe("toServiceSpan on a first run that names no instant", () => {
+  it("answers a span that starts and ends at no instant", () => {
+    const span = toServiceSpan(row({ firstTm: "2026-13-01T05:52:00+09:00" }), AT_18_58);
+
+    expect([span?.startsAt.getTime(), span?.endsAt.getTime()]).toEqual([Number.NaN, Number.NaN]);
+  });
+});

@@ -144,3 +144,9 @@ describe("toReusableFixedByRun", () => {
     expect(byRun.size).toBe(0);
   });
 });
+
+describe("reusableFixedDates across a year's end", () => {
+  it("counts back whole weeks into the year before", () => {
+    expect(reusableFixedDates("2027-01-05", "2026-12-29")).toEqual(["2026-12-29", "2026-12-22"]);
+  });
+});

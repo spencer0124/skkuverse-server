@@ -64,3 +64,11 @@ describe("topisPositionList", () => {
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([["msgHeader"]]);
   });
 });
+
+describe("topisPosition on a dataTm that names no instant", () => {
+  it.each(["20260230120000", "2026101712231", "", " 20261017122311"])("fails %j, saying the shape it wants", (dataTm) => {
+    const result = topisPosition.safeParse({ ...capturedBus(), dataTm });
+
+    expect(result.error?.issues.map((issue) => ({ path: issue.path, code: issue.code, message: issue.message }))).toEqual([{ path: ["dataTm"], code: "custom", message: "must be yyyyMMddHHmmss" }]);
+  });
+});

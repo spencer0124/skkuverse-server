@@ -41,7 +41,7 @@ describe("toFirstSeenAt", () => {
 
 describe("toDwellSeconds", () => {
   it("counts whole seconds since the sighting", () => {
-    expect(toDwellSeconds(moment(NOW).subtract(90, "seconds"), NOW)).toBe(90);
+    expect(toDwellSeconds(new Date(NOW.getTime() - 90_000), NOW)).toBe(90);
   });
 });
 
@@ -219,5 +219,17 @@ describe("isUnparsedFeed", () => {
     ["is false when the feed lists no row", [], false],
   ])("%s", (_case, rows, expected) => {
     expect(isUnparsedFeed(rows)).toBe(expected);
+  });
+});
+
+describe("isFresh on a stored eventDate in another shape", () => {
+  it.each([
+    ["Invalid date", true],
+    ["", true],
+    ["2026-10-20T09:50:00", true],
+    ["2026-10-20T09:49:00", false],
+    ["2026-10-20 9:49", false],
+  ])("%j → %s", (eventDate, expected) => {
+    expect(isFresh({ stationName: "혜화동로터리 [미정차]", eventDate }, NOW)).toBe(expected);
   });
 });

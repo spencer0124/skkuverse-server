@@ -473,3 +473,53 @@ describe("BusRealtimeHsscService.refresh feed format change", () => {
     expect(warnings()).toHaveLength(2);
   });
 });
+
+describe("BusRealtimeHsscService.refresh on a get_date the feed writes another way, which is read as far as it can be", () => {
+  const written = () => busCache.values.get("hssc");
+  const stampedAs = (get_date: unknown) => createApiItem("혜화동로터리", "6", get_date as string);
+
+  it.each([
+    ["no 오전 or 오후", "2026-10-20 9:59:30"],
+    ["a T between the date and the time", "2026-10-20T09:59:30"],
+    ["text after the seconds", "2026-10-20 오전 9:59:30 extra"],
+    ["no separator at all", "20261020095930"],
+  ])("stores the KST time of a get_date with %s", async (_shape, get_date) => {
+    client.buses = [stampedAs(get_date)];
+
+    await service.refresh();
+
+    expect(written()).toMatchObject([{ eventDate: "2026-10-20 09:59:30", estimatedTime: 30 }]);
+  });
+
+  it.each([
+    ["is empty", ""],
+    ["names no date", "09:59:30"],
+    ["is a word", "soon"],
+    ["is missing", undefined],
+    ["is null", null],
+  ])("keeps the bus with no time of its own when get_date %s", async (_shape, get_date) => {
+    client.buses = [stampedAs(get_date)];
+
+    await service.refresh();
+
+    expect(written()).toMatchObject([{ eventDate: "Invalid date", estimatedTime: Number.NaN }]);
+  });
+
+  it("drops a get_date with a date and no time, read as that day's 00:00", async () => {
+    client.buses = [stampedAs("2026-10-20")];
+
+    await service.refresh();
+
+    expect(written()).toEqual([]);
+  });
+
+  it("keeps the unreadable first sighting while the bus stays at the stop", async () => {
+    client.buses = [stampedAs("soon")];
+    await service.refresh();
+    client.buses = [stampedAs(koreanNow())];
+
+    await service.refresh();
+
+    expect(written()).toMatchObject([{ eventDate: "Invalid date", estimatedTime: Number.NaN }]);
+  });
+});

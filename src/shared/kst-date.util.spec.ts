@@ -1,4 +1,4 @@
-import { formatKstStamp, isKstWeekend, parseKstStamp, toKstDate, toKstDateTime, toKstDayBounds, toKstDayStart, toKstInstant, toKstTimeOfDay, withKstOffset } from "./kst-date.util";
+import { formatKstStamp, isKstWeekend, parseKstStamp, parseKstStampLeniently, toKstDate, toKstDateTime, toKstDayBounds, toKstDayStart, toKstInstant, toKstTimeOfDay, withKstOffset } from "./kst-date.util";
 
 describe("isKstWeekend", () => {
   it.each([
@@ -135,6 +135,23 @@ describe("parseKstStamp", () => {
     ["", "YYYYMMDDHHmmss"],
   ])("answers null for %j, which is not %s", (text, format) => {
     expect(parseKstStamp(text, format)).toBeNull();
+  });
+});
+
+describe("parseKstStampLeniently", () => {
+  it.each([
+    ["2026-10-20 오전 1:30:00", "YYYY-MM-DD a h:mm:ss", "2026-10-19T16:30:00.000Z"],
+    ["2026-10-20 오후 3:05:00", "YYYY-MM-DD a h:mm:ss", "2026-10-20T06:05:00.000Z"],
+    ["2026-10-20 15:05:00", "YYYY-MM-DD a h:mm:ss", "2026-10-20T06:05:00.000Z"],
+    ["2026-10-20 1:30", "YYYY-MM-DD HH:mm:ss", "2026-10-19T16:30:00.000Z"],
+    ["2026-10-20 01:30:00 and more", "YYYY-MM-DD HH:mm:ss", "2026-10-19T16:30:00.000Z"],
+    ["2026-10-20", "YYYY-MM-DD HH:mm:ss", "2026-10-19T15:00:00.000Z"],
+  ])("reads what it can of %j as %s in KST", (text, format, instant) => {
+    expect(toIsoOrNull(parseKstStampLeniently(text, format))).toBe(instant);
+  });
+
+  it.each(["", "soon", "Invalid date", "2026-02-30 01:30:00"])("answers an Invalid Date for %j", (text) => {
+    expect(parseKstStampLeniently(text, "YYYY-MM-DD HH:mm:ss").getTime()).toBeNaN();
   });
 });
 

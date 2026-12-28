@@ -46,6 +46,11 @@ export function parseKstStamp(text: string, format: string): Date | null {
   return stamp.isValid() ? stamp.toDate() : null;
 }
 
+// Non-strict: unpadded or trailing text still reads. Text with no date is an Invalid Date.
+export function parseKstStampLeniently(text: string, format: string): Date {
+  return moment.tz(text, format, STAMP_LOCALE, KST_TIME_ZONE).toDate();
+}
+
 export function formatKstStamp(instant: Date, format: string): string {
   return moment(instant).tz(KST_TIME_ZONE).locale(STAMP_LOCALE).format(format);
 }

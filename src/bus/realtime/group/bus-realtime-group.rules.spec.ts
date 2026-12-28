@@ -5,6 +5,7 @@ import {
   isLaggingPosition,
   toHighestSectOrd,
   toJongroBusTracking,
+  toMadeAtMs,
   toNamedBuses,
   toNextStopInSec,
   toProgress,
@@ -547,3 +548,21 @@ describe("toTrajectory's first knot, whose floor is stationIndex even when sectD
   });
 });
 
+
+describe("toMadeAtMs, which reads mkTm's wall clock as KST", () => {
+  it.each([
+    ["2026-10-20 01:30:00.0", "2026-10-19T16:30:00.000Z"],
+    [" 2026-10-20 01:30:00 ", "2026-10-19T16:30:00.000Z"],
+    ["2026-02-30 10:00:00", "2026-03-02T01:00:00.000Z"],
+  ])("reads %j as %s", (mkTm, instant) => {
+    expect(toMadeAtMs(mkTm)).toBe(Date.parse(instant));
+  });
+
+  it.each([
+    ["2026-13-01 10:00:00", Number.NaN],
+    ["2026-10-20T01:30:00", null],
+    ["", null],
+  ])("reads %j as %s", (mkTm, expected) => {
+    expect(toMadeAtMs(mkTm)).toBe(expected);
+  });
+});
