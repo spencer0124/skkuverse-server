@@ -79,6 +79,14 @@ describe("SubwaySeoulApiClient.fetchPositions", () => {
     await expect(client.fetchPositions("1호선")).resolves.toEqual([]);
   });
 
+  it("hands back every row of a line when one train has no destination yet", async () => {
+    respond(withFirstPosition({ statnTnm: null }));
+
+    const rows = await client.fetchPositions("1호선").catch((err: unknown) => err);
+
+    expect(rows).toHaveLength(74);
+  });
+
   it("a row whose train number is not four digits rejects as an unexpected shape", async () => {
     respond(withFirstPosition({ trainNo: "K509" }));
 
