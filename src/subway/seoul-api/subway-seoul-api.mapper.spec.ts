@@ -82,6 +82,14 @@ const row = (fields: Partial<SeoulPositionRow>): SeoulPositionRow => ({
 });
 
 describe("toTrainEvents", () => {
+  it("leaves out only the train that has no destination", () => {
+    const unnamed = { ...row({ trainNo: "0495" }), statnTnm: null } as unknown as SeoulPositionRow;
+
+    const events = toTrainEvents([unnamed, row({ trainNo: "0493" })], LINE_1, "timetable");
+
+    expect(events.map(({ trainNo, destination }) => ({ trainNo, destination }))).toEqual([{ trainNo: "0493", destination: "서동탄" }]);
+  });
+
   it("keeps the four 1호선 trains of the 22:27 capture at covered stations, at their KRIC ids, timed in KST", () => {
     const events = toTrainEvents(POSITIONS_LINE_1, LINE_1, "timetable");
 

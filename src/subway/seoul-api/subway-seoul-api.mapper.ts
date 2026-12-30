@@ -23,7 +23,7 @@ export function toTrainEvents(
   return rows.flatMap((row) => {
     const platformId = platformIdByStatnId.get(row.statnId) ?? platformIdByName.get(row.statnNm);
     const state = STATE_BY_TRAIN_STTUS[row.trainSttus];
-    if (platformId === undefined || state === null) return [];
+    if (platformId === undefined || state === null || row.statnTnm === null) return [];
     const trainNo = toTimetableTrainNo(row.trainNo, trainNumbers, row.statnTnm);
     const reported = trainNumbers === "trainset" ? { reportedDirection: DIRECTION_BY_UPDN_LINE[row.updnLine] } : {};
     return trainNo === null ? [] : [{ trainNo, platformId, state, stateChangedAt: toKstInstant(row.recptnDt), destination: row.statnTnm, ...reported }];
